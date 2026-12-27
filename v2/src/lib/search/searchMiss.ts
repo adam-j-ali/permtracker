@@ -16,7 +16,7 @@ export type SearchPart = "cases" | "courts" | "records";
 
 export function searchShape(q: SearchQuery, part: SearchPart): { programs: string; filters: string } {
   const typed = [...(q.text ? ["words"] : []), ...(q.numbers ? ["numbers"] : [])];
-  if (part === "courts") return { programs: "courts", filters: [...typed, ...picked(q.court.filters)].sort().join(",") };
+  if (part === "courts") return { programs: q.court.cases.kind ? `court cases ${q.court.cases.kind}` : "courts", filters: [...typed, ...picked(q.court.filters)].sort().join(",") };
   if (part === "records") return { programs: q.records.set ?? "", filters: [...typed, ...picked(q.records.filters)].sort().join(",") };
   const own = (Object.keys(EMPTY_QUERY) as (keyof SearchQuery)[]).filter(
     (k) => !LAYOUT.has(k) && JSON.stringify(q[k]) !== JSON.stringify(EMPTY_QUERY[k]),

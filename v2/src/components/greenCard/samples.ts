@@ -38,7 +38,7 @@ export const PERM_WAITING: GreenCardHomeData = {
       form: "PERM",
       number: "G-100-00000-000000",
       status: "Analyst review",
-      grp: "waiting",
+      grp: null,
       since: "2026-04-14",
       insight: "DOL's analyst review is working on your filing month now.",
       alert: "on",

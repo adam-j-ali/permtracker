@@ -6,7 +6,7 @@
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import type { FilingNumbers } from "./perm/filed";
-import type { CaseBasis, EbCategory } from "./perm/greenCard";
+import type { CaseBasis, EbCategory, PetitionForm } from "./perm/greenCard";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/renewalDeadlines";
@@ -336,7 +336,9 @@ export interface RecentActivityItem {
   progressStatus: ProgressStatus;
   /** DOL's live status from the automatic watch, when we hold one (convex/appCaseWatch.ts). */
   liveStatus?: string;
-  /** What the tag needs to name a road with no I-485 (caseStageVisual). */
+  /** What the tag needs to name a work visa, a petition by its own form and a road with no I-485 (caseStageVisual). */
+  caseType?: CaseType;
+  petitionForm: PetitionForm;
   caseBasis?: CaseBasis;
   i485FilingDate?: string;
   i485ReceiptDate?: string;

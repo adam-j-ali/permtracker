@@ -2,7 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
-import { CASE_STATUS_FILL, caseStatusTint, prettyStatus, type StatusTone } from "@/lib/statusTone"
+import { CASE_STATUS_FILL, caseStatusTint, prettyStatus, type CaseStatusTint, type StatusTone } from "@/lib/statusTone"
 
 /**
  * A badge is a chip with an ink edge. A status badge is filled with its
@@ -68,6 +68,15 @@ function ToneBadge({
   )
 }
 
+/** A soft wash of one meaning under ink words, for a row's own ending or status. */
+function TintChip({ tint, className, children }: { tint: CaseStatusTint; className?: string; children: React.ReactNode }) {
+  return (
+    <Badge variant="outline" data-tint={tint} className={cn("border border-foreground/30 font-semibold text-foreground", CASE_STATUS_FILL[tint], className)}>
+      {children}
+    </Badge>
+  )
+}
+
 /**
  * A DOL status in the data section's case tables: a soft wash under ink words
  * (round 3, Oct 15 2026: the full-strength fills read as alarms row after
@@ -77,14 +86,10 @@ function ToneBadge({
  */
 function CaseStatusChip({ status, className }: { status: string; className?: string }) {
   return (
-    <Badge
-      variant="outline"
-      data-tint={caseStatusTint(status)}
-      className={cn("border border-foreground/30 font-semibold text-foreground", CASE_STATUS_FILL[caseStatusTint(status)], className)}
-    >
+    <TintChip tint={caseStatusTint(status)} className={className}>
       <span translate="no">{prettyStatus(status)}</span>
-    </Badge>
+    </TintChip>
   )
 }
 
-export { Badge, badgeVariants, CaseStatusChip, ToneBadge }
+export { Badge, badgeVariants, CaseStatusChip, TintChip, ToneBadge }

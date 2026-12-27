@@ -6,12 +6,12 @@
 import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { daysBetween } from "@/lib/time";
 import { monthDay, shortDate } from "@convex/lib/months";
-import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import type { WindowStepId } from "@/lib/caseRoadView";
 
 /** A step's likely window: days are "YYYY-MM-DD". */
 export interface StepWindow extends ExpectedWindow {
   /** The step it ends, for the colour of the days waited (roadStepLook). */
-  step: CaseRoadStepId;
+  step: WindowStepId;
   /** The day the step started (its filing), when the case holds it. */
   started: string | null;
   /** What happened that day, when it wasn't a filing ("Sent"). */

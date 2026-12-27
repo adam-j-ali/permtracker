@@ -23,7 +23,7 @@ import { k1MarryEvents } from "../k1Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1PeriodBegun, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
-import { asylumClaimNext, asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
+import { asylumClaimNext, asylumStanding, claimDecidedOn, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
 import { ASYLEE_RELATIVE_DATE_FIELDS, ASYLEE_RELATIVE_LABELS } from "../asyleeRelative";
 import { laterDenialOn, petitionRevokedOn } from "../laterDecisions";
 import { refusalGroundLabel, type VisaRefusalFacts } from "../visaRefusal";
@@ -1188,7 +1188,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
       events,
       started: own[0]?.date ?? null,
       // An asylum step ends at its decision: a work permit filed on the I-589 can be approved after it.
-      ended: state === "done" || state === "stopped" ? (id === "asylum" ? dateOf(c, standingJudgeOutcome(c) ? "asylumJudgeDecisionDate" : "asylumDecisionDate") : null) ?? own[own.length - 1]?.date ?? null : null,
+      ended: state === "done" || state === "stopped" ? (id === "asylum" ? claimDecidedOn(c) : null) ?? own[own.length - 1]?.date ?? null : null,
       // The visa step, undecided, says what it needs before the bulletin can be read for it.
       ...(id === "visa" && state !== "done" && missing ? { note: missing } : {}),
     };

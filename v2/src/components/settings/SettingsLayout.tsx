@@ -12,6 +12,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 export type SettingsSectionType =
   | "profile"
+  | "numbers"
   | "notifications"
   | "quiet-hours"
   | "calendar-sync"
@@ -39,6 +40,7 @@ interface SettingsLayoutProps {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "profile", label: "Profile" },
+  { id: "numbers", label: "Case numbers" },
   { id: "notifications", label: "Notifications" },
   { id: "quiet-hours", label: "Quiet hours" },
   { id: "calendar-sync", label: "Calendar sync" },
@@ -54,6 +56,7 @@ const NAV_ITEMS: NavItem[] = [
  */
 export const WAITING_NAV_ITEMS: NavItem[] = [
   { id: "profile", label: "Profile" },
+  { id: "numbers", label: "Your numbers" },
   { id: "notifications", label: "Notifications" },
   { id: "uscis-account", label: "USCIS account" },
   { id: "calendar-sync", label: "Calendar sync" },

@@ -192,7 +192,7 @@ describe("the courts in a search's address", () => {
 
   it("refuses, in words, a grouping, an order or a value it can't use, and never a DOL program", () => {
     const refused: string[] = [];
-    const got = readCourtAsk(new URLSearchParams("group_by=fy;drop table x,judge&court_sort=fy-desc&court_fy=26&represented=maybe"), true, refused);
+    const got = readCourtAsk(new URLSearchParams("group_by=fy;drop table x,judge&court_sort=fy-desc&court_fy=26&represented=maybe"), true, [null, null], refused);
     expect(got.group).toEqual(["judge"]);
     expect(got.sort).toEqual({ key: "decisions", dir: "desc" });
     expect(got.filters.fy).toEqual([]);

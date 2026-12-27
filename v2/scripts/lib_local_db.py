@@ -10,12 +10,13 @@ main file, the LCA file and the search file. The builder runs unchanged on it: `
 
 It answers the way sqld does: integers as strings (lib_db.lit), one result per request, and a statement error raised
 with the database's own words, as `Database.pipeline` raises it. A request kind sqld has and the scripts don't send
-(batch, sequence) is refused by name rather than half-run.
+(sequence) is refused by name rather than half-run.
 """
 from __future__ import annotations
 
 import pathlib
 import sqlite3
+from typing import Callable
 
 from lib_db import Database, lit, pipeline_home, typed_cell
 
@@ -89,6 +90,55 @@ class SearchFileLocked(RuntimeError):
     """Another writer held the case index's file. The same request a few seconds later usually goes through."""
 
 
+def run_batch(steps: list[dict], run: Callable[[dict], dict]) -> tuple[list[dict | None], list[sqlite3.Error | None]]:
+    """An Hrana batch as sqld runs it: a step whose condition is false is skipped, and one that fails is recorded while
+    the rest go on. `run` answers one statement; each step's answer and its error come back in step order."""
+    ran: list[dict | None] = []
+    errors: list[sqlite3.Error | None] = []
+
+    def holds(c: dict | None) -> bool:
+        if c is None:
+            return True
+        if c["type"] == "ok":
+            return ran[c["step"]] is not None
+        if c["type"] == "error":
+            return errors[c["step"]] is not None
+        if c["type"] == "not":
+            return not holds(c["cond"])
+        return (all if c["type"] == "and" else any)(holds(x) for x in c["conds"])
+
+    for step in steps:
+        done = err = None
+        if holds(step.get("condition")):
+            try:
+                done = run(step["stmt"])
+            except sqlite3.Error as e:
+                err = e
+        ran.append(done)
+        errors.append(err)
+    return ran, errors
+
+
+def _run_statement(conn: sqlite3.Connection, st: dict) -> dict:
+    """One statement's answer in sqld's shape."""
+    cur = conn.execute(st.get("sql") or "", [typed_cell(a) for a in st.get("args") or []])
+    rows = cur.fetchall()
+    return {
+        "cols": [{"name": c[0]} for c in (cur.description or [])],
+        "rows": [[lit(v) for v in row] for row in rows],
+        "affected_row_count": max(cur.rowcount, 0),
+        "last_insert_rowid": str(cur.lastrowid) if cur.lastrowid is not None else None,
+    }
+
+
+def _refusal(e: sqlite3.Error, st: dict) -> RuntimeError:
+    """A statement's error in the database's own words, a lock told apart so it can be asked again."""
+    if getattr(e, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        words = " ".join((st.get("sql") or "").split())[:80]
+        return SearchFileLocked(f"libsql error: {e} ({e.sqlite_errorname}, at: {words})")
+    return RuntimeError(f"libsql error: {e}")
+
+
 def run_pipeline(conn: sqlite3.Connection, requests: list[dict]) -> dict:
     """One Hrana pipeline on one connection, answered as sqld answers it."""
     results: list[dict] = []
@@ -97,27 +147,26 @@ def run_pipeline(conn: sqlite3.Connection, requests: list[dict]) -> dict:
         if kind == "close":
             results.append({"type": "ok", "response": {"type": "close"}})
             continue
-        if kind != "execute":
-            raise RuntimeError(f"the local client runs execute and close requests, not {kind!r}")
-        st = r.get("stmt") or {}
-        args = [typed_cell(a) for a in st.get("args") or []]
-        try:
-            cur = conn.execute(st.get("sql") or "", args)
-            rows = cur.fetchall()
-        except sqlite3.Error as e:
+        if kind not in ("execute", "batch"):
+            raise RuntimeError(f"the local client runs execute, batch and close requests, not {kind!r}")
+        if kind == "batch":
+            steps = r["batch"]["steps"]
+            ran, errors = run_batch(steps, lambda st: _run_statement(conn, st))
+            failed = next(((e, step["stmt"]) for e, step in zip(errors, steps) if e is not None), None)
+            result = {"step_results": ran, "step_errors": errors}
+        else:
+            st = r.get("stmt") or {}
+            result, failed = {}, None
+            try:
+                result = _run_statement(conn, st)
+            except sqlite3.Error as e:
+                failed = (e, st)
+        if failed is not None:
             # Leave no transaction open behind a failed request: the server's stream ends with the request.
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
-            if getattr(e, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
-                words = " ".join((st.get("sql") or "").split())[:80]
-                raise SearchFileLocked(f"libsql error: {e} ({e.sqlite_errorname}, at: {words})") from e
-            raise RuntimeError(f"libsql error: {e}") from e
-        results.append({"type": "ok", "response": {"type": "execute", "result": {
-            "cols": [{"name": c[0]} for c in (cur.description or [])],
-            "rows": [[lit(v) for v in row] for row in rows],
-            "affected_row_count": max(cur.rowcount, 0),
-            "last_insert_rowid": str(cur.lastrowid) if cur.lastrowid is not None else None,
-        }}})
+            raise _refusal(*failed) from failed[0]
+        results.append({"type": "ok", "response": {"type": kind, "result": result}})
     if conn.in_transaction and not any(_ends_transaction(r) for r in requests):
         # A request that opened a transaction and never closed it would hold it into the next one; sqld's stream
         # rolls it back when the request ends.

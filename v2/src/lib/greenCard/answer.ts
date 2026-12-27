@@ -6,8 +6,7 @@
 import { expectedStage, likelyLead, withStage, type ExpectedStage } from "@convex/lib/expectedStage";
 import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
-import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
-import { datedByEstimate, type RoadWindow } from "@/lib/caseRoadView";
+import { datedByEstimate, type RoadWindow, type WindowStepId } from "@/lib/caseRoadView";
 import type { CaseStepResult } from "@/lib/caseStepEstimate";
 import { NVC_REACHES } from "@/lib/nvcOwnDay";
 import { daysBetween } from "@convex/lib/time";
@@ -47,20 +46,21 @@ export function longWait(e: CaseStepResult, today: string): LongWait | null {
 /** "Waiting since Nov 3, 2025". */
 export const waitingSince = (long: LongWait): string => `Waiting since ${shortDate(long.since) ?? long.since}`;
 
-/** What ends each step, as the label over its day. Any other step is named by itself. */
-const ENDS: Partial<Record<CaseRoadStepId, string>> = {
+/** The petitions, named as the case's own is: the I-140, an EB-4's I-360, an EB-5's I-526, an H-1B petition. */
+const PETITIONS: ReadonlySet<WindowStepId> = new Set<WindowStepId>(["i140", "visaPetition"]);
+/** What ends each other step, as the label over its day. A step that isn't here is named by itself. */
+const ENDS: Partial<Record<WindowStepId, string>> = {
   pwd: "Wage determination",
   recruitment: "Filed with DOL",
   perm: "PERM decision",
   i130: "I-130 decision",
-  i140: "I-140 decision",
   visa: "Your priority date reached",
   i485: "I-485 decision",
 };
 
 export function stepAnswer(
   data: Pick<GreenCardHomeData, "nowLine" | "nowWindow" | "nvc" | "nowLong">,
-  step: { id: CaseRoadStepId; name: string } | null,
+  step: { id: WindowStepId; name: string } | null,
 ): StepAnswer | null {
   const long = data.nowLong;
   if (long) {
@@ -116,7 +116,7 @@ export const stepWindow = (w: RoadWindow, started: string | null): StepWindow =>
 });
 
 /** What ends a step, by itself: "PERM decision", "Wage determination". */
-export const stepEnd = (step: CaseRoadStepId, name: string): string => ENDS[step] ?? name;
+export const stepEnd = (step: WindowStepId, name: string): string => (PETITIONS.has(step) ? `${name} decision` : (ENDS[step] ?? name));
 
 /** And in a few words, under a form that's waiting: "Likely around Jan 13, 2027", "Now likely around Jan 30, 2027", "Was likely by Dec 12, 2026". */
 export function windowBrief(w: RoadWindow, today: string): string {

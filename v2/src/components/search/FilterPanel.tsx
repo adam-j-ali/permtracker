@@ -6,8 +6,8 @@ import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { coverNote, daysAsked, uncovered, type Cover } from "@/lib/search/covers";
 import { Fragment, useEffect, useState } from "react";
 
-import { CourtFilters, COURT_SECTIONS, courtSectionActive, type CourtSection } from "./CourtFilters";
-import { FIELD, Fold, Group, PickNames, Tick } from "./filterParts";
+import { CourtFilters, courtSectionActive, courtSections, type CourtSection } from "./CourtFilters";
+import { DateRange, FIELD, Fold, Group, PickNames, Tick } from "./filterParts";
 import { RecordFilters } from "./RecordFilters";
 import { GROUP_FILL } from "./searchParts";
 import {
@@ -70,7 +70,7 @@ const OTHER_RECORDS = "Search other records";
 export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, string])[] {
   const dol = dolAsked(q);
   const set = recordSet(q.records.set);
-  const own = [...(q.court.on ? COURT_SECTIONS : []), ...(set ? [["records", set.label] as const] : [])];
+  const own = [...(q.court.on ? courtSections(q.court) : []), ...(set ? [["records", set.label] as const] : [])];
   // Picked alone, the courts or a list lead with their own filters, and the other programs come last.
   if (!dol) return [...own, ["program", OTHER_RECORDS]];
   return [...FILTER_SECTIONS.filter(([key]) => REPORT_PLACES_ON || key !== "report"), ...own];
@@ -560,36 +560,6 @@ export function FilterPanel({
         ))}
       </Group>
     </div>
-  );
-}
-
-function DateRange({
-  legend,
-  id,
-  from,
-  to,
-  onChange,
-}: {
-  legend: string;
-  id: string;
-  from: string | null;
-  to: string | null;
-  onChange: (from: string | null, to: string | null) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="font-heading text-base font-bold">{legend}</legend>{" "}
-      <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
-        <label htmlFor={`${id}-from`} className="text-sm">
-          From{" "}
-          <input id={`${id}-from`} type="date" value={from ?? ""} onChange={(e) => onChange(e.target.value || null, to)} className={cn(FIELD, "mt-1 block min-w-0")} />
-        </label>{" "}
-        <label htmlFor={`${id}-to`} className="text-sm">
-          Through{" "}
-          <input id={`${id}-to`} type="date" value={to ?? ""} onChange={(e) => onChange(from, e.target.value || null)} className={cn(FIELD, "mt-1 block min-w-0")} />
-        </label>
-      </div>
-    </fieldset>
   );
 }
 

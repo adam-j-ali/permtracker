@@ -17,7 +17,7 @@
 import type { FollowScope } from "../../src/lib/employerCaseMoves";
 import { stateInWords, US_STATE_NAMES } from "../../src/lib/usStateNames";
 import { formatInt } from "./format";
-import { titleMatches } from "./jobMatch";
+import { titleMatches, type JobPlace } from "./jobMatch";
 import { MS_PER_DAY, dayNumber, easternDay } from "./time";
 
 const JOBS_KEY = "jobs:";
@@ -160,13 +160,23 @@ export const newsAfter = (list: JobList, toldThrough: number, now: number): numb
 
 export interface NewJob {
   title: string;
-  place: string | null;
-  url: string;
+  /** Where it's open, each with its own posting. */
+  places: readonly JobPlace[];
   posted: string | null;
   sponsor: "yes" | "no" | null;
 }
 
 export const newJobs = (n: number): string => `${formatInt(n)} new ${n === 1 ? "job" : "jobs"}`;
+
+/** Places one job names in an email; the rest are a count. */
+const PLACES_NAMED = 3;
+
+/** "Austin, TX", or for a job open in several places "Austin, TX; Boston, MA; Denver, CO and 4 more places". */
+export function jobPlacesLine(places: readonly JobPlace[]): string {
+  const names = [...new Set(places.map((p) => p.place ?? "State not clear"))];
+  const rest = names.length - PLACES_NAMED;
+  return `${names.slice(0, PLACES_NAMED).join("; ")}${rest > 0 ? ` and ${formatInt(rest)} more ${rest === 1 ? "place" : "places"}` : ""}`;
+}
 
 /** The day's one email's line: "4 new jobs, Controls Engineer and 3 more". */
 export const jobsLine = (jobs: readonly Pick<NewJob, "title">[], total: number): string =>

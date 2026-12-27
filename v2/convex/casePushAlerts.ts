@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 
-import { internalMutation, internalQuery } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { dolNumberKey } from "./lib/dolCaseNumber";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { stepAfter } from "../src/lib/stepAfter";
@@ -72,6 +74,15 @@ export function parseSubscription(json: string): { endpoint: string; keys: { p25
   return { endpoint: o.endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
 }
 
+/** This browser's open alert for one case, or null. */
+export async function openCaseRow(ctx: QueryCtx, endpointHash: string, caseNumber: string): Promise<Doc<"caseStatusPushAlerts"> | null> {
+  const row = await ctx.db
+    .query("caseStatusPushAlerts")
+    .withIndex("by_endpoint_case", (q) => q.eq("endpointHash", endpointHash).eq("caseNumber", dolNumberKey(caseNumber)))
+    .first();
+  return row && row.closedAt === undefined ? row : null;
+}
+
 export const subscribe = internalMutation({
   args: {
     caseNumber: v.string(),
@@ -130,11 +141,17 @@ export const subscribe = internalMutation({
   },
 });
 
+/** Stop every case this browser watches, or the one named. */
 export const stop = internalMutation({
-  args: { endpointHash: v.string() },
+  args: { endpointHash: v.string(), caseNumber: v.optional(v.string()) },
   returns: v.object({ ok: v.boolean(), message: v.string(), closed: v.number() }),
   handler: async (ctx, a) => {
     if (a.endpointHash.length !== 64) return { ok: false, message: "Malformed request.", closed: 0 };
+    if (a.caseNumber !== undefined) {
+      const row = await openCaseRow(ctx, a.endpointHash, a.caseNumber);
+      if (row) await ctx.db.patch(row._id, { closedAt: Date.now() });
+      return { ok: true, message: "This browser won't be notified about that case any more.", closed: row ? 1 : 0 };
+    }
     const rows = await ctx.db.query("caseStatusPushAlerts").withIndex("by_endpoint", (q) => q.eq("endpointHash", a.endpointHash)).take(ENDPOINT_READ);
     let closed = 0;
     const now = Date.now();

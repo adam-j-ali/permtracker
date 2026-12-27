@@ -92,6 +92,8 @@ export function captureMessage(
 ): string | undefined {
   const eventId = Sentry.captureMessage(message, {
     level,
+    // One group per message. Sentry groups by the calling functions' names, so renaming one made an old notice new.
+    fingerprint: [message],
     tags: {
       ...(context?.operation && { operation: context.operation }),
       ...(context?.resourceId && { resourceId: context.resourceId }),

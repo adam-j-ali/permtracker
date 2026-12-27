@@ -67,19 +67,16 @@ def main() -> int:
     check("a state with enough cases, and the country", {k: (v[0], v[1][5], v[2], v[3]) for k, v in waits["groups"].items()},
           {"": (460, 90, 410, 50), "WA": (400, 90, 400, 0)})
     # The write itself: the old rows go and the new ones come in one transaction, so a reader never sees the table empty.
-    sent: list[list[str]] = []
-
-    class Db:
-        def execute(self, sql, args=()):
-            return None
-
-        def pipeline(self, requests, **_):
-            sent.append([r["stmt"]["sql"].split()[0] if r["type"] == "execute" else r["type"] for r in requests])
-            return {"results": [{"type": "ok"} for _ in requests]}
-
-    br.write_months(Db(), months * 250)
-    check("250 months replace the old ones in one transaction",
-          [(s[:2], s.count("INSERT"), s[-2:]) for s in sent], [(["BEGIN", "DELETE"], 250, ["COMMIT", "close"])])
+    from lib_db import query_rows
+    from lib_sqlite_shim import SqliteTurso
+    db, sent = SqliteTurso(), []
+    real = db.pipeline
+    db.pipeline = lambda requests, **kw: (sent.append([r["type"] for r in requests]), real(requests, **kw))[1]
+    for start in (2000, 2010):
+        br.write_months(db, [{**months[0], "month": f"{start + i // 12}-{i % 12 + 1:02d}"} for i in range(250)])
+    check("250 months replace the old ones, each time in one request that lands whole",
+          (sent, query_rows(db, f"SELECT COUNT(*), MIN(month) FROM {br.MONTHS_TABLE}")),
+          ([["batch", "close"]] * 2, [["250", "2010-01"]]))
     print(f"{len(FAILED)} failure(s)")
     return 1 if FAILED else 0
 

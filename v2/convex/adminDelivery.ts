@@ -32,6 +32,8 @@ const OUTBOX_QUEUED_READ = 1000;
 const OUTBOX_WEEK_READ = 3000;
 /** Employer follows read for the follower list. */
 const FOLLOWS_READ = 2000;
+/** The week's alerts the list holds, newest first; each one also reads its subscription. */
+const ALERTS_SHOWN = 200;
 
 const kindValidator = alertKindValidator;
 
@@ -161,15 +163,13 @@ export const getDelivery = query({
         confirmedAt: v.union(v.number(), v.null()),
       }),
     ),
-    /** Every outbox row in the last 7 days; `recent` carries the newest 30. */
+    /** Every outbox row in the last 7 days; `recent` carries the newest of them. */
     recentTotal: v.optional(v.number()),
     follows: v.object({
       confirmed: v.number(),
       pending: v.number(),
       unsubscribed: v.number(),
       top: v.array(v.object({ slug: v.string(), name: v.string(), followers: v.number() })),
-      /** Employers with at least one confirmed follower; `top` carries ten. */
-      employers: v.optional(v.number()),
     }),
   }),
   handler: async (ctx) => {
@@ -303,7 +303,7 @@ export const getDelivery = query({
         },
       },
       recent: await Promise.all(
-        week.slice(0, 30).map(async (r) => ({
+        week.slice(0, ALERTS_SHOWN).map(async (r) => ({
           email: r.email,
           kind: r.kind,
           status: r.status,
@@ -319,14 +319,12 @@ export const getDelivery = query({
       ),
       recentTotal: week.length,
       follows: {
-        employers: counts.size,
         confirmed,
         pending,
         unsubscribed,
         top: [...counts.entries()]
           .map(([slug, c]) => ({ slug, name: c.name, followers: c.followers }))
-          .sort((a, b) => b.followers - a.followers || a.name.localeCompare(b.name))
-          .slice(0, 10),
+          .sort((a, b) => b.followers - a.followers || a.name.localeCompare(b.name)),
       },
     };
   },

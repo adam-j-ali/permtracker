@@ -3,10 +3,11 @@ import Link from "next/link";
 
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
-import { SAYS_SPONSOR } from "@convex/lib/jobMatch";
-import { longDate, shortDate } from "@convex/lib/months";
+import { NO_SPONSOR_LINE, SAYS_SPONSOR } from "@convex/lib/jobMatch";
+import { shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { ROW_LINK } from "@/components/entities/caseRows";
+import { JobPlaceLinks } from "@/components/entities/JobPlaceLinks";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
@@ -16,13 +17,14 @@ import { openJobs, type OpenJob, type OpenJobEmployer, type OpenJobs } from "@/l
 import { entityHref } from "@/lib/entityPayload";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { formatInt } from "@/lib/format";
-import { LIST_ID, NO_FILTERS, REMOTE, SAYS, UNCLEAR, VIEW, openJobsHref, type OpenJobsFilters, type Says } from "@/lib/openJobs";
+import { LIST_ID, NO_FILTERS, REMOTE, SAYS, UNCLEAR, VIEW, openJobsHref, placeNote, type OpenJobsFilters, type Says } from "@/lib/openJobs";
+import { changed } from "@/lib/pageDates";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { PAGE_SIZE, PATH, PHONE_PAGE } from "@/lib/sponsorFinder";
 import { US_STATE_NAMES, stateName } from "@/lib/usStateNames";
 
 import { ResultPages } from "./ResultPages";
-import { FinderViews, SPONSOR_FINDER_FRAME, SponsorFinderHead } from "./SponsorFinderShell";
+import { FinderViews, SponsorFinderFrame, SponsorFinderHead } from "./SponsorFinderShell";
 
 /**
  * The finder's second view: the jobs open now at employers that have filed PERM, read each day from the job list each
@@ -33,8 +35,9 @@ import { FinderViews, SPONSOR_FINDER_FRAME, SponsorFinderHead } from "./SponsorF
 const FIELD = `mt-1 w-full ${FIELD_BOX}`;
 const CHOICES: Record<Says, string> = { yes: "Says yes", no: "Says no", unsaid: "Doesn't say plainly" };
 
+/** What a posting says about sponsorship. One that says neither has no line, which the list explains once above it. */
 function SponsorLine({ says }: { says: Says }) {
-  if (says === "unsaid") return <span className="text-muted-foreground">{SAYS_SPONSOR.unsaid}</span>;
+  if (says === "unsaid") return null;
   const Icon = says === "yes" ? CheckCircleIcon : XCircleIcon;
   return (
     <span className={`inline-flex items-start gap-1.5 font-semibold ${says === "yes" ? "text-data-good-ink" : "text-data-bad-ink"}`}>
@@ -51,23 +54,22 @@ const filings = (e: OpenJobEmployer) =>
       ? `Newest PERM filing ${shortDate(e.latestFiled)}`
       : null;
 
-/** What the state filter goes by, printed only where the place alone wouldn't tell a reader. */
-function stateNote(j: OpenJob): string | null {
-  if (j.states.length || j.remote) return null;
-  return j.us === null ? "State and country not clear" : "State not clear";
-}
-
 function Job({ job, newest, hideOnPhone }: { job: OpenJob; newest: string; hideOnPhone: boolean }) {
   const line = filings(job.employer);
-  const note = stateNote(job);
+  const one = job.places.length === 1 ? job.places[0]! : null;
+  const note = one && placeNote(one);
   return (
     <li
       className={`${hideOnPhone ? "hidden sm:grid" : "grid"} grid-cols-1 gap-x-6 gap-y-1 py-3 text-base transition-colors hover:bg-accent sm:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)] [&>*]:min-w-0 [&>*]:break-words`}
     >
       <div>
-        <NewTabLink href={job.url} inline className="inline-block min-h-11 content-center font-bold sm:min-h-0">
-          {keepWhole(job.title)}
-        </NewTabLink>{" "}
+        {one ? (
+          <NewTabLink href={one.url} inline className="inline-block min-h-11 content-center font-bold sm:min-h-0">
+            {keepWhole(job.title)}
+          </NewTabLink>
+        ) : (
+          <p className="font-bold">{keepWhole(job.title)}</p>
+        )}{" "}
         <span className="block">
           <Link href={entityHref("employer", job.employer.slug)} className={ROW_LINK}>
             {job.employer.name}
@@ -76,7 +78,8 @@ function Job({ job, newest, hideOnPhone }: { job: OpenJob; newest: string; hideO
         {line ? <span className="block text-sm text-muted-foreground">{line}</span> : null}
       </div>{" "}
       <div>
-        {job.place ? <span className="block">{job.place}</span> : null}{" "}
+        {one ? null : <JobPlaceLinks title={job.title} places={job.places} />}{" "}
+        {one?.place ? <span className="block">{one.place}</span> : null}{" "}
         {note ? <span className="block text-muted-foreground">{note}</span> : null}
       </div>{" "}
       <div>
@@ -170,7 +173,7 @@ function Results({ f, found }: { f: OpenJobsFilters; found: OpenJobs }) {
     <>
       <ul id={LIST_ID} aria-label="Open jobs" className="mt-6 scroll-mt-24 divide-y divide-border border-y-2 border-border">
         {found.jobs.map((j, i) => (
-          <Job key={j.url} job={j} newest={found.read?.to ?? j.readDay} hideOnPhone={phoneFirst && i >= PHONE_PAGE} />
+          <Job key={j.places[0]!.url} job={j} newest={found.read ?? j.readDay} hideOnPhone={phoneFirst && i >= PHONE_PAGE} />
         ))}
       </ul>{" "}
       {phoneFirst ? (
@@ -192,8 +195,7 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
     .join(", ");
   const stale = found === null || (found.read === null && !asked && !f.says);
   return (
-    <div className={SPONSOR_FINDER_FRAME}>
-      <div className="pt-10 sm:pt-12" />
+    <SponsorFinderFrame date={found?.read ?? changed(PATH)}>
       <SponsorFinderHead>
         {stale ? (
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
@@ -203,13 +205,7 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
           <div data-answer="">
             <h2 className={`mt-4 ${SECTION_TITLE}`}>{headline(found, f)}</h2>{" "}
             {asked ? <p className="mt-2 text-base font-semibold">{asked}</p> : null}{" "}
-            <p className="mt-2 text-base text-muted-foreground">
-              {!found.read
-                ? "Drop a filter or try a shorter title."
-                : found.read.from === found.read.to
-                  ? `Read ${longDate(found.read.to)}.`
-                  : `Each list was read between ${longDate(found.read.from)} and ${longDate(found.read.to)}.`}
-            </p>
+            {found.read ? null : <p className="mt-2 text-base text-muted-foreground">Drop a filter or try a shorter title.</p>}
           </div>
         )}
       </SponsorFinderHead>{" "}
@@ -221,6 +217,7 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
           <p className="mt-6 max-w-3xl border-l-4 border-primary pl-4 text-base text-soft">
             These are only the employers whose job list we can read. A past PERM filing doesn&apos;t promise sponsorship for any
             job here: ask the employer before you count on it.
+            {found.bySays.unsaid && (f.says ?? "unsaid") === "unsaid" ? ` ${NO_SPONSOR_LINE}` : ""}
           </p>{" "}
           {found.jobs.length ? (
             <Results f={f} found={found} />
@@ -231,6 +228,6 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
           ) : null}
         </>
       )}
-    </div>
+    </SponsorFinderFrame>
   );
 }

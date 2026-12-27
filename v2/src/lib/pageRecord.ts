@@ -478,7 +478,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "estimate-scorecard",
     llms: "data",
     about:
-      "How close the decision-date estimates land: a backtest that rebuilds DOL's queue on a past day and grades thousands of real decisions, a random sample of pending cases recorded every morning before the outcome and graded after, and the hand-recorded worked examples. Never edited.",
+      "How close the decision-date estimates land: a backtest that rebuilds DOL's queue on a past day and grades thousands of real decisions, a random sample of pending cases recorded before the outcome and graded after, and the hand-recorded worked examples. Never edited.",
   },
   {
     path: "/glossary",
@@ -774,7 +774,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 126,
     llms: "data",
     about:
-      "Every immigration court decision of the last ten fiscal years, from the Justice Department's monthly EOIR case file, counted by any mix of court, judge, fiscal year, outcome (ordered removed, protection granted, relief granted, voluntary departure, terminated, other), in absentia, representation, custody (detained, released, never detained), case type and nationality: grouped by one or several, filtered by any, every column sorted, with each group's shares over every outcome and a CSV of the view. It's the master search opened on the immigration courts. Counts only: no person or case is named.",
+      "Every immigration court decision of the last ten fiscal years, from the Justice Department's monthly EOIR case file, counted by any mix of court, judge, fiscal year, outcome (ordered removed, protection granted, relief granted, voluntary departure, terminated, other), in absentia, representation, custody (detained, released, never detained), case type and nationality: grouped by one or several, filtered by any, every column sorted, with each group's shares over every outcome and a CSV of the view. It's the master search opened on the immigration courts. The cases can be listed one by one too, decided or still waiting, by court, judge, nationality or day, with the hearing and decision days. No person is named.",
   },
   {
     path: "/border-encounters",

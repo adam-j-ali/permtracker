@@ -20,6 +20,7 @@ import DeadlineEnforcementToggle from "@/components/settings/DeadlineEnforcement
 import ProfileSection from "@/components/settings/ProfileSection";
 import OtherDevices from "@/components/settings/OtherDevices";
 import PrivacyMaskToggle from "@/components/settings/PrivacyMaskToggle";
+import { NumbersSection } from "@/components/settings/numbers/NumbersSection";
 import NotificationPreferencesSection from "@/components/settings/NotificationPreferencesSection";
 import QuietHoursSection from "@/components/settings/QuietHoursSection";
 import CalendarSyncSection from "@/components/settings/CalendarSyncSection";
@@ -146,6 +147,8 @@ export function SettingsPageClient() {
             <OtherDevices />
           </div>
         );
+      case "numbers":
+        return <NumbersSection waiting={waiting} />;
       case "notifications":
         return (
           <NotificationPreferencesSection

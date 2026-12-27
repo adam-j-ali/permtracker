@@ -160,6 +160,9 @@ const RECEIPT_SEARCH_KEYS: { type: "query"; key: string; value?: string }[] = [
   { type: "query", key: "q", value: ".*[A-Za-z]{3}[\\s-]?\\d{10}.*[A-Za-z]{3}[\\s-]?\\d{10}.*" },
 ];
 
+/** The parts of a search's address that list court cases one by one (src/lib/search/courts.ts readCasesAsk). */
+const COURT_CASE_KEYS = ["court_cases", "court_days", "court_days_from", "court_days_to"];
+
 /*
  * The site runs on its own server (Oracle, built on GitHub's ARM runners): a
  * standalone server bundle and a deployment id, so a visitor mid-session
@@ -616,6 +619,14 @@ const nextConfig: NextConfig = {
         has: [has],
         headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
       })),
+      // So is any address that lists immigration court cases one by one (src/lib/search/courtCases.ts).
+      ...["/case-search", "/immigration-courts/explore"].flatMap((source) =>
+        COURT_CASE_KEYS.map((key) => ({
+          source,
+          has: [{ type: "query" as const, key }],
+          headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+        })),
+      ),
     ];
   },
 };

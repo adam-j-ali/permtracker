@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import sqlite3
 import statistics
 import sys
 import tempfile
@@ -22,6 +23,7 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_eoir_courts as eoir  # noqa: E402
+import lib_eoir_cases as rows_file  # noqa: E402
 from lib_db import query_rows, read_doc  # noqa: E402
 from lib_sqlite_shim import SqliteTurso  # noqa: E402
 
@@ -100,12 +102,12 @@ def tsv(name: str, rows: list[dict]) -> bytes:
 
 
 def proc(pid: int, case: int, kind: str, court: str, start: str, comp: str = "", dec: str = "", other: str = "",
-         absent: str = "", nat: str = NATION, custody: str = "N") -> dict:
+         absent: str = "", nat: str = NATION, custody: str = "N", heard: str = "") -> dict:
     """One proceeding. A decided row carries a NUL in OTHER_COMP, as EOIR's file does."""
     return {"IDNPROCEEDING": PROC0 + pid, "IDNCASE": CASE0 + case, "OSC_DATE": stamp(start), "INPUT_DATE": stamp(start),
             "BASE_CITY_CODE": court, "HEARING_LOC_CODE": court, "IJ_CODE": JUDGE, "DEC_CODE": dec,
             "OTHER_COMP": other or ("\x00" if dec else ""), "COMP_DATE": stamp(comp), "ABSENTIA": absent,
-            "CASE_TYPE": kind, "NAT": nat, "LANG": LANGUAGE, "CUSTODY": custody}
+            "CASE_TYPE": kind, "NAT": nat, "LANG": LANGUAGE, "CUSTODY": custody, "HEARING_DATE": stamp(heard)}
 
 
 # A second nationality, for the decision counts; its name and the first's come from the zip's own lookup.
@@ -115,7 +117,7 @@ NATION_NAMES = {NATION: "ZQLAND", NATION2: "QXIA"}
 
 # The cases, by number. FY2026 runs Oct 1 2025 to Sep 30 2026; the file is dated Nov 1 2026.
 PROCEEDINGS = [
-    proc(1, 101, "RMV", "ATL", "2024-01-10"),                                                  # open since FY2024
+    proc(1, 101, "RMV", "ATL", "2024-01-10", heard="2027-03-09"),                              # open since FY2024
     proc(2, 102, "RMV", "ATL", "2024-11-05", "2026-03-02", "X", absent="Y"),                   # removed in absentia
     proc(3, 103, "RMV", "ATL", "2023-05-01", "2024-02-01", other="C"),                         # venue moved to MIA
     proc(4, 103, "RMV", "MIA", "2024-02-02", "2026-06-15", "R", absent="N", nat=NATION2),      # relief at MIA
@@ -127,13 +129,13 @@ PROCEEDINGS = [
     proc(10, 109, "RMV", "ATL", "2025-12-15", "2026-09-01", "O", absent="N"),                  # other
     proc(11, 110, "CFR", "ATL", "2026-03-01", "2026-03-10", "A"),                              # a fear review
     proc(12, 111, "RMV", "ATL", "2021-01-01", "2022-06-01", other="K"),                        # closed in 2022
-    proc(13, 111, "RMV", "ATL", "2025-03-01"),                                                 # ...back on the calendar
-    proc(14, 112, "RMV", "ATL", "2026-04-01"),                                                 # two open at once
+    proc(13, 111, "RMV", "ATL", "2025-03-01", heard="2025-09-12"),                             # ...back on the calendar
+    proc(14, 112, "RMV", "ATL", "2026-04-01", heard="2026-12-04"),                             # two open at once
     proc(15, 112, "RMV", "ATL", "2026-04-02"),
     proc(16, 113, "RMV", "MIA", "2025-01-01", "", "X"),                                        # decided, no date
     proc(17, 114, "RMV", "ATL", "", "2026-01-15", "X", absent="N"),                            # no start date
     proc(18, 115, "RMV", "ATL", "2024-12-01", "2025-05-01", "X", absent="N"),                  # decided in FY2025
-    proc(19, 117, "WHO", "MIA", "2026-08-01"),                                                 # withholding only, open
+    proc(19, 117, "WHO", "MIA", "2026-08-01", heard="2026-08-20"),                             # withholding only, open
     proc(20, 118, "CFR", "MIA", "2026-08-02"),                                                 # an open fear review
     proc(21, 119, "RMV", "MIA", "2025-10-20", "2026-01-20", other="C"),                        # venue moved to ATL
     proc(22, 119, "RMV", "ATL", "2026-01-21"),
@@ -604,6 +606,152 @@ def test_counts_swap(tmp: pathlib.Path) -> None:
           [])
 
 
+def case_rows(path: pathlib.Path, table: str) -> list[dict]:
+    """The case file's rows as the site reads them: in row order, each number back to its code, each day to a date."""
+    conn = sqlite3.connect(path)
+    try:
+        code = {(dim, i): c for dim, i, c in conn.execute(f"SELECT dim, id, code FROM {rows_file.CODES}")}
+        cols = rows_file.COLUMNS[table]
+        shown = []
+        for r in conn.execute(f"SELECT {', '.join(cols)} FROM {table} ORDER BY id"):
+            row = dict(zip(cols, r, strict=True))
+            for c in cols:
+                if c in rows_file.CODED:
+                    row[c] = code[(c, row[c])]
+                elif c in ("decided", "hearing", "received") and row[c] is not None:
+                    row[c] = (dt.date(1970, 1, 1) + dt.timedelta(days=row[c])).isoformat()
+            shown.append(row)
+        return shown
+    finally:
+        conn.close()
+
+
+def test_case_rows(tmp: pathlib.Path) -> None:
+    """One row for each decision counted and each pending case, on its own days (Dec 27 2026)."""
+    at = tmp / "courts.db"
+    code, db, _rf = load(tmp, cases_at=at)
+    check("a load with the case rows exits 0", (code, last_run(db)[0]), (0, "ok"))
+    decided, waiting = case_rows(at, rows_file.DECIDED), case_rows(at, rows_file.WAITING)
+    check("every decision the counts hold is a row", len(decided), sum(r["decisions"] for r in count_rows(db)))
+    check("...oldest first", [r["decided"] for r in decided], sorted(r["decided"] for r in decided))
+    absent = next(r for r in decided if r["absentia"])
+    check("a row's facts are the proceeding's", absent, {
+        "decided": "2026-03-02", "court": "ATL", "judge": JUDGE, "nationality": NATION, "custody": "N",
+        "case_type": "RMV", "represented": 1, "received": "2024-11-05", "hearing": None, "outcome": "removal",
+        "decision": "RMV X", "absentia": 1})
+    check("a decision with no start day keeps none", [r["received"] for r in decided if r["decided"] == "2026-01-15"], [None])
+    check("a fear review has a decision and no outcome", [(r["decision"], r["outcome"]) for r in decided
+                                                         if r["case_type"] == "CFR"], [("CFR A", eoir.NO_OUTCOME)])
+    # The file is dated Nov 1 2026: the hearings ahead soonest first, then the past ones from the newest back, then none.
+    check("each pending case is one row, soonest hearing first", [(r["hearing"], r["court"]) for r in waiting],
+          [("2026-12-04", "ATL"), ("2027-03-09", "ATL"), ("2026-08-20", "MIA"), ("2025-09-12", "ATL"), (None, "ATL")])
+    conn = sqlite3.connect(at)
+    check("a day gives its rows' numbers", conn.execute(
+        f"SELECT first_id, n FROM {rows_file.DAYS} WHERE waiting = 1 AND day = ?",
+        (rows_file.unix_day(dt.date(2025, 9, 12).toordinal()),)).fetchone(), (4, 1))
+    check("EOIR's words for a decision are kept beside its code", conn.execute(
+        f"SELECT name FROM {rows_file.CODES} WHERE dim = 'decision' AND code = 'RMV Z'").fetchone(),
+        ("Remove-CAT Withholding Granted",))
+    check("the file says its own month and size", conn.execute(f"SELECT * FROM {rows_file.ABOUT}").fetchone(),
+          ("2026-11-01", 2017, 2026, len(decided), len(waiting)))
+    conn.close()
+    check("nothing is left beside it", [p.name for p in tmp.glob("courts.db*")], ["courts.db"])
+
+
+def test_case_rows_leave_out(tmp: pathlib.Path) -> None:
+    """The columns are the ones named, and nothing that points at a person is anywhere in the file."""
+    at = tmp / "courts.db"
+    load(tmp, cases_at=at)
+    conn = sqlite3.connect(at)
+    tables = {str(n): [str(c[1]) for c in conn.execute(f"PRAGMA table_info({n})")] for (n,) in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")}
+    dump = "\n".join(conn.iterdump())
+    conn.close()
+    check("these tables and no others", sorted(tables), sorted(rows_file.TABLES))
+    check("a decided row's columns", tables[rows_file.DECIDED], [
+        "id", "decided", "court", "judge", "nationality", "custody", "case_type", "represented", "received", "hearing",
+        "outcome", "decision", "absentia"])
+    check("a waiting row's columns", tables[rows_file.WAITING], [
+        "id", "hearing", "court", "judge", "nationality", "custody", "case_type", "represented", "received"])
+    leaks = [s for s in (LANGUAGE, ATTORNEY, JUDGE_STREET, JUDGE_PHONE) if s in dump]
+    leaks += [str(base + n) for base in (CASE0, PROC0) for n in range(1, 130) if str(base + n) in dump]
+    check("no case, proceeding, language, attorney, street or phone in the file", leaks, [])
+
+
+def test_case_rows_swap(tmp: pathlib.Path) -> None:
+    """Rows that aren't the counts, or no room, leave the file in place as it was and turn the run red."""
+    at = tmp / "courts.db"
+    load(tmp, cases_at=at)
+    before = at.read_bytes()
+    real = rows_file.CaseFile.decided
+    seen: list[int] = []
+
+    def one_short(self, **row) -> None:
+        seen.append(1)
+        if len(seen) > 1:
+            real(self, **row)
+    rows_file.CaseFile.decided = one_short
+    try:
+        code, db, _rf = load(tmp, cases_at=at, force=True)
+    finally:
+        rows_file.CaseFile.decided = real
+    check("a row short of the counts fails the run", (code, last_run(db)[1]),
+          (1, "FY2026 case rows: 9 against 10 decisions counted"))
+    check("...writing no counts", read_doc(db, eoir.DOC), None)
+
+    def wrong_court(self, **row) -> None:
+        real(self, **{**row, "court": "MIA"})
+    rows_file.CaseFile.decided = wrong_court
+    try:
+        code, db, _rf = load(tmp, cases_at=at, force=True)
+    finally:
+        rows_file.CaseFile.decided = real
+    check("a row under another court fails it too", (code, "combinations differ" in last_run(db)[1]), (1, True))
+
+    def nobody_waits(self, **row) -> None:
+        return None
+    kept = rows_file.CaseFile.waiting
+    rows_file.CaseFile.waiting = nobody_waits
+    try:
+        code, db, _rf = load(tmp, cases_at=at, force=True)
+    finally:
+        rows_file.CaseFile.waiting = kept
+    check("so do missing pending cases", (code, "at 2 courts" in last_run(db)[1]), (1, True))
+
+    floor = rows_file.MIN_FREE_BYTES
+    rows_file.MIN_FREE_BYTES = 1 << 60
+    try:
+        code, db, rf = load(tmp, cases_at=at, force=True)
+    finally:
+        rows_file.MIN_FREE_BYTES = floor
+    check("too little room stops it before the big tables", (code, "GB free" in last_run(db)[1], rf.fetched < 70_000),
+          (1, True, True))
+    check("the live file is as it was, with nothing beside it", (at.read_bytes() == before,
+                                                                 [p.name for p in tmp.glob("courts.db*")]),
+          (True, ["courts.db"]))
+
+
+def test_case_rows_missing(tmp: pathlib.Path) -> None:
+    """A file EOIR hasn't changed is still read whole when this machine has no case rows of its month; and a page that
+    lists no file is read at the address it gave last time, only for what's missing."""
+    at = tmp / "courts.db"
+    _code, db, _rf = load(tmp)
+    code, db, _rf = load(tmp, db=db, cases_at=at)
+    check("the rows are written though the file is unchanged", (code, at.exists()), (0, True))
+    code, db, rf = load(tmp, db=db, cases_at=at)
+    check("...and the next run stops at the directory", (code, "unchanged" in last_run(db)[1], rf.fetched < 70_000),
+          (0, True, True))
+    empty = "<html><title>EOIR | FOIA Library</title></html>"
+    check("a page with no file gives the last load's address", eoir.case_file_url(empty, read_doc(db, eoir.DOC)), (URL, False))
+    refuses("...and none when nothing was ever loaded", lambda: eoir.case_file_url(empty, None), "lists no")
+    code, db, _rf = load(tmp, db=db, cases_at=at, listed=False)
+    check("...where nothing is missing, the run says a newer one can't be seen", (code, "can't be seen" in last_run(db)[1]),
+          (1, True))
+    at.unlink()
+    code, db, _rf = load(tmp, db=db, cases_at=at, listed=False)
+    check("...and where the rows are, it writes them", (code, at.exists()), (0, True))
+
+
 def test_small_cells(tmp: pathlib.Path) -> None:
     eoir.MIN_CELL = 10
     try:
@@ -749,7 +897,7 @@ def test_page_and_dates() -> None:
     page = ('<li><a href="https://fileshare.eoir.justice.gov/EOIR Case Data.zip" target="_blank">EOIR Case Data</a>'
             ' (October 2026)</li><a href="https://fileshare.eoir.justice.gov/advisals/Detained.mp4">x</a>')
     check("the file's address, from the page, with its spaces escaped", eoir.zip_url(page), URL)
-    refuses("a page with no case data file", lambda: eoir.zip_url("<a href='/x.zip'>x</a>"), "EOIR Case Data")
+    refuses("a page with no case data file", lambda: eoir.zip_url("<a href='/x.zip'>x</a>"), "no EOIR Case Data")
     two = page + ('<li><a href="https://fileshare.eoir.justice.gov/EOIR%20Case%20Data%202026-1201.zip">EOIR Case Data '
                   '</a>(November 2026)</li>')
     check("of two months' files, the page's newest month", eoir.zip_url(two),
@@ -791,7 +939,8 @@ def main() -> int:
     eoir.MIN_PROCEEDINGS = 1
     test_page_and_dates()
     for test in (test_figures, test_nothing_per_person, test_judges, test_decision_counts,
-                 test_counts_hold_nothing_per_person, test_counts_swap, test_small_cells, test_wrong_definition_is_refused,
+                 test_counts_hold_nothing_per_person, test_counts_swap, test_case_rows, test_case_rows_leave_out,
+                 test_case_rows_swap, test_case_rows_missing, test_small_cells, test_wrong_definition_is_refused,
                  test_codes, test_reader, test_http, test_unchanged_and_capped, test_short_file):
         with tempfile.TemporaryDirectory(prefix="eoir-test-") as tmp:
             try:

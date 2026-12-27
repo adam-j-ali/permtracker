@@ -312,7 +312,7 @@ export default async function PermByTheNumbersPage() {
           Totals DOL doesn&rsquo;t publish, added up from its own case records.
         </p>{" "}
         {coverage ? (
-          <p className="mt-3 font-mono text-sm text-muted-foreground">Every waiting case read in full by {checkedLabel(coverage.checkedAt)}</p>
+          <p className="mt-3 font-mono text-sm text-muted-foreground">Complete as of {checkedLabel(coverage.checkedAt)}</p>
         ) : null}
       </header>{" "}
 

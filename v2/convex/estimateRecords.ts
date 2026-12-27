@@ -15,6 +15,7 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { scoreEstimate, SCORED_STEPS } from "./lib/estimateScore";
 import { addTo, emptyTotals, estimateTotalsValidator, gradeShown, publicTotals } from "./lib/estimateTotals";
+import { datedByKind } from "./lib/petitionKind";
 import { easternDay } from "./lib/time";
 
 export function scoringOpen(): boolean {
@@ -46,7 +47,7 @@ export const note = mutation({
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return null;
     const c = await ctx.db.get(a.caseId);
-    if (!c || c.userId !== userId || c.deletedAt !== undefined || c.isSample) return null;
+    if (!c || c.userId !== userId || c.deletedAt !== undefined || c.isSample || datedByKind(a, c)) return null;
     const week = mondayOf(easternDay());
     const held = await ctx.db
       .query("estimateRecords")

@@ -8,8 +8,8 @@ import type { EoirCourt, EoirDoc } from "@/lib/eoirCourts";
 import * as route from "../route";
 
 /**
- * /immigration-courts.json: the courts a saved case's court is picked from, each by its page's address segment and
- * its name, so the case form and the court pages name a court the same way.
+ * /immigration-courts.json: the courts a saved case's court is picked from, each by its page's address segment,
+ * its name and EOIR's code, so the case form and the court pages name a court the same way.
  */
 const figures = { received_by_fy: {}, completed_by_fy: { "2026": 5 }, median_days: null, outcomes: { removal: 0, protection: 0, relief: 0, voluntary_departure: 0, terminated: 0, other: 0 }, in_absentia: null, represented_share: null, asylum: null };
 const court = (code: string, name: string, pending: number): EoirCourt => ({ code, name, city: "", state: "", pending, ...figures });
@@ -35,8 +35,8 @@ describe("/immigration-courts.json", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(await res.json()).toEqual([
-      { slug: "atlanta-georgia", name: "Atlanta, Georgia", pending: 50, medianDays: null, medianFy: 2026, asylum: figures.asylum, phone: "4045549400", address: "180 Ted Turner Drive SW, Atlanta, GA 30303" },
-      { slug: "miami-florida", name: "Miami, Florida", pending: 900, medianDays: null, medianFy: 2026, asylum: figures.asylum, phone: null, address: null },
+      { slug: "atlanta-georgia", name: "Atlanta, Georgia", code: "ATL", pending: 50, medianDays: null, medianFy: 2026, asylum: figures.asylum, phone: "4045549400", address: "180 Ted Turner Drive SW, Atlanta, GA 30303" },
+      { slug: "miami-florida", name: "Miami, Florida", code: "MIA", pending: 900, medianDays: null, medianFy: 2026, asylum: figures.asylum, phone: null, address: null },
     ]);
   });
 

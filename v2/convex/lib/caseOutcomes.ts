@@ -125,6 +125,16 @@ export function asylumStanding(c: CaseOutcomeFacts): "granted" | "denied" | "dec
   return c.asylumDecisionDate ? "decided" : "open";
 }
 
+/**
+ * The day the claim was decided, by whoever decided it: the judge once a standing order did, else the asylum office. Null
+ * while it's open (the office's day is then its referral's), and where the case doesn't hold the day.
+ */
+export function claimDecidedOn(c: CaseOutcomeFacts): string | null {
+  if (asylumStanding(c) === "open") return null;
+  const judge = standingJudgeOutcome(c);
+  return (judge && ASYLUM_BY_JUDGE[judge] ? c.asylumJudgeDecisionDate : c.asylumDecisionDate) ?? null;
+}
+
 /** The case is in immigration court by what it holds: its court, a hearing, or a judge's decision. */
 export function heldInCourt(c: object): boolean {
   const { immigrationCourt, courtHearings, asylumJudgeDecisionDate } = c as { immigrationCourt?: unknown; courtHearings?: unknown; asylumJudgeDecisionDate?: unknown };

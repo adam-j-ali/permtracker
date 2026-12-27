@@ -194,7 +194,7 @@ describe("systemErrors.record: where each error goes", () => {
     ]) {
       expect(isTransientDbError(m), m).toBe(true);
     }
-    for (const m of ["libsql HTTP 400 Bad Request", "libsql error: no such column: x", "boom", "Resend 422"]) {
+    for (const m of ["libsql HTTP 400 Bad Request", "libsql error: no such column: x", "boom", "Resend 422", "Function execution timed out (maximum duration: 1s)"]) {
       expect(isTransientDbError(m), m).toBe(false);
     }
   });

@@ -1,25 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { BellIcon, BellSlashIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-import { FoldCaret } from "@/components/data/Fold";
+import { NumberGroup, NumberRow, NumberStanding } from "@/components/numbers/NumberList";
 import { Fold } from "@/components/ui/fold";
-import { sentenceCase } from "@/components/greenCard/sentenceCase";
-import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ApprovedBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
-import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import type { HomeNumber } from "@/lib/greenCard/home";
 import { numberGroups } from "@/lib/greenCard/numberGroups";
+import { unreadReceipt } from "@/lib/numberStatuses";
 import { SECTION_TITLE } from "@/lib/pageTitle";
-import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
-import { cn } from "@/lib/utils";
 
 /** A receipt USCIS hasn't decided: silent updates come before a decision, and a decided one has none left to read. */
 const isUndecided = (n: HomeNumber): boolean => n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "");
@@ -60,19 +56,11 @@ export function YourNumbers({
       {groups.length > 0 ? (
         <div className="mt-5 space-y-5">
           {groups.map((g) => (
-            // Clipped at its edge, so a row's hover wash stays inside the box.
-            <div key={g.key} className="object overflow-clip" data-numbers-of={g.whose ? "case" : named ? "followed" : "all"}>
-              {named ? (
-                <G className="border-b-2 border-foreground bg-tint px-4 py-3 font-heading text-lg font-bold leading-snug sm:px-5" data-private={g.whose?.named ? true : undefined}>
-                  <KeepWhole>{g.whose?.title ?? "Receipts you follow"}</KeepWhole>
-                </G>
-              ) : null}{" "}
-              <ul className="divide-y-2 divide-border">
-                {g.numbers.map((n) => (
-                  <NumberRow key={n.key} n={n} steps={steps} open={numbers.length === 1} readerSaid={undecided > 1} control={alertControl?.(n) ?? null} />
-                ))}
-              </ul>
-            </div>
+            <NumberGroup key={g.key} name={named ? (g.whose?.title ?? "Receipts you follow") : null} isPrivate={g.whose?.named === true} headingAs={G} of={g.whose ? "case" : named ? "followed" : "all"}>
+              {g.numbers.map((n) => (
+                <HomeNumberRow key={n.key} n={n} steps={steps} open={numbers.length === 1} readerSaid={undecided > 1} control={alertControl?.(n) ?? null} />
+              ))}
+            </NumberGroup>
           ))}
         </div>
       ) : (
@@ -103,98 +91,69 @@ export function YourNumbers({
   );
 }
 
-const ALERT_WORDS = { on: "Emails on", pending: "Waiting for you to confirm the email", off: "Emails off" } as const;
-
-/** One number: a row that says where it stands, and opens on the comparison, its history and its email switch. */
-function NumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber; steps: StepTimesDoc | null; open: boolean; readerSaid: boolean; control: ReactNode }) {
-  const since = n.since ? formatAsOf(n.since) ?? n.since : null;
+/** One number on the home: its row opens on the comparison, its history and its email switch. */
+function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber; steps: StepTimesDoc | null; open: boolean; readerSaid: boolean; control: ReactNode }) {
   const visits = n.road?.visits ?? [];
   const approved = n.block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
-  // A status the badge already says in the same word ("Denied") is said once.
-  const badgeSays = !!n.grp && !!n.status && sentenceCase(n.status).toLowerCase() === (SAMPLE_GROUP_WORD[n.grp] ?? n.grp).toLowerCase();
-  const status = n.status ? sentenceCase(n.status) : n.kind === "case" ? "Checking with DOL" : "Checking with USCIS";
-  const Bell = n.alert === "off" ? BellSlashIcon : BellIcon;
   return (
-    <li>
-      <details className="group/fold @container" data-fold="number" open={open}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 px-4 py-3 focus-visible:-outline-offset-4 sm:px-5 [&::-webkit-details-marker]:hidden">
-          <span className="grid min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-1.5 [&>*]:min-w-0 @xl:grid-cols-[15rem_minmax(0,1fr)]">
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
-                <KeepWhole>{n.form}</KeepWhole>
-              </span>{" "}
-              <span className="font-mono text-base" data-private>
-                {n.number}
-              </span>
-            </span>{" "}
-            <span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold leading-snug">
-                {n.grp ? <ReceiptStatusBadge grp={n.grp} /> : null}{" "}
-                {badgeSays ? null : <span>{status}</span>}{" "}
-                {since ? <span className="font-normal text-muted-foreground">{`since ${since}`}</span> : null}
-              </span>{" "}
-              {/* Open, the row's own sentence below says this in full. */}
-              {n.brief ? <span className={cn("mt-1 block text-base group-open/fold:hidden", n.brief.past ? "font-semibold text-data-warn-ink" : "text-muted-foreground")}>{n.brief.words}</span> : null}
-            </span>
-          </span>{" "}
-          <span className="flex shrink-0 items-center gap-3 pt-0.5">
-            <Bell aria-hidden="true" weight={n.alert === "on" ? "fill" : "regular"} className={cn("size-5", n.alert === "on" ? "text-primary-text" : "text-muted-foreground")} />
-            <span className="sr-only">{ALERT_WORDS[n.alert]}</span> <FoldCaret />
-          </span>
-        </summary>{" "}
-        <div className="space-y-3 px-4 pb-5 sm:px-5">
-          {n.compare ? (
-            <p className="max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{n.compare}</KeepWhole>
-            </p>
+    <NumberRow
+      form={n.form}
+      number={n.number}
+      standing={<NumberStanding kind={n.kind} status={n.status} grp={n.grp} since={n.since} unread={n.kind === "case" ? "Checking with DOL" : unreadReceipt(n.alert === "on")} />}
+      line={n.brief}
+      alert={n.alert}
+      open={open}
+    >
+      {n.compare ? (
+        <p className="max-w-3xl text-base leading-relaxed">
+          <KeepWhole>{n.compare}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {n.insight ? (
+        <p className="max-w-3xl text-base leading-relaxed">
+          <KeepWhole>{n.insight}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {visits.length > 1 || n.block ? (
+        <div>
+          {visits.length > 1 ? (
+            <Fold name="road" summary={`Its timeline: ${visits.length} statuses`}>
+              <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its timeline" headingAs="h4" />
+            </Fold>
           ) : null}{" "}
-          {n.insight ? (
-            <p className="max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{n.insight}</KeepWhole>
-            </p>
-          ) : null}{" "}
-          {visits.length > 1 || n.block ? (
-            <div>
-              {visits.length > 1 ? (
-                <Fold name="road" summary={`Its timeline: ${visits.length} statuses`}>
-                  <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its timeline" headingAs="h4" />
-                </Fold>
-              ) : null}{" "}
-              {n.block ? (
-                <Fold name="block" summary={`${n.block.form}s received the same days: ${formatShareOf(approved, n.block.mix.total)} approved`}>
-                  <div className="mt-2 max-w-md">
-                    <ApprovedBar mix={n.block.mix} label={`The ${n.block.form} cases in ${n.block.id}`} />{" "}
-                    <Link href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
-                      Every case around it
-                    </Link>
-                  </div>
-                </Fold>
-              ) : null}
-            </div>
-          ) : null}{" "}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {control ?? (
-              <p className="text-base">
-                {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No email when it changes yet."}{" "}
-                {n.alert === "off" ? (
-                  <Link href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center">
-                    Your alert settings
-                  </Link>
-                ) : null}
-              </p>
-            )}{" "}
-            <Link href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
-              {n.kind === "case" ? "Open its case" : "Look it up"}
-              <span className="sr-only" data-private>{`: ${n.form} ${n.number}`}</span>
-            </Link>{" "}
-            {isUndecided(n) && !readerSaid ? (
-              <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
-                Read its silent updates from your USCIS account
+          {n.block ? (
+            <Fold name="block" summary={`${n.block.form}s received the same days: ${formatShareOf(approved, n.block.mix.total)} approved`}>
+              <div className="mt-2 max-w-md">
+                <ApprovedBar mix={n.block.mix} label={`The ${n.block.form} cases in ${n.block.id}`} />{" "}
+                <Link href={`/uscis-receipt-blocks/${n.block.id}#form=${n.block.form}`} className="link mt-2 inline-flex min-h-11 items-center text-base">
+                  Every case around it
+                </Link>
+              </div>
+            </Fold>
+          ) : null}
+        </div>
+      ) : null}{" "}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {control ?? (
+          <p className="text-base">
+            {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No email when it changes yet."}{" "}
+            {n.alert === "off" ? (
+              <Link href="/settings?tab=numbers" className="link inline-flex min-h-11 items-center">
+                Your alert settings
               </Link>
             ) : null}
-          </div>
-        </div>
-      </details>
-    </li>
+          </p>
+        )}{" "}
+        <Link href={n.href} className="link inline-flex min-h-11 items-center text-base font-semibold">
+          {n.kind === "case" ? "Open its case" : "Look it up"}
+          <span className="sr-only" data-private>{`: ${n.form} ${n.number}`}</span>
+        </Link>{" "}
+        {isUndecided(n) && !readerSaid ? (
+          <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
+            Read its silent updates from your USCIS account
+          </Link>
+        ) : null}
+      </div>
+    </NumberRow>
   );
 }

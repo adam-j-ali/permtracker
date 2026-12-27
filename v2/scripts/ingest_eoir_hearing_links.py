@@ -11,7 +11,8 @@ was read here. The court pages (/immigration-courts/[court]) show it under "Join
 DISCOVERED, NEVER BUILT. The page's address is read from EOIR's home page (HOME), from the link whose words are "Access
 Internet-Based Hearings" (read Dec 21 2026: https://www.justice.gov/eoir/find-immigration-court-and-access-internet-
 based-hearings). www.justice.gov's robots.txt lets every user agent read both and asks for ten seconds between requests
-(Crawl-delay: 10), so the two reads are CRAWL_DELAY_S apart; lib_gov_data.fetch asks robots.txt first.
+(Crawl-delay: 10), so the reads are CRAWL_DELAY_S apart; lib_gov_data.fetch asks robots.txt first. Since Dec 27 2026
+the page the home page links is empty, and the directory is on the other page its menu names (moved_to).
 
 WHAT EACH FIELD MEANS (the page as read Dec 21 2026, EOIR's "Updated December 18, 2026").
 - A court is an <h3> under a state's <h2>, followed by a table headed "Judge Name", "Internet-Based Hearing Link" and
@@ -68,6 +69,8 @@ LINK_WORDS = "access internet-based hearings"
 #: The same words in the link's own address: EOIR's home page names the link "Find an Immigration Court" (Dec 21 2026),
 #: and only its address says what it holds.
 LINK_SLUG = "access-internet-based-hearings"
+#: And in the address of any EOIR page that holds the directory.
+HEARINGS_SLUG = "internet-based-hearings"
 CRAWL_DELAY_S = 10
 # Read every day; three days without a good read is a source gone quiet.
 MAX_AGE_DAYS = 3
@@ -372,6 +375,16 @@ def directory_url(home: str) -> str:
     return found.pop()
 
 
+def moved_to(page: str, url: str) -> str | None:
+    """The other EOIR page an emptied directory page names in its own links, or None: no such page, more than one, or a
+    page that still holds the hearing rooms."""
+    if WEBEX_HOST in page:
+        return None
+    links = {urllib.parse.urldefrag(urllib.parse.urljoin(url, href)).url for href in re.findall(r'<a\b[^>]*href="([^"]+)"', page)}
+    pages = {link for link in links if link.startswith(HOME + "/") and HEARINGS_SLUG in link} - {url}
+    return pages.pop() if len(pages) == 1 else None
+
+
 def note_for(doc: dict) -> str:
     judges = sum(len(c["judges"]) for c in doc["courts"])
     note = f"{len(doc['courts'])} courts, {judges} judges' rows; EOIR updated {doc['updated'] or 'on a day it does not say'}"
@@ -427,6 +440,10 @@ def main(argv: list[str] | None = None) -> int:
         log(f"EOIR's hearing directory: {url}")
         time.sleep(CRAWL_DELAY_S)
         page = fetch(url, referer=HOME).decode("utf-8", errors="replace")
+        if moved := moved_to(page, url):
+            log(f"that page is empty; its menu names {moved}")
+            time.sleep(CRAWL_DELAY_S)
+            url, page = moved, fetch(moved, referer=url).decode("utf-8", errors="replace")
         return run(page, source=url, db=db, read_on=read_on, started=started, dry_run=args.dry_run)
     except Refusal as exc:
         log(f"REFUSED: {exc}")

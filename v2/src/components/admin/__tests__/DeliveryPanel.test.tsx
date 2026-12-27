@@ -47,7 +47,7 @@ const data = (recent: Delivery["recent"]): Delivery => ({
   },
   recent,
   recentTotal: recent.length,
-  follows: { confirmed: 0, pending: 0, unsubscribed: 0, top: [], employers: 0 },
+  follows: { confirmed: 0, pending: 0, unsubscribed: 0, top: [] },
 });
 
 const latest = () => screen.getByRole("heading", { name: "Latest alerts" }).closest("section")!;
@@ -155,7 +155,6 @@ describe("employer follows, on a phone", () => {
       confirmed: 70,
       pending: 24,
       unsubscribed: 0,
-      employers: 55,
       top: [{ slug: "cognizant-technology-solutions-us-corporation", name: "Cognizant Technology Solutions US Corporation", followers: 2 }],
     },
   });

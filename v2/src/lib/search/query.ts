@@ -10,7 +10,7 @@ import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { I140_CENTER_IDS, PLACE_RE, PREMIUM_IDS, REPORT_PLACES_ON, type I140Center, type Premium } from "./reportPlaces";
 import { INITIAL_RE } from "@/lib/employerInitial";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
-import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
+import { CASE_DAYS_PARAM, COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 import { EMPTY_RECORDS, readRecordAsk, RECORD_SET_KEYS, writeRecordAsk, type Hidden, type RecordAsk } from "./records";
 
@@ -513,6 +513,9 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const movedOne = get("moved");
   const [movedFrom, movedTo] = rangeOf(get("moved_from") || movedOne, get("moved_to") || movedOne, "move", refused);
 
+  const courtDaysOne = get(CASE_DAYS_PARAM);
+  const courtDays = rangeOf(get(`${CASE_DAYS_PARAM}_from`) || courtDaysOne, get(`${CASE_DAYS_PARAM}_to`) || courtDaysOne, "court", refused);
+
   // Read only once the server's table can answer them, so an address never fails a search whole.
   const placeRaw = REPORT_PLACES_ON ? get("place") : null;
   const place = placeRaw && PLACE_RE.test(placeRaw) ? placeRaw : null;
@@ -580,7 +583,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     sort,
     page,
     per,
-    court: readCourtAsk(params, courtsPicked, refused),
+    court: readCourtAsk(params, courtsPicked, courtDays, refused),
     records: readRecordAsk(params, setsPicked, refused),
   };
   return { query, refused };
@@ -656,6 +659,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   if (q.page !== 1) out.set("page", String(q.page));
   if (q.per !== PER_DEFAULT) out.set("per", String(q.per));
   writeCourtAsk(q.court, out);
+  span(CASE_DAYS_PARAM, q.court.cases.from, q.court.cases.to);
   writeRecordAsk(q.records, out);
   return out;
 }

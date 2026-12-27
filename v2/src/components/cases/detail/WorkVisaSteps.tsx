@@ -6,6 +6,7 @@
  */
 import type { RefObject } from "react";
 
+import { SavedLcaPay } from "@/components/lca/SavedLcaPay";
 import { plainLegs, type PlainLeg } from "@/components/timeline/useRoadLegs";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
@@ -162,6 +163,7 @@ export function WorkVisaSteps({ caseId, kind, caseData, lines, today, open, edit
               {(key as string) === "lca" ? (
                 <>
                   <LcaClosedNote status={(caseData as { liveStatus?: string }).liveStatus} className="mt-3" />{" "}
+                  {dolCasePageHref(caseData.lcaCaseNumber) ? <SavedLcaPay caseNumber={caseData.lcaCaseNumber!} className="mt-3" /> : null}{" "}
                   <RecordLink href={dolCasePageHref(caseData.lcaCaseNumber)}>{"DOL's record of this LCA"}</RecordLink>
                 </>
               ) : (key as string) === "certification" ? (

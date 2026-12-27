@@ -108,9 +108,9 @@ export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailDa
         ) : null}{" "}
         {courtRef ? <CourtContact address={courtRef.address} phone={courtRef.phone} /> : null}{" "}
         {courtRef ? <CourtFigures court={courtRef} /> : null}{" "}
-        {courtRef ? (
+        {courtRef?.code ? (
           <p>
-            <Link href={`${COURTS_PATH}/explore?court=${court}&group_by=outcome`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+            <Link href={`${COURTS_PATH}/explore?court=${courtRef.code}&group_by=outcome`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
               How cases at this court ended <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
             </Link>
           </p>

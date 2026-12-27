@@ -12,6 +12,7 @@
  * - posted in the 14 days before it reached us, so an old posting a list shows again isn't;
  * - open on the newest read, which is at most three days old, and not abroad;
  * - matching the title and the state picked, by the same rule as the site's own search (convex/lib/jobMatch.ts).
+ * One posting in several places is one job there and here (ONE_JOB).
  *
  * A LIST WE CAN'T READ gets its followers one email and ends the follow, because silence would read as "no jobs". The
  * measure is the newest read of any list, so a day none of them was read ends nobody's.
@@ -34,7 +35,7 @@ import { dropQueued } from "./lib/alertOutboxStore";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { followStopped } from "./lib/followRow";
-import { OPEN_FOR_DAYS, placeMatches, titleMatches } from "./lib/jobMatch";
+import { JOB_PLACES, ONE_JOB, OPEN_FOR_DAYS, jobPlaces, placeMatches, titleMatches } from "./lib/jobMatch";
 import {
   JOBS_KEYS,
   JOBS_NAMED,
@@ -120,11 +121,12 @@ function newJobsSql(lists: readonly (JobList & { after: number })[], filter: Job
   const place = filter.state ? placeMatches(filter.state) : null;
   const kept = [title, place].filter((p) => p !== null);
   return {
-    sql: `SELECT o.title, o.place, o.url, o.posted, o.sponsor, COUNT(*) OVER () AS total, MAX(o.first_at) OVER () AS newest
+    sql: `SELECT o.title, o.posted, o.sponsor, ${JOB_PLACES}, COUNT(*) OVER () AS total, MAX(MAX(o.first_at)) OVER () AS newest
             FROM (${lists.map(() => "SELECT ? AS system, ? AS board, ? AS after").join(" UNION ALL ")}) l
             CROSS JOIN job_openings o ON o.system = l.system AND o.board = l.board
            WHERE o.open = 1 AND o.us IS NOT 0 AND o.read_day >= ? AND o.first_at > l.after
              AND o.posted >= date(o.first_day, '-${POSTED_WITHIN_DAYS} days')${kept.map((p) => ` AND ${p.sql}`).join("")}
+           GROUP BY ${ONE_JOB}
            ORDER BY CASE o.sponsor WHEN 'yes' THEN 0 WHEN 'no' THEN 2 ELSE 1 END, o.posted DESC, o.title LIMIT ${JOBS_NAMED}`,
     args: [
       ...lists.flatMap((l) => [l.system, l.board, l.after]),
@@ -136,8 +138,7 @@ function newJobsSql(lists: readonly (JobList & { after: number })[], filter: Job
 
 const jobOf = (r: Row): NewJob => ({
   title: String(r.title),
-  place: text(r.place),
-  url: String(r.url),
+  places: jobPlaces(r.places),
   posted: text(r.posted),
   sponsor: r.sponsor === "yes" || r.sponsor === "no" ? r.sponsor : null,
 });

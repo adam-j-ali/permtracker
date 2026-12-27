@@ -59,7 +59,7 @@ const SCAN_CAP = 5_000;
 /** Address hashes one clearing run removes; a longer backlog reschedules itself. */
 const CLEAR_BATCH = 500;
 /** Reports the admin list shows, newest first. */
-const ADMIN_ROWS = 100;
+const ADMIN_ROWS = 500;
 /**
  * Rows each of the two post-name reads takes. State lists about 230 posts, and older spellings add a few more
  * over the years, so this is far above the real count: it only keeps a malformed table from turning every

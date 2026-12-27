@@ -31,7 +31,6 @@ import { UscisSampleNow } from "@/components/content/UscisSampleNow";
 import { StatusNextNow } from "@/components/content/StatusNextNow";
 import { HumanitarianNow, WaiverNow } from "@/components/content/UscisCountsNow";
 import { Eb5Investment } from "@/components/uscis/Eb5Investment";
-import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
 import { AppealWaitingNow } from "@/components/content/AppealWaitingNow";
 import { H4PostedNow } from "@/components/content/H4PostedNow";
@@ -41,7 +40,6 @@ import { MonthFold } from "@/components/content/MonthFold";
 import { FinePrint, type FinePrintProps } from "@/components/data/FinePrint";
 import { ListPages } from "@/components/ui/list-pages";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
-import { RfiJourneyNow } from "@/components/content/RfiJourneyNow";
 import { DolNow } from "@/components/content/DolNow";
 import { LastPermFiling } from "@/components/content/LastPermFiling";
 import { RecruitmentNow } from "@/components/content/RecruitmentNow";
@@ -251,9 +249,6 @@ export const mdxComponents: MDXComponents = {
   ScreenshotFigure,
   VideoFigure,
   PrintableChecklist,
-  // Live figures: an async server component reading the sweep's census, so a
-  // guide's count is true on the day it is read (see OnHoldNow's comment).
-  OnHoldNow,
   // DOL's queue month and average, dated, so no article types a figure that ages.
   DolNow,
   LastPermFiling,
@@ -289,7 +284,6 @@ export const mdxComponents: MDXComponents = {
   HowSoonNow,
   ReportedMedianNow,
   ReconsiderationNow,
-  RfiJourneyNow,
   // A visa bulletin cutoff as a gate on a rail of priority dates, stepped through one line's real bulletins (an async server component).
   BulletinFigure,
   // DOL's wage-request line as a conveyor, run forward in DOL's working days (an async server component).

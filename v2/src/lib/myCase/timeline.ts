@@ -6,6 +6,8 @@
  */
 import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
+import { ASYLUM_COURT_LABELS } from "@convex/lib/asylumCourt";
+import { claimDecidedOn, type CaseOutcomeFacts } from "@convex/lib/caseOutcomes";
 import { accountUpdatesOn, receiptThing, type AccountUpdateLine } from "@/lib/uscis/accountUpdates";
 import { dacaWindowEvents } from "@convex/lib/daca";
 import { h4RenewalEvents } from "@convex/lib/h4Road";
@@ -127,12 +129,22 @@ function accountMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): Timel
   });
 }
 
+/** An immigration judge's days on an asylum claim: the decision, and the day a higher court sent it back. */
+function judgeMarks(c: Record<string, unknown>): TimelineMark[] {
+  const { asylumJudgeDecisionDate: decided, asylumRemandDate: remanded } = c as CaseOutcomeFacts;
+  return [
+    ...(decided ? [{ label: "Judge's decision", date: decided }] : []),
+    ...(remanded ? [{ label: ASYLUM_COURT_LABELS.asylumRemandDate, date: remanded }] : []),
+  ];
+}
+
 /**
  * The days beside a step that none of its fields holds, read from what the case has: recruitment's extra steps, the
  * first and last day a PERM can be filed, a TPS road's designation and a DACA road's renewal window on their last step, a naturalization road's first
  * day to file on its first, and an I-751 road's 90 days to file on its first.
  */
 function workedOutMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): TimelineMark[] {
+  if (key === "asylum") return judgeMarks(c);
   if (key === "recruitment") return extraStepEvents(c);
   if (key === "perm") return permFilingEvents(c);
   if (key === "tpsReregistration" && c.caseBasis === "tps") return designationEvents(c);
@@ -194,13 +206,17 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
     const start = span ? byField.get(span[0])?.value ?? null : s.key === "recruitment" ? recruitmentSpan(c).start : null;
     // A step a denial stopped ends on its denial (road.ts shows that date on the step only once the case holds it).
     const denied = s.state === "stopped" ? (s.dates.find((d) => /DenialDate$/.test(d.field) && d.value) ?? null) : null;
-    const end = denied?.value ?? (span ? byField.get(span[1])?.value ?? null : s.key === "recruitment" ? recruitmentSpan(c).end : null);
+    // An asylum claim ends on the day it was decided, the office's or a judge's; a referral to a judge leaves it running.
+    const end =
+      s.key === "asylum"
+        ? claimDecidedOn(c)
+        : (denied?.value ?? (span ? byField.get(span[1])?.value ?? null : s.key === "recruitment" ? recruitmentSpan(c).end : null));
     // A finished step whose closing day isn't saved isn't still running: no bar to today, its start shown as a date.
     const undatedEnd = s.state === "done" && !end;
     const bar: TimelineBar | null = start && !undatedEnd ? { start, end: end ?? today, open: !end } : null;
     const marks = [
       ...daysOn(c, s)
-        .filter((d) => d.field !== denied?.field && (!span || !bar || (d.field !== span[0] && d.field !== span[1])))
+        .filter((d) => d.field !== denied?.field && (!span || !bar || (d.field !== span[0] && (d.field !== span[1] || d.date !== end))))
         .map(({ label, date }) => ({ label, date })),
       ...accountMarks(c, s.key),
       ...requestMarks(c, s.key),

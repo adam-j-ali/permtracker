@@ -425,11 +425,33 @@ describe("the email", () => {
     expect(subject).toBe(`10 new jobs at ${NAME}`);
     expect([...text.matchAll(/^(Says .*?) \(Austin/gm)].map((m) => m[1])).toEqual(["Says Yes", ...[1, 2, 3, 4, 5, 6, 7].map((i) => `Says Nothing ${i}`)]);
     expect(text).toContain("Says it sponsors visas.");
-    expect(text).toContain("Doesn't say plainly if it sponsors.");
+    // A posting that says nothing gets no line, and what that means is said once.
+    expect(text).toMatch(/Says Nothing 1 \(Austin, TX, posted \w+ \d+\)\.$/m);
+    expect(text.match(/doesn't say plainly either way/g)).toHaveLength(1);
     expect(text).toContain("And 2 more on its page.");
     expect(text).toContain("It filed 8 PERM cases in the last 12 months. A past filing doesn't promise sponsorship for any job here, so ask before you count on it.");
     expect(text).toMatch(/Stop this alert: https:\/\/\S+/);
     expect(html).toContain("https://jobs.example/");
+  });
+
+  it("names a job posted in several places once, with its places, and counts it once", async () => {
+    const t = createTestContext();
+    const id = await follow(t);
+    const last = Date.now() - 500;
+    for (const place of ["Reno, NV", "Austin, TX", "Boston, MA", "Denver, CO", "Miami, FL"]) job("Field Technician", { place, first: place.startsWith("Miami") ? last : undefined });
+    job("Controls Engineer");
+    await run(t);
+    const { subject, text, html } = sends[0]!;
+    expect(subject).toBe(`2 new jobs at ${NAME}`);
+    expect(text.match(/Field Technician/g)).toHaveLength(1);
+    expect(text).toContain("Field Technician (Austin, TX; Boston, MA; Denver, CO and 2 more places, posted ");
+    // Its postings are listed on the employer's page; a job in one place links its own.
+    const link = (title: string) => text.split("\n")[text.split("\n").findIndex((l) => l.startsWith(title)) + 1];
+    expect(link("Field Technician")).toMatch(/#jobs-h$/);
+    expect(link("Controls Engineer")).toBe(`https://jobs.example/${made}`);
+    expect(html).toContain("and 2 more places");
+    // Told through the newest of all its postings, so none of them comes back as news.
+    expect((await t.run((ctx) => ctx.db.get(id)))!.caseToldThrough).toBeGreaterThanOrEqual(last);
   });
 
   it("claims no filing an employer didn't make, and counts in words that agree", () => {

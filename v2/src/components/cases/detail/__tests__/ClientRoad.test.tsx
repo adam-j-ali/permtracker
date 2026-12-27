@@ -34,6 +34,13 @@ describe("a client's own kind of case, on the firm's page", () => {
     for (const [asked] of inquiries.mock.calls) expect(asked).toBeNull();
   });
 
+  it("shows a client's court, with the last day to reopen an order entered at a missed hearing", () => {
+    show({}, { caseBasis: "asylum", i589FilingDate: "2024-03-01", noticeToAppearDate: "2025-02-03", asylumJudgeDecisionDate: "2090-12-01", judgeOutcome: "absentia" });
+    const court = screen.getByRole("region", { name: "Immigration court" });
+    expect(court).toHaveTextContent("Notice to Appear: Feb 3, 2025");
+    expect(court).toHaveTextContent("has to be filed by May 30, 2091, 180 days after the order");
+  });
+
   it("links each step to a posted-time page that exists, with nothing of the case in the address", () => {
     show();
     const pages = FORM_PAGES.map((p) => `/uscis-processing-times/${p.slug}`);

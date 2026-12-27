@@ -60,7 +60,7 @@ export default async function CourtDecisionsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <header className="max-w-3xl pt-8 sm:pt-10">
-        <PagePicture name="gavel" />{" "}
+        <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court decisions</h1>{" "}
         {answer ? (
           <p className="mt-4 text-lg leading-relaxed" data-answer="">
@@ -97,6 +97,10 @@ export default async function CourtDecisionsPage() {
             </Link>
             .
           </p>{" "}
+          <p>
+            The cases behind the counts can be listed one by one too: choose Decided cases or Waiting cases above, then a
+            court, a judge, a nationality or a range of days.
+          </p>{" "}
           <FinePrint summary="What each column means">
             <p>
               Ordered removed, relief or protection, voluntary departure, terminated and removed in absentia are shares of the
@@ -111,7 +115,7 @@ export default async function CourtDecisionsPage() {
             </p>{" "}
             <p>
               A judge&apos;s or a court&apos;s figures follow the cases it was given, so they describe that courtroom, not
-              how a new case will go. No person or case is named or counted alone.
+              how a new case will go. No person is named.
             </p>
           </FinePrint>
         </div>

@@ -57,8 +57,21 @@ export const COURT_PARAM: Record<CourtDim, string> = {
 };
 export const GROUP_PARAM = "group_by";
 export const COURT_SORT_PARAM = "court_sort";
+/** The cases listed one by one: which ones, the days (one key for a whole year, month or day, or both ends), the order. */
+export const CASES_PARAM = "court_cases";
+export const CASE_DAYS_PARAM = "court_days";
+export const CASE_SORT_PARAM = "case_sort";
 /** Every key the courts read from an address. */
-export const COURT_KEYS: readonly string[] = [...Object.values(COURT_PARAM), GROUP_PARAM, COURT_SORT_PARAM];
+export const COURT_KEYS: readonly string[] = [
+  ...Object.values(COURT_PARAM),
+  GROUP_PARAM,
+  COURT_SORT_PARAM,
+  CASES_PARAM,
+  CASE_DAYS_PARAM,
+  `${CASE_DAYS_PARAM}_from`,
+  `${CASE_DAYS_PARAM}_to`,
+  CASE_SORT_PARAM,
+];
 
 /** A decision in a case type EOIR's outcome table doesn't sort (a credible fear review): the loader's NO_OUTCOME. */
 export const NO_OUTCOME = "none";
@@ -87,6 +100,44 @@ export interface CourtSort {
 
 export const DEFAULT_COURT_SORT: CourtSort = { key: "decisions", dir: "desc" };
 
+/** The cases one by one (src/lib/search/courtCases.ts): the ones a judge decided, or the ones still waiting. */
+export const CASE_KINDS = ["decided", "waiting"] as const;
+export type CaseKind = (typeof CASE_KINDS)[number];
+
+/** What a case row shows, in order; every one sorts. */
+const EVERY_CASE = ["court", "judge", "nationality", "represented", "custody", "case_type", "received"] as const;
+export type CaseColumn = (typeof EVERY_CASE)[number] | "decided" | "hearing" | "outcome";
+export const CASE_COLUMNS: Record<CaseKind, readonly CaseColumn[]> = {
+  decided: ["decided", "outcome", ...EVERY_CASE, "hearing"],
+  waiting: ["hearing", ...EVERY_CASE],
+};
+
+export interface CaseSort {
+  key: CaseColumn;
+  dir: "asc" | "desc";
+}
+
+/** The newest decision first, or the soonest hearing. */
+export const FIRST_CASE_SORT: Record<CaseKind, CaseSort> = {
+  decided: { key: "decided", dir: "desc" },
+  waiting: { key: "hearing", dir: "asc" },
+};
+
+/** The filters that describe a decision, so they narrow no waiting case. */
+export const DECISION_DIMS = ["fy", "outcome", "absentia"] as const satisfies readonly CourtDim[];
+
+export interface CasesAsk {
+  /** Which cases are listed; none while the decisions are counted instead. */
+  kind: CaseKind | null;
+  /** The days they fall on: the decision's, or the hearing's for a waiting case. */
+  from: string | null;
+  to: string | null;
+  /** Null for the kind's own order. */
+  sort: CaseSort | null;
+}
+
+export const NO_CASES: CasesAsk = { kind: null, from: null, to: null, sort: null };
+
 export interface CourtAsk {
   /** The courts are picked (`programs=courts`). */
   on: boolean;
@@ -98,11 +149,13 @@ export interface CourtAsk {
    */
   filters: Record<CourtDim, string[]>;
   sort: CourtSort;
+  /** The cases listed under the same filters, in place of the counts. */
+  cases: CasesAsk;
 }
 
 const noFilters = (): Record<CourtDim, string[]> => Object.fromEntries(COURT_DIMS.map((d) => [d, []])) as unknown as Record<CourtDim, string[]>;
 
-export const EMPTY_COURT: CourtAsk = { on: false, group: [], filters: noFilters(), sort: DEFAULT_COURT_SORT };
+export const EMPTY_COURT: CourtAsk = { on: false, group: [], filters: noFilters(), sort: DEFAULT_COURT_SORT, cases: NO_CASES };
 
 /** The most values one filter takes, as every other filter of the search (query.ts LIST_MAX). */
 const VALUES_MAX = 60;
@@ -169,11 +222,28 @@ function valuesFor(params: URLSearchParams, dim: CourtDim, refused: string[]): s
   return out;
 }
 
+/** The cases an address lists; days alone list the decided ones, since the counts have only years. */
+function readCasesAsk(params: URLSearchParams, [from, to]: CaseDays, refused: string[]): CasesAsk {
+  const raw = (params.get(CASES_PARAM) ?? "").trim().toLowerCase();
+  let kind = CASE_KINDS.find((k) => k === raw) ?? null;
+  if (raw && !kind) refused.push(`"${raw.slice(0, 40)}" isn't a list of court cases (${CASE_KINDS.join(" or ")})`);
+  if (!kind && (from || to)) kind = "decided";
+  const sortRaw = (params.get(CASE_SORT_PARAM) ?? "").trim();
+  if (!kind || !sortRaw) return { kind, from, to, sort: null };
+  const m = /^([a-z_]+)-(asc|desc)$/.exec(sortRaw);
+  const key = CASE_COLUMNS[kind].find((c) => c === m?.[1]);
+  if (!key) refused.push(`"${sortRaw.slice(0, 40)}" isn't an order court cases take`);
+  return { kind, from, to, sort: key ? { key, dir: m![2] as "asc" | "desc" } : null };
+}
+
+/** The first and last day of an address's range, either end open. */
+export type CaseDays = [string | null, string | null];
+
 /**
- * The courts' part of an address. `picked`: `programs` named the courts; a grouping or a filter of theirs picks them
- * too. What can't be read is named and left out.
+ * The courts' part of an address. `picked`: `programs` named the courts; a grouping, a filter or a list of theirs picks
+ * them too. `days`: the cases' range, read as the search reads every range. What can't be read is named and left out.
  */
-export function readCourtAsk(params: URLSearchParams, picked: boolean, refused: string[]): CourtAsk {
+export function readCourtAsk(params: URLSearchParams, picked: boolean, days: CaseDays, refused: string[]): CourtAsk {
   const filters = noFilters();
   for (const dim of COURT_DIMS) filters[dim] = valuesFor(params, dim, refused);
   const group: CourtDim[] = [];
@@ -194,12 +264,16 @@ export function readCourtAsk(params: URLSearchParams, picked: boolean, refused: 
       sort = { key, dir: m[2] as "asc" | "desc" };
     }
   }
-  // A court's own filter or grouping in an address picks the courts too: nothing else reads them.
-  const on = picked || group.length > 0 || COURT_DIMS.some((d) => filters[d].length > 0);
-  return { on, group, filters, sort };
+  const cases = readCasesAsk(params, days, refused);
+  // A court's own filter, grouping or list in an address picks the courts too: nothing else reads them.
+  const on = picked || group.length > 0 || cases.kind !== null || COURT_DIMS.some((d) => filters[d].length > 0);
+  return { on, group, filters, sort, cases };
 }
 
-/** The courts' part written into an address: nothing at all while they aren't picked and nothing is set. */
+/**
+ * The courts' part written into an address, but for the cases' days (query.ts writes every range): nothing at all while
+ * they aren't picked and nothing is set.
+ */
 export function writeCourtAsk(ask: CourtAsk, out: URLSearchParams): void {
   if (ask.group.length) out.set(GROUP_PARAM, ask.group.join(","));
   for (const dim of COURT_DIMS) {
@@ -214,6 +288,8 @@ export function writeCourtAsk(ask: CourtAsk, out: URLSearchParams): void {
   if (ask.sort.key !== DEFAULT_COURT_SORT.key || ask.sort.dir !== DEFAULT_COURT_SORT.dir) {
     out.set(COURT_SORT_PARAM, `${ask.sort.key}-${ask.sort.dir}`);
   }
+  if (ask.cases.kind) out.set(CASES_PARAM, ask.cases.kind);
+  if (ask.cases.sort) out.set(CASE_SORT_PARAM, `${ask.cases.sort.key}-${ask.cases.sort.dir}`);
 }
 
 // ── Names ───────────────────────────────────────────────────────────────────
@@ -341,8 +417,6 @@ export interface CourtPlan {
   empty: boolean;
 }
 
-const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ");
-
 /** The sums each group carries, over the counts' `decisions`; the shares are worked from them (courtShares). */
 const MEASURE_SQL = [
   "SUM(decisions) AS decisions",
@@ -392,8 +466,36 @@ function codesOf(dim: CourtDim, value: string, names: readonly CourtName[]): str
   return [value];
 }
 
+/** The codes a filter's values stand for, each once; a "~" value no name holds is said in `refused`. */
+export function pickedCodes(dim: CourtDim, values: readonly string[], names: readonly CourtName[], refused: string[]): string[] {
+  const codes = new Set<string>();
+  for (const v of values) {
+    const found = codesOf(dim, v, names);
+    if (v.startsWith("~") && found.length === 0) refused.push(`No ${COURT_DIM_LABEL[dim].toLowerCase()} has "${v.slice(1)}" in its name`);
+    for (const code of found) codes.add(code);
+  }
+  return [...codes];
+}
+
 /** The most words of the search box the courts read, as the case search does (plan.ts MAX_WORDS). */
 const MAX_WORDS = 8;
+
+/**
+ * Each word of the search box with the values whose names hold it: a match has every word somewhere in the name of its
+ * court, judge, nationality, case type or custody. A word in no name leaves an empty list, and is said in `refused`.
+ */
+export function wordCodes(text: string | null, names: readonly CourtName[], refused: string[]): { dim: NameDim; codes: string[] }[][] {
+  const words = (text ?? "").normalize("NFKC").match(/[\p{L}\p{N}]+/gu)?.slice(0, MAX_WORDS) ?? [];
+  return words.map((word) => {
+    const either = NAME_DIMS.map((dim) => ({ dim, codes: codesNamed(dim, word, names) })).filter((e) => e.codes.length > 0);
+    if (!either.length) refused.push(`No court, judge, nationality or case type has "${word}" in its name`);
+    return either;
+  });
+}
+
+/** `column` is one of `n` values, each its own argument. */
+export const isOneOf = (column: string, n: number): string =>
+  n === 1 ? `${column} = ?` : `${column} IN (${Array.from({ length: n }, () => "?").join(", ")})`;
 
 /**
  * The read for a search's courts part: its group, filters and words, one page in its order. `names` are the coded
@@ -421,42 +523,30 @@ export function planCourts(ask: CourtAsk, text: string | null, names: readonly C
       continue;
     }
     if (dim === "fy") {
-      parts.push(`fy IN (${marks(values.length)})`);
+      parts.push(isOneOf("fy", values.length));
       args.push(...values.map(Number));
       needed.add(dim);
       continue;
     }
-    const codes = [...new Set(values.flatMap((v) => codesOf(dim, v, names)))];
-    for (const v of values) {
-      if (v.startsWith("~") && codesOf(dim, v, names).length === 0) {
-        refused.push(`No ${COURT_DIM_LABEL[dim].toLowerCase()} has "${v.slice(1)}" in its name`);
-      }
-    }
+    const codes = pickedCodes(dim, values, names, refused);
     needed.add(dim);
     if (!codes.length) {
       empty = true;
       continue;
     }
-    parts.push(codes.length === 1 ? `${dim} = ?` : `${dim} IN (${marks(codes.length)})`);
+    parts.push(isOneOf(dim, codes.length));
     args.push(...codes);
   }
 
-  // The search box's words: each word is in the name of the row's court, judge, nationality, case type or custody.
-  const words = (text ?? "").normalize("NFKC").match(/[\p{L}\p{N}]+/gu)?.slice(0, MAX_WORDS) ?? [];
-  for (const word of words) {
-    const either: string[] = [];
-    for (const dim of NAME_DIMS) {
-      const codes = codesNamed(dim, word, names);
-      if (!codes.length) continue;
-      either.push(codes.length === 1 ? `${dim} = ?` : `${dim} IN (${marks(codes.length)})`);
+  for (const either of wordCodes(text, names, refused)) {
+    if (!either.length) {
+      empty = true;
+      continue;
+    }
+    parts.push(either.length === 1 ? isOneOf(either[0]!.dim, either[0]!.codes.length) : `(${either.map((e) => isOneOf(e.dim, e.codes.length)).join(" OR ")})`);
+    for (const { dim, codes } of either) {
       args.push(...codes);
       needed.add(dim);
-    }
-    if (!either.length) {
-      refused.push(`No court, judge, nationality or case type has "${word}" in its name`);
-      empty = true;
-    } else {
-      parts.push(either.length === 1 ? either[0]! : `(${either.join(" OR ")})`);
     }
   }
 

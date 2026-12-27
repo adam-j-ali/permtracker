@@ -161,14 +161,11 @@ export function RfiJourney({
   stats,
   clock,
   observed = [],
-  narrow = false,
 }: {
   stats: StageStats | null;
   clock: RfiClock | null;
   /** Every PERM case our sweep saw end, a day each: the comparison for the RFI cases. */
   observed?: readonly ActivityDay[];
-  /** Inside an article's text column: two tiles across at most, never four. */
-  narrow?: boolean;
 }) {
   const path = parseRfiPath(stats?.rfiPath);
   const decided = path ? sumOutcomes(path.decided) : 0;
@@ -204,7 +201,7 @@ export function RfiJourney({
 
   return (
     <div>
-      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${narrow ? "" : "lg:grid-cols-4"} [&>*]:min-w-0`}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
         {path ? (
           <Figure kind="measured" icon={<EnvelopeSimpleIcon weight="bold" className="text-primary-text" />} label="RFIs we watched DOL issue" value={formatInt(path.entered)}>
             {formatInt(path.inRfi)} waiting on the reply, {formatInt(path.repliedWaiting)} replied and back in review,{" "}
@@ -212,7 +209,7 @@ export function RfiJourney({
           </Figure>
         ) : null}{" "}
         {clock ? (
-          <div className={narrow ? "sm:order-last sm:col-span-2" : "lg:col-span-2"}>
+          <div className="lg:col-span-2">
             <Figure kind="measured" icon={<TimerIcon weight="bold" className="text-primary-text" />} label="Time to reply" value={`${clock.leaveDays.p50} days`}
               visual={<ReplyThenDecision reply={clock.leaveDays.p50} after={clock.afterLeaveDays.p50} />}>
               Half of the RFIs left RFI status by day {clock.leaveDays.p50}. The letter sets the date, and DOL usually gives 30 days.{middleHalf(clock.leaveDays)}{" "}

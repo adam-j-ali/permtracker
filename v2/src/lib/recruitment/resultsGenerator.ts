@@ -6,6 +6,7 @@
  */
 
 import { format, parseISO, differenceInDays } from "date-fns";
+import { fullStop, upperFirst } from "@/lib/format";
 import { countBusinessDays, secondAdInJournal } from "../perm";
 
 // ============================================================================
@@ -242,8 +243,7 @@ function calculateDurationDays(startDate: string, endDate: string): number {
  * Ensure a sentence starts with a capital letter and ends with a period
  */
 function normalizeSentence(text: string): string {
-  const capitalized = text.charAt(0).toUpperCase() + text.slice(1);
-  return capitalized.endsWith(".") ? capitalized : `${capitalized}.`;
+  return fullStop(upperFirst(text));
 }
 
 /**

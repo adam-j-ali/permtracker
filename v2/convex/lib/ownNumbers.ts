@@ -11,6 +11,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { normaliseRecordCaseNumber, type FlagProgram } from "../../src/lib/flagCaseNumber";
 import { caseTitle, whoseCaseTitle } from "./caseLabel";
 import { receiptsOfCase } from "./caseReceipts";
+import { heldNumbersOf } from "./roadNumbers";
 import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, type BulletinCategory } from "./perm/greenCard";
 import type { CountryKey } from "./perm/calculators/priorityDate";
 import { casePriorityDate } from "./perm/calculators/priorityDate";
@@ -52,9 +53,6 @@ const STEP_OF_PROGRAM: Record<FlagProgram, string> = {
   seasonal: "H-2A, H-2B or CW-1",
 };
 
-/** The DOL number fields on a case, the later step first. */
-const DOL_FIELDS = ["eta9089CaseNumber", "pwdCaseNumber", "caseNumber"] as const;
-
 /** Who or what a case is about, without its number: the employer, the person, or whose case it is. */
 function nameOf(c: Doc<"cases">): string {
   const named = caseTitle({ employerName: c.employerName, beneficiaryIdentifier: c.beneficiaryIdentifier }, "");
@@ -74,9 +72,9 @@ export function ownNumbersOf(cases: readonly Doc<"cases">[]): OwnNumbers {
     if (c.isSample === true || c.deletedAt !== undefined) continue;
     const name = nameOf(c);
 
-    for (const field of DOL_FIELDS) {
-      const raw = c[field];
-      const ref = typeof raw === "string" ? normaliseRecordCaseNumber(raw) : null;
+    // The road's order puts the earlier step first; a box offers the later one first.
+    for (const held of heldNumbersOf(c).reverse()) {
+      const ref = held.kind === "case" ? normaliseRecordCaseNumber(held.value) : null;
       if (!ref || seen.has(ref.caseNumber) || out.cases.length >= OWN_NUMBERS_MAX) continue;
       seen.add(ref.caseNumber);
       out.cases.push({ number: ref.caseNumber, label: labelOf(STEP_OF_PROGRAM[ref.program], name), caseId: c._id });

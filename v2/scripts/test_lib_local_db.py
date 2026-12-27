@@ -82,8 +82,8 @@ def main() -> int:
         raises("a statement joining the index to a main table is refused",
                lambda: db.execute("SELECT * FROM case_search s JOIN perm_cases p ON p.case_number = s.case_number"),
                "read them separately")
-        raises("a request kind it can't run says so", lambda: db.pipeline([{"type": "batch", "batch": {}}]),
-               "batch")
+        raises("a request kind it can't run says so", lambda: db.pipeline([{"type": "sequence", "sql": "SELECT 1"}]),
+               "sequence")
 
         # A failed one-commit request leaves nothing half-written behind it in an open transaction.
         before = db.scalar("SELECT COUNT(*) FROM case_search")

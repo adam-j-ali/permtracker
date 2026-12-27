@@ -30,7 +30,7 @@ beforeEach(() => {
   resetCourtList();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify([{ slug: "miami-florida", name: "Miami, Florida" }]), { status: 200 })),
+    vi.fn(async () => new Response(JSON.stringify([{ slug: "miami-florida", name: "Miami, Florida", code: "MIA" }]), { status: 200 })),
   );
 });
 afterEach(() => {
@@ -54,6 +54,8 @@ describe("the immigration court card", () => {
     );
     const court = await screen.findByRole("link", { name: "Miami, Florida" });
     expect(court).toHaveAttribute("href", "/immigration-courts/miami-florida");
+    // The court search takes EOIR's code, never the page's address segment.
+    expect(screen.getByRole("link", { name: "How cases at this court ended" })).toHaveAttribute("href", "/immigration-courts/explore?court=MIA&group_by=outcome");
     const lists = screen.getAllByRole("list");
     expect(within(lists[0]!).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringMatching(/Master calendar hearing.*Today/),

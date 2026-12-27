@@ -14,7 +14,7 @@ export { generateStaticParams, generateMetadata };
 // junk slug streams a 200 whose body says "not found" - a soft 404.
 export const dynamicParams = false;
 
-// Daily, because a guide can carry live figures (<OnHoldNow />): a count read
+// Daily, because a guide can carry live figures (<DolNow />): a count read
 // at build time would be as old as the last deploy. Every guide shares the
 // window; ~40 pages regenerated once a day is a few write units.
 export const revalidate = 86400;

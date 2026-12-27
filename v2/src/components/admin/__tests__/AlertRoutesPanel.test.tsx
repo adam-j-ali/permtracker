@@ -13,14 +13,16 @@ vi.mock("convex/react", () => ({ useQuery: () => latest }));
 const { AlertRoutesPanel } = await import("../AlertRoutesPanel");
 
 describe("AlertRoutesPanel", () => {
-  it("lists every kind in the routing list under its channel, with its latest state", () => {
+  it("tells what's on now first, then every kind in the routing list under its channel", () => {
     render(<AlertRoutesPanel />);
-    expect(screen.getByRole("heading", { level: 2, name: "Where each alert goes" })).toBeInTheDocument();
-    const phone = screen.getByRole("heading", { level: 3, name: CHANNEL_WORDS.phone }).parentElement!;
-    expect(within(phone).getByText("The server's own report says its disk is 90% full or more.")).toBeInTheDocument();
-    expect(within(phone).getByText(/On since Mon Nov 30, 8:00 AM EST: the server's disk is 93% full\./)).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(ALERT_ROUTES.length);
-    const admin = screen.getByRole("heading", { level: 3, name: CHANNEL_WORDS.admin }).parentElement!;
-    expect(within(admin).getByText(/Under Attack Mode/)).toBeInTheDocument();
+    const disk = "The server's own report says its disk is 90% full or more.";
+    const now = screen.getByRole("heading", { level: 3, name: "On now or lately" }).parentElement!;
+    expect(within(now).getByText(disk)).toBeInTheDocument();
+    expect(within(now).getByText(/On since Mon Nov 30, 8:00 AM EST: the server's disk is 93% full\./)).toBeInTheDocument();
+    for (const [channel, words] of Object.entries(CHANNEL_WORDS)) {
+      const kinds = ALERT_ROUTES.filter((r) => r.channel === channel);
+      const list = screen.getByRole("heading", { level: 3, name: `${words} ${kinds.length}`, hidden: true }).closest("details")!;
+      expect([...list.querySelectorAll("li p:first-child")].map((p) => p.textContent)).toEqual(kinds.map((r) => r.what));
+    }
   });
 });

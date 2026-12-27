@@ -584,7 +584,7 @@ PRECOMPUTED_DOCS = {
     "perm_number_months": (3, "the filing-month pages' line for cases numbered in one month and filed in another"),
     # Rebuilt after each monthly H-2A, H-2B and CW-1 load (the 10th).
     # Rebuilt by ingest_seasonal_jobs.py after each day's load.
-    "job_order_timing": (4, "how long an H-2A job order's approval takes, on its lookup"),
+    "job_order_timing": (4, "how long until an H-2A job order's application can be filed, on its lookup and a saved case"),
     "seasonal_timing": (45, "the seasonal case page's decision-timing panel"),
     # Written by each nightly history load that has a new file; kept as it was when no form passes its checks.
     "uscis_weekly_waits": (5, "how long each week's approvals had waited, on /uscis-decisions/[form]"),

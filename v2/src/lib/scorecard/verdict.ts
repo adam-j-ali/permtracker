@@ -28,6 +28,7 @@ export const KIND_WORDS: Record<CaseKind, string> = {
 
 export const SOURCE_NAME: Record<string, string> = {
   ours: "Us",
+  watched: "Us, on the cases people follow",
   "rival-a": "Rival A",
   "rival-b": "Rival B",
   "rival-c": "Rival C",

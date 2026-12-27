@@ -353,7 +353,7 @@ export function addressWithPage(current: URLSearchParams, query: SearchQuery, vi
   return s ? `?${s}` : "";
 }
 
-export type ApiView = "list" | "series" | "facets" | "compare" | "courts" | "court-names" | "records";
+export type ApiView = "list" | "series" | "facets" | "compare" | "courts" | "court-cases" | "court-names" | "records";
 
 /** The route's address for one view of a search; `carried` holds what the server reads (an occupation's page). */
 export function apiUrl(view: ApiView, query: SearchQuery, extra: Record<string, string> = {}, carried?: URLSearchParams): string {
@@ -480,6 +480,12 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
         court: { ...q.court, filters: { ...q.court.filters, [dim]: q.court.filters[dim].filter((x) => x !== v) } },
       });
     }
+  }
+  const { cases } = q.court;
+  if (cases.from || cases.to) {
+    add("court-days", `${cases.kind === "waiting" ? "Hearing" : "Decided"} ${rangeWords(cases.from, cases.to)}`, {
+      court: { ...q.court, cases: { ...cases, from: null, to: null } },
+    });
   }
   // A list of records: taking it off takes its filters with it; each filter's value comes off alone.
   const set = recordSet(q.records.set);

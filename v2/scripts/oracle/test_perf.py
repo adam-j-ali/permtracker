@@ -130,6 +130,24 @@ def test_db() -> None:
                                                          perf.WINDOW: {"id": "w3", "since": 3}}, w2b)[0]))
 
 
+def test_site_reads() -> None:
+    print("the site's own reads")
+    src = (HERE.parents[1] / "src" / "lib" / "db" / "readTally.ts").read_text()
+    check("the copies' line starts with the words this job looks for", f'READS_LINE = "{perf.READS_LINE}"' in src)
+
+    def said(file: str, reads: int, held: float, waited: float, *top: tuple) -> str:
+        return perf.READS_LINE + json.dumps({"file": file, "minutes": 60, "reads": reads, "heldS": held, "waitedS": waited,
+                                             "top": [{"sql": s, "n": n, "heldS": h, "worstS": w, "waitedS": 0} for s, n, h, w in top]})
+    got = perf.site_reads([said("main", 10, 4.0, 1.0, ("SELECT a", 6, 3.0, 1.5), ("SELECT b", 4, 1.0, 0.5)),
+                           said("main", 5, 9.0, 0.5, ("SELECT b", 4, 9.0, 4.0)),
+                           said("search", 6, 12.0, 0.0, ("SELECT words", 6, 12.0, 3.0)), "another line", perf.READS_LINE + "{cut"])
+    check("the copies' lines are added up by file", got["main"]["reads"] == 15 and got["main"]["heldS"] == 13.0 and got["search"]["reads"] == 6)
+    check("a statement's runs, time and worst are over every copy, costliest first",
+          got["main"]["top"][0] == {"sql": "SELECT b", "runs": 8, "totalS": 10.0, "worstS": 4.0, "waitedS": 0, "meanMs": 1250.0}, str(got["main"]["top"][0]))
+    w = perf.judge(None, None, [s for f in got.values() for s in f["top"]], None, [])
+    check("a slow one is named as any other slow statement", len(w) == 2 and "SELECT b" in w[0] and "SELECT words" in w[1], str(w))
+
+
 def test_source_maps() -> None:
     print("naming code from source maps")
     check("our file", perf.tidy_source("webpack://v2/./src/lib/content/index.ts") == "src/lib/content/index.ts")
@@ -337,7 +355,7 @@ def test_data_rule() -> None:
 
 
 if __name__ == "__main__":
-    for t in (test_logs, test_site_audit_is_left_out, test_tail, test_db, test_source_maps, test_profile, test_judge,
+    for t in (test_logs, test_site_audit_is_left_out, test_tail, test_db, test_site_reads, test_source_maps, test_profile, test_judge,
               test_rollup, test_assistants, test_data_rule):
         t()
     print(f"{len(failures)} failure(s)")

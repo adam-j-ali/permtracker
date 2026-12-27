@@ -110,7 +110,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/immigration-appeals": "bia appeal appeals board of immigration appeals eoir how long wait time pending backlog appeal immigration judge decision remand remanded dismissed affirmed bond appeal motion to reopen reconsider i-130 denied denial eoir-26 eoir-29 detained removal order",
   "/border-encounters": "border encounters cbp border patrol apprehensions crossings migrants southwest border northern border mexico canada families unaccompanied children by country by state monthly statistics",
   "/ice-detention": "ice detention detained detainees immigration jail detention center facility facilities how many people held average daily population adp length of stay cbp border patrol arrests criminal history",
-  "/immigration-courts/explore": "immigration court decisions eoir data explore explorer raw data download csv by court by judge by year by nationality country detained custody released lawyer attorney representation represented in absentia removal relief voluntary departure terminated case type credible fear outcome outcomes compare judges courts",
+  "/immigration-courts/explore": "immigration court decisions eoir data explore explorer raw data download csv by court by judge by year by nationality country detained custody released lawyer attorney representation represented in absentia removal relief voluntary departure terminated case type credible fear outcome outcomes compare judges courts every case list of cases one by one pending waiting cases next hearing date hearing dates",
   "/perm-layoff-disclosures": "layoff layoffs laid off reduction rif disclosed reported question g12 item 12 656.17(k) six months notify consider employers microsoft perm application",
   "/h1b-cap-exempt-employers": "h-1b h1b cap exempt cap-exempt employers universities colleges nonprofit research no lottery acwia year round hire",
   "/law-firm-rankings": "law firm rankings top immigration lawyers attorneys biggest busiest firms perm h-1b h1b lca by state fiscal year fragomen",
@@ -199,6 +199,7 @@ const HUB_ONLY_FORMS: readonly (readonly [string, string])[] = [
  * (an account page asks for sign-in first).
  */
 const FEATURES: readonly { href: string; name: string; keywords: string }[] = [
+  { href: "/settings?tab=numbers", name: "All your case and receipt numbers", keywords: "my case numbers receipts list alerts on off remove number saved numbers followed" },
   { href: "/settings?tab=calendar-sync", name: "Calendar sync", keywords: "google calendar sync deadlines to my calendar outlook apple ics calendar address feed" },
   { href: "/settings?tab=api-keys", name: "Webhooks and API keys", keywords: "webhook webhooks signed events sent to my server api key keys" },
   { href: "/settings?tab=support", name: "Export your data or delete your account", keywords: "export csv json download my data backup delete my account remove account deletion erase" },

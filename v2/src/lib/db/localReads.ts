@@ -2,6 +2,8 @@ import "server-only";
 
 import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
 
+import { READS_LINE, ReadTally } from "./readTally";
+
 /**
  * Reads straight from the database file, for a web copy on the same server as the database.
  *
@@ -25,18 +27,20 @@ import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
  * new file in place by rename, and a kept-open handle would otherwise go on reading the old one until a restart.
  */
 
-export type LocalHome = "main" | "lca" | "search";
+export type LocalHome = "main" | "lca" | "search" | "courts";
 
-/** The file a copy reads directly for `home`: DATABASE_LOCAL_PATH, DATABASE_LCA_LOCAL_PATH or, for the case index's
- *  own database (Dec 2 2026), DATABASE_SEARCH_LOCAL_PATH. */
+/** The setting that names each home's file: the two databases', the case index's own (Dec 2 2026) and the immigration
+ *  court cases' (Dec 27 2026). The last two are files no database server holds. */
+const PATH_SETTING: Record<LocalHome, string> = {
+  main: "DATABASE_LOCAL_PATH",
+  lca: "DATABASE_LCA_LOCAL_PATH",
+  search: "DATABASE_SEARCH_LOCAL_PATH",
+  courts: "DATABASE_COURTS_LOCAL_PATH",
+};
+
+/** The file a copy reads directly for `home`. */
 export function localPathFor(home: LocalHome): string | undefined {
-  const v =
-    home === "lca"
-      ? process.env.DATABASE_LCA_LOCAL_PATH
-      : home === "search"
-        ? process.env.DATABASE_SEARCH_LOCAL_PATH
-        : process.env.DATABASE_LOCAL_PATH;
-  return v || undefined;
+  return process.env[PATH_SETTING[home]] || undefined;
 }
 
 export interface LocalResult {
@@ -119,18 +123,22 @@ interface Pool {
   queue: Job[];
   /** Reads that held a reader for HELD_MS or more, kept for HELD_FOR_MS after they ended. */
   held: { sql: string; ranMs: number; endedAt: number }[];
+  /** What its readers' time goes to, by statement, for the hourly line in the log. */
+  tally: ReadTally;
 }
 
-/** Readers per database file. */
+/** Readers per database file. The court cases get one: a long list of them waits for the last, and nothing else does. */
 const WORKERS = Math.max(1, Number(process.env.DATABASE_LOCAL_WORKERS) || 2);
+const readersOf = (path: string) => (path === localPathFor("courts") ? 1 : WORKERS);
+const homeAt = (path: string) => (Object.keys(PATH_SETTING) as LocalHome[]).find((home) => localPathFor(home) === path) ?? path;
 const pools = new Map<string, Pool>();
 let nextId = 1;
 
 function poolFor(path: string): Pool {
   let pool = pools.get(path);
   if (!pool) {
-    pool = { slots: [], queue: [], held: [] };
-    for (let i = 0; i < WORKERS; i++) pool.slots.push(spawn(pool));
+    pool = { slots: [], queue: [], held: [], tally: new ReadTally(homeAt(path), Date.now()) };
+    for (let i = readersOf(path); i > 0; i--) pool.slots.push(spawn(pool));
     pools.set(path, pool);
   }
   return pool;
@@ -169,10 +177,15 @@ function spawn(pool: Pool): Slot {
 
 function finish(pool: Pool, slot: Slot): void {
   const now = Date.now();
-  const ranMs = slot.job?.startedAt === undefined ? 0 : now - slot.job.startedAt;
-  if (slot.job && ranMs >= HELD_MS) {
-    pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
-    pool.held.push({ sql: slot.job.sql, ranMs, endedAt: now });
+  const { job } = slot;
+  if (job?.startedAt !== undefined) {
+    const ranMs = now - job.startedAt;
+    if (ranMs >= HELD_MS) {
+      pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
+      pool.held.push({ sql: job.sql, ranMs, endedAt: now });
+    }
+    const line = pool.tally.add(job.sql, ranMs, job.startedAt - job.askedAt, now);
+    if (line) console.warn(READS_LINE + JSON.stringify(line));
   }
   if (slot.timer) clearTimeout(slot.timer);
   slot.timer = null;

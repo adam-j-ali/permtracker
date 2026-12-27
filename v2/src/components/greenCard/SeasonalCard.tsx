@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { CaseActions } from "@/components/cases/CaseActions";
+import { VisaPetitionAnswer } from "@/components/cases/StepWindowAnswer";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CardPicture } from "@/components/ui/page-picture";
 import { RoadStations } from "./JourneyMap";
 import { StepRows } from "./StepRows";
+import type { RoadWindow } from "@/lib/caseRoadView";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { readerToday } from "@/lib/readerToday";
 
 /**
  * A worker's own H-2A, H-2B or CW-1 case at a glance: its two steps, its numbers, and its page for the rest. `compact`
@@ -18,12 +21,15 @@ export function SeasonalCard({
   title,
   compact = false,
   inList = false,
+  window: w = null,
 }: {
   c: Record<string, unknown> & { _id: string };
   title: string;
   compact?: boolean;
   /** One card of a list with a heading of its own. */
   inList?: boolean;
+  /** When the petition is likely decided, where nothing above the card says it. */
+  window?: RoadWindow | null;
 }): ReactNode {
   const H = inList ? "h3" : "h2";
   const heading = `seasonal-${c._id}`;
@@ -55,6 +61,7 @@ export function SeasonalCard({
       <p className="mt-1 text-sm text-muted-foreground">{at >= 0 ? `Step ${at + 1} of ${steps.length}` : `${steps.length} of ${steps.length} steps done`}</p>{" "}
       <p className="mt-4 font-heading text-3xl font-bold leading-tight sm:text-4xl">{step.name}</p>{" "}
       <p className="mt-2 text-base text-muted-foreground">{step.note}</p>{" "}
+      <VisaPetitionAnswer c={c} w={w} today={readerToday()} />{" "}
       <RoadStations steps={steps} label="Step by step" className="mt-5" />{" "}
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
         {number ? (

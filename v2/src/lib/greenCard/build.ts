@@ -1,4 +1,4 @@
-import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
+import { holdsPermNumber, holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
 import { asylumNextStep, caseRoadView, stepAt, stepInSentence, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
@@ -16,6 +16,7 @@ import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import { formatMonthRange } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
+import { caseStatusTint, type CaseStatusTint } from "@/lib/statusTone";
 import { progressShare } from "@/lib/uscisSample";
 import { postedStanding, reportedGroupOf, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { POSTED_STEP } from "@/lib/postedSteps";
@@ -27,7 +28,7 @@ import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { caseNumberAlert, type CaseMail } from "./caseMail";
-import { caseCompare, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
+import { caseCompare, dateIn, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import type { FinalActionReading } from "./pictures";
 import { doNowOf, type DoNowCase } from "./doNow";
@@ -166,24 +167,26 @@ function withReceiptReadings(c: HomeCaseInput, receipts: readonly HomeReceiptInp
   return held.length > 0 ? readingsOn(c, held, figures) : c;
 }
 
-const TINT_OF_DOL: [RegExp, string][] = [
-  [/certified/i, "approved"],
-  [/denied/i, "denied"],
-  [/withdrawn/i, "withdrawn"],
-];
+/**
+ * What a wage request shows once the case's watch has moved on to its PERM: DOL takes a PERM only on a wage it issued,
+ * so its last status is known, with the day when the case holds it.
+ */
+function wageBehindPerm(c: HomeCaseInput): Pick<HomeNumber, "status" | "since"> {
+  const issuedOn = dateIn(c, "pwdDeterminationDate");
+  return issuedOn || holdsPermNumber(c) ? { status: "Determination issued", since: issuedOn } : { status: null, since: null };
+}
 
 function caseNumbers(c: HomeCaseInput, ctx: CompareContext, mail?: HomeInput["caseMail"]): HomeNumber[] {
   const out: HomeNumber[] = [];
-  const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
-  const since = typeof c.liveStatusSeenAt === "number" ? easternDay(c.liveStatusSeenAt) : null;
+  const live = { status: c.liveStatus ?? null, since: typeof c.liveStatusSeenAt === "number" ? easternDay(c.liveStatusSeenAt) : null };
   // Until the PERM is filed the watch follows the wage request, so DOL's status is the wage request's.
   const onWage = holdsWageRequest(c);
   const wage = c.pwdCaseNumber || (onWage ? c.caseNumber : null);
   if (wage) {
-    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, status: onWage ? (c.liveStatus ?? null) : null, grp: onWage ? grp : null, since: onWage ? since : null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "pwd", ctx) });
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: wage, ...(onWage ? live : wageBehindPerm(c)), grp: null, insight: null, alert: caseNumberAlert(c, wage, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "pwd", ctx) });
   }
   if (c.caseNumber && !onWage) {
-    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "perm", ctx) });
+    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, ...live, grp: null, insight: null, alert: caseNumberAlert(c, c.caseNumber, mail), href: `/cases/${c._id}`, caseId: c._id, ...caseCompare(c, "perm", ctx) });
   }
   return out;
 }
@@ -247,6 +250,9 @@ function yoursClause(standing: PeerStanding | null, waiting: number, counted: nu
 
 const standingOfGroup = (grp: string): PeerStanding => (grp === "approved" ? "ahead" : DECIDED_GROUPS.has(grp) ? "decided" : "waiting");
 
+/** The same for DOL's status, by the site's one reading of it. */
+const STANDING_OF_TINT: Record<CaseStatusTint, PeerStanding> = { good: "ahead", bad: "decided", withdrawn: "decided", flat: "decided", wait: "waiting", aside: "waiting" };
+
 /** The road step a receipt's form is on. */
 const FORM_STEP: Record<string, string> = { "I-130": "i130", "I-140": "i140", "I-360": "i140", "I-526": "i140", "I-485": "i485", "I-765": "i485", "I-131": "i485" };
 
@@ -305,9 +311,8 @@ function permPeers(c: HomeCaseInput, road: readonly RoadViewStep[], corpus: AppC
   const m = corpus.backlog.find((b) => b.month === filed.slice(0, 7));
   if (!m || m.total <= 0) return null;
   const perm = road.find((s) => s.id === "perm");
-  const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
-  const standing: PeerStanding | null = grp
-    ? standingOfGroup(grp)
+  const standing: PeerStanding | null = c.liveStatus
+    ? STANDING_OF_TINT[caseStatusTint(c.liveStatus)]
     : perm?.state === "done"
       ? "ahead"
       : perm?.state === "stopped"

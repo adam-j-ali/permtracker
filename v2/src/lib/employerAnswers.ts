@@ -15,7 +15,7 @@
  * The employer's name is never given a possessive (no-possessive-on-names.test.ts): "cases at", "its", "for this
  * employer".
  */
-import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
+import { formatApprovalRate, formatDollars, formatInt, fullStop } from "@/lib/format";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { NEWER_FROM_FY, OLDER_FROM_FY, WAGE_FLOOR, type ProgramLine } from "@/lib/employerPrograms";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
@@ -77,9 +77,6 @@ const PERM_IS = "A PERM is the employer's first step toward a worker's green car
 
 const plural = (n: number, one: string, many = `${one}s`) => `${formatInt(n)} ${n === 1 ? one : many}`;
 
-/** A sentence ending in the name gets no second full stop when the name ends in one ("Adobe Inc."). */
-const end = (s: string) => (s.endsWith(".") ? s : `${s}.`);
-
 /** USCIS's approvals are quoted for this many fiscal years back: the hub publishes a year late, and older isn't now. */
 export const USCIS_RECENT_YEARS = 3;
 
@@ -116,7 +113,7 @@ export function h1bAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   }
   if (u) {
     const who = lca ? "this employer" : f.name;
-    parts.push(end(`On its first decisions in FY${u.fy}${u.partial ? " so far" : ""}, USCIS approved ${plural(u.approved, "H-1B worker")} for ${who}`));
+    parts.push(fullStop(`On its first decisions in FY${u.fy}${u.partial ? " so far" : ""}, USCIS approved ${plural(u.approved, "H-1B worker")} for ${who}`));
   }
   parts.push(SPONSORS_NOW);
   return { id: "h1b", question: `Does ${f.name} sponsor H-1B visas?`, answer: parts.join(" ") };

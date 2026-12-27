@@ -544,6 +544,9 @@ describe("queryCases", () => {
       expect(urgent.map((c) => c.employerName)).toEqual(["Answer Late", "Answer Soon", "No Deadlines"]);
       expect(urgent[0]!.deadlines).toEqual([{ what: "RFI response due", date: "2025-06-09", weekday: "Monday", daysLeft: -2 }]);
       expect(urgent[2]!.deadlines).toEqual([]);
+      // Asked for one, "what's due next" still carries the late case and the next one ahead.
+      const next = getCases(await asUser.query(api.chatCaseData.queryCases, { sortBy: "deadline", limit: 1, fields: ["employerName"] }));
+      expect(next.map((c) => c.employerName)).toEqual(["Answer Late", "Answer Soon"]);
       // This week's list names this week's day alone.
       const week = getCases(await asUser.query(api.chatCaseData.queryCases, { deadlineWithinDays: 7 }));
       expect(week.map((c) => c.deadlines)).toEqual([[{ what: "RFI response due", date: "2025-06-16", weekday: "Monday", daysLeft: 5 }]]);

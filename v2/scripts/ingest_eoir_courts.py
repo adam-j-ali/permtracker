@@ -5,12 +5,16 @@ WHAT IT IS. The Justice Department's Executive Office for Immigration Review (EO
 month it posts its whole case database as one public-domain zip ("EOIR Case Data", about 4.6 GB, 19 tables and about
 80 lookup tables), linked from its FOIA Library page. This loader works out, for the nation and for each court (EOIR's
 "base city"): cases pending, cases received and decided in each of the last ten fiscal years, how long decisions took,
-how they ended, how often people had a representative, and asylum applications decided and granted. Totals only: no
-judge, no person and no case is named or counted alone (see WHAT IS NEVER KEPT).
+how they ended, how often people had a representative, and asylum applications decided and granted. Those are totals
+only. The decision counts, the judges' figures and the case rows come out of the same read, each kept apart (THE
+DECISION COUNTS, THE CASE ROWS, WHAT IS NEVER KEPT).
 
 DISCOVERED, NEVER BUILT. The zip's address is read from the FOIA Library page (https://www.justice.gov/eoir/foia-library-0,
 "EOIR Case Data"), and the data's date from the folder inside it ("EOIR Case Data 2026-1101" is Nov 1 2026). When the
-page lists more than one month's file, the one it labels with the newest month ("(November 2026)") is read.
+page lists more than one month's file, the one it labels with the newest month ("(November 2026)") is read. When the page
+comes back with no file on it at all (justice.gov answered 200 with an empty body on Dec 27 2026), the address it gave at
+the last load is read instead: that rebuilds what's missing here, and when nothing is, the run fails, since a newer file
+can't be seen.
 fileshare.eoir.justice.gov's robots.txt lets every user agent read it and turns away named AI crawlers; this reads it
 as the other loaders do (lib_gov_data.headers_for), after asking robots.txt.
 
@@ -72,8 +76,16 @@ COUNTS_TABLE, one row a combination, beside smaller copies summed over the judge
 with each code's name from the zip's own lookups in NAMES_TABLE. Each month's tables are written beside the live ones
 and swapped in with one transaction. The counts add up to the series year by year (count_check), or the run fails.
 
+THE CASE ROWS (Dec 27 2026), on their exact days. Where DATABASE_COURTS_LOCAL_PATH names a file, the same read also
+writes one row for each of those decisions and each pending case into it (lib_eoir_cases.py says what a row holds, what
+it never does, and how the file is checked against these counts and swapped in). A row's "received" is the day its own
+court received the proceeding (key 53, or 52), its "hearing" the proceeding's HEARING_DATE: the next hearing when it's
+still ahead, else the last. Its "decision" is EOIR's own description of the DEC_CODE. No row ends without a decision: a
+proceeding closed or moved by OTHER_COMP is neither decided nor pending. With no such setting nothing about a single
+case is written anywhere.
+
 WHAT IS NEVER KEPT. No person, no A-number, no language, no representative, and no case or proceeding id leaves this
-script: ids index the arrays and are dropped. A nationality is only ever a dimension of a count. Judges (Dec 8 2026,
+script: ids index the arrays and are dropped. Judges (Dec 8 2026,
 the owner's go for judge pages on Dec 7) are kept apart from the courts' figures, in JUDGES_DOC: EOIR's code and name
 for each judge, whether EOIR lists the judge as active, the court the judge decided most in, and the judge's
 newest-year decisions and outcomes. Never the judge's street, city or phone from tblLookupJudge.
@@ -89,6 +101,7 @@ Usage:
     python3 scripts/ingest_eoir_courts.py --dry-run                        # work them out and print, write nothing
     python3 scripts/ingest_eoir_courts.py --dry-run --max-rows 200000      # a capped look at the live file
     python3 scripts/ingest_eoir_courts.py --force                          # load even when the file is unchanged
+    DATABASE_COURTS_LOCAL_PATH=/path/courts.db python3 scripts/ingest_eoir_courts.py   # and write the case rows there
 """
 from __future__ import annotations
 
@@ -99,6 +112,7 @@ import http.client
 import io
 import json
 import operator
+import os
 import re
 import statistics
 import sys
@@ -113,6 +127,7 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib_eoir_cases  # noqa: E402
 from lib_db import (Database, insert_stmts, query_rows, read_doc, record_run, run_stmts,  # noqa: E402
                     stamp_freshness, write_doc)
 from lib_gov_data import discover_links, fetch, headers_for, log, robots_allowed  # noqa: E402
@@ -242,6 +257,10 @@ COUNT_STMTS_PER_REQUEST = 10
 
 class Refusal(Exception):
     """A file or a result that must not be written, with the reason."""
+
+
+class NoFileListed(Refusal):
+    """The FOIA Library page came back with no case data file on it."""
 
 
 class ShortRead(Exception):
@@ -406,11 +425,26 @@ def zip_url(html: str) -> str:
     found = set(discover_links(html, r".*case(\s|%20|_|-)*data.*\.zip$", HOST).values())
     if len(found) > 1:
         found = newest_month(html, found)
+    if not found:
+        raise NoFileListed("the FOIA Library page lists no EOIR Case Data zip")
     if len(found) != 1:
         raise Refusal(f"the FOIA Library page links {len(found)} EOIR Case Data zips, not one: {sorted(found)[:3]}")
     parts = urllib.parse.urlsplit(found.pop())
     path = urllib.parse.quote(urllib.parse.unquote(parts.path))
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
+
+
+def case_file_url(html: str, stored: dict | None) -> tuple[str, bool]:
+    """The case data zip's address, and whether the page itself gave it. A page with no file on it at all leaves the
+    address it gave at the last load (`stored`, that load's doc), read from the page then and never built."""
+    try:
+        return zip_url(html), True
+    except NoFileListed:
+        last = ((stored or {}).get("source") or {}).get("url")
+        if not last:
+            raise
+        log("the FOIA Library page lists no case file; reading the address it gave at the last load")
+        return last, False
 
 
 def folder_date(folder: str) -> str:
@@ -490,6 +524,15 @@ def day(raw: str) -> tuple[int, int] | None:
             got = (0, 0)
         _DAYS[key] = got
     return got if got[0] else None
+
+
+def ordinal(got: tuple[int, int] | None) -> int | None:
+    return got[0] if got else None
+
+
+def decision_code(kind: str, dec: str) -> str:
+    """A decision in EOIR's own words is named by the case type and the code together: "X" alone means nothing."""
+    return f"{kind} {dec}"
 
 
 class Bits:
@@ -592,6 +635,8 @@ class Tally:
         self.first_e28 = array("i")
         # Every decision in the years, by its DIMENSIONS (a tuple of codes, never an id).
         self.cube: Counter = Counter()
+        # The case rows' file while it's written (THE CASE ROWS), when this machine keeps one.
+        self.cases: lib_eoir_cases.CaseFile | None = None
         self.unmapped = Counter()
         self.skipped = Counter()
         self.judges: dict[str, Judge] = {}
@@ -618,11 +663,11 @@ class Tally:
 
 
 def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
-    """One pass over B_TblProceeding (see WHAT EACH FIGURE MEANS and THE DECISION COUNTS)."""
+    """One pass over B_TblProceeding (see WHAT EACH FIGURE MEANS, THE DECISION COUNTS and THE CASE ROWS)."""
     fy, first_year = t.fy, t.years[0]
     courts, pending_end = t.courts, t.pending_end
-    first_e28, cube = t.first_e28, t.cube
-    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent, ij, custody, nat in rows:
+    first_e28, cube, cases = t.first_e28, t.cube, t.cases
+    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent, ij, custody, nat, heard in rows:
         try:
             pid, case = int(pid_s), int(case_s)
         except ValueError:
@@ -655,6 +700,10 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
                 court.pending += 1
                 t.open_case.append(case)
                 t.open_court.append(c)
+                if cases is not None:
+                    cases.waiting(received=ordinal(start), hearing=ordinal(day(heard)), court=court.code,
+                                  judge=ij.strip(), nationality=nat.strip(), custody=custody.strip(), case_type=kind,
+                                  represented=int(case < len(first_e28) and first_e28[case] > 0))
         if not comp or not is_decision(dec, other):
             continue
         year = comp[1]
@@ -697,6 +746,11 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
                     court.rep_yes += represented
         cube[(year, court.code, ij.strip(), cat, int(in_absentia), represented, custody.strip(), kind,
               nat.strip())] += 1
+        if cases is not None:
+            cases.decided(day=comp[0], received=ordinal(start), hearing=ordinal(day(heard)), court=court.code,
+                          judge=ij.strip(), nationality=nat.strip(), custody=custody.strip(), case_type=kind,
+                          represented=represented, outcome=cat, decision=decision_code(kind, dec),
+                          absentia=int(in_absentia))
         if five and ij.strip():
             put(t.proc_judge, pid, t.asylum_key(ij.strip(), year, cat in ("relief", "protection")))
         if five and year == fy:
@@ -821,23 +875,19 @@ def code_names(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> d
     return out
 
 
-def decision_names(t: Tally, places: dict[str, dict], judges: dict[str, tuple[str, bool]],
-                   named: dict[str, dict[str, str]]) -> list[tuple[str, str, str | None]]:
-    """(dimension, code, name) for every court, judge, custody code, case type and nationality the counts hold, as
-    EOIR's lookups print it; None for a code no lookup names. Never a judge's street or phone."""
-    held: dict[str, set[str]] = {dim: set() for dim in ("court", "judge", "custody", "case_type", "nationality")}
+def decision_names(t: Tally, named: dict[str, dict[str, str | None]]) -> list[tuple[str, str, str | None]]:
+    """(dimension, code, name) for every court, judge, custody code, case type and nationality the counts or the case
+    rows hold (a new judge has only waiting cases), as EOIR's lookups print it; None for a code no lookup names. Never
+    a judge's street or phone."""
+    held: dict[str, set[str]] = {dim: set() for dim in named}
     at = {dim: DIMENSIONS.index(dim) for dim in held}
     for key in t.cube:
         for dim, i in at.items():
             held[dim].add(key[i])
-    lookup: dict[str, Callable[[str], str | None]] = {
-        "court": lambda code: (places.get(code) or {}).get("name"),
-        "judge": lambda code: judges.get(code, (None, False))[0],
-        "custody": lambda code: named["custody"].get(code),
-        "case_type": lambda code: named["case_type"].get(code),
-        "nationality": lambda code: named["nationality"].get(code),
-    }
-    return [(dim, code, lookup[dim](code) or None) for dim in held for code in sorted(held[dim]) if code]
+    if t.cases is not None:
+        for dim in held:
+            held[dim].update(t.cases.codes[dim].held)
+    return [(dim, code, named[dim].get(code) or None) for dim in held for code in sorted(held[dim]) if code]
 
 
 def count_check(t: Tally) -> list[str]:
@@ -992,13 +1042,21 @@ def reconcile(doc: dict, published: dict, *, applied: bool) -> dict:
 
 
 def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict, published: dict,
-         max_rows: int | None = None) -> tuple[dict, list[str]]:
-    """Read the file and work out the doc; returns it with the problems that stop it being stored."""
+         max_rows: int | None = None, cases_at: Path | None = None) -> tuple[dict, list[str]]:
+    """Read the file and work out the doc, and write the next case file beside `cases_at`; returns the doc with the
+    problems that stop it being stored."""
     counts: Counter = Counter()
     described = check_codes(zf, paths, counts)
     places = court_places(zf, paths, counts)
-    named = code_names(zf, paths, counts)
+    judges = judge_names(zf, paths, counts)
+    named = {"court": {code: place["name"] for code, place in places.items()},
+             "judge": {code: name for code, (name, _active) in judges.items()},
+             **code_names(zf, paths, counts)}
     t = Tally(newest_fy(as_of))
+    if cases_at is not None:
+        words = {decision_code(kind, dec): text for (kind, dec), text in described.items()}
+        t.cases = lib_eoir_cases.CaseFile(cases_at, {**named, "decision": words}, (*OUTCOME_KEYS, NO_OUTCOME), as_of,
+                                          t.years)
     # The representatives first: each decision says whether the person had one on its day as it's counted.
     log(f"  reading {TABLES['representatives']}")
     count_representatives(t, table(zf, paths["representatives"], ["IDNCASE", "STRATTYLEVEL", "STRATTYTYPE",
@@ -1006,7 +1064,7 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     log(f"  reading {TABLES['proceedings']}")
     count_proceedings(t, table(zf, paths["proceedings"], [
         "IDNPROCEEDING", "IDNCASE", "OSC_DATE", "INPUT_DATE", "BASE_CITY_CODE", "CASE_TYPE", "DEC_CODE", "OTHER_COMP",
-        "COMP_DATE", "ABSENTIA", "IJ_CODE", "CUSTODY", "NAT"], counts, max_rows))
+        "COMP_DATE", "ABSENTIA", "IJ_CODE", "CUSTODY", "NAT", "HEARING_DATE"], counts, max_rows))
     proceedings = counts[TABLES["proceedings"]]
     if max_rows is None and proceedings < MIN_PROCEEDINGS:
         raise Refusal(f"{proceedings:,} proceedings, under {MIN_PROCEEDINGS:,}: a cut-off file")
@@ -1042,11 +1100,19 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
         problems.append(f"the figures come to {size:,} bytes, over {MAX_DOC_BYTES:,}")
     problems += count_check(t)
     # Stored apart from the courts (JUDGES_DOC), so the court doc and its size stay as they were.
-    names = judge_names(zf, paths, counts)
-    doc["judges"] = judge_figures(t, names)
+    doc["judges"] = judge_figures(t, judges)
     # Stored in their own tables (store_counts), never in a doc.
-    doc["decision_counts"] = {"cube": t.cube, "names": decision_names(t, places, names, named)}
+    doc["decision_counts"] = {"cube": t.cube, "names": decision_names(t, named)}
+    if t.cases is not None:
+        log("  sorting the case rows")
+        t.cases.build()
+        problems += t.cases.check(t.cube, DIMENSIONS, pending_by_court(t))
+        doc["case_file"] = t.cases
     return doc, problems
+
+
+def pending_by_court(t: Tally) -> dict[str, int]:
+    return {court.code: court.pending for court in t.courts if court.pending}
 
 
 def judge_names(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[str, tuple[str, bool]]:
@@ -1112,7 +1178,10 @@ def report(doc: dict, rf: RangeFile) -> None:
     sizes = ", ".join(f"{COUNTS_TABLE}{suffix} {len(rollup(cube, drop)):,}" for suffix, drop in ROLLUPS.items())
     log(f"  decision counts: {sum(cube.values()):,} decisions in {len(cube):,} rows ({sizes}); "
         f"{len(counted['names']):,} names")
-    shown = {k: v for k, v in doc.items() if k not in ("judges", "decision_counts")}
+    if (cases := doc.get("case_file")) is not None:
+        log(f"  case rows: {cases.count[lib_eoir_cases.DECIDED]:,} decided, {cases.count[lib_eoir_cases.WAITING]:,} "
+            f"waiting; {cases.next.stat().st_size / 1e6:,.0f} MB")
+    shown = {k: v for k, v in doc.items() if k not in ("judges", "decision_counts", "case_file")}
     log(f"  doc {len(json.dumps(shown, separators=(',', ':'))):,} bytes; read {rf.fetched / 1e6:,.1f} MB of "
         f"{rf.size / 1e6:,.0f} MB in {rf.requests} requests")
 
@@ -1157,6 +1226,7 @@ def store_counts(db, cube: Counter, names: list[tuple[str, str, str | None]], ta
 
 def store(db, doc: dict, rf: RangeFile, started: float) -> int:
     judges = doc.pop("judges", [])
+    cases: lib_eoir_cases.CaseFile | None = doc.pop("case_file", None)
     counted = doc.pop("decision_counts", None) or {"cube": Counter(), "names": []}
     # The counts first: the slow write, and a failure there leaves every table and doc as last month's. The index tag
     # is the moment of the write, so two loads in one second (a --force run after another) never share one.
@@ -1168,10 +1238,15 @@ def store(db, doc: dict, rf: RangeFile, started: float) -> int:
         raise Refusal("the stored judges didn't read back")
     if not back or back.get("as_of") != doc["as_of"] or len(back.get("courts", [])) != len(doc["courts"]):
         raise Refusal("the stored figures didn't read back")
+    # The case rows last, already checked against these counts: a failure above leaves last month's file in place.
+    kept = ""
+    if cases is not None:
+        cases.swap()
+        kept = f"{sum(cases.count.values()):,} case rows ({cases.path.stat().st_size / 1e6:,.0f} MB); "
     fy = str(doc["fy"])
     nat = doc["national"]
     note = (f"{len(doc['courts'])} courts from {doc['source']['folder']}: {nat['pending']:,} pending, "
-            f"FY{fy} {nat['completed_by_fy'][fy]:,} completed; {rows:,} decision count rows; "
+            f"FY{fy} {nat['completed_by_fy'][fy]:,} completed; {rows:,} decision count rows; {kept}"
             f"{rf.fetched / 1e6:,.0f} MB read in {rf.requests} requests")
     stamp_freshness(db, DATASET, as_of=doc["as_of"], source=PAGE, cadence="Monthly", note=note,
                     max_age_days=MAX_AGE_DAYS)
@@ -1183,8 +1258,10 @@ def store(db, doc: dict, rf: RangeFile, started: float) -> int:
 
 
 def run(rf: RangeFile, *, url: str, db, published: dict = PUBLISHED, max_rows: int | None = None,
-        force: bool = False, dry_run: bool = False, started: float | None = None) -> int:
-    """Read the file behind `rf` and store its figures in `db` (nothing on a dry run). Returns the exit code."""
+        force: bool = False, dry_run: bool = False, started: float | None = None, cases_at: Path | None = None,
+        listed: bool = True) -> int:
+    """Read the file behind `rf` and store its figures in `db` (nothing on a dry run), with the case rows in the file at
+    `cases_at` when there is one. `listed`: the page itself gave the file's address today. Returns the exit code."""
     started = time.time() if started is None else started
     writes = db is not None and not dry_run
     try:
@@ -1192,23 +1269,32 @@ def run(rf: RangeFile, *, url: str, db, published: dict = PUBLISHED, max_rows: i
         folder, paths = locate(zf)
         as_of = folder_date(folder)
         source = {"page": PAGE, "url": url, "bytes": rf.size, "last_modified": rf.last_modified, "folder": folder}
-        if writes and not force and unchanged(db, as_of, source):
+        rows_missing = cases_at is not None and lib_eoir_cases.built_for(cases_at) != as_of
+        if writes and not force and not rows_missing and unchanged(db, as_of, source):
+            if not listed:
+                raise Refusal(f"the FOIA Library page lists no case file, so one newer than {folder} can't be seen")
             note = f"EOIR's file ({folder}) is unchanged since the last load; read no further than its directory"
             stamp_freshness(db, DATASET, as_of=as_of, source=PAGE, cadence="Monthly", note=note,
                             max_age_days=MAX_AGE_DAYS)
             record_run(db, SCRIPT, status="ok", rows_written=0, note=note, started_at=started)
             log(note)
             return 0
-        doc, problems = load(zf, paths, as_of=as_of, source=source, published=published, max_rows=max_rows)
+        if cases_at is not None and (short := lib_eoir_cases.room(cases_at)):
+            raise Refusal(short)
+        doc, problems = load(zf, paths, as_of=as_of, source=source, published=published, max_rows=max_rows,
+                             cases_at=cases_at)
         report(doc, rf)
         if problems:
             raise Refusal("; ".join(problems))
         return store(db, doc, rf, started) if writes else 0
-    except Refusal as exc:
+    except (Refusal, lib_eoir_cases.Mismatch) as exc:
         log(f"REFUSED: {exc}")
         if writes:
             record_run(db, SCRIPT, status="failed", note=str(exc)[:300], started_at=started)
         return 1
+    finally:
+        if cases_at is not None:
+            lib_eoir_cases.clear(cases_at)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1221,12 +1307,13 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--max-rows only with --dry-run: a capped read must never be stored")
     started = time.time()
     db = None if args.dry_run else Database()
+    cases_at = os.environ.get(lib_eoir_cases.PATH_SETTING)
     try:
-        url = zip_url(fetch(PAGE).decode("utf-8", errors="replace"))
+        url, listed = case_file_url(fetch(PAGE).decode("utf-8", errors="replace"), db and read_doc(db, DOC))
         log(f"EOIR Case Data: {url}")
         rf = RangeFile(HttpRanges(url, referer=PAGE))
         return run(rf, url=url, db=db, max_rows=args.max_rows, force=args.force, dry_run=args.dry_run,
-                   started=started)
+                   started=started, cases_at=Path(cases_at) if cases_at and not args.dry_run else None, listed=listed)
     except Refusal as exc:
         log(f"REFUSED: {exc}")
         if db is not None:

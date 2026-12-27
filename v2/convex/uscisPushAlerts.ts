@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
-import { internalMutation, internalQuery } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { parseSubscription } from "./casePushAlerts";
 import { PUSH_BUDGETS, PUSH_SUBSCRIBE_IP_LIMIT, pushWindowFor, RECEIPTS_PER_BROWSER } from "./lib/alertBudgets";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
@@ -102,12 +103,29 @@ export const subscribe = internalMutation({
   },
 });
 
-/** Stop every receipt this browser watches. Works whatever the switch says: nobody is left without a way out. */
+/** This browser's open alert for one receipt, or null. */
+export async function openReceiptRow(ctx: QueryCtx, endpointHash: string, receipt: string): Promise<Doc<"uscisPushAlerts"> | null> {
+  const row = await ctx.db
+    .query("uscisPushAlerts")
+    .withIndex("by_endpoint_receipt", (q) => q.eq("endpointHash", endpointHash).eq("receipt", receipt))
+    .first();
+  return row && row.closedAt === undefined ? row : null;
+}
+
+/**
+ * Stop every receipt this browser watches, or the one named. Works whatever the switch says: nobody is left without a
+ * way out.
+ */
 export const stop = internalMutation({
-  args: { endpointHash: v.string() },
+  args: { endpointHash: v.string(), receipt: v.optional(v.string()) },
   returns: v.object({ ok: v.boolean(), message: v.string(), closed: v.number() }),
   handler: async (ctx, a) => {
     if (a.endpointHash.length !== 64) return { ok: false, message: "Malformed request.", closed: 0 };
+    if (a.receipt !== undefined) {
+      const row = await openReceiptRow(ctx, a.endpointHash, watchableReceipt(a.receipt) ?? "");
+      const stopped = row !== null && (await closePushRow(ctx, row));
+      return { ok: true, message: "This browser won't be notified about that receipt any more.", closed: stopped ? 1 : 0 };
+    }
     const rows = await ctx.db.query("uscisPushAlerts").withIndex("by_endpoint", (q) => q.eq("endpointHash", a.endpointHash)).take(ENDPOINT_READ);
     let closed = 0;
     for (const r of rows) if (await closePushRow(ctx, r)) closed++;

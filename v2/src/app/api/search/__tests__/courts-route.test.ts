@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { makeCaseFile } from "@/lib/search/__tests__/courtCasesFixture";
 import { makeCounts } from "@/lib/search/__tests__/courtsFixture";
 
 /**
@@ -27,6 +28,9 @@ db.prepare("INSERT INTO perm_docs VALUES (?, ?, 0)").run(
   JSON.stringify({ as_of: "2026-12-01", fy: 2026, source, judges: [{ code: "J1", name: "GARCIA, MARIA", active: true, court: "ATL", decisions: 12, outcomes, in_absentia: null, decisions_by_fy: {} }] }),
 );
 const missing = { current: false };
+const caseFile = new DatabaseSync(":memory:");
+makeCaseFile(caseFile);
+const fileGone = { current: false };
 
 vi.mock("@/lib/db/client", () => {
   const rows = vi.fn(async (sql: string, args: unknown[] = []) => {
@@ -35,6 +39,16 @@ vi.mock("@/lib/db/client", () => {
   });
   return { rows, one: async (sql: string, args: unknown[] = []) => (await rows(sql, args))[0] ?? null };
 });
+
+vi.mock("@/lib/db/localReads", async (original) => ({
+  ...(await original<typeof import("@/lib/db/localReads")>()),
+  localRead: async (path: string, sql: string, args: unknown[]) => {
+    if (fileGone.current) throw new Error(`local read failed: ENOENT: no such file or directory, stat '${path}'`);
+    const statement = caseFile.prepare(sql);
+    statement.setReturnArrays(true);
+    return { columns: statement.columns().map((c) => c.name), rows: statement.all(...(args as never[])) };
+  },
+}));
 
 const { GET } = await import("../route");
 const { clearSearchAnswers } = await import("@/lib/search/answerCache");
@@ -105,5 +119,56 @@ describe("GET /api/search, the immigration courts", () => {
 
   it("asks for the courts before counting them", async () => {
     expect((await GET(get("view=courts&programs=perm"))).status).toBe(400);
+  });
+});
+
+describe("GET /api/search, the court cases one by one", () => {
+  beforeEach(() => {
+    vi.stubEnv("SEARCH_API", "on");
+    vi.stubEnv("DATABASE_COURTS_LOCAL_PATH", "/courts.db");
+    fileGone.current = false;
+    resetListPagingForTests();
+    resetCourtCachesForTests();
+  });
+
+  it("lists a court's cases with their names, kept out of search engines", async () => {
+    const r = await GET(get("view=court-cases&court_cases=decided&court=MIA"));
+    expect(r.status).toBe(200);
+    expect(r.headers.get("x-robots-tag")).toBe("noindex");
+    const body = (await r.json()) as { rows: { decided: string; judge: string }[]; total: number; names: { code: string; label: string }[]; query: string };
+    expect(body.rows.map((x) => [x.decided, x.judge])).toEqual([["2026-03-02", ""], ["2026-03-02", "J1"]]);
+    expect(body.total).toBe(2);
+    expect(body.names).toContainEqual({ dim: "judge", code: "J1", label: "Maria Garcia", href: "/immigration-judges/maria-garcia" });
+    expect(body.query).toBe("programs=courts&court=MIA&court_cases=decided");
+  });
+
+  it("asks for something to narrow by before a list or a file", async () => {
+    expect((await (await GET(get("view=court-cases&court_cases=waiting"))).json()) as object).toMatchObject({ needs: true, rows: [] });
+    expect((await GET(get("view=court-cases&court_cases=waiting&format=csv"))).status).toBe(400);
+    expect((await GET(get("view=court-cases&court=MIA"))).status).toBe(400);
+  });
+
+  it("writes the list as a file", async () => {
+    const r = await GET(get("view=court-cases&court_cases=waiting&court=MIA&format=csv"));
+    expect([r.headers.get("content-type"), r.headers.get("x-robots-tag")]).toEqual(["text/csv; charset=utf-8", "noindex"]);
+    expect((await r.text()).trim().split("\n")).toHaveLength(4);
+  });
+
+  it("charges its rows to the reader's allowance, a list and a file alike", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await GET(get("view=court-cases&court_cases=waiting&court=MIA&format=csv"))).status);
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(statuses.slice(10)).toEqual([429, 429]);
+  });
+
+  it("says the cases are being added while there's no file, never that there are none", async () => {
+    fileGone.current = true;
+    const gone = await GET(get("view=court-cases&court_cases=decided&court=MIA"));
+    vi.stubEnv("DATABASE_COURTS_LOCAL_PATH", "");
+    const unset = await GET(get("view=court-cases&court_cases=decided&court=MIA"));
+    for (const r of [gone, unset]) {
+      expect([r.status, r.headers.get("cache-control")]).toEqual([503, "no-store"]);
+      expect(((await r.json()) as { error: string }).error).toMatch(/being added/);
+    }
   });
 });

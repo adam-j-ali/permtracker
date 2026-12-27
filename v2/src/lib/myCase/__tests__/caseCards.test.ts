@@ -77,6 +77,12 @@ describe("a person's cases, a line per form", () => {
     ]);
   });
 
+  it("ends an asylum claim on a judge's day, never saying which way, and keeps a referred one waiting", () => {
+    const claim = (more: object) => caseCards([{ _id: "a", caseBasis: "asylum", i589FilingDate: "2025-07-28", ...more }], TODAY).map((c) => [c.status, c.decided]);
+    expect(claim({ asylumJudgeDecisionDate: "2026-07-28", judgeOutcome: "removal" })).toEqual([["Decided", "2026-07-28"]]);
+    expect(claim({ asylumDecisionDate: "2026-01-05", asylumOfficeOutcome: "referred" })).toEqual([["Waiting", null]]);
+  });
+
   it("leaves out the sample, a duplicate, and a filing dated ahead", () => {
     expect(caseCards([{ ...CASE, isSample: true }, { ...CASE, duplicateOf: "x" }, { _id: "c2", i140FilingDate: "2027-01-05" }], TODAY)).toEqual([]);
   });

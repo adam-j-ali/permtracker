@@ -13,7 +13,8 @@ import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
 import { workVisaWhen } from "@/lib/greenCard/workVisaWhen";
 import { StepRows } from "./StepRows";
-import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
+import { VisaPetitionAnswer } from "@/components/cases/StepWindowAnswer";
+import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf, type RoadWindow } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
 import { JourneyMap, RoadStations, type JourneyLane } from "./JourneyMap";
@@ -253,7 +254,21 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
  * The person's own H-1B at a glance: its three steps (the LCA, the I-129 petition, the time in status) with what each
  * holds, the validity and the six-year limit as a gauge, and its page for the rest.
  */
-export function H1bCard({ c, titled, compact = false, inList = false }: { c: CaseRow; titled: boolean; compact?: boolean; /** One card of a list with a heading of its own. */ inList?: boolean }): ReactNode {
+export function H1bCard({
+  c,
+  titled,
+  compact = false,
+  inList = false,
+  window: w = null,
+}: {
+  c: CaseRow;
+  titled: boolean;
+  compact?: boolean;
+  /** One card of a list with a heading of its own. */
+  inList?: boolean;
+  /** When the petition is likely decided, where nothing above the card says it. */
+  window?: RoadWindow | null;
+}): ReactNode {
   const H = inList ? "h3" : "h2";
   const today = readerToday();
   const lca = text(c.lcaCaseNumber);
@@ -309,6 +324,7 @@ export function H1bCard({ c, titled, compact = false, inList = false }: { c: Cas
           <p className="mt-2 text-base text-muted-foreground">
             <KeepWhole>{(at >= 0 ? steps[at]! : steps[steps.length - 1]!).note}</KeepWhole>
           </p>{" "}
+          <VisaPetitionAnswer c={c} w={w} today={today} />{" "}
           <RoadStations steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.done ? "done" : s.now ? "now" : "ahead" }))} label="Your H-1B, step by step" className="mt-5" />
         </>
       )}{" "}

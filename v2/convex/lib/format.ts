@@ -84,6 +84,9 @@ export function upperFirst(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** The words and a period, unless they end in one: a sentence that ends on "Acme, Inc." has its period. */
+export const fullStop = (words: string): string => (words.endsWith(".") ? words : `${words}.`);
+
 /**
  * Words set inside a sentence: the first letter lowercased, unless they open with a name written in capitals. "Green
  * card" becomes "green card" and "A job fair" becomes "a job fair"; "K-1 visa", "I-485" and "USCIS" stay as they are, and so does a lone letter ("U visa").

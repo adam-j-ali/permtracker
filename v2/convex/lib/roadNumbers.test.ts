@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyRoadNumber, formOfWords, heldNumbersOf } from "./roadNumbers";
+import { accountNumbersOf, classifyRoadNumber, formOfWords, heldNumbersOf } from "./roadNumbers";
 
 describe("a number added to a person's road", () => {
   it("says a wage request for an H-1B, H-1B1 or E-3 job isn't a green card step", () => {
@@ -52,19 +52,38 @@ describe("the numbers a saved case holds", () => {
         notes: ["G-100-26059-000000"],
       }),
     ).toEqual([
-      { label: "Wage request", value: "P-100-26152-966538", kind: "case" },
-      { label: "PERM case", value: "G-100-26059-671463", kind: "case" },
-      { label: "I-140 receipt", value: "IOE0000000001", kind: "receipt", form: "I-140" },
-      { label: "I-485 receipt", value: "IOE0000000002", kind: "receipt", form: "I-485" },
-      { label: "I-765 receipt", value: "IOE0000000003", kind: "receipt", form: "I-765" },
+      { label: "Wage request", value: "P-100-26152-966538", kind: "case", fields: ["pwdCaseNumber"] },
+      { label: "PERM case", value: "G-100-26059-671463", kind: "case", fields: ["caseNumber"] },
+      { label: "I-140 receipt", value: "IOE0000000001", kind: "receipt", form: "I-140", fields: ["i140ReceiptNumber"] },
+      { label: "I-485 receipt", value: "IOE0000000002", kind: "receipt", form: "I-485", fields: ["i485ReceiptNumber"] },
+      { label: "I-765 receipt", value: "IOE0000000003", kind: "receipt", form: "I-765", fields: ["eadReceiptNumber"] },
     ]);
     expect(heldNumbersOf({ ebCategory: "EB-5", i140ReceiptNumber: "IOE0000000001" })).toEqual([
-      { label: "I-526 receipt", value: "IOE0000000001", kind: "receipt", form: "I-526" },
+      { label: "I-526 receipt", value: "IOE0000000001", kind: "receipt", form: "I-526", fields: ["i140ReceiptNumber"] },
     ]);
     expect(heldNumbersOf({ lcaCaseNumber: "I-200-26045-123456", h1bReceiptNumber: "EAC5590000001", i589ReceiptNumber: "ZLA0000000001" })).toEqual([
-      { label: "I-589 receipt", value: "ZLA0000000001", kind: "receipt", form: "I-589" },
-      { label: "LCA", value: "I-200-26045-123456", kind: "case" },
-      { label: "I-129 receipt", value: "EAC5590000001", kind: "receipt", form: "I-129" },
+      { label: "I-589 receipt", value: "ZLA0000000001", kind: "receipt", form: "I-589", fields: ["i589ReceiptNumber"] },
+      { label: "LCA", value: "I-200-26045-123456", kind: "case", fields: ["lcaCaseNumber"] },
+      { label: "I-129 receipt", value: "EAC5590000001", kind: "receipt", form: "I-129", fields: ["h1bReceiptNumber"] },
+    ]);
+  });
+
+  it("lists a number two boxes hold once, by its step, with every box that holds it", () => {
+    expect(heldNumbersOf({ pwdCaseNumber: "P-100-26152-966538", caseNumber: "p-100-26152-966538" })).toEqual([
+      { label: "Wage request", value: "P-100-26152-966538", kind: "case", fields: ["pwdCaseNumber", "caseNumber"] },
+    ]);
+    expect(heldNumbersOf({ eta9089CaseNumber: "G-100-26059-671463", caseNumber: "G-100-26059-671463" })).toEqual([
+      { label: "PERM case", value: "G-100-26059-671463", kind: "case", fields: ["eta9089CaseNumber", "caseNumber"] },
+    ]);
+    expect(heldNumbersOf({ caseNumber: "P-100-26152-966538" })[0]?.label).toBe("Wage request");
+  });
+
+  it("keeps the visa case number and the premium request's receipt to the account's own list", () => {
+    const c = { i907ReceiptNumber: "IOE0000000009", nvcCaseNumber: "MTL2026000001" };
+    expect(heldNumbersOf(c)).toEqual([]);
+    expect(accountNumbersOf(c).map((n) => [n.label, n.kind])).toEqual([
+      ["I-907 receipt", "receipt"],
+      ["NVC case", "visa"],
     ]);
   });
 });

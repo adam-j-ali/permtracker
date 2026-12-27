@@ -26,6 +26,20 @@ describe("a person's own road, laid out by date", () => {
     expect(perm.marks.map((m) => m.date)).toContain("2026-05-28");
   });
 
+  it("ends an asylum claim on the day it was decided, by the office or a judge, and runs on after a referral or a remand", () => {
+    const asylum = (more: Record<string, string>) => {
+      const t = myTimeline({ caseBasis: "asylum", i589FilingDate: "2024-03-01", ...more }, TODAY);
+      return t.rows.find((r) => r.key === "asylum")!;
+    };
+    const absentia = { asylumJudgeDecisionDate: "2026-11-10", judgeOutcome: "absentia" };
+    expect(asylum({ asylumDecisionDate: "2025-05-01" }).bar).toEqual({ start: "2024-03-01", end: "2025-05-01", open: false });
+    expect(asylum(absentia)).toMatchObject({ state: "stopped", bar: { end: "2026-11-10", open: false } });
+    const referred = asylum({ asylumDecisionDate: "2025-05-01", asylumOfficeOutcome: "referred" });
+    expect(referred.bar).toEqual({ start: "2024-03-01", end: TODAY, open: true });
+    expect(referred.marks).toEqual([{ label: "Referred to a judge", date: "2025-05-01" }]);
+    expect(asylum({ ...absentia, asylumRemandDate: "2026-12-01" }).bar).toEqual({ start: "2024-03-01", end: TODAY, open: true });
+  });
+
   it("marks appointments on their step and lists every dated event in order", () => {
     const t = myTimeline(
       { caseBasis: "employment", ebCategory: "EB-3-professional", greenCardPath: "adjustment", i140ApprovalDate: "2026-05-01", i485FilingDate: "2026-06-01", i485BiometricsDate: "2026-07-10", i485InterviewDate: "2027-01-15" },

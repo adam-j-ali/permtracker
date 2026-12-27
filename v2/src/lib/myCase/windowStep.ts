@@ -3,14 +3,15 @@
  * (src/lib/caseRoadView.ts, the I-485 is "i485"), the road another (src/lib/myCase/road.ts, "adjustment"); the case
  * page's step box and the timeline's path both place the window by this one map.
  */
-import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import type { WindowStepId } from "@/lib/caseRoadView";
 import type { MyRoadStep } from "./road";
 
-export const WINDOW_STEP: Partial<Record<CaseRoadStepId, MyRoadStep["key"]>> = {
+export const WINDOW_STEP: Partial<Record<WindowStepId, MyRoadStep["key"]>> = {
   pwd: "pwd",
   perm: "perm",
   i130: "petition",
   i140: "petition",
+  visaPetition: "petition",
   i485: "adjustment",
   consular: "consulate",
   tpsBiometrics: "tpsBiometrics",

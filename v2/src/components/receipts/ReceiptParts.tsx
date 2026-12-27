@@ -7,14 +7,14 @@
  * part the public pages draw it with (BlockMixBar, BlockStatusCard, ReachedMonthCard), from /api/my-receipts.
  */
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import { BellRingingIcon, ClockIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import { Button } from "@/components/ui/button";
+import { AlertControl } from "@/components/numbers/AlertControl";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { AroundNumbers } from "@/components/uscis/AroundNumbers";
 import { ApprovedBar } from "@/components/uscis/BlockMixBar";
@@ -25,7 +25,6 @@ import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
-import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { receiptDayCount } from "@/lib/receiptDays";
@@ -34,7 +33,6 @@ import { rememberReceipt } from "@/lib/yourReceipt";
 import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { numberOrderNote, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
-import { toast } from "@/lib/toast";
 import { FoldCaret } from "@/components/data/Fold";
 
 /** One receipt as caseReceipts.forCase and caseReceipts.mine list it: the query's own type, so the two can't drift. */
@@ -127,73 +125,39 @@ export function ReceiptStatusLine({
   );
 }
 
+/** A receipt as its email alert reads it: the case box that holds it, where the alert starts, and the alert now. */
+type AlertedReceipt = Pick<AppReceipt, "receipt" | "form"> & { caseId: AppReceipt["caseId"] | null; field: AppReceipt["field"] | null; watch: Pick<AppReceipt["watch"], "state"> };
+
 /** The receipt's email alert: "Email me changes" when off, the stop when on or waiting for its confirmation. */
-export function ReceiptAlertControl({
-  item,
-  canWatch,
-  compact = false,
-}: {
-  item: AppReceipt;
-  canWatch: boolean;
-  compact?: boolean;
-}) {
+export function ReceiptAlertControl({ item, canWatch, compact = false }: { item: AlertedReceipt; canWatch: boolean; compact?: boolean }) {
   const watch = useMutation(api.caseReceipts.watch);
   const stop = useMutation(api.caseReceipts.stop);
-  const [busy, setBusy] = useState(false);
-  const run = async (act: () => Promise<{ message: string }>) => {
-    setBusy(true);
-    try {
-      const r = await act();
-      toast.success(r.message);
-    } catch (error) {
-      toast.error(caseWriteErrorMessage(error, "The alert couldn't be changed. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const state = item.watch.state;
-  const label = `${formName(item.form)} receipt ${item.receipt}`;
-  if (state === "off") {
-    if (!canWatch) return compact ? null : <p className="text-sm text-muted-foreground">Add an email address to your account to get alerts.</p>;
-    return (
-      <Button
-        size="sm"
-        className="min-h-11"
-        loading={busy}
-        aria-label={`Email me changes to the ${label}`}
-        data-ph-capture-attribute-cta="app-receipt-watch"
-        onClick={() =>
-          run(async () => {
-            const r = await watch({ caseId: item.caseId, field: item.field });
-            // The funnel from a saved receipt to its alert, as the lookup's form counts its own (never the address).
-            trackAlertSignup("uscis", r.state === "off" ? "refused" : "accepted", { source: "app-case" });
-            return r;
-          })
-        }
-      >
-        <BellRingingIcon aria-hidden="true" className="size-4" />
-        Email me changes
-      </Button>
-    );
+  const { caseId, field, receipt } = item;
+  // An alert starts from the case that holds the receipt; one only followed can only stop.
+  const from = caseId && field ? { caseId, field } : null;
+  const label = `${formName(item.form)} receipt ${receipt}`;
+  if (item.watch.state === "off" && !canWatch) {
+    return compact ? null : <p className="text-sm text-muted-foreground">Add an email address to your account to get alerts.</p>;
   }
   return (
-    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {compact ? null : (
-        <span className="text-sm font-semibold">
-          {state === "on" ? "We email you when USCIS changes it." : "Check your inbox to confirm the alert."}
-        </span>
-      )}{" "}
-      <Button
-        variant="outline"
-        size="sm"
-        className="min-h-11"
-        loading={busy}
-        aria-label={`Stop the email alert for the ${label}`}
-        onClick={() => run(() => stop({ receipt: item.receipt }))}
-      >
-        Stop
-      </Button>
-    </span>
+    <AlertControl
+      state={item.watch.state}
+      compact={compact}
+      onWords="We email you when USCIS changes it."
+      start={from && {
+        words: "Email me changes",
+        label: `Email me changes to the ${label}`,
+        Icon: BellRingingIcon,
+        cta: "app-receipt-watch",
+        run: async () => {
+          const r = await watch(from);
+          // The funnel from a saved receipt to its alert, as the lookup's form counts its own (never the address).
+          trackAlertSignup("uscis", r.state === "off" ? "refused" : "accepted", { source: "app-case" });
+          return r;
+        },
+      }}
+      stop={{ label: `Stop the email alert for the ${label}`, run: () => stop({ receipt }) }}
+    />
   );
 }
 
