@@ -1,4 +1,4 @@
-import type { AsylumFigures } from "@/lib/asylumFigures";
+import { orMore, type AsylumFigures } from "@/lib/asylumFigures";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 
@@ -32,7 +32,7 @@ export function BarRow({ name, figure, beside, width, fill }: { name: string; fi
 export function interviewSentence({ all }: AsylumFigures): string | null {
   const w = all.find((x) => x.id === "filedToInterview");
   return w
-    ? `Among the ${formatInt(w.people)} people whose reports give both days, half had their asylum interview within ${weeksText(w.weeks).toLowerCase()} of filing the I-589.`
+    ? `Among the ${orMore(w.people)} people whose reports give both days, half had their asylum interview within ${weeksText(w.weeks).toLowerCase()} of filing the I-589.`
     : null;
 }
 
@@ -52,7 +52,7 @@ export function AsylumWaitBars({ figures, className = "mt-4" }: { figures: Asylu
             key={w.id}
             name={w.label}
             figure={weeksText(w.weeks)}
-            beside={[monthsBeside(w.weeks), `${formatInt(w.people)} people`].filter(Boolean).join(", ")}
+            beside={[monthsBeside(w.weeks), `${orMore(w.people)} people`].filter(Boolean).join(", ")}
             width={(w.weeks / longest) * 100}
             fill="bg-chart-blue"
           />

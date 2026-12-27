@@ -145,7 +145,7 @@ check(waits(ap.joined([], FIVE)) == [("filedToInterview", 5)], "five people's po
 check(waits(ap.joined([], FIVE[:4])) == [], "four don't")
 mixed = ap.joined([site(i) for i in range(4)], [told(i) for i in range(4)] + [told(i, "telegram") for i in range(5, 9)])
 check(len(mixed) == 12 and waits(mixed) == [], "four from each of three places don't: they could be the same four people")
-check(waits(ap.joined([site(i) for i in range(5)], [told(9)])) == [("filedToInterview", 6)], "once one place is enough alone, the rest join it")
+check(waits(ap.joined([site(i) for i in range(5)], [told(9)])) == [("filedToInterview", 5)], "once one place is enough alone, the rest join it")
 same_days = [told(i) for i in range(5)] + [{**told(i, "telegram"), "office": None} for i in range(5)]
 check(len({r["person"] for r in ap.joined([], same_days)}) == 5, "a case posted in two places is one person's")
 row = ap.joined([], [told(0)])[0]
@@ -160,7 +160,11 @@ alone = ap.joined([], [decided])[0]
 check(shared_too[0] == site(0, **both) and shared_too[2]["factMarks"] == alone["factMarks"], "and neither takes a mark from the other, so a guess that matched leaves as one that didn't")
 check(people_in(ap.joined([site(0, **both, office="miami")], [decided])) == 2, "the same waits at another office are another person's")
 check(people_in(ap.joined([site(0, filedToInterview=700)], [told(0)])) == 2, "one wait the same joins nothing")
-check(people_in(ap.joined([], [told(0), {**told(0, "telegram"), "interview": "2024-02-02"}])) == 2, "and one day the same between two posts joins nothing")
+check(people_in(ap.joined([], [told(0), {**told(0, "telegram"), "interview": "2024-02-02"}])) == 2, "nor do two posts with one day the same and another that differs")
+one_day = {k: v for k, v in told(0, "telegram", fingerprints="2022-03-01").items() if k != "interview"}
+linked = ap.joined([], [told(0), one_day])
+check(people_in(linked) == 1 and [set(r) - {"person", "from"} for r in linked] == [{"factMarks", "filedToInterview", "office"}, {"factMarks", "filedToFingerprints", "office"}],
+      "one day the same and nothing that differs is one person, and neither takes a fact from the other")
 corrected = ap.joined([], [{**decided, "decided": "2024-12-29"}])[0]["factMarks"]
 check(corrected["filedToInterview"] == alone["factMarks"]["filedToInterview"] and corrected["filedToDecision"] != alone["factMarks"]["filedToDecision"],
       "a post's mark is each fact's own")
@@ -169,6 +173,24 @@ check(len({r["person"] for r in ap.joined([{"person": 1, "factMarks": {"intervie
       "two weeks from interview to decision, as most have, isn't enough to call two people one")
 before = [site(i) for i in range(5)]
 check(ap.joined(before, [told(0)]) and before == [site(i) for i in range(5)], "the site's own rows aren't changed in place")
+
+print("a guess posted and taken back")
+
+
+def fallen_after(guess: dict) -> list:
+    """Which figures go once a posted guess that a published version held has left."""
+    people = [told(i, decided="2024-12-30", outcome="granted") for i in range(6)]
+    held = rs.asylum_view(ap.joined([], [*people, guess]), TODAY, None)
+    left = rs.asylum_view(ap.joined([], people), TODAY + dt.timedelta(days=1), held)
+    names = lambda v: {("all", w["id"]) for w in v["all"]} | {(o["id"], w["id"]) for o in v["offices"] for w in o["waits"]}  # noqa: E731
+    return sorted(names(held) - names(left))
+
+
+right = {"source": "telegram", "key": "guess", "filed": told(0)["filed"], "fingerprints": "2022-03-01", "office": "newark"}
+wrong = {**right, "filed": "2021-06-06"}
+full_guess = {"decided": "2024-12-30", "outcome": "granted"}
+took_right, took_wrong = fallen_after({**right, **full_guess}), fallen_after({**wrong, **full_guess})
+check(took_right == took_wrong and took_wrong != [], f"a right guess and a wrong one take down the same figures: {took_right} and {took_wrong}")
 
 print("taken down once a poster has left")
 first = rs.asylum_view(ap.joined([], [told(i) for i in range(6)]), TODAY, None)
