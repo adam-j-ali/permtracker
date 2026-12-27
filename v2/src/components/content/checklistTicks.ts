@@ -15,3 +15,15 @@ export function countTicks(container: Element): Ticks {
   const boxes = boxesIn(container);
   return { done: boxes.filter((box) => box.checked).length, total: boxes.length };
 }
+
+/**
+ * Puts kept ticks back, matched by position, so only onto a list with as many boxes as the one that was kept: an edited
+ * guide starts clean rather than ticking the wrong line.
+ */
+export function restoreTicks(container: Element, kept: unknown): void {
+  const boxes = boxesIn(container);
+  if (!Array.isArray(kept) || kept.length !== boxes.length) return;
+  boxes.forEach((box, i) => {
+    box.checked = kept[i] === true;
+  });
+}
