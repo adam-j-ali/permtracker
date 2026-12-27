@@ -17,12 +17,28 @@ import { localDay } from "@/lib/readerToday";
 
 import { myTimeline, ownVisaTimeline, seasonalTimeline, type MyTimeline, type TimelineEvent } from "./timeline";
 import { caseNameOf, heldCases, manyCases, type CaseName, type WhoseRow } from "./whose";
+import { calendarCaseRow } from "@convex/lib/caseDates";
+import { sharedCasePath } from "@convex/lib/clientCaseLinks";
 import { lowerFirst } from "@convex/lib/format";
+import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 
 export type AccountCase = Record<string, unknown> & { _creationTime: number };
 
+/** A case a firm shares with the account (convex/clientCaseLinks.ts sharedDates), as its own page reads it. */
+export interface SharedCalendarCase {
+  linkId: string;
+  title: string;
+  sharedBy: string;
+  acceptedAt: number;
+  case: object;
+}
+
 export interface CalendarCase {
+  /** The case's id, or a shared case's link. */
+  id: string;
   row: AccountCase;
+  /** The page that opens it. */
+  href: string;
   /** Which case, when the account keeps more than one; null when there's nothing to tell apart. */
   of: CaseName | null;
   /** An H-1B or H-2 case, whose timeline is its own; no estimate is made for it. */
@@ -32,6 +48,8 @@ export interface CalendarCase {
 export interface CalendarDay {
   key: string;
   caseId: string;
+  /** The page of the case it's on. */
+  href: string;
   date: string;
   words: string;
   /** Something to do by the day, never just a date. */
@@ -39,6 +57,38 @@ export interface CalendarDay {
   /** May be offered for the person's own Google Calendar: an asylum, TPS or DACA day never is. */
   exportable: boolean;
   of: CaseName | null;
+}
+
+/** A case's dates that fall on one day, as one entry. */
+export interface CalendarDayGroup extends CalendarDay {
+  /** Each date in its own words, in the order they came. `words` is all of them in a line. */
+  all: readonly string[];
+}
+
+/** "I-485: filed" and "I-485: work permit filed" on one day read "I-485: filed, work permit filed". */
+function inOneLine(all: readonly string[]): string {
+  let step = "";
+  return all
+    .map((w) => {
+      const own = w.includes(": ") ? w.slice(0, w.indexOf(": ") + 2) : "";
+      const rest = own && own === step ? w.slice(own.length) : w;
+      step = own;
+      return rest;
+    })
+    .join(", ");
+}
+
+/** The days in the order they came, a case's dates on one day together. What's due by a day stays apart from a date. */
+export function byDay(days: readonly CalendarDay[]): CalendarDayGroup[] {
+  const groups = new Map<string, CalendarDay[]>();
+  for (const d of days) {
+    const key = `${d.caseId}|${d.date}|${d.due}`;
+    groups.set(key, [...(groups.get(key) ?? []), d]);
+  }
+  return [...groups].map(([key, list]) => {
+    const all = list.map((d) => d.words);
+    return { ...list[0]!, key, all, words: inOneLine(all), exportable: list.every((d) => d.exportable) };
+  });
 }
 
 /**
@@ -100,42 +150,80 @@ export function liveCases<T extends AccountCase>(rows: readonly T[]): T[] {
   return [...live].sort((a, b) => Number(b === road) - Number(a === road) || a._creationTime - b._creationTime);
 }
 
+/**
+ * A shared case as a row of the calendar. The country of birth stays with the firm, so one that takes a visa number
+ * reads as if the bulletin couldn't be (`visaUnread`): its pending I-485 is never dated here.
+ */
+function sharedRow(s: SharedCalendarCase): AccountCase {
+  return { ...(s.case as Record<string, unknown>), _creationTime: s.acceptedAt, ...(takesVisaNumber(s.case) ? { visaUnread: true } : {}) };
+}
+
+/** The same case as a row of the full calendar (convex/calendar.ts), its days read by the same rules. */
+export function sharedCalendarRow(s: SharedCalendarCase): CalendarQueryRow {
+  return calendarCaseRow({ ...s.case, _id: s.linkId } as unknown as Parameters<typeof calendarCaseRow>[0]);
+}
+
+/** What the full calendar says of a shared case: whose it is, and the page that opens it. */
+export const sharedCaseName = (s: Pick<SharedCalendarCase, "title" | "sharedBy">) => `${s.title}, shared by ${s.sharedBy}`;
+
+/** The numbers an agency gave a case: two cases with one in common are the same filing. */
+const FILING_NUMBERS = ["caseNumber", "pwdCaseNumber", "eta9089CaseNumber", "i140ReceiptNumber", "i130ReceiptNumber", "i485ReceiptNumber"] as const;
+const numbersOf = (c: Record<string, unknown>) => FILING_NUMBERS.map((f) => c[f]).filter((n): n is string => typeof n === "string" && n.trim() !== "").map((n) => n.replace(/[^a-z0-9]/gi, "").toUpperCase());
+
+/**
+ * `shared` are the cases a firm shares with the account: their dates come after its own, each naming the case and who
+ * shares it, and none is offered for Google Calendar. A day the account's own copy of that filing has already is said
+ * once, on its own.
+ */
 export function accountCalendar(
   rows: readonly AccountCase[],
   calendarRows: readonly CalendarQueryRow[],
   today: string,
+  shared: readonly SharedCalendarCase[] = [],
 ): { cases: CalendarCase[]; ahead: CalendarDay[]; past: CalendarDay[] } {
   const live = liveCases(rows);
-  const many = manyCases(live as WhoseRow[]);
-  const onCalendar = new Map(calendarRows.map((r) => [String(r.id), r]));
+  const many = manyCases(live as WhoseRow[]) || shared.length > 0;
+  const held = [
+    ...live.map((row) => ({ id: String(row._id), row, href: `/cases/${row._id}`, of: many ? caseNameOf(row as WhoseRow, live as WhoseRow[]) : null, own: true })),
+    ...shared
+      .map((s) => ({ id: s.linkId, row: sharedRow(s), href: sharedCasePath(s.linkId), of: { title: sharedCaseName(s), named: true }, own: false }))
+      .filter((s) => s.row.caseStatus !== "closed"),
+  ];
+  const onCalendar = new Map([...calendarRows, ...shared.map(sharedCalendarRow)].map((r) => [String(r.id), r]));
+  const ownDays = new Set<string>();
   const cases: CalendarCase[] = [];
   const ahead: CalendarDay[] = [];
   const past: CalendarDay[] = [];
-  for (const row of live) {
-    const id = String(row._id);
-    const of = many ? caseNameOf(row as WhoseRow, live as WhoseRow[]) : null;
+  for (const { id, row, href, of, own } of held) {
     const visa = visaTimelineOf(row, today);
-    cases.push({ row, of, visa: visa !== null });
+    cases.push({ id, row, href, of, visa: visa !== null });
     const day = (date: string, words: string, part: { due?: boolean; exportable?: boolean } = {}): CalendarDay => ({
-      key: `${id}|${date}|${words}`, caseId: id, date, words, due: part.due ?? false, exportable: part.exportable ?? !PRIVATE_ROADS.has(row.caseBasis), of,
+      key: `${id}|${date}|${words}`, caseId: id, href, date, words, due: part.due ?? false, exportable: own && (part.exportable ?? !PRIVATE_ROADS.has(row.caseBasis)), of,
     });
+    const numbers = numbersOf(row);
+    const add = (list: CalendarDay[], d: CalendarDay) => {
+      const same = numbers.map((n) => `${n}|${d.date}|${d.words}`);
+      if (own) same.forEach((k) => ownDays.add(k));
+      else if (same.some((k) => ownDays.has(k))) return;
+      list.push(d);
+    };
     const events = (visa ?? myTimeline(row, today)).events;
     for (const e of events) {
       const d = day(e.date, !visa && e.phrase ? e.phrase : eventWords(e));
-      if (e.ahead || (e.date === today && COMES_ON_THE_DAY.test(e.label))) ahead.push(d);
-      else if (!LAST_DAY.test(e.label)) past.push(d);
+      if (e.ahead || (e.date === today && COMES_ON_THE_DAY.test(e.label))) add(ahead, d);
+      else if (!LAST_DAY.test(e.label)) add(past, d);
     }
     // An H-1B's request for evidence is on its own timeline already.
     if (caseTypeOf(row as Parameters<typeof caseTypeOf>[0]) !== "h1b" && row.ownVisa !== true) {
-      ahead.push(...roadDeadlines(row as Parameters<typeof roadDeadlines>[0], today).map((d) => day(d.due, d.what, { due: true })));
+      for (const d of roadDeadlines(row as Parameters<typeof roadDeadlines>[0], today)) add(ahead, day(d.due, d.what, { due: true }));
     }
     const shown = onCalendar.get(id);
-    const held = new Set(events.map((e) => e.date));
+    const onRoad = new Set(events.map((e) => e.date));
     for (const e of shown ? caseToCalendarEvents(toCalendarCaseData(shown)) : []) {
       const onTimeline = PERSON_DAYS[e.deadlineType];
       const date = localDay(e.start);
-      if (onTimeline === undefined || date < today || (onTimeline && held.has(date))) continue;
-      ahead.push(day(date, DEADLINE_TYPE_LABELS[e.deadlineType], { exportable: !NEVER_EXPORTED.has(e.deadlineType) }));
+      if (onTimeline === undefined || date < today || (onTimeline && onRoad.has(date))) continue;
+      add(ahead, day(date, DEADLINE_TYPE_LABELS[e.deadlineType], { exportable: !NEVER_EXPORTED.has(e.deadlineType) }));
     }
   }
   return { cases, ahead: ahead.sort((a, b) => a.date.localeCompare(b.date)), past: past.sort((a, b) => b.date.localeCompare(a.date)) };
@@ -147,6 +235,8 @@ export interface CalendarCaseWords {
   ownName?: string;
   /** For a road with no PERM stages: the step it's at, as a sentence. */
   ownStep?: string;
+  /** Where a shared case opens. */
+  href?: string;
 }
 
 export function calendarCaseWords(rows: readonly AccountCase[]): Map<string, CalendarCaseWords> {

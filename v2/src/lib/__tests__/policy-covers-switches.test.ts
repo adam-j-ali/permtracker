@@ -159,12 +159,11 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures", 2000),
   },
   {
-    // Off: the paragraph above says the day the board decided is never in the public figures. On only once it points to
-    // where those days count.
+    // The paragraph above keeps the day the board decided out of the public figures, but for this.
     name: "BALCA_ANSWER_COUNTED (the day an appeal of a PERM denial was answered, in the public figures)",
     on: BALCA_ANSWER_COUNTED,
     heading: "Case Data",
-    says: passage("the day the Department of Labor's appeals board (BALCA) decided", "Your Cases in the Public Figures", 1100),
+    says: passage("the day the Department of Labor's appeals board (BALCA) decided", "the day the appeals board decided counts as", 1700),
   },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",
@@ -260,6 +259,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "A Case a Law Firm Shares With You",
     says: passage("You can also suggest a date that's missing from that case.", "We delete a suggestion when the firm accepts it, when you take it back or when the link ends"),
+  },
+  {
+    name: "SHARED_DATES_OPEN (a case a firm shares, in the client's own calendar, Monday email and search)",
+    // A Convex setting (convex/lib/clientCaseLinks.ts sharedDatesOpen), so the text stays whatever it says.
+    on: true,
+    heading: "A Case a Law Firm Shares With You",
+    says: passage("Once you accept, that case's dates also show in your own calendar, your Monday email and your account's search.", "Only you see them there, and you can turn the Monday email off in Settings"),
   },
   {
     name: "PETITION_KIND_OPEN (which kind of petition an EB-4 or H-1B case is)",

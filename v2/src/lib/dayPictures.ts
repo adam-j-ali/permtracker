@@ -41,6 +41,8 @@ const STEPS: Readonly<Record<string, BoldPictureName>> = {
   i140: "employer",
   visa: "month",
   i485: "card",
+  /** The road's end, the green card itself, beside an I-485 that already has the card. */
+  card: "certificate",
   k1GreenCard: "card",
   k1Visa: "interview",
   consular: "globe",

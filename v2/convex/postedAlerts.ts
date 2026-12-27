@@ -23,6 +23,7 @@ import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
@@ -36,6 +37,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import {
   followTarget,
   followUrl,
+  followPicks,
   followWords,
   formsCovered,
   isChange,
@@ -193,19 +195,27 @@ export const sendConfirmation = internalAction({
     const target = targetOf(args);
     const what = followWords(target);
     try {
-      const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "posted-confirm");
+      const confirmUrl = actionUrl("/posted-alert/confirm", await makeUnsubscribeToken(args.email, unsubscribeSecret(), "posted-confirm"));
+      const asked = `You asked PERM Tracker to email you when USCIS posts a new processing time for ${what}.`;
+      const promise =
+        "USCIS posts its processing times about once a month. We'll write when it posts a figure that differs from the one before, until you stop following. Every email has a link to stop it.";
+      const html = await renderOrTextOnly(ctx, "postedAlerts.sendConfirmation.render", async () => {
+        const { FollowConfirm } = await import("../src/emails/FollowConfirm");
+        return FollowConfirm({ kind: "posted", asked, picks: followPicks(target), promise, also, confirmUrl });
+      });
       const result = await sendOrQueue(ctx, "posted-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
         subject: `Confirm: an email when USCIS posts a new time for ${what}`,
+        html,
         text: [
-          `You asked PERM Tracker to email you when USCIS posts a new processing time for ${what}.`,
+          asked,
           "",
-          "USCIS posts its processing times about once a month. We'll write when it posts a figure that differs from the one before, until you stop following. Every email has a link to stop it.",
+          promise,
           "",
           ...(also.length > 0 ? [`The same click also confirms: ${also.join(", ")}`, ""] : []),
           "Confirm here:",
-          actionUrl("/posted-alert/confirm", token),
+          confirmUrl,
           "",
           "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
@@ -577,11 +587,16 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
     const parts = mine.map((f) => ({ target: targetOf(f), changes: f.changes, stop: oneClickUnsubscribeUrl(stopToken, "posted", f.id) }));
     const news = postedNews(parts, await prefsLink(email, secret, `posted:${mine[0]!.id}`), TEXT_LEGAL_LINE);
     const first = parts[0]!;
+    const html = await renderOrTextOnly(ctx, "postedAlerts.sendOwed.render", async () => {
+      const { FollowNews } = await import("../src/emails/FollowNews");
+      return FollowNews(news.mail);
+    });
     const result = await deliverAlert(ctx, {
       email,
       kind: "posted",
       ref,
       subject: news.subject,
+      html,
       text: news.text,
       listUnsubscribe: first.stop,
       summary: {

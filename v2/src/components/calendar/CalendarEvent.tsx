@@ -152,7 +152,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
       <Tooltip>
         <TooltipTrigger asChild>
           <EventPill
-            href={`/cases/${event.caseId}`}
+            href={event.href ?? `/cases/${event.caseId}`}
             color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
             urgent={isUrgent(event) ? urgentWords(event.daysUntil) : null}
             title={what}

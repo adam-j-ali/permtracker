@@ -474,6 +474,10 @@ export function sortCases(
 // FILTERING
 // ============================================================================
 
+/** What a search reads of a case: a card in the account's list, or a case a firm shares with it. */
+export type SearchableCase = Pick<CaseCardData, "employerName"> &
+  Partial<Pick<CaseCardData, "beneficiaryIdentifier" | "roadName" | "ownTitle" | "positionTitle" | "notes" | "searchNumbers">>;
+
 /**
  * Filter cases by search query with fuzzy matching.
  *
@@ -497,10 +501,7 @@ export function sortCases(
  * filterBySearch(cases, "john doe")   // Matches "John Doe"
  * filterBySearch(cases, "")           // Returns all cases
  */
-export function filterBySearch(
-  cases: readonly CaseCardData[],
-  query: string
-): CaseCardData[] {
+export function filterBySearch<T extends SearchableCase>(cases: readonly T[], query: string): T[] {
   const trimmedQuery = query.trim().toLowerCase();
 
   // Empty query returns all cases
@@ -512,7 +513,7 @@ export function filterBySearch(
   // A case number is matched exactly, with its dashes and spaces ignored, and
   // ranks above any name match. Four characters, so "g" alone matches nothing.
   const compactQuery = compactNumber(trimmedQuery);
-  const numberMatch = (caseData: CaseCardData) =>
+  const numberMatch = (caseData: SearchableCase) =>
     compactQuery.length >= 4 &&
     !!caseData.searchNumbers &&
     caseData.searchNumbers.split(" ").some((n) => compactNumber(n).includes(compactQuery));

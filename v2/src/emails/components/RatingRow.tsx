@@ -1,6 +1,6 @@
 import { Section, Text } from "react-email";
 
-import { MONO_STACK, SANS_STACK } from "./QueueStamp";
+import { MONO_STACK, SANS_STACK } from "./fonts";
 
 /**
  * One question, five numbered boxes, each a link to the feedback page with its

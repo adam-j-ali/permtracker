@@ -132,7 +132,7 @@ export default async function PwdCalculatorPage() {
           <h2 id="pwd-when-h" className={SECTION_TITLE}>
             When might mine be decided?
           </h2>{" "}
-          <p className="mt-2 text-base text-muted-foreground">Put in the day it was filed. No number needed. You&apos;ll see when it&apos;s likely to be decided, and how many sit ahead of it in the Department of Labor&apos;s own published backlog.</p>{" "}
+          <p className="mt-2 text-base text-muted-foreground">Enter the day it was filed. You don&apos;t need its number.</p>{" "}
           <div className="mt-5">
             <PwdDateEstimate data={dayData} lineDay={line?.day ?? null} filedByDay={nowDocs.queue?.filedByDay ?? []} />
           </div>

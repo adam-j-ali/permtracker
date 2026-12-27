@@ -3,13 +3,8 @@
  * (convex/suggestedDates.ts). At most one a day for a shared case. Account mail: its way out is Settings, under
  * Notifications (the footer's link).
  */
-import { Section, Text } from "react-email";
-
 import { SITE_URL } from "../../convex/lib/links";
-import { EmailButton, EmailLayout } from "./components";
-import { EmailKeepWhole } from "./components/EmailKeepWhole";
-import { ctaSectionStyle } from "./components/emailStyles";
-import { SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, Facts, MainButton, Para } from "./components";
 
 export interface SuggestedDatesProps {
   /** The case, as its own account names it. */
@@ -24,31 +19,16 @@ export const suggestedDatesSubject = (caseName: string, count: number): string =
 export function SuggestedDates({ caseName, dates, caseUrl }: SuggestedDatesProps) {
   const one = dates.length === 1;
   return (
-    <EmailLayout previewText={suggestedDatesSubject(caseName, dates.length)}>
-      <Text className="em-text" style={styles.heading}>
-        <EmailKeepWhole>{one ? "Your client suggested a date" : `Your client suggested ${dates.length} dates`}</EmailKeepWhole>
-      </Text>
-      <Text className="em-text-body" style={styles.body}>
-        <EmailKeepWhole>{`${one ? "It's" : "They're"} missing from ${caseName}. Nothing on the case changes unless you add ${one ? "it" : "them"}.`}</EmailKeepWhole>
-      </Text>
-      {dates.map((d) => (
-        <Text key={d.label} className="em-text" style={styles.date}>
-          <EmailKeepWhole>{`${d.label}: `}</EmailKeepWhole>
-          <strong>{d.day}</strong>
-        </Text>
-      ))}
-      <Section style={ctaSectionStyle}>
-        <EmailButton href={caseUrl}>Open the case</EmailButton>
-      </Section>
+    <EmailLayout
+      previewText={suggestedDatesSubject(caseName, dates.length)}
+      hero={{ title: one ? "Your client suggested a date" : `Your client suggested ${dates.length} dates`, line: caseName, tint: "blue" }}
+    >
+      <Facts rows={dates.map((d) => ({ label: d.label, value: d.day }))} />
+      <Para>{`${one ? "It's" : "They're"} missing from the case. Nothing on it changes unless you add ${one ? "it" : "them"}.`}</Para>
+      <MainButton href={caseUrl}>Open the case</MainButton>
     </EmailLayout>
   );
 }
-
-const styles = {
-  heading: { fontFamily: SANS_STACK, color: "#141414", fontSize: "24px", fontWeight: 700 as const, lineHeight: "30px", margin: "0 0 12px 0" },
-  body: { fontFamily: SANS_STACK, color: "#3f3f46", fontSize: "16px", lineHeight: "24px", margin: "0 0 16px 0" },
-  date: { fontFamily: SANS_STACK, color: "#141414", fontSize: "16px", lineHeight: "24px", margin: "0 0 8px 0" },
-} as const;
 
 /** Preview props for React Email dev server. */
 SuggestedDates.PreviewProps = {

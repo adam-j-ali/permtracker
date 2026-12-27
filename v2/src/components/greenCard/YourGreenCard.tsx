@@ -1,21 +1,18 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
   ArrowRightIcon,
   CheckIcon,
-  PencilSimpleIcon,
   SignpostIcon,
   XIcon,
 } from "@phosphor-icons/react";
 
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
 import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
-import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
@@ -31,6 +28,7 @@ import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/Your
 import { ForCase } from "@/components/greenCard/ForCase";
 import { HowYouCompare } from "@/components/greenCard/HowYouCompare";
 import { dolPlace, Fold, LaneAnswer, MovedWords, movedTone } from "@/components/greenCard/LaneAnswer";
+import { NextSteps } from "@/components/greenCard/NextSteps";
 import { YourNumbers } from "@/components/greenCard/YourNumbers";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { stepPicture } from "@/lib/dayPictures";
@@ -54,9 +52,12 @@ export function YourGreenCard({
   mapAbove = false,
   roadKey = null,
   answerSlot = null,
+  alertsSlot = null,
   alertControl,
 }: {
   data: GreenCardHomeData;
+  /** Where the alerts go instead of the end of this home: the foot of the page it's on. */
+  alertsSlot?: HTMLElement | null;
   /** The switch for one number's email, where the account can change it here (YourNumbers). */
   alertControl?: (n: HomeNumber) => ReactNode;
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
@@ -84,19 +85,6 @@ export function YourGreenCard({
     ahead: permPlace?.ahead ? readFigure(permPlace.ahead.figure) : null,
     decided: decidedOf(data.peers),
   });
-  // The same note under every next step ("Add your preference category ...") is said once, under the list, and one that
-  // asks for a fact goes there even with a single step, beside the button that adds it.
-  const notes = data.next.map((s) => s.note).filter((n): n is string => !!n);
-  const sharedNote =
-    notes.length > 0 && notes.length === data.next.length && new Set(notes).size === 1 && (notes.length > 1 || notes[0]!.startsWith("Add "))
-      ? notes.length > 1 ? notes[0]!.replace(/\bthis step\b/, "these steps") : notes[0]!
-      : null;
-  // What the case is missing for its next steps and its line in the bulletin: asked together, under What's next.
-  // One fact is asked for once, though both the steps and the line may want it ("Add your country of birth to the case").
-  const factOf = (ask: string) => ask.split(/ to the case\b/)[0];
-  const asks = [sharedNote, ...places.filter((p) => p.asks).map((p) => p.lines[0] ?? null)]
-    .filter((a): a is string => a !== null)
-    .filter((a, i, all) => all.findIndex((b) => factOf(b) === factOf(a)) === i);
   // A road through DOL can add a PERM case; a family or asylum road only USCIS receipts.
   const dolRoad = data.road.some((s) => s.id === "pwd" || s.id === "perm");
   // A finished road asks for nothing: no number to add, no alert to start.
@@ -111,6 +99,21 @@ export function YourGreenCard({
   const headed = !inCard && (!!milestone || !heroIsEmpty(data, mapAbove));
   const Sub = headingAs === "h1" || !headed ? "h2" : "h3";
   const Inner = Sub === "h2" ? "h3" : "h4";
+  const alerts = (
+    <section aria-labelledby="your-alerts" data-tour="gc-alerts">
+      <Sub id="your-alerts" className={SECTION_TITLE}>
+        Your alerts
+      </Sub>{" "}
+      {data.alerts.length > 0 ? (
+        // The numbers above already say which of them are followed, so the list waits behind its count.
+        <Fold name="alerts" summary={<span data-private>{wholeNumbers(alertsLine(data.alerts, data.numbers))}</span>}>
+          <AlertList alerts={data.alerts} dolRoad={dolRoad} />
+        </Fold>
+      ) : (
+        <AlertList alerts={data.alerts} dolRoad={dolRoad} offNumbers={data.numbers.some((n) => n.alert === "off")} />
+      )}
+    </section>
+  );
   return (
     <div className="space-y-12">
       {inCard ? createPortal(<LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} />, answerSlot) : null}{" "}
@@ -172,97 +175,16 @@ export function YourGreenCard({
         cardAs={Inner}
       />{" "}
 
-      {/* On a phone, what's next comes before the alerts; on a computer the alerts sit under the numbers. */}
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] [&>*]:min-w-0">
-        {showNumbers ? (
-          <div className="lg:col-start-1 lg:row-start-1">
-            <YourNumbers numbers={data.numbers} steps={steps} roadKey={roadKey} dolRoad={dolRoad} alertControl={alertControl} headingAs={Sub} groupAs={Inner} />
-          </div>
-        ) : null}{" "}
+      <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} />{" "}
 
-        {data.next.length > 0 || asks.length > 0 || data.employer ? (
-        <div className="space-y-12 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {data.next.length > 0 || asks.length > 0 ? (
-            <section aria-labelledby="whats-next" data-shared-note={sharedNote ?? undefined}>
-              <Sub id="whats-next" className={SECTION_TITLE}>
-                What&apos;s next
-              </Sub>{" "}
-              <ForCase whose={data.whose} />{" "}
-              <ol className="mt-4">
-                {data.next.map((s, i) => (
-                  <li key={s.label} className="relative grid grid-cols-[2rem_1fr] gap-3 pb-6 last:pb-0 [&>*]:min-w-0">
-                    {i < data.next.length - 1 ? (
-                      <span aria-hidden="true" className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-border" />
-                    ) : null}{" "}
-                    <span
-                      aria-hidden="true"
-                      className="relative flex size-8 items-center justify-center border-2 border-foreground bg-card font-mono text-sm font-bold"
-                    >
-                      {i + 1}
-                    </span>{" "}
-                    <span className="pt-0.5">
-                      <span className="block font-semibold">
-                        {s.href ? (
-                          // The tap target keeps its 44px; the negative margin keeps the step's lines as close as the others.
-                          <Link href={s.href} className="link -my-2.5 inline-flex min-h-11 items-center">
-                            <KeepWhole>{s.label}</KeepWhole>
-                          </Link>
-                        ) : (
-                          <KeepWhole>{s.label}</KeepWhole>
-                        )}
-                      </span>{" "}
-                      {s.window ? <span className="mt-0.5 block font-heading text-lg font-bold leading-snug">{`Likely ${s.window}`}</span> : null}{" "}
-                      {s.note && !sharedNote ? (
-                        <span className="mt-0.5 block text-sm text-muted-foreground">
-                          <KeepWhole>{s.note}</KeepWhole>
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
-              </ol>{" "}
-              {/* What the case is missing, asked once for all of it, with the way to add it. */}
-              {asks.length > 0 ? (
-                <div className="mt-5 bg-tint p-4" data-asks="">
-                  {asks.map((a) => (
-                    <Fragment key={a}>
-                      {" "}
-                      <p className="text-base [&+p]:mt-2">
-                        <KeepWhole>{a}</KeepWhole>
-                      </p>
-                    </Fragment>
-                  ))}{" "}
-                  {roadKey && !sample ? (
-                    <Link href={editOwnCaseHref(roadKey)} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3 text-base" })}>
-                      <PencilSimpleIcon weight="bold" aria-hidden="true" /> Add {asks.length > 1 ? "them" : "it"}
-                    </Link>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-          ) : null}{" "}
+      {showNumbers ? (
+        <YourNumbers numbers={data.numbers} steps={steps} roadKey={roadKey} dolRoad={dolRoad} alertControl={alertControl} headingAs={Sub} groupAs={Inner} />
+      ) : null}{" "}
 
-          {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
-          {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}
-        </div>
-        ) : null}{" "}
+      {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
+      {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}{" "}
 
-        {showAlerts ? (
-          <section aria-labelledby="your-alerts" data-tour="gc-alerts" className="lg:col-start-1 lg:row-start-2">
-            <Sub id="your-alerts" className={SECTION_TITLE}>
-              Your alerts
-            </Sub>{" "}
-            {data.alerts.length > 0 ? (
-              // The numbers above already say which of them are followed, so the list waits behind its count.
-              <Fold name="alerts" summary={<span data-private>{wholeNumbers(alertsLine(data.alerts, data.numbers))}</span>}>
-                <AlertList alerts={data.alerts} dolRoad={dolRoad} />
-              </Fold>
-            ) : (
-              <AlertList alerts={data.alerts} dolRoad={dolRoad} />
-            )}
-          </section>
-        ) : null}
-      </div>
+      {showAlerts ? (alertsSlot ? createPortal(alerts, alertsSlot) : alerts) : null}
     </div>
   );
 }

@@ -28,7 +28,7 @@
  */
 
 import { Section, Text } from "react-email";
-import { MONO_STACK, SANS_STACK } from "./QueueStamp";
+import { MONO_STACK, SANS_STACK } from "./fonts";
 
 export interface FigureRow {
   /** The population this counts over. A noun phrase, not a title. */
@@ -51,7 +51,7 @@ export interface FigureTableProps {
 export function FigureTable({ heading, rows, provenance }: FigureTableProps) {
   return (
     <Section className="em-divider" style={styles.wrap}>
-      <Text className="em-text-secondary" style={styles.heading}>
+      <Text className="em-text" style={styles.heading}>
         {heading}
       </Text>
       <table
@@ -84,27 +84,20 @@ export function FigureTable({ heading, rows, provenance }: FigureTableProps) {
 const styles = {
   wrap: {
     borderTop: "1px solid #D9D9D9",
-    paddingTop: "24px",
-    marginTop: "32px",
+    paddingTop: "16px",
+    marginTop: "20px",
     marginBottom: "8px",
   },
-  heading: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    lineHeight: "16px",
-    margin: "0 0 12px 0",
-  },
+  heading: { fontFamily: SANS_STACK, color: "#000001", fontSize: "16px", fontWeight: 700 as const, lineHeight: "22px", margin: "0 0 4px 0" },
   label: {
     fontFamily: SANS_STACK,
     // 8.6:1 on the card. The label carries the population, so it is body text
     // rather than a caption and it is held to the body floor.
     color: "#2A2A2A",
-    fontSize: "15px",
+    fontSize: "16px",
     lineHeight: "22px",
-    paddingTop: "9px",
-    paddingBottom: "9px",
+    paddingTop: "7px",
+    paddingBottom: "7px",
     paddingRight: "16px",
     verticalAlign: "top" as const,
   },
@@ -129,6 +122,6 @@ const styles = {
     color: "#5A5A5A",
     fontSize: "14px",
     lineHeight: "20px",
-    margin: "14px 0 0 0",
+    margin: "8px 0 0 0",
   },
 } as const;

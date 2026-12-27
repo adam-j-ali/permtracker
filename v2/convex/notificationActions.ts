@@ -25,12 +25,13 @@ import { openIdentity } from "./lib/accountLock";
 import { isSentNow } from "./lib/alertRoutes";
 import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { v } from "convex/values";
-import { render } from "react-email";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
+import { htmlAndText } from "./lib/emailRender";
+import { roadTrackValidator } from "./lib/roadTrack";
 
 const log = loggers.email;
 import { StatusChange } from "../src/emails/StatusChange";
@@ -39,7 +40,7 @@ import { AutoClosure } from "../src/emails/AutoClosure";
 import { WeeklyDigest } from "../src/emails/WeeklyDigest";
 import { DeadlineDigest } from "../src/emails/DeadlineDigest";
 import { ReengagementNudge } from "../src/emails/ReengagementNudge";
-import { digestSubject, type DigestContent } from "./lib/digestHelpers";
+import { digestSubject, type DigestContent, type DigestRoad } from "./lib/digestHelpers";
 import type { DigestData } from "./lib/newsletterCompose";
 import { foldValidator } from "./lib/newsletterValidators";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
@@ -50,7 +51,7 @@ import { SITE_URL } from "./lib/links";
 import { caseInSentence } from "./lib/caseLabel";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
 import { digestItemWords } from "./lib/deadlineDigestWords";
-import { forSavedCase, nextStepsFor, type NextSteps } from "./lib/alertNextSteps";
+import { stepsForEmail, forSavedCase, nextStepsFor, type NextSteps } from "./lib/alertNextSteps";
 import { isProgramApproval, programOf } from "../src/lib/flagCaseNumber";
 
 // App URL for generating links (falls back to production URL)
@@ -106,6 +107,7 @@ async function sendNotificationEmail(
     to: string;
     subject: string;
     html: string;
+    text: string;
     notificationId?: Id<"notifications">;
     logContext: string;
   }
@@ -127,6 +129,7 @@ async function sendNotificationEmail(
     to: [params.to],
     subject: params.subject,
     html: params.html,
+    text: params.text,
   });
 
   if (error) {
@@ -162,7 +165,7 @@ function decidedCaseNext(
   const s = status.trim().toUpperCase();
   const isPerm = program === "perm";
   return forSavedCase(
-    nextStepsFor({
+    stepsForEmail(nextStepsFor({
       program,
       caseNumber,
       status: s,
@@ -171,7 +174,7 @@ function decidedCaseNext(
       certifiedOn: isPerm && s === "CERTIFIED" ? decision.decidedOn : null,
       // A denial gets the rule alone: the day the watch saw it can follow the letter's date (convex/caseAlerts.ts).
       deniedOn: null,
-    }),
+    })),
     caseUrl,
   );
 }
@@ -203,7 +206,7 @@ export const sendStatusChangeEmail = internalAction({
     const { caseUrl } = buildEmailUrls(args.caseId);
     const next = args.dolDecision && args.caseNumber ? decidedCaseNext(args.caseNumber, args.newStatus, args.dolDecision, caseUrl!) : null;
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       StatusChange({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
@@ -223,12 +226,15 @@ export const sendStatusChangeEmail = internalAction({
     const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName, roadName: args.roadName }, "Your case");
     const subject = isNew
       ? `New case: ${who}`
+      : args.previousStatus === args.newStatus
+        ? `${who}: USCIS updated it, with no new status`
       : `${who}: ${changeLabel} moved from ${args.previousStatus} to ${args.newStatus}`;
 
     await sendNotificationEmail(ctx, {
       to: args.to,
       subject,
       html,
+      text,
       notificationId: args.notificationId,
       logContext: "status change",
     });
@@ -243,10 +249,12 @@ export const sendSuggestedDatesEmail = internalAction({
     const mail = await ctx.runQuery(internal.suggestedDates.emailFor, { linkId });
     if (!mail) return null;
     const { caseUrl } = buildEmailUrls(mail.caseId);
+    const { html, text } = await htmlAndText(SuggestedDates({ caseName: mail.caseName, dates: mail.dates, caseUrl: caseUrl! }));
     await sendNotificationEmail(ctx, {
       to: mail.to,
       subject: suggestedDatesSubject(mail.caseName, mail.dates.length),
-      html: await render(SuggestedDates({ caseName: mail.caseName, dates: mail.dates, caseUrl: caseUrl! })),
+      html,
+      text,
       notificationId: mail.notificationId,
       logContext: "suggested dates",
     });
@@ -277,7 +285,7 @@ export const sendAutoClosureEmail = internalAction({
   handler: async (ctx, args) => {
     const { caseUrl } = buildEmailUrls(args.caseId);
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       AutoClosure({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
@@ -297,6 +305,7 @@ export const sendAutoClosureEmail = internalAction({
       to: args.to,
       subject,
       html,
+      text,
       notificationId: args.notificationId,
       logContext: "auto-closure",
     });
@@ -340,7 +349,7 @@ export const sendAccountDeletionEmail = internalAction({
       ? formatDateForNotification(Date.now(), true)
       : args.deletionDate!;
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       AccountDeletionConfirm({
         userName: args.userName,
         deletionDate,
@@ -360,6 +369,7 @@ export const sendAccountDeletionEmail = internalAction({
       to: [args.to],
       subject,
       html,
+      text,
     });
 
     if (error) {
@@ -429,6 +439,8 @@ const digestStatsValidator = v.object({
 const digestRoadValidator = v.object({
   title: v.string(),
   step: v.union(v.string(), v.null()),
+  track: v.optional(roadTrackValidator),
+  from: v.optional(v.string()),
   moves: v.array(v.string()),
   href: v.string(),
   employer: v.optional(v.array(v.string())),
@@ -453,6 +465,7 @@ const digestContentValidator = v.object({
   // No longer written (a quiet week says nothing about being quiet); optional so a summary scheduled before still runs.
   emptyMessage: v.optional(v.string()),
   roads: v.optional(v.array(digestRoadValidator)),
+  shared: v.optional(v.array(digestRoadValidator)),
   employers: v.optional(v.array(v.string())),
   nvc: v.optional(v.string()),
 });
@@ -473,6 +486,8 @@ export const sendWeeklyDigestEmail = internalAction({
     remindersJob: v.optional(v.id("_scheduled_functions")),
     /** Whose employers' week the content carries: their answer is read again before it goes (convex/employerWeek.ts). */
     employersFor: v.optional(v.id("users")),
+    /** Whose shared cases the content carries: a link that has ended since leaves its case out (clientCaseLinks.sharedPagesOf). */
+    sharedFor: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
     // Guard: verify user still exists before sending digest
@@ -504,6 +519,24 @@ export const sendWeeklyDigestEmail = internalAction({
       if (!allowed) delete digestContent.employers;
     }
 
+    // A shared case goes only while its link stands; one that can't be read leaves them out. With nothing else to say,
+    // the email doesn't go.
+    if (args.sharedFor) {
+      const pages = await ctx.runQuery(internal.clientCaseLinks.sharedPagesOf, { userId: args.sharedFor }).catch(async (error: unknown) => {
+        await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.shared", error);
+        return [];
+      });
+      const still = new Set(pages);
+      const kept = (list: DigestRoad[] | undefined) => (list ?? []).filter((r) => !r.from || still.has(r.href));
+      const roads = kept(digestContent.roads);
+      const shared = kept(digestContent.shared);
+      if (roads.length + shared.length === 0 && digestContent.stats.totalActiveCases === 0) return;
+      if (roads.length > 0) digestContent.roads = roads;
+      else delete digestContent.roads;
+      if (shared.length > 0) digestContent.shared = shared;
+      else delete digestContent.shared;
+    }
+
     // The week's bulletin digest, while it's still the issue going out on Tuesday. An issue that can't be read, or
     // has gone already, leaves the summary as it was, and Tuesday's send still reaches this person.
     let week: DigestData | undefined;
@@ -527,7 +560,7 @@ export const sendWeeklyDigestEmail = internalAction({
       : [];
 
     // Render React Email template to HTML
-    const html = await render(
+    const { html, text } = await htmlAndText(
       WeeklyDigest({
         digestContent,
         baseUrl: appUrl,
@@ -547,6 +580,7 @@ export const sendWeeklyDigestEmail = internalAction({
       to: [args.to],
       subject,
       html,
+      text,
       ...unsubscribeHeaders(unsubscribeUrl),
     });
 
@@ -591,7 +625,7 @@ export const sendReengagementNudge = internalAction({
     const appUrl = getAppUrl();
     const unsubscribeUrl = await buildUnsubscribeUrl(args.to);
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       ReengagementNudge({ userName: args.userName, activeCaseCount: args.activeCaseCount, baseUrl: appUrl, unsubscribeUrl })
     );
 
@@ -601,6 +635,7 @@ export const sendReengagementNudge = internalAction({
       to: [args.to],
       subject: "We've missed you at PERM Tracker",
       html,
+      text,
       ...unsubscribeHeaders(unsubscribeUrl),
     });
 
@@ -640,7 +675,7 @@ export const sendDeadlineDigestEmail = internalAction({
 
     const appUrl = getAppUrl();
     const items = args.items as DeadlineDigestItem[];
-    const html = await render(
+    const { html, text } = await htmlAndText(
       DeadlineDigest({
         userName: args.userName,
         items,
@@ -657,6 +692,7 @@ export const sendDeadlineDigestEmail = internalAction({
       to: [args.to],
       subject,
       html,
+      text,
     });
 
     if (error) {
@@ -706,9 +742,8 @@ export const sendTestEmail = action({
     const settingsUrl = `${appUrl}${NOTIFICATION_SETTINGS_PATH}`;
 
     // Render branded test email template
-    const { render } = await import("react-email");
     const { TestEmail } = await import("../src/emails/TestEmail");
-    const html = await render(TestEmail({ settingsUrl }));
+    const { html, text } = await htmlAndText(TestEmail({ settingsUrl }));
 
     const resend = getResend();
     const { error } = await sendOrQueue(ctx, "notification:sendTestEmail", resend, {
@@ -716,6 +751,7 @@ export const sendTestEmail = action({
       to: [args.email],
       subject: "PERM Tracker: your test email arrived",
       html,
+      text,
     }, { priority: "public", noQueue: true });
 
     if (error) {
@@ -773,7 +809,7 @@ export const sendAdminNotificationEmail = internalAction({
     }
     const name = args.recipientName || "Admin";
 
-    const html = await render(
+    const { html, text } = await htmlAndText(
       AdminEmail({
         recipientName: name,
         subject: args.subject,
@@ -788,6 +824,7 @@ export const sendAdminNotificationEmail = internalAction({
       to: toEmail,
       subject: args.subject,
       html,
+      text,
     });
 
     if (error) {

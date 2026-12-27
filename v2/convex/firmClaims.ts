@@ -82,7 +82,8 @@ import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { createLogger } from "./lib/logging";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
-import type { FirmClaimEmailKind } from "../src/emails/FirmClaimEmail";
+import { renderOrTextOnly } from "./lib/emailRender";
+import { firmClaimWords, type FirmClaimEmailKind } from "./lib/firmClaimWords";
 import {
   ROLE_MAX,
   checkProfile,
@@ -380,26 +381,10 @@ async function sendFirmEmail(
           : args.kind === "declined"
             ? `Your changes to the page for ${args.firmName} need another look`
             : `Edit the profile for ${args.firmName} on PERM Tracker`;
-  let html: string | undefined;
-  try {
-    const { render } = await import("react-email");
+  const html = await renderOrTextOnly(ctx, `firmClaims.${args.kind}.render`, async () => {
     const { FirmClaimEmail } = await import("../src/emails/FirmClaimEmail");
-    html = await render(FirmClaimEmail(args));
-  } catch (error) {
-    await recordError(ctx, "action", `firmClaims.${args.kind}.render`, error);
-  }
-  const lead =
-    args.kind === "confirm"
-      ? args.domainVerified
-        ? "Confirm, and we'll check your profile before it goes up on the firm's page as the firm's own words."
-        : "Confirm and we'll check the claim by hand, because DOL's files don't tie this address's domain to the firm."
-      : args.kind === "approved"
-        ? "We checked your claim and your profile is up on the firm's page. Change it or take it down here:"
-        : args.kind === "published"
-          ? "We checked your changes and they're up on the firm's page. Change them or take the profile down here:"
-          : args.kind === "declined"
-            ? `We didn't put your latest changes up${args.reason ? `: ${args.reason}` : "."} The page shows what it showed before. Fix them and send them again here:`
-            : "Here's your link to change the firm's profile or take it down:";
+    return FirmClaimEmail(args);
+  });
   const result = await sendOrQueue(ctx, `firm-claim-${args.kind}`, getResend(), {
     from: FROM_EMAIL,
     to: args.email,
@@ -408,7 +393,7 @@ async function sendFirmEmail(
     text: [
       `${args.firmName} on PERM Tracker`,
       "",
-      lead,
+      firmClaimWords(args).body,
       args.url,
       "",
       `The link works for ${args.validFor}. If you didn't ask for this, ignore it: nothing changes.`,

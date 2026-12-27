@@ -12,7 +12,8 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
 import { codeFlowV, guardCodeFlows, hashPass, needsCodePass, requireSignupPass } from "./lib/turnstilePass";
-import { CODES_ASKED_OFTEN } from "./lib/authMailGate";
+import { CODES_ASKED_OFTEN, countedFirst } from "./lib/authMailGate";
+import { CODE_PASSWORD_WRONG } from "./lib/codeLink";
 import { codeTagOf } from "./lib/codeTag";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
@@ -339,8 +340,17 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
       if (typeof p.email !== "string") throw new ConvexError(BAD_ADDRESS);
       await ctx.runMutation(internal.users.resetCodeComing, { email: p.email, codeHash: await hashPass(p.code) });
     }
+    // The button in a code's email opens on a page that can't tell who asked for the code. Whoever signs up with someone
+    // else's address chose the password, and the mailbox's owner would prove it for them, so that page sends the
+    // password too, and a wrong one is refused with the code unused.
+    if (p.flow === "email-verification" && typeof p.password === "string") {
+      if (typeof p.email !== "string") throw new ConvexError(BAD_ADDRESS);
+      // One answer for a wrong password, no account and too many tries, so it never says an address has an account. A
+      // fault of ours goes on as one.
+      if ((await passwordAnswer(ctx, p.email, p.password)) !== "right") throw new ConvexError(CODE_PASSWORD_WRONG);
+    }
     const codeTag = await codeTagOf(p.codeKey);
-    const sending: typeof ctx & { codeTag?: string } = codeTag ? { ...ctx, codeTag } : ctx;
+    const sending: typeof ctx & { codeTag?: string } = countedFirst(codeTag ? { ...ctx, codeTag } : ctx);
     const result = await authorize(p, sending);
     // Only after the library accepted the code and set the password: it throws otherwise.
     if (p.flow === "reset-verification" && result?.sessionId && typeof p.email === "string") {
@@ -390,7 +400,7 @@ export const sendCode = internalAction({
     // The library's own action adds its settings to ctx; sending a code reads only the email's theme from them.
     const withSettings = { ...ctx, auth: { ...ctx.auth, config: { theme: {} } } };
     try {
-      await settingsOf(password).authorize(args, withSettings as unknown as Parameters<GuardedPassword["options"]["authorize"]>[1]);
+      await settingsOf(password).authorize(args, countedFirst(withSettings) as unknown as Parameters<GuardedPassword["options"]["authorize"]>[1]);
     } catch (error) {
       // A ConvexError is a limit reached or an email that didn't leave, each already counted or recorded where it's thrown.
       if (error instanceof ConvexError) console.warn("[auth] a code wasn't sent:", error.data);
@@ -400,28 +410,33 @@ export const sendCode = internalAction({
   },
 });
 
-/**
- * A signed-in person's password, asked again (convex/emailMove.ts): the sign-in's own check, older hashes and the
- * account's limit on wrong tries included. Here, so only this file loads the sign-in library.
- */
+/** Whether a password is the account's: the sign-in's own check, older hashes and the account's limit on wrong tries included. */
+async function passwordAnswer(
+  ctx: Parameters<GuardedPassword["options"]["authorize"]>[1],
+  email: string,
+  password: string,
+): Promise<"right" | "wrong" | "often"> {
+  const check = upgradeLegacyPassword(async (_params, c) => {
+    await retrieveAccount(c, { provider: "password", account: { id: email, secret: password } });
+    return null;
+  });
+  try {
+    await check({ flow: "signIn", email, password }, ctx);
+    return "right";
+  } catch (error) {
+    const said = error instanceof Error ? error.message : "";
+    if (said.includes("TooManyFailedAttempts")) return "often";
+    if (said.includes("InvalidSecret") || said.includes("InvalidAccountId")) return "wrong";
+    throw error;
+  }
+}
+
+/** A signed-in person's password, asked again (convex/emailMove.ts). Here, so only this file loads the sign-in library. */
 export const checkPassword = internalAction({
   args: { email: v.string(), password: v.string() },
   returns: v.union(v.literal("right"), v.literal("wrong"), v.literal("often")),
-  handler: async (ctx, { email, password }): Promise<"right" | "wrong" | "often"> => {
-    const check = upgradeLegacyPassword(async (_params, c) => {
-      await retrieveAccount(c, { provider: "password", account: { id: email, secret: password } });
-      return null;
-    });
-    try {
-      await check({ flow: "signIn", email, password }, ctx as unknown as Parameters<typeof check>[1]);
-      return "right";
-    } catch (error) {
-      const said = error instanceof Error ? error.message : "";
-      if (said.includes("TooManyFailedAttempts")) return "often";
-      if (said.includes("InvalidSecret") || said.includes("InvalidAccountId")) return "wrong";
-      throw error;
-    }
-  },
+  handler: (ctx, { email, password }): Promise<"right" | "wrong" | "often"> =>
+    passwordAnswer(ctx as unknown as Parameters<typeof passwordAnswer>[0], email, password),
 });
 
 /** The older hash's check: native in Node, or the slow one in this runtime if Node couldn't answer. */

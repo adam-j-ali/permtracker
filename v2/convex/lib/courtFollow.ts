@@ -64,6 +64,11 @@ const days = (n: number): string => `${formatInt(n)} ${n === 1 ? "day" : "days"}
 
 /** What moved since the last month told, or null when neither figure did or the file is no newer. */
 export function courtMoveSentence(was: CourtFigures, now: CourtFigures): string | null {
+  return courtMoveParts(was, now)?.join(". ") ?? null;
+}
+
+/** The same words, one figure to a part: the email's heading gives the first and its body the second. */
+export function courtMoveParts(was: CourtFigures, now: CourtFigures): string[] | null {
   if (now.asOf <= was.asOf) return null;
   const parts: string[] = [];
   const by = now.pending - was.pending;
@@ -79,8 +84,8 @@ export function courtMoveSentence(was: CourtFigures, now: CourtFigures): string 
     );
   }
   // "than then" needs the day named first.
-  if (parts.length === 1 && by === 0) return parts[0]!.replace(/ than then$/, ` than on ${longDate(was.asOf)}`);
-  return parts.length > 0 ? parts.join(". ") : null;
+  if (parts.length === 1 && by === 0) return [parts[0]!.replace(/ than then$/, ` than on ${longDate(was.asOf)}`)];
+  return parts.length > 0 ? parts : null;
 }
 
 /** The email's subject: the change in cases waiting, else the median's. */

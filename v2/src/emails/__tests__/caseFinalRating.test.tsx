@@ -12,7 +12,7 @@ import { ratingHref } from "../components/RatingRow";
 const RATE = "https://permtracker.app/feedback/alerts?t=tok";
 
 const base: CaseStatusChangedProps = {
-  caseNumber: "G-100-25338-459202",
+  caseNumber: "G-100-26070-123456",
   employerName: "Acme Inc.",
   jobTitle: "Engineer",
   fromStatus: "ANALYST REVIEW",
@@ -23,7 +23,7 @@ const base: CaseStatusChangedProps = {
   observedAt: "October 5, 2026",
   contextRows: [{ label: "Cases now at this status", value: "1" }],
   contextProvenance: "Counted from DOL's own case status, checked daily.",
-  caseUrl: "https://permtracker.app/perm-case-status?case=G-100-25338-459202",
+  caseUrl: "https://permtracker.app/perm-case-status?case=G-100-26070-123456",
   unsubscribeUrl: "https://permtracker.app/case-alert/unsubscribe?token=abc",
   ratingUrl: RATE,
 };

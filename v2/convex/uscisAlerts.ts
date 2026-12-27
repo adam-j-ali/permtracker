@@ -62,7 +62,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteQueued, SUBSCRIBE_IP_LIMIT, windowFor } from "./lib/alertBudgets";
-import { nextStepsText, receiptNextSteps } from "./lib/alertNextSteps";
+import { boxText, nextStepsText, receiptNextSteps, receiptsBox } from "./lib/alertNextSteps";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isPlausibleEmail } from "./lib/emailShape";
@@ -89,6 +89,7 @@ import {
   MAX_RECEIPTS_PER_ADDRESS,
   RECEIPT_ALERT_COOLDOWN_MS,
   receiptBlockUrl,
+  USCIS_STATUS_PAGE,
   receiptPageUrl,
   SEND_SETTLE_MS,
   UNCONFIRMED_WATCH_DAYS,
@@ -1020,12 +1021,14 @@ export const sendForAddress = internalAction({
             ...(i.road ? [`So far: ${i.road}.`] : []),
             ...(i.isFinal && !i.newDate ? ["We'll keep watching it for a year in case anything follows, and email you only if it moves."] : []),
             `See it: ${i.statusUrl}`,
-            `Its receipt block: ${i.blockUrl}`,
+            ...(items.length === 1 ? [`The cases near this receipt, and how they're moving: ${i.blockUrl}`] : []),
             ...(i.dolCaseUrl ? [`Your PERM case ${i.dolCaseNumber}: ${i.dolCaseUrl}`] : []),
             "",
           ]),
           ...nextStepsText(next),
-          "USCIS is the authority on every case. Its own page has today's status: https://egov.uscis.gov/casestatus/landing.do",
+          ...boxText(receiptsBox(items, next)),
+          `USCIS is the authority on every case. Its own page has today's status: ${USCIS_STATUS_PAGE}`,
+          `What each USCIS case status means: ${SITE_URL}/uscis-case-statuses`,
           ...offerText(offer),
           ...(ratingUrl ? ["", `How useful were these alerts? Rate them from 1 to 5: ${ratingUrl}`] : []),
           "",

@@ -73,8 +73,8 @@ describe("the National Visa Center's steps, with the switch off", () => {
 });
 
 describe("the National Visa Center's steps, with the switch on", () => {
-  it("are the case form's own steps, in State's order, by the names the case form gives them", () => {
-    expect(NVC_DATES.map((f) => f.caseField)).toEqual(CONSULAR_DATE_FIELDS.slice(0, NVC_DATES.length));
+  it("are the case form's own steps after USCIS sends the case, in State's order, by the names the case form gives them", () => {
+    expect(NVC_DATES.map((f) => f.caseField)).toEqual(CONSULAR_DATE_FIELDS.slice(1, NVC_DATES.length + 1));
     for (const f of NVC_DATES) expect(f.label).toBe(GREEN_CARD_FIELD_LABELS[f.caseField]);
     expect(timelineTextFields(true, false, false, false, [], false, false, false, false, false, false, false)).toEqual([...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)]);
   });

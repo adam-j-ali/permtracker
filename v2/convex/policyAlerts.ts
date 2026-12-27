@@ -20,6 +20,7 @@ import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
@@ -30,7 +31,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { cleanGroups, followsItem, groupWords, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
+import { cleanGroups, followsItem, groupNames, groupWords, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
 
 const log = createLogger("PolicyAlerts");
 
@@ -136,18 +137,25 @@ export const sendConfirmation = internalAction({
   returns: v.null(),
   handler: async (ctx, args) => {
     try {
-      const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "policy-confirm");
+      const confirmUrl = actionUrl("/policy-alert/confirm", await makeUnsubscribeToken(args.email, unsubscribeSecret(), "policy-confirm"));
+      const asked = `You asked PERM Tracker to email you when a policy change is recorded: ${groupWords(args.groups)}.`;
+      const promise = "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.";
+      const html = await renderOrTextOnly(ctx, "policyAlerts.sendConfirmation.render", async () => {
+        const { FollowConfirm } = await import("../src/emails/FollowConfirm");
+        return FollowConfirm({ kind: "policy", asked, picks: groupNames(args.groups), promise, confirmUrl });
+      });
       const result = await sendOrQueue(ctx, "policy-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
         subject: "Confirm your policy change alerts",
+        html,
         text: [
-          `You asked PERM Tracker to email you when a policy change is recorded: ${groupWords(args.groups)}.`,
+          asked,
           "",
-          "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.",
+          promise,
           "",
           "Confirm here:",
-          actionUrl("/policy-alert/confirm", token),
+          confirmUrl,
           "",
           "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
@@ -384,11 +392,16 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
     const secret = unsubscribeSecret();
     const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(email, secret, "prefs"), "policy", id);
     const news = policyNews(items, groups, { stop, prefs: await prefsLink(email, secret, ref) }, TEXT_LEGAL_LINE);
+    const html = await renderOrTextOnly(ctx, "policyAlerts.sendOwed.render", async () => {
+      const { FollowNews } = await import("../src/emails/FollowNews");
+      return FollowNews(news.mail);
+    });
     const result = await deliverAlert(ctx, {
       email,
       kind: "policy",
       ref,
       subject: news.subject,
+      html,
       text: news.text,
       listUnsubscribe: stop,
       summary: { title: "Policy changes you follow", line: news.subject, url: PAGE, tone: "neutral" },

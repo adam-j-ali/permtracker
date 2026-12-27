@@ -1,42 +1,12 @@
 /**
- * Double opt-in confirmation for a per-case status alert.
- *
- * One job: get one click. Like `QueueAlertConfirm`, it carries NO onward links,
- * because every one of them leads out of an opt-in the reader has not completed
- * and a confirmation is the one email in the set with a conversion rate to
- * protect. Nothing is lost: they are all in the alert this confirms.
- *
- * ## The real work this email does
- *
- * It echoes the case's CURRENT status and employer back. A mistyped case number
- * is otherwise undetectable: it looks exactly like a real subscription and
- * produces silence for a year. One line here catches it, and the employer name
- * is what catches it, because a person recognises their employer instantly and
- * cannot proofread an 18-character case number.
- *
- * Showing that status to an unconfirmed address is not a leak. The same case
- * number returns the same status on our own public lookup page with no login,
- * because DOL's per-case status is public record. This adds no access anyone
- * did not already have.
- *
- * ## The case we do not hold
- *
- * A freshly filed case is not in our records yet, and that person is precisely
- * the one who wants alerts most, so the subscription is allowed. What this
- * email must not do is promise an alert the moment it appears: our first sight
- * of a case cannot distinguish "it just arrived" from "it has been sitting in
- * this status for eight months and we only started watching now". So the copy
- * promises what the sweep actually does, which is to email on the first move
- * AFTER we start watching. A false alarm is how an alert product loses someone
- * permanently.
- *
- * @module
+ * The confirmation for a case alert, for one DOL case or a pasted list. The number, and DOL's status as we hold it, are
+ * the reader's check for a typo, so both stand above the button.
  */
+import { Section } from "react-email";
 
-import { Section, Text } from "react-email";
-import { EmailButton, EmailLayout, QueueStamp } from "./components";
-import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
-import { caseStatusTint, prettyStatus, type CaseStatusTint } from "../lib/statusTone";
+import { ConfirmEmail, Facts, Para, Small } from "./components";
+import { STATUS_BLOCK } from "./components/StatusRail";
+import { caseStatusTint, prettyStatus } from "../lib/statusTone";
 
 /** One case a confirmation for several names. */
 export interface ConfirmCase {
@@ -60,16 +30,6 @@ const NOT_HELD_NAMED = 6;
  */
 const LIST_MONO = "'JetBrains Mono', Menlo, Consolas, monospace";
 const LIST_SANS = "'Space Grotesk', Arial, sans-serif";
-
-/** The bar beside each case in the list: the site's one status colour code. The words carry the meaning. */
-const TINT_HEX: Record<CaseStatusTint, string> = {
-  good: "#2ECC40",
-  wait: "#E8A33D",
-  bad: "#E05A44",
-  withdrawn: "#6D28D9",
-  aside: "#4B5563",
-  flat: "#D4D4D8",
-};
 
 export interface CaseAlertConfirmProps {
   /** DOL case number, normalised, as the reader typed it. */
@@ -134,12 +94,107 @@ export function CaseAlertConfirm({
   lookupFailed = false,
   cases = [],
 }: CaseAlertConfirmProps) {
-  const known = currentStatus !== null;
-  const several = cases.length > 1;
-  const notHeld = cases.filter((c) => c.status === null).map((c) => c.caseNumber);
-  const listFirst = cases.length <= LIST_ABOVE_BUTTON_MAX;
+  const shared = { picture: "bell" as const, includesNews, includesNewsletter, button: "Confirm these alerts", confirmUrl };
 
-  const caseList = several ? (
+  if (cases.length > 1) {
+    const notHeld = cases.filter((c) => c.status === null).map((c) => c.caseNumber);
+    const listFirst = cases.length <= LIST_ABOVE_BUTTON_MAX;
+    const list = <CaseList cases={cases} lookupFailed={lookupFailed} />;
+    return (
+      <ConfirmEmail
+        {...shared}
+        previewText={`Confirm and we'll email you when DOL's status for any of these ${cases.length} cases changes.`}
+        footerText={`This address was entered to be told when the status of ${cases.length} DOL cases changes. It isn’t confirmed yet.`}
+        title={`Confirm alerts for ${cases.length} cases`}
+        line={
+          lookupFailed
+            ? "Couldn’t check DOL’s record just now"
+            : notHeld.length === 0
+              ? `All ${cases.length} are in our records`
+              : `${cases.length - notHeld.length} of them are in our records`
+        }
+        after={listFirst ? null : list}
+      >
+        <Para>{`If these are your cases, confirm below. ${promise("any of them", "each one")}`}</Para>
+        {lookupFailed ? (
+          <Para>
+            We couldn’t check these case numbers just now. Check them against your receipts before you confirm. If you
+            confirm, we’ll start watching them and email you the first time a status moves after that.
+          </Para>
+        ) : notHeld.length > 0 ? (
+          <Para>
+            {`We don’t hold ${notHeld.length} of them yet: `}
+            {notHeld.slice(0, NOT_HELD_NAMED).map((number, i) => (
+              <span key={number}>
+                {i > 0 ? ", " : ""}
+                <span style={{ whiteSpace: "nowrap" }}>{number}</span>
+              </span>
+            ))}
+            {notHeld.length > NOT_HELD_NAMED ? ` and ${notHeld.length - NOT_HELD_NAMED} more, marked in the list` : ""}
+            {`. That’s normal for a recent filing, and it’s also what a typo looks like, so check ${notHeld.length === 1 ? "it against your receipt" : "them against your receipts"} first.`}
+          </Para>
+        ) : null}
+        {listFirst ? list : <Para>{`All ${cases.length} are listed under the button.`}</Para>}
+      </ConfirmEmail>
+    );
+  }
+
+  const known = currentStatus !== null;
+  return (
+    <ConfirmEmail
+      {...shared}
+      previewText={
+        known
+          ? `Confirm and we'll email you when DOL's status for this case changes.`
+          : lookupFailed
+            ? `We couldn't check this case number just now. Check it before you confirm.`
+            : `We don't hold this case number yet. Check it before you confirm.`
+      }
+      footerText={`This address was entered to be told when ${nounWithArticle}’s status changes. It isn’t confirmed yet.`}
+      title="Confirm your case alert"
+      line="An email each time DOL’s status changes."
+    >
+      <Facts
+        rows={[
+          { label: "Your case number", value: caseNumber, mono: true },
+          {
+            label: "DOL’s status",
+            value: known ? prettyStatus(currentStatus) : lookupFailed ? "Couldn’t check DOL’s record just now" : "Not in our records yet",
+          },
+          ...(known && employerName ? [{ label: "Employer", value: employerName }] : []),
+        ]}
+      />
+      {known ? (
+        <>
+          <Para>{`If that’s your case, confirm below. ${promise("it", "it")}`}</Para>
+          <Small>
+            {asOf ? `DOL’s record has shown the status since at least ${asOf}. ` : ""}
+            If it isn’t your case, ignore this and enter the number again.
+          </Small>
+        </>
+      ) : lookupFailed ? (
+        <Para>
+          We couldn’t check this case number just now. Check it against your receipt before you confirm. If you confirm, we’ll
+          start watching it and email you the first time its status moves after that.
+        </Para>
+      ) : (
+        <Para>
+          We don’t hold this case number yet. That’s normal for a recent filing, and it’s also what a typo looks like, so
+          check it against your receipt first. If you confirm, we’ll start watching it and email you the first time its
+          status moves after that.
+        </Para>
+      )}
+    </ConfirmEmail>
+  );
+}
+
+/** What the click turns on: how soon a change is emailed, and how long the watch runs (caseAlerts.ts WATCH_AFTER_DECISION_MS). */
+function promise(whose: string, each: string): string {
+  return `We’ll email you every time DOL’s status for ${whose} changes, usually within minutes on weekdays, and we’ll keep watching ${each === "it" ? "for a year after it’s decided" : "each one for a year after it’s decided"}, in case it’s appealed or reopened.`;
+}
+
+function CaseList({ cases, lookupFailed }: { cases: readonly ConfirmCase[]; lookupFailed: boolean }) {
+  return (
     <Section style={styles.listWrap}>
       <table width="100%" cellPadding={0} cellSpacing={0} border={0} style={styles.list}>
         <caption className="em-text-secondary" style={styles.listCaption}>
@@ -151,280 +206,45 @@ export function CaseAlertConfirm({
               Case number
             </th>
             <th scope="col" align="left" className="em-text-secondary" style={styles.listHead}>
-              DOL&rsquo;s status
+              DOL’s status
             </th>
           </tr>
         </thead>
         <tbody>
           {cases.map((c) => (
             <tr key={c.caseNumber}>
-              <td
-                className="em-text"
-                style={{ ...styles.listNumber, borderLeft: `6px solid ${TINT_HEX[caseStatusTint(c.status)]}` }}
-              >
+              <td className="em-text em-divider" style={{ ...styles.listNumber, borderLeft: `6px solid ${STATUS_BLOCK[caseStatusTint(c.status)].fill}` }}>
                 {c.caseNumber}
               </td>
-              <td className={c.status ? "em-text-body" : "em-text-secondary"} style={c.status ? styles.listStatus : styles.listStatusNone}>
-                {c.status ? prettyStatus(c.status) : lookupFailed ? "Couldn\u2019t check" : "Not in our records yet"}
+              <td className={c.status ? "em-text-body em-divider" : "em-text-secondary em-divider"} style={c.status ? styles.listStatus : styles.listStatusNone}>
+                {c.status ? prettyStatus(c.status) : lookupFailed ? "Couldn’t check" : "Not in our records yet"}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </Section>
-  ) : null;
-
-  return (
-    <EmailLayout
-      previewText={
-        several
-          ? `Confirm and we'll email you when DOL's status for any of these ${cases.length} cases changes.`
-          : known
-            ? `Confirm and we'll email you when DOL's status for this case changes.`
-            : lookupFailed
-              ? `We couldn't check this case number just now. Check it before you confirm.`
-              : `We don't hold this case number yet. Check it before you confirm.`
-      }
-      hideSettingsLink
-      footerText={
-        several
-          ? `This address was entered to be told when the status of ${cases.length} DOL cases changes. It isn\u2019t confirmed yet.`
-          : `This address was entered to be told when ${nounWithArticle}\u2019s status changes. It isn\u2019t confirmed yet.`
-      }
-    >
-      <QueueStamp eyebrow={several ? "Your case numbers" : "Your case number"} month={several ? `${cases.length} cases` : caseNumber}>
-        {several ? (
-          <Text className="em-text-secondary" style={styles.provenance}>
-            {lookupFailed
-              ? "Couldn\u2019t check DOL\u2019s record just now"
-              : notHeld.length === 0
-                ? `All ${cases.length} are in our records`
-                : `${cases.length - notHeld.length} of them are in our records`}
-          </Text>
-        ) : known ? (
-          <>
-            <Text className="em-text-secondary" style={styles.provenance}>
-              Currently {currentStatus}
-              {employerName ? ` at ${employerName}` : ""}
-            </Text>
-            <Text className="em-text-secondary" style={styles.provenance}>
-              {asOf
-                ? `Shown since at least ${asOf}`
-                : "We don\u2019t have a date for this status yet"}
-            </Text>
-          </>
-        ) : lookupFailed ? (
-          <Text className="em-text-secondary" style={styles.provenance}>
-            Couldn&rsquo;t check DOL&rsquo;s record just now
-          </Text>
-        ) : (
-          <Text className="em-text-secondary" style={styles.provenance}>
-            Not in our records yet
-          </Text>
-        )}
-      </QueueStamp>
-
-      {several ? (
-        <>
-          <Text className="em-text-body" style={styles.body}>
-            If these are your cases, confirm below. We&rsquo;ll email you every time DOL&rsquo;s status for any of
-            them changes, and we&rsquo;ll keep watching each one for a year after it&rsquo;s decided, in case
-            it&rsquo;s appealed or reopened.
-          </Text>
-          {lookupFailed ? (
-            <Text className="em-text-body" style={styles.body}>
-              We couldn&rsquo;t check these case numbers just now. Check them against your receipts before you
-              confirm. If you confirm, we&rsquo;ll start watching them and email you the first time a status moves
-              after that.
-            </Text>
-          ) : notHeld.length > 0 ? (
-            <Text className="em-text-body" style={styles.body}>
-              {`We don\u2019t hold ${notHeld.length} of them yet: `}
-              {notHeld.slice(0, NOT_HELD_NAMED).map((number, i) => (
-                <span key={number}>
-                  {i > 0 ? ", " : ""}
-                  <span style={styles.numbers}>{number}</span>
-                </span>
-              ))}
-              {notHeld.length > NOT_HELD_NAMED ? ` and ${notHeld.length - NOT_HELD_NAMED} more, marked in the list` : ""}
-              {`. That\u2019s normal for a recent filing, and it\u2019s also what a typo looks like, so check ${notHeld.length === 1 ? "it against your receipt" : "them against your receipts"} first.`}
-            </Text>
-          ) : null}
-          <Text className="em-text-secondary" style={styles.lag}>
-            We email a change, usually within minutes on weekdays, and every alert says
-            since when DOL&rsquo;s record has shown the status.
-          </Text>
-          {listFirst ? (
-            caseList
-          ) : (
-            <Text className="em-text-body" style={styles.body}>
-              {`All ${cases.length} are listed under the button.`}
-            </Text>
-          )}
-        </>
-      ) : known ? (
-        <>
-          <Text className="em-text-body" style={styles.body}>
-            If that&rsquo;s your case, confirm below. We&rsquo;ll email you
-            every time DOL&rsquo;s status for it changes, and we&rsquo;ll keep
-            watching for a year after it&rsquo;s decided, in case it&rsquo;s
-            appealed or reopened. If it isn&rsquo;t your case, ignore this and
-            enter the number again.
-          </Text>
-          <Text className="em-text-secondary" style={styles.lag}>
-            We email a change, usually within minutes on weekdays, and every alert says
-            since when DOL&rsquo;s record has shown the status.
-          </Text>
-        </>
-      ) : lookupFailed ? (
-        <Text className="em-text-body" style={styles.body}>
-          We couldn&rsquo;t check this case number just now. Check it against
-          your receipt before you confirm. If you confirm, we&rsquo;ll start
-          watching it and email you the first time its status moves after that.
-        </Text>
-      ) : (
-        <Text className="em-text-body" style={styles.body}>
-          We don&rsquo;t hold this case number yet. That&rsquo;s normal for a
-          recent filing, and it&rsquo;s also what a typo looks like, so check it
-          against your receipt first. If you confirm, we&rsquo;ll start watching
-          it and email you the first time its status moves after that.
-        </Text>
-      )}
-
-      {includesNews ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for occasional product news. The same click confirms
-          that.
-        </Text>
-      ) : null}
-      {includesNewsletter ? (
-        <Text className="em-text-secondary" style={styles.newsNote}>
-          You also asked for the weekly digest. The
-          same click confirms that.
-        </Text>
-      ) : null}
-
-      <Section style={styles.cta}>
-        <EmailButton href={confirmUrl} variant="primary">
-          Confirm these alerts
-        </EmailButton>
-      </Section>
-
-      {several && !listFirst ? caseList : null}
-
-      <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
-      </Text>
-    </EmailLayout>
   );
 }
 
+const listCell = { fontSize: "14px", lineHeight: "20px", padding: "8px 6px", borderTop: "1px solid #D9D9D9" } as const;
 const styles = {
-  numbers: {
-    fontFamily: MONO_STACK,
-    fontWeight: 600 as const,
-    whiteSpace: "nowrap" as const,
-  },
-  listWrap: {
-    margin: "0 0 24px 0",
-  },
-  list: {
-    borderCollapse: "collapse" as const,
-  },
-  listCaption: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    lineHeight: "20px",
-    textAlign: "left" as const,
-    paddingBottom: "8px",
-  },
-  listHead: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 400 as const,
-    lineHeight: "20px",
-    padding: "0 12px 6px 0",
-    borderBottom: "2px solid #000001",
-  },
-  listNumber: {
-    fontFamily: LIST_MONO,
-    color: "#1A1A1A",
-    fontSize: "14px",
-    fontWeight: 600 as const,
-    lineHeight: "20px",
-    padding: "8px 12px 8px 10px",
-    borderBottom: "1px solid #D9D9D9",
-    whiteSpace: "nowrap" as const,
-  },
-  listStatus: {
-    fontFamily: LIST_SANS,
-    color: "#2A2A2A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    padding: "8px 0",
-    borderBottom: "1px solid #D9D9D9",
-  },
-  listStatusNone: {
-    fontFamily: LIST_SANS,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    padding: "8px 0",
-    borderBottom: "1px solid #D9D9D9",
-  },
-  provenance: {
-    fontFamily: MONO_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "14px 0 0 0",
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 24px 0",
-  },
-  lag: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "15px",
-    lineHeight: "24px",
-    margin: "0 0 24px 0",
-  },
-  // Above the button, not below it: a reader who clicks straight away never
-  // sees anything under the CTA, and this line has to be read before the click
-  // rather than after it.
-  newsNote: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "0 0 24px 0",
-  },
-  cta: {
-    marginBottom: "20px",
-  },
-  note: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "22px",
-    margin: "0",
-  },
+  listWrap: { margin: "0 0 20px 0" },
+  list: { borderCollapse: "collapse" as const },
+  listCaption: { fontFamily: LIST_SANS, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px", textAlign: "left" as const, paddingBottom: "6px" },
+  listHead: { fontFamily: LIST_SANS, color: "#5A5A5A", fontSize: "14px", lineHeight: "20px", fontWeight: 600 as const, padding: "6px" },
+  listNumber: { ...listCell, fontFamily: LIST_MONO, color: "#000001", paddingLeft: "10px" },
+  listStatus: { ...listCell, fontFamily: LIST_SANS, color: "#2A2A2A" },
+  listStatusNone: { ...listCell, fontFamily: LIST_SANS, color: "#5A5A5A" },
 } as const;
 
 /** Preview props for the React Email dev server. */
 CaseAlertConfirm.PreviewProps = {
-  caseNumber: "P-100-26125-868956",
-  currentStatus: "IN PROCESS",
-  employerName: "Psomagen, Inc.",
-  asOf: "August 5, 2026",
-  confirmUrl: "https://example.convex.site/case-alert/confirm?token=abc",
+  caseNumber: "G-100-26070-123456",
+  currentStatus: "ANALYST REVIEW",
+  employerName: "Example Systems, Inc.",
+  asOf: "December 21, 2026",
+  confirmUrl: "https://permtracker.app/case-alert/confirm?token=preview",
 } satisfies CaseAlertConfirmProps;
 
 export default CaseAlertConfirm;

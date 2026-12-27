@@ -364,6 +364,7 @@ export const sweep = internalAction({
             ]),
             matchCaveat(watch.caseNumber, { named }),
             "",
+            `Email preferences: ${prefsUrl}`,
             `Stop emails about this ${first}: ${unsubscribeUrl}`,
             "",
             "PERM Tracker",

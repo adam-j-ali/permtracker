@@ -60,6 +60,18 @@ export function sharedVisaStepOpen(): boolean {
 }
 
 /**
+ * Whether a case a firm shares also shows its dates in the client's own calendar, Monday email and search. Closed until
+ * the Privacy Policy says so ("A Case a Law Firm Shares With You"): the Convex env var SHARED_DATES_OPEN, "on" only.
+ */
+export function sharedDatesOpen(): boolean {
+  return process.env.SHARED_DATES_OPEN === "on";
+}
+
+/** What an invitation says of that, while it's open: the Privacy Policy's sentence, after a line that names the case. */
+export const SHARED_DATES_SAID =
+  "Its dates also show in your own calendar, your Monday email and your account's search. Only you see them there, and you can turn the Monday email off in Settings.";
+
+/**
  * What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show
  * more, `maySuggest` while they can suggest a missing date (./suggestedDates.ts).
  */
@@ -228,7 +240,9 @@ export function inviteText(inviter: string, caseLine: string, link: string, work
     "",
     inviteOpening(who, own),
     "",
-    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${whatInviterSees(who, !own && firmSeesAccountOpen(), !own && clientSuggestsOpen())} Either of you can end the link at any time.`,
+    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it.${!own && sharedDatesOpen() ? ` ${SHARED_DATES_SAID}` : ""}`,
+    "",
+    `${whatInviterSees(who, !own && firmSeesAccountOpen(), !own && clientSuggestsOpen())} Either of you can end the link at any time.`,
     "",
     "See the invitation (the page has an Accept and a Decline button):",
     link,
@@ -337,6 +351,7 @@ export const CLIENT_CASE_FIELDS = [
   "apReceiptNumber",
   "apApprovalDate",
   "apExpirationDate",
+  "nvcSentDate",
   "nvcReceivedDate",
   "nvcWelcomeLetterDate",
   "nvcFeesPaidDate",
@@ -429,6 +444,12 @@ export function clientCaseView(c: Doc<"cases">): ClientCaseView {
   out.rfeEntries = requestEntries(c.rfeEntries);
   out.additionalRecruitmentMethods = recruitmentMethods(c.additionalRecruitmentMethods);
   return withoutPersonalOnlyDetails(out) as ClientCaseView;
+}
+
+/** Whether that view holds the whole case: a work visa's own fields and an asylum, TPS or DACA case's never leave it. */
+export function clientReadsWhole(c: Pick<Doc<"cases">, "caseType" | "caseBasis">): boolean {
+  const greenCard = c.caseType === undefined || c.caseType === null || c.caseType === "green-card";
+  return greenCard && !(isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis));
 }
 
 /** What the client's account reads besides CLIENT_CASE_FIELDS: requests and recruitment steps, by their dates. */
@@ -594,6 +615,7 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
       "apApprovalDate",
       "apDenialDate",
       "apExpirationDate",
+      "nvcSentDate",
       "nvcReceivedDate",
       "nvcWelcomeLetterDate",
       "nvcFeesPaidDate",

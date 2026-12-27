@@ -45,6 +45,17 @@ describe("EmailField", () => {
     expect(await screen.findByRole("button", { name: "Change email" })).toBeInTheDocument();
   });
 
+  it("opens on the code the email's button brought, and changes nothing until it's pressed", async () => {
+    calls["emailMove:confirm"]!.mockResolvedValue({ ok: true, email: "new@example.com" });
+    (window as unknown as Record<string, unknown>).__ptEmailedCode = { use: "email-code", code: "ABCD2345EFGH" };
+    const user = show();
+    expect(await screen.findByLabelText(/Code/)).toHaveValue("ABCD2345EFGH");
+    expect(calls["emailMove:confirm"]).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Change my email" }));
+    expect(calls["emailMove:confirm"]).toHaveBeenCalledWith({ code: "ABCD2345EFGH" });
+    expect(await screen.findByRole("button", { name: "Change email" })).toBeInTheDocument();
+  });
+
   it("sends an account with no password back through Google", async () => {
     mine = { open: true, hasPassword: false, oldGoogle: false };
     calls["emailMove:request"]!.mockResolvedValue({ ok: false, why: "signin", message: "Sign in with Google again first, so we know it's you." });
@@ -53,7 +64,11 @@ describe("EmailField", () => {
     expect(screen.queryByLabelText(/Your password/)).toBeNull();
     await user.type(screen.getByLabelText(/New email/), "new@example.com");
     await user.click(screen.getByRole("button", { name: "Send me a code" }));
-    await user.click(await screen.findByRole("button", { name: "Sign in with Google again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sign in with Google again first, so we know it's you. This account is old@example.com. Another Google account opens a different one.",
+    );
+    expect(screen.getByText("old@example.com", { selector: "[role=alert] *" })).toHaveAttribute("data-private");
+    await user.click(screen.getByRole("button", { name: "Sign in with Google again" }));
     expect(signIn).toHaveBeenCalledWith("google", { redirectTo: "/settings" });
   });
 

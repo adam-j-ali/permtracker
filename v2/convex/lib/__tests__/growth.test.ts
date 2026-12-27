@@ -50,8 +50,8 @@ describe("the daily growth figures", () => {
   });
 
   it("tells a search from a mailbox, an assistant and our own pages", () => {
-    expect(["www.google.com.hk", "mail.google.com", "gemini.google.com", "permtracker.app", "accounts.google.com", "$direct", "www.bing.com", "com.reddit.frontpage"].map(visitFrom)).toEqual(
-      ["google", "other", "ai", null, null, "direct", "search", "social"],
+    expect(["www.google.com.hk", "mail.google.com", "gemini.google.com", "permtracker.app", "accounts.google.com", "$direct", "www.bing.com", "com.reddit.frontpage", "chatgpt.com"].map(visitFrom)).toEqual(
+      ["google", "other", "ai", null, null, "direct", "search", "social", "ai"],
     );
   });
 });

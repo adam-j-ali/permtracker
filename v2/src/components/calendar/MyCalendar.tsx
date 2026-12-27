@@ -1,21 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import { RoadWindowOf, useWindowsByCase } from "@/components/cases/RoadWindowOf";
+import { StepWindowAnswer } from "@/components/cases/StepWindowAnswer";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
-import { caseRoadView, roadWindowWords, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
-import { accountCalendar, type AccountCase, type CalendarCase, type CalendarDay } from "@/lib/myCase/accountCalendar";
+import { caseRoadView, type RoadWindow } from "@/lib/caseRoadView";
+import { accountCalendar, byDay, type AccountCase, type CalendarCase, type CalendarDayGroup, type SharedCalendarCase } from "@/lib/myCase/accountCalendar";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
 import { cn } from "@/lib/utils";
 import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { longDate, shortDate } from "@convex/lib/months";
+import { longDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { FoldCaret } from "@/components/data/Fold";
 
@@ -29,26 +30,33 @@ export function googleCalendarHref(e: { words: string; date: string }): string {
 
 /** The estimates shown before the rest are folded, and the past days shown before "Show all". */
 const ESTIMATES_SHOWN = 3;
-const PAST_SHOWN = 20;
+const PAST_SHOWN = 8;
 
-interface CaseWindow extends RoadWindow {
-  caseId: string;
-  stepName: string;
-  of: CaseName | null;
+const NONE_SHARED: readonly SharedCalendarCase[] = [];
+
+interface CaseWindow {
+  /** The cases it's for: a spouse's I-485 filed with the person's own reads the same days, so they share a card. */
+  cases: readonly CalendarCase[];
+  w: RoadWindow;
+  step: { name: string; started: string | null };
 }
 
-/** Reads one case's estimate (the case page's own) and hands it up, so the nearest can be shown among the days ahead. Draws nothing. */
-function EstimateOf({ c, today, onRead }: { c: CalendarCase; today: string; onRead: (id: string, w: CaseWindow | null) => void }): null {
-  const withVisa = useVisaCurrent(c.visa ? null : [c.row]);
-  const w = useRoadWindow(withVisa(c.row), !c.visa);
-  const id = String(c.row._id);
-  const stepName = w ? (caseRoadView(c.row as never).find((s) => s.id === w.step)?.name ?? null) : null;
-  const read: CaseWindow | null = w && stepName && w.to >= today ? { ...w, caseId: id, stepName, of: c.of } : null;
-  const key = JSON.stringify(read);
-  useEffect(() => {
-    onRead(id, JSON.parse(key) as CaseWindow | null);
-  }, [id, key, onRead]);
-  return null;
+/** A case's window with the step it's about. One that has passed is said only while the case is still at that step. */
+function caseWindow(c: CalendarCase, w: RoadWindow | null | undefined, today: string): CaseWindow | null {
+  const step = w ? caseRoadView(c.row as never).find((s) => s.id === w.step) : null;
+  if (!w || !step || (w.to < today && step.state !== "now")) return null;
+  return { cases: [c], w, step: { name: step.name, started: step.started ?? null } };
+}
+
+/** The soonest first, and one entry for cases at the same step with the same days. */
+function together(windows: readonly CaseWindow[]): CaseWindow[] {
+  const same = new Map<string, CaseWindow>();
+  for (const x of windows) {
+    const key = [x.w.step, x.w.from, x.w.to, x.w.likely, x.w.source, x.step.started].join("|");
+    const held = same.get(key);
+    same.set(key, held ? { ...held, cases: [...held.cases, ...x.cases] } : x);
+  }
+  return [...same.values()].sort((a, b) => a.w.to.localeCompare(b.w.to) || a.w.from.localeCompare(b.w.from));
 }
 
 /** Which case a day is on, when the account keeps more than one. A name the person typed is masked while they share. */
@@ -61,9 +69,9 @@ function CaseLine({ of, className }: { of: CaseName | null; className?: string }
 }
 
 /** The way from a day to the case it's on, on every card. The day follows it for a screen reader. */
-function OpenCase({ id, about }: { id: string; about: string }) {
+function OpenCase({ href, about }: { href: string; about: string }) {
   return (
-    <Link href={`/cases/${id}`} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
+    <Link href={href} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
       <FolderOpenIcon className="size-4" weight="bold" aria-hidden="true" /> Open the case<span className="sr-only">{`: ${about}`}</span>
     </Link>
   );
@@ -78,42 +86,50 @@ function DatedCard({ className, estimate = false, children }: { className?: stri
   );
 }
 
-/** An estimate, said as one: a window, hatched like the timeline's, never a day on the calendar. */
-function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; today: string }) {
+/** An estimate, said as one: the home's answer and its bar, never a day on the calendar. */
+function EstimateCard({ cases, w, step, first, today }: CaseWindow & { first: boolean; today: string }) {
+  const [c] = cases;
   return (
     <DatedCard className={first ? "object object-mine" : undefined} estimate>
-      <p className="font-mono text-sm font-bold text-muted-foreground">{windowSourceWords(w, (d) => shortDate(d) ?? d) ?? "Our estimate"}</p>{" "}
-      <p className="mt-1 font-heading text-2xl font-bold leading-tight">
-        <KeepWhole>{roadWindowWords(w, (d) => shortDate(d) ?? d, today)}</KeepWhole>
-      </p>{" "}
-      <p className="mt-1 text-base font-semibold">
-        <KeepWhole>{`${w.stepName}: likely decided`}</KeepWhole>
-      </p>{" "}
-      <CaseLine of={w.of} />{" "}
-      <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-        <span aria-hidden="true" className="bg-hatch inline-block h-3 w-8 border-2 border-input text-input" />
-        {w.basis === "premium" ? "The day USCIS must act by, unless it asks for evidence" : w.source === "posted" ? "A time for most cases, not a set day" : "An estimate, not a set day"}
-      </p>{" "}
-      <p className="mt-2">
-        <OpenCase id={w.caseId} about={w.stepName} />
-      </p>
+      <StepWindowAnswer c={c!.row} step={step} w={w} today={today} />{" "}
+      {cases.length > 1 ? (
+        // Each case by its name, which opens it: "Open the case" twice wouldn't say which.
+        <ul className="mt-2">
+          {cases.map(({ id, href, of }) => (
+            <li key={id}>
+              <Link href={href} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold" {...(of?.named ? { "data-private": true } : {})}>
+                <FolderOpenIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" /> <KeepWhole>{of?.title ?? "Open the case"}</KeepWhole>
+              </Link>{" "}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <CaseLine of={c!.of} className="mt-1" />{" "}
+          <p className="mt-2">
+            <OpenCase href={c!.href} about={step.name} />
+          </p>
+        </>
+      )}
     </DatedCard>
   );
 }
 
-function DayCard({ d, first, today }: { d: CalendarDay; first: boolean; today: string }) {
+function DayCard({ d, first, today }: { d: CalendarDayGroup; first: boolean; today: string }) {
   const n = daysBetween(today, d.date);
   const when = n === 0 ? (d.due ? "Due today" : "Today") : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
   return (
     <DatedCard className={d.due ? "object object-todo" : first ? "object object-mine" : undefined}>
       <p className="font-mono text-sm font-bold text-muted-foreground">{when}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(d.date)}</p>{" "}
-      <p className="mt-1 text-base font-semibold">
-        <KeepWhole>{d.words}</KeepWhole>
-      </p>{" "}
+      {d.all.map((words) => (
+        <p key={words} className="mt-1 text-base font-semibold">
+          <KeepWhole>{words}</KeepWhole>{" "}
+        </p>
+      ))}{" "}
       <CaseLine of={d.of} />{" "}
       <p className="mt-2 flex flex-wrap gap-x-5">
-        <OpenCase id={d.caseId} about={d.words} />{" "}
+        <OpenCase href={d.href} about={d.words} />{" "}
         {d.exportable ? (
           <a href={googleCalendarHref(d)} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
             <CalendarPlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add to Google Calendar
@@ -127,52 +143,64 @@ function DayCard({ d, first, today }: { d: CalendarDay; first: boolean; today: s
 
 /**
  * The waiting side's calendar: the appointments and milestones of every live case the account keeps (accountCalendar),
- * each naming its case when there's more than one. What's coming up first, estimates among it by date, each day with a link to add
- * it to the person's own calendar; then what already happened, year by year. The case manager's calendar of deadlines is
- * one link away.
+ * each naming its case when there's more than one. What's coming up first, estimates among it by date and one that has
+ * passed at the top, each day with a link to add it to the person's own calendar; then what already happened, year by
+ * year. The case manager's calendar of deadlines is one link away.
  */
 export function MyCalendar({
   cases,
   calendarRows = [],
+  shared = NONE_SHARED,
   today,
   onShowAll,
+  sync = null,
 }: {
   cases: readonly AccountCase[];
   /** The calendar page's own rows (api.calendar.getCalendarEvents), for the days no timeline step holds. */
   calendarRows?: readonly CalendarQueryRow[];
+  /** The cases a firm shares with the account (api.clientCaseLinks.sharedDates). */
+  shared?: readonly SharedCalendarCase[];
   today: string;
   onShowAll: () => void;
+  /** The way to Google Calendar, or that it's on (GoogleSyncLink). */
+  sync?: ReactNode;
 }): ReactNode {
-  const { cases: shown, ahead, past } = useMemo(() => accountCalendar(cases, calendarRows, today), [cases, calendarRows, today]);
-  const [read, setRead] = useState<Record<string, CaseWindow | null>>({});
-  const onRead = useCallback((id: string, w: CaseWindow | null) => setRead((r) => ({ ...r, [id]: w })), []);
+  const { shown, ahead, past } = useMemo(() => {
+    const got = accountCalendar(cases, calendarRows, today, shared);
+    return { shown: got.cases, ahead: byDay(got.ahead), past: byDay(got.past) };
+  }, [cases, calendarRows, today, shared]);
+  // A work visa case has a timeline of its own and no estimate.
+  const roads = useMemo(() => shown.filter((c) => !c.visa), [shown]);
+  const withVisa = useVisaCurrent(useMemo(() => roads.map((c) => c.row), [roads]));
+  const [read, onRead] = useWindowsByCase();
   const [allPast, setAllPast] = useState(false);
-  const windows = shown
-    .flatMap((c) => read[String(c.row._id)] ?? [])
-    .sort((a, b) => a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
+  const windows = together(shown.flatMap((c) => caseWindow(c, read[c.id], today) ?? []));
   const nearest = windows.slice(0, ESTIMATES_SHOWN);
   const rest = windows.slice(ESTIMATES_SHOWN);
   // One heading a year: a heading a month stood over nearly every row, and each row already says its month and day.
-  const byYear = new Map<string, CalendarDay[]>();
+  const byYear = new Map<string, CalendarDayGroup[]>();
   for (const e of allPast ? past : past.slice(0, PAST_SHOWN)) byYear.set(e.date.slice(0, 4), [...(byYear.get(e.date.slice(0, 4)) || []), e]);
   // In date order, an estimate at the day it should be decided by, so a day already set is never under a later guess.
   const comingUp = [
     ...ahead.map((d) => ({ at: d.date, day: d, window: null })),
-    ...nearest.map((w) => ({ at: w.to, day: null, window: w })),
+    ...nearest.map((w) => ({ at: w.w.to, day: null, window: w })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return (
     <div className="space-y-10">
-      {shown.map((c) => (
-        <EstimateOf key={String(c.row._id)} c={c} today={today} onRead={onRead} />
+      {roads.map(({ id, row }) => (
+        <RoadWindowOf key={id} id={id} row={withVisa(row)} onRead={onRead} />
       ))}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <h1 className={APP_PAGE_TITLE}>Your calendar</h1>{" "}
           <AddCaseButton />
         </div>{" "}
-        <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-          <CalendarBlankIcon className="size-5" weight="bold" aria-hidden="true" /> Every deadline on the calendar
-        </button>
+        <div className="flex flex-wrap items-center gap-x-6">
+          <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+            <CalendarBlankIcon className="size-5" weight="bold" aria-hidden="true" /> Every deadline on the calendar
+          </button>{" "}
+          {sync}
+        </div>
       </div>{" "}
 
       <section aria-labelledby="coming-up">
@@ -185,16 +213,16 @@ export function MyCalendar({
               day ? (
                 <DayCard key={day.key} d={day} first={i === 0} today={today} />
               ) : (
-                <EstimateCard key={w.caseId} w={w} first={i === 0} today={today} />
+                <EstimateCard key={w.cases[0]!.id} {...w} first={i === 0} today={today} />
               ),
             )}
           </ul>
         ) : (
           <p className="mt-4 bg-tint p-5 text-base">
             <KeepWhole>
-              {shown.length > 0 && shown.every((c) => c.visa)
-                ? "Nothing dated ahead yet. Add the dates on your case's page, and each one still to come shows here."
-                : "Nothing scheduled yet."}
+              {shown.length > 0 && shown.every((c) => shared.some((s) => s.linkId === c.id))
+                ? "Nothing dated ahead yet. Each date still to come shows here once the firm that shares the case adds it."
+                : "Nothing dated ahead yet. Add an interview or any other date on your case's page, and each one still to come shows here."}
             </KeepWhole>
           </p>
         )}{" "}
@@ -207,7 +235,7 @@ export function MyCalendar({
             </summary>{" "}
             <ul className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               {rest.map((w) => (
-                <EstimateCard key={w.caseId} w={w} first={false} today={today} />
+                <EstimateCard key={w.cases[0]!.id} {...w} first={false} today={today} />
               ))}
             </ul>
           </details>
@@ -239,9 +267,9 @@ export function MyCalendar({
               </div>
             ))}
           </div>{" "}
-          {past.length > PAST_SHOWN && !allPast ? (
-            <button type="button" onClick={() => setAllPast(true)} className="link mt-4 inline-flex min-h-11 items-center font-semibold">
-              {`Show all ${past.length} dates`}
+          {past.length > PAST_SHOWN ? (
+            <button type="button" aria-expanded={allPast} onClick={() => setAllPast((all) => !all)} className="link mt-4 inline-flex min-h-11 items-center font-semibold">
+              {allPast ? `Show the newest ${PAST_SHOWN}` : `Show all ${past.length} dates`}
             </button>
           ) : null}
         </section>

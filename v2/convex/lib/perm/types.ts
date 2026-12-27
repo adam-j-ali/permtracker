@@ -262,6 +262,7 @@ export interface CaseData {
   ap_approval_date?: string | null;
   ap_received_date?: string | null;
   ap_expiration_date?: string | null;
+  nvc_sent_date?: string | null;
   nvc_received_date?: string | null;
   nvc_welcome_letter_date?: string | null;
   nvc_fees_paid_date?: string | null;

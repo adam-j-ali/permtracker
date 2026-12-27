@@ -165,7 +165,7 @@ function Rows({ rows, cat, days, decided, posted }: { rows: I140Summary[]; cat: 
                 {[
                   `${r.decided} decided in ${windowText(r.windowDays)}`,
                   r.approvedShare !== null ? `${formatShare(r.approvedShare)} approved` : null,
-                  r.rfeShare !== null ? `${formatShare(r.rfeShare)} had an RFE` : null,
+                  r.rfeShare !== null ? `${formatShare(r.rfeShare)} had an RFE or a notice of intent to deny` : null,
                 ]
                   .filter(Boolean)
                   .join(", ")}

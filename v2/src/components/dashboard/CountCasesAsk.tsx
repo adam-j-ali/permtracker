@@ -49,11 +49,10 @@ export function CountCasesAsk() {
       {mine ? (
         <section
           aria-labelledby="count-cases-ask-heading"
-          className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-border pt-4 text-sm"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-border pt-4 text-base"
         >
-          <UsersThreeIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" weight="bold" />{" "}
-          <h2 id="count-cases-ask-heading" className="font-semibold">
-            Count your cases in the wait times?
+          <h2 id="count-cases-ask-heading" className="flex items-center gap-3 font-semibold">
+            <UsersThreeIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" weight="bold" /> Count your cases in the wait times?
           </h2>{" "}
           <span className="text-muted-foreground">
             Your steps, dates, country and office make our wait times more accurate for people like you. Never a name, employer

@@ -85,7 +85,7 @@ describe("the reminder", () => {
     );
     const text = wordsOf(html);
     expect(text).toContain("Robotics Engineer at ACME Robotics");
-    expect(text).toContain("2 deadlines need attention, 1 overdue. Here’s what’s due, most urgent first.");
+    expect(text).toContain("2 deadlines need attention, 1 overdue");
     expect(text.indexOf("ETA 9089 filing window closes")).toBeLessThan(text.indexOf("PWD expiration"));
     expect(text).toContain("November 27, 2026");
     expect(text).toContain("You confirmed these reminders. Checked November 20, 2026, 9:00 AM ET.");

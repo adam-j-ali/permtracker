@@ -186,8 +186,14 @@ describe("what each event does", () => {
     const soon = { claims: { iat: now() + 1 } };
     for (const body of [{}, { reason: "bulk-account" }]) expect(await send(await token(`${RISC}account-disabled`, body, soon))).toBe("taken");
     expect(await sessions(me)).toBe(2);
+    const profile = () => t.run(async (ctx) => (await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", me)).unique())!);
+    const { _id } = await profile();
+    await t.run((ctx) => ctx.db.patch(_id, { pushSubscription: '{"endpoint":"https://push.example/theirs"}', pushNotificationsEnabled: true }));
     expect(await send(await token(`${RISC}account-disabled`, { reason: "hijacking" }, soon))).toBe("taken");
     expect(await sessions(me)).toBe(0);
+    // Whoever took it over may have turned notifications on in a browser of their own.
+    expect(await profile()).toMatchObject({ pushNotificationsEnabled: false });
+    expect((await profile()).pushSubscription).toBeUndefined();
   });
 
   it("access taken away at Google ends the sign-in, or forgets the calendar, by which of ours it was for", async () => {

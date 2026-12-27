@@ -47,8 +47,8 @@ describe("the waiting side's calendar", () => {
       const { container } = render(<MyCalendar cases={[perm]} today="2026-12-09" onShowAll={() => {}} />);
       // Assert
       const card = container.querySelector("[data-likely-window]") as HTMLElement;
+      expect(card).toHaveTextContent("PERM decision, likely");
       expect(card).toHaveTextContent("Dec 18, 2026 to Feb 9, 2027");
-      expect(card).toHaveTextContent("PERM: likely decided");
       expect(card).toHaveTextContent("An estimate, not a set day");
       expect(within(card).queryByRole("link", { name: /Add to Google Calendar/ })).toBeNull();
     } finally {
@@ -70,6 +70,41 @@ describe("the waiting side's calendar", () => {
       expect(order("2027-01-10")).toEqual(["estimate", "interview"]);
     } finally {
       delete estimate.byCase.perm;
+    }
+  });
+
+  it("keeps an estimate that has passed first while the case is still at that step, and drops it once it's past it", () => {
+    // Arrange: a PERM most cases were past by last month, with an interview still ahead on another case
+    estimate.byCase.perm = { step: "perm", from: "2026-08-01", to: "2026-11-09", source: "estimate" };
+    const perm = { _id: "perm", _creationTime: 2, ownCase: true, caseBasis: "employment", caseStatus: "eta9089", eta9089FilingDate: "2026-04-14" };
+    try {
+      // Act
+      const { container, unmount } = render(<MyCalendar cases={[ROAD, perm]} today="2026-12-09" onShowAll={() => {}} />);
+      // Assert
+      const first = container.querySelector("section:first-of-type > ul > li")!;
+      expect(first).toHaveTextContent("PERM decision");
+      expect(first).toHaveTextContent("Taking longer than most");
+      expect(first).toHaveTextContent("Was likely Aug 1 to Nov 9, 2026");
+      unmount();
+      const after = render(<MyCalendar cases={[ROAD, { ...perm, caseStatus: "i140", eta9089CertificationDate: "2026-12-01" }]} today="2026-12-09" onShowAll={() => {}} />);
+      expect(after.container.querySelector("[data-likely-window]")).toBeNull();
+    } finally {
+      delete estimate.byCase.perm;
+    }
+  });
+
+  it("says two cases' estimate once when it's the same days, each case a link by its name", () => {
+    const own = { _id: "own", _creationTime: 1, caseBasis: "employment", caseStatus: "i485", ebCategory: "EB-2", greenCardPath: "adjustment", i140ApprovalDate: "2026-01-14", i485FilingDate: "2026-03-02" };
+    const spouse = { ...own, _id: "sp", _creationTime: 2, householdRole: "spouse", roadName: "Omar's card" };
+    estimate.current = { step: "i485", from: "2027-01-09", to: "2027-05-09", source: "reported" };
+    try {
+      const { container } = render(<MyCalendar cases={[own, spouse]} today="2026-12-09" onShowAll={() => {}} />);
+      const cards = container.querySelectorAll<HTMLElement>("[data-likely-window]");
+      expect(cards).toHaveLength(1);
+      expect(within(cards[0]!).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/cases/own", "/cases/sp"]);
+      expect(within(cards[0]!).getByRole("link", { name: "Omar's card" })).toHaveAttribute("data-private");
+    } finally {
+      estimate.current = null;
     }
   });
 
@@ -100,13 +135,15 @@ describe("the waiting side's calendar", () => {
     }
   });
 
-  it("holds a long past to twenty days until the rest is asked for", () => {
+  it("holds a long past to eight days until the rest is asked for, and folds back", () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ ...ROAD, _id: `c${i}`, _creationTime: i, ownCase: true }));
     render(<MyCalendar cases={many} today="2026-12-09" onShowAll={() => {}} />);
     const past = screen.getByRole("region", { name: "Already happened" });
-    expect(within(past).getAllByRole("listitem")).toHaveLength(20);
+    expect(within(past).getAllByRole("listitem")).toHaveLength(8);
     fireEvent.click(within(past).getByRole("button", { name: "Show all 24 dates" }));
     expect(within(past).getAllByRole("listitem")).toHaveLength(24);
+    fireEvent.click(within(past).getByRole("button", { name: "Show the newest 8" }));
+    expect(within(past).getAllByRole("listitem")).toHaveLength(8);
   });
 
   it("builds an all-day event that ends the next day", () => {

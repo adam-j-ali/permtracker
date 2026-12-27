@@ -2,6 +2,7 @@
  * What a policy alert follows and what its email says (convex/policyAlerts.ts). The kinds a person picks from are four
  * plain groups over the record's own document types (src/lib/policyFeed.ts); a test holds that every type is in one.
  */
+import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 import { isTpsFollow, POLICY_GROUPS, tpsFollow, type PolicyGroup, type TpsFollow } from "./policyGroups";
@@ -68,10 +69,15 @@ export function followsItem(groups: readonly string[], item: { type: string; tit
   return countriesNamedIn(item.title).some((c) => countries.includes(tpsFollow(c)));
 }
 
+/** Each followed group's own words, in the order a sentence names them. */
+export function groupNames(groups: readonly string[]): string[] {
+  const countries = TPS_COUNTRY_CHOICES.filter((c) => groups.includes(tpsFollow(c.value))).map((c) => `TPS notices for ${c.label}`);
+  return [...POLICY_GROUPS.filter((g) => groups.includes(g.key)).map((g) => g.words), ...countries];
+}
+
 /** "rules and presidential orders, and bills in Congress": what a follow is about, inside a sentence. */
 export function groupWords(groups: readonly string[]): string {
-  const countries = TPS_COUNTRY_CHOICES.filter((c) => groups.includes(tpsFollow(c.value))).map((c) => `TPS notices for ${c.label}`);
-  const words = [...POLICY_GROUPS.filter((g) => groups.includes(g.key)).map((g) => g.words), ...countries];
+  const words = groupNames(groups);
   if (words.length <= 1) return words[0] ?? "policy changes";
   return `${words.slice(0, -1).join(", ")}, and ${words[words.length - 1]}`;
 }
@@ -120,7 +126,7 @@ export function policyNews(
   groups: readonly string[],
   links: { stop: string; prefs: string },
   legalLine: string,
-): { subject: string; text: string } {
+): { subject: string; text: string; mail: FollowNewsProps } {
   // A court can file two opinions in one case on one day: they read as one line, linked to the first.
   const seen = new Set<string>();
   const each = [...items]
@@ -145,5 +151,18 @@ export function policyNews(
     `All your email settings: ${links.prefs}`,
     legalLine,
   ];
-  return { subject: subject.length > SUBJECT_MAX ? `${subject.slice(0, SUBJECT_MAX - 1).trimEnd()}…` : subject, text: lines.join("\n") };
+  const more = each.length - WRITTEN;
+  const mail: FollowNewsProps = {
+    preview: subject,
+    title: only ? "A policy change you follow was recorded" : subject,
+    line: only ? undefined : "Recorded since our last email.",
+    parts: [{ items: each.slice(0, WRITTEN).map((i) => ({ over: `${name(i)}, ${longDate(i.day) ?? i.day}`, title: i.title, href: i.url })) }],
+    button: { href: `${SITE_URL}/policy-changes`, label: "See every change" },
+    small: [...(more > 0 ? [`${more} more are on that page.`] : []), "The page says what each one means where we've written it."],
+    next: groups.some(isTpsFollow) ? [{ href: `${SITE_URL}/tps`, label: "Where each country's TPS stands, and its re-registration window" }] : [],
+    why: `You follow ${groupWords(groups)}.`,
+    stops: [{ href: links.stop, label: "Stop these emails" }],
+    prefsUrl: links.prefs,
+  };
+  return { subject: subject.length > SUBJECT_MAX ? `${subject.slice(0, SUBJECT_MAX - 1).trimEnd()}…` : subject, text: lines.join("\n"), mail };
 }

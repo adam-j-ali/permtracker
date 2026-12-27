@@ -11,7 +11,9 @@ import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/gre
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { needsStepFigures, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
 import { stepDayRows, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
+import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { formatInt } from "@/lib/format";
+import { peerHistogram } from "@/lib/greenCard/pictures";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +29,15 @@ export function RoadStepEstimate({
   caseData,
   step,
   client = false,
+  answered = false,
   className,
 }: {
   caseData: Record<string, unknown>;
   step: CaseRoadStepId;
   /** On a firm's page: the days are the client's, never "you". */
   client?: boolean;
+  /** Under the page's answer (StepAnswerCard): the estimate's sentence stands above, and the step's reports are drawn. */
+  answered?: boolean;
   className?: string;
 }): ReactNode {
   // A naturalization road's posted time is its field office's (the I-485's own field, as on that road).
@@ -40,7 +45,7 @@ export function RoadStepEstimate({
   // Fetched while the case has a step the figures date: a pending I-140 or I-485, or a TPS, DACA, naturalization, O-1
   // or OPT step (needsStepFigures, the one rule).
   const { figures } = useStepFigures(needsStepFigures(caseData), office, caseData.caseBasis ?? null);
-  const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
+  const line = answered ? null : roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
   // Beside it, USCIS's quarterly counts for the step (a field office's N-400s, the I-821D's median): roadStepFacts.
   const fact = roadStepFacts(figures, caseData)[step];
   // The person's days so far beside people's, for a step people report: the I-485 brings its two permits.
@@ -49,6 +54,9 @@ export function RoadStepEstimate({
   const reported = (REPORTED_AT[step] ?? []).filter((s) => !(s === "ead" && workPermitOnAsylum(caseData)) && !(s === "ap" && travelDocumentOnAsylum(caseData)));
   const rows = stepDayRows(reported, figures, caseData as EstimateCaseDates, readerToday());
   if (!line && !fact && rows.length === 0) return null;
+  // The step's own reports as a picture, which says the share in its first line; the other steps keep theirs in words.
+  const own = answered && !theirs ? rows.find((r) => r.step === step) : undefined;
+  const chart = own ? peerHistogram(own.bins, own.days) : null;
   return (
     <div className={cn("space-y-2 text-base", className)}>
       {line ? (
@@ -63,9 +71,10 @@ export function RoadStepEstimate({
       ) : null}{" "}
       {rows.length > 0 ? (
         <>
-          <StepDaysTable rows={rows} whose={theirs ? "Theirs" : "You"} caption={`${theirs ? "Their" : "Your"} days beside people's reports, from filing`} className="mt-1" />{" "}
+          {chart && own ? <PeerHistogramChart h={chart} days={own.days} step={`the ${own.name}`} /> : null}{" "}
+          <StepDaysTable rows={rows} whose={theirs ? "Theirs" : "You"} caption={`${theirs ? "Their" : "Your"} days beside people's reports, from filing`} className={chart ? "mt-6" : "mt-1"} />{" "}
           {rows.map((x) =>
-            x.done ? (
+            x.done && !(chart && x === own) ? (
               <p key={x.name}>
                 <KeepWhole>{`At least ${x.done.percent}% of the ${formatInt(x.done.of)} finished ${x.who} people reported took fewer days than ${theirs ? "they've" : "you've"} waited so far${x.name.startsWith("Work") || x.name.startsWith("Travel") ? " since the I-485's filing" : ""}.`}</KeepWhole>{" "}
               </p>

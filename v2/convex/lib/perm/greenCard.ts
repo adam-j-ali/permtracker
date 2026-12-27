@@ -579,13 +579,14 @@ export const ADJUSTMENT_DATE_FIELDS = [
 ] as const;
 
 /**
- * The consulate's steps, in State's order (its Immigrant Visa Process pages, steps 2 to 12): the National Visa Center
- * makes the case and sends its welcome letter; the fees are paid; the DS-260 goes in; NVC finds the case documentarily
+ * The consulate's steps, in State's order (its Immigrant Visa Process pages, steps 2 to 12): USCIS sends the
+ * approved petition to the National Visa Center, which makes the case and sends its welcome letter; the fees are paid; the DS-260 goes in; NVC finds the case documentarily
  * complete (DQ) and schedules the interview, sending the interview letter; the interview; any 221(g) administrative
  * processing after it; the visa; the entry to the US. The person types each one: never a CEAC or State lookup.
  * The visa's and the entry's dates wait for the Privacy Policy (CONSULAR_DETAILS_OPEN).
  */
 export const CONSULAR_DATE_FIELDS = [
+  "nvcSentDate",
   "nvcReceivedDate",
   "nvcWelcomeLetterDate",
   "nvcFeesPaidDate",
@@ -731,6 +732,7 @@ export const GREEN_CARD_FIELD_LABELS: Record<
   apExpirationDate: "Travel document expires",
   apBiometricsDate: "Travel document fingerprints (biometrics)",
   apReceivedDate: "Travel document received",
+  nvcSentDate: "Sent to the National Visa Center",
   nvcReceivedDate: "National Visa Center case created",
   nvcWelcomeLetterDate: "NVC welcome letter",
   nvcFeesPaidDate: "NVC fees paid",

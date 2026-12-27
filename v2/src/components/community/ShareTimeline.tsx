@@ -493,7 +493,7 @@ export function ShareTimeline({
             </p>
           </div>
         ) : (
-          <form onSubmit={openWithCode} className="mt-6 border-t-2 border-border pt-4" noValidate>
+          <form method="post" onSubmit={openWithCode} className="mt-6 border-t-2 border-border pt-4" noValidate>
             <Label htmlFor={`${uid}-code`}>Saved one on another device? Paste its edit code</Label>
             <div className="mt-1.5 flex flex-wrap gap-3">
               <Input

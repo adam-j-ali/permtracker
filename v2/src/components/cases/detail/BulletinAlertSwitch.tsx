@@ -32,13 +32,12 @@ export function BulletinAlertToggle({
   return (
     <div className="space-y-1.5 border-t-2 border-border pt-3">
       <span className="flex min-h-11 items-center gap-3">
-        {/* The track is drawn 24px tall; its tap area reaches 44px, and the label beside it toggles it too. */}
+        {/* The label beside it toggles it too. */}
         <Switch
           id={id}
           checked={state === "on"}
           disabled={busy}
           onCheckedChange={onToggle}
-          className="relative after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-['']"
         />{" "}
         <label htmlFor={id} className="text-sm font-semibold">
           Email me when this line moves

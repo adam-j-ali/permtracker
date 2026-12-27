@@ -128,7 +128,7 @@ export function SuggestADate({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks
             <CalendarPlusIcon aria-hidden="true" className="h-4 w-4" /> Suggest a date
           </Button>
         ) : (
-          <form onSubmit={(e) => void send(e)} noValidate className="space-y-3">
+          <form method="post" onSubmit={(e) => void send(e)} noValidate className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
               <div className="space-y-2">
                 <Label htmlFor={`${id}-step`} className="text-base font-bold">Step</Label>{" "}

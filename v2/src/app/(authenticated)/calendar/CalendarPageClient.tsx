@@ -1,15 +1,16 @@
 
 "use client";
 
-import { calendarCaseWords, liveCases, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
+import { calendarCaseWords, liveCases, sharedCalendarRow, sharedCaseName, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
+import { sharedCasePath } from "@convex/lib/clientCaseLinks";
+import { isCaseComplete } from "@convex/lib/perm/statusTypes";
 import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { CalendarCheckIcon, CalendarIcon as CalendarIcon, CalendarPlusIcon, CalendarSlashIcon, PlusIcon } from "@phosphor-icons/react";
+import { CalendarIcon as CalendarIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
@@ -17,10 +18,11 @@ import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { CalendarView, type CaseDataMap, CalendarFilters } from "@/components/calendar";
 import type { CaseForSelection } from "@/components/timeline";
 import { PageHeading } from "../components/PageHeading";
+import { GoogleSyncLink } from "@/components/calendar/GoogleSyncLink";
 import { MyCalendar } from "@/components/calendar/MyCalendar";
 import { NextDue } from "@/components/calendar/NextDue";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
@@ -196,10 +198,12 @@ export function CalendarPageClient() {
 function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   const calendarRows = useQuery(api.calendar.getCalendarEvents, {});
-  if (cases === undefined || calendarRows === undefined) return <CalendarSkeleton />;
+  const profile = useQuery(api.users.currentUserProfile);
+  const shared = useQuery(api.clientCaseLinks.sharedDates, {});
+  if (cases === undefined || calendarRows === undefined || shared === undefined) return <CalendarSkeleton />;
   const rows = cases as unknown as AccountCase[];
-  if (liveCases(rows).length === 0) return <CaseManagerCalendar />;
-  return <MyCalendar cases={rows} calendarRows={calendarRows} today={readerToday()} onShowAll={onShowAll} />;
+  if (liveCases(rows).length === 0 && !shared.some((s) => s.case.caseStatus !== "closed")) return <CaseManagerCalendar />;
+  return <MyCalendar cases={rows} calendarRows={calendarRows} shared={shared} today={readerToday()} onShowAll={onShowAll} sync={<GoogleSyncLink profile={profile} quiet />} />;
 }
 
 /** Every deadline for someone waiting: the same calendar, each case named as their own calendar names it. */
@@ -230,6 +234,13 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     }),
   );
 
+  // The cases a firm shares with this account, by the same two choices. Each opens its shared page.
+  const shared = useQuery(api.clientCaseLinks.sharedDates, {});
+  const sharedShown = useMemo(
+    () => (shared ?? []).filter((s) => (showCompleted || !isCaseComplete(s.case)) && (showClosed || s.case.caseStatus !== "closed")),
+    [shared, showCompleted, showClosed],
+  );
+
   // Nothing open: whether there's a closed or completed case to offer, or no case at all. Asked only then.
   const showingAll = showCompleted && showClosed;
   const everyCase = useQuery(
@@ -239,9 +250,6 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
   // Query user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
-  const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
-  // The switch in Settings that stops events going to Google while the account stays connected.
-  const syncOn = userProfile?.calendarSyncEnabled ?? true;
 
   // Transform cases for case selection modal (all cases, not filtered)
   const allCasesForSelection: CaseForSelection[] = useMemo(() => {
@@ -275,7 +283,12 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     const dataMap: CaseDataMap = new Map();
 
     // Transform each case to calendar events
-    const allEvents = calendarCases.flatMap((caseData) => {
+    const sharedWords = new Map(
+      sharedShown.map((s) => [s.linkId as string, { ownName: sharedCaseName(s), href: sharedCasePath(s.linkId) }]),
+    );
+    const allEvents = [...calendarCases, ...sharedShown.map(sharedCalendarRow)].flatMap((caseData) => {
+      const own: CalendarCaseWords | undefined = sharedWords.get(String(caseData.id)) ?? words?.get(String(caseData.id));
+
       // Skip hidden cases
       if (hiddenCaseIds.has(String(caseData.id))) {
         return [];
@@ -288,13 +301,12 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         beneficiaryIdentifier: caseData.beneficiaryIdentifier,
         positionTitle: caseData.positionTitle,
         caseStatus: caseData.caseStatus,
-        ...(words?.get(String(caseData.id))?.ownName ? { ownName: words.get(String(caseData.id))!.ownName } : {}),
+        ...(own?.ownName ? { ownName: own.ownName } : {}),
       });
 
       // Every field the row carries, as the event mapper reads it
       const calendarCaseData = toCalendarCaseData(caseData);
 
-      const own = words?.get(String(caseData.id));
       return caseToCalendarEvents(calendarCaseData).map((event) => ({ ...event, ...own }));
     });
 
@@ -304,7 +316,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     );
 
     return { events: filteredEvents, caseDataMap: dataMap };
-  }, [calendarCases, preferences, words]);
+  }, [calendarCases, sharedShown, preferences, words]);
 
   // The header counts deadlines only; recorded dates (a filed PWD, a placed
   // ad) sit on the calendar too but are not something still to meet.
@@ -316,7 +328,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   }
 
   // Loading state
-  if (calendarCases === undefined || preferences === undefined) {
+  if (calendarCases === undefined || preferences === undefined || shared === undefined) {
     return <CalendarSkeleton />;
   }
 
@@ -324,7 +336,8 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   const somethingHidden = preferences.hiddenCases.length > 0 || preferences.hiddenDeadlineTypes.length > 0;
 
   // No case at all: the panel below holds the one button, and there's nothing to filter or sync yet.
-  const noCase = calendarCases.length === 0 && (showingAll || everyCase?.length === 0);
+  const caseCount = calendarCases.length + sharedShown.length;
+  const noCase = calendarCases.length === 0 && shared.length === 0 && (showingAll || everyCase?.length === 0);
 
   return (
     <div
@@ -338,30 +351,12 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
           connect). */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <PageHeading
-          meta={calendarCases.length === 0 ? undefined : `${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${calendarCases.length} case${calendarCases.length !== 1 ? "s" : ""}`}
+          meta={caseCount === 0 ? undefined : `${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${caseCount} case${caseCount !== 1 ? "s" : ""}`}
           title="Calendar"
         />
         {/* On a phone the button to add a case stays beside the title, as on every other page, and Google's goes under. */}
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-        {userProfile !== undefined && !isGoogleConnected && !noCase ? (
-          <Link
-            href="/settings?tab=calendar-sync"
-            className={buttonVariants({ variant: "outline" }) + " min-h-11 shrink-0 max-sm:order-last"}
-          >
-            <CalendarPlusIcon className="mr-2 size-4" aria-hidden="true" />
-            Sync to Google Calendar
-          </Link>
-        ) : null}
-        {isGoogleConnected ? (
-          <Link href="/settings?tab=calendar-sync" className="link inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold max-sm:order-last">
-            {syncOn ? (
-              <CalendarCheckIcon className="size-5 text-primary-text" aria-hidden="true" />
-            ) : (
-              <CalendarSlashIcon className="size-5 text-data-warn-ink" aria-hidden="true" />
-            )}
-            {syncOn ? "Synced to Google Calendar" : "Google Calendar sync is off"}
-          </Link>
-        ) : null}
+        {noCase && !userProfile?.googleCalendarConnected ? null : <GoogleSyncLink profile={userProfile} className="max-sm:order-last" />}
         {noCase ? null : <AddCaseButton />}
         </div>
       </div>
@@ -384,7 +379,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       )}
 
       {/* Calendar, or what to do when there's nothing on it */}
-      {calendarCases.length === 0 ? (
+      {caseCount === 0 ? (
         noCase ? (
           <NothingToShow title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
             <Button onClick={() => pushWithProgress(router, "/cases/new")}>

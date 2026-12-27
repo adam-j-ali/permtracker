@@ -16,6 +16,7 @@ import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, type MutationCtx } from "./_generated/server";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
+import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { actionUrl } from "./lib/links";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
@@ -173,15 +174,19 @@ export const run = internalAction({
       try {
         const secret = process.env.UNSUBSCRIBE_SECRET;
         if (!secret) throw new Error("UNSUBSCRIBE_SECRET is not configured");
-        const items = [];
+        const items: { what: string[]; confirmUrl: string }[] = [];
         for (const { kind, what } of asked) {
           const { path, purpose } = REMINDER_KINDS[kind];
           items.push({ what, confirmUrl: actionUrl(path, await makeUnsubscribeToken(email, secret, purpose)) });
         }
         if (!(await ctx.runMutation(internal.confirmReminder.claimBudget, {}))) break;
         const { subject, text } = reminderEmail(items, also);
+        const html = await renderOrTextOnly(ctx, "confirmReminder.run.render", async () => {
+          const { ConfirmReminder } = await import("../src/emails/ConfirmReminder");
+          return ConfirmReminder({ items: items.map((i) => ({ ...i, what: named(i.what) })), also });
+        });
         const result = await sendOrQueue(
-          ctx, "confirm-reminder", getResend(), { from: FROM_EMAIL, to: email, subject, text }, { priority: "public" },
+          ctx, "confirm-reminder", getResend(), { from: FROM_EMAIL, to: email, subject, html, text }, { priority: "public" },
         );
         if (result.error) throw new Error(`Resend: ${result.error.name}: ${result.error.message}`);
         sent += 1;
@@ -194,7 +199,11 @@ export const run = internalAction({
   },
 });
 
-/** The reminder's words. Plain text, like the first email's text part: one thing, one link under it. */
+/** What a reminder names of one kind: the first few, then how many more its link confirms. */
+export const named = (what: readonly string[]): string[] =>
+  what.length > NAMED ? [...what.slice(0, NAMED), `and ${what.length - NAMED} more`] : [...what];
+
+/** The reminder's subject and plain text (the HTML is src/emails/ConfirmReminder.tsx): one thing, one link under it. */
 export function reminderEmail(
   items: readonly { what: readonly string[]; confirmUrl: string }[],
   also: readonly string[] = [],
@@ -208,8 +217,7 @@ export function reminderEmail(
         : "Yesterday you asked PERM Tracker for this email. It starts once you confirm this address:",
       "",
       ...items.flatMap(({ what, confirmUrl }) => [
-        ...what.slice(0, NAMED),
-        ...(what.length > NAMED ? [`and ${what.length - NAMED} more`] : []),
+        ...named(what),
         `Confirm: ${confirmUrl}`,
         "",
       ]),

@@ -11,6 +11,7 @@ import type { MutationCtx } from "../_generated/server";
 import { ratingKey } from "../alertRatings";
 import { ADDRESS_HELD, authCallbacks } from "../auth";
 import { undoUrl } from "../emailMove";
+import { buildDefaultProfile } from "../lib/userDefaults";
 import { EMAIL_TABLES } from "../lib/addressMove";
 import { hashPassword } from "../lib/passwordHash";
 import { consentKey } from "../lib/policyConsentStore";
@@ -297,6 +298,9 @@ describe("undoing it", () => {
     await moveTo(t, a, NEW);
     await follow(NEW, "since");
     await t.run((ctx) => ctx.db.insert("authAccounts", { userId: a.userId, provider: "google", providerAccountId: "theirs" }));
+    const profile = () => t.run((ctx) => ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", a.userId)).unique());
+    const kept = (await profile())?._id ?? (await t.run((ctx) => ctx.db.insert("userProfiles", buildDefaultProfile(a.userId))));
+    await t.run((ctx) => ctx.db.patch(kept, { pushSubscription: '{"endpoint":"https://push.example/theirs"}', pushNotificationsEnabled: true }));
 
     // Opening the page changes nothing.
     const link = linkIn(OLD);
@@ -308,6 +312,7 @@ describe("undoing it", () => {
     expect(await emailOf(t, a.userId)).toBe(OLD);
     expect((await rows(t, "employerAlerts")).map((r) => [r.slug, r.email])).toEqual([["mine", OLD], ["since", NEW]]);
     expect(await rows(t, "authSessions")).toEqual([]);
+    expect((await profile())?.pushSubscription).toBeUndefined();
     const signIns = await rows(t, "authAccounts");
     expect(signIns).toEqual([expect.objectContaining({ provider: "password", providerAccountId: OLD, emailVerified: OLD })]);
     expect(signIns[0]!.secret).toBeUndefined();

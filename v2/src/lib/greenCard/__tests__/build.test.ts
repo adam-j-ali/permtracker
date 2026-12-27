@@ -77,6 +77,14 @@ describe("the green card home, from what the account holds", () => {
     expect(alertOf({ follows: [], statusEmails: false })).toBe("off");
   });
 
+  it("lists a saved case's own emails under the alerts, once, so the list never says nothing beside a number that emails", () => {
+    const labels = (caseMail: Parameters<typeof buildGreenCardHome>[0]["caseMail"], follows: string[] = []) =>
+      buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts: follows.map((label) => ({ label, email: true, phone: false, telegram: false, href: "/" })), caseMail, today: TODAY })!.alerts.map((a) => a.label);
+    expect(labels({ follows: [], statusEmails: true })).toEqual(["PERM case G-100-00000-000000"]);
+    expect(labels({ follows: [], statusEmails: false })).toEqual([]);
+    expect(labels({ follows: [{ caseNumber: "G-100-00000-000000", confirmed: true, active: true }], statusEmails: true }, ["PERM case G-100-00000-000000"])).toHaveLength(1);
+  });
+
   it("draws the road from the saved case, opens on its step and how long it's been there, and lists its numbers", () => {
     const h = buildGreenCardHome({ cases: [permCase], receipts: [receipt(I140, "I-140", watched)], figures: { [I140]: figure(I140, "I-140") }, alerts: [], today: TODAY })!;
     expect(h.road.find((s) => s.state === "now")?.id).toBe("i140");
@@ -94,13 +102,13 @@ describe("the green card home, from what the account holds", () => {
   it("says a pending asylum case's next step is its interview, then its decision, and the I-485 only after", () => {
     const next = (facts: object) =>
       buildGreenCardHome({ cases: [{ _id: "a1", caseStatus: "i485" as const, caseBasis: "asylum" as const, i589FilingDate: "2025-01-10", ...facts }], receipts: [], figures: {}, alerts: [], today: TODAY })!.next.map((s) => s.label);
-    expect(next({})).toEqual(["Asylum interview", "I-485", "The card"]);
+    expect(next({})).toEqual(["Asylum interview", "I-485", "Green card"]);
     expect(next({ asylumInterviewDate: TODAY })[0]).toBe("Asylum interview");
-    expect(next({ asylumInterviewDate: "2026-12-07" })).toEqual(["Asylum decision", "I-485", "The card"]);
+    expect(next({ asylumInterviewDate: "2026-12-07" })).toEqual(["Asylum decision", "I-485", "Green card"]);
     expect(next({ asylumInterviewDate: "2026-10-01", asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "referred" })[0]).toBe("Immigration judge's decision");
     expect(next({ immigrationCourt: "newark" })[0]).toBe("Immigration judge's decision");
     // Decided: the I-485 is where the person is, so only the card is ahead. Denied: nothing is.
-    expect(next({ asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "granted" })).toEqual(["The card"]);
+    expect(next({ asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "granted" })).toEqual(["Green card"]);
     expect(next({ asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "denied" })).toEqual([]);
   });
 

@@ -25,7 +25,7 @@ import { caseInSentence } from "./caseLabel";
 import { digestRoadsOf, type DigestRoadCase } from "./digestRoads";
 import type { DolLines } from "./dolCheck";
 import { dolPlaceLine } from "./dolPlace";
-import { formatDeadlineType } from "./digestHelpers";
+import { formatDeadlineType, type DigestRoadTrack } from "./digestHelpers";
 import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
 import { extractReminderDeadlines } from "./perm/deadlines";
 import type { LooseDeadlineCaseData } from "./perm/deadlines/buildDeadlineInput";
@@ -79,7 +79,7 @@ export interface DaySevenDeadline {
 }
 
 export type DaySevenBody =
-  | { kind: "road"; title: string; step: string | null; normal: string | null; place?: string; watch: string[]; href: string }
+  | { kind: "road"; title: string; step: string | null; track?: DigestRoadTrack; normal: string | null; place?: string; watch: string[]; href: string }
   | { kind: "cases"; count: number; next: DaySevenDeadline | null; watch: string[] }
   | { kind: "none" };
 
@@ -154,6 +154,7 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
     kind: "road",
     title: road.title,
     step: road.step,
+    ...(road.track ? { track: road.track } : {}),
     normal: now ? normalOn(now.id, c.caseBasis) : null,
     ...(place ? { place } : {}),
     watch,

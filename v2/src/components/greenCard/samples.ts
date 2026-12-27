@@ -174,13 +174,19 @@ export const I140_REGULAR: GreenCardHomeData = {
       title: "Visa availability",
       ahead: null,
       lines: ["Add your country of birth to the case, and this shows whether your date is current."],
-      asks: true,
+      asks: "countryOfBirth",
       href: "/tools/i485-queue-position",
     },
   ],
   next: [
-    { label: "Visa availability", window: null, note: "Add your country of birth to the case to date this step.", href: "/tools/i485-queue-position" },
-    { label: "I-485 or consulate", window: null, note: "Add your country of birth to the case to date this step." },
+    { label: "Visa availability", window: null, note: "Add your country of birth to the case to date this step.", asks: "countryOfBirth", href: "/tools/i485-queue-position" },
+    {
+      label: "I-485 or consulate",
+      window: null,
+      note: "Add your country of birth to the case to date this step.",
+      asks: "countryOfBirth",
+      usual: { figure: "6 to 8 months", source: "USCIS's employment-based medians, the last four quarters" },
+    },
   ],
   doNow: null,
   alerts: [

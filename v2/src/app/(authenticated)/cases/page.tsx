@@ -19,6 +19,7 @@
 import type { Metadata } from "next";
 import { ViewTransition } from "react";
 
+import { CaseCorpus } from "@/components/app/CaseCorpus";
 import { PastedReadsSaver } from "@/components/cases/PastedReadsSaver";
 import { CasesPageClient } from "./CasesPageClient";
 
@@ -29,12 +30,12 @@ export const metadata: Metadata = {
 
 export default function CasesPage() {
   return (
-    <>
+    <CaseCorpus page="cases">
       <PastedReadsSaver />
       {/* Crossfades between the list and a case. */}
       <ViewTransition update="none">
         <CasesPageClient />
       </ViewTransition>
-    </>
+    </CaseCorpus>
   );
 }

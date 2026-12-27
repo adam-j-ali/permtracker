@@ -71,6 +71,12 @@ export interface DigestStats {
  */
 export const WEEK_NOTE_LEAD_DAYS = 28;
 
+/** A road's steps in order, each done, under way or ahead, and the name of the first one ahead. */
+export interface DigestRoadTrack {
+  states: ("done" | "now" | "ahead")[];
+  next?: string;
+}
+
 /**
  * One road on the weekly email of someone waiting on their own green card (convex/lib/digestRoads.ts): what it's
  * called, the step it's on, what moved on it this week, and its page.
@@ -80,6 +86,10 @@ export interface DigestRoad {
   title: string;
   /** The road's step now, as the case header says it (nowStepLabel): "Now: I-140", or null when it has none. */
   step: string | null;
+  /** How far along it is, drawn as one bar; left out for a road that isn't on a step now, or that stopped on one. */
+  track?: DigestRoadTrack;
+  /** Who shares it, for a case a firm keeps for the reader and shared with them ("Shared by Dana Lee."). */
+  from?: string;
   /** This week's moves on the road, each one plain sentence, oldest first. */
   moves: string[];
   /** The road's own page, "/cases/<id>". */
@@ -127,6 +137,11 @@ export interface DigestContent {
    * drops the case manager's tiles. Absent, the email is the case manager's, exactly as before.
    */
   roads?: DigestRoad[];
+  /**
+   * The cases a firm shared with someone managing cases of their own, under their summary. Someone waiting has them
+   * among their `roads`.
+   */
+  shared?: DigestRoad[];
   /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
   employers?: string[];
   /** A manager's cases waiting on the National Visa Center (nvcDayNotice.ts nvcWeekLine); left out when none are. */

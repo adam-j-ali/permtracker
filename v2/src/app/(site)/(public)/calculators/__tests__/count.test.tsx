@@ -22,9 +22,9 @@ describe("the calculators page's count", () => {
     expect(menu?.name).toBe(`All ${CALCULATOR_PAGES.length} calculators`);
   });
 
-  it("labels a row that isn't a calculator as the data page it is", () => {
+  it("counts a row that isn't a calculator as a page, under its own question", () => {
     render(<CalculatorsPage />);
-    const row = screen.getByRole("link", { name: /H-1B salaries/ });
-    expect(row.textContent).toContain("Data page");
+    const card = screen.getByRole("link", { name: /H-1B salaries/ }).closest("details")!;
+    expect(card.querySelector("summary")!.textContent).toMatch(/What's usual in my field\?.*\d+ pages/);
   });
 });

@@ -14,7 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../../../test-utils/render-utils";
-import TimelinePage from "../page";
+import { TimelinePageClient as TimelinePage } from "../TimelinePageClient";
 import type { Id } from "@convex/_generated/dataModel";
 
 // MOCKS

@@ -100,7 +100,7 @@ export function CapGapPart() {
         today={today}
         leftWord="to go"
         marks={r && !r.byApproval ? [{ at: start, label: "H-1B start asked for", tone: "good" as const }] : []}
-        emptyHint="Enter the OPT end, the H-1B start and the filing date"
+        emptyHint="Enter the first three dates"
       />{" "}
       {r ? (
         <div className="mt-4">

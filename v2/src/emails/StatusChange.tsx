@@ -1,28 +1,24 @@
 /**
- * StatusChange Email Template
- * Sent when a case's stage or progress changes in the app.
+ * A saved case's own change, told to its owner: DOL's live status (`stage`), or the person's USCIS account or
+ * consulate page (`progress`). What it moved to is the headline in that status's colour, whose case it is right under
+ * it, then the strip with both.
  *
- * The person and employer are the heading, then the change on the same rail
- * the DOL status alert uses (StatusRail): the old stage quiet above, the new
- * one as the solid lime block. No arrow glyph (a font dependency), no pale
- * green chip (owner, Oct 15 2026: lime or dark, never the highlighter green).
+ * USCIS also updates a case with no new status: the same status comes in both, and the email says that, never that it
+ * "moved" from a status to itself.
  *
- * When the change is DOL deciding a saved case, "What comes next" follows the
- * button: the same steps the public case alert carries
- * (convex/lib/alertNextSteps.ts), with the bulletin alert as the case's own
- * switch on its Green card tab (`forSavedCase`).
+ * When DOL decided it, "What comes next" follows the button: the same steps the public case alert carries
+ * (convex/lib/alertNextSteps.ts), with the bulletin alert as the case's own switch on its Green card tab
+ * (`forSavedCase`).
  */
-
-import { Text, Section } from "react-email";
-import { EmailLayout, EmailButton, NextStepsBlock } from "./components";
-import { StatusRail } from "./components/StatusRail";
-import { SANS_STACK } from "./components/QueueStamp";
-import { ctaSectionStyle } from "./components/emailStyles";
+import { EmailLayout, MainButton, NextStepsBlock, Para, Small, StatusRail, WhichCase } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
 import { caseInSentence } from "../../convex/lib/caseLabel";
 import type { NextSteps } from "../../convex/lib/alertNextSteps";
-import { TermNotes } from "./components/TermNotes";
-import { stepTexts } from "../lib/emailTerms";
+import { caseHeadline, progressTint, shownStatus as shown } from "../lib/emailHeadlines";
+import { roadAfter } from "../lib/emailRoad";
+import { termNotes } from "../lib/emailTerms";
+import { programNoun, programOf } from "../lib/flagCaseNumber";
+import { caseStatusTint } from "../lib/statusTone";
 
 export interface StatusChangeProps {
   /** Beneficiary name ("" when the case names none) */
@@ -47,9 +43,6 @@ export interface StatusChangeProps {
   next?: NextSteps | null;
 }
 
-/** A stage that ends the case takes the rail's closed block, not the lime. */
-const ENDED = /\b(closed|denied|withdrawn|archived)\b/i;
-
 export function StatusChange({
   beneficiaryName,
   companyName,
@@ -62,82 +55,44 @@ export function StatusChange({
   caseNumber,
   next = null,
 }: StatusChangeProps) {
-  // A new case has no previous stage: it says so instead of "N/A to Created".
   const isNew = !previousStatus || previousStatus === "N/A";
+  const quiet = !isNew && previousStatus === newStatus;
   const who = caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName, roadName }, "Your case");
-  const previewText = isNew
-    ? `New case: ${who}, starting at ${newStatus}`
-    : `${who} moved from ${previousStatus} to ${newStatus}`;
+  const program = caseNumber ? programOf(caseNumber) : null;
   const title = isNew
     ? "New case added"
-    : changeType === "stage" ? "Case stage updated" : "Case progress updated";
-
+    : quiet
+      ? "USCIS updated this case, with no new status"
+      : changeType === "stage" && program
+        ? caseHeadline(program === "seasonal" ? "filing" : programNoun(program), newStatus, "This")
+        : `Now: ${shown(newStatus)}`;
+  const tint = changeType === "stage" ? caseStatusTint(newStatus) : progressTint(newStatus);
   return (
-    <EmailLayout previewText={previewText}>
-      <Text className="em-text-secondary" style={styles.eyebrow}>{title}</Text>
-      <Text className="em-text" style={styles.heading}>{who}</Text>
-      {caseNumber ? (
-        <Text className="em-text-secondary" style={styles.caseNumber}>{`Case #${caseNumber}`}</Text>
-      ) : null}
-
-      <Section style={styles.railWrap}>
-        <StatusRail
-          fromStatus={isNew ? undefined : previousStatus}
-          toStatus={newStatus}
-          tint={ENDED.test(newStatus) ? "flat" : "good"}
-          nowLabel={isNew ? "Starting stage" : "Now"}
-        />
-      </Section>
-
-      <Text className="em-text-secondary" style={styles.when}>{`${isNew ? "Added" : "Changed"} on ${changedAt}`}</Text>
-
-      <Section style={ctaSectionStyle}>
-        <EmailButton href={caseUrl}>View case</EmailButton>
-      </Section>
-
-      <TermNotes texts={[previousStatus, newStatus, ...stepTexts(next)]} />
-      {next ? <NextStepsBlock next={next} /> : null}
+    <EmailLayout
+      previewText={
+        isNew
+          ? `New case: ${who}, starting at ${shown(newStatus)}`
+          : quiet
+            ? `${who}: USCIS updated it, with no new status`
+            : `${who} moved from ${shown(previousStatus)} to ${shown(newStatus)}`
+      }
+      hero={{ title, line: <WhichCase what={who} number={caseNumber} />, tint: quiet ? "blue" : tint }}
+    >
+      <StatusRail
+        fromStatus={isNew || quiet ? undefined : shown(previousStatus)}
+        toStatus={shown(newStatus)}
+        tint={tint}
+        nowLabel={isNew ? "Starting stage" : quiet ? "Still" : "Now"}
+      />
+      {quiet ? <Para>Your USCIS account shows an update with no new notice or status. USCIS doesn’t say what changed.</Para> : null}
+      <Small>{`${isNew ? "Added" : quiet ? "Seen" : "Changed"} on ${changedAt}.`}</Small>
+      {next ? null : termNotes([previousStatus, newStatus]).map((note) => <Small key={note}>{note}</Small>)}
+      <MainButton href={caseUrl}>View case</MainButton>
+      {next ? <NextStepsBlock next={next} road={program === "perm" && tint === "good" ? roadAfter("perm") : null} /> : null}
     </EmailLayout>
   );
 }
 
-const styles = {
-  eyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    fontWeight: 700 as const,
-    lineHeight: "18px",
-    margin: "0 0 6px 0",
-  },
-  heading: {
-    fontFamily: SANS_STACK,
-    color: "#141414",
-    fontSize: "24px",
-    fontWeight: 700 as const,
-    lineHeight: "30px",
-    margin: "0",
-  },
-  caseNumber: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "4px 0 0 0",
-  },
-  railWrap: {
-    marginTop: "24px",
-  },
-  when: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: "0 0 24px 0",
-  },
-} as const;
-
-/** Preview props for React Email dev server. */
 StatusChange.PreviewProps = {
   beneficiaryName: "A. Rivera",
   companyName: "Globex Corporation",

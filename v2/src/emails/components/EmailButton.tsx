@@ -46,7 +46,7 @@ export function EmailButton({
   };
 
   // The two new variants carry ink labels on light fills, so they must opt out
-  // of the dark-mode rule that repaints `.em-cta-button` / `.em-button` for a
+  // of the dark-mode rule that repaints `.em-button` for a
   // dark ground. Their own classes pin the colours instead.
   const className =
     variant === "primary" || variant === "outline"
@@ -69,8 +69,9 @@ const styles = {
   button: {
     backgroundColor: "#2ECC40",
     color: "#000001",
-    padding: "14px 28px",
-    fontSize: "14px",
+    padding: "13px 24px",
+    fontSize: "16px",
+    lineHeight: "20px",
     fontWeight: "700" as const,
     textDecoration: "none",
     textAlign: "center" as const,
@@ -78,7 +79,7 @@ const styles = {
     border: "2px solid #000001",
   },
   /**
-   * The site's primary button: brand fill, ink label, ink offset.
+   * The site's primary button: brand fill, ink label.
    *
    * The label is ink because white on `#2ECC40` measures 2.14:1 and fails
    * outright, while ink on the same lime is 9.82:1.
@@ -88,7 +89,7 @@ const styles = {
     color: "#000001",
     borderColor: "#000001",
   },
-  /** The site's outline button: paper fill, ink border and label, ink offset. */
+  /** The site's outline button: paper fill, ink border and label. */
   outline: {
     backgroundColor: "#FAFAFA",
     color: "#000001",

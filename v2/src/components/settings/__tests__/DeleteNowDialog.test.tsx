@@ -30,10 +30,11 @@ vi.mock("@convex-dev/auth/react", () => ({
 const mockImmediateDelete = vi.fn();
 const mockCheck = vi.fn();
 const mockSignIn = vi.fn();
-let asks: { status: string; data?: { hasPassword: boolean } } = { status: "success", data: { hasPassword: false } };
+let asks: { status: string; data?: { email: string; hasPassword: boolean } } = { status: "success", data: { email: "person@example.com", hasPassword: false } };
 vi.mock("convex/react", () => ({
   useAction: (ref: Parameters<typeof getFunctionName>[0]) => (getFunctionName(ref) === "deleteNow:check" ? mockCheck : mockImmediateDelete),
   useQuery_experimental: () => asks,
+  useMutation: () => vi.fn().mockResolvedValue(false),
 }));
 
 const mockToastSuccess = vi.fn();
@@ -59,7 +60,7 @@ describe("DeleteNowDialog", () => {
     mockImmediateDelete.mockResolvedValue({ success: true });
     mockCheck.mockResolvedValue(null);
     mockSignOut.mockResolvedValue(undefined);
-    asks = { status: "success", data: { hasPassword: false } };
+    asks = { status: "success", data: { email: "person@example.com", hasPassword: false } };
   });
 
   describe("Rendering", () => {
@@ -256,7 +257,7 @@ describe("DeleteNowDialog", () => {
     };
 
     it("wants the account's password, and says a wrong one at its box with nothing else touched", async () => {
-      asks = { status: "success", data: { hasPassword: true } };
+      asks = { status: "success", data: { email: "person@example.com", hasPassword: true } };
       mockCheck.mockResolvedValue({ why: "password", message: "That isn't your password." });
       const user = userEvent.setup();
       renderWithProviders(<DeleteNowDialog {...defaultProps} />);
@@ -283,7 +284,9 @@ describe("DeleteNowDialog", () => {
       expect(screen.queryByLabelText(/Your password/)).not.toBeInTheDocument();
       await agree(user);
       await user.click(deleteButton());
-      await user.click(await screen.findByRole("button", { name: "Sign in with Google again" }));
+      // Another Google account would come back to another account's "Delete now".
+      expect(await screen.findByRole("alert")).toHaveTextContent("This account is person@example.com. Another Google account opens a different one.");
+      await user.click(screen.getByRole("button", { name: "Sign in with Google again" }));
       expect(mockSignIn).toHaveBeenCalledWith("google", { redirectTo: "/settings?tab=support" });
       expect(mockImmediateDelete).not.toHaveBeenCalled();
     });

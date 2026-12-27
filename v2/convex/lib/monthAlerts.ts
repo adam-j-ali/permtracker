@@ -11,6 +11,8 @@
  * (they ask monthAlerts.isOpen), the sign-up and the confirm link refuse with FILING_MONTH_ALERTS_CLOSED, and
  * nothing is sent.
  */
+import type { FollowNewsProps } from "../../src/emails/FollowNews";
+import { SITE_URL } from "./links";
 import { postName, postSlug, POST_SLUG, postNameFromSlug } from "./consularReport";
 import { ISO_MONTH_RE, longDate, monthYear, shiftMonth } from "./months";
 import { formReached, monthFigures, type BlockFigures, type FormFigure, type SampleMonthsDoc } from "./sampleMonths";
@@ -96,6 +98,8 @@ export interface MonthTarget {
   subject: (month: string) => string;
   /** The cases of the month, "I-765s filed online in October 2026". */
   what: (month: string) => string;
+  /** The parts of `what` the person chose, in its order. */
+  picks: (month: string) => string[];
   /** What the one email waits for, in a sentence. */
   promise: string;
   page: (month: string) => string;
@@ -112,6 +116,7 @@ function formTarget(form: string): MonthTarget {
     closed: FILING_MONTH_ALERTS_CLOSED,
     pool: "monthAlert",
     what,
+    picks: (m) => [`${form}s`, "online", monthYear(m) ?? m],
     reaches: (m) => `USCIS reaches ${what(m)}`,
     hasReached: (m) => `USCIS has reached ${what(m)}`,
     subject: (m) => `USCIS has reached ${what(m)}`,
@@ -141,6 +146,7 @@ function consulateTarget({ kind, slug }: { kind: ConsulateKind; slug: string }):
     closed: CONSULATE_MONTH_ALERTS_CLOSED,
     pool: "consulateAlert",
     what,
+    picks: (m) => [CONSULATE_KINDS[kind], post, monthYear(m) ?? m],
     reaches: (m) => `NVC reaches ${what(m)}`,
     hasReached: (m) => `NVC has reached ${what(m)}`,
     subject: (m) => `NVC has reached ${monthYear(m) ?? m} for ${post}`,
@@ -163,6 +169,24 @@ export function monthTarget(form: string): MonthTarget | null {
   const consulate = consulateOfKey(form);
   if (consulate) return consulateTarget(consulate);
   return isMonthForm(form) ? formTarget(form) : null;
+}
+
+/** The line both parts of the one email close on. */
+export const MONTH_ENDS = "This was the one email for this follow, so it ends here.";
+
+/** The one email's HTML part: the same lines and links as its text. */
+export function monthMail(target: MonthTarget, month: string, reached: string, asOf: string | null, prefsUrl: string): FollowNewsProps {
+  const [first, ...rest] = target.links(month).map(([label, path]) => ({ href: `${SITE_URL}${path}`, label }));
+  return {
+    preview: target.news(month, reached, asOf)[0]!,
+    title: target.subject(month),
+    tint: "good",
+    lines: target.news(month, reached, asOf),
+    button: first,
+    next: rest,
+    why: MONTH_ENDS,
+    prefsUrl,
+  };
 }
 
 /** State's scheduling table as scripts/consulate_update.py sends it: `{ asOf, rows: [[post_key, kind, month|null]] }`,

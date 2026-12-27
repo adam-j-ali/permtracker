@@ -655,7 +655,8 @@ export function RfeBars({ rfe }: { rfe: RfeSummary }) {
   }
   const most = Math.max(...rfe.byReason.map((r) => r.count), 1);
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr] [&>*]:min-w-0">
+    <div className={cn("grid grid-cols-1 gap-6 [&>*]:min-w-0", rfe.byReason.length > 0 ? "lg:grid-cols-[2fr_1fr]" : "max-w-md")}>
+      {rfe.byReason.length > 0 ? (
       <ChartTips label="RFEs reported, by reason">
       <ul className="grid grid-cols-1 gap-2">
         {rfe.byReason.map((r) => (
@@ -674,7 +675,8 @@ export function RfeBars({ rfe }: { rfe: RfeSummary }) {
           </Fragment>
         ))}
       </ul>
-      </ChartTips>{" "}
+      </ChartTips>
+      ) : null}{" "}
       <dl className="grid grid-cols-1 gap-2 self-start bg-soft-wait p-4 text-sm border-2 border-border">
         {rfe.byForm.map((f) => (
           <Fragment key={f.id}>

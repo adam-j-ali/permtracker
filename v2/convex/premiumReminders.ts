@@ -22,7 +22,7 @@
  * @module convex/premiumReminders
  */
 import { v, type Infer } from "convex/values";
-import { render } from "react-email";
+import { htmlAndText } from "./lib/emailRender";
 
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -226,12 +226,13 @@ export const send = internalAction({
       return null;
     }
     const baseUrl = process.env.APP_URL || SITE_URL;
-    const html = await render(PremiumReminder({ content, baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }));
+    const { html, text } = await htmlAndText(PremiumReminder({ content, baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }));
     const { error } = await sendOrQueue(ctx, "premium-reminder", getResend(), {
       from: FROM_EMAIL,
       to: [to],
       subject: premiumReminderSubject(content),
       html,
+      text,
     });
     if (error) {
       log.error("A premium reminder failed", { error: error.message });

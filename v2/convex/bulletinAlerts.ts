@@ -66,7 +66,7 @@ import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { bulletinChangeLines, cutoffInWords } from "./lib/alertChangeWords";
+import { bulletinChangeLines, cutoffInWords, cutoffWay } from "./lib/alertChangeWords";
 import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { bulletinDateProblem, bulletinStopped, ownDateVerdict } from "./lib/bulletinDate";
 import { easternDay } from "./lib/time";
@@ -689,6 +689,7 @@ export const sweep = internalAction({
         const accepted = uscisChartSentence(charts, latest.month, sub.category);
         const fromWords = cutoffInWords(sub.lastSeenCutoff);
         const toWords = cutoffInWords(cutoff);
+        const lineUrl = `${SITE_URL}${linePath(sub.category, sub.country as CountryKey)}`;
         const own = BULLETIN_DATE_OPEN && sub.priorityDate ? ownDateVerdict(sub.priorityDate, cutoff, sub.chart) : null;
 
         const html = await renderOrTextOnly(
@@ -703,6 +704,9 @@ export const sweep = internalAction({
               bulletinMonth: monthLabel(latest.month),
               fromCutoff: fromWords,
               toCutoff: toWords,
+              way: cutoffWay(sub.lastSeenCutoff!, cutoff),
+              lineUrl,
+              ownCurrent: own?.current,
               ownDate: own?.line,
               acceptedChart: accepted ?? undefined,
               unsubscribeUrl: unsubUrl,
@@ -724,7 +728,7 @@ export const sweep = internalAction({
           summary: {
             title: label,
             line: `${fromWords} to ${toWords} in the ${monthLabel(latest.month)} bulletin`,
-            url: `${SITE_URL}${linePath(sub.category, sub.country as CountryKey)}`,
+            url: lineUrl,
             tone: "neutral",
           },
           text: [
@@ -735,8 +739,11 @@ export const sweep = internalAction({
             "This is the State Department's own published figure. It isn't advice",
             "and it isn't a prediction of your case.",
             "",
-            ...nextStepsText(bulletinNextSteps(sub.category)),
+            `${seriesLabel(sub.category, sub.country)} month by month: ${lineUrl}`,
+            "",
+            ...nextStepsText(bulletinNextSteps(sub.category, own?.current)),
             `Stop these alerts: ${unsubUrl}`,
+            `All your email settings: ${prefsUrl}`,
             "",
             "PERM Tracker",
             TEXT_LEGAL_LINE,

@@ -9,6 +9,8 @@ import type { MyRoadStep } from "./road";
 export const WINDOW_STEP: Partial<Record<CaseRoadStepId, MyRoadStep["key"]>> = {
   pwd: "pwd",
   perm: "perm",
+  i130: "petition",
+  i140: "petition",
   i485: "adjustment",
   tpsBiometrics: "tpsBiometrics",
   tpsWorkPermit: "tpsWorkPermit",

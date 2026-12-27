@@ -64,6 +64,7 @@ export function PrefsRequestForm() {
 
   return (
     <form
+      method="post"
       onSubmit={submit}
       className="bg-tint p-5 border-3 shadow-hard border-border"
     >

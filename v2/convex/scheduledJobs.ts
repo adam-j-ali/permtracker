@@ -60,7 +60,9 @@ import {
 } from "./lib/digestHelpers";
 import { estimateMovedLine, estimateMovedOpen, type EmailedEstimate } from "./lib/emailedEstimate";
 import { dolLinesValidator, readDolLines } from "./lib/dolCheck";
-import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, roadDecisionWindow, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
+import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, roadDecisionWindow, sharedRoadRowsOf, withDecisionLine, type DigestRoadRow, type WeekNotice } from "./lib/digestRoads";
+import { clientCaseView, sharedCasePath, sharedDatesOpen } from "./lib/clientCaseLinks";
+import { casesSharedIn } from "./lib/clientCaseLinkStore";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { inquiryPostingOf, inquiryPostingValidator, readUscisPosted } from "./lib/uscisPosting";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
@@ -87,7 +89,7 @@ import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { countLiveCases } from "./lib/liveCases";
 import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
-import { givenNameOf } from "./lib/caseLabel";
+import { caseTitle, givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { isUserSuspended } from "./lib/suspension";
@@ -843,11 +845,28 @@ export const sendWeeklyDigest = internalAction({
 
         // While email is scarce, a summary goes only in a week something
         // changed; with enough of it, every week (convex/lib/emailAllowance.ts).
-        const changed = weekHadChange(rawCaseUpdates, rawDeadlines);
+        // The cases a firm shares with them count as theirs for whether the email goes, and the week's moves on them too.
+        step = "fetching shared cases";
+        const today = easternDay();
+        const sharedRows = sharedDatesOpen()
+          ? await ctx
+              .runQuery(internal.scheduledJobs.getSharedRoadsForUser, {
+                userId,
+                today,
+                dolLines,
+                ...(posting ? { posting } : {}),
+                ...(news.length > 0 ? { news } : {}),
+              })
+              .catch((error: unknown) => {
+                log.warn("Weekly digest: the shared cases failed, left out", { error: error instanceof Error ? error.message : String(error) });
+                return [];
+              })
+          : [];
+        const changed = weekHadChange(rawCaseUpdates, rawDeadlines) || sharedRows.some((r) => r.moves.length > 0);
         const worthSending = summaryWorthSending({
           savingEmail: savingEmail(),
           changed,
-          totalActiveCases,
+          totalActiveCases: totalActiveCases + sharedRows.length,
         });
         if (!worthSending) {
           skipped++;
@@ -859,9 +878,53 @@ export const sendWeeklyDigest = internalAction({
         let content: DigestContent = digestContent;
         const onRoads = new Set<string>();
         const told: (EmailedEstimate & { caseId: Id<"cases"> })[] = [];
+        // Each row with its employer's week and when its pending step is likely decided, as the email prints it.
+        const toRoads = async (roadRows: readonly DigestRoadRow[]): Promise<DigestRoad[]> => {
+          // Each road's employer, by its DOL case number (the number itself never goes into the email).
+          step = "reading the roads' employers";
+          const slugs =
+            employerMovesBySlug.size === 0
+              ? new Map<string, string>()
+              : await employerSlugsOf(roadRows.flatMap((r) => (r.caseNumber ? [r.caseNumber] : []))).catch(() => new Map<string, string>());
+          // When the step each road is on is likely decided, from the figures the app reads for that case.
+          step = "dating the roads' pending steps";
+          const decisionLines = await Promise.all(
+            roadRows.map(async ({ decision, from }) => {
+              if (!decision) return null;
+              try {
+                const figures = await stepFiguresOf(decision.case as unknown as Record<string, unknown>);
+                const line = roadDecisionLine(figures, decision, today);
+                const now = line && !from && estimateMovedOpen() ? roadDecisionWindow(figures, decision, today) : null;
+                // A shared case's last range isn't kept: that record is of the account's own cases.
+                if (!line || !now) return line ? { line, moved: null } : null;
+                // The move is an extra: a read that fails leaves the line as it was, and the last range as kept.
+                const caseId = decision.case._id as Id<"cases">;
+                try {
+                  const was = await ctx.runQuery(internal.emailedEstimates.lastFor, { userId, caseId });
+                  const moved = estimateMovedLine(was, now);
+                  // A range inside the rounding keeps the older one, so a slow drift is said once it adds up.
+                  if (!was || moved || was.step !== now.step) told.push({ caseId, ...now, on: today });
+                  return { line, moved };
+                } catch (error) {
+                  log.warn("Weekly digest: the last emailed estimate is unreadable, the move left out", { error: error instanceof Error ? error.message : String(error) });
+                  return { line, moved: null };
+                }
+              } catch (error) {
+                log.warn("Weekly digest: a road's decision line failed, left out", { error: error instanceof Error ? error.message : String(error) });
+                return null;
+              }
+            }),
+          );
+          return roadRows.map(({ caseNumber, decision: _decision, ...road }, i) => {
+            const slug = caseNumber ? slugs.get(caseNumber) : undefined;
+            if (slug) onRoads.add(slug);
+            const employer = slug ? employerWeekLines(employerMovesBySlug.get(slug), today) : [];
+            const dated = withDecisionLine(road, decisionLines[i]?.line ?? null, decisionLines[i]?.moved ?? null);
+            return employer.length > 0 ? { ...dated, employer } : dated;
+          });
+        };
         if (sideOf(profile) === "waiting") {
           step = "fetching roads";
-          const today = easternDay();
           const roadArgs = { userId, today, updatedCaseIds: rawCaseUpdates.map((u) => u.caseId), ...(finalAction ? { finalAction } : {}) };
           // The ask-now notes and the road news are extras: a read that fails with them is read again without them,
           // so they can never cost anyone their email.
@@ -876,51 +939,12 @@ export const sendWeeklyDigest = internalAction({
               log.warn("Weekly digest: roads with notes failed, read again without them", { error: error instanceof Error ? error.message : String(error) });
               return ctx.runQuery(internal.scheduledJobs.getDigestRoadsForUser, roadArgs);
             });
-          if (roadRows.length > 0) {
-            // Each road's employer, by its DOL case number (the number itself never goes into the email).
-            step = "reading the roads' employers";
-            const slugs =
-              employerMovesBySlug.size === 0
-                ? new Map<string, string>()
-                : await employerSlugsOf(roadRows.flatMap((r) => (r.caseNumber ? [r.caseNumber] : []))).catch(() => new Map<string, string>());
-            // When the step each road is on is likely decided, from the figures the app reads for that case.
-            step = "dating the roads' pending steps";
-            const decisionLines = await Promise.all(
-              roadRows.map(async ({ decision }) => {
-                if (!decision) return null;
-                try {
-                  const figures = await stepFiguresOf(decision.case as unknown as Record<string, unknown>);
-                  const line = roadDecisionLine(figures, decision, today);
-                  const now = line && estimateMovedOpen() ? roadDecisionWindow(figures, decision, today) : null;
-                  if (!line || !now) return line ? { line, moved: null } : null;
-                  // The move is an extra: a read that fails leaves the line as it was, and the last range as kept.
-                  const caseId = decision.case._id as Id<"cases">;
-                  try {
-                    const was = await ctx.runQuery(internal.emailedEstimates.lastFor, { userId, caseId });
-                    const moved = estimateMovedLine(was, now);
-                    // A range inside the rounding keeps the older one, so a slow drift is said once it adds up.
-                    if (!was || moved || was.step !== now.step) told.push({ caseId, ...now, on: today });
-                    return { line, moved };
-                  } catch (error) {
-                    log.warn("Weekly digest: the last emailed estimate is unreadable, the move left out", { error: error instanceof Error ? error.message : String(error) });
-                    return { line, moved: null };
-                  }
-                } catch (error) {
-                  log.warn("Weekly digest: a road's decision line failed, left out", { error: error instanceof Error ? error.message : String(error) });
-                  return null;
-                }
-              }),
-            );
-            const roads: DigestRoad[] = roadRows.map(({ caseNumber, decision: _decision, ...road }, i) => {
-              const slug = caseNumber ? slugs.get(caseNumber) : undefined;
-              if (slug) onRoads.add(slug);
-              const employer = slug ? employerWeekLines(employerMovesBySlug.get(slug), today) : [];
-              const dated = withDecisionLine(road, decisionLines[i]?.line ?? null, decisionLines[i]?.moved ?? null);
-              return employer.length > 0 ? { ...dated, employer } : dated;
-            });
-            content = { ...digestContent, roads };
-          }
+          // A shared case leads the email with their roads, or on its own when they keep no case at all; under a summary
+          // of cases that are no road, it has a part of its own.
+          const leading = roadRows.length > 0 || totalActiveCases === 0 ? [...roadRows, ...sharedRows] : [];
+          if (leading.length > 0) content = { ...digestContent, roads: await toRoads(leading) };
         }
+        if (!content.roads && sharedRows.length > 0) content = { ...content, shared: await toRoads(sharedRows) };
 
         // The employers they follow and, for someone managing cases, the ones on them. An extra: a read that fails
         // leaves the lines out, never the email.
@@ -958,6 +982,7 @@ export const sendWeeklyDigest = internalAction({
           to: email,
           digestContent: content,
           ...(content.employers ? { employersFor: userId } : {}),
+          ...(sharedRows.length > 0 ? { sharedFor: userId } : {}),
           ...(fold ? { fold } : {}),
           ...(profile.mondayRemindersJob ? { remindersJob: profile.mondayRemindersJob } : {}),
         });
@@ -1138,6 +1163,33 @@ export const getDigestRoadsForUser = internalQuery({
       dolLines,
     });
   },
+});
+
+/**
+ * The Monday email's rows for the cases a firm shared with this account and it accepted, each read as its shared page
+ * reads it (clientCaseView). None while SHARED_DATES_OPEN is off.
+ */
+export const getSharedRoadsForUser = internalQuery({
+  args: {
+    userId: v.id("users"),
+    today: v.string(),
+    posting: v.optional(inquiryPostingValidator),
+    news: v.optional(v.array(v.object({ title: v.string(), type: v.string(), date: v.string(), url: v.string() }))),
+    dolLines: v.optional(dolLinesValidator),
+  },
+  handler: async (ctx, { userId, today, posting, news, dolLines }): Promise<DigestRoadRow[]> =>
+    sharedRoadRowsOf(
+      (await casesSharedIn(ctx, userId)).map(({ row, caseDoc }) => ({
+        case: clientCaseView(caseDoc),
+        title: caseTitle({ employerName: caseDoc.employerName, caseNumber: caseDoc.caseNumber }),
+        sharedBy: row.sharedBy,
+        href: sharedCasePath(row._id),
+      })),
+      today,
+      (posting ?? null) as UscisPosted | null,
+      news ?? [],
+      dolLines ?? null,
+    ),
 });
 
 /**

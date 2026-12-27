@@ -194,7 +194,7 @@ const ADJUSTMENT_FIELDS = [
 
 /** What a case at the consulate holds: any of it puts the consular step on the road. */
 const CONSULAR_FIELDS = [
-  "consularPost", "nvcCaseNumber", "nvcReceivedDate", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate",
+  "consularPost", "nvcCaseNumber", "nvcSentDate", "nvcReceivedDate", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate",
   "nvcDocumentarilyCompleteDate", "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate",
   "visaIssuedDate", "usEntryDate",
 ] as const;
@@ -284,8 +284,9 @@ export function myCaseRoad(
     ...(asylum && !val("countryOfBirth") ? [] : [one("countryOfBirth", "country", "Born in")]),
     // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
     ...(citizenship ? [one("citizenshipCountry", "country", "Citizen of")] : []),
-    // The country the case is charged to, when it isn't the country of birth (a spouse's, for example).
-    ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), one("greenCardPath", "path", "Path")]),
+    // The country the case is charged to, when it isn't the country of birth (a spouse's, for example). A path read from
+    // the dates and numbers already saved isn't asked for again.
+    ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), { ...one("greenCardPath", "path", "Path"), value: path }]),
   ];
 
   // An asylum applicant's work permit is filed on the I-589, so its receipt and days sit there until an I-485 is on
@@ -446,6 +447,7 @@ export function myCaseRoad(
       title: "Consular processing",
       numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number")],
       dates: [
+        one("nvcSentDate", "date", "Sent to NVC"),
         one("nvcReceivedDate", "date", "NVC case created"),
         one("nvcWelcomeLetterDate", "date", "Welcome letter"),
         one("nvcFeesPaidDate", "date", "Fees paid"),

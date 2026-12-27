@@ -44,6 +44,8 @@ interface AuthFieldProps {
   placeholder?: string;
   component?: "input" | "password";
   inputMode?: "email" | "text";
+  /** For the first box of a step that opens on the page. */
+  autoFocus?: boolean;
 }
 
 export function AuthField({
@@ -65,6 +67,7 @@ export function AuthField({
   placeholder,
   component = "input",
   inputMode,
+  autoFocus,
 }: AuthFieldProps) {
   const InputComponent = component === "password" ? PasswordInput : Input;
   const showError = state === "invalid" && !!error;
@@ -93,6 +96,7 @@ export function AuthField({
           required={required}
           disabled={disabled}
           inputMode={inputMode}
+          autoFocus={autoFocus}
           aria-invalid={state === "invalid"}
           aria-describedby={showError ? `${id}-error` : helperText ? `${id}-help` : undefined}
           data-valid={showValid ? "true" : undefined}

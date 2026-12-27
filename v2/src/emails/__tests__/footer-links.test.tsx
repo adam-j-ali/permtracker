@@ -50,7 +50,7 @@ const subscriberMail: Array<[string, (over?: { prefsUrl?: string }) => React.Rea
     (over = {}) =>
       CaseStatusChanged({
         caseNumber: "G-100-26001-000001",
-        employerName: "Psomagen, Inc.",
+        employerName: "Example Systems, Inc.",
         jobTitle: "Senior Biomedical Laboratory Technologist",
         fromStatus: "IN PROCESS",
         toStatus: "RFI ISSUED",
@@ -60,8 +60,6 @@ const subscriberMail: Array<[string, (over?: { prefsUrl?: string }) => React.Rea
         observedAt: "August 5, 2026",
         contextRows: [{ label: "Cases now at this status", value: "906" }],
         contextProvenance: "Counted from DOL's own case status, checked daily, as of August 26, 2026.",
-        rfiRows: [],
-        rfiProvenance: null,
         caseUrl: "https://permtracker.app/perm-case-status?case=G-100-26001-000001",
         unsubscribeUrl: UNSUB,
         prefsUrl: PREFS,
@@ -103,6 +101,8 @@ const subscriberMail: Array<[string, (over?: { prefsUrl?: string }) => React.Rea
         bulletinMonth: "2026-09",
         fromCutoff: "January 1, 2013",
         toCutoff: "February 1, 2013",
+        way: "forward",
+        lineUrl: "https://permtracker.app/visa-bulletin/categories/eb-2-india",
         unsubscribeUrl: UNSUB,
         prefsUrl: PREFS,
         ...over,
@@ -188,7 +188,6 @@ describe("every email has a way out", () => {
   it("account mail links to Settings, never to the token page", async () => {
     const reminder = await render(
       DeadlineDigest({
-        userName: "A. Person",
         items: [
           { caseId: "c1" as never, employerName: "Acme Corp", beneficiaryIdentifier: "A. Person", deadlineType: "PWD expiration", deadlineDate: "2027-01-15", daysUntil: 7, urgency: "urgent" },
         ],
@@ -207,7 +206,7 @@ describe("every email has a way out", () => {
   // email's button an address with no page behind it (/settings/notifications).
   it("every account email's settings link opens the Notifications tab", async () => {
     const emails = {
-      reminder: await render(DeadlineDigest({ userName: "A. Person", items: [] })),
+      reminder: await render(DeadlineDigest({ items: [] })),
       weekly: await render(
         WeeklyDigest({
           digestContent: {

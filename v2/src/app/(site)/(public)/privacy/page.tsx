@@ -566,7 +566,8 @@ export default function PrivacyPage() {
                     "I-751, an H-4 or a K-1, they’re for you alone: never someone else you’ve added, a calendar you " +
                     "connect, a firm’s client page or the assistant. They’re never in our public figures, except that a " +
                     "notice on an employer’s or a family petition counts the case apart in the totals that show how " +
-                    "accurate our estimates are, as a request for evidence does."}
+                    "accurate our estimates are, as a request for evidence does, and the day the appeals board decided " +
+                    "counts as \"Your Cases in the Public Figures\" describes."}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -765,6 +766,12 @@ export default function PrivacyPage() {
                     "came from the person at the address it invited, and decides whether to add it. We tell the firm in its " +
                     "account, and by email unless it turns that off. We delete a suggestion when the firm accepts it, when " +
                     "you take it back or when the link ends"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"Once you accept, that case's dates also show in your own calendar, your Monday email and your account's " +
+                    "search. Only you see them there, and you can turn the Monday email off in Settings"}
                 </KeepWhole>
               </li>{" "}
               <li>

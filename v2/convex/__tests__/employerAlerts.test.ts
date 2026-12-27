@@ -506,7 +506,7 @@ describe("following every case", () => {
     expect(text).toContain("A-25100-00002 (Data Scientist, filed May 2025)");
     expect(text.indexOf("A-25100-00001")).toBeLessThan(text.indexOf("A-25100-00002"));
     expect(text).toContain("DOL sent a request for information on 1 of its cases.");
-    expect(text).toMatch(/\n {4}A-25100-00003\n/);
+    expect(text).toContain("\n    A-25100-00003: https://permtracker.app/perm-case-status?case=A-25100-00003\n");
     expect(text).toContain("DOL gives no reason for any of them");
     const html = String(sends[0]!.html);
     expect(html).toContain("https://permtracker.app/perm-case-status?case=A-25100-00001");

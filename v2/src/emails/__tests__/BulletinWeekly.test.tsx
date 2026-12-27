@@ -19,26 +19,20 @@ const base: DigestData = {
   prefsUrl: "https://permtracker.app/prefs?token=abc",
 };
 
+/** The words a reader sees, tags out (program names sit in spans that never break). */
+const words = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&#x27;/g, "'");
+
 describe("BulletinWeekly", () => {
   it("renders the queue, the bulletin figures and the notice", async () => {
     const html = await render(BulletinWeekly(base));
     expect(html).toContain("November 2025");
     expect(html).toContain("336");
     expect(html).toContain("97,025");
-    expect(html).toContain("Fee for Certain H-1B Petitions");
+    expect(words(html)).toContain("Fee for Certain H-1B Petitions");
     // The three bulletin figures each stand as their own number with a label under.
     expect(html).toContain("advanced");
     expect(html).toContain("unchanged");
     expect(html).toContain("went backwards");
-  });
-
-  it("sets the queue stamp's provenance in its own paragraph, clear of the offset shadow", async () => {
-    // Sep 22 2026 preview: the DOL date line rendered as a bare
-    // text node straight after the stamp table, and the table's 6px box-shadow
-    // painted over it. The line has to sit in a <p> with a top margin.
-    const html = await render(BulletinWeekly(base));
-    expect(html).not.toMatch(/<\/table>\s*From DOL&#x27;s page dated/);
-    expect(html).toMatch(/<p[^>]*margin-top:14px[^>]*>From DOL&#x27;s page dated/);
   });
 
   it("opens with the recipient's watched case when one is supplied, and not otherwise", async () => {
@@ -69,7 +63,7 @@ describe("BulletinWeekly", () => {
     };
     const line =
       "Next comes the I-140. This case's page can email you when the visa bulletin moves, and when USCIS changes the I-140's status.";
-    const html = (await render(BulletinWeekly({ ...base, watchedCase }))).replace(/&#x27;/g, "'");
+    const html = words(await render(BulletinWeekly({ ...base, watchedCase })));
     expect(html).toContain(line);
     expect(composeText({ ...base, watchedCase })).toContain(line);
     // Never for an LCA or a wage request, whose certified page carries neither alert.
@@ -121,15 +115,11 @@ describe("the USCIS quarterly section (2026-09-22)", () => {
     { form: "I-131", label: "I-131 advance parole", medianMonths: 5.8 },
   ];
 
-  it("renders the four medians in a table the week the quarter lands, after the bulletin and before the notices", async () => {
+  it("renders the four medians the week the quarter lands, after the bulletin and before the notices", async () => {
     const html = await render(BulletinWeekly({ ...base, uscisQuarter: "FY2026 Q3", uscisMedians: medians }));
-    // React's SSR puts a comment node between adjacent text nodes, so the
-    // eyebrow's two halves are asserted separately.
-    expect(html).toContain("USCIS&#x27;s quarterly medians,");
-    expect(html).toContain("FY2026 Q3");
-    expect(html).toContain("I-485 (employment), months");
-    expect(html).toContain(">6<");
-    expect(html).toContain(">5.8<");
+    expect(words(html)).toContain("USCIS's quarterly medians, FY2026 Q3");
+    expect(words(html)).toContain("I-485 (employment): 6 months");
+    expect(words(html)).toContain("I-131 advance parole: 5.8 months");
     expect(html).toContain("/uscis-processing-times");
     expect(html.indexOf("visa bulletin")).toBeLessThan(html.indexOf("quarterly medians"));
     expect(html).toContain("USCIS&#x27;s, the State Department&#x27;s");

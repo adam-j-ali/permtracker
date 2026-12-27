@@ -85,6 +85,7 @@ describe("daySevenContent: the waiting side's road", () => {
       kind: "road",
       title: "Your green card",
       step: "Now: I-140",
+      track: { states: ["now", "ahead", "ahead", "ahead"], next: "Visa availability" },
       normal: detailOf("i140"),
       watch: [],
       href: "/cases/mine",

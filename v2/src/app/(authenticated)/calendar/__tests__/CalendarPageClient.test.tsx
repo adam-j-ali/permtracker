@@ -10,6 +10,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
  */
 const state = vi.hoisted(() => ({
   cases: [] as Record<string, unknown>[],
+  /** The cases a firm shares with the account. */
+  shared: [] as Record<string, unknown>[],
   /** What asking for every case answers, when it isn't the same. */
   every: null as Record<string, unknown>[] | null,
   preferences: { hiddenCases: [] as string[], hiddenDeadlineTypes: [] as string[], showCompleted: false, showClosed: false },
@@ -27,6 +29,7 @@ vi.mock("convex/react", () => ({
       return state.cases;
     }
     if (ref === "calendar:getCalendarPreferences") return state.preferences;
+    if (ref === "clientCaseLinks:sharedDates") return state.shared;
     return { googleCalendarConnected: true };
   },
   useMutation: () => ({ withOptimisticUpdate: () => state.save }),
@@ -39,9 +42,10 @@ vi.mock("@convex/_generated/api", () => ({
       updateCalendarPreferences: "calendar:updateCalendarPreferences",
     },
     users: { currentUserProfile: "users:currentUserProfile" },
+    clientCaseLinks: { sharedDates: "clientCaseLinks:sharedDates" },
   },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/calendar", useRouter: () => ({ push: state.push }) }));
 vi.mock("@/app/calendar.css", () => ({}));
 vi.mock("@/components/calendar", () => ({
   CalendarView: ({ events }: { events: unknown[] }) => <div data-testid="calendar-view">{events.length} events</div>,
@@ -65,10 +69,23 @@ const openCase = {
 beforeEach(() => {
   vi.clearAllMocks();
   state.cases = [];
+  state.shared = [];
   state.every = null;
   state.preferences = { hiddenCases: [], hiddenDeadlineTypes: [], showCompleted: false, showClosed: false };
   state.eventArgs = [];
   state.save.mockResolvedValue(null);
+});
+
+describe("a case a firm shares with a case manager", () => {
+  it("is on their calendar beside their own, and is enough of a calendar on its own", () => {
+    state.shared = [
+      { linkId: "l1", title: "Harbor Analytics", sharedBy: "Dana Lee", acceptedAt: 1, case: { employerName: "Harbor Analytics", positionTitle: "Data Engineer", caseStatus: "pwd", progressStatus: "working", pwdExpirationDate: "2027-05-31", rfiEntries: [], rfeEntries: [], additionalRecruitmentMethods: [] } },
+    ];
+    render(<CalendarPageClient />);
+    expect(screen.getByTestId("calendar-view")).toHaveTextContent(/^[1-9]\d* events$/);
+    expect(screen.queryByText("No cases yet")).toBeNull();
+    expect(screen.getByText(/across 1 case$/)).toBeInTheDocument();
+  });
 });
 
 describe("the calendar with nothing on it", () => {

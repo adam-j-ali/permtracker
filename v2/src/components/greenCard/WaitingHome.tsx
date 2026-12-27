@@ -1,7 +1,6 @@
 "use client";
 
 import { familyRoads } from "@convex/lib/ownRoad";
-import { stationName } from "@/lib/greenCard/stationName";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
@@ -14,12 +13,11 @@ import { StepRows } from "./StepRows";
 import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
-import { JourneyMap, type JourneyLane } from "./JourneyMap";
+import { JourneyMap, RoadStations, type JourneyLane } from "./JourneyMap";
 import { LaneWhen } from "./LaneWhen";
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { CheckIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
@@ -33,15 +31,17 @@ import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CardPicture } from "@/components/ui/page-picture";
+import { stepPicture } from "@/lib/dayPictures";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
-import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { RoadAsk } from "./RoadAsk";
 import { RoadAlerts } from "./YourAlerts";
+import { datesOf, SOON_DAYS, YourDates } from "./YourDates";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
 
@@ -62,12 +62,15 @@ export function WaitingHome(): ReactNode {
   const mine = useQuery(api.caseReceipts.mine);
   // The visa bulletin read for each case's line: a lane's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
+  const dates = datesOf(useQuery(api.dashboard.getDeadlines));
   const today = readerToday();
   const cards = useCaseCards(cases ?? NO_CASES, today);
   // The "Today" card is drawn by the green card home, which holds its figures, into the top of this page.
   const [todaySlot, setTodaySlot] = useState<HTMLDivElement | null>(null);
   // The answer (when, and the place in line) goes inside its own case's card, drawn by the home the same way.
   const [answerSlot, setAnswerSlot] = useState<HTMLDivElement | null>(null);
+  // What the person follows is read last, after every case's own card.
+  const [alertsSlot, setAlertsSlot] = useState<HTMLDivElement | null>(null);
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
@@ -120,6 +123,17 @@ export function WaitingHome(): ReactNode {
     }),
   ];
   // The case the page answers for leads; the rest keep their order.
+  const yourDates = (
+    <YourDates
+      dates={dates}
+      nameOf={(id) => {
+        const c = rows.find((r) => String(r._id) === id);
+        return c ? caseNameOf(c, rows) : null;
+      }}
+    />
+  );
+  // Late or near, a date comes before any figure.
+  const datesFirst = dates.length > 0 && dates[0]!.daysUntil <= SOON_DAYS;
   lanes.sort((a, b) => Number(!!b.answer) - Number(!!a.answer));
   return (
     <div className="space-y-12">
@@ -142,17 +156,20 @@ export function WaitingHome(): ReactNode {
         <div ref={setTodaySlot} className="empty:hidden" />{" "}
         {/* The road first: with one case it's almost surely theirs, and the question under it changes nothing they see. */}
         <JourneyMap lanes={lanes} today={today} />{" "}
-        <RoadAsk cases={rows as never} />{" "}
-        <ShareMyCasesButton cards={cards} today={today} />
+        <RoadAsk cases={rows as never} />
       </div>{" "}
-      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} /> : null}{" "}
-      {/* The green card home lists the account's alerts; without it, every other road gets the same list here. */}
-      {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
+      {datesFirst ? yourDates : null}{" "}
+      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} alertsSlot={alertsSlot} /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (
         <SeasonalCard key={c._id} c={c} title={caseNameOf(c, rows).title} compact />
-      ))}
+      ))}{" "}
+      {datesFirst ? null : yourDates}{" "}
+      {/* The green card home lists the account's alerts, drawn here; without it, every other road gets the same list. */}
+      <div ref={setAlertsSlot} className="empty:hidden" />{" "}
+      {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
+      <ShareMyCasesButton cards={cards} today={today} />
     </div>
   );
 }
@@ -171,7 +188,7 @@ function familyLaneOf(c: CaseRow, today: string): JourneyLane {
  * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
  */
 function laneOf(c: CaseRow, today: string): JourneyLane {
-  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: stationName(s), state: s.state, started: s.started, ended: s.ended }));
+  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
   const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", steps, next: asylumNextStep(c as never, today) };
@@ -231,7 +248,8 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
  * The person's own H-1B at a glance: its three steps (the LCA, the I-129 petition, the time in status) with what each
  * holds, the validity and the six-year limit as a bar, and its page for the rest.
  */
-export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: boolean; compact?: boolean }): ReactNode {
+export function H1bCard({ c, titled, compact = false, inList = false }: { c: CaseRow; titled: boolean; compact?: boolean; /** One card of a list with a heading of its own. */ inList?: boolean }): ReactNode {
+  const H = inList ? "h3" : "h2";
   const today = readerToday();
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
@@ -251,10 +269,11 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
   const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
+      {compact ? null : <CardPicture name={at >= 0 ? stepPicture(steps[at]!) : "passport"} />}{" "}
       {titled ? (
-        <h2 id="your-h1b" className={SECTION_TITLE}>
+        <H id="your-h1b" className={inList ? CARD_TITLE : SECTION_TITLE}>
           <KeepWhole>Your H-1B</KeepWhole>
-        </h2>
+        </H>
       ) : (
         <h2 id="your-h1b" className="sr-only">
           <KeepWhole>Your H-1B, step by step</KeepWhole>
@@ -276,33 +295,16 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
           }))}
         />
       ) : (
-        <ol aria-label="Your H-1B, step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <li
-              key={s.key}
-              aria-current={i === at ? "step" : undefined}
-              className={cn("flex items-start gap-3 border-2 p-4", i === at ? "border-foreground bg-tint" : "border-border bg-card")}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
-                  s.done ? "bg-[var(--chart-green)] text-[#141414]" : i === at ? "bg-primary text-primary-foreground" : "bg-card",
-                )}
-              >
-                {s.done ? <CheckIcon weight="bold" className="size-4" /> : i + 1}
-              </span>{" "}
-              <span className="min-w-0">
-                <span className="block font-semibold">
-                  <KeepWhole>{s.name}</KeepWhole>
-                </span>{" "}
-                <span className="block text-sm text-muted-foreground">
-                  <KeepWhole>{s.note}</KeepWhole>
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">{at >= 0 ? `Step ${at + 1} of ${steps.length}` : `${steps.length} of ${steps.length} steps done`}</p>{" "}
+          <p className="mt-4 font-heading text-3xl font-bold leading-tight sm:text-4xl">
+            <KeepWhole>{at >= 0 ? steps[at]!.name : steps[steps.length - 1]!.name}</KeepWhole>
+          </p>{" "}
+          <p className="mt-2 text-base text-muted-foreground">
+            <KeepWhole>{(at >= 0 ? steps[at]! : steps[steps.length - 1]!).note}</KeepWhole>
+          </p>{" "}
+          <RoadStations steps={steps.map((s) => ({ key: s.key, name: s.name, state: s.done ? "done" : s.now ? "now" : "ahead" }))} label="Your H-1B, step by step" className="mt-5" />
+        </>
       )}{" "}
       <LcaClosedNote status={text(c.liveStatus)} className="mt-5" />{" "}
       {h1bPetitionWindow(c as unknown as Record<string, unknown>, today)?.filter((line) => line !== saidAbove).map((line) => (

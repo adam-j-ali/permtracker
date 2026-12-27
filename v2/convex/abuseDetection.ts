@@ -11,7 +11,6 @@ import { v } from "convex/values";
 import { internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { getUserByEmail } from "./lib/auth";
-import { isUserSuspended } from "./lib/suspension";
 import { MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 
 const FAIL_WINDOW_MS = 30 * MS_PER_MINUTE;
@@ -66,23 +65,11 @@ export const recordAuthFailure = internalMutation({
 });
 
 /**
- * Whether the admin has locked the account an address belongs to, asked by the sign-in form before it sends a password
- * so it can say so. Anyone can ask, so the answer never carries the admin's reason or the lock's days. A yes does say
- * the address has an account, as sign-up already does.
+ * Earlier releases of the sign-in page ask this about any address, before a password is sent. It tells nobody anything
+ * now: the server says an account is locked once its password is right (convex/auth.ts). It stays for the tabs still
+ * open on those releases.
  */
 export const checkEmailSuspension = query({
   args: { email: v.string() },
-  handler: async (ctx, { email }) => {
-    const normalizedEmail = email.toLowerCase().trim();
-    if (!normalizedEmail) return { suspended: false as const, reason: null };
-    const user = await getUserByEmail(ctx, normalizedEmail);
-    if (!user) return { suspended: false as const, reason: null };
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user_id", (q) => q.eq("userId", user._id))
-      .unique();
-    return isUserSuspended(profile)
-      ? { suspended: true as const, reason: "admin" as const }
-      : { suspended: false as const, reason: null };
-  },
+  handler: async () => ({ suspended: false as const, reason: null }),
 });

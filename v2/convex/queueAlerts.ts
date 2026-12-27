@@ -939,9 +939,14 @@ export const notifyQueueReached = internalAction({
             `No case number? Find your case by employer: ${SITE_URL}/case-search`,
             "",
             `Current figures: ${SITE_URL}/perm-queue#wait`,
+            queue === "perm"
+              ? `Timeline calculator, the likely decision day and its range: ${SITE_URL}/tools/perm-timeline-calculator`
+              : `PERM deadlines, recruitment and the filing window, from your wage: ${SITE_URL}/tools/perm-deadline-calculator`,
+            `Every PERM decision DOL has published: ${SITE_URL}/perm-cases`,
             "",
             "This was the only email you signed up for, and it won't repeat.",
             `Opt out entirely: ${unsubUrl}`,
+            `All your email settings: ${prefsUrl}`,
             "",
             "PERM Tracker",
             TEXT_LEGAL_LINE,

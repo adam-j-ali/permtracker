@@ -7,9 +7,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { getFunctionName } from "convex/server";
 
 const useQuery = vi.fn();
-vi.mock("convex/react", () => ({ useQuery: (...args: unknown[]) => useQuery(...args) }));
+/** The cases a firm shares with the account (clientCaseLinks.sharedDates), apart from the account's own. */
+const shared = vi.fn((..._args: unknown[]): unknown => []);
+vi.mock("convex/react", () => ({
+  useQuery: (fn: never, ...args: unknown[]) => {
+    const answer = getFunctionName(fn) === "clientCaseLinks:sharedDates" ? shared : useQuery;
+    return answer(fn, ...args);
+  },
+}));
 
 import { AppSearchPalette } from "../AppSearchPalette";
 import { recordSearch } from "@/lib/search/recentSearches";
@@ -25,11 +33,14 @@ describe("AppSearchPalette", () => {
   beforeEach(() => {
     useQuery.mockReset();
     useQuery.mockReturnValue(undefined);
+    shared.mockReset();
+    shared.mockReturnValue([]);
   });
 
   it("asks nothing of the server until two letters are typed, and lists the app's pages", () => {
     render(<AppSearchPalette open onOpenChange={() => {}} />);
     expect(useQuery.mock.calls.every((c) => c[1] === "skip")).toBe(true);
+    expect(shared.mock.calls.every((c) => c[1] === "skip")).toBe(true);
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Add a case")).toBeInTheDocument();
   });
@@ -55,6 +66,26 @@ describe("AppSearchPalette", () => {
     await user.type(screen.getByPlaceholderText(/case number/i), "G-100-26010-550166");
     expect(screen.getByText("None of your cases match.")).toBeInTheDocument();
     expect(screen.getByText("G-100-26010-550166").closest("[cmdk-item]")).toHaveTextContent("DOL's status for G-100-26010-550166");
+  });
+
+  it("finds a case a firm shares by its employer, who shares it or its number, and names nothing of it otherwise", async () => {
+    useQuery.mockReturnValue({ cases: [], pagination: { totalCount: 0 } });
+    shared.mockReturnValue([
+      { linkId: "l1", title: "Harbor Analytics", sharedBy: "Dana Lee", case: { employerName: "Harbor Analytics", positionTitle: "Data Engineer", progressStatus: "filed", eta9089CaseNumber: "G-100-26010-550166" } },
+    ]);
+    const user = userEvent.setup();
+    render(<AppSearchPalette open onOpenChange={() => {}} />);
+    const box = screen.getByPlaceholderText(/case number/i);
+    for (const q of ["harbor", "dana lee", "26010550166"]) {
+      await user.clear(box);
+      await user.type(box, q);
+      expect(screen.getByRole("group", { name: "Cases shared with you" }), q).toHaveTextContent("Harbor Analytics Shared by Dana Lee");
+      expect(screen.queryByText("None of your cases match."), q).toBeNull();
+    }
+    await user.clear(box);
+    await user.type(box, "juniper");
+    expect(screen.queryByText("Harbor Analytics")).toBeNull();
+    expect(screen.getByText("None of your cases match.")).toBeInTheDocument();
   });
 
   // The privacy mask (src/lib/privacyMask.ts) blurs what carries data-private.

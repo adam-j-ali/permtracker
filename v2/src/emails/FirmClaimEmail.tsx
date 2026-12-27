@@ -1,131 +1,36 @@
 /**
- * The emails a law firm gets when it claims its page.
+ * The emails a law firm gets when it claims its page: the link that proves the claimant reads mail at the address, a
+ * claim approved by hand, changes put up, changes not put up (with why), and a fresh link to edit the profile. The
+ * words are convex/lib/firmClaimWords.ts.
  *
- * - `confirm`: the link that proves the claimant reads mail at the address.
- * - `approved`: the admin checked a claim by hand and published it.
- * - `published`: the admin read the firm's changes and put them up.
- * - `declined`: the admin didn't put the changes up, and says why.
- * - `edit`: a fresh link to edit the firm's profile.
- *
- * Every link here GRANTS something, so every one expires (convex/lib/expiringToken.ts),
- * and each email says when. The firm's name comes from our records, never from
- * the form, so a stranger can't put words of their choosing in this email.
- * Like the alert confirmations it carries no opt-out: there's no subscription.
+ * Every link here GRANTS something, so every one expires (convex/lib/expiringToken.ts), and each email says when. The
+ * firm's name comes from our records, never from the form, so a stranger can't put words of their choosing in this
+ * email. Like the alert confirmations it carries no opt-out: there's no subscription.
  */
-import { Section, Text } from "react-email";
-import { EmailButton, EmailLayout } from "./components";
-import { SANS_STACK } from "./components/QueueStamp";
+import { EmailLayout, MainButton, Para, Small, type HeroTint } from "./components";
+import { firmClaimWords, type FirmClaimEmailKind, type FirmClaimFacts } from "../../convex/lib/firmClaimWords";
 
-export type FirmClaimEmailKind = "confirm" | "approved" | "published" | "declined" | "edit";
-
-export interface FirmClaimEmailProps {
-  kind: FirmClaimEmailKind;
-  /** The firm as DOL prints it on our page. */
-  firmName: string;
+export interface FirmClaimEmailProps extends FirmClaimFacts {
   /** Absolute link: the confirm page or the edit page. */
   url: string;
   /** How long the link works, in words: "7 days", "2 days". */
   validFor: string;
-  /** confirm only: whether DOL's files already tie the address's domain to the firm. */
-  domainVerified?: boolean;
-  /** declined only: the admin's reason, if one was given. */
-  reason?: string;
 }
 
-const COPY: Record<
-  FirmClaimEmailKind,
-  { preview: (f: string) => string; body: (f: string, auto: boolean, reason?: string) => string; button: string }
-> = {
-  confirm: {
-    preview: (f) => `Confirm your claim on the page for ${f} on PERM Tracker.`,
-    body: (_f, auto) =>
-      auto
-        ? "Confirm, and we'll check your profile before it goes up on the firm's page. It sits next to DOL's figures, marked as the firm's own words, and we'll email you when it's up."
-        : "Confirm and we'll check the claim by hand, because DOL's files don't tie this address's domain to the firm. We'll email you when it's done.",
-    button: "Confirm the claim",
-  },
-  approved: {
-    preview: (f) => `Your claim on the page for ${f} is approved.`,
-    body: () => "We checked your claim and your profile is up on the firm's page, marked as the firm's own words. You can change it or take it down here.",
-    button: "Edit the profile",
-  },
-  published: {
-    preview: (f) => `Your changes to the page for ${f} are up.`,
-    body: () => "We read your changes and they're up on the firm's page, marked as the firm's own words. You can change them or take the profile down here.",
-    button: "Edit the profile",
-  },
-  declined: {
-    preview: (f) => `Your changes to the page for ${f} need another look.`,
-    body: (_f, _auto, reason) =>
-      `We didn't put your latest changes up${reason ? `: ${reason}` : "."} The firm's page shows what it showed before. Your changes are on the edit page to fix and send again.`,
-    button: "Fix and send again",
-  },
-  edit: {
-    preview: (f) => `Edit the profile for ${f} on PERM Tracker.`,
-    body: () => "Here's your link to change the firm's profile or take it down.",
-    button: "Edit the profile",
-  },
-};
+const TINT: Record<FirmClaimEmailKind, HeroTint> = { confirm: "blue", approved: "good", published: "good", declined: "aside", edit: "blue" };
 
-export function FirmClaimEmail({ kind, firmName, url, validFor, domainVerified = false, reason }: FirmClaimEmailProps) {
-  const c = COPY[kind];
+export function FirmClaimEmail({ url, validFor, ...facts }: FirmClaimEmailProps) {
+  const words = firmClaimWords(facts);
   return (
     <EmailLayout
-      previewText={c.preview(firmName)}
+      previewText={words.preview}
       hideSettingsLink
-      footerText={`This address was entered to claim the page for ${firmName} on PERM Tracker.`}
+      footerText={`This address was entered to claim the page for ${facts.firmName} on PERM Tracker.`}
+      hero={{ title: words.title, line: facts.firmName, tint: TINT[facts.kind] }}
     >
-      <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>Law firm</Text>
-        <Text className="em-text" style={styles.stampValue}>{firmName}</Text>
-      </Section>
-
-      <Text className="em-text-body" style={styles.body}>
-        {c.body(firmName, domainVerified, reason)}
-      </Text>
-
-      <Section style={styles.cta}>
-        <EmailButton href={url} variant="primary">
-          {c.button}
-        </EmailButton>
-      </Section>
-
-      <Text className="em-text-secondary" style={styles.note}>
-        {`The link works for ${validFor}. If you didn’t ask for this, ignore it: nothing changes.`}
-      </Text>
+      <Para>{words.body}</Para>
+      <MainButton href={url}>{words.button}</MainButton>
+      <Small>{`The link works for ${validFor}. If you didn’t ask for this, ignore it: nothing changes.`}</Small>
     </EmailLayout>
   );
 }
-
-const styles = {
-  stamp: { marginBottom: "24px" },
-  stampEyebrow: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    margin: "0 0 4px 0",
-  },
-  stampValue: {
-    fontFamily: SANS_STACK,
-    color: "#1A1A1A",
-    fontSize: "28px",
-    fontWeight: 700,
-    lineHeight: "34px",
-    margin: 0,
-  },
-  body: {
-    fontFamily: SANS_STACK,
-    color: "#2A2A2A",
-    fontSize: "16px",
-    lineHeight: "26px",
-    margin: "0 0 24px 0",
-  },
-  cta: { marginBottom: "20px" },
-  note: {
-    fontFamily: SANS_STACK,
-    color: "#5A5A5A",
-    fontSize: "14px",
-    lineHeight: "20px",
-    margin: 0,
-  },
-} as const;

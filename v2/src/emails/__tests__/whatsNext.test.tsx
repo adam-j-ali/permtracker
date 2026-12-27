@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "react-email";
 
-import { alsoLinksFor, forSavedCase, nextStepsFor } from "@convex/lib/alertNextSteps";
+import { alsoLinksFor, forSavedCase, nextStepsFor, stepsForEmail } from "@convex/lib/alertNextSteps";
 import { CaseStatusChanged, type CaseStatusChangedProps } from "../CaseStatusChanged";
 import { PossiblePermMatch } from "../PossiblePermMatch";
 import { StatusChange } from "../StatusChange";
@@ -65,21 +65,23 @@ describe("what comes next, in the email", () => {
       priorityDate: "2026-03-11",
       certifiedOn: "2026-10-15",
     };
-    const html = await renderFlat(CaseStatusChanged({ ...base, next: nextStepsFor(input), alsoLinks: alsoLinksFor(input) }));
+    const next = stepsForEmail(nextStepsFor(input), `${base.caseUrl}#timeline`);
+    const html = await renderFlat(CaseStatusChanged({ ...base, next, alsoLinks: alsoLinksFor(input) }));
+    // Its own timeline form, never the general one beside it.
+    expect(html).toContain(`href="${base.caseUrl}#timeline"`);
+    expect(html).not.toContain("/green-card-timelines");
     const at = (needle: string) => {
       const i = html.indexOf(needle);
       expect(i, needle).toBeGreaterThan(-1);
       return i;
     };
     const order = [
-      at("<strong>The I-140"),
+      at("The I-140</strong>"),
       at('href="https://permtracker.app/uscis-processing-times/i-140"'),
-      at("<strong>The receipt number"),
+      at("The receipt number</strong>"),
       at('href="https://permtracker.app/uscis-case-status"'),
-      at("<strong>Your priority date"),
+      at("Your priority date</"),
       at("Email me when the bulletin moves"),
-      at("<strong>The rest of the way"),
-      at('href="https://permtracker.app/tools/green-card-timeline"'),
     ];
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain("I-140 processing time: how long USCIS takes, and the premium processing clock");
@@ -104,7 +106,7 @@ describe("what comes next, in the email", () => {
   it("keeps every form name in the steps on one line (\"I-\" ended a phone line, \"485\" began the next)", async () => {
     const input = { program: "perm" as const, caseNumber: base.caseNumber, status: "CERTIFIED", isFinal: true, approved: true };
     const raw = await render(CaseStatusChanged({ ...base, next: nextStepsFor(input) }));
-    const block = raw.slice(raw.indexOf("What comes next"), raw.indexOf("Where this sits"));
+    const block = raw.slice(raw.indexOf("What comes next"), raw.indexOf("You asked to be told"));
     expect(block).toContain('<span style="white-space:nowrap">I-485</span>');
     expect(block).toContain('<span style="white-space:nowrap">I-140</span>');
     // No form name left loose in the block's text.
@@ -113,7 +115,7 @@ describe("what comes next, in the email", () => {
   });
 
   it("drops the no-meaning line when the next step follows, and keeps it when nothing does", async () => {
-    const lca = { program: "lca" as const, caseNumber: "I-200-26118-846661", status: "CERTIFIED", isFinal: true, approved: true };
+    const lca = { program: "lca" as const, caseNumber: "I-200-26118-123456", status: "CERTIFIED", isFinal: true, approved: true };
     const withNext = await renderFlat(CaseStatusChanged({ ...base, caseNumber: lca.caseNumber, next: nextStepsFor(lca) }));
     expect(withNext).toContain("What comes next");
     expect(withNext).not.toContain("published what this status means");
@@ -128,7 +130,7 @@ describe("what comes next, in the email", () => {
   });
 
   it("shows an LCA reader no PERM queue link", async () => {
-    const input = { program: "lca" as const, caseNumber: "I-200-26118-846661", status: "CERTIFIED", isFinal: true, approved: true };
+    const input = { program: "lca" as const, caseNumber: "I-200-26118-123456", status: "CERTIFIED", isFinal: true, approved: true };
     const html = await renderFlat(
       CaseStatusChanged({ ...base, caseNumber: input.caseNumber, next: nextStepsFor(input), alsoLinks: alsoLinksFor(input) }),
     );
@@ -137,18 +139,13 @@ describe("what comes next, in the email", () => {
     expect(html).not.toContain("filing month DOL&#x27;s queue");
   });
 
-  it("keeps the old links for a caller that passes none", async () => {
-    const html = await renderFlat(CaseStatusChanged({ ...base, isFinal: false, toStatus: "RFI ISSUED" }));
-    expect(html).toContain("https://permtracker.app/perm-queue#wait");
-    expect(html).not.toContain("What comes next");
-  });
 });
 
 describe("the possible-PERM email", () => {
   it("says may, and says what was compared", async () => {
     const html = await renderFlat(PossiblePermMatch(PossiblePermMatch.PreviewProps));
     expect(html).toContain("A PERM application that may be yours");
-    expect(html).toContain("G-100-26286-296040");
+    expect(html).toContain("G-100-26286-123456");
     expect(html).toContain("#watch");
     expect(html).toMatch(/The employer, the job title/);
     expect(html).not.toMatch(/\bis your (PERM|case)\b|your PERM (was|has been) filed/i);

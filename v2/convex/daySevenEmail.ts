@@ -23,7 +23,6 @@
 import { v, type Infer } from "convex/values";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { withFinalAction } from "./lib/road/visaFinalAction";
-import { render } from "react-email";
 import { dolLinesValidator, readDolLines, type DolLines } from "./lib/dolCheck";
 
 import { internal } from "./_generated/api";
@@ -47,6 +46,8 @@ import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
 import { easternDay, MS_PER_DAY } from "./lib/time";
 import { WHATS_NEW_CLEAR_DAYS } from "./lib/whatsNew";
+import { htmlAndText } from "./lib/emailRender";
+import { roadTrackValidator } from "./lib/roadTrack";
 import { DaySevenCheckIn } from "../src/emails/DaySevenCheckIn";
 
 const log = createLogger("daySevenEmail");
@@ -77,6 +78,7 @@ export const contentValidator = v.object({
       kind: v.literal("road"),
       title: v.string(),
       step: v.union(v.string(), v.null()),
+      track: v.optional(roadTrackValidator),
       normal: v.union(v.string(), v.null()),
       place: v.optional(v.string()),
       watch: watchValidator,
@@ -296,13 +298,14 @@ export const send = internalAction({
       return null;
     }
     const baseUrl = process.env.APP_URL || SITE_URL;
-    const html = await render(DaySevenCheckIn({ content, baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }));
+    const { html, text } = await htmlAndText(DaySevenCheckIn({ content, baseUrl, settingsUrl: `${baseUrl}${NOTIFICATION_SETTINGS_PATH}` }));
     const { error } = await sendOrQueue(ctx, "day-seven", getResend(), {
       from: FROM_EMAIL,
       to: [to],
       replyTo: REPLY_TO,
       subject: daySevenSubject(content),
       html,
+      text,
     });
     if (error) {
       log.error("The day-7 email failed", { error: error.message });

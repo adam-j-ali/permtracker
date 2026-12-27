@@ -53,12 +53,13 @@ export function WidgetLink({ href, children }: { href: string; children: ReactNo
 
 /**
  * One case in a dashboard list. The whole row is the link. The case's name runs the row's full width on its own line,
- * so a narrow column (the deadlines' four, side by side) never cuts it to a few letters; under it, the detail on the
- * left and the figure (a countdown, a time) with its line on the right.
+ * so a narrow column (the deadlines' four, side by side) never cuts it to a few letters, and so does the line under it
+ * (whose case it is); then the detail on the left and the figure (a countdown, a time) with its line on the right.
  */
 export function WidgetRow({
   href,
   title,
+  sub,
   detail,
   aside,
   asideDetail,
@@ -67,6 +68,8 @@ export function WidgetRow({
 }: {
   href: string;
   title: ReactNode;
+  /** Under the title, as wide as the row: the person and their job (CaseWho). */
+  sub?: ReactNode;
   detail?: ReactNode;
   aside?: ReactNode;
   asideDetail?: ReactNode;
@@ -84,6 +87,7 @@ export function WidgetRow({
       <span className="block truncate font-semibold group-hover:text-primary-text" data-private>
         {title}
       </span>{" "}
+      {sub ? <span className="block truncate text-sm text-muted-foreground">{sub}</span> : null}{" "}
       <span className="flex items-start justify-between gap-4">
         <span className="min-w-0 flex-1">
           {detail ? <span className="line-clamp-3 text-sm text-muted-foreground">{detail}</span> : null}

@@ -117,8 +117,16 @@ describe("summarizeRfes", () => {
     ]);
     expect(s.total).toBe(3);
     expect(s.byForm.map((f) => [f.id, f.count])).toEqual([["i140", 2], ["i485", 1]]);
-    expect(s.byReason[0]).toMatchObject({ id: "experience", count: 2 });
+    expect(s.byReason).toEqual([]);
     expect(s.byOutcome.find((o) => o.id === "denied")).toBeUndefined();
+  });
+
+  it("prints a reason five at a time over listed and unlisted timelines together, so no count moves with one row", () => {
+    const asked = (n: number) => Array.from({ length: n }, () => rec({ rfeForm: "i485", rfeReason: "medical" }));
+    const reasons = (listed: number, unlisted: number) => summarizeRfes(asked(listed), asked(unlisted)).byReason.map((r) => [r.id, r.count]);
+    expect(reasons(4, 0)).toEqual([]);
+    expect(reasons(3, 2)).toEqual([["medical", 5]]);
+    expect(reasons(4, 2)).toEqual([["medical", 5]]);
   });
 });
 
