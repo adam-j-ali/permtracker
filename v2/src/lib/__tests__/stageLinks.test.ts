@@ -157,7 +157,10 @@ describe("guides and posts", () => {
   it("reads an update post's step from the page it announces, and court and H-1B guides from their words", () => {
     expect(articleStage("follow-a-receipt-block", "Feature", "/uscis-receipt-blocks")).toBe("uscis");
     expect(articleStage("check-an-immigration-court-case", "case-status")).toBe("protected");
-    expect(articleStage("h1b-worksite-change-amended-petition", "work-visa")).toBe("dol");
+    expect(articleStage("h1b-worksite-change-amended-petition", "work-visas")).toBe("dol");
+    expect(articleStage("h-1b1-visa", "work-visas")).toBe("dol");
+    expect(articleStage("o-1b-visa", "work-visas")).toBe("nonimmigrant");
+    expect(articleStage("form-i-130a", "green-card")).toBe("family");
   });
 
   it("every article on a step past PERM ends without the PERM box", () => {

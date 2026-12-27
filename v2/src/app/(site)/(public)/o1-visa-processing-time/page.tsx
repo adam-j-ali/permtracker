@@ -38,6 +38,7 @@ export const metadata: Metadata = withSocialCard(
 export const revalidate = 86400;
 
 const NEXT = [
+  { href: "/guides/o-1b-visa", label: "What an O-1B is: the O-1 for the arts, film and TV" },
   { href: "/uscis-processing-times/i-129", label: "Every I-129 category's posted time, and USCIS's quarterly median" },
   { href: "/self-petition", label: "From O-1 to EB-1A: the green card you file yourself" },
   { href: "/uscis-case-status", label: "Track your own O-1 receipt, with an email when it moves" },

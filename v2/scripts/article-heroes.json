@@ -2256,5 +2256,17 @@
     "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:A_couple_is_exchanging_wedding_rings.jpg",
     "alt": "One person putting a wedding ring on another person's finger"
+  },
+  "guides/o-1b-visa": {
+    "photo": {
+      "file": "o-1b-visa.jpg",
+      "focus": [
+        0.55,
+        0.45
+      ]
+    },
+    "credit": "Photo: Isaacvp / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ensamble_vocal_Cenzontle_de_Tijuana,_Baja_California_en_Festival_Tlaxcala_Canta_2019_01.jpg",
+    "alt": "Dancers in long bright skirts on a lit stage, seen from the audience"
   }
 }

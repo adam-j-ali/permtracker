@@ -128,6 +128,7 @@
     "employer-bought-or-merged-green-card": "/perm-employers",
     "change-your-address-with-uscis": "/uscis-case-status",
     "h1b-worksite-change-amended-petition": "/lca-cases",
-    "form-i-130a": "/uscis-processing-times/i-130"
+    "form-i-130a": "/uscis-processing-times/i-130",
+    "o-1b-visa": "/o1-visa-processing-time"
   }
 }
