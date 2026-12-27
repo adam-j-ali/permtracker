@@ -2229,5 +2229,10 @@
     "drawing": "cap",
     "credit": "Drawing: PERM Tracker",
     "alt": "A graduation cap"
+  },
+  "changelog/when-your-answer-is-close": {
+    "drawing": "safe",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A blue safe with a dial"
   }
 }
