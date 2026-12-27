@@ -1,4 +1,5 @@
 import type { PostedRow } from "@/lib/uscisPosted";
+import { PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm/calculators/premiumClock";
 
 /**
  * The agencies' own line for a reported step nobody has reported yet, keyed by the step's id in
@@ -24,8 +25,8 @@ export function agencyStepNotes(posted: { published: string; newest: readonly Po
     "lca-h1b":
       "No agency measures this gap: it's the employer's timing. DOL decides the LCA itself within 7 working days of " +
       "receiving it (20 CFR 655.740).",
-    // USCIS's premium processing page (read Dec 8 2026; src/lib/uscisPremium.ts).
-    "h1b-premium": "With premium processing, USCIS acts on an H-1B petition within 15 business days.",
+    // The premium clock's period for the I-129 (8 CFR 106.4(e)).
+    "h1b-premium": `With premium processing, USCIS acts on an H-1B petition within ${PREMIUM_BUSINESS_DAYS["I-129"]} business days.`,
   };
   if (posted) {
     const parts = H1B_KINDS.flatMap(({ subtype, words }) => {
