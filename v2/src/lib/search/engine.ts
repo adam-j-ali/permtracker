@@ -23,6 +23,7 @@ import {
   FACET_WORDS_MAX,
   GROUP_WORDS_MAX,
   idOf,
+  listedSort,
   planAttributeCount,
   planFacets,
   planList,
@@ -394,7 +395,7 @@ async function searchIn(asked: SearchQuery, read: Reader, built?: IndexNames): P
   for (const p of parts) for (const r of p.plan.refused) if (!refused.includes(r)) refused.push(r);
   const said = unheldWords(gone, q.numbers?.length ?? 0);
   if (said) refused.push(said);
-  const sort = first.refused.some((r) => r.includes("listed by filing date")) ? "filed-desc" : q.sort;
+  const sort = listedSort(q);
   const merged = parts.flatMap((p) => p.rows).sort((a, b) => compareRows(sort, a, b));
   return {
     rows: merged.slice((page - 1) * q.per, page * q.per),
