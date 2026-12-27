@@ -4,12 +4,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
-import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { needsStepFigures, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
+import { needsStepFigures, roadStepFacts, roadStepLines, type WindowStepId } from "@/lib/caseRoadView";
 import { stepDayRows, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { formatInt } from "@/lib/format";
@@ -17,7 +16,7 @@ import { peerHistogram } from "@/lib/greenCard/pictures";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
-const REPORTED_AT: Partial<Record<CaseRoadStepId, readonly ReportedGroupStep[]>> = { i130: ["i130"], i140: ["i140"], i485: ["i485", "ead", "ap"] };
+const REPORTED_AT: Partial<Record<WindowStepId, readonly ReportedGroupStep[]>> = { i130: ["i130"], i140: ["i140"], i485: ["i485", "ead", "ap"] };
 
 /**
  * Under a pending step: a green card road's I-130, I-140 or I-485, or a road with no green card at its end (TPS's or
@@ -33,7 +32,7 @@ export function RoadStepEstimate({
   className,
 }: {
   caseData: Record<string, unknown>;
-  step: CaseRoadStepId;
+  step: WindowStepId;
   /** On a firm's page: the days are the client's, never "you". */
   client?: boolean;
   /** Under the page's answer (StepAnswerCard): the estimate's sentence stands above, and the step's reports are drawn. */

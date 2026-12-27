@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { CaseStatus } from "@/lib/perm"
-import { STAGE_VISUALS, caseStageVisual } from "./stage-visuals"
+import { caseStageVisual } from "./stage-visuals"
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** Fallback for unknown/invalid stages (defensive coding) */
@@ -23,12 +23,11 @@ interface CaseStageBadgeProps {
  * name. The colour is a reminder of the stage, never the whole fill.
  */
 export function CaseStageBadge({ stage, petitionForm, of, now = false, className }: CaseStageBadgeProps) {
-  const plain = STAGE_VISUALS[stage] ?? FALLBACK
-  const config = of ? caseStageVisual({ ...of, caseStatus: stage }) : plain
+  const config = caseStageVisual({ ...of, caseStatus: stage, petitionForm }) ?? FALLBACK
   return (
     <Badge variant={now ? "now" : "outline"} className={cn("font-normal", className)} data-status={stage}>
       <span aria-hidden="true" className={cn("size-2 shrink-0", config.fill)} />
-      {keepWhole(stage === "i140" && petitionForm && config === plain ? petitionForm : config.label)}
+      {keepWhole(config.label)}
     </Badge>
   )
 }

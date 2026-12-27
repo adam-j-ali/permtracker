@@ -30,29 +30,12 @@ const GROUPS = [
   { key: "later", title: "Later" },
 ] as const;
 
-/**
- * Open cases are the ones still on their way to a green card: every stage
- * from the PWD to the I-485 or the consulate. A complete case (the card
- * arrived) and a closed one are done. The two counts past the I-140 read as
- * zero from a server that doesn't send them yet, so the page never breaks
- * while the site and the server are on different releases.
- */
-export function openCaseCount(
-  summary:
-    | (Record<"pwd" | "recruitment" | "eta9089" | "i140", { count: number }> &
-        Partial<Record<"i485" | "consular" | "otherKinds", { count: number }>>)
-    | undefined,
-): number | undefined {
-  if (summary === undefined) return undefined;
-  return (
-    summary.pwd.count +
-    summary.recruitment.count +
-    summary.eta9089.count +
-    summary.i140.count +
-    (summary.i485?.count || 0) +
-    (summary.consular?.count || 0) +
-    (summary.otherKinds?.count || 0)
-  );
+/** The summary's groups that are still open: a green card's stages, a work visa and the other roads. Complete and closed are done. */
+const OPEN_GROUPS = ["pwd", "recruitment", "eta9089", "i140", "i130", "i485", "consular", "workVisa", "otherKinds"] as const;
+
+/** The open cases. A group the server doesn't send counts none, so the page holds while it and the site are a release apart. */
+export function openCaseCount(summary: Partial<Record<(typeof OPEN_GROUPS)[number], { count: number }>> | undefined): number | undefined {
+  return summary && OPEN_GROUPS.reduce((n, group) => n + (summary[group]?.count || 0), 0);
 }
 
 /**

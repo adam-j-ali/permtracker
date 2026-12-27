@@ -32,6 +32,7 @@ export const WAITING_CASE_FIELDS = [
   "i130FilingDate", "i130ReceiptDate", "i130ApprovalDate", "i130DenialDate",
   "i140FilingDate", "i140ReceiptDate", "i140ApprovalDate", "i140DenialDate", "i140PremiumProcessing", "i140I907ReceivedDate",
   "i485FilingDate", "i485ReceiptDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485DenialDate", "cardProducedDate", "cardReceivedDate",
+  "h1bFilingDate", "h1bApprovalDate", "h1bDenialDate", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2PetitionDenialDate", "petitionRevokedDate",
   "eadFilingDate", "eadApprovalDate", "eadDenialDate",
   "i821FilingDate", "i821ApprovalDate", "i821DenialDate",
   "i821dFilingDate", "i821dApprovalDate", "i821dDenialDate",

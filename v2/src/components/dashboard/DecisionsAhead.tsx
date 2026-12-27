@@ -29,11 +29,14 @@ type WaitingCase = NonNullable<ReturnType<typeof useQuery<typeof api.dashboard.g
 
 const day = (iso: string): string => shortDate(iso) ?? iso;
 
-/** A case's likely days on the list's one scale: the span shaded by how near it is, its likeliest day in ink, today in lime.
- * An estimate that names one day is that day's mark alone. */
+/** The day a window marks: the estimate's likeliest, or the only day of one that names a single day (USCIS's posted time). */
+const markedDay = (w: RoadWindow): string | null => w.likely ?? (w.from === w.to ? w.to : null);
+
+/** A case's likely days on the list's one scale: the span shaded by how near it is, its marked day in ink, today in lime. */
 function DaysBar({ w, scale, today, tip }: { w: RoadWindow; scale: DecisionScale; today: string; tip: string }) {
   const from = scale.at(w.from);
   const to = scale.at(w.to);
+  const marked = markedDay(w);
   return (
     <span aria-hidden="true" data-tip={tip} className="relative block h-5 bg-tint">
       {scale.ticks.map((t) => (
@@ -45,7 +48,7 @@ function DaysBar({ w, scale, today, tip }: { w: RoadWindow; scale: DecisionScale
           style={{ background: stageFill(expectedStage(w, today)), left: `${Math.min(from, 98.5)}%`, width: `${Math.max(1.5, to - from)}%` }}
         />
       ) : null}
-      {w.likely ? <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-foreground" style={{ left: `${scale.at(w.likely)}%` }} /> : null}
+      {marked ? <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-foreground" style={{ left: `${scale.at(marked)}%` }} /> : null}
       <span className="absolute -inset-y-1 w-1 -translate-x-1/2 bg-primary" style={{ left: `${scale.at(today)}%` }} />
     </span>
   );
@@ -93,7 +96,7 @@ function DecisionRow({ d, scale, today }: { d: DecisionAhead<WaitingCase>; scale
 }
 
 /** What the bar's three marks are, in words. */
-function Key({ span, likeliest }: { span: boolean; likeliest: boolean }) {
+function Key({ span, mark }: { span: boolean; mark: string | null }) {
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span className="inline-flex items-center gap-2">
@@ -104,9 +107,9 @@ function Key({ span, likeliest }: { span: boolean; likeliest: boolean }) {
           <span aria-hidden="true" className="h-4 w-5 border-x-2 border-data-warn-ink bg-[var(--chart-yellow)]" /> Likely days
         </span>
       ) : null}{" "}
-      {likeliest ? (
+      {mark ? (
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="h-4 w-1 bg-foreground" /> Likeliest day
+          <span aria-hidden="true" className="h-4 w-1 bg-foreground" /> {mark}
         </span>
       ) : null}
     </span>
@@ -170,7 +173,7 @@ function DecisionsList({ rows }: { rows: readonly WaitingCase[] }): ReactNode {
             </ul>
           </ChartTips>{" "}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {windows.length > 0 ? <Key span={windows.some((w) => w.from < w.to)} likeliest={windows.some((w) => w.likely)} /> : null}{" "}
+            {windows.length > 0 ? <Key span={windows.some((w) => w.from < w.to)} mark={windows.some((w) => w.likely) ? "Likeliest day" : windows.some(markedDay) ? "Likely day" : null} /> : null}{" "}
             {list.length > SHOWN ? (
               <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="link inline-flex min-h-11 items-center text-base font-semibold">
                 {all ? `Show the first ${SHOWN}` : `Show all ${list.length} decisions`}

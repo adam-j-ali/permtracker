@@ -10,7 +10,7 @@ import { RoadWindowOf, useWindowsByCase } from "@/components/cases/RoadWindowOf"
 import { StepWindowAnswer } from "@/components/cases/StepWindowAnswer";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
-import { caseRoadView, type RoadWindow } from "@/lib/caseRoadView";
+import { caseRoadView, stepOfWindow, type RoadWindow } from "@/lib/caseRoadView";
 import { printedDay } from "@/lib/greenCard/answer";
 import { accountCalendar, byDay, type AccountCase, type CalendarCase, type CalendarDayGroup, type SharedCalendarCase } from "@/lib/myCase/accountCalendar";
 import { dayCount } from "@/lib/myCase/roadGlance";
@@ -44,7 +44,7 @@ interface CaseWindow {
 
 /** A case's window with the step it's about. One that has passed is said only while the case is still at that step. */
 function caseWindow(c: CalendarCase, w: RoadWindow | null | undefined, today: string): CaseWindow | null {
-  const step = w ? caseRoadView(c.row as never).find((s) => s.id === w.step) : null;
+  const step = w ? stepOfWindow(c.row, w, caseRoadView(c.row as never)) : null;
   if (!w || !step || (w.to < today && step.state !== "now")) return null;
   return { cases: [c], w, step: { name: step.name, started: step.started ?? null } };
 }
@@ -170,9 +170,7 @@ export function MyCalendar({
     const got = accountCalendar(cases, calendarRows, today, shared);
     return { shown: got.cases, ahead: byDay(got.ahead), past: byDay(got.past) };
   }, [cases, calendarRows, today, shared]);
-  // A work visa case has a timeline of its own and no estimate.
-  const roads = useMemo(() => shown.filter((c) => !c.visa), [shown]);
-  const withVisa = useVisaCurrent(useMemo(() => roads.map((c) => c.row), [roads]));
+  const withVisa = useVisaCurrent(useMemo(() => shown.map((c) => c.row), [shown]));
   const [read, onRead] = useWindowsByCase();
   const [allPast, setAllPast] = useState(false);
   const windows = together(shown.flatMap((c) => caseWindow(c, read[c.id], today) ?? []), today);
@@ -188,7 +186,7 @@ export function MyCalendar({
   ].sort((a, b) => a.at.localeCompare(b.at));
   return (
     <div className="space-y-10">
-      {roads.map(({ id, row }) => (
+      {shown.map(({ id, row }) => (
         <RoadWindowOf key={id} id={id} row={withVisa(row)} onRead={onRead} />
       ))}
       <div className="space-y-4">

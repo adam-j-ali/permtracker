@@ -36,6 +36,13 @@ describe("grading one shown estimate", () => {
     expect(gradeShown(shown({ step: "perm", basis: "line" }), EB, TODAY)).toBeNull();
   });
 
+  it("counts nothing dated by an EB-4's kind of petition, which is kept only to show USCIS's time for it", () => {
+    const eb4 = { ...EB, ebCategory: "EB-4" };
+    expect(gradeShown(shown({ basis: "posted" }), eb4, TODAY)).toBeNull();
+    expect(gradeShown(shown({ basis: "posted" }), { ...EB, ebCategory: "EB-5" }, TODAY)).toMatchObject({ group: "i140Posted" });
+    expect(gradeShown(shown({ step: "i485", basis: "posted" }), eb4, TODAY)).toMatchObject({ group: "i485Posted" });
+  });
+
   it("leaves out a case whose kind is the person's own business, a sample, a closed one, and a decision already known", () => {
     for (const caseBasis of ["asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1"]) expect(gradeShown(shown({ step: "i485" }), { ...EB, caseBasis }, TODAY), caseBasis).toBeNull();
     expect(gradeShown(shown(), { ...EB, isSample: true }, TODAY)).toBeNull();

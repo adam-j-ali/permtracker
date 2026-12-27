@@ -41,8 +41,6 @@ export interface CalendarCase {
   href: string;
   /** Which case, when the account keeps more than one; null when there's nothing to tell apart. */
   of: CaseName | null;
-  /** An H-1B or H-2 case, whose timeline is its own; no estimate is made for it. */
-  visa: boolean;
 }
 
 export interface CalendarDay {
@@ -196,7 +194,7 @@ export function accountCalendar(
   const past: CalendarDay[] = [];
   for (const { id, row, href, of, own } of held) {
     const visa = visaTimelineOf(row, today);
-    cases.push({ id, row, href, of, visa: visa !== null });
+    cases.push({ id, row, href, of });
     const day = (date: string, words: string, part: { due?: boolean; exportable?: boolean } = {}): CalendarDay => ({
       key: `${id}|${date}|${words}`, caseId: id, href, date, words, due: part.due ?? false, exportable: own && (part.exportable ?? !PRIVATE_ROADS.has(row.caseBasis)), of,
     });

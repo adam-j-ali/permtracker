@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
+import { visaPetitionStep, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
 import { stepWindow, windowAnswer } from "@/lib/greenCard/answer";
 import { shortDate } from "@convex/lib/months";
 
@@ -26,7 +26,7 @@ export function StepWindowAnswer({
   today,
 }: {
   c: object;
-  step: { name: string; started: string | null };
+  step: { name: string; started?: string | null };
   w: RoadWindow;
   today: string;
 }): ReactNode {
@@ -41,10 +41,19 @@ export function StepWindowAnswer({
       </p>{" "}
       <ExpectedSign w={w} today={today} className="mt-2" />{" "}
       {range ? <p className="mt-1 text-base">{range}</p> : null}{" "}
-      <WindowBar w={stepWindow(w, step.started)} today={today} className="mt-3 max-w-xl" />{" "}
+      <WindowBar w={stepWindow(w, step.started ?? null)} today={today} className="mt-3 max-w-xl" />{" "}
       <p className="mt-2 text-sm text-muted-foreground">
         <KeepWhole>{windowNote(w)}</KeepWhole>
       </p>
     </div>
   );
+}
+
+/** That answer on a work visa's own card: when its petition is likely decided. Nothing without a day. */
+export function VisaPetitionAnswer({ c, w, today }: { c: object; w: RoadWindow | null; today: string }): ReactNode {
+  return w ? (
+    <div className="mt-5">
+      <StepWindowAnswer c={c} step={visaPetitionStep(c)} w={w} today={today} />
+    </div>
+  ) : null;
 }

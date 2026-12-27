@@ -5,8 +5,9 @@
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
 import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
-import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState } from "@convex/lib/road/caseRoadView";
-import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
+import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState, type RoadViewStep } from "@convex/lib/road/caseRoadView";
+import { CASE_TYPE_LABELS, caseTypeOf } from "@convex/lib/perm/workVisa";
+import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, visaPetitionPending, visaPetitionWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
 import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
@@ -46,7 +47,7 @@ export function roadStepLines(
   c: EstimateCaseDates,
   day: (iso: string) => string,
   today: string = readerToday(),
-): Partial<Record<CaseRoadStepId, string>> {
+): Partial<Record<WindowStepId, string>> {
   const own = ownEstimatesOf(c);
   if (own) {
     // A TPS or DACA road's pending work permit and its own form, each by USCIS's posted time (for a TPS road, the
@@ -108,7 +109,7 @@ export function roadStepWindow(
  * Nothing without the figures, for another office's counts, or once the step is decided. A cell USCIS withheld is left
  * out, never read as zero.
  */
-export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCaseDates): Partial<Record<CaseRoadStepId, string>> {
+export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCaseDates): Partial<Record<WindowStepId, string>> {
   if (!figures) return {};
   const own = ownEstimatesOf(c);
   if (!own) {
@@ -256,7 +257,7 @@ const FORM_DATED: Partial<Record<EstimateStep, string>> = { i821: "I-821", i821d
  * What a window on one of those steps is the day of, as a label: the I-751's decision under its biometrics, never the
  * biometrics themselves. Null on a green card road, whose steps are named by what ends them.
  */
-export function datedByEstimate(c: object, step: CaseRoadStepId): string | null {
+export function datedByEstimate(c: object, step: WindowStepId): string | null {
   const e = ownEstimatesOf(c)?.find((o) => o.step === step);
   if (!e) return null;
   return e.words === "the work permit" ? "Work permit" : `${FORM_DATED[e.estimate] ?? "USCIS's"} decision`;
@@ -281,8 +282,8 @@ export function ownRoadStepPending(c: Record<string, unknown>): boolean {
 
 /**
  * Whether a case has a step the step figures date (/api/step-estimates): an I-130, an I-140 or an I-485 filed and not
- * decided, or a TPS road's pending step. The one rule for when a page fetches them, so a step the estimate can date
- * never goes without its figures.
+ * decided, a work visa's petition waiting at USCIS, or a TPS road's pending step. The one rule for when a page fetches
+ * them, so a step the estimate can date never goes without its figures.
  */
 export function needsStepFigures(c: Record<string, unknown>): boolean {
   const pending = (filed: unknown[], decided: unknown[]) => filed.some(Boolean) && !decided.some(Boolean);
@@ -290,6 +291,7 @@ export function needsStepFigures(c: Record<string, unknown>): boolean {
     pending([c.i130FilingDate, c.i130ReceiptDate], [c.i130ApprovalDate, c.i130DenialDate]) ||
     pending([c.i140FilingDate, c.i140ReceiptDate], [c.i140ApprovalDate, c.i140DenialDate]) ||
     pending([c.i485FilingDate, c.i485ReceiptDate], [c.i485ApprovalDate, c.i485DenialDate]) ||
+    visaPetitionPending(c as EstimateCaseDates) !== null ||
     ownRoadStepPending(c)
   );
 }
@@ -300,9 +302,22 @@ export type RoadEstimate =
   | { step: "pwd"; pwd: { date: string; earliest?: string; passed?: boolean } }
   | { step: null };
 
+/** A work visa's petition is on no green card road, so its window has a step of its own. */
+const VISA_PETITION = "visaPetition";
+export type WindowStepId = CaseRoadStepId | typeof VISA_PETITION;
+
+type StepAtWindow = Pick<RoadViewStep, "name" | "state"> & Partial<Pick<RoadViewStep, "started">>;
+
+/** A work visa's petition as the step its window is about. The window is there only while USCIS has it, and holds its filing day. */
+export const visaPetitionStep = (c: object): StepAtWindow => ({ name: `${CASE_TYPE_LABELS[caseTypeOf(c)]} petition`, state: "now" });
+
+/** The step a window is about, among its road's own. */
+export const stepOfWindow = (c: object, w: RoadWindow, steps: readonly (StepAtWindow & Pick<RoadViewStep, "id">)[]): StepAtWindow | undefined =>
+  w.step === VISA_PETITION ? visaPetitionStep(c) : steps.find((s) => s.id === w.step);
+
 /** When the step a case is on is likely decided, as days: our estimate (DOL's steps) or USCIS's posted time (the I-485). */
 export interface RoadWindow extends ExpectedWindow {
-  step: CaseRoadStepId;
+  step: WindowStepId;
   from: string;
   source: "estimate" | "posted" | "reported";
   /**
@@ -332,7 +347,7 @@ export function windowSourceWords(w: RoadWindow, day: (iso: string) => string): 
 }
 
 /** A USCIS step's window on the road. */
-const ofUscis = (step: CaseRoadStepId, w: BestWindow): RoadWindow => ({
+const ofUscis = (step: WindowStepId, w: Omit<BestWindow, "note">): RoadWindow => ({
   step,
   from: w.from,
   to: w.to,
@@ -344,7 +359,8 @@ const ofUscis = (step: CaseRoadStepId, w: BestWindow): RoadWindow => ({
 
 /**
  * The same estimate the road's lines say (roadEstimateLines, roadStepLines), as the window a timeline can draw: the
- * PERM's range (or its one likely day), the wage request's likely day, or USCIS's posted window for a pending I-485.
+ * PERM's range (or its one likely day), the wage request's likely day, or USCIS's posted window for a pending I-485 or
+ * a work visa's petition.
  * `states` is where a road of its own stands, for a caller that holds the steps and not every day behind them.
  */
 export function roadEstimateWindow(
@@ -362,6 +378,8 @@ export function roadEstimateWindow(
     if (e.pwd.passed) return null;
     return { step: "pwd", from: e.pwd.date, ...pwdExpected(e.pwd), source: "estimate", basis: "line", likely: e.pwd.date };
   }
+  const visa = visaPetitionWindow(c, figures);
+  if (visa) return { ...ofUscis(VISA_PETITION, visa), started: visa.filed };
   const own = ownEstimatesOf(c);
   if (own) {
     // The first pending step the road dates, in its order: the work permit, then the decision.

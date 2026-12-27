@@ -172,6 +172,8 @@ export function roadStepLook(step: string): Pick<StageVisual, "fill" | "onFill" 
  */
 export function caseStageVisual(c: {
   caseStatus: CaseStatus;
+  /** The petition's own form (petitionFormOf), which names the petition stage: the I-360 for an EB-4, the I-526 for an EB-5. */
+  petitionForm?: string;
   caseType?: CaseType | null;
   caseBasis?: unknown;
   i485FilingDate?: string | null;
@@ -181,6 +183,6 @@ export function caseStageVisual(c: {
   const kind = caseTypeOf({ caseType: c.caseType ?? undefined });
   if (c.caseStatus === "closed") return STAGE_VISUALS[c.caseStatus];
   const label = kind !== "green-card" ? CASE_TYPE_LABELS[kind] : c.caseStatus === "complete" ? null : ownKindTag(c);
-  if (label === null) return STAGE_VISUALS[c.caseStatus];
+  if (label === null) return c.caseStatus === "i140" && c.petitionForm ? { ...STAGE_VISUALS.i140, label: c.petitionForm } : STAGE_VISUALS[c.caseStatus];
   return { label, code: label, icon: BriefcaseIcon, ...(kind !== "green-card" ? WORK_VISA_COLORS : OWN_KIND_COLORS) };
 }

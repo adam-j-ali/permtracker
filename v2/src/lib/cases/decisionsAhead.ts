@@ -6,7 +6,7 @@
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
-import { roadEstimateWindow, type RoadViewStep, type RoadWindow } from "@/lib/caseRoadView";
+import { roadEstimateWindow, stepOfWindow, type RoadViewStep, type RoadWindow } from "@/lib/caseRoadView";
 import { longWait, printedDay, stepEnd, waitingSince, windowBrief } from "@/lib/greenCard/answer";
 import { expectedStage, type ExpectedStage } from "@convex/lib/expectedStage";
 import { daysBetween } from "@convex/lib/time";
@@ -44,7 +44,7 @@ export function decisionsAhead<T extends DatedCase>(
     }
     if (e.step === "perm" && e.perm.estimate?.kind === "no-date") continue;
     const w = roadEstimateWindow(e, figuresOf(c), c as never, Object.fromEntries(c.steps.map((s) => [s.id, s.state])));
-    const step = w ? c.steps.find((s) => s.id === w.step) : undefined;
+    const step = w ? stepOfWindow(c, w, c.steps) : undefined;
     if (!w || !step) continue;
     const over = w.to < today;
     // A window that has passed is said only while the case is still at that step, as the calendar says it.
@@ -82,7 +82,8 @@ const monthStart = (day: string, plus = 0): string => `${shiftMonth(day.slice(0,
 const monthName = (day: string): string => MONTH_ABBR[Number(day.slice(5, 7)) - 1]!;
 
 const EVERY = [1, 2, 3, 4, 6, 12, 24, 36] as const;
-const MOST_TICKS = 5;
+/** As many labels as two with their years can stand side by side on a 320-pixel phone. */
+const MOST_TICKS = 4;
 
 /** One scale for every row's days: from the first of this month to the end of the last one's month. */
 export function decisionScale(windows: readonly RoadWindow[], today: string): DecisionScale {
