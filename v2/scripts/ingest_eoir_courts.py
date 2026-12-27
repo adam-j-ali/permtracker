@@ -76,12 +76,13 @@ COUNTS_TABLE, one row a combination, beside smaller copies summed over the judge
 with each code's name from the zip's own lookups in NAMES_TABLE. Each month's tables are written beside the live ones
 and swapped in with one transaction. The counts add up to the series year by year (count_check), or the run fails.
 
-THE CASE ROWS (Dec 27 2026), on their exact days. Where DATABASE_COURTS_LOCAL_PATH names a file, the same read also writes one row for each of those decisions and each pending case into it (lib_eoir_cases.py
-says what a row holds, what it never does, and how the file is checked against these counts and swapped in). A row's
-"received" is the day its own court received the proceeding (key 53, or 52), its "hearing" the proceeding's HEARING_DATE:
-the next hearing when it's still ahead, else the last. Its "decision" is EOIR's own description of the DEC_CODE. No row
-ends without a decision: a proceeding closed or moved by OTHER_COMP is neither decided nor pending. With no such setting
-nothing about a single case is written anywhere.
+THE CASE ROWS (Dec 27 2026), on their exact days. Where DATABASE_COURTS_LOCAL_PATH names a file, the same read also
+writes one row for each of those decisions and each pending case into it (lib_eoir_cases.py says what a row holds, what
+it never does, and how the file is checked against these counts and swapped in). A row's "received" is the day its own
+court received the proceeding (key 53, or 52), its "hearing" the proceeding's HEARING_DATE: the next hearing when it's
+still ahead, else the last. Its "decision" is EOIR's own description of the DEC_CODE. No row ends without a decision: a
+proceeding closed or moved by OTHER_COMP is neither decided nor pending. With no such setting nothing about a single
+case is written anywhere.
 
 WHAT IS NEVER KEPT. No person, no A-number, no language, no representative, and no case or proceeding id leaves this
 script: ids index the arrays and are dropped. Judges (Dec 8 2026,

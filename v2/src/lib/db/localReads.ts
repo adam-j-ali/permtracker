@@ -25,18 +25,20 @@ import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
  * new file in place by rename, and a kept-open handle would otherwise go on reading the old one until a restart.
  */
 
-export type LocalHome = "main" | "lca" | "search";
+export type LocalHome = "main" | "lca" | "search" | "courts";
 
-/** The file a copy reads directly for `home`: DATABASE_LOCAL_PATH, DATABASE_LCA_LOCAL_PATH or, for the case index's
- *  own database (Dec 2 2026), DATABASE_SEARCH_LOCAL_PATH. */
+/** The setting that names each home's file: the two databases', the case index's own (Dec 2 2026) and the immigration
+ *  court cases' (Dec 27 2026). The last two are files no database server holds. */
+const PATH_SETTING: Record<LocalHome, string> = {
+  main: "DATABASE_LOCAL_PATH",
+  lca: "DATABASE_LCA_LOCAL_PATH",
+  search: "DATABASE_SEARCH_LOCAL_PATH",
+  courts: "DATABASE_COURTS_LOCAL_PATH",
+};
+
+/** The file a copy reads directly for `home`. */
 export function localPathFor(home: LocalHome): string | undefined {
-  const v =
-    home === "lca"
-      ? process.env.DATABASE_LCA_LOCAL_PATH
-      : home === "search"
-        ? process.env.DATABASE_SEARCH_LOCAL_PATH
-        : process.env.DATABASE_LOCAL_PATH;
-  return v || undefined;
+  return process.env[PATH_SETTING[home]] || undefined;
 }
 
 export interface LocalResult {
@@ -121,8 +123,9 @@ interface Pool {
   held: { sql: string; ranMs: number; endedAt: number }[];
 }
 
-/** Readers per database file. */
+/** Readers per database file. The court cases get one: a long list of them waits for the last, and nothing else does. */
 const WORKERS = Math.max(1, Number(process.env.DATABASE_LOCAL_WORKERS) || 2);
+const readersOf = (path: string) => (path === localPathFor("courts") ? 1 : WORKERS);
 const pools = new Map<string, Pool>();
 let nextId = 1;
 
@@ -130,7 +133,7 @@ function poolFor(path: string): Pool {
   let pool = pools.get(path);
   if (!pool) {
     pool = { slots: [], queue: [], held: [] };
-    for (let i = 0; i < WORKERS; i++) pool.slots.push(spawn(pool));
+    for (let i = readersOf(path); i > 0; i--) pool.slots.push(spawn(pool));
     pools.set(path, pool);
   }
   return pool;
