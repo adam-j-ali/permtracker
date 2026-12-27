@@ -114,15 +114,18 @@ describe("the decisions coming", () => {
 });
 
 describe("the line over them", () => {
-  const next = { stage: "soon", when: "Likely around Jan 2, 2027" } as const;
-  const now = { stage: "any-day", when: "Likely around Dec 29, 2026" } as const;
-  const long = { stage: "late", when: "Waiting since Nov 3, 2025" } as const;
+  const w = { step: "perm", from: "2026-12-28", to: "2027-02-25", source: "estimate" } as const;
+  const next = { stage: "soon", when: "Likely around Jan 2, 2027", w } as const;
+  const now = { stage: "any-day", when: "Likely around Dec 29, 2026", w } as const;
+  const long = { stage: "late", when: "Waiting since Nov 3, 2025", w: null } as const;
+  const passed = { stage: "late", when: "Now likely around Jan 5, 2027", w } as const;
   it.each([
     [[next], "The next decision is likely around Jan 2, 2027"],
     [[now, now, next], "2 decisions could come any day now, and the next is likely around Jan 2, 2027"],
     [[long, next], "1 case is later than expected, and the next decision is likely around Jan 2, 2027"],
     [[long, long, now], "2 cases are later than expected, and 1 decision could come any day now"],
     [[long], "1 case is later than expected"],
+    [[long, passed, next], "2 cases are later than expected, and the next decision is likely around Jan 5, 2027"],
   ])("%#", (rows, words) => expect(decisionsAnswer(rows)).toBe(words));
 });
 

@@ -11,6 +11,7 @@ import { StepWindowAnswer } from "@/components/cases/StepWindowAnswer";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
 import { caseRoadView, type RoadWindow } from "@/lib/caseRoadView";
+import { printedDay } from "@/lib/greenCard/answer";
 import { accountCalendar, byDay, type AccountCase, type CalendarCase, type CalendarDayGroup, type SharedCalendarCase } from "@/lib/myCase/accountCalendar";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
@@ -49,14 +50,14 @@ function caseWindow(c: CalendarCase, w: RoadWindow | null | undefined, today: st
 }
 
 /** The soonest first, and one entry for cases at the same step with the same days. */
-function together(windows: readonly CaseWindow[]): CaseWindow[] {
+function together(windows: readonly CaseWindow[], today: string): CaseWindow[] {
   const same = new Map<string, CaseWindow>();
   for (const x of windows) {
     const key = [x.w.step, x.w.from, x.w.to, x.w.likely, x.w.source, x.w.started ?? x.step.started].join("|");
     const held = same.get(key);
     same.set(key, held ? { ...held, cases: [...held.cases, ...x.cases] } : x);
   }
-  return [...same.values()].sort((a, b) => a.w.to.localeCompare(b.w.to) || a.w.from.localeCompare(b.w.from));
+  return [...same.values()].sort((a, b) => printedDay(a.w, today).localeCompare(printedDay(b.w, today)) || a.w.from.localeCompare(b.w.from));
 }
 
 /** Which case a day is on, when the account keeps more than one. A name the person typed is masked while they share. */
@@ -174,16 +175,16 @@ export function MyCalendar({
   const withVisa = useVisaCurrent(useMemo(() => roads.map((c) => c.row), [roads]));
   const [read, onRead] = useWindowsByCase();
   const [allPast, setAllPast] = useState(false);
-  const windows = together(shown.flatMap((c) => caseWindow(c, read[c.id], today) ?? []));
+  const windows = together(shown.flatMap((c) => caseWindow(c, read[c.id], today) ?? []), today);
   const nearest = windows.slice(0, ESTIMATES_SHOWN);
   const rest = windows.slice(ESTIMATES_SHOWN);
   // One heading a year: a heading a month stood over nearly every row, and each row already says its month and day.
   const byYear = new Map<string, CalendarDayGroup[]>();
   for (const e of allPast ? past : past.slice(0, PAST_SHOWN)) byYear.set(e.date.slice(0, 4), [...(byYear.get(e.date.slice(0, 4)) || []), e]);
-  // In date order, an estimate at the day it should be decided by, so a day already set is never under a later guess.
+  // In the order of the days printed on the cards.
   const comingUp = [
     ...ahead.map((d) => ({ at: d.date, day: d, window: null })),
-    ...nearest.map((w) => ({ at: w.w.to, day: null, window: w })),
+    ...nearest.map((w) => ({ at: printedDay(w.w, today), day: null, window: w })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return (
     <div className="space-y-10">

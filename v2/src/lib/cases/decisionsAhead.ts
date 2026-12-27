@@ -7,7 +7,7 @@ import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { roadEstimateWindow, type RoadViewStep, type RoadWindow } from "@/lib/caseRoadView";
-import { longWait, stepEnd, waitingSince, windowBrief } from "@/lib/greenCard/answer";
+import { longWait, printedDay, stepEnd, waitingSince, windowBrief } from "@/lib/greenCard/answer";
 import { expectedStage, type ExpectedStage } from "@convex/lib/expectedStage";
 import { daysBetween } from "@convex/lib/time";
 import { MONTH_ABBR, monthTick, shiftMonth } from "@convex/lib/months";
@@ -27,9 +27,6 @@ export interface DecisionAhead<T> {
   /** Its likely days; null once they're over, or once DOL's line has passed the case. */
   w: RoadWindow | null;
 }
-
-/** The day a decision is listed by: its likeliest, else the last of its likely days. */
-const listedBy = (w: RoadWindow | null): string => w?.likely ?? w?.to ?? "";
 
 export function decisionsAhead<T extends DatedCase>(
   rows: readonly T[],
@@ -54,16 +51,18 @@ export function decisionsAhead<T extends DatedCase>(
     if (over && step.state !== "now") continue;
     out.push({ c, agency: e.step ? "DOL" : "USCIS", what: stepEnd(w.step, step.name), when: windowBrief(w, today), stage: expectedStage(w, today), w: over ? null : w });
   }
-  return out.sort((a, b) => listedBy(a.w).localeCompare(listedBy(b.w)));
+  const day = (d: DecisionAhead<T>) => (d.w ? printedDay(d.w, today) : "");
+  return out.sort((a, b) => day(a).localeCompare(day(b)));
 }
 
 const many = (n: number, one: string, more: string): string => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-US")} ${more}`);
 
 /** The line over the list: how many are later than expected, how many could come now, and when the next is likely. */
-export function decisionsAnswer(list: readonly Pick<DecisionAhead<unknown>, "stage" | "when">[]): string {
+export function decisionsAnswer(list: readonly Pick<DecisionAhead<unknown>, "stage" | "when" | "w">[]): string {
   const long = list.filter((d) => d.stage === "late").length;
   const now = list.filter((d) => d.stage === "any-day").length;
-  const next = list.find((d) => d.stage !== "late" && d.stage !== "any-day")?.when.replace(/^Likely/, "likely");
+  // One DOL's line has passed can still have a day ahead, and be the next.
+  const next = list.find((d) => d.w && d.stage !== "any-day")?.when.replace(/^(Now likely|Likely)/, "likely");
   const longWords = long > 0 ? `${many(long, "case is", "cases are")} later than expected` : "";
   const nowWords = now > 0 ? `${many(now, "decision", "decisions")} could come any day now` : "";
   if (longWords && nowWords) return `${longWords}, and ${nowWords}`;

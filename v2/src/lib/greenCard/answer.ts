@@ -91,6 +91,9 @@ export function answerSaid(data: Parameters<typeof stepAnswer>[0]): string | nul
   return a && withStage(a.stage, data.nowLong ? `${a.figure}. ${a.note}` : (data.nowLine ?? a.figure));
 }
 
+/** The day an estimate prints, so a list in date order puts it there: its likeliest while that's ahead, else its last. */
+export const printedDay = (w: Pick<RoadWindow, "likely" | "to">, today: string): string => (w.likely && w.likely > today ? w.likely : w.to);
+
 /** The same answer for a case with no sentence beside it: its card on the calendar, its card on the cases page. */
 export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: string): { label: string; figure: string; range: string | null; stage: ExpectedStage | null } {
   const a = stepAnswer(
