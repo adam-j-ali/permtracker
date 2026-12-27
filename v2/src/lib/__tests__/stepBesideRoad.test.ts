@@ -20,7 +20,7 @@ describe("the step a case is at, compared", () => {
   });
 
   it("counts recruitment until the PERM is filed, its own steps over or not", () => {
-    const peers: StepPeersPayload = { today: TODAY, steps: {}, dol: null, premium: null, recruitment: { "2024-09": [6000, MARKS.map((m) => m + 70), [15, 1, 2]] } };
+    const peers: StepPeersPayload = { today: TODAY, steps: {}, dol: null, premium: null, recruitment: { "2024-09": [6000, MARKS.map((m) => m + 70)] } };
     const days = { pwdDeterminationDate: "2026-08-03", pwdExpirationDate: "2027-06-30", jobOrderStartDate: "2026-09-07", jobOrderEndDate: "2026-10-08", sundayAdFirstDate: "2026-09-13", sundayAdSecondDate: "2026-09-20", noticeOfFilingStartDate: "2026-09-08", noticeOfFilingEndDate: "2026-09-22" };
     const h = (c: Record<string, unknown>) => hereBeside({ ...days, ...c }, TODAY, { peers, corpus: null, figures });
     expect(h({})).toMatchObject({ title: "Recruitment", beside: { when: "now", you: { days: 110 } } });

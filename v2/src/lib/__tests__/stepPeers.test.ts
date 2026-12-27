@@ -5,6 +5,7 @@ import type { StepFiguresPayload } from "../caseStepEstimates";
 import {
   MARKS,
   aheadDays,
+  barWords,
   besideWords,
   compareStep,
   finishedTogether,
@@ -45,7 +46,7 @@ const PEERS: StepPeersPayload = {
     },
     pwd: { through: "2026-09-30", filed: {}, decided: { "2026-09": cell(6000, 90) }, now: { m: "2026-09", bars: [30, 1, 2] } },
   },
-  recruitment: { "2023-12": cell(9000, 60), "2024-12": cell(6540, 70, [15, 0, 0, 0, 0, 600, 800, 900, 700, 600, 600, 700, 1500, 140]), "2025-03": cell(11000, 65) },
+  recruitment: { "2023-12": cell(9000, 60), "2024-12": cell(6540, 70), "2025-03": cell(11000, 65) },
   premium: { cell: cell(400, -10), from: "2026-11-16", to: "2026-12-13" },
 };
 /** USCIS posts nothing here that contradicts anyone: the rule that holds reports against it has its own tests below. */
@@ -88,12 +89,13 @@ describe("who a step is set beside", () => {
       expect(c).toMatchObject({ n: 6540, time: "in December 2024", source: "dol", you: { days: 19 } });
       expect(besideWords(c)).toBe("Compared with every PERM DOL decided whose recruitment began in December 2024 (6,540 cases).");
       expect(c.counted).toMatch(/DOL's file has no finished count for December 2026, so this is the closest December\.$/);
-      expect(paceDetail(c)).toBe("Of the cases already decided, 9 in 10 waited longer before filing than you have so far.");
-      expect(c.bars!.bars.findIndex((b) => b.you)).toBe(1);
+      expect(barWords(c, "own")).toBe("Half filed within 120 days of the first step. You're on day 19.");
+      expect(barWords(c, "firm")).toBe("Half filed within 120 days of the first step. This case is on day 19.");
+      expect(c.bar).toMatchObject({ started: "2026-12-07", from: "2027-03-12", likely: "2027-04-06", to: "2027-05-01" });
     });
 
     it("runs to the filing, and says nothing for a month nobody can stand for or past the last day to file", () => {
-      expect(go("recruitment", "done", { jobOrderStartDate: "2025-03-03", eta9089FilingDate: "2025-07-01" } as PeerCase)).toMatchObject({ n: 11000, you: { days: 120 }, counted: "Counted from the first recruitment step to the day the PERM was filed." });
+      expect(go("recruitment", "done", { jobOrderStartDate: "2025-03-03", eta9089FilingDate: "2025-07-01" } as PeerCase)).toMatchObject({ n: 11000, you: { days: 120 }, counted: "Counted from the first recruitment step to the day the PERM was filed.", bar: { markedAs: "Filed" } });
       expect(go("recruitment", "done", { jobOrderStartDate: "2025-03-03" } as PeerCase)).toBeNull();
       expect(go("recruitment", "now", { ...began, jobOrderStartDate: "2026-08-03" } as PeerCase)).toBeNull();
       expect(go("recruitment", "now", { jobOrderStartDate: "2026-03-02", sundayAdFirstDate: "2026-03-08" } as PeerCase)).toBeNull();

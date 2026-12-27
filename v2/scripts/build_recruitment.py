@@ -141,8 +141,6 @@ NEW_FORM_FROM = "2023-06"
 FILE_WITHIN_DAYS = 180
 # Each month's days from the first step to filing, for a person's own recruitment beside them (src/lib/stepPeers.ts).
 WAITS_KEY = "recruitment_waits"
-# The width of its bars; the last one holds everything past the 180 days.
-BAR_DAYS = 15
 # Fewer cases than this and a month is left out.
 MONTH_MIN = 100
 
@@ -189,11 +187,8 @@ def recruitment_months(rows) -> list[dict]:
 
 
 def waits_doc(months: list[dict], as_of: str) -> dict:
-    """The same months as groups a person's own days are set beside: {month: [cases, days at each of MARKS, bars]}."""
-    def bars(days: list[int]) -> list[int]:
-        counts = Counter(min(d, FILE_WITHIN_DAYS) // BAR_DAYS for d in days)
-        return [BAR_DAYS, *(counts[i] for i in range(FILE_WITHIN_DAYS // BAR_DAYS + 1))]
-    return {"asOf": as_of, "months": {m["month"]: [m["cases"], marks(m["lead"]), bars(m["lead"])] for m in months}}
+    """The same months as groups a person's own days are set beside: {month: [cases, days at each of MARKS]}."""
+    return {"asOf": as_of, "months": {m["month"]: [m["cases"], marks(m["lead"])] for m in months}}
 
 
 def write_months(db: Database, months: list[dict]) -> None:
