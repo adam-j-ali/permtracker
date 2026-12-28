@@ -13,6 +13,7 @@ import { ArrowSquareOutIcon, EnvelopeOpenIcon } from "@phosphor-icons/react";
 
 import { ClosesWithTab, useLeaveTab } from "@/components/cases/detail/UnsavedEdits";
 
+import { Button } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pager } from "@/components/ui/pager";
@@ -22,6 +23,9 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+
+/** The mail buttons that wait on the server, with the admin's pending spinner. */
+const ACT = { type: "button", variant: "outline", className: "min-h-11" } as const;
 
 const BTN =
   "inline-flex min-h-11 items-center justify-center border-2 border-border bg-card px-3 text-sm font-bold shadow-hard-sm focus-visible:outline-2 focus-visible:outline-primary disabled:text-muted-foreground";
@@ -55,8 +59,8 @@ export interface SupportInboxViewProps {
   onOpen: (row: ThreadRow | null) => void;
   /** Undefined while loading, null when the thread is gone. */
   messages: Message[] | null | undefined;
-  onSetRead: (keys: string[], read: boolean) => void;
-  onAllRead: () => void;
+  onSetRead: (keys: string[], read: boolean) => Promise<unknown>;
+  onAllRead: () => Promise<unknown>;
   onNotSpam: (id: string) => Promise<unknown>;
   onSpam: (id: string) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
@@ -81,14 +85,21 @@ export function SupportInboxView(p: SupportInboxViewProps) {
     if (!next.delete(key)) next.add(key);
     setPicked(next);
   };
-  const mark = (read: boolean) => {
-    p.onSetRead(shown, read);
-    setPicked(new Set());
-  };
+  const marking = useAct();
+  const mark = (read: boolean) =>
+    marking.run(
+      read ? "read" : "unread",
+      async () => {
+        await p.onSetRead(shown, read);
+        setPicked(new Set());
+      },
+      "",
+      () => null,
+    );
   const openThread = (row: ThreadRow) => {
     const go = () => {
       p.onOpen(row);
-      if (row.unread) p.onSetRead([row.key], true);
+      if (row.unread) void p.onSetRead([row.key], true);
       focusNext(() => document.getElementById("mail-thread-title"));
     };
     if (row.key === p.openKey) go();
@@ -149,18 +160,19 @@ export function SupportInboxView(p: SupportInboxViewProps) {
           {shown.length > 0 ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold">{shown.length} picked</span>{" "}
-              <button type="button" className={BTN} onClick={() => mark(true)}>
+              <Button {...ACT} loading={marking.busy === "read"} disabled={marking.busy !== ""} onClick={() => mark(true)}>
                 Mark read
-              </button>{" "}
-              <button type="button" className={BTN} onClick={() => mark(false)}>
+              </Button>{" "}
+              <Button {...ACT} loading={marking.busy === "unread"} disabled={marking.busy !== ""} onClick={() => mark(false)}>
                 Mark unread
-              </button>
+              </Button>
             </div>
           ) : p.unread > 0 ? (
-            <button type="button" className={cn(BTN, "mb-3")} onClick={p.onAllRead}>
+            <Button {...ACT} className="mb-3 min-h-11" loading={marking.busy === "all"} onClick={() => marking.run("all", p.onAllRead, "", () => null)}>
               Mark all read
-            </button>
+            </Button>
           ) : null}
+          <Said id="mail-said-marking" done={marking.done} error={marking.error} />{" "}
           {p.rows === undefined ? (
             <Skeleton className="h-64" />
           ) : p.rows.length === 0 ? (
@@ -264,16 +276,18 @@ function Thread({
   const ordered = [...(messages ?? [])].sort((a, b) => a.at - b.at);
   // "Spam" holds the sender from now on, so it stands once, on their newest message.
   const newestIn = ordered.filter((m) => m.way === "in").at(-1);
+  const unreading = useAct();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={cn(BTN, "lg:hidden")} onClick={back}>
           Back
         </button>{" "}
-        <button type="button" className={BTN} onClick={() => onSetRead([threadKey], false)}>
+        <Button {...ACT} loading={unreading.busy !== ""} onClick={() => unreading.run("unread", () => onSetRead([threadKey], false), "", () => null)}>
           Mark unread
-        </button>
-      </div>
+        </Button>
+      </div>{" "}
+      <Said id="mail-said-unread" done={unreading.done} error={unreading.error} />
       <h3 id="mail-thread-title" tabIndex={-1} className="break-words font-heading text-lg font-bold" data-private="">
         {row?.subject ?? ordered[0]?.subject ?? "Message"}
       </h3>
@@ -326,12 +340,13 @@ function Thread({
 }
 
 function useAct() {
-  const [busy, setBusy] = useState(false);
+  // The name of the action under way, so only its button spins; "" when none is.
+  const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const focusNext = useFocusNext();
-  const run = async (fn: () => Promise<unknown>, said: string, status: () => HTMLElement | null) => {
-    setBusy(true);
+  const run = async (name: string, fn: () => Promise<unknown>, said: string, status: () => HTMLElement | null) => {
+    setBusy(name);
     setError("");
     try {
       await fn();
@@ -340,7 +355,7 @@ function useAct() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   };
   return { busy, error, done, run };
@@ -376,19 +391,19 @@ function HeldActions({ id, onNotSpam, onDelete }: { id: string; onNotSpam: (id: 
     <>
       {done ? null : (
         <div className="mt-3 flex flex-wrap gap-3">
-          <button type="button" className={BTN} disabled={busy} onClick={() => run(() => onNotSpam(id), "Sending to your inbox", status)}>
+          <Button {...ACT} loading={busy === "release"} disabled={busy !== ""} onClick={() => run("release", () => onNotSpam(id), "Sending to your inbox", status)}>
             Not spam
-          </button>{" "}
+          </Button>{" "}
           {sure ? (
             <>
-              <button type="button" className={cn(BTN, "bg-destructive text-destructive-foreground")} disabled={busy} onClick={() => run(() => onDelete(id), "Deleted", status)}>
+              <Button {...ACT} variant="destructive" loading={busy === "delete"} disabled={busy !== ""} onClick={() => run("delete", () => onDelete(id), "Deleted", status)}>
                 Delete for good
-              </button>{" "}
+              </Button>{" "}
               <button
                 id={keepId}
                 type="button"
                 className={BTN}
-                disabled={busy}
+                disabled={busy !== ""}
                 onClick={() => {
                   focusNext(() => document.getElementById(deleteId));
                   setSure(false);
@@ -402,7 +417,7 @@ function HeldActions({ id, onNotSpam, onDelete }: { id: string; onNotSpam: (id: 
               id={deleteId}
               type="button"
               className={BTN}
-              disabled={busy}
+              disabled={busy !== ""}
               onClick={() => {
                 focusNext(() => document.getElementById(keepId));
                 setSure(true);
@@ -424,9 +439,9 @@ function SpamAction({ id, onSpam }: { id: string; onSpam: (id: string) => Promis
   return (
     <>
       {done ? null : (
-        <button type="button" className={cn(BTN, "mt-3")} disabled={busy} onClick={() => run(() => onSpam(id), "This sender is held from now on", () => document.getElementById(statusId))}>
+        <Button {...ACT} className="mt-3 min-h-11" loading={busy !== ""} onClick={() => run("spam", () => onSpam(id), "This sender is held from now on", () => document.getElementById(statusId))}>
           Spam
-        </button>
+        </Button>
       )}
       <Said id={statusId} done={done} error={error} />
     </>
