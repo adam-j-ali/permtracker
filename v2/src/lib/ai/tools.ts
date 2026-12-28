@@ -118,8 +118,11 @@ export const NavigateInputSchema = z.object({
       '/settings',
       '/settings?tab=numbers',
       '/settings?tab=notifications',
+      '/settings?tab=quiet-hours',
       '/settings?tab=calendar-sync',
+      '/settings?tab=auto-close',
       '/settings?tab=uscis-account',
+      '/settings?tab=api-keys',
       '/settings?tab=support',
     ])
     .describe('The page path to navigate to'),

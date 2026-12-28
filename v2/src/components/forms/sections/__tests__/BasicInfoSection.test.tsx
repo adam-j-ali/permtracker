@@ -142,7 +142,7 @@ describe('BasicInfoSection', () => {
       );
 
     it.each([
-      ['working', 'Working'],
+      ['working', 'Working on it'],
       ['waiting_intake', 'Waiting for intake'],
       ['filed', 'Filed'],
       ['approved', 'Approved'],

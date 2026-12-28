@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
+import { PROGRESS_STATUSES } from "@convex/lib/perm/statusTypes";
+import { formatProgressStatus } from "@convex/lib/notificationHelpers";
 import { caseRoadOf, isSelfPetition, type CaseBasis, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
 import { caseStageVisual } from "@/components/status/stage-visuals";
@@ -115,18 +117,8 @@ function caseStatusOptions(road: CaseRoad, values: Omit<Parameters<typeof caseSt
   }));
 }
 
-/**
- * Progress status options from perm_flow.md
- */
-const PROGRESS_STATUS_OPTIONS = [
-  { value: 'working', label: 'Working' },
-  { value: 'waiting_intake', label: 'Waiting for intake' },
-  { value: 'waiting_period', label: 'Waiting period' },
-  { value: 'filed', label: 'Filed' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'under_review', label: 'Under review' },
-  { value: 'rfi_rfe', label: 'RFI/RFE' },
-];
+/** The progress choices, each in the words the list and its badges use. */
+const PROGRESS_STATUS_OPTIONS = PROGRESS_STATUSES.map((value) => ({ value, label: formatProgressStatus(value) }));
 
 // ============================================================================
 // COMPONENT
