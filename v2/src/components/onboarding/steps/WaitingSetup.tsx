@@ -6,6 +6,8 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { heldNumbersOf } from "@convex/lib/roadNumbers";
+import { audienceOf, MANAGING_ROLE } from "@convex/lib/audience";
 import { daysBetween } from "@convex/lib/time";
 import { FieldInput, useSaveField } from "@/components/cases/detail/CaseField";
 import { RoadNumberForm } from "@/components/dashboard/RoadNumberForm";
@@ -20,6 +22,7 @@ import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { caseRoadView, roadNameOf, stepAt, stepInSentence } from "@/lib/caseRoadView";
 import { handleOperationError } from "@/lib/errors";
+import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import type { MyRoadAsk } from "@/lib/myCase/road";
@@ -172,6 +175,35 @@ export function SetupBar({
   return <ProgressStrip className="pr-12 sm:pr-16" label="Setup" share={p.share} done={p.done} words={p.words} valueText={text} />;
 }
 
+const QUIET_LINK = "inline-flex min-h-11 items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground";
+
+/**
+ * For an account with no saved role (an answer lost between sign-up and setup, or one made by signing in): the way to the
+ * case manager's setup, which this screen otherwise has no way to reach. Saving the role turns setup to that side.
+ */
+function ManagingDoor() {
+  const profile = useQuery(api.users.currentUserProfile);
+  const saveRole = useMutation(api.onboarding.saveOnboardingRole);
+  const [saving, setSaving] = useState(false);
+  if (!profile || audienceOf(profile.jobTitle) !== "unstated") return null;
+  const go = async () => {
+    setSaving(true);
+    try {
+      await retryBriefly(() => saveRole({ role: MANAGING_ROLE }));
+    } catch (error) {
+      setSaving(false);
+      handleOperationError(error, { userMessage: "Couldn’t save your answer. Try again." });
+    }
+  };
+  return (
+    <p>
+      <button type="button" disabled={saving} aria-busy={saving} onClick={() => void go()} className={QUIET_LINK}>
+        {saving ? "Saving" : "I manage cases for other people"}
+      </button>
+    </p>
+  );
+}
+
 /** "What are you waiting on?": the road's kind, one tap (GoalPicker). */
 function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip: () => void }) {
   const headingId = useId();
@@ -182,9 +214,10 @@ function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip:
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">It sets the steps on your road.</p>{" "}
       <GoalPicker onPicked={onPicked} className="mt-6" />{" "}
-      <button type="button" onClick={onSkip} className="mt-4 inline-flex min-h-11 items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground">
+      <button type="button" onClick={onSkip} className={cn("mt-4", QUIET_LINK)}>
         Not sure yet? Skip this
-      </button>
+      </button>{" "}
+      <ManagingDoor />
     </fieldset>
   );
 }
@@ -380,20 +413,21 @@ function AskScreen({ caseId, ask, onNext }: { caseId: Id<"cases">; ask: MyRoadAs
 
 /**
  * Setup's last screen on the waiting side: the bar full, the road they added (or, with none, the home they'll get,
- * drawn for a sample case), and the tour's offer.
+ * drawn for a sample case), and the tour's offer. It promises emails only once a case holds a number to watch.
  */
 export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; onSkip: () => void }): ReactNode {
   const cases = useQuery(api.cases.list, {}) as Row[] | undefined;
   const rows = cases ?? [];
   const drawn = roadOf(cases ? roadCaseOf(rows) : null, cases ? visaCaseOf(rows) : null, readerToday());
+  const watched = rows.some((c) => !c.isSample && heldNumbersOf(c).length > 0);
   return (
     <div className="flex flex-col">
       <SetupBar stage="home" />{" "}
       <h2 className={`mt-6 ${SECTION_TITLE}`}>{`${WAITING_HOME_NAME} is ready`}</h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
-        {drawn
+        {watched
           ? "We'll email you when your case moves. A short tour shows where everything is."
-          : `Add a number from your case to ${WAITING_HOME_NAME.toLowerCase()} any time, and your road fills in. A short tour shows where everything is.`}
+          : "Add a number from your case any time, and we'll email you when it moves. A short tour shows where everything is."}
       </p>{" "}
       {drawn ? (
         <div className="mt-6 border-2 border-border bg-card p-4">

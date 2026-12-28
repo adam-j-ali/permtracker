@@ -19,6 +19,8 @@ const calls = vi.hoisted(() => ({
   start: vi.fn(async () => ({ caseId: "road1" })),
   cases: { current: [] as Record<string, unknown>[] },
   openRoads: { current: undefined as undefined | Record<string, boolean> },
+  profile: { current: undefined as undefined | { jobTitle?: string } },
+  role: vi.fn(async () => null),
 }));
 
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() }, updateToastAuthState: vi.fn() }));
@@ -27,6 +29,7 @@ vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
     if (name === "cases:list") return calls.cases.current;
+    if (name === "users:currentUserProfile") return calls.profile.current;
     if (name === "myRoad:openRoads") return calls.openRoads.current;
     return undefined;
   },
@@ -37,11 +40,12 @@ vi.mock("convex/react", () => ({
     if (name === "myRoad:setGoal") return calls.setGoal;
     if (name === "onboarding:updateOnboardingStep") return calls.finish;
     if (name === "cases:update") return calls.update;
+    if (name === "onboarding:saveOnboardingRole") return calls.role;
     return async () => ({ ok: true, message: "Saved." });
   },
 }));
 
-const { WaitingSetup } = await import("../WaitingSetup");
+const { WaitingSetup, WaitingDone } = await import("../WaitingSetup");
 
 const ROAD = {
   _id: "road1",
@@ -57,6 +61,8 @@ beforeEach(() => {
   for (const f of [calls.add, calls.finish, calls.setGoal, calls.start, calls.update]) f.mockClear();
   calls.finish.mockResolvedValue(null);
   calls.cases.current = [];
+  calls.profile.current = undefined;
+  calls.role.mockClear();
   window.localStorage.clear();
 });
 
@@ -137,6 +143,27 @@ describe("WaitingSetup: one question a screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
     expect(calls.add).not.toHaveBeenCalled();
+  });
+
+  it("promises emails on the last screen only once a case holds a number", () => {
+    calls.cases.current = [{ ...ROAD, caseNumber: undefined }];
+    const { unmount } = render(<WaitingDone onTakeTour={vi.fn()} onSkip={vi.fn()} />);
+    expect(screen.getByText(/^Add a number from your case any time/)).toBeInTheDocument();
+    unmount();
+    calls.cases.current = [ROAD];
+    render(<WaitingDone onTakeTour={vi.fn()} onSkip={vi.fn()} />);
+    expect(screen.getByText(/^We'll email you when your case moves/)).toBeInTheDocument();
+  });
+
+  it("offers the case manager's setup only to an account with no role yet", async () => {
+    calls.profile.current = { jobTitle: "Waiting on my own case" };
+    const { unmount } = render(<WaitingSetup />);
+    expect(screen.queryByRole("button", { name: "I manage cases for other people" })).toBeNull();
+    unmount();
+    calls.profile.current = {};
+    render(<WaitingSetup />);
+    fireEvent.click(screen.getByRole("button", { name: "I manage cases for other people" }));
+    await waitFor(() => expect(calls.role).toHaveBeenCalledWith({ role: "Managing cases" }));
   });
 
   it("asks the filing day first when the person starts from their dates", async () => {

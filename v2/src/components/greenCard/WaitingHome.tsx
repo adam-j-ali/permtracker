@@ -149,7 +149,7 @@ export function WaitingHome(): ReactNode {
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div>
             <h1 className={APP_PAGE_TITLE}>{WAITING_HOME_NAME}</h1>{" "}
-            {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
+            {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number. Your road fills in, and we&apos;ll email you when your case moves.</p> : null}
           </div>{" "}
           {lanes.length > 0 ? <AddCaseButton tour="add-receipt" /> : null}
         </header>{" "}

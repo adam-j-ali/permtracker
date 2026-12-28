@@ -97,6 +97,20 @@ describe("CreateCaseStep", () => {
     }
   });
 
+  it("offers another number or a case by hand when DOL lists none of them", async () => {
+    vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({ record: { caseNumber: "G-100-26104-425560" }, fromDol: false }) }));
+    try {
+      render(<CreateCaseStep onNext={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText("Case numbers"), { target: { value: "G-100-26104-425560" } });
+      fireEvent.click(screen.getByRole("button", { name: "Read DOL's records" }));
+      expect(await screen.findByRole("button", { name: "Change the numbers" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Start a case by hand instead" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Add \d/ })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("goes on with nothing added when skipped", () => {
     const onNext = vi.fn();
     render(<CreateCaseStep onNext={onNext} />);
