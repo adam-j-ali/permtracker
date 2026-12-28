@@ -38,12 +38,13 @@ export function averageTrend(history: readonly ProcessingTimesSnapshot[]): Figur
 }
 
 /**
- * How far a queue's month moved over about a month of DOL's readings: the
- * newest reading against the newest one dated at least `days` earlier.
+ * How far a queue's month moved over about a month of readings (DOL's kept
+ * tables, or our own checks of the line), newest first: the newest against the
+ * newest one dated at least `days` earlier.
  */
-export function queueMoveTrend(
-  history: readonly ProcessingTimesSnapshot[],
-  pick: (s: ProcessingTimesSnapshot) => { month: string | null | undefined; asOf: string | null | undefined },
+export function queueMoveTrend<T>(
+  history: readonly T[],
+  pick: (s: T) => { month: string | null | undefined; asOf: string | null | undefined },
   days = 28,
 ): FigureTrend | undefined {
   const reads = history
