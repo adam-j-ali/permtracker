@@ -1,6 +1,8 @@
+"use client";
+
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
@@ -14,6 +16,7 @@ import type { SourceKind } from "@/lib/sourceKind";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
+import { STAGE_GROUPS, waitingLine } from "@/lib/stepStages";
 
 /** A list's page on a phone, where `pages` asks for one. */
 const PHONE_STEPS = 5;
@@ -34,7 +37,8 @@ function keepNote(note: string): ReactNode {
  * it moved. Everything else about the step (its window, whose record, how many took how long, the middle half and the
  * 6 months before in numbers, each month's median and count) sits in the row's fold, a native `<details>`, so it stays in the page for
  * search and screen readers, open or shut. A step with too few cases shows a hatched bar (the site's mark for "not
- * known yet") and says how many it has, never a figure. Server-rendered, no client code.
+ * known yet") and says how many it has, never a figure. Drawn by the client from the figures (and still in the
+ * server's HTML): a server-drawn list travelled twice, as HTML and as the page's data, and weighed more than both.
  *
  * Used wherever a step is the page's subject: the timelines page draws them all, a step's own page its group, an
  * office or a consulate its own summary, the both-sources section beside the agency's figure (StepBothSources).
@@ -438,25 +442,6 @@ export function WaitingSteps({
     </details>
   );
 }
-
-/** The journey's stages, each with the step groups it holds, in order. */
-export const STAGE_GROUPS: readonly { groups: readonly StepGroup[]; title: string }[] = [
-  // Only the family-based figures hold it (lib_reported_summary's `family_only`): elsewhere the stage has no steps and
-  // isn't drawn.
-  { groups: ["i130"], title: "The I-130" },
-  { groups: ["h1b", "pwd", "perm"], title: "Before and during PERM" },
-  { groups: ["i140"], title: "The I-140" },
-  { groups: ["i485"], title: "The I-485" },
-  { groups: ["consular"], title: "At the consulate" },
-];
-
-const stepCount = (n: number) => `${formatInt(n)} ${n === 1 ? "step" : "steps"}`;
-
-/** The fold's line over the steps with too few cases: how many, said against whether any step above has a figure. */
-export const waitingLine = (count: number, anyShown: boolean) =>
-  anyShown
-    ? `Too few cases yet for a figure: ${stepCount(count)}`
-    : `No step here has enough cases for a figure yet: ${stepCount(count)}`;
 
 /**
  * Every step, stage by stage: a row for each step with a figure, all on one scale, and the steps that don't have

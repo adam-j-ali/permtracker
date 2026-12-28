@@ -46,7 +46,8 @@ import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { searchRows } from "@/lib/search/rowsHref";
-import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
+import { StepFigures, WaitingSteps } from "@/components/community/StepFigures";
+import { waitingLine } from "@/lib/stepStages";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
 /** The forms people add under a shared timeline's "Other papers", each with the road the form opens on (null: they pick). */

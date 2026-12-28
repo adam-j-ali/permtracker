@@ -14,13 +14,13 @@ import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
 import { HeldStatusWaits } from "@/components/community/HeldStatusWaits";
 import { InterviewShares } from "@/components/community/InterviewShares";
+import { BoardTableDrawn } from "@/components/community/BoardTableDrawn";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import {
   AccountCodes,
   BoardKey,
-  BoardTable,
   ContactOutcomes,
   BiometricsLine,
   CoveredInterviewLine,
@@ -55,7 +55,8 @@ import { agencyStepNotes } from "@/lib/agencyStepNotes";
 import { waitPapers } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
+import { StepsByStage } from "@/components/community/StepFigures";
+import { STAGE_GROUPS } from "@/lib/stepStages";
 import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
@@ -543,7 +544,7 @@ export default async function GreenCardTimelinesPage() {
                     <BoardKey rows={board.rows} />
                   </div>
                   <div className="mt-4">
-                    <BoardTable rows={board.rows} />
+                    <BoardTableDrawn rows={board.rows} />
                   </div>
                 </>
               ) : (
