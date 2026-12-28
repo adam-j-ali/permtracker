@@ -21,7 +21,7 @@ interface Run {
   count: number;
 }
 
-/** Runs of neighbouring blocks, pooled: their cases added up, so every block is in one column. */
+/** Runs of neighbouring blocks, pooled: their cases added up, so each block is in one column. */
 function pooled(points: ChartSeries["points"]): Run[] {
   const size = Math.max(1, Math.ceil(points.length / COLUMNS));
   const out: Run[] = [];
@@ -117,7 +117,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
       <p className="mt-3 text-base leading-relaxed text-muted-foreground">
         {`${size > 1 ? `Each column is up to ${size} neighbouring blocks together. ` : "Each column is one block. "}A figure is within about ${margin} ${margin === 1 ? "point" : "points"} of the real share, 95 times in 100.${
           stopped ? ` Our sample saw no approvals after block ${stopped}.` : ""
-        }`}
+        } Blocks that start IOE8 or IOE9 are left out, because their numbers aren't in date order.`}
       </p>{" "}
       <div className="sr-only">
         <table>

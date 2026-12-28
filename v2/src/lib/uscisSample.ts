@@ -267,7 +267,7 @@ export interface ChartSeries {
 export function chartSeries(doc: SampleBlocksDoc, forms: readonly string[]): ChartSeries[] {
   const ordered = forms.includes("I-485") ? ["I-485", ...forms.filter((f) => f !== "I-485")] : [...forms];
   return ordered.map((form) => {
-    const series = blockSeries(doc, form);
+    const series = blockSeries(doc, form).filter((p) => numbersFollowDates(p.block));
     return {
       form,
       stopAfter: approvalsStopAfter(series),
@@ -326,9 +326,9 @@ export function blocksOfMonth(doc: { by_block: Record<string, BlockFigures> }, m
     .sort();
 }
 
-/** The online blocks whose cases were received in a month (from each block's received dates), first and last. */
+/** The first and last online block whose cases were received in a month, of the numbers that run in date order. */
 export function blocksInMonth(doc: { by_block: Record<string, BlockFigures> }, month: string): [string, string] | null {
-  const hits = blocksOfMonth(doc, month);
+  const hits = blocksOfMonth(doc, month).filter(numbersFollowDates);
   return hits.length ? [hits[0]!, hits[hits.length - 1]!] : null;
 }
 

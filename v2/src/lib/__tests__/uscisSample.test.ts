@@ -207,6 +207,8 @@ describe("which receipt month USCIS has reached", () => {
         IOE09358: { _received_from: "2026-02-27", _received_to: "2026-03-05" },
         IOE09360: { _received_from: "2026-03-13", _received_to: "2026-03-20" },
         IOE09364: { _received_from: "2026-04-02", _received_to: "2026-04-09" },
+        // Its numbers aren't given out in date order, so it's no end of a month's run.
+        IOE97312: { _received_from: "2024-01-05", _received_to: "2026-11-20" },
       },
     } as never;
     expect(blocksInMonth(blocks, "2026-03")).toEqual(["IOE09358", "IOE09360"]);
