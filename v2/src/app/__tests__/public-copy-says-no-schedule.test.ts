@@ -43,7 +43,6 @@ const ALLOWED: Record<string, readonly string[]> = {
   "src/lib/sitemap/build.ts": ["the nightly table is empty"],
   "content/changelog/a-page-for-every-uscis-office.mdx": ["so a script gets the same rows you see"],
   "content/changelog/case-lists-start-with-the-search.mdx": ["The Privacy Policy now covers"],
-  "content/changelog/corrections.mdx": ["whenever a script is added or removed"],
   // When our own estimates are written down, so nobody can say they came after the answer.
   "src/app/(site)/(public)/estimate-scorecard/page.tsx": ["A fresh sample, every morning", "Recomputed every night"],
   "content/guides/how-accurate-are-perm-estimates.mdx": ["recorded every morning before DOL decides"],

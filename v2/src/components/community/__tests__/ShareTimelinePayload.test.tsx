@@ -175,6 +175,7 @@ describe("the share form posts the same body however it asks", () => {
         "i485Center": "WSC",
         "i485FiledOn": "2024-11-01",
         "i485jApprovedOn": "2025-03-03",
+        "inSearch": true,
         "interview": "held",
         "interviewOn": "2025-06-01",
         "moreRfes": [

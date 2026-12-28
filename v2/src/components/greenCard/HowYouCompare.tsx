@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { RingChart, RingFigure } from "@/components/data/RingChart";
@@ -51,6 +51,7 @@ export function HowYouCompare({
   whose,
   headingAs: H,
   cardAs,
+  moreSlot,
 }: {
   peers: HomePeers | null;
   /** The step they're at, beside the people whose case is closest to theirs (src/lib/stepBesideRoad.ts). */
@@ -65,13 +66,16 @@ export function HowYouCompare({
   whose?: CaseName | null;
   headingAs: "h2" | "h3";
   cardAs: "h3" | "h4";
+  /** Takes a place under these cards for the cards of other roads, so a page has one such section. */
+  moreSlot?: (el: HTMLDivElement | null) => void;
 }): ReactNode {
+  const headingId = useId();
   const lines = places.filter((p) => !p.asks && placeShows(p, said));
   if (!peers && !here && lines.length === 0) return null;
   const people = here ? <HereCard key="peers" here={here} peers={peers} headingAs={cardAs} moved={moved} /> : peers ? <PeersCard key="peers" peers={peers} headingAs={cardAs} moved={moved} step={step} /> : null;
   return (
-    <section aria-labelledby="how-you-compare" data-tour="gc-peers">
-      <H id="how-you-compare" className={SECTION_TITLE}>
+    <section aria-labelledby={headingId} data-tour="gc-peers">
+      <H id={headingId} className={SECTION_TITLE}>
         How you compare
       </H>{" "}
       <ForCase whose={whose} />{" "}
@@ -83,6 +87,23 @@ export function HowYouCompare({
         ))}{" "}
         {here || peers?.spread ? null : people}
       </div>
+      {moreSlot ? <div ref={moreSlot} className="mt-5 grid grid-cols-1 gap-5 empty:hidden [&>*]:min-w-0" /> : null}
+    </section>
+  );
+}
+
+/**
+ * "How you compare" over the roads with no green card at their end, a card a road (HereCard). A road with nothing honest
+ * to say draws no card, and the section stays away while none has one.
+ */
+export function RoadsCompare({ children }: { children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} data-tour="gc-peers" className="hidden has-[article]:block">
+      <h2 id={headingId} className={SECTION_TITLE}>
+        How you compare
+      </h2>{" "}
+      <div className="mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0">{children}</div>
     </section>
   );
 }
@@ -91,12 +112,13 @@ export function HowYouCompare({
  * People like you, at the step they're on: the same comparison the timeline draws, across the whole row, with what the
  * agency, our count and people's reports each say kept under it.
  */
-function HereCard({ here, peers, headingAs: H, moved }: { here: HereBeside; peers: HomePeers | null; headingAs: "h3" | "h4"; moved?: Moved }) {
+export function HereCard({ here, peers, headingAs: H, moved, whose }: { here: HereBeside; peers: HomePeers | null; headingAs: "h3" | "h4"; moved?: Moved; whose?: CaseName | null }) {
   return (
     <article className="object p-5 sm:p-6 lg:col-span-full" data-compare="peers">
       <H className="font-heading text-lg font-bold">People like you</H>{" "}
+      <ForCase whose={whose} />{" "}
       <p className="mt-1 text-base text-soft">
-        <KeepWhole>{`Your ${lowerFirst(here.title)}, beside other people's.`}</KeepWhole>
+        <KeepWhole>{`Your ${lowerFirst(here.title)}, beside ${here.beside || here.posted?.month ? "other people's" : "USCIS's posted time"}.`}</KeepWhole>
       </p>{" "}
       {here.beside ? <StepBeside c={here.beside} month={here.month} className="mt-5" /> : <StepPosted c={here.posted!} sinceFiling className="mt-5" />}{" "}
       {moved ? (

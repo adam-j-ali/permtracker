@@ -11,7 +11,7 @@ import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
-import { LISTED_SEARCH_OPEN } from "@convex/lib/listedSearchText";
+import { LISTED_SEARCH_OPEN, LISTED_SEARCH_TEXT_LIVE } from "@convex/lib/listedSearchText";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
@@ -287,10 +287,29 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
-    name: "LISTED_SEARCH_OPEN (listed timelines as rows in the site's search)",
-    on: LISTED_SEARCH_OPEN,
+    name: "LISTED_SEARCH_TEXT_LIVE (listed timelines as rows in the site's search)",
+    on: LISTED_SEARCH_TEXT_LIVE || LISTED_SEARCH_OPEN,
     heading: "Timelines You Share",
     says: phrase("it's listed on the green card timelines page and on its USCIS office's page, and can be found in our search,"),
+  },
+  {
+    name: "TEAM_OPEN (colleagues who work on an account's cases)",
+    // A Convex setting (convex/lib/team.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="colleagues"',
+    says: phrase(
+      "they sign in with their own account and can see and change every case you keep, except any you've marked as your own. " +
+        "Everyone on the team sees each other's names, or the email address of an account with no name, and which of them has each case. " +
+        "We keep the email address you invite, who each case is given to, and a record of who added or changed it. " +
+        "They can't see your settings or your password, or delete a case.",
+    ),
+  },
+  {
+    name: "TODO_REMINDERS_OPEN (a to-do's words and day in reminders, the Monday email and calendar addresses)",
+    // A Convex setting (convex/lib/savedFactUses.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("If you give a to-do on a case a day, we put its words and that day in your reminders, by email and push, and in your Monday email."),
   },
   {
     name: "H4_STATUS_OPEN (a spouse's or child's H-4 status beside the H-1B)",

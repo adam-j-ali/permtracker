@@ -34,8 +34,7 @@ import { easternDay } from "@convex/lib/time";
 import { getEstimatorData } from "@/lib/db/estimate";
 import { getPermBoard } from "@/lib/db/board";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
-import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
-import { queueMoveTrend } from "@/lib/dolTrends";
+import { permMonthTrend } from "@/lib/dolTrends";
 import { backlogTrend } from "@/lib/homeTrends";
 import { getAlphabet } from "@/lib/db/alphabet";
 import { MoreText } from "@/components/data/MoreText";
@@ -45,7 +44,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { EbSplit } from "@/components/queue/EbSplit";
 import { getEbSplit } from "@/lib/db/ebSplit";
 import { statusCasesHref } from "@/components/queue/statusLinks";
-import { getPermLine } from "@/lib/db/permLine";
+import { getPermLine, getPermLineBefore } from "@/lib/db/permLine";
 import { permLineNote } from "@/lib/permLine";
 import { softFail } from "@/lib/softRead";
 import { answerLine, NextMonthStart } from "@/components/queue/NextMonthStart";
@@ -175,6 +174,8 @@ export async function PermBoard({
     getOfficialHeadlines(["perm"]).catch(softFail("PermBoard.headline", {} as Awaited<ReturnType<typeof getOfficialHeadlines>>)),
   ]);
 
+  // Where our check had the line about a month ago: what the line's own month moved against.
+  const lineBefore = line ? await getPermLineBefore(line.asOf).catch(softFail("perm-queue/page.getPermLineBefore", null)) : null;
   // The whole line at the end of the newest replayed day before today, for "since".
   const today = easternDay();
   const sinceDay = pastDays.filter((d) => d < today).at(-1) ?? null;
@@ -396,7 +397,7 @@ export async function PermBoard({
                       : dolAsOf
                         ? `DOL's own position, as of ${dolAsOf}`
                         : "DOL printed no readable month",
-                    trend: dolMonth ? queueMoveTrend(dolHistory, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf })) : undefined,
+                    trend: permMonthTrend(line, lineBefore, dolMonth, dolHistory),
                   }
                 : null
             }

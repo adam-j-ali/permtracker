@@ -95,6 +95,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Is there an immigration MCP server?](https://permtracker.app/developers/mcp)
 - [Can I put these figures on my own website?](https://permtracker.app/badges)
 - [What do the PERM and green card terms mean?](https://permtracker.app/glossary)
+- [What does a wage violation finding say about an employer?](https://permtracker.app/guides/what-a-wage-violation-finding-means)
 - [Which employers owe H-1B or H-2 back wages?](https://permtracker.app/wage-violations)
 - [Will my child age out?](https://permtracker.app/tools/cspa-age-calculator)
 - [Which fast-growing jobs get sponsored?](https://permtracker.app/bright-outlook-jobs)
@@ -105,6 +106,9 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [What timelines have other people reported?](https://permtracker.app/green-card-timelines)
 - [What's happening with my USCIS case?](https://permtracker.app/uscis-case-status)
 - [Which receipt block is USCIS processing?](https://permtracker.app/uscis-receipt-blocks)
+- [What happens if my DACA expires?](https://permtracker.app/guides/daca-renewal-and-lapse)
+- [What do the receipt numbers near mine show?](https://permtracker.app/guides/what-your-receipt-block-shows)
+- [Which forms get the most requests for evidence?](https://permtracker.app/guides/how-often-uscis-asks-for-more-evidence)
 
 ### The wage request and PERM
 
@@ -259,6 +263,8 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How fast is the queue moving?](https://permtracker.app/perm-queue#decisions)
 - [Who is at RFI, audit or appeal?](https://permtracker.app/perm-rfi-audit)
 - [What was filed on a given day?](https://permtracker.app/perm-queue#filings)
+- [Why does DOL's daily PERM count swing so much?](https://permtracker.app/guides/what-dol-decides-in-a-day)
+- [Where are the most PERM jobs?](https://permtracker.app/guides/where-perm-jobs-are)
 
 ### The I-140 and premium processing
 
@@ -311,6 +317,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Should I downgrade from EB-2 to EB-3, or upgrade?](https://permtracker.app/guides/eb2-vs-eb3-perm#downgrading-and-upgrading)
 - [Which chart does USCIS use this month, dates for filing or final action?](https://permtracker.app/visa-bulletin#uscis-chart-h)
 - [What are this month's green card cutoffs for every category?](https://permtracker.app/visa-bulletin/categories)
+- [How many people are in the green card line?](https://permtracker.app/guides/three-counts-of-the-green-card-line)
 
 ### The I-485, work permit and travel
 
@@ -395,6 +402,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [What is Form I-130A, and who signs it?](https://permtracker.app/guides/form-i-130a)
 - [By what day do we have to marry on a K-1?](https://permtracker.app/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1)
 - [How many I-751s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-751#over-a-year)
+- [Can I file the I-751 without my spouse, or after a divorce?](https://permtracker.app/guides/i-751-after-divorce-or-without-your-spouse)
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)
 - [How many VAWA petitions are approved?](https://permtracker.app/uscis-processing-times/i-360#vawa-decisions)
 - [How long are juvenile (SIJ) petitions waiting?](https://permtracker.app/uscis-processing-times/i-360#sij-waits)
@@ -454,6 +462,8 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How many U visa petitions are approved?](https://permtracker.app/uscis-processing-times/i-918#u-decisions)
 - [How many T visa applications are approved?](https://permtracker.app/uscis-processing-times/i-914#t-decisions)
 - [How did immigration court cases end, by court, judge, year or nationality?](https://permtracker.app/immigration-courts/explore)
+- [How many days do I have to appeal to the BIA?](https://permtracker.app/guides/bia-appeal-deadline-and-steps)
+- [What does a judge's grant rate mean?](https://permtracker.app/guides/what-an-immigration-judges-grant-rate-tells-you)
 
 ### Citizenship
 
@@ -596,8 +606,8 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 
 - [Home](https://permtracker.app/): What the product does, for the person waiting and the person managing cases
 - [About](https://permtracker.app/about): Who runs PERM Tracker (an immigration attorney), since when, and what it isn't
-- [Editorial standards](https://permtracker.app/editorial-standards): Where every figure comes from, who writes the guides, what's checked before a page goes live, and how mistakes are corrected in the open
-- [Corrections](https://permtracker.app/changelog/corrections): Every time this site published something wrong about its data, its process or the rules: what it said, what was true, and what changed
+- [Editorial standards](https://permtracker.app/editorial-standards): Where every figure comes from, who writes the guides, what's checked before a page goes live, and how corrections are made
+- [Corrections](https://permtracker.app/changelog/corrections): Rules, dates and figures this site has put right: what's right now, and what the page said before
 - [Press](https://permtracker.app/press): What DOL's and USCIS's records and people's own reports on this site can tell a reporter, how to credit PERM Tracker, and the press contact
 - [Reviews](https://permtracker.app/reviews): Every review left by someone outside the team, newest first, with the average rating
 - [PERM trackers compared](https://permtracker.app/compare): 36 other PERM case trackers and green card sites checked beside this one on their own pages (9 days from October 28, 2026 to December 23, 2026): what each looks up, where its data comes from, how fresh it is and what it costs, each mark quoted and linked
@@ -615,7 +625,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How PERM works, in pictures](https://permtracker.app/how-perm-works): PERM in pictures for someone new to it: the wage request, recruitment, DOL's review, the I-140, the visa wait and the card, with who does each step and how long each takes now.
 - [Blog](https://permtracker.app/blog): Data notes, explainers and practice notes on PERM, written from the Labor Department's own records.
 - [Guides](https://permtracker.app/guides): Plain-English guides for each step, from your case number to your green card.
-- [What's new](https://permtracker.app/changelog): Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.
+- [What's new](https://permtracker.app/changelog): Product updates and new features, plus the corrections page: rules, dates and figures we've put right.
 
 ## Blog posts
 

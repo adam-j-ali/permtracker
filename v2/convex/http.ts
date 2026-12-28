@@ -1,6 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import type { TimelineWire } from "./communityTimelines";
 import { PERM_LINES } from "./bulletinStart";
 import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
@@ -3519,6 +3519,7 @@ http.route({
       ...(typeof tick === "number" ? { readerConsentAt: tick } : {}),
       ...(b.nvcOnRow === true ? { nvcOnRow: true } : {}),
       ...(b.officeOnRow === true ? { officeOnRow: true } : {}),
+      ...(b.inSearch === true ? { inSearch: true } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
   }),
@@ -4254,9 +4255,9 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const refused = await watchedGate(req);
     if (refused) return refused;
-    const [board, timelines, consular, cases, reports, details, asylum, forms] = await Promise.all([
+    const [listed, timelines, consular, cases, reports, details, asylum, forms] = await Promise.all([
       // The public list's own rows, for the master search: nothing the list doesn't show. Closed, none are read or sent.
-      LISTED_SEARCH_OPEN ? ctx.runQuery(api.communityTimelines.board, {}) : null,
+      LISTED_SEARCH_OPEN ? ctx.runQuery(internal.communityTimelines.listedForSearch, {}) : null,
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.
@@ -4274,7 +4275,7 @@ http.route({
     return serverJson(
       {
         ok: true,
-        ...(board ? { listed: listedSearchRows(board.rows as BoardRow[]), listedColumns: LISTED_COLUMNS } : {}),
+        ...(listed ? { listed: listedSearchRows(listed as BoardRow[]), listedColumns: LISTED_COLUMNS } : {}),
         timelines, consular, cases, reports, details,
         ...(asylum ? { asylum } : {}),
         ...(forms ? { afterCard: forms } : {}),

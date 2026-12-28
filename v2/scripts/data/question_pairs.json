@@ -258,6 +258,54 @@
       "b": "/border-encounters",
       "verdict": "distinct",
       "reason": "The post says what an encounter is; the page draws CBP's counts."
+    },
+    {
+      "a": "/guides/bia-appeal-deadline-and-steps",
+      "b": "/immigration-appeals",
+      "verdict": "distinct",
+      "reason": "The guide is the deadline and what to file; the page is how long the Board takes."
+    },
+    {
+      "a": "/guides/what-your-receipt-block-shows",
+      "b": "/uscis-receipt-blocks",
+      "verdict": "distinct",
+      "reason": "The guide explains how to read a block's figures; the page shows which block USCIS has reached."
+    },
+    {
+      "a": "/guides/h2a-case-status-and-timing",
+      "b": "/guides/what-dol-decides-in-a-day",
+      "verdict": "distinct",
+      "reason": "One is about H-2A farm worker cases, the other the daily PERM decision count."
+    },
+    {
+      "a": "/guides/h2b-and-cw1-case-status-and-timing",
+      "b": "/guides/what-dol-decides-in-a-day",
+      "verdict": "distinct",
+      "reason": "One is about H-2B and CW-1 cases, the other the daily PERM decision count."
+    },
+    {
+      "a": "/guides/where-perm-jobs-are",
+      "b": "/perm-wages",
+      "verdict": "distinct",
+      "reason": "The guide is about where filings come from; the page is about pay."
+    },
+    {
+      "a": "/guides/find-perm-employers-near-you",
+      "b": "/guides/where-perm-jobs-are",
+      "verdict": "distinct",
+      "reason": "One is how to search for an employer in a place and what to ask it; the other is the counts, which places and fields have the most."
+    },
+    {
+      "a": "/guides/h1b-wage-violations-what-a-worker-can-do",
+      "b": "/guides/what-a-wage-violation-finding-means",
+      "verdict": "distinct",
+      "reason": "One is what an underpaid worker does and by when; the other is how to read DOL's finding about an employer."
+    },
+    {
+      "a": "/guides/three-counts-of-the-green-card-line",
+      "b": "/guides/why-there-is-a-green-card-waiting-line",
+      "verdict": "distinct",
+      "reason": "One is how many people are waiting and what each count misses; the other is the law that makes a line at all."
     }
   ]
 }

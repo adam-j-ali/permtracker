@@ -12,7 +12,7 @@ the page itself, and this audit holds every page to it, by kind:
   every page    the day it last changed, as a WebPage `dateModified` (the
     but home    breadcrumb line prints the same day)
   articles      the byline linking the editorial standards, a way to report an
-                error, the corrections log, and an author in the Article markup
+                error, and an author in the Article markup
   data pages    a source line (`data-provenance`) with the methodology linked
                 and a way to report an error
 
@@ -94,14 +94,13 @@ def findings_for(path: str, html: str) -> list[str]:
         if '"author"' not in html:
             out.append("the Article markup names no author")
         # The byline and the closing line both point at the standards; the closing
-        # line carries the contact link and the corrections log.
+        # line carries the contact link.
         if html.count('href="/editorial-standards"') < 2:
             out.append("the byline or the closing line doesn't link the editorial standards")
     marker = re.search(r"<div[^>]*\bdata-provenance\b", html)
     if marker:
         block = element_at(html, marker.start())
-        for h, what in (("/methodology", "the methodology"), ("/contact", "a way to report an error"),
-                        ("/changelog/corrections", "the corrections log")):
+        for h, what in (("/methodology", "the methodology"), ("/contact", "a way to report an error")):
             if f'href="{h}"' not in block:
                 out.append(f"its source line doesn't link {what}")
     return out

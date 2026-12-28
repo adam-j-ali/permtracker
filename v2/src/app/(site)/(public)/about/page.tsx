@@ -574,13 +574,13 @@ export default async function AboutPage() {
           <Link href="/press" className="link relative after:absolute after:inset-x-0 after:-inset-y-2.5">
             the press page
           </Link>
-          . Something wrong here?{" "}
+          . Spotted something to fix?{" "}
           <Link href="/contact" className="link relative after:absolute after:inset-x-0 after:-inset-y-2.5">
             Tell us
           </Link>{" "}
-          and it goes on{" "}
+          and we&apos;ll look into it. Past fixes are on the{" "}
           <Link href="/changelog/corrections" className="link relative after:absolute after:inset-x-0 after:-inset-y-2.5">
-            the public corrections list
+            corrections page
           </Link>
           .
         </p>

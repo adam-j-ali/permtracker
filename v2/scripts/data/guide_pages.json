@@ -132,6 +132,25 @@
     "o-1b-visa": "/o1-visa-processing-time",
     "h-1b1-visa": "/h1b-lottery-odds",
     "naturalized-or-derived-citizen": "/uscis-processing-times/n-600",
-    "asylum-sent-to-court-without-an-interview": "/uscis-processing-times/i-589"
+    "asylum-sent-to-court-without-an-interview": "/uscis-processing-times/i-589",
+    "daca-renewal-and-lapse": "/daca",
+    "bia-appeal-deadline-and-steps": "/immigration-appeals",
+    "what-an-immigration-judges-grant-rate-tells-you": "/immigration-judges",
+    "what-your-receipt-block-shows": "/uscis-receipt-blocks",
+    "three-counts-of-the-green-card-line": "/nvc-waiting-list",
+    "how-often-uscis-asks-for-more-evidence": "/uscis-rfe-rates",
+    "what-dol-decides-in-a-day": "/perm-decision-activity",
+    "where-perm-jobs-are": "/perm-by-state",
+    "what-a-wage-violation-finding-means": "/wage-violations",
+    "will-my-child-age-out": "/tools/cspa-age-calculator",
+    "i-751-after-divorce-or-without-your-spouse": "/tools/i751-filing-window",
+    "renewing-a-green-card": "/tools/green-card-renewal",
+    "visa-refusal-codes": "/visa-refusals",
+    "why-there-is-a-green-card-waiting-line": "/nvc-waiting-list",
+    "find-perm-employers-near-you": "/perm-by-state",
+    "h1b-wage-violations-what-a-worker-can-do": "/wage-violations",
+    "re-registering-for-tps": "/tps",
+    "h1b-weighted-lottery-worked-example": "/tools/h1b-lottery-odds-calculator",
+    "cap-gap-what-it-covers": "/tools/cap-gap-calculator"
   }
 }

@@ -95,6 +95,7 @@ export default function I751FilingWindowPage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/i-751-after-divorce-or-without-your-spouse", label: "After a divorce, or filing alone" }}
         currentHref="/tools/i751-filing-window"
         reading={[
           { href: "/uscis-processing-times/i-751", label: "I-751 processing times", note: "how long USCIS takes once it's filed" },

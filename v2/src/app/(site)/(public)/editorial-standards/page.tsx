@@ -118,14 +118,14 @@ const STANDARDS = [
   {
     id: "corrections",
     icon: HandshakeIcon,
-    title: "Mistakes are corrected in the open",
+    title: "How corrections are made",
     body: (
       <>
-        Every correction is dated in the{" "}
+        When a rule, a date or a figure needs correcting, we fix the page and note it on the{" "}
         <Link href="/changelog/corrections" className="link">
-          corrections log
+          corrections page
         </Link>
-        , with what the page said, what was true and what changed. Spotted something wrong? Tell us through the{" "}
+        . Spotted something? Tell us through the{" "}
         <Link href="/contact" className="link">
           contact page
         </Link>

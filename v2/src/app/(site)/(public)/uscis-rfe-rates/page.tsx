@@ -18,6 +18,7 @@ import { Fragment } from "react";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
@@ -523,6 +524,7 @@ export default async function UscisRfeRatesPage() {
       <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} foldOnPhone foldOnWide />{" "}
       <PageBasics page="uscis-rfe-rates" title="FAQs" figures={figures} />{" "}
       <GuideNext slug="uscis-request-for-evidence">{"What a USCIS request for evidence means"}</GuideNext>{" "}
+      <GuidesFor page="/uscis-rfe-rates" />{" "}
       <DataProvenance datasets={sampleRfe?.forms.length ? [...DATASETS, "uscis-sample"] : DATASETS} />
     </div>
   );

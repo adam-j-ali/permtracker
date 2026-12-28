@@ -151,6 +151,8 @@ export interface PremiumClockState {
   late: boolean;
   /** The last day of the newest period that ran out before USCIS acted: never a later period's, which it may have met. */
   missed: string | null;
+  /** The day that period began. */
+  missedStart: string | null;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -314,10 +316,12 @@ export function premiumClock(events: readonly PremiumEvent[], days: number, toda
     stoppedOn: null,
     late: false,
     missed: null,
+    missedStart: null,
   };
   const ranOut = () => {
     state.late = true;
     state.missed = state.deadline;
+    state.missedStart = state.periodStart;
   };
   const dated = events
     .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.on))

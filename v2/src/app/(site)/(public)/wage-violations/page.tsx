@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -174,8 +175,10 @@ export default async function WageViolationsPage() {
           page files under the same program. A case that matched no page is listed with no link.
         </p>
       </FinePrint>{" "}
+      <GuidesFor page="/wage-violations" />{" "}
       <DataProvenance datasets={["whd-cases"]} className="mt-6" />{" "}
       <ToolPageFooter
+        guide={{ href: "/guides/h1b-wage-violations-what-a-worker-can-do", label: "What an H-1B wage violation means for you" }}
         currentHref="/wage-violations"
         reading={[
           { href: "/debarments", label: "Debarments", note: "who DOL has barred from filing" },

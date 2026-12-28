@@ -37,9 +37,7 @@ import { AppealWaitingNow } from "@/components/content/AppealWaitingNow";
 import { H4PostedNow } from "@/components/content/H4PostedNow";
 import { HowSoonNow } from "@/components/content/HowSoonNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
-import { MonthFold } from "@/components/content/MonthFold";
 import { FinePrint, type FinePrintProps } from "@/components/data/FinePrint";
-import { ListPages } from "@/components/ui/list-pages";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { DolNow } from "@/components/content/DolNow";
 import { LastPermFiling } from "@/components/content/LastPermFiling";
@@ -276,11 +274,6 @@ export const mdxComponents: MDXComponents = {
   AppealWaitingNow,
   // Each step's days from every case people reported, and one step's median in a sentence (async server components;
   // the hourly reported-cases build refreshes the pages that draw them).
-  MonthFold,
-  // The corrections log's newest cards, six to a page on a phone (rehypeCorrections writes it).
-  CorrectionPages: ({ total }: { total: string }) => (
-    <ListPages listId="corrections-newest" total={Number(total)} perPage={Number(total)} phonePerPage={6} paramKey="log" noun="corrections" />
-  ),
   ReportedStepsNow,
   H4PostedNow,
   HowSoonNow,

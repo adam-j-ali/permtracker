@@ -41,7 +41,7 @@ export const EMPLOYER_CHANNELS_ON = true;
  * A browser notification for a followed filing month, a followed USCIS posted time and followed policy changes
  * (convex/followPushAlerts.ts): a new use of a browser's push subscription, on only once the Privacy Policy names it.
  */
-export const FOLLOW_PUSH_ON: boolean = false;
+export const FOLLOW_PUSH_ON: boolean = true;
 
 /**
  * The next-step alert for the seasonal programs (src/lib/stepAfter.ts): the H-2B or CW-1 application that may follow a

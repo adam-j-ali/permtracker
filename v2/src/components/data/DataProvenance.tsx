@@ -98,10 +98,6 @@ export async function DataProvenance({
         <Link href="/contact" className="link">
           Tell us
         </Link>
-        ; every fix is dated in the{" "}
-        <Link href="/changelog/corrections" className="link">
-          corrections log
-        </Link>
         .
         {rows.some((r) => inWeeklyDigest(r.dataset)) ? (
           <>

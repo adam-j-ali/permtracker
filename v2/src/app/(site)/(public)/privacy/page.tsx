@@ -599,6 +599,15 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If you give a to-do on a case a day, we put its words and that day in your reminders, by email and " +
+                    "push, and in your Monday email. On a case that's private or has a court date, they say only \"Your " +
+                    "to-do\". You can also put your to-dos on your calendar addresses. That's off until you turn it on. " +
+                    "They go to you alone, never to anyone else your case's reminders are copied to. You can turn each " +
+                    "off in Settings."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you gave a case a name, that name is in the emails and notifications we send you about it, " +
                     "including the subject line and a notification’s title, which can show on a locked screen"}
                 </KeepWhole>
@@ -815,6 +824,23 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"A case can hold details about other people, like a spouse, a child or a client. Sharing it " +
                     "shares their details too, so share it only with someone they’d be comfortable with."}
+                </KeepWhole>
+              </li>
+            </ul>{" "}
+
+            <h3 id="colleagues" className="font-heading text-lg font-bold mt-6 mb-3">
+              Colleagues Who Work on Your Cases
+            </h3>{" "}
+            <ul className="list-disc list-inside text-soft space-y-2 ml-4">
+              <li>
+                <KeepWhole>
+                  {"If you invite a colleague to work on your cases, they sign in with their own account and can see and " +
+                    "change every case you keep, except any you've marked as your own. Everyone on the team sees each " +
+                    "other's names, or the email address of an account with no name, and which of them has each case. We " +
+                    "keep the email address you invite, who each case is given to, and a record of who added or changed " +
+                    "it. They can't see your settings or your password, or delete a case. Either of you can end it in " +
+                    "Settings at any time, and their access ends at once. The invited address is deleted when an " +
+                    "invitation or a place on the team ends, and its record 30 days after."}
                 </KeepWhole>
               </li>
             </ul>{" "}
@@ -1347,8 +1373,8 @@ export default function PrivacyPage() {
               <li>
                 If you tick &quot;Show my timeline in the public lists&quot;,
                 it’s listed on the green card timelines page and on its USCIS
-                office’s page with the month you filed and how many days each
-                step took. A list never shows a case number, an employer or an
+                office’s page, and can be found in our search, with the month
+                you filed and how many days each step took. A list never shows a case number, an employer or an
                 exact date. The full list shows nothing until {BOARD_OPENS_AT}{" "}
                 people have shared, and one office’s list nothing until{" "}
                 {OFFICE_LIST_OPENS_AT} people from that office have. A row shows
@@ -2322,6 +2348,13 @@ export default function PrivacyPage() {
               nothing new. A stopped
               subscription is kept in our records, marked stopped and never used
               again, and deleted 90 days after it stopped.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              <KeepWhole>
+                {"If you turn on a browser notification for a filing month, a USCIS processing time or policy changes, " +
+                  "we keep what you follow and the address your browser gives us for notifications, and nothing else. " +
+                  "Stop it on the same page or in your browser's settings. A stopped one is deleted after 90 days."}
+              </KeepWhole>
             </p>{" "}
 
             <h3 id="telegram-messages" className="font-heading text-lg font-bold mt-6 mb-3">

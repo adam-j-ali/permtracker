@@ -160,9 +160,9 @@ export async function loadMine(key: string, caseNumber?: string): Promise<Mine |
 }
 
 /** Which lines about the row (TimelineFormFields' `RowSays`) are in view on the screen being saved from. */
-export function rowSaid(form: HTMLFormElement): { nvc: boolean; office: boolean } {
+export function rowSaid(form: HTMLFormElement): { nvc: boolean; office: boolean; search: boolean } {
   const inView = (what: string) => [...form.querySelectorAll(`[data-row-says="${what}"]`)].some((el) => !el.closest("[hidden]"));
-  return { nvc: inView("nvc"), office: inView("office") };
+  return { nvc: inView("nvc"), office: inView("office"), search: inView("search") };
 }
 
 /**
@@ -180,6 +180,8 @@ export async function saveTimeline(key: string, caseNumber: string | null, form:
       ...(said.nvc && tellsNvcRow(form, NVC_ROW_OPEN) ? { nvcOnRow: true } : {}),
       // And that an I-751's or an N-400's row can name its office.
       ...(said.office && tellsFormOffice(form) ? { officeOnRow: true } : {}),
+      // And that a listed timeline can be found in our search.
+      ...(said.search && form.public === true ? { inSearch: true } : {}),
     });
     if (!r) return { ok: false, message: DROPPED };
     const ok = r.res.ok && r.body?.ok === true;

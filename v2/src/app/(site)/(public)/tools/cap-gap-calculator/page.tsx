@@ -175,6 +175,7 @@ export default function CapGapCalculatorPage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/cap-gap-what-it-covers", label: "What the cap-gap covers and what it doesn't" }}
         currentHref="/tools/cap-gap-calculator"
         reading={[
           { href: "/opt-tracker", label: "OPT tracker", note: "USCIS's posted time and the counts" },

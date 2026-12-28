@@ -36,9 +36,7 @@ interface ChangelogTimelineProps {
  * One timeline row.
  *
  * Every row is an ordinary changelog post, corrections included: they are one
- * entry (`content/changelog/corrections.mdx`, category "Correction") that
- * names each page, quotes what it said, states what was true and says what
- * changed, and `corrections-entry.test.ts` holds it to that.
+ * entry (`content/changelog/corrections.mdx`, category "Correction").
  */
 type Entry = { date: string; key: string; post: PostSummary };
 

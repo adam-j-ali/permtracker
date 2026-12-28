@@ -2095,6 +2095,8 @@ export default defineSchema({
     nvcDocumentarilyCompleteOn: v.optional(v.string()),
     /** The author's last save was told these steps join its listed row, as days (lib NVC_ROW_OPEN). Absent on one saved before: its row leaves them out. */
     nvcOnRow: v.optional(v.boolean()),
+    /** The author's last save was told a listed timeline can be found in the site's search (lib LISTED_SEARCH_TEXT_LIVE). Absent on one saved before: the search leaves it out. */
+    inSearch: v.optional(v.boolean()),
     /** Days with a rule of their own: in the figures, and as days on a listed row (lib FIGURE_DATES). Every save refuses each while its switch is off. */
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),

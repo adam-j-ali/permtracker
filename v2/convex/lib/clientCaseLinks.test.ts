@@ -91,6 +91,8 @@ const KEPT_FROM_CLIENT = [
   "h1bRecapturedDays",
   "caseType",
   "userId",
+  // Which colleague at the firm has the case (lib/teamCases.ts): the firm's own business.
+  "assignedTo",
   "internalCaseNumber",
   "employerFein",
   "beneficiaryIdentifier",

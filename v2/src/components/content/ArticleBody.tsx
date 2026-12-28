@@ -34,10 +34,6 @@ export default function ArticleBody({ title, url, children }: ArticleBodyProps) 
             <Link href="/contact" className="link">
               Tell us
             </Link>
-            ; every fix is dated in the{" "}
-            <Link href="/changelog/corrections" className="link">
-              corrections log
-            </Link>
             .
           </p>{" "}
 

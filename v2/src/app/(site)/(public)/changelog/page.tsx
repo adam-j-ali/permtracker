@@ -22,12 +22,12 @@ export const dynamic = "force-static";
 export const metadata: Metadata = withSocialCard({
   title: "What's new",
   description:
-    "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first, plus every correction we've published.",
+    "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first.",
   alternates: { canonical: "/changelog" },
   openGraph: {
     ...openGraphBase,
     title: "What's new | PERM Tracker",
-    description: "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first, plus every correction we've published.",
+    description: "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first.",
     url: "/changelog",
   },
 }, "changelog");
@@ -57,7 +57,7 @@ export default function ChangelogPage() {
       <JsonLdScript schema={schemas} />
       {/* One short line (round 3, Oct 15 2026). The longer description, which
           names the corrections log, stays the changelog's line in llms.txt. */}
-      <ContentHero type="changelog" description="What you can do on PERM Tracker now that you couldn't before, newest first, and every correction we've published." />
+      <ContentHero type="changelog" description="What you can do on PERM Tracker now that you couldn't before, newest first." />
       {newest ? <NewestUpdate post={newest} /> : null}
       <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 sm:py-10">
         {/* One dated history. The corrections log is one entry in it

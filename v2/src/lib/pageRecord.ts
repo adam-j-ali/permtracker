@@ -1078,13 +1078,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "editorial-standards",
     llms: "product",
     about:
-      "Where every figure comes from, who writes the guides, what's checked before a page goes live, and how mistakes are corrected in the open",
+      "Where every figure comes from, who writes the guides, what's checked before a page goes live, and how corrections are made",
   },
   {
     path: "/changelog/corrections",
     llms: "product",
     about:
-      "Every time this site published something wrong about its data, its process or the rules: what it said, what was true, and what changed",
+      "Rules, dates and figures this site has put right: what's right now, and what the page said before",
   },
   {
     path: "/press",
