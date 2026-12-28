@@ -2348,7 +2348,7 @@ html.privacy-mask [data-private] ::placeholder {
   .figure-rows > tr > * { @apply max-[359px]:px-1.5; }
   .figure-rows > tr > td { @apply text-right tabular-nums; }
   .report-rows > tr { @apply border-b border-border; }
-  .report-rows > tr > * { @apply py-1.5 pr-3 tabular-nums align-top xl:whitespace-nowrap; }
+  .report-rows > tr > * { @apply py-1.5 pr-2 tabular-nums align-top xl:whitespace-nowrap; }
   .report-rows > tr > th { @apply text-left font-semibold max-sm:w-full; }
   /* One line a cell on a phone and on a wide screen; between them the columns wrap, so all six fit. */
   .report-rows > tr > td { @apply max-sm:whitespace-nowrap; }

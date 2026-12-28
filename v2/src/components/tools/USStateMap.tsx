@@ -632,7 +632,7 @@ export function StateStatTable({ states, picked, floor = 0 }: { states: StateSta
       label: "State",
       sortValue: (s) => s.name,
       render: (s) => (
-        <span className="font-bold sm:whitespace-nowrap">
+        <span className="font-bold">
           {s.name} <span className="font-mono text-sm text-muted-foreground">{s.state}</span>
         </span>
       ),

@@ -17,10 +17,10 @@ import { FACET_VALUE_MAX, type ListSpec } from "./serverList";
 export const CHANGE_COLUMNS: SortColumn<CaseChange>[] = [
   { key: "case", label: "Case", get: (r) => r.caseNumber },
   { key: "to", label: "Changed to", get: (r) => r.toStatus },
-  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program], fold: "tablet" },
+  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program], fold: "always" },
   { key: "employer", label: "Employer", get: (r) => r.employerName, fold: "tablet" },
   { key: "title", label: "Job title", get: (r) => r.jobTitle, fold: "tablet" },
-  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate, fold: "tablet" },
+  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate, fold: "always" },
   { key: "from", label: "Changed from", get: (r) => r.fromStatus, fold: "tablet" },
 ];
 

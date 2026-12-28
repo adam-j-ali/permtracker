@@ -254,7 +254,7 @@ export default async function Page() {
                 label="Every Bright Outlook job"
                 noun="jobs"
                 boxClassName="border-2 border-border"
-                tableClassName="w-full min-w-[56rem] border-collapse text-left text-sm"
+                tableClassName="w-full max-xl:min-w-[56rem] border-collapse text-left text-sm"
                 caption={
                   <caption className="sr-only">
                     <KeepWhole>
@@ -266,18 +266,18 @@ export default async function Page() {
                 sortParam="sort"
                 headClassName="border-b-2 border-border"
                 columns={[
-                  { key: "job", label: "Job", className: "p-2.5 font-semibold", keys: jobs.map((j) => j.title) },
-                  { key: "outlook", label: "Outlook", className: "p-2.5 font-semibold", keys: jobs.map((j) => j.categories.join(", ")) },
-                  { key: "growth", label: "Growth to 2035", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.growthPct), descending: true },
-                  { key: "openings", label: "Openings a year", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.openings), descending: true },
-                  { key: "pay", label: "Median pay", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.blsMedian), descending: true },
-                  { key: "perm", label: "PERM cases", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.permDecided), descending: true },
-                  { key: "certified", label: "Certified", className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.approval), descending: true },
-                  { key: "lca", label: <KeepWhole>{"H-1B LCAs"}</KeepWhole>, className: "p-2.5 text-right font-semibold", keys: jobs.map((j) => j.lcaCertified), descending: true },
+                  { key: "job", label: "Job", className: "px-1.5 py-2.5 font-semibold", keys: jobs.map((j) => j.title) },
+                  { key: "outlook", label: "Outlook", className: "px-1.5 py-2.5 font-semibold", keys: jobs.map((j) => j.categories.join(", ")) },
+                  { key: "growth", label: "Growth to 2035", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.growthPct), descending: true },
+                  { key: "openings", label: "Openings a year", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.openings), descending: true },
+                  { key: "pay", label: "Median pay", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.blsMedian), descending: true },
+                  { key: "perm", label: "PERM cases", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.permDecided), descending: true },
+                  { key: "certified", label: "Certified", className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.approval), descending: true },
+                  { key: "lca", label: <KeepWhole>{"H-1B LCAs"}</KeepWhole>, className: "px-1.5 py-2.5 text-right font-semibold", keys: jobs.map((j) => j.lcaCertified), descending: true },
                 ]}
                 rows={jobs.map((j) => (
                     <tr key={j.soc7} className="border-b border-border/40 align-top last:border-b-0">
-                      <th scope="row" className="p-2.5 font-semibold">
+                      <th scope="row" className="px-1.5 py-2.5 font-semibold">
                         {jobName(j, ROW_LINK)}{" "}
                         <span className="block font-mono text-sm font-normal text-muted-foreground">{j.soc7}{" "}</span>
                         {j.marked.length > 0 ? (
@@ -286,13 +286,13 @@ export default async function Page() {
                           </span>
                         ) : null}
                       </th>
-                      <td className="p-2.5">{j.categories.join(", ")}{" "}</td>
-                      <td className="p-2.5 text-right font-mono tabular-nums">{pct(j.growthPct)}{" "}</td>
-                      <td className="p-2.5 text-right font-mono tabular-nums">{j.openings !== null ? formatInt(j.openings) : "None published"}{" "}</td>
-                      <td className="p-2.5 text-right font-mono tabular-nums">{money(j.blsMedian)}{" "}</td>
-                      <td className="p-2.5 text-right font-mono tabular-nums">{formatInt(j.permDecided)}{" "}</td>
-                      <td className="p-2.5 text-right font-mono tabular-nums">{j.approval !== null ? formatShare(j.approval) : "Too few"}{" "}</td>
-                      <td className="p-2.5 text-right font-mono tabular-nums">{j.lcaCertified !== null ? formatInt(j.lcaCertified) : "Under the floor"}{" "}</td>
+                      <td className="px-1.5 py-2.5">{j.categories.join(", ")}{" "}</td>
+                      <td className="px-1.5 py-2.5 text-right font-mono tabular-nums">{pct(j.growthPct)}{" "}</td>
+                      <td className="px-1.5 py-2.5 text-right font-mono tabular-nums">{j.openings !== null ? formatInt(j.openings) : "None published"}{" "}</td>
+                      <td className="px-1.5 py-2.5 text-right font-mono tabular-nums">{money(j.blsMedian)}{" "}</td>
+                      <td className="px-1.5 py-2.5 text-right font-mono tabular-nums">{formatInt(j.permDecided)}{" "}</td>
+                      <td className="px-1.5 py-2.5 text-right font-mono tabular-nums">{j.approval !== null ? formatShare(j.approval) : "Too few"}{" "}</td>
+                      <td className="px-1.5 py-2.5 text-right font-mono tabular-nums">{j.lcaCertified !== null ? formatInt(j.lcaCertified) : "Under the floor"}{" "}</td>
                     </tr>
                   ))}
               />

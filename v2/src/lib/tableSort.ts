@@ -21,8 +21,9 @@ export interface SortColumn<T> {
   numeric?: boolean;
   /** Not a column on a phone: the table prints the figure under the row's name there, with a PhoneSortBox. */
   /** "narrow": folded only below 360px, where the other figures still can't stand beside it.
-   *  "tablet": folded below 1280px, for a table too wide for a tablet or a small laptop's content column. */
-  fold?: boolean | "narrow" | "tablet";
+   *  "tablet": folded below 1280px, for a table too wide for a tablet or a small laptop's content column.
+   *  "always": never a column, the table being too wide for any screen's content column; the Sort box sorts by it. */
+  fold?: boolean | "narrow" | "tablet" | "always";
 }
 
 export interface SortState {
