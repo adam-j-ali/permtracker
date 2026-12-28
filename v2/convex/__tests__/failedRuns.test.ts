@@ -18,6 +18,19 @@ describe("a background run that fails", () => {
     expect(row).toMatchObject({ source: "cron", operation: expect.stringContaining("failedRuns") });
   });
 
+  it("is looked for page after page from one fixed time", async () => {
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 1001; i++) await ctx.scheduler.runAfter(3_600_000, internal.failedRuns.look, { hours: 0 });
+    });
+    const from = Date.now() - 3_600_000;
+    await t.mutation(internal.failedRuns.look, { hours: 1 });
+    const nexts = await t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect()).flatMap((r) => (r.args[0]?.next ? [r.args[0].next] : [])),
+    );
+    expect(nexts).toEqual([{ since: from, cursor: expect.any(String) }]);
+  });
+
   it("can be any job in crons.ts, since each starts through the scheduler", () => {
     const jobs = Object.values(crons.crons);
     expect(jobs.length).toBeGreaterThan(60);

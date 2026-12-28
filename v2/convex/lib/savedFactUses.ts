@@ -9,7 +9,7 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, ASYLUM_WAIT_VERSION, CASE_USES_VERSION, FILING_DAY_VERSION, INTERVIEWS_AGAIN_VERSION, NVC_SEASONAL_VERSION, PERM_REVIEWS_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "./policyConsent";
+import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, ASYLUM_WAIT_VERSION, CASE_USES_VERSION, FILING_DAY_VERSION, INTERVIEWS_AGAIN_VERSION, NVC_SEASONAL_VERSION, PERM_REVIEWS_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, TODO_REMINDERS_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "./policyConsent";
 import { SEASONAL_MATCHES_OPEN } from "../../src/lib/alertChannels";
 
 /** An OPT case's days and the first day to file the N-400, in reminders and on outside calendars; a pending step's
@@ -24,8 +24,9 @@ import { SEASONAL_MATCHES_OPEN } from "../../src/lib/alertChannels";
  * day NVC received the case or its DS-260 went in, for the notice that NVC has reached it; and a seasonal wage request's or
  * job order's number, for the notice that an application may follow it; and the days a PERM's audit was answered and its
  * reconsideration or appeal asked for and answered, in the public figures (countedFacts.ts); and the days since an I-589 was
- * filed, beside the shared asylum waits on that case's own page. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee", "filingDayOutside", "visaIssued", "travelBan", "interviewsAgain", "nvcDay", "seasonalNext", "permReviews", "asylumWait"] as const;
+ * filed, beside the shared asylum waits on that case's own page; and a to-do's words and day, in reminders and the Monday
+ * email (todos.ts). */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee", "filingDayOutside", "visaIssued", "travelBan", "interviewsAgain", "nvcDay", "seasonalNext", "permReviews", "asylumWait", "todoReminders"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -51,6 +52,7 @@ export const savedFactUseValidator = v.union(
   v.literal("seasonalNext"),
   v.literal("permReviews"),
   v.literal("asylumWait"),
+  v.literal("todoReminders"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -79,6 +81,7 @@ export const savedFactAnswersValidator = v.object({
   seasonalNext: v.optional(answerValidator),
   permReviews: v.optional(answerValidator),
   asylumWait: v.optional(answerValidator),
+  todoReminders: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -110,6 +113,7 @@ const SWITCH: Readonly<Record<SavedFactUse, string | (() => boolean)>> = {
   seasonalNext: () => SEASONAL_MATCHES_OPEN,
   permReviews: "PERM_REVIEW_FIGURES_OPEN",
   asylumWait: "ASYLUM_WAIT_BESIDE_OPEN",
+  todoReminders: "TODO_REMINDERS_OPEN",
 };
 
 /** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
@@ -136,6 +140,7 @@ const NAMED_IN: Readonly<Record<SavedFactUse, string>> = {
   seasonalNext: NVC_SEASONAL_VERSION,
   permReviews: PERM_REVIEWS_VERSION,
   asylumWait: ASYLUM_WAIT_VERSION,
+  todoReminders: TODO_REMINDERS_VERSION,
 };
 
 export function namedIn(use: SavedFactUse): string {

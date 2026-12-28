@@ -24,6 +24,8 @@ interface CaseListEmptyStateProps {
   type: "new-user" | "no-results";
   /** Cases shared with this account are listed above, so "No cases yet" would be untrue. */
   besideShared?: boolean;
+  /** On a firm's cases as its colleague: the reminders go to the account holder. */
+  colleague?: boolean;
   onAddCase?: () => void;
   /** The add-a-case button shows its spinner while the form opens. */
   isAddingCase?: boolean;
@@ -50,7 +52,9 @@ export function CaseListEmptyState({
   onClearFilters,
   closedTab = false,
   besideShared = false,
+  colleague = false,
 }: CaseListEmptyStateProps) {
+  const where = colleague ? "here and on this calendar" : "here, on your calendar and in your reminders";
   if (type === "new-user") {
     return (
       <EmptyScreen
@@ -59,10 +63,10 @@ export function CaseListEmptyState({
         title={besideShared ? OWN_CASE_TOO : "No cases yet"}
         line={
           onAddByNumber
-            ? "Paste their DOL case numbers and each case fills in from DOL’s record. Its deadlines then show here, on your calendar and in your reminders."
+            ? `Paste their DOL case numbers and each case fills in from DOL’s record. Its deadlines then show ${where}.`
             : besideShared
               ? "A case you add is yours to edit, with its deadlines on your calendar and in your reminders."
-              : "Add a case and its deadlines appear here, on your calendar and in your reminders."
+              : `Add a case and its deadlines appear ${where}.`
         }
       >
         {onAddByNumber ? (
@@ -83,7 +87,7 @@ export function CaseListEmptyState({
               Add a case
             </>
           ) : (
-            besideShared ? "Add a case" : "Add your first case"
+            besideShared ? "Add a case" : colleague ? "Add the first case" : "Add your first case"
           )}
         </Button>{" "}
         {onImport ? (

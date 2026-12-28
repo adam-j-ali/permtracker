@@ -28,6 +28,7 @@ const BASE = "https://return.invalid";
 const SECTION = /^#[A-Za-z0-9_-]{1,64}$/;
 /** An invitation's key (convex/lib/inviteKeys.ts): never a section to return to, since a return address reaches a
  * server in a query string. The tab carries it across sign-in instead (src/lib/inviteKeyCarry.ts). */
+// eslint-disable-next-line security/detect-non-literal-regexp -- the source is a constant in convex/lib/inviteKeys.ts, never a visitor's text
 const INVITE_KEY = new RegExp(`^#${INVITE_KEY_SOURCE}$`);
 const isSection = (hash: string) => SECTION.test(hash) && !INVITE_KEY.test(hash);
 const NEVER = ["/login", "/signup", "/reset-password", "/start", "/api"];

@@ -994,7 +994,12 @@ function CaseManagerCases() {
   }
 
   // Moving cases in and out: at the foot of the list, beside the pager.
-  const importExport = colleague ? null : (
+  const importExport = colleague ? (
+    <Button variant="outline" className="h-11 w-full md:w-auto" onClick={() => setByNumberOpen(true)}>
+      <ListNumbersIcon className="size-4" aria-hidden="true" />
+      Add cases by number
+    </Button>
+  ) : (
     <DropdownMenu modal={false} open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button id="cases-import-export" variant="outline" className="h-11 w-full md:w-auto" loading={exportLoading} loadingText="Exporting...">
@@ -1054,7 +1059,7 @@ function CaseManagerCases() {
     // The tour points at this page's list; an account with no cases still gets the step (Oct 26 2026).
     return (
       <div data-tour="cases-list">
-        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={colleague ? undefined : () => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
+        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} colleague={colleague} onImport={colleague ? undefined : () => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
         {/* The panel holds the other ways in, and there's nothing to export yet. */}
         {pasteOpen ? (
           <div className="mt-4 flex justify-center">

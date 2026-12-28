@@ -111,7 +111,6 @@ export function SettingsPageClient() {
   const optRemindersOpen = useOptRemindersOpen();
   const visaStatusOpen = useQuery(api.visaStatus.isOpen, {}) ?? false;
   const nvcNoticeOpen = useQuery(api.nvcDayNotices.isOpen, {}) ?? false;
-  const todoRemindersOpen = useQuery(api.todos.remindersOpen, {}) ?? false;
   const clientDatesOpen = useQuery(api.suggestedDates.isOpen, {}) ?? false;
 
   // The team tab: for the managing side while colleagues are open, and for anyone who's on a team, to leave it.
@@ -175,7 +174,6 @@ export function SettingsPageClient() {
               emailDeadlineReminderAsylum: asylumReminderChoice(profile),
               emailDeadlineReminderVisaStatus: profile?.emailDeadlineReminderVisaStatus,
               emailDeadlineReminderNvc: profile?.emailDeadlineReminderNvc,
-              emailDeadlineReminderTodos: profile?.emailDeadlineReminderTodos,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailClientDates: profile?.emailClientDates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
@@ -189,7 +187,6 @@ export function SettingsPageClient() {
             optRemindersOpen={optRemindersOpen}
             visaStatusOpen={visaStatusOpen}
             nvcNoticeOpen={nvcNoticeOpen}
-            todoRemindersOpen={todoRemindersOpen}
             clientDatesOpen={clientDatesOpen}
           />
         );

@@ -8,6 +8,7 @@
 import { INVITE_KEY_SOURCE, isInviteKey, type InviteKeyPrefix } from "@convex/lib/inviteKeys";
 
 const STORE = "pt-client-link-key";
+// eslint-disable-next-line security/detect-non-literal-regexp -- the source is a constant in convex/lib/inviteKeys.ts, never a visitor's text
 const KEY_IN_HASH = new RegExp(`^#(${INVITE_KEY_SOURCE})$`);
 
 /** A key after the `#` moves to the tab and leaves the address. True when one did. */

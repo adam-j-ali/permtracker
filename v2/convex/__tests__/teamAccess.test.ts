@@ -260,7 +260,7 @@ describe("who can join", () => {
     const [row] = await s.rows();
     expect(await s.firm.action(api.team.resend, { id: row!._id })).toEqual({ ok: true, sent: true });
     expect(await s.colleague.mutation(api.team.accept, { key: first })).toEqual({ ok: false, message: TEAM_NOT_VALID });
-    const key = /#(ptm_[A-Za-z0-9]{40})/.exec(sent.at(-1)!.text!)![1]!;
+    const key = /#(ptm_[A-Za-z0-9]{40})/.exec(sent[sent.length - 1]!.text!)![1]!;
     await s.t.run((ctx) => ctx.db.patch("teamMembers", row!._id, { expiresAt: Date.now() - 1 }));
     expect(await s.colleague.mutation(api.team.accept, { key })).toEqual({ ok: false, message: TEAM_EXPIRED });
     await s.firm.mutation(api.team.remove, { id: row!._id });
@@ -378,6 +378,7 @@ describe("the functions that let a colleague in", () => {
         "timeline.getCasesForTimeline",
         "timeline.removeCaseFromTimeline",
         "timeline.updatePreferences",
+        "todos.setDone",
         "userCaseOrder.saveCaseOrder",
       ]
     `);

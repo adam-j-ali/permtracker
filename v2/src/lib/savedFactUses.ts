@@ -115,4 +115,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd count the days since your I-589 was filed and show them beside the waits from shared asylum timelines, on your case's page alone.",
     setting: "My asylum wait beside other people's",
   },
+  todoReminders: {
+    question: "Remind you about the to-dos you put on your cases?",
+    how: "We'd put each one's words and day in your reminders, by email and push, and in your Monday email. On a private case, or one with a court date, they say only “Your to-do”.",
+    setting: "Your to-dos in reminders and the Monday email",
+  },
 };

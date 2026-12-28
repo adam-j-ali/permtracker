@@ -94,6 +94,7 @@ function MonthFollow({
     }
   }
   if (!endpoint || !picked) return null;
+  const listed = picked.months.find((m) => m === month);
   const share = picked.decided?.[month];
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -192,7 +193,7 @@ function MonthFollow({
         at={picked.at}
         standing={picked.standing}
         more={share ? `${share} of its ${withIoeNumbers(`${picked.form}s`)} are decided so far.` : null}
-        link={share && picked.monthHref ? { href: picked.monthHref.replace("{month}", month), label: `More on ${picked.form}s from ${monthYear(month)}` } : null}
+        link={share && listed && picked.monthHref ? { href: picked.monthHref.replace("{month}", listed), label: `More on ${picked.form}s from ${monthYear(month)}` } : null}
       />{" "}
       <AlertSend
         id={emailId}

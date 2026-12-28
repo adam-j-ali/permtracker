@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import { clientCaseView } from "../lib/clientCaseLinks";
+import { TODO_REMINDERS_VERSION } from "../lib/policyConsent";
 import { openTodosOf } from "../lib/todos";
 import { copiesByCase } from "../lib/reminderRecipients";
 
@@ -33,7 +34,7 @@ async function setUp() {
   const me = await createAuthenticatedContext(t, "Owner");
   const email = "owner@example.com";
   await t.run(async (ctx) => {
-    await ctx.db.patch(me.userId, { email });
+    await ctx.db.patch(me.userId, { email, signupPolicyVersion: TODO_REMINDERS_VERSION });
     await ctx.db.insert("authAccounts", { userId: me.userId, provider: "password", providerAccountId: email, emailVerified: email });
   });
   const caseId = await me.mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", notes: [note] });
@@ -72,6 +73,16 @@ describe("a to-do outside the app", () => {
     expect(copiesByCase(mine).size).toBe(0);
   });
 
+  it("isn't reminded or summed up for an account from before the policy named it, until that person says yes", async () => {
+    const { t, me } = await setUp();
+    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: undefined }));
+    expect(await reminded(t)).toEqual([]);
+    expect(await inSummary(t, me.userId)).toEqual([]);
+    await me.mutation(api.savedFactUses.answer, { use: "todoReminders", yes: true });
+    expect(await reminded(t)).toHaveLength(1);
+    expect(await inSummary(t, me.userId)).toHaveLength(1);
+  });
+
   it("goes in the Monday email once, and stops when ticked, switched off or before the switch is on", async () => {
     const { t, me, caseId } = await setUp();
     expect((await inSummary(t, me.userId)).map((d) => d.todo)).toEqual([WORDS]);
@@ -81,10 +92,10 @@ describe("a to-do outside the app", () => {
     expect(await reminded(t)).toEqual([]);
     vi.stubEnv("TODO_REMINDERS_OPEN", "on");
 
-    await me.mutation(api.users.updateUserProfile, { emailDeadlineReminderTodos: false });
+    await me.mutation(api.savedFactUses.answer, { use: "todoReminders", yes: false });
     expect(await inSummary(t, me.userId)).toEqual([]);
     expect((await t.action(internal.deadlineDigest.runDeadlineReminders, {})).emailsScheduled).toBe(0);
-    await me.mutation(api.users.updateUserProfile, { emailDeadlineReminderTodos: true });
+    await me.mutation(api.savedFactUses.answer, { use: "todoReminders", yes: true });
 
     await me.mutation(api.todos.setDone, { caseId, noteId: "note_1", done: true });
     expect(await inSummary(t, me.userId)).toEqual([]);

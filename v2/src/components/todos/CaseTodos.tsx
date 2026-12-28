@@ -20,6 +20,7 @@ import { readerToday } from "@/lib/readerToday";
 import { todoOffers } from "@/lib/todos/offers";
 import { daysBetween } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
+import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { TodoTick } from "./TodoTick";
 
 /** The longest to-do typed here; a longer note is written under Notes. */
@@ -33,11 +34,14 @@ export function CaseTodos({
   caseId,
   caseData,
   mine,
+  colleague = false,
   onUpdateNotes,
 }: {
   caseId: string;
   caseData: TodoCase & Parameters<typeof todoOffers>[0] & { notes?: NoteEntry[] };
   mine: boolean;
+  /** Working on a firm's case as its colleague: its reminders are the account holder's to choose. */
+  colleague?: boolean;
   onUpdateNotes: (notes: NoteEntry[]) => Promise<void>;
 }): ReactNode {
   const [words, setWords] = useState("");
@@ -105,6 +109,7 @@ export function CaseTodos({
             Add to-do
           </Button>
         </form>
+        {open.length > 0 && !colleague ? <SavedFactAsk uses={["todoReminders"]} /> : null}
         {full ? <p className="text-sm text-muted-foreground">{notesLimitMessage(liveNotes(notes).length)}</p> : null}
         {done.length > 0 ? (
           <Fold name="done-todos" summary={`${done.length} done`}>

@@ -39,12 +39,8 @@ import {
   isLinkedSearchMiss,
   isPrivatePageEvent,
   isPrivatePath,
-  isAppPath,
-  maskReplayAttribute,
-  redactAddress,
   redactEventAddresses,
   scrubClickEvent,
-  scrubSnapshotEvent,
 } from "@/lib/analyticsRedact";
 import { droppedForAllowance, tagSampleRate } from "@/lib/analyticsSample";
 import { guardDomAgainstTranslators } from "@/lib/translateSafeDom";
@@ -110,7 +106,6 @@ function startPostHog(key: string, country: string | null): void {
       capture_exceptions: true,
       // Field Core Web Vitals (LCP/CLS/FCP/INP), kept with the rest of the
       // analytics and loaded with no extra script.
-      // network_timing off: a replay never carries the addresses of the page's requests.
       capture_performance: { web_vitals: true, network_timing: false },
       // Page leaves aren't sent, and web vitals, clicks and two "came into view" events come from a share of page
       // loads (src/lib/analyticsSample.ts): the period's events ran past PostHog's free million (Nov 4, Dec 1 2026).
@@ -126,29 +121,15 @@ function startPostHog(key: string, country: string | null): void {
       opt_out_capturing_by_default: true,
       // SESSION REPLAY IS OFF, EVERYWHERE. The Privacy Policy and the Terms say so, and
       // session-replay-off.test.ts holds the code to them: recording is disabled here and
-      // nothing in the app starts one. Two more reasons it never ran on public pages:
+      // nothing in the app starts one. Two more reasons it never runs on public pages:
       //   1. PERF. The public layout renders a full-viewport animated canvas, and capturing
       //      a canvas is a GPU readback on the main thread every frame.
       //   2. PRIVACY. /perm-case-status renders a real case number, employer and job title
       //      as on-screen text. The case number is stripped from every event's address
       //      (redactEventAddresses below) so a person is never linked to an application,
       //      and a replay of that page would put it straight back.
-      // The masks stay as the second lock: a recording started by any future path would
-      // still carry no typed input and no text.
+      // before_send drops every recording event too, the second lock.
       disable_session_recording: true,
-      session_recording: {
-        maskAllInputs: true,
-        maskTextSelector: "*",
-        // Links keep their path without private parameters or identifiers; labels (aria-label, title, data-*) are masked.
-        maskAttributeFn: (name: string, value: string) => maskReplayAttribute(name, value),
-        // Left readable so before_send can scrub each recording event too (scrubSnapshotEvent); requests are still gzipped.
-        compress_events: false,
-        recordHeaders: false,
-        recordBody: false,
-        maskCapturedNetworkRequestFn: (request) => ({ ...request, name: redactAddress(request.name) }),
-      },
-      // Console lines can carry an address or an error's data: never in a replay.
-      enable_recording_console_log: false,
       // SURVEYS OFF. The Surveys product is not enabled on this project, yet
       // without this posthog-js fetches /ingest/static/<version>/surveys.js
       // (34 KB, 83% unused) on every page load. `disable_surveys` is the
@@ -169,13 +150,8 @@ function startPostHog(key: string, country: string | null): void {
         if (isPrivatePageEvent(event)) return null;
         // A missed search's words go only from a browser no account is tied to, as the Privacy Policy promises.
         if (isLinkedSearchMiss(event)) return null;
-        // A replay event: only from the signed-in app's pages, and scrubbed of identifiers, labels and private
-        // parameters before it leaves (the app's layout starts and stops the recording; this is the second lock).
-        if (event.event === "$snapshot") {
-          if (!isAppPath(window.location.pathname)) return null;
-          scrubSnapshotEvent(event);
-          return event;
-        }
+        // Session replay is off: a recording event never leaves.
+        if (event.event === "$snapshot") return null;
 
         // Case numbers never leave for a third party, on ANY event.
         //

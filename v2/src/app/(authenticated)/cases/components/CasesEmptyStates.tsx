@@ -14,6 +14,8 @@ interface NewUserEmptyStateProps {
   onImport?: () => void;
   /** Opens adding cases by pasting their PERM or wage request numbers: the fastest way to a full list. */
   onAddByNumber?: () => void;
+  /** Working on a firm's cases as its colleague: their reminders go to the account holder. */
+  colleague?: boolean;
 }
 
 /**
@@ -21,8 +23,9 @@ interface NewUserEmptyStateProps {
  * (the one lime button), then one case by hand and the import. The three sat in the header beside the title and the
  * panel held a fourth, so a phone squeezed "Cases" against the buttons and broke "0 total cases" over two lines.
  */
-export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNumber }: NewUserEmptyStateProps) {
-  const shared = useSharedCases() ?? [];
+export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNumber, colleague = false }: NewUserEmptyStateProps) {
+  const own = useSharedCases() ?? [];
+  const shared = colleague ? [] : own;
   return (
     <div className="space-y-6">
       <PageHeading title="Cases" />
@@ -34,6 +37,7 @@ export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNu
         onImport={onImport}
         onAddByNumber={onAddByNumber}
         besideShared={shared.length > 0}
+        colleague={colleague}
       />
     </div>
   );

@@ -202,8 +202,6 @@ export default defineSchema({
     emailDeadlineReminderVisaStatus: v.optional(v.boolean()),
     // The notice that NVC has reached a case's own day, its own: absent means on (lib/nvcDayNotice.ts).
     emailDeadlineReminderNvc: v.optional(v.boolean()),
-    // The person's own to-dos on their cases (lib/todos.ts): absent means on.
-    emailDeadlineReminderTodos: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     /** A client suggests a date for a case the firm shares (suggestedDates.ts): absent means on. */
     emailClientDates: v.optional(v.boolean()),

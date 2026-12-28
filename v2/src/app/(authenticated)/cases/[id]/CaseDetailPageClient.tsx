@@ -808,7 +808,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           )}
           {/* The case's to-dos, both sides: what the person set themselves, with a day. */}
           <div className="mt-6 empty:hidden">
-            <CaseTodos caseId={caseId} caseData={caseData as unknown as Parameters<typeof CaseTodos>[0]["caseData"]} mine={mine} onUpdateNotes={handleUpdateNotes} />
+            <CaseTodos caseId={caseId} caseData={caseData as unknown as Parameters<typeof CaseTodos>[0]["caseData"]} mine={mine} colleague={caseData.colleague} onUpdateNotes={handleUpdateNotes} />
           </div>
           {/* A firm's other cases for possibly the same person, and the groups this one waits in. */}
           {mine || isSample || caseData.colleague || isOwnCaseMarked(caseData) ? null : (

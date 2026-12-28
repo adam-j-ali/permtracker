@@ -27,17 +27,21 @@ export const start = internalMutation({
   },
 });
 
-/** Records the failures among the runs created in the last `hours`, each once. */
+/**
+ * Records the failures among the runs created in the last `hours`, each once. The first page fixes the time it reads
+ * from and hands it on: Convex refuses a cursor on a range that has moved.
+ */
 export const look = internalMutation({
-  args: { hours: v.number(), cursor: v.optional(v.string()) },
+  args: { hours: v.number(), next: v.optional(v.object({ since: v.number(), cursor: v.string() })) },
   returns: v.number(),
-  handler: async (ctx, { hours, cursor }) => {
+  handler: async (ctx, { hours, next }) => {
     const now = Date.now();
+    const since = next?.since ?? now - hours * MS_PER_HOUR;
     const runs = await ctx.db.system
       .query("_scheduled_functions")
-      .withIndex("by_creation_time", (q) => q.gt("_creationTime", now - hours * MS_PER_HOUR))
-      .paginate({ numItems: PAGE, cursor: cursor ?? null });
-    if (!runs.isDone) await ctx.scheduler.runAfter(0, internal.failedRuns.look, { hours, cursor: runs.continueCursor });
+      .withIndex("by_creation_time", (q) => q.gt("_creationTime", since))
+      .paginate({ numItems: PAGE, cursor: next?.cursor ?? null });
+    if (!runs.isDone) await ctx.scheduler.runAfter(0, internal.failedRuns.look, { hours, next: { since, cursor: runs.continueCursor } });
 
     const failed = runs.page.flatMap((r) => (r.state.kind === "failed" ? [{ id: r._id as string, name: r.name, error: r.state.error }] : []));
     if (failed.length === 0) return 0;

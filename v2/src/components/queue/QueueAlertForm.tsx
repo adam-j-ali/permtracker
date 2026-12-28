@@ -150,6 +150,7 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
     setCarried(known);
     setFilingMonth(known);
   }
+  const chosen = options.find((o) => o.value === filingMonth);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -230,7 +231,7 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
         ) : null}{" "}
         <Choices
           shutOn={carried ? "both" : null}
-          picked={`Filed ${options.find((o) => o.value === filingMonth)?.label ?? ""}`}
+          picked={`Filed ${chosen?.label ?? ""}`}
           change="Change the month"
         >
           <div>
@@ -252,7 +253,7 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
         mine={filingMonth === carried ? "" : filingMonth}
         at={now?.month ?? null}
         standing={now?.standing ?? null}
-        link={now ? monthLink(selectedQueue, filingMonth, now.month, newestMonth) : null}
+        link={now && chosen ? monthLink(selectedQueue, chosen.value, now.month, newestMonth) : null}
       />{" "}
 
       <AlertSend

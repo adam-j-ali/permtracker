@@ -115,7 +115,6 @@ import { ROWS_PER_CASE, accountAlertAddress, casesSharedIn, deleteLink, endLinkB
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { chargeInvite, wasSentTo, type InviteRefusal } from "./lib/invitations";
 import { recordError } from "./lib/errorRecording";
-import { createLogger } from "./lib/logging";
 import { longDate } from "./lib/months";
 import { accountFirm } from "./lib/accountFirm";
 import { allowsUse } from "./lib/savedFactUses";
@@ -126,8 +125,6 @@ import { clientSuggestsOpen } from "./lib/suggestedDates";
 import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
-
-const log = createLogger("ClientCaseLinks");
 
 /** The per-account cap's key in the rate-limit table. */
 const ACCOUNT_LIMIT_ACTION = "client_invite_account";

@@ -20,7 +20,7 @@
  * @module
  */
 
-import { TODO_TYPE, todoRemindersOpen, todosByDay } from "./lib/todos";
+import { TODO_TYPE, todosByDay } from "./lib/todos";
 import { petitionFormOf } from "./lib/perm/greenCard";
 import { isOwnFilingRequest } from "./lib/perm/rfeForms";
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
@@ -241,7 +241,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: EmailedDeadlineSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses; nvcDay: boolean }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: EmailedDeadlineSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses; nvcDay: boolean; todos: boolean }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -260,7 +260,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile, switches: emailedDeadlineSwitches(user, profile), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user), nvcDay: savedFactUseFor(user, "nvcDay") };
+      const account = { email, profile, switches: emailedDeadlineSwitches(user, profile), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user), nvcDay: savedFactUseFor(user, "nvcDay"), todos: savedFactUseFor(user, "todoReminders") };
       accounts.set(userId, account);
       return account;
     };
@@ -278,7 +278,7 @@ export const getCasesNeedingReminders = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined).gt("_creationTime", made.after).lte("_creationTime", made.until))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
-      const { email: userEmail, profile, switches, roadDays, asylumFee, notices, nvcDay } = await accountOf(caseDoc.userId);
+      const { email: userEmail, profile, switches, roadDays, asylumFee, notices, nvcDay, todos } = await accountOf(caseDoc.userId);
       // Skip if no email address
       if (!userEmail) continue;
 
@@ -417,7 +417,7 @@ export const getCasesNeedingReminders = internalQuery({
 
       // The person's own to-dos (lib/todos.ts): one reminder a day of them, on the same reminder days as a deadline,
       // the day itself and once the day after.
-      if (todoRemindersOpen()) {
+      if (todos) {
         const today = getTodayInTimezone(userTz);
         for (const { day, words } of todosByDay(caseDoc)) {
           const daysUntil = daysBetween(today, day);
@@ -1085,7 +1085,8 @@ export const getDeadlinesForDigest = internalQuery({
       .collect();
 
     const deadlines: RawDeadlineData[] = [];
-    const switches = emailedDeadlineSwitches(await ctx.db.get(userId), userProfile);
+    const user = await ctx.db.get(userId);
+    const switches = emailedDeadlineSwitches(user, userProfile);
 
     for (const caseDoc of cases) {
       const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string, journalAd?: boolean, requestNotice?: string) => {
@@ -1113,8 +1114,8 @@ export const getDeadlinesForDigest = internalQuery({
         addDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
       }
 
-      // The person's own to-dos, in the same window, unless they switched them off.
-      if (todoRemindersOpen() && userProfile?.emailDeadlineReminderTodos !== false) {
+      // The person's own to-dos, in the same window, where they allow it.
+      if (savedFactUseFor(user, "todoReminders")) {
         const today = getTodayInTimezone(userTz);
         for (const { day, words } of todosByDay(caseDoc)) {
           if (day < pastDateStr || day > futureDateStr) continue;

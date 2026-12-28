@@ -24,7 +24,7 @@ import { PagedList } from "@/components/ui/paged-list";
  */
 export function CalendarAddressesSection() {
   const cases = useQuery(api.calendarFeeds.listMine, {});
-  const todosOpen = useQuery(api.todos.remindersOpen, {}) ?? false;
+  const todosOpen = useQuery(api.savedFactUses.mine, {})?.some((m) => m.use === "todoReminders") ?? false;
   const profile = useQuery(api.users.currentUserProfile);
   const updateProfile = useMutation(api.users.updateUserProfile);
   const create = useAction(api.calendarFeeds.create);

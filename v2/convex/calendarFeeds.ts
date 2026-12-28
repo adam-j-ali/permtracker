@@ -12,7 +12,8 @@
  * that only reads, as an emailed link may be fetched by a mail scanner and a calendar app fetches on its own schedule.
  */
 import { outsideTodoWords } from "./lib/calendarNames";
-import { openTodosOf, todoLabel, todoRemindersOpen } from "./lib/todos";
+import { savedFactUseOpen } from "./lib/savedFactUses";
+import { openTodosOf, todoLabel } from "./lib/todos";
 import { v } from "convex/values";
 import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 
@@ -144,7 +145,7 @@ export const turnOff = mutation({
  * to-dos never gains them by itself). A late one stays on its day. `employer` is the name already cleared to leave.
  */
 async function todoEvents(ctx: QueryCtx, userId: Id<"users">, c: Doc<"cases">, employer: string): Promise<{ uid: string; date: string; summary: string; description: string }[]> {
-  if (!todoRemindersOpen()) return [];
+  if (!savedFactUseOpen("todoReminders")) return [];
   const profile = await ctx.db
     .query("userProfiles")
     .withIndex("by_user_id", (q) => q.eq("userId", userId))

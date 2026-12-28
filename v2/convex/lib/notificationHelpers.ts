@@ -200,8 +200,6 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderOpt?: boolean;
   /** An immigration court hearing: a day the person has to appear. */
   emailDeadlineReminderCourt?: boolean;
-  /** The person's own to-dos on their cases. */
-  emailDeadlineReminderTodos?: boolean;
   /** An asylum interview, its own switch; unset, it reads the court's (asylumReminderChoice). */
   emailDeadlineReminderAsylum?: boolean;
   /** The weekly reminder to look at a visa status again. */
@@ -220,7 +218,6 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderRfi"
   | "emailDeadlineReminderWorkVisa"
   | "emailDeadlineReminderEadAp"
-  | "emailDeadlineReminderTodos"
   | "emailDeadlineReminderI751"
   | "emailDeadlineReminderN400"
   | "emailDeadlineReminderOpt"
@@ -235,8 +232,7 @@ export type DeadlineReminderSwitch =
  * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
  * the notification types): the RFE switch Settings showed until then is no longer read.
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType | CaseNoticeType>, DeadlineReminderSwitch> = {
-  todo: "emailDeadlineReminderTodos",
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType | CaseNoticeType | typeof TODO_TYPE>, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -411,7 +407,6 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderI751: userProfile?.emailDeadlineReminderI751,
     emailDeadlineReminderN400: userProfile?.emailDeadlineReminderN400,
     emailDeadlineReminderOpt: userProfile?.emailDeadlineReminderOpt,
-    emailDeadlineReminderTodos: userProfile?.emailDeadlineReminderTodos,
     emailDeadlineReminderCourt: userProfile?.emailDeadlineReminderCourt,
     emailDeadlineReminderAsylum: asylumReminderChoice(userProfile),
     emailDeadlineReminderVisaStatus: userProfile?.emailDeadlineReminderVisaStatus,

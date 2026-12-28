@@ -24,7 +24,6 @@ import { DataClearance } from "@/components/security/DataClearance";
 import { PrivacyMask } from "@/components/security/PrivacyMask";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
-import { ReplayWindow } from "@/components/analytics/ReplayWindow";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { AppReviewAsk } from "@/components/reviews/AppReviewAsk";
@@ -51,8 +50,7 @@ export default function AuthenticatedLayout({
           plain tab title and the note while it's on. The root layout's boot script masks a reload before it paints. */}
       <PrivacyMask />
 
-      {/* Sentry client: explicit captureError() and the stale-deploy reload. It records no replay: PostHog's masked
-          one starts from ReplayWindow, below. */}
+      {/* Sentry client: explicit captureError() and the stale-deploy reload. It records no replay. */}
       <SentryClientInit />
 
       {/* Sentry user context for the error reports above. */}
@@ -72,7 +70,6 @@ export default function AuthenticatedLayout({
 
       {/* The idle sign-out and its warning, a session ended elsewhere, and the one box all of them show */}
       <SessionKeeper />
-      <ReplayWindow />
 
       {/* The main pages' data, kept subscribed so moving between them is instant. */}
       <WarmAppQueries />

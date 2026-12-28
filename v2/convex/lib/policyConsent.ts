@@ -97,6 +97,9 @@ export const PERM_REVIEWS_VERSION = "2027-01-02";
  */
 export const ASYLUM_WAIT_VERSION = "2027-01-03";
 
+/** The version that first names a to-do's words and day in reminders and the Monday email (lib/todos.ts). */
+export const TODO_REMINDERS_VERSION = "2027-01-04";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
@@ -119,6 +122,7 @@ const TEXTS = [
   ["NVC_SEASONAL_TEXT_LIVE", NVC_SEASONAL_VERSION],
   ["PERM_REVIEWS_TEXT_LIVE", PERM_REVIEWS_VERSION],
   ["ASYLUM_WAIT_TEXT_LIVE", ASYLUM_WAIT_VERSION],
+  ["TODO_REMINDERS_TEXT_LIVE", TODO_REMINDERS_VERSION],
 ] as const;
 
 export function signupPolicyVersion(): string {

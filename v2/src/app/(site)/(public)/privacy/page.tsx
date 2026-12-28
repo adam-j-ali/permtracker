@@ -86,7 +86,7 @@ export default function PrivacyPage() {
         <PagePicture name="safe" />{" "}
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 26, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 28, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -2002,25 +2002,25 @@ export default function PrivacyPage() {
             </h3>{" "}
             <p className="text-soft leading-relaxed">
               PostHog can also record session replays: playbacks of page
-              interactions (clicks, scrolls, navigation and on-screen content).{" "}
-              <strong>From December 14 to December 27, 2026, session replay is on in the signed-in app only</strong>,{" "}
-              to see where people get stuck in it, with clicks that do nothing counted too. Nothing is recorded on
-              public pages or the sign-up page, or for anyone who switched usage analytics off or whose browser sends
-              Global Privacy Control. It switches itself off after December 27, 2026, and the rules below apply.
+              interactions (clicks, scrolls, navigation and on-screen content). Session replay is off.{" "}
+              <strong>From December 14 to December 27, 2026, it was on in the signed-in app only</strong>,{" "}
+              to see where people got stuck in it, with clicks that did nothing counted too. Nothing was recorded on
+              public pages or the sign-up page, or for anyone who switched usage analytics off or whose browser sent
+              Global Privacy Control. The rules below applied.
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>
-                <strong>Form inputs are masked</strong>: values you type into
-                fields, and all passwords, are redacted and not captured.
+                <strong>Form inputs were masked</strong>: values you typed into
+                fields, and all passwords, were redacted and not captured.
               </li>{" "}
               <li>
-                <strong>On-screen text is masked too</strong>: the recorder is
+                <strong>On-screen text was masked too</strong>: the recorder was
                 set to hide all text on the page, which can include case
                 information. We would never use replays for advertising and
                 never sell them.
               </li>{" "}
               <li>
-                Replays are routed first-party through{" "}
+                Replays were routed first-party through{" "}
                 <code>permtracker.app/ingest</code> rather than to a third-party
                 domain.
               </li>{" "}

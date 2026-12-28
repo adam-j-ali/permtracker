@@ -68,9 +68,3 @@ export function todosByDay(c: TodoCase): { day: string; words: string }[] {
 
 /** Whether a line a page prints is a to-do's (todoLabel), which the screen-sharing mask blurs. */
 export const isTodoLabel = (line: string): boolean => line.startsWith(todoLabel(""));
-
-/**
- * Whether a to-do leaves the app in an email, a push or a calendar address: off until the Privacy Policy names it
- * (the Convex env var TODO_REMINDERS_OPEN, "on"). The app's own pages show them either way.
- */
-export const todoRemindersOpen = (): boolean => process.env.TODO_REMINDERS_OPEN === "on";

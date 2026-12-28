@@ -38,6 +38,7 @@ import {
   type OwnKind,
 } from "@/components/search/useOwnNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { LinkPending } from "@/components/ui/pending-link";
 import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { cn } from "@/lib/utils";
 import {
@@ -423,6 +424,7 @@ export function RecentSearchesField({
                   ) : (
                     <Link href={s.href} prefetch={false} data-recent-search="" onClick={(e) => pick(e, s)} className={cn(ROW, OWN_CLICK_UNREAD)}>
                       {label}
+                      <LinkPending className="ml-auto" />
                     </Link>
                   )}{" "}
                 </li>
