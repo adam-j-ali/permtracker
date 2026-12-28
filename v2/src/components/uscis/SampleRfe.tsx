@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -96,6 +97,7 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
           );
         })}
       </ul>{" "}
+      {doc.forms.some((f) => f.form === "I-130") ? <I130CategoryNote className="mt-4" /> : null}{" "}
       <RfeMonths doc={doc} since={steps?.since ?? null} />{" "}
       <CaveatFold title="How these are counted" className="mt-4">
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
