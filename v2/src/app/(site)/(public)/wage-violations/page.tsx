@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -137,6 +138,11 @@ export default async function WageViolationsPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every Wage and Hour case DOL concluded under the three visa programs, from its own file: the findings and the
           back wages owed to workers.
+        </p>{" "}
+        <p className="mt-4">
+          <Link href="/perm-employers" className={buttonVariants({ size: "lg" })}>
+            Look up an employer
+          </Link>
         </p>
       </header>{" "}
       {board && board.firstFy !== null && board.lastFy !== null ? (
