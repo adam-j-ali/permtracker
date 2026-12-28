@@ -13,7 +13,7 @@ import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { dolPwdNow, dolPwdQueue, pwdWaitFaq } from "@/lib/dolNow";
 import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
-import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
+import { PwdDateEstimate, WAGE_ALERT_ID } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -172,7 +172,7 @@ export default async function PwdCalculatorPage() {
         {/* The alert, after the answer: the natural next step from reading a
             queue position is asking to hear when DOL reaches your month. Same
             machinery as the PERM month alerts, pointed at the PWD frontiers. */}
-        <section className="mt-12">
+        <section id={WAGE_ALERT_ID} className="mt-12 scroll-mt-24">
           <QueueAlert
             source="pwd-calculator"
             queue="pwd-oews"
