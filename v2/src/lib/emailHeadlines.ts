@@ -69,6 +69,8 @@ const VERDICT: Readonly<Record<string, string>> = {
   denied: "USCIS denied",
   rejected: "USCIS rejected",
   revoked: "USCIS revoked",
+  closed: "USCIS closed",
+  decided: "USCIS decided",
 };
 
 /**

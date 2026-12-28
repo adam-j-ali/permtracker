@@ -63,6 +63,16 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
       "USCIS Is currently Processing the Case",
       "Visa Bulletin Not Current Or Case Held In Abeyance",
       "Withdrawal Request Received",
+      "Application Was Received",
+      "Application Is Pending",
+      "Next Step Is Adjudication",
+      "Next Step Is an Interview",
+      "Interview Is Scheduled",
+      "Request to Reschedule Was Received",
+      "Interview Is Being Rescheduled",
+      "Failure to Appear for Biometrics Appointment",
+      "Failure to Appear for Interview",
+      "Decision Is Pending",
     ],
   },
   {
@@ -161,6 +171,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
       "Case Was Administratively Closed",
       "Case Was Closed",
       "I-131 Automatically Terminated",
+      "Application Was Closed",
     ],
   },
   {
@@ -201,6 +212,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
       "Petition/Application Was Rejected For Insufficient Funds",
       "Reject After Ingest",
       "Request Was Rejected",
+      "Application Was Not Accepted",
     ],
   },
   {
@@ -210,6 +222,8 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
     next: "The decision letter says the outcome. Look in the mail or in your USCIS online account.",
     titles: [
       "Review Was Completed And Decision Issued",
+      "Decision Was Mailed",
+      "Decision Was Picked Up",
     ],
   },
   {
@@ -223,6 +237,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
       "Fee Refund Was Mailed",
       "Name Was Updated",
       "Notice Was Returned To USCIS Because The Post Office Could Not Deliver It",
+      "Status Is Not Available Online",
     ],
   },
 ];
@@ -235,6 +250,10 @@ const RETURNED = "USCIS may have an old address. Correct it in your USCIS online
 const DESTROYED = "Contact the USCIS Contact Center. The approval stands, but what USCIS mailed was destroyed after it couldn't be delivered, and USCIS generally asks for a new form before it makes another.";
 const REVOKED = "The approval has ended. The notice says why, and whether you can appeal or file a motion, and by when. Ask a lawyer before that day.";
 const UPDATED = "Nothing, unless you didn't ask for the change. Then contact the USCIS Contact Center.";
+// The asylum lines were read against USCIS's asylum interview and process pages and ASAP's list on Dec 27 2026.
+// 8 CFR 208.10 excuses a missed appointment whose notice never went to the address USCIS had on file.
+const OLD_ADDRESS = "If the notice went to an old address though you'd told USCIS the new one, say so and show proof.";
+const DECISION_LETTER = "Read the decision letter. It says whether USCIS granted asylum, denied it or sent the case to immigration court.";
 
 /**
  * The statuses whose "what to do" isn't their group's: an appointment to go to, a fee to pay, a card that came back.
@@ -285,6 +304,16 @@ const STATUS_NEXT: Readonly<Record<string, string>> = {
   "Duplicate Notice Was Mailed": "Nothing. It's a second copy of a notice USCIS already sent.",
   "Name Was Updated": UPDATED,
   "Date of Birth Was Updated": UPDATED,
+  "Next Step Is Adjudication": "Nothing is due unless a notice asks for something. You can still send evidence until USCIS decides.",
+  "Interview Is Scheduled": "Go on the day and time the interview notice gives, with the notice, a photo ID and the original papers. Bring an interpreter if you don't speak English.",
+  "Request to Reschedule Was Received": "Wait for USCIS's written answer. Until it says the interview is moved, plan to go on the original day.",
+  "Interview Is Being Rescheduled": "Watch the mail for the new interview notice.",
+  "Failure to Appear for Biometrics Appointment": `Ask for a new appointment within 10 days of the missed one, with proof of exceptional circumstances, or USCIS can dismiss the application or send it to immigration court. ${OLD_ADDRESS}`,
+  "Failure to Appear for Interview": `Call the USCIS Contact Center at 1-800-375-5283 and ask to reschedule within 10 days of the missed date, with proof of exceptional circumstances. Otherwise USCIS can dismiss the application or send it to immigration court. Ask a lawyer. Someone who came to the US as a child on their own has a different rule, so ask a lawyer first. ${OLD_ADDRESS}`,
+  "Application Was Closed": "Read the notice USCIS mailed, which says why. A closed case can have been dismissed or sent to immigration court, so read it the day it comes and ask a lawyer.",
+  "Decision Was Mailed": DECISION_LETTER,
+  "Decision Was Picked Up": DECISION_LETTER,
+  "Status Is Not Available Online": "Check again later. If it stays that way, ask the USCIS Contact Center.",
 };
 
 /** What to do at a status, in USCIS's own title: its own line, or its group's; null for a title in no group. */
@@ -304,8 +333,31 @@ export const statusAnchor = (title: string): string => title.toLowerCase().repla
 /** Whether an address names one of USCIS's statuses, with a page of its own or only a place on the list. */
 export const isStatusAnchor = (slug: string): boolean => USCIS_STATUS_GROUPS.some((g) => g.titles.some((t) => statusAnchor(t) === slug));
 
-/** Where a status is explained: its own page, which opens its place on the list when it has none. */
-export const statusPath = (title: string): string => `/uscis-case-statuses/${statusAnchor(title)}`;
+/** The wordings only an asylum application (Form I-589) shows, in the order a case goes. */
+export const ASYLUM_TITLES: readonly string[] = [
+  "Application Was Received",
+  "Application Is Pending",
+  "Next Step Is Adjudication",
+  "Next Step Is an Interview",
+  "Interview Is Scheduled",
+  "Request to Reschedule Was Received",
+  "Interview Is Being Rescheduled",
+  "Failure to Appear for Biometrics Appointment",
+  "Failure to Appear for Interview",
+  "Decision Is Pending",
+  "Decision Was Mailed",
+  "Decision Was Picked Up",
+  "Application Was Closed",
+  "Application Was Not Accepted",
+];
+
+/** A status explained by a section of a guide rather than a page of its own. */
+export const STATUS_ELSEWHERE: Readonly<Record<string, string>> = {
+  "Next Step Is Adjudication": "/guides/asylum-sent-to-court-without-an-interview#what-does-next-step-is-adjudication-mean",
+};
+
+/** Where a status is explained: its guide section, else its own page, which opens its place on the list when it has none. */
+export const statusPath = (title: string): string => STATUS_ELSEWHERE[title] ?? `/uscis-case-statuses/${statusAnchor(title)}`;
 
 /** A status's own line, apart from its group's; null when the group's is all there is to say. */
 export const ownNext = (title: string): string | null => STATUS_NEXT[title] ?? null;

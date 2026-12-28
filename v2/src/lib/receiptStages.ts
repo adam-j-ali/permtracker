@@ -7,6 +7,7 @@ import { FINAL_STEPS, STEP_LABEL, type Road, type RoadStep, type StepKey } from 
 import { formatDays } from "@/lib/format";
 import { USCIS_STATUS_GROUPS, statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
+import { OWN_MEANING } from "@/lib/uscisStatusPages";
 import { longDate, monthDay, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
@@ -131,7 +132,7 @@ function detailOf(s: RoadStep, before: RoadStep | undefined): NonNullable<RoadSt
   return {
     status: s.status,
     when: `${whenLine(s, before)}${after}`,
-    means: cardMeans(s.step, s.status) ?? group?.means ?? null,
+    means: cardMeans(s.step, s.status) ?? (title ? OWN_MEANING[title]?.means : undefined) ?? group?.means ?? null,
     href: title && group ? statusPath(title) : null,
   };
 }

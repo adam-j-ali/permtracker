@@ -16,6 +16,7 @@ import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { statusPath, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { OWN_MEANING } from "@/lib/uscisStatusPages";
 
 /**
  * A typed receipt's answer, first on /uscis-case-status: the last status our sample saw for this exact number, as a
@@ -89,6 +90,7 @@ export function ReceiptStatusCard({
   const since = formatAsOf(seen.since_on) ?? seen.since_on;
   const title = uscisStatusTitle(seen.status);
   const todo = title ? whatToDo(title) : null;
+  const means = title ? OWN_MEANING[title]?.means : null;
   return (
     <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-muted-foreground">
@@ -101,6 +103,7 @@ export function ReceiptStatusCard({
       <h2 id="status-card-title" className={`mt-3 ${SECTION_TITLE}`}>
         {seen.status}
       </h2>{" "}
+      {means ? <p className="mt-3 max-w-2xl text-lg leading-relaxed">{keepWhole(means)}</p> : null}{" "}
       {elsewhere ? (
         <p className="mt-3 max-w-2xl border-l-4 border-foreground pl-3 text-base leading-relaxed">
           {keepWhole(elsewhere)}{" "}

@@ -16,15 +16,15 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getSampleMonths, getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
-import { CASE_STATUS_BAR } from "@/lib/statusTone";
+import { CASE_STATUS_BAR, CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { mainPath } from "@/lib/uscisNext";
-import { statusHref } from "@/lib/uscisStatusPages";
+import { statusHref, statusMeans } from "@/lib/uscisStatusPages";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { Fold, FoldList } from "@/components/data/Fold";
-import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
+import { ASYLUM_TITLES, askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS, whatToDo, type UscisStatusGroup } from "@/lib/uscis/statusGroups";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
@@ -64,6 +64,15 @@ const OTHER_ROADS = [
   { form: "I-821D", id: "i821d-road", title: "The I-821D (DACA) usual road" },
 ] as const;
 
+/** A kind's wordings outside the asylum ones, which stand together in their own section. */
+const kindTitles = (g: UscisStatusGroup) => g.titles.filter((t) => !ASYLUM_TITLES.includes(t));
+
+/** Each asylum wording with the kind it falls in, in the order a case goes. */
+const ASYLUM_ROWS = ASYLUM_TITLES.flatMap((title) => {
+  const group = USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title));
+  return group ? [{ title, group }] : [];
+});
+
 /** The kind's colour as a bar: the full colour, so the drawing reads on paper and in the dark (the heading's band is a tint). */
 export default async function UscisCaseStatusesPage() {
   const [nextDoc, monthsDoc] = await Promise.all([
@@ -71,7 +80,7 @@ export default async function UscisCaseStatusesPage() {
     getSampleMonths().catch(softFail("uscis-case-statuses.getSampleMonths", null)),
   ]);
   const base = SITE_URL;
-  const mostWordings = Math.max(...USCIS_STATUS_GROUPS.map((g) => g.titles.length));
+  const mostWordings = Math.max(...USCIS_STATUS_GROUPS.map((g) => kindTitles(g).length));
   const termSet = {
     "@context": "https://schema.org",
     "@type": "DefinedTermSet" as const,
@@ -83,7 +92,7 @@ export default async function UscisCaseStatusesPage() {
         "@type": "DefinedTerm" as const,
         "@id": `${base}${PATH}#${statusAnchor(t)}`,
         name: t,
-        description: g.means,
+        description: statusMeans({ title: t, group: g }),
         inDefinedTermSet: `${base}${PATH}`,
       })),
     ),
@@ -138,20 +147,25 @@ export default async function UscisCaseStatusesPage() {
             <li key={g.key}>
               <a href={`#${g.key}`} className="flex h-full min-h-11 flex-col gap-1 border-2 border-border bg-card px-3 py-2 hover:border-foreground hover:bg-tint">
                 <span className="text-base font-bold leading-snug">{keepWhole(g.name)}</span>{" "}
-                <span className="text-sm text-soft">{`${g.titles.length} ${g.titles.length === 1 ? "wording" : "wordings"}`}</span>{" "}
+                <span className="text-sm text-soft">{`${kindTitles(g).length} ${kindTitles(g).length === 1 ? "wording" : "wordings"}`}</span>{" "}
                 {/* How many of USCIS's wordings fall in this kind, in the kind's own colour. */}
                 <span aria-hidden="true" className="mt-auto block h-2.5 w-full bg-sage">
-                  <span className={`block h-full ${CASE_STATUS_BAR[SAMPLE_GROUP_TINT[g.key] ?? "flat"]}`} style={{ width: `${(g.titles.length / mostWordings) * 100}%` }} />
+                  <span className={`block h-full ${CASE_STATUS_BAR[SAMPLE_GROUP_TINT[g.key] ?? "flat"]}`} style={{ width: `${(kindTitles(g).length / mostWordings) * 100}%` }} />
                 </span>
               </a>{" "}
             </li>
           ))}
         </ul>
+        <p className="mt-3 text-base">
+          <a href="#asylum" className="link inline-flex min-h-11 items-center font-bold">
+            Asylum applications are worded differently
+          </a>
+        </p>
       </nav>{" "}
       <div className="mt-10 grid grid-cols-1 gap-8 max-sm:gap-0">
         {USCIS_STATUS_GROUPS.map((g) => {
-          const asking = askingLines(g.titles);
-          const rest = g.titles.filter((t) => !ownNext(t));
+          const asking = askingLines(kindTitles(g));
+          const rest = kindTitles(g).filter((t) => !ownNext(t));
           return (
           <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6 max-sm:border-t-0 max-sm:pt-0">
             {/* The kind's colour is the one a status wears everywhere (approved green, denied red, waiting yellow,
@@ -211,6 +225,25 @@ export default async function UscisCaseStatusesPage() {
           );
         })}
       </div>{" "}
+      <section id="asylum" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="asylum-h">
+        <SectionFold headingId="asylum-h" title={<KeepWhole>{"Asylum applications (Form I-589)"}</KeepWhole>} line="What each asylum wording means, and what to do.">
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+            {ASYLUM_ROWS.map(({ title, group }) => (
+              <li key={title} id={statusAnchor(title)} className="scroll-mt-24 border-2 border-border bg-card p-3 text-base">
+                <h3 className="font-heading text-lg font-bold leading-snug">{titled(title)}</h3>{" "}
+                <p className="mt-1 flex items-center gap-2 text-sm font-bold">
+                  <span aria-hidden="true" className={`block size-4 shrink-0 border-2 border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[group.key] ?? "flat"]}`} />{" "}
+                  <span>{group.name}</span>
+                </p>{" "}
+                <p className="mt-2">{keepWhole(statusMeans({ title, group }))}</p>{" "}
+                <p className="mt-2 text-soft">
+                  <b className="text-foreground">What to do:</b> {keepWhole(whatToDo(title) ?? group.next)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </SectionFold>
+      </section>{" "}
       <OpenOnHash />{" "}
       <section id="usual-order" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="usual-order-h">
         <SectionFold headingId="usual-order-h" title="The usual order" line="From received to decided, drawn step by step.">
