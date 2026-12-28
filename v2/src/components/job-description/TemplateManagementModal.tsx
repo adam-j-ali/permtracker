@@ -269,6 +269,7 @@ export function TemplateManagementModal({
                     maxLength={SEARCH_TEXT_MAX}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    autoComplete="off"
                     placeholder="Search..."
                     className="pl-8 text-sm min-h-[44px] border"
                   />
