@@ -31,7 +31,7 @@ import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { sliceTrail, type ParsedSlice } from "@convex/lib/receiptSlices";
 import { CrumbData } from "@/components/seo/CrumbData";
-import { blockDaysView, NO_BLOCK_DAYS } from "@/lib/blockDays";
+import { blockDaysView, datedApprovals, formDays, NO_BLOCK_DAYS } from "@/lib/blockDays";
 import { readBlockDays } from "@/lib/db/blockDays";
 import {
   getBlockMoves,
@@ -204,7 +204,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
             asOf={asOf}
             every={complete}
             choices={choices}
-            lines={Object.fromEntries(choices.map((c) => [c.key, blockShareLine(prefix, asOf, c.mix, { every: complete }, c)]))}
+            lines={Object.fromEntries(choices.map((c) => [c.key, blockShareLine(prefix, asOf, c.mix, { every: complete }, c, datedApprovals(formDays(daysView.days, c.key)))]))}
             blockCases={complete ? figures.total : undefined}
             blockNumbers={slice.size}
             estimated={false}

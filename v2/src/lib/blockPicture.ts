@@ -7,10 +7,13 @@
  * days come from `blockShareHead`, each share from `formatShareOf`, so the two can't disagree (sharePictures.test.ts).
  * The address isn't drawn: the block's number and permtracker.app at the foot lead back to its page.
  */
+import { datedApprovals, formDays, lastWeek, weekApproved, type ApprovalDays } from "@/lib/blockDays";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { asciiOnly, textWidth } from "@/lib/pictureFontMetrics";
 import { CHART_FILLS, CONTENT, FIGURE_FOOT, PICTURE_COLORS, SQUARE, framePicture, pen, type PictureLayout } from "@/lib/pictureFrame";
 import { blockShareHead, type BlockFormChoice, type BlockMix } from "@/lib/uscisSample";
+import type { ApprovalDay } from "@convex/lib/blockApprovals";
+import { weekdayName } from "@convex/lib/months";
 
 const C = PICTURE_COLORS;
 const X0 = CONTENT.x;
@@ -68,6 +71,25 @@ function legend(p: Pen, top: number, mix: BlockMix, size: number): number {
   return base;
 }
 
+/** The card's column a day: its count on top, the weekday and date under it, the newest open. Returns the last baseline. */
+function dayColumns(p: Pen, top: number, days: readonly ApprovalDay[]): number {
+  const tall = 96;
+  const gap = 18;
+  const w = (W - gap * (days.length - 1)) / days.length;
+  const base = top + 40 + tall;
+  const most = Math.max(1, ...days.map(([, n]) => n));
+  const middle = (i: number, y: number, s: string, font: "bold" | "body", size: number, fill: string) =>
+    p.text(X0 + i * (w + gap) + (w - textWidth(font, size, s)) / 2, y, s, font, size, fill);
+  days.forEach(([day, n], i) => {
+    const h = n > 0 ? Math.max(8, Math.round((n / most) * tall)) : 0;
+    if (h) p.rect(X0 + i * (w + gap), base - h, w, h, i === days.length - 1 ? C.paper : fillOf("bg-chart-green"), C.ink, 3);
+    middle(i, base - h - 12, formatInt(n), "bold", 30, C.ink);
+    middle(i, base + 36, `${weekdayName(day)?.slice(0, 3)} ${Number(day.slice(8))}`, "body", 26, C.soft);
+  });
+  p.rect(X0, base, W, 3, C.ink);
+  return base + 36;
+}
+
 /**
  * Lay out the picture for the forms picked on a block's card: one form (or every form together) as a big figure over
  * its bar, or several, each with its own count and bar, never summed. `noun` names what the numbers are, as the card
@@ -79,6 +101,7 @@ export function layoutBlockPicture(
   picks: readonly BlockFormChoice[],
   coverage: { every: boolean; received?: { from: string; to: string } },
   noun: "block" | "range" = "block",
+  days?: ApprovalDays | null,
 ): PictureLayout {
   const p = pen();
   const head = blockShareHead(asOf, coverage);
@@ -96,6 +119,13 @@ export function layoutBlockPicture(
     y = p.figure(y + 34, formatInt(one.mix.total), "cases", received ? [checked, received] : [checked], 128);
     y = bar(p, y + 36, one.mix, 64);
     y = legend(p, y + 22, one.mix, 30);
+    const own = formDays(days, one.key);
+    const week = lastWeek(own);
+    const said = datedApprovals(own);
+    if (week && said) {
+      y = p.lines(X0, y + 64, said, "bold", 32, C.ink, W, 42);
+      if (week.days.some(([, n]) => n > 0)) y = dayColumns(p, y + 24, week.days);
+    }
   } else {
     y = p.lines(X0, y + 52, checked, "bold", 32, C.ink, W, 44);
     if (received) y = p.lines(X0, y + 44, received, "body", 30, C.soft, W, 40);
@@ -103,6 +133,8 @@ export function layoutBlockPicture(
       y = p.lines(X0, y + 72, `${asciiOnly(c.label)}: ${formatInt(c.mix.total)} cases`, "heading", 40, C.ink, W, 48);
       y = bar(p, y + 20, c.mix, 44);
       y = legend(p, y + 16, c.mix, 28);
+      const said = weekApproved(formDays(days, c.key));
+      if (said) y = p.lines(X0, y + 42, said, "bold", 28, C.ink, W, 36);
     }
   }
   return framePicture(p.ops, y, FIGURE_FOOT, SQUARE);

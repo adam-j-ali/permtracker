@@ -21,7 +21,7 @@ import {
   togglePick,
   type BlockFormChoice,
 } from "@/lib/uscisSample";
-import { formDays, type ApprovalDays } from "@/lib/blockDays";
+import { formDays, weekApproved, type ApprovalDays } from "@/lib/blockDays";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 // The card as a picture, drawn only when asked for, so the block pages don't carry the drawing code.
@@ -109,7 +109,8 @@ export function BlockStatusChooser({
       />
     );
   };
-  const line = shown.length > 1 ? blockShareLineMany(block, asOf, shown, { every, received }) : (lines[first.key] ?? "");
+  const daysOf = (form: string) => formDays(days, form);
+  const line = shown.length > 1 ? blockShareLineMany(block, asOf, shown, { every, received }, (form) => weekApproved(daysOf(form))) : (lines[first.key] ?? "");
   const toShare = splitShareLine(line);
   return (
     <div>
@@ -170,7 +171,7 @@ export function BlockStatusChooser({
           received={received}
           blockNumbers={blockNumbers}
           noun={noun}
-          daysOf={(form) => formDays(days, form)}
+          daysOf={daysOf}
           notes={Object.fromEntries(shown.flatMap((c) => (decidedOn(c.key) ? [[c.key, noteFor(c.key)]] : [])))}
         />
       ) : (
@@ -185,7 +186,7 @@ export function BlockStatusChooser({
           blockNumbers={blockNumbers}
           estimated={estimated}
           noun={noun}
-          days={formDays(days, first.key)}
+          days={daysOf(first.key)}
           note={noteFor(first.key)}
         />
       )}{" "}
@@ -196,7 +197,7 @@ export function BlockStatusChooser({
         day={asOf}
         event="block_line_shared"
         apps={false}
-        picture={<BlockPicture block={block} asOf={asOf} picks={shown.length ? shown : [first]} every={every} received={received} noun={noun} line={line} />}
+        picture={<BlockPicture block={block} asOf={asOf} picks={shown.length ? shown : [first]} every={every} received={received} noun={noun} days={days} line={line} />}
       />{" "}
       <div className="mt-3">
         <ShareButtons title={toShare.words || `USCIS receipt ${noun} ${block}`} url={toShare.path ?? `/uscis-receipt-blocks/${block}`} />

@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 
 import { useEasternToday } from "@/hooks/useEasternToday";
-import { lastDays } from "@/lib/blockDays";
+import { lastWeek } from "@/lib/blockDays";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { approvalDaysLine, approvedInDays, APPROVAL_DAYS, type ApprovalDay } from "@convex/lib/blockApprovals";
@@ -19,9 +19,9 @@ const TALL = 4;
  */
 export function ApprovedEachDay({ days, form }: { days: readonly ApprovalDay[]; form?: string }) {
   const today = useEasternToday();
-  const week = lastDays(days);
-  const asOf = week.at(-1)?.[0];
-  if (!asOf || week.length < APPROVAL_DAYS) return null;
+  const newest = lastWeek(days);
+  if (!newest) return null;
+  const { days: week, asOf } = newest;
   const line = approvalDaysLine(week, asOf, today);
   const total = approvedInDays(week, asOf);
   const most = Math.max(1, ...week.map(([, n]) => n));

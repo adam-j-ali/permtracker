@@ -1,8 +1,10 @@
-import { APPROVAL_DAYS, type ApprovalDay } from "@convex/lib/blockApprovals";
+import { APPROVAL_DAYS, approvalDaysLine, approvedInDays, type ApprovalDay } from "@convex/lib/blockApprovals";
 import { addDaysToISO } from "@convex/lib/dateValidation";
+import { longDate, monthDay } from "@convex/lib/months";
 
 import type { BlockApprovalDay } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
 import { blockWeek, weeksBegin, weekHolidays, type BlockWeek, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 
 /** The days a block's own chart draws. */
@@ -47,8 +49,46 @@ export function formDays(packed: ApprovalDays | null | undefined, form: string):
   return (packed?.byForm[form] ?? []).map((n, i) => [addDaysToISO(packed!.from, i), n] as const);
 }
 
-/** The newest APPROVAL_DAYS of them. */
-export const lastDays = (days: readonly ApprovalDay[]): ApprovalDay[] => days.slice(-APPROVAL_DAYS);
+/** The newest APPROVAL_DAYS of them and the day they run to; null when fewer days than that can be counted. */
+export function lastWeek(days: readonly ApprovalDay[]): { days: ApprovalDay[]; asOf: string } | null {
+  const newest = days.slice(-APPROVAL_DAYS);
+  return newest.length < APPROVAL_DAYS ? null : { days: newest, asOf: newest.at(-1)![0] };
+}
+
+/** "18 approved in the last 7 days", for a card that shows several forms. */
+export function weekApproved(days: readonly ApprovalDay[]): string | null {
+  const week = lastWeek(days);
+  return week && `${formatInt(approvedInDays(week.days, week.asOf))} approved in the last ${APPROVAL_DAYS} days`;
+}
+
+/**
+ * The block page's first sentence: "USCIS approved 61 cases in block IOE09380 in the 7 days to December 28, 2026, 18 of
+ * them I-485s." The form named is the one with the most of them; every form together only when that's all there is.
+ */
+export function weekAnswer(packed: ApprovalDays | null, block: string): string | null {
+  const week = lastWeek(formDays(packed, ALL_FORMS));
+  if (!packed || !week) return null;
+  const count = (form: string) => approvedInDays(formDays(packed, form), week.asOf);
+  const total = count(ALL_FORMS);
+  const [form, most] = Object.keys(packed.byForm)
+    .filter((k) => k !== ALL_FORMS)
+    .map((k) => [k, count(k)] as const)
+    .reduce((a, b) => (b[1] > a[1] ? b : a), ["", 0]);
+  const said = `USCIS approved ${total ? formatInt(total) : "no"} ${total === 1 ? "case" : "cases"} in block ${block} in the ${APPROVAL_DAYS} days to ${longDate(week.asOf)}`;
+  return most > 0 && most < total ? `${said}, ${formatInt(most)} of them ${form}${most === 1 ? "" : "s"}.` : `${said}.`;
+}
+
+/** The week's columns in words, for the picture's description: "Approved each day: 43 on December 22, ...". */
+export function columnsInWords(days: readonly ApprovalDay[]): string | null {
+  const week = lastWeek(days);
+  return week && `Approved each day: ${week.days.map(([day, n]) => `${formatInt(n)} on ${monthDay(day)}`).join(", ")}.`;
+}
+
+/** The card's sentence with every day named by its date, for a caption or a picture somebody reads on another day. */
+export function datedApprovals(days: readonly ApprovalDay[]): string | null {
+  const week = lastWeek(days);
+  return week && approvalDaysLine(week.days, week.asOf, null);
+}
 
 /** What a block's page draws its approvals by day from, packed once for the card and the chart under it. */
 export interface BlockDaysView {

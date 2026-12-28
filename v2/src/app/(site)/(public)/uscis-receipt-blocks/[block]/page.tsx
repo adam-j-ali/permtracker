@@ -39,10 +39,11 @@ import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
 import { sliceMetadata, slicePage } from "./SlicePage";
-import { blockDaysView, NO_BLOCK_DAYS } from "@/lib/blockDays";
+import { blockDaysView, datedApprovals, formDays, NO_BLOCK_DAYS, weekAnswer } from "@/lib/blockDays";
 import { readBlockDays } from "@/lib/db/blockDays";
 import {
   getBlockMix,
+  getBlockWholeDays,
   getBlockMixes,
   getBlockMoves,
   getEbSplit,
@@ -69,6 +70,8 @@ import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { APPROVAL_DAYS } from "@convex/lib/blockApprovals";
+import { daysBetween } from "@/lib/time";
 import {
   PAPER_BLOCK_INDEX_MIN,
   blockCoverage,
@@ -125,8 +128,15 @@ async function heldForSearch(block: string): Promise<boolean> {
   return total >= PAPER_BLOCK_INDEX_MIN;
 }
 
+/** Whether a block's page counts its approvals by day: every number checked, and a week of whole days. */
+async function countsByDay(block: string): Promise<boolean> {
+  const [doc, whole] = await Promise.all([getSampleBlocks(), getBlockWholeDays(block)]);
+  return Boolean(whole && blockCoverage(doc?.by_block[block], block).every && daysBetween(whole.from, whole.to) >= APPROVAL_DAYS - 1);
+}
+
 /** What the block's page holds, for its search snippet and its Dataset node alike. */
-function blockDescription(block: string, parsed: ReturnType<typeof parseBlock>): string {
+function blockDescription(block: string, parsed: ReturnType<typeof parseBlock>, byDay: boolean): string {
+  if (byDay) return `How many cases USCIS approved in receipt block ${block} today, yesterday and each day before, by form, and how many are approved, denied or waiting.`;
   return parsed && parsed.series !== "online"
     ? `Every case we've checked in USCIS receipt block ${block}: how many are approved, denied or waiting, form by form.`
     : `Every case's status in USCIS receipt block ${block}: how many are approved, denied or waiting, and the share approved for each form.`;
@@ -141,8 +151,9 @@ export async function generateMetadata({ params }: { params: Promise<{ block: st
   const slice = parsed ? null : parseSlice(block);
   if (slice) return sliceMetadata(slice);
   const held = parsed ? await heldForSearch(block) : false;
-  const title = `USCIS Receipt Block ${block}: Case Statuses`;
-  const description = blockDescription(block, parsed);
+  const byDay = parsed?.series === "online" && (await countsByDay(block).catch(softFail("countsByDay", false)));
+  const title = byDay ? `${block}: Approvals Each Day, Every Case Status` : `USCIS Receipt Block ${block}: Case Statuses`;
+  const description = blockDescription(block, parsed, byDay);
   const path = `/uscis-receipt-blocks/${block}`;
   return withSocialCard(
     {
@@ -204,6 +215,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
   const coverage = blockCoverage(figs, block);
   const daysView = coverage.every ? blockDaysView(approvals, choices.map((c) => c.key)) : NO_BLOCK_DAYS;
+  const answer = weekAnswer(daysView.days, block);
   const forms = coverage.every && mixRows ? countedForms(mixRows.byForm) : figs ? blockForms(figs) : [];
   // Every share is a count of every number: a margin column would repeat each share as its own range.
   // Counted in full only: in a sample the piles are the draw's.
@@ -233,10 +245,10 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const dataset = hasCases
     ? datasetSchemaFor(SITE_URL, ["uscis-sample"], {
         name: `Case statuses in USCIS receipt block ${block}`,
-        description: blockDescription(block, parsed),
+        description: blockDescription(block, parsed, Boolean(answer)),
         url: `${SITE_URL}${path}`,
         ...(meta && ISO_DAY.test(meta.as_of) ? { dateModified: meta.as_of } : {}),
-        variableMeasured: ["USCIS case status", "USCIS form"],
+        variableMeasured: ["USCIS case status", "USCIS form", ...(answer ? ["Cases approved each day"] : [])],
       })
     : null;
 
@@ -260,7 +272,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {paper
             ? `How the cases among the ${formatInt(parsed.size)} receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}. They're ${paper.where}.`
-            : `How the cases among the 100,000 receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`}
+            : (answer ?? `How the cases among the 100,000 receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`)}
         </p>
       </header>{" "}
       {paper || orderNote ? (
@@ -288,7 +300,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             asOf={mixRows.as_of}
             every={coverage.every}
             choices={choices}
-            lines={Object.fromEntries(choices.map((c) => [c.key, blockShareLine(block, mixRows.as_of, c.mix, coverage, c)]))}
+            lines={Object.fromEntries(choices.map((c) => [c.key, blockShareLine(block, mixRows.as_of, c.mix, coverage, c, datedApprovals(formDays(daysView.days, c.key)))]))}
             received={coverage.received}
             blockCases={coverage.every ? mix.total : undefined}
             blockNumbers={parsed.size}

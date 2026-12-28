@@ -602,7 +602,9 @@ describe("the receipt-number sample", () => {
   it("counts a block's approvals on each day through the sample's day, for the form asked, from the day they can be counted", async () => {
     const day = (d: string, n: number, i485: number) => ({ day: d, n, held: 0, forms: [{ form: "I-485", n: i485 }, { form: "I-765", n: n - i485 }] });
     getBlockApprovalDays.mockResolvedValueOnce([day("2026-11-25", 5, 3), day("2026-11-23", 2, 2)]);
-    getBlockHeldSince.mockResolvedValueOnce("2026-11-23");
+    getBlockWholeDays.mockResolvedValueOnce({ from: "2026-11-23", to: "2026-11-25" });
+    // Counted only in a block where every number was checked: a sample's few approvals aren't the block's.
+    getSampleBlocks.mockResolvedValue({ ...BLOCKS, by_block: { ...BLOCKS.by_block, IOE09365: { ...BLOCKS.by_block.IOE09365, _walked_share: 1 } } });
     const r = await readReceiptBlock("IOE09365", "i485");
     fits("getReceiptBlock", r);
     expect(r.ok && r.data.approvalsByDay).toEqual([
@@ -610,6 +612,13 @@ describe("the receipt-number sample", () => {
       { day: "2026-11-24", cases: 0 },
       { day: "2026-11-23", cases: 2 },
     ]);
+  });
+
+  it("counts no approvals by day in a block only sampled", async () => {
+    getBlockApprovalDays.mockResolvedValueOnce([{ day: "2026-11-25", n: 5, held: 0, forms: [{ form: "I-485", n: 5 }] }]);
+    getBlockWholeDays.mockResolvedValueOnce({ from: "2026-11-23", to: "2026-11-25" });
+    const r = await readReceiptBlock("IOE09365", "i485");
+    expect(r.ok && r.data.approvalsByDay).toBeNull();
   });
 
   it("still answers a block when its moves can't be read, and names them", async () => {

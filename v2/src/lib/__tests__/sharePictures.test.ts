@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { holdAnswer, holdShareLine, type EmployerStageRow } from "@/lib/employerStages";
 import { formatAsOf } from "@/lib/dolFormat";
 import { longDate } from "@convex/lib/months";
+import { columnsInWords, datedApprovals, formDays, weekApproved } from "@/lib/blockDays";
 import { layoutBlockPicture } from "@/lib/blockPicture";
 import { entityHref } from "@/lib/entityPayload";
 import { layoutHoldPicture } from "@/lib/holdPicture";
@@ -49,6 +50,21 @@ describe("share pictures carry the share line's figures", () => {
     const many = blockShareLineMany("IOE09251", "2026-12-20", both, coverage);
     const manyWords = pictureWords(layoutBlockPicture("IOE09251", "2026-12-20", both, coverage));
     expect(figures(manyWords)).toEqual(figures(many));
+  });
+
+  it("with a block's approvals on each of the last days", () => {
+    const days = { from: "2026-12-13", to: "2026-12-20", byForm: { "I-485": [9, 41, 38, 27, 30, 44, 31, 8], "I-765": [0, 0, 0, 0, 0, 0, 0, 0] } };
+    const i485 = choices.find((c) => c.key === "I-485")!;
+    const own = formDays(days, "I-485");
+    const line = blockShareLine("IOE09251", "2026-12-20", i485.mix, coverage, i485, datedApprovals(own));
+    expect(line).toContain("Approved: 8 so far on Sun, Dec 20, 31 on Sat, Dec 19, 44 on Fri, Dec 18. permtracker.app/");
+    const words = pictureWords(layoutBlockPicture("IOE09251", "2026-12-20", [i485], coverage, "block", days));
+    expect(figures(words)).toEqual(figures(`${line} ${columnsInWords(own)}`));
+
+    const both = choices.filter((c) => c.key !== "all");
+    const many = blockShareLineMany("IOE09251", "2026-12-20", both, coverage, (form) => weekApproved(formDays(days, form)));
+    expect(many).toContain("219 approved in the last 7 days");
+    expect(figures(pictureWords(layoutBlockPicture("IOE09251", "2026-12-20", both, coverage, "block", days)))).toEqual(figures(many));
   });
 
   it("for an employer with cases on hold", () => {

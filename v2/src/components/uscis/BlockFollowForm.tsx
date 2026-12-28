@@ -12,7 +12,7 @@
  * plain fetch to the `.convex.site` twin, double opt-in, the server's own reply shown as it came.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
 import { useBlockForm } from "@/components/uscis/useBlockForm";

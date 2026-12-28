@@ -609,13 +609,15 @@ export function blockShareLine(
   mix: BlockMix,
   coverage: { every: boolean; received?: { from: string; to: string } },
   form?: { key: string; label: string },
+  /** Its approvals on the last days (datedApprovals), when they can be counted. */
+  approved?: string | null,
 ): string {
   const head = blockShareHead(asOf, coverage).text;
   const words = form ? BLOCK_FORM_WORDS[form.key] : undefined;
   const which = form && form.key !== "all" ? `${form.key}${words ? ` (${words})` : ""} cases, ` : "";
   const parts = mix.groups.map((g, i) => `${i === 0 ? g.label : lowerFirst(g.label)} ${formatShareOf(g.n, mix.total)}`);
   const hash = form && form.key !== "all" ? `#form=${form.key}` : "";
-  return `${block}, ${which}${head}: ${mix.total.toLocaleString("en-US")} cases. ${parts.join(", ")}. permtracker.app/uscis-receipt-blocks/${block}${hash}`;
+  return `${block}, ${which}${head}: ${mix.total.toLocaleString("en-US")} cases. ${parts.join(", ")}. ${approved ? `${approved} ` : ""}permtracker.app/uscis-receipt-blocks/${block}${hash}`;
 }
 
 /** Each form as people know it, beside its number on a block's card (the forms a block holds most). */
@@ -733,12 +735,15 @@ export function blockShareLineMany(
   asOf: string,
   picks: readonly BlockFormChoice[],
   coverage: { every: boolean; received?: { from: string; to: string } },
+  /** Each form's approvals over the last week (weekApproved), when they can be counted. */
+  approvedOf?: (form: string) => string | null,
 ): string {
   const head = blockShareHead(asOf, coverage).text;
   const each = picks.map((c) => {
     const words = BLOCK_FORM_WORDS[c.key];
     const shares = c.mix.groups.map((g) => `${lowerFirst(g.label)} ${formatShareOf(g.n, c.mix.total)}`);
-    return `${c.key}${words ? ` (${words})` : ""} cases: ${c.mix.total.toLocaleString("en-US")}, ${shares.join(", ")}`;
+    const approved = approvedOf?.(c.key);
+    return `${c.key}${words ? ` (${words})` : ""} cases: ${c.mix.total.toLocaleString("en-US")}, ${shares.join(", ")}${approved ? `, ${approved}` : ""}`;
   });
   return `${block}, ${head}. ${each.join(". ")}. permtracker.app/uscis-receipt-blocks/${block}${formPicksHash(picks.map((c) => c.key))}`;
 }

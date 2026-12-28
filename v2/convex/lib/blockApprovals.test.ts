@@ -26,6 +26,11 @@ describe("approvalDaysLine", () => {
     expect(approvalDaysLine([["2026-12-28", 3]], TODAY, TODAY)).toBe("Approved: 3 so far today, 0 yesterday.");
   });
 
+  it("names every day by its date for a reader whose day isn't known", () => {
+    expect(approvalDaysLine(days, TODAY, null)).toBe("Approved: 0 so far on Mon, Dec 28, 2 on Sun, Dec 27, 16 on Thu, Dec 24.");
+    expect(approvalDaysLine([[TODAY, 0]], TODAY, null)).toBe("None approved in the 7 days to Mon, Dec 28.");
+  });
+
   it("never claims a day the counts don't reach", () => {
     expect(approvalDaysLine(days.slice(1), "2026-12-27", TODAY)).toBe("Approved: 2 yesterday, 16 on Thu, Dec 24.");
     expect(approvalDaysLine(days.slice(4), "2026-12-24", TODAY)).toBe("Approved: 16 on Thu, Dec 24.");

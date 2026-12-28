@@ -4,17 +4,16 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
-import { lastDays } from "@/lib/blockDays";
+import { weekApproved } from "@/lib/blockDays";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { BLOCK_FORM_WORDS, formPicksHash, receivedSpan, type BlockFormChoice } from "@/lib/uscisSample";
-import { APPROVAL_DAYS, approvedInDays, type ApprovalDay } from "@convex/lib/blockApprovals";
+import type { ApprovalDay } from "@convex/lib/blockApprovals";
 
 /** One form's approvals over the last days in a line, where several forms share the card. */
 function WeekApproved({ days }: { days: readonly ApprovalDay[] }) {
-  const week = lastDays(days);
-  if (week.length < APPROVAL_DAYS) return null;
-  return <p className="mt-2 text-base">{`${formatInt(approvedInDays(week, week.at(-1)![0]))} approved in the last ${APPROVAL_DAYS} days`}</p>;
+  const line = weekApproved(days);
+  return line ? <p className="mt-2 text-base">{line}</p> : null;
 }
 
 /** "I-485 and I-765", "I-485, I-765 and I-131". */
