@@ -9,6 +9,7 @@
 import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
+import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { withSocialCard } from "@/lib/socialCard";
@@ -983,6 +984,13 @@ export default function PrivacyPage() {
                   "to hear, and the job title and state if you pick them, to email you when it posts new ones. You " +
                   "can stop it from any email or your email settings."}
               </li>{" "}
+              {JOB_SEARCH_TEXT_LIVE ? (
+                <li>
+                  {"If you follow a search of open jobs, we keep your email address, the job title, state and sponsorship " +
+                    "choice you searched with, and how often you want to hear, to email you when an employer posts a job " +
+                    "that matches. You can stop it from any email or your email settings."}
+                </li>
+              ) : null}{" "}
               <li>
                 <KeepWhole>
                   {"If you follow the month the National Visa Center is scheduling at a consulate, we keep your email " +

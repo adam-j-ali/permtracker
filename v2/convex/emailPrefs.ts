@@ -438,6 +438,7 @@ export const stateValidator = v.object({
       /** What a follow of open jobs keeps to. */
       jobTitle: v.optional(v.string()),
       jobState: v.optional(v.string()),
+      jobSays: v.optional(v.union(v.literal("yes"), v.literal("unsaid"))),
       confirmed: v.boolean(),
       active: v.boolean(),
     }),
@@ -594,6 +595,7 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
       scope: followScope(r.scope),
       jobTitle: r.jobTitle,
       jobState: r.jobState,
+      jobSays: r.jobSays,
       confirmed: r.confirmedAt !== undefined,
       active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
     })),

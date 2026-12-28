@@ -3,6 +3,8 @@
  * new job once and never an old one, never at once, honest when a list can't be read, silent about an employer withheld
  * at its own request, and never a typed word in an email to an address that hasn't confirmed.
  *
+ * A followed search of open jobs is told by the same run, and is held to the same.
+ *
  * The run's own SQL is asked of a real database here, over the tables the ingest makes (scripts/ingest_job_boards.py).
  */
 import { readFileSync } from "node:fs";
@@ -15,10 +17,13 @@ import { finishScheduledNow, settleScheduled, trackedTestContext as createTestCo
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { BUDGETS, windowFor } from "../lib/alertBudgets";
-import { jobStateOf, jobTitleOf, jobsClosing, jobsDue, jobsFollowKey, jobsLine } from "../lib/jobsFollow";
+import { SEARCH_NAME, jobSearchKey, jobStateOf, jobTitleOf, jobsClosing, jobsDue, jobsFollowKey, jobsLine } from "../lib/jobsFollow";
 import { recordRateLimitAttempt } from "../lib/rateLimit";
 import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "../lib/time";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
+
+// The policy sentence a followed search waits on reads as live here.
+vi.mock("../lib/jobSearchText", () => ({ JOB_SEARCH_TEXT_LIVE: true }));
 
 const SECRET = "test-unsubscribe-secret";
 const EMPLOYER = "acme-robotics-inc";
@@ -56,20 +61,21 @@ function answer({ type, stmt }: Asked) {
 beforeEach(() => {
   for (const [k, v] of Object.entries({
     UNSUBSCRIBE_SECRET: SECRET, CONVEX_SITE_URL: "https://example.convex.site", AUTH_RESEND_KEY: "re_test_key", BLOCKED_EMAILS: "", EMAIL_DAILY_LIMIT: "1600",
-    DATABASE_URL: "https://example.turso.io", DATABASE_AUTH_TOKEN: "stub", JOBS_FOLLOW_OPEN: "on", WITHHELD_FIRMS: "", WITHHELD_EMPLOYERS: "",
+    DATABASE_URL: "https://example.turso.io", DATABASE_AUTH_TOKEN: "stub", JOBS_FOLLOW_OPEN: "on", JOB_SEARCH_FOLLOW_OPEN: "on", WITHHELD_FIRMS: "", WITHHELD_EMPLOYERS: "",
   })) vi.stubEnv(k, v);
   down = false;
   sends = [];
   db = new DatabaseSync(":memory:");
   for (const sql of DDL) db.exec(sql);
   db.exec(`CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT, page_kind TEXT);
-    CREATE TABLE sponsor_index (slug TEXT PRIMARY KEY, perm_recent INTEGER);
+    CREATE TABLE sponsor_index (slug TEXT PRIMARY KEY, perm_recent INTEGER, name TEXT, latest_filed TEXT, debarred INTEGER);
+    CREATE INDEX sponsor_index_find ON sponsor_index (slug);
     CREATE TABLE careers_links (employer_slug TEXT PRIMARY KEY, url TEXT NOT NULL, seen_day TEXT NOT NULL, gone_day TEXT);
     CREATE TABLE perm_entities (kind TEXT, slug TEXT, name TEXT);
     CREATE TABLE perm_live_only_index (slug TEXT, name TEXT);
     CREATE TABLE employer_other_index (slug TEXT, name TEXT);
     INSERT INTO employer_page_map VALUES ('${EMPLOYER}', '${EMPLOYER}', 'perm');
-    INSERT INTO sponsor_index VALUES ('${EMPLOYER}', 8);
+    INSERT INTO sponsor_index VALUES ('${EMPLOYER}', 8, '${NAME}', NULL, 0);
     INSERT INTO perm_entities VALUES ('employer', '${EMPLOYER}', '${NAME}');`);
   list();
   global.fetch = (async (url: unknown, init?: { body?: string }) => {
@@ -458,5 +464,86 @@ describe("the email", () => {
     expect(jobsClosing(0)).not.toContain("last 12 months");
     expect(jobsClosing(1)).toContain("It filed 1 PERM case in the last 12 months.");
     expect(jobsLine([{ title: "Nurse" }], 1)).toBe("1 new job, Nurse");
+  });
+});
+
+describe("a followed search of open jobs", () => {
+  const PICK = { title: "nurse", state: "TX" };
+  const searchFollow = (t: T, extra: Partial<Doc<"employerAlerts">> = {}) =>
+    follow(t, { slug: jobSearchKey(PICK), employerName: SEARCH_NAME, jobTitle: "nurse", jobState: "TX", ...extra });
+  const another = (slug: string, name: string, board: string, debarred = 0) => {
+    db.prepare("INSERT INTO sponsor_index VALUES (?, 3, ?, NULL, ?)").run(slug, name, debarred);
+    db.prepare("INSERT INTO employer_page_map VALUES (?, ?, 'perm')").run(slug, slug);
+    list({ slug, board });
+  };
+
+  it("hears every employer's new matches once, each named, never a first read, an old posting or a debarred or withheld employer", async () => {
+    const t = createTestContext();
+    another("beta-health", "Beta Health", "beta");
+    another("debarred-co", "Debarred Co", "debarred", 1);
+    another("hidden-co", "Hidden Co", "hidden");
+    vi.stubEnv("WITHHELD_EMPLOYERS", "hidden-co|Hidden Co|Employer||4||HIDDEN CO");
+    const read = Date.now() - 3 * MS_PER_HOUR;
+    list({ slug: "gamma-new", board: "gamma", firstRead: read });
+    db.prepare("INSERT INTO sponsor_index VALUES ('gamma-new', 1, 'Gamma New', NULL, 0)").run();
+    db.prepare("INSERT INTO employer_page_map VALUES ('gamma-new', 'gamma-new', 'perm')").run();
+    await searchFollow(t);
+    job("Staff Nurse");
+    job("Nurse Practitioner", { board: "beta" });
+    job("Debarred Nurse", { board: "debarred" });
+    job("Hidden Nurse", { board: "hidden" });
+    job("First Read Nurse", { board: "gamma", first: read });
+    job("Old Nurse", { posted: day(15) });
+    job("Closed Nurse", { open: 0 });
+    job("Nurse In Ohio", { states: ",OH,", place: "Columbus, OH" });
+    job("Software Engineer");
+    await run(t);
+    expect(sends.map((m) => m.subject)).toEqual(["2 new jobs matching “nurse” in Texas"]);
+    const text = sends[0]!.text;
+    expect(text).toContain(`Staff Nurse (${NAME}, Austin, TX`);
+    expect(text).toContain("Nurse Practitioner (Beta Health, Austin, TX");
+    expect(text).not.toMatch(/Debarred|Hidden|First Read|Old Nurse|Closed|Ohio|Engineer/);
+    expect(await run(t)).toMatchObject({ sent: 0, queued: 0 });
+    expect(sends).toHaveLength(1);
+  });
+
+  it("waits for the day's one email when the person follows something else, and stops with the same link", async () => {
+    const t = createTestContext();
+    await searchFollow(t);
+    await follow(t, { slug: EMPLOYER, employerName: NAME });
+    job("Staff Nurse");
+    expect(await run(t)).toMatchObject({ sent: 0, queued: 1 });
+    expect(sends).toHaveLength(0);
+    const token = await makeUnsubscribeToken("a@example.com", SECRET, "employer-unsubscribe");
+    expect(await t.mutation(internal.employerAlerts.unsubscribeByToken, { token })).toBe(true);
+    const rows = await follows(t);
+    expect(rows.every((r) => r.unsubscribedAt !== undefined && r.jobTitle === undefined && r.jobState === undefined)).toBe(true);
+  });
+
+  it("is refused while its switch is off, and a follow made before is sent nothing", async () => {
+    const t = createTestContext();
+    await searchFollow(t);
+    job("Staff Nurse");
+    vi.stubEnv("JOB_SEARCH_FOLLOW_OPEN", "");
+    expect((await ask(t, { kind: "search", slug: undefined, title: "nurse" })).status).toBe(400);
+    expect(await run(t)).toMatchObject({ sent: 0, queued: 0 });
+  });
+
+  it("needs a title or a state, and keeps the typed words from an address that hasn't confirmed", async () => {
+    const t = createTestContext();
+    expect((await ask(t, { kind: "search", says: "yes" })).status).toBe(400);
+    expect((await ask(t, { kind: "search", title: "xylophonist", state: "TX", says: "yes" })).status).toBe(200);
+    await finishScheduledNow(t);
+    const [sent] = sends;
+    expect(`${sent!.subject} ${sent!.text} ${sent!.html}`).not.toContain("xylophonist");
+    expect(sent!.text).toContain("in Texas");
+    const [row] = await follows(t);
+    expect(row).toMatchObject({ pendingSlug: jobSearchKey({ title: "xylophonist", state: "TX", says: "yes" }), pendingJobSays: "yes" });
+  });
+
+  it("is left alone by the sweep of the other follows", async () => {
+    const t = createTestContext();
+    await searchFollow(t);
+    expect(await t.query(internal.employerAlerts.dueForCheck, { limit: 10 })).toEqual([]);
   });
 });

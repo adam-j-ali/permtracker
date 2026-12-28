@@ -10,6 +10,7 @@ import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
+import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
@@ -264,6 +265,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase(
       "If you follow an employer's open jobs, we keep your email address, the employer, how often you want to hear, and the job title and state if you pick them, " +
         "to email you when it posts new ones. You can stop it from any email or your email settings.",
+    ),
+  },
+  {
+    name: "JOB_SEARCH_TEXT_LIVE (emails about a followed search of open jobs; its Convex setting waits for this)",
+    on: JOB_SEARCH_TEXT_LIVE,
+    heading: 'id="email-alerts"',
+    says: phrase(
+      "If you follow a search of open jobs, we keep your email address, the job title, state and sponsorship choice you searched with, and how often you want to hear, " +
+        "to email you when an employer posts a job that matches. You can stop it from any email or your email settings.",
     ),
   },
   {
