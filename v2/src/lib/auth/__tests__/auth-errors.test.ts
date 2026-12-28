@@ -22,6 +22,9 @@ describe("auth error classification", () => {
     for (const m of [CHALLENGE_PAGE, RATE_LIMIT_PAGE, SAFARI_PARSE]) {
       expect(isBlockedResponseError(m)).toBe(true);
     }
+    // The front door's "busy" says nothing about the password.
+    expect(isBlockedResponseError("busy")).toBe(true);
+    expect(blockedResponseMessage("busy")).toMatch(/busy for a moment/);
     expect(isBlockedResponseError(MASKED)).toBe(false);
     expect(isBlockedResponseError("Invalid verification code")).toBe(false);
   });
