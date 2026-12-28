@@ -155,7 +155,7 @@ export default function McpServerPage() {
               </p>{" "}
               <p>
                 <a href={g.docs} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center text-base">
-                  {g.name}&rsquo;s own instructions
+                  Official instructions for {g.name}
                 </a>
               </p>
             </div>

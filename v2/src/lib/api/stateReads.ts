@@ -5,6 +5,7 @@
  */
 import "server-only";
 
+import { hasEveryWord } from "@/lib/fuzzy";
 import { SITE_URL } from "@/lib/constants/site";
 import { getDisclosureSummary, getFreshness } from "@/lib/db/publicData";
 import { getStateMonths, getStateProfiles, profilesForWindow } from "@/lib/db/states";
@@ -52,8 +53,7 @@ const unread: ReadResult<never> = { ok: false, status: 503, code: "unavailable",
 export async function findStates(q: string, take: number): Promise<ReadResult<{ results: Record<string, unknown>[]; more: boolean }>> {
   const { rows, asOf } = await stateRows();
   if (rows.length === 0) return unread;
-  const needle = q.trim().toLowerCase();
-  const found = needle ? rows.filter((r) => r.code.toLowerCase() === needle || r.name.toLowerCase().includes(needle)) : rows;
+  const found = rows.filter((r) => hasEveryWord(q, [r.name, r.code]));
   return { ok: true, data: { results: found.slice(0, take), more: found.length > take }, meta: { source: SOURCE, asOf, url: PAGE } };
 }
 

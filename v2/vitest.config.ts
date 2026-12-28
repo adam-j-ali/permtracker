@@ -99,6 +99,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/greenCard/__tests__/homeForChat.test.ts",
   // The API's record lists, read through a mocked client (Dec 22 2026).
   "src/lib/api/__tests__/recordReads.test.ts",
+  // The API's state figures, their client and public reads mocked (Dec 28 2026).
+  "src/lib/api/__tests__/stateReads.test.ts",
   // USCIS's quarterly figures, read through a mocked client (Dec 22 2026).
   "src/lib/db/__tests__/uscisFigures.test.ts",
   // The two counts Google Analytics gets, its switch and the off flag mocked (Dec 22 2026).
