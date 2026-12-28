@@ -138,7 +138,9 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         # heaviest page of each family included), and no address with more than three query parameters.
         {"key": "markup", "title": "Structured data, page weight, address parameters", "cmd": [py, "scripts/audit_page_markup.py", "--base", base, *(["--also", *pages] if extra else [])], "limit": 900,
          # Its findings are the indented "/path: ..." lines; its last line is only the count.
-         "keep": r"^\s+/\S*: "},
+         "keep": r"^\s+/\S*: ",
+         # A page near its weight budget: named in the report though the check passes.
+         "warn": r"^warn: ", "report_warns": True},
         {"key": "links", "title": "Internal links", "cmd": [py, "scripts/audit_internal_links.py", "--base", base, "--pages", "40"], "limit": 900},
         # Who made each page, when it changed, its sources and how to report a mistake (E-E-A-T).
         {"key": "trust", "title": "Authorship, dates, sources and corrections", "cmd": [py, "scripts/audit_trust.py", "--base", base, *(["--also", *pages] if extra else [])], "limit": 900},
@@ -212,6 +214,7 @@ def run(check: dict) -> dict:
         "tail": [ln[:300] for ln in lines[-12:]],
         # A check that warns without failing: its findings, printed whatever its exit.
         **({"warns": [ln[:300] for ln in lines if re.search(check["warn"], ln)][:20]} if check.get("warn") else {}),
+        **({"report_warns": True} if check.get("report_warns") else {}),
         # Everything it printed, for a run against a local copy (a release's check): a dozen lines of 27 findings sent
         # one release back to be refused again for the rest.
         "said": [ln[:300] for ln in lines[-400:]],

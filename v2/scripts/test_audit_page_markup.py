@@ -89,6 +89,14 @@ def test_a_page_over_the_budget_is_a_finding() -> None:
     assert apm.audit_html("/light", light) == []
 
 
+def test_a_page_near_the_budget_warns_without_failing() -> None:
+    near = page(ORG, body="x" * (apm.PAGE_WARN + 1))
+    assert apm.near_budget("/near", near).startswith("warn: /near: ")
+    assert apm.audit_html("/near", near) == []
+    assert apm.near_budget("/light", page(ORG, body="x" * (apm.PAGE_WARN - 2000))) is None
+    assert apm.near_budget("/heavy", page(ORG, body="x" * apm.PAGE_BUDGET)) is None
+
+
 def test_the_heaviest_pages_are_real_paths_with_a_reason() -> None:
     assert len(apm.HEAVIEST) >= 10
     for path, why in apm.HEAVIEST.items():
