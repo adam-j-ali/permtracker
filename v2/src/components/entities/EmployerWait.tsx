@@ -5,7 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import type { FieldWait, FiledToday } from "@/lib/db/employerWait";
 import type { WaitSummary } from "@/lib/waitSummary";
 import { formatInt } from "@/lib/format";
-import type { LateBar } from "@/lib/lateCases";
+import { lateBarWords, type LateBar } from "@/lib/lateCases";
 
 /**
  * How long this employer's PERM cases are taking, set against every
@@ -18,6 +18,9 @@ import type { LateBar } from "@/lib/lateCases";
  * "processing time" that is really the national one wearing a name.
  */
 
+/** Gaps of this many days or fewer read as the same wait. */
+const NEAR_DAYS = 14;
+
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -27,6 +30,7 @@ export function EmployerWait({
   field,
   today,
   late = null,
+  yearly = null,
   level = 2,
   className,
 }: {
@@ -36,6 +40,8 @@ export function EmployerWait({
   mine: WaitSummary;
   field: FieldWait | null;
   today: FiledToday | null;
+  /** Everyone's middle over 12 months, the figure the page prints above: said beside this one when the two differ. */
+  yearly?: number | null;
   /** Its open cases waiting longer than 95 of every 100 DOL just decided. */
   late?: { n: number; bar: LateBar } | null;
   className?: string;
@@ -63,30 +69,34 @@ export function EmployerWait({
   }
   const gap = mine.p50 !== null && field?.p50 != null ? mine.p50 - field.p50 : null;
   const Heading = level === 3 ? "h3" : "h2";
+  const days = field?.windowDays ?? 90;
   const verdict =
     mine.p50 === null
-      ? `${mine.n === 0 ? "None" : `Only ${formatInt(mine.n)}`} of their cases ${mine.n === 1 ? "was" : "were"} decided in the last ${field?.windowDays ?? 90} days, too few for a median of their own.`
-      : gap !== null && Math.abs(gap) <= 14
+      ? `${mine.n === 0 ? "None" : `Only ${formatInt(mine.n)}`} of their cases ${mine.n === 1 ? "was" : "were"} decided in the last ${days} days, too few for a median of their own.`
+      : gap !== null && Math.abs(gap) <= NEAR_DAYS
         ? "About the same as everyone: DOL works one national line in filing order."
-        : gap !== null && gap > 14
-          ? `${formatInt(gap)} days longer than everyone's, which usually means audits or requests for information in the mix.`
-          : gap !== null
-            ? `${formatInt(-gap)} days shorter than everyone's over this window.`
-            : null;
+        : gap !== null
+          ? `Over these ${days} days, ${formatInt(Math.abs(gap))} days ${gap > 0 ? "longer" : "shorter"} than everyone's.`
+          : null;
+  // The 12-month figure above and this one can point opposite ways when DOL's wait moved over the year.
+  const drift = field?.p50 != null && yearly != null ? yearly - field.p50 : 0;
+  const span =
+    Math.abs(drift) > NEAR_DAYS
+      ? ` The 12-month figures take in ${drift > 0 ? "slower" : "faster"} months, when everyone's middle was ${formatInt(yearly!)} days.`
+      : "";
   return (
     <section aria-labelledby="wait-h" className={className}>
       <Heading id="wait-h" className="font-heading text-lg font-bold">
         Filing to decision
       </Heading>{" "}
       {rows.length > 0 ? <BarRows label="Median days to a decision, this employer against every employer" className="mt-4" rows={rows} /> : null}{" "}
-      {verdict ? <p className="mt-3 text-base leading-relaxed text-soft">{verdict}</p> : null}{" "}
+      {verdict ? <p className="mt-3 text-base leading-relaxed text-soft">{`${verdict}${span}`}</p> : null}{" "}
       {late && late.n > 0 ? (
         <p className="mt-3 text-base leading-relaxed">
           <b className="font-bold">
             {formatInt(late.n)} of its open {late.n === 1 ? "cases has" : "cases have"} waited more than {formatInt(late.bar.days)} days.
           </b>{" "}
-          Of the {formatInt(late.bar.n)} cases DOL decided in the last {late.bar.windowDays} days, 95 in 100 took that long or less. Cases
-          under appeal aren&apos;t counted, and DOL doesn&apos;t say why a case waits.
+          {lateBarWords(late.bar)} Cases under appeal aren&apos;t counted, and DOL doesn&apos;t say why a case waits.
         </p>
       ) : null}{" "}
       {today ? (

@@ -8,6 +8,7 @@
  *
  * Being past it is a count of days and nothing more: DOL never says why a case waits.
  */
+import { formatInt } from "./format";
 import { daysBetween } from "./time";
 
 export interface LateBar {
@@ -16,6 +17,11 @@ export interface LateBar {
   /** The decisions it rests on. */
   n: number;
   windowDays: number;
+}
+
+/** The decisions a bar rests on, in words: first decisions, so it isn't the count of every decision. */
+export function lateBarWords(bar: LateBar): string {
+  return `Of DOL's ${formatInt(bar.n)} first decisions on PERM cases in the last ${bar.windowDays} days (not counting appeals), 95 in 100 took ${formatInt(bar.days)} days or less, by our checks.`;
 }
 
 /** Statuses of an appeal, and of the decision on one: not DOL's first review. */

@@ -140,7 +140,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
   const where =
     line && lineDay
       ? `By our check of ${longDate(line.asOf)}, DOL is deciding requests filed ${lineDay}${
-          line.before ? ` and has decided ${formatShareOf(line.before.decidedShare, 1)} of those filed ${longDate(line.before.day)}` : ""
+          line.before ? `, with ${formatShareOf(line.before.decidedShare, 1)} of those filed ${longDate(line.before.day)} out of its line` : ""
         }.`
       : dol.frontier
         ? `DOL is issuing determinations on ${dol.frontier}.`
@@ -228,11 +228,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                         { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
                         { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
                       ],
-                      label: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} requests filed that day are decided.`,
+                      label: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} PERM requests filed that day are out of DOL's line.`,
                     },
                     // No link on the lime card: a link's colour on lime falls under the contrast floor. The wait tool is a
                     // next step under the months.
-                    note: `${formatShareOf(line.decidedShare, 1)} of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.${
+                    note: `${formatShareOf(line.decidedShare, 1)} of that day's ${formatInt(line.filed)} PERM requests out of DOL's line, our check of ${longDate(line.asOf)}.${
                       dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${longDate(dol.asOf) ?? dol.asOf}` : ""}: ${dol.frontier}.` : ""
                     }`,
                   }
@@ -277,7 +277,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} foldRest />{" "}
 
           {/* A phone's month board above already answers for the reader's month, so the whole record opens from its line. */}
-          <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} are decided.` : "Every month decided and still waiting."} className="mt-12 sm:mt-0">
+          <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} are out of DOL's line.` : "Every month decided and still waiting."} className="mt-12 sm:mt-0">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <PwdMonthsSection
                 bars={bars}

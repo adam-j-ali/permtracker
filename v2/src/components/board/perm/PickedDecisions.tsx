@@ -95,7 +95,7 @@ export function PickedDecisions({
               // A row count, not a status claim: a pending row carries the status of its last check, so "tracked
               // live" would claim more about the statuses than the exact total can.
               { k: "Cases in the scan", v: formatInt(mirrorSize), sub: "per-case scan of flag.dol.gov" },
-              { k: "Decisions on record", v: formatInt(recordTotal), sub: `over ${formatInt(recordDays)} days` },
+              { k: "Decisions on record", v: formatInt(recordTotal), sub: `each case once, over ${formatInt(recordDays)} days` },
             ].map((d) => (
               // Keyed Fragment with a trailing space: array items render with
               // NOTHING between them, so "852" glues to "10 weekdays counted".

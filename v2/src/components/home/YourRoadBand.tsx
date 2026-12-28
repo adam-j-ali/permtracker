@@ -53,7 +53,7 @@ export function YourRoadBand() {
         </div>{" "}
         <div className="lg:self-center lg:[grid-area:picture]">
           <GreenCardCollage />
-          <p className="mt-3 text-sm text-soft">An example case. Yours shows your own steps and dates.</p>
+          <p className="mt-3 text-sm text-soft">A made-up case with made-up figures. Yours shows your own steps and dates.</p>
         </div>{" "}
         <div className="lg:[grid-area:gives]">
           <ul className="space-y-3">

@@ -69,7 +69,7 @@ import { LiveQueueBand } from "@/components/entities/LiveQueueBand";
 import { EmployerWait } from "@/components/entities/EmployerWait";
 import { getEmployerLate, getEmployerMonths, getEmployerWait, getFieldWait, getFiledTodayEstimate } from "@/lib/db/employerWait";
 import { getEntityTimes, getTimesDoc } from "@/lib/db/entityTimes";
-import { waitLines } from "@/lib/entityTimes";
+import { shownWait, waitLines } from "@/lib/entityTimes";
 import { getPwdLinks } from "@/lib/db/pwdLinks";
 import { getEmployerSize } from "@/lib/db/decidedTimeline";
 import { sizeNote } from "@/lib/employerSize";
@@ -1278,7 +1278,7 @@ export default async function EmployerPage({
         <EntityWaits waits={waits} kind="employer" className="mb-6" />{" "}
         {waits.perm ? <EmployerSizeWait sizes={timesDoc?.employers.bySize} ownCount={waits.perm.own.n} className="-mt-3 mb-6 max-w-3xl" /> : null}{" "}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
-          <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} late={late} level={3} className={CARD} />{" "}
+          <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} late={late} yearly={waits.perm ? shownWait(waits.perm.everyone) : null} level={3} className={CARD} />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className={CARD} />
         </div>
       </Chapter>
