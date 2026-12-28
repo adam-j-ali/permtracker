@@ -13,6 +13,8 @@ import { FoldCaret } from "@/components/data/Fold";
 import { LinkRows, type LinkRow } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
 import { CrumbData } from "@/components/seo/CrumbData";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { SITE_URL } from "@/lib/constants/site";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -124,6 +126,15 @@ export default async function FirstInFirstOutPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={getFAQPageSchema(faqs.map(({ q, a }) => ({ question: q, answer: a })))} />
+      {doc ? (
+        <JsonLdScript
+          schema={datasetSchemaFor(SITE_URL, ["uscis-sample"], {
+            name: "USCIS cases approved in the last four weeks, by form and filing month",
+            description: DESCRIPTION,
+            url: `${SITE_URL}${OPEN_ODDS_PATH}`,
+          })}
+        />
+      ) : null}
       <CrumbData path={OPEN_ODDS_PATH} name="First in, first out?" />
       <header className="pt-10 sm:pt-12">
         <PagePicture name="queue" />{" "}

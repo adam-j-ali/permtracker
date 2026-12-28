@@ -267,7 +267,21 @@ def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     return out
 
 
-def audit(base: str, path: str, lastmod: str | None = None) -> list[str]:
+def repeated_heads(heads: dict[str, tuple[str, str]]) -> list[str]:
+    """A title or description two addresses share: a search result can't tell them apart, and Google writes its own."""
+    out: list[str] = []
+    for i, name in enumerate(("title", "description")):
+        paths: dict[str, list[str]] = {}
+        for path, head in heads.items():
+            if head[i]:
+                paths.setdefault(head[i], []).append(path)
+        for same in paths.values():
+            first, *rest = sorted(same)
+            out.extend(f"{path}: same {name} as {first}" for path in rest)
+    return out
+
+
+def audit(base: str, path: str, lastmod: str | None = None, heads: dict[str, tuple[str, str]] | None = None) -> list[str]:
     url = base.rstrip("/") + path
     status, html = get(url)
     out: list[str] = []
@@ -283,6 +297,8 @@ def audit(base: str, path: str, lastmod: str | None = None) -> list[str]:
 
     m = re.search(r"<title>(.*?)</title>", html, re.S)
     title = html_mod.unescape(m.group(1)).strip() if m else ""
+    if heads is not None:
+        heads[path] = (title, "")
     if not title:
         out.append(f"{path}: no <title>")
     elif width(title) > TITLE_MAX + 20:  # the " | PERM Tracker" suffix is free
@@ -297,6 +313,8 @@ def audit(base: str, path: str, lastmod: str | None = None) -> list[str]:
         # Decode first: the raw attribute carries &#x27; for every apostrophe,
         # six characters where the reader and Google see one.
         desc = html_mod.unescape(d.group(2)).strip()
+        if heads is not None:
+            heads[path] = (title, desc)
         if width(desc) > DESC_MAX:
             out.append(f"{path}: description {width(desc)} wide (>{DESC_MAX})")
         elif width(desc) < DESC_MIN:
@@ -339,6 +357,7 @@ FIXES: tuple[tuple[str, str], ...] = (
     (r"dateModified|sitemap says", "set the page's one date in lib/pageDates.ts (scripts/page_dates.mjs) and show it"),
     (r"^no (og|twitter):", "name the page's social card through withSocialCard"),
     (r"^no <title>", "give the page a title in its metadata"),
+    (r"^same ", "give each page its own title and description"),
     (r"^title ", "shorten the title to 60 characters with the brand"),
     (r"description", f"write a meta description of {DESC_MIN} to {DESC_MAX} characters"),
     (r"<h1", "give the page exactly one h1"),
@@ -450,10 +469,14 @@ def main() -> int:
 
     findings: list[str] = []
     results: list[tuple[str, list[str]]] = []
+    heads: dict[str, tuple[str, str]] = {}
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for path, res in zip(paths, pool.map(lambda p: audit(args.base, p, lastmods.get(p)), paths)):
+        for path, res in zip(paths, pool.map(lambda p: audit(args.base, p, lastmods.get(p), heads), paths)):
             results.append((path, res))
             findings.extend(res)
+    for line in repeated_heads(heads):
+        findings.append(line)
+        next(res for path, res in results if line.startswith(f"{path}: ")).append(line)
 
     if args.report is not None:
         planning = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".planning")

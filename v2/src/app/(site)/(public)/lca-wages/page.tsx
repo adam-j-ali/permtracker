@@ -5,6 +5,8 @@ import { SalaryExplorer } from "@/components/tools/SalaryExplorer";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { SITE_URL } from "@/lib/constants/site";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -94,6 +96,13 @@ export default async function LcaWagesPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
+      <JsonLdScript
+        schema={datasetSchemaFor(SITE_URL, ["lca-disclosure"], {
+          name: "H-1B wages by job, worksite state and year",
+          description: DESCRIPTION,
+          url: `${SITE_URL}/lca-wages`,
+        })}
+      />
       <header>
         <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>
