@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { CONTENT_TYPE_CONFIG, type ContentType } from "@/lib/content/types";
+import { isValidISODate } from "@/lib/perm";
 
 /**
  * Every content entry carries the same frontmatter keys as its siblings.
@@ -91,6 +92,19 @@ describe("content frontmatter is consistent", () => {
       .filter((d) => d.updated !== undefined)
       .filter((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d.updated!) || d.updated! < d.date)
       .map((d) => `${d.name}: ${d.date} -> ${d.updated}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("a review names a real day, not before the publish date, and the words that were read", () => {
+    const bad = files
+      .map((f) => ({ name: f.name, fm: frontmatter(readFileSync(f.path, "utf8")) }))
+      .filter((f) => f.fm.reviewed !== undefined)
+      .filter(({ fm }) => {
+        const reviewed = fm.reviewed!.replace(/^"|"$/g, "");
+        const date = (fm.date ?? "").replace(/^"|"$/g, "");
+        return !isValidISODate(reviewed) || reviewed < date || !fm.reviewedText;
+      })
+      .map((f) => f.name);
     expect(bad).toEqual([]);
   });
 });

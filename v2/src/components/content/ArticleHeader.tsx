@@ -22,6 +22,7 @@ import type { PostMeta, ContentType } from "@/lib/content/types";
 import { topicFor } from "@/lib/content/topics";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { SABRINA } from "@/lib/constants/about";
 
 /**
  * The picture's tiny copy, behind it until it arrives (scripts/hero_blurs.mjs). A photo only: a whole picture shows its
@@ -86,7 +87,17 @@ export default function ArticleHeader({ meta, type, answer }: ArticleHeaderProps
               <ClockIcon aria-hidden="true" className="size-4" />
               {meta.readingTime}
             </span>
-          </div>
+          </div>{" "}
+          {meta.reviewed ? (
+            <p className="text-sm text-muted-foreground">
+              Reviewed by{" "}
+              <Link href="/about" className="link inline-flex min-h-11 items-center">
+                {SABRINA.name}
+              </Link>
+              , {SABRINA.jobTitle.toLowerCase()}, on{" "}
+              <time dateTime={meta.reviewed}>{new Date(meta.reviewed).toLocaleDateString("en-US", LONG_DATE)}</time>
+            </p>
+          ) : null}
         </div>{" "}
 
         {meta.image ? (

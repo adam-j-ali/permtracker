@@ -25,6 +25,8 @@ export interface PostMeta {
   /** An update's hour, "15:51" Eastern: it orders the updates of one day, newest first, and is never printed. */
   time?: string;
   updated?: ContentDateString;
+  /** The day an attorney read and approved these words; set only while that still holds (lib/content/review.ts). */
+  reviewed?: ContentDateString;
   author: string;
   image?: string; // Featured image path (relative to /public)
   imageAlt?: string;

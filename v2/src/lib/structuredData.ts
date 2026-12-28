@@ -38,6 +38,8 @@ export const SCHEMA_IDS = {
   software: (baseUrl: string) => `${baseUrl}/#software` as const,
   organization: (baseUrl: string) => `${baseUrl}/#organization` as const,
   website: (baseUrl: string) => `${baseUrl}/#website` as const,
+  /** A named person (lib/constants/about.ts), as the Organization's founder node has them. */
+  person: (baseUrl: string, name: string) => `${baseUrl}/about#${name.toLowerCase().replace(/[^a-z]+/g, '-')}` as const,
 } as const;
 
 /**
@@ -202,7 +204,7 @@ export function getOrganizationSchema(baseUrl: string) {
     foundingDate: FOUNDED,
     founder: PEOPLE.map((p) => ({
       '@type': 'Person' as const,
-      '@id': `${baseUrl}/about#${p.name.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+      '@id': SCHEMA_IDS.person(baseUrl, p.name),
       name: p.name,
       jobTitle: p.jobTitle,
       image: `${baseUrl}${p.image}`,
