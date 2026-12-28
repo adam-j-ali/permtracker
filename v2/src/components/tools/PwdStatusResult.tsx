@@ -510,7 +510,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           {line ? (
             <p className="max-w-2xl text-base leading-relaxed text-soft">
               By our check of DOL&apos;s case status on {longDate(line.asOf)}, DOL is deciding requests filed{" "}
-              {longDate(line.day)}: {sharePct(line.decidedShare)} of that day&apos;s {formatInt(line.filed)} PERM requests are out of DOL&apos;s line.
+              {longDate(line.day)}: {sharePct(line.decidedShare)} of that day&apos;s {formatInt(line.filed)} PERM requests have left DOL&apos;s line.
             </p>
           ) : null}{" "}
           {oews ? (

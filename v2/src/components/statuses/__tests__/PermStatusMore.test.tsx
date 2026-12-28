@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/content/DolNow", () => ({ DolNow: () => <span>DOL is working cases filed in May 2026.</span> }));
 
-import { PermStatusMore, STAGE_AGES, STATUS_LIMITS } from "../PermStatusMore";
+import { PermStatusMore, stageAges, STATUS_LIMITS } from "../PermStatusMore";
 
 const text = (status: string, queue: { n: number; total: number } | null = null) => {
   const { container, unmount } = render(<>{PermStatusMore({ status, queue })}</>);
@@ -62,9 +62,28 @@ describe("PermStatusMore", () => {
 });
 
 describe("the stage ages and the limits", () => {
-  it("keeps the six rows of the Nov 1 2026 scan, in the ladder's order", () => {
-    expect(STAGE_AGES.map((r) => r.median)).toEqual([129, 276, 321, 527, 683, 859]);
-    expect(STAGE_AGES[0]).toMatchObject({ cases: 80_233, from: 27, to: 264 });
+  it("draws the census's rows in the ladder's order, dated by the newest check", () => {
+    const stage = (status: string, seenTo: string, median: number | null) => ({
+      status,
+      cases: 100,
+      employerNames: 1,
+      topEmployer: null,
+      topEmployerCases: 0,
+      seenFrom: seenTo,
+      seenTo,
+      ageBand: median === null ? null : { p10: 1, median, p90: 900, n: 100 },
+    });
+    const ages = stageAges([
+      stage("RFI ISSUED", "2026-12-27", 270),
+      stage("IN PROCESS", "2026-12-28", 5),
+      stage("ANALYST REVIEW", "2026-12-26", 110),
+      stage("NORD ISSUED", "2026-12-27", null),
+    ]);
+    expect(ages.rows.map((r) => [r.label, r.median])).toEqual([
+      ["Analyst review", 110],
+      ["RFI issued", 270],
+    ]);
+    expect(ages.day).toBe("2026-12-27");
   });
 
   it("points at the table the reader can see", () => {

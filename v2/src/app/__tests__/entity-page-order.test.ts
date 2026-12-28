@@ -152,7 +152,7 @@ describe("the job page", () => {
   it("opens on the name and the offer box, then three figures: what it pays, how many, how decided", () => {
     expect(increasing(positions(src, ["<ProfileHeader", "Weighing an offer for this job?", "<EntityStatCards"]))).toBe(true);
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
-    expect(figures).toContain('k: "Median wage"');
+    expect(figures).toContain('k: "Median wage, every filing"');
     expect(figures).toMatch(/volumeCard\("Filings"/);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
     expect(src).toContain('aria-label="Its record in three figures"');

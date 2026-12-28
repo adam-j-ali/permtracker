@@ -31,6 +31,7 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BrowseTeaser } from "@/components/entities/BrowseBody";
 import { fetchEntitySeed } from "@/lib/entitySeed";
 import { getDisclosureStats } from "@/lib/db/publicData";
+import { getMiddleWage } from "@/lib/db/entities";
 import {
   getVolumeLadders,
   getWageBandRates,
@@ -104,24 +105,16 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 export default async function PermWagesPage() {
-  const [stats, seed, ladders, bandsByYear, bandsPooled] = await Promise.all([
+  const [stats, seed, ladders, bandsByYear, bandsPooled, middleWage] = await Promise.all([
     getDisclosureStats(),
     fetchEntitySeed("occupation"),
     getVolumeLadders(12),
     getWageBandRatesByYear(),
     getWageBandRates(),
+    getMiddleWage("occupation"),
   ]);
   const { rows: occupations, total: occupationCount, listTotal: occupationListTotal } = seed;
   const ladder = stats?.wageLadder ?? null;
-
-  const withWages = occupations.filter((o) => o.medianAnnualWage != null);
-  const overallMedian = (() => {
-    if (withWages.length === 0) return null;
-    const sorted = withWages
-      .map((o) => o.medianAnnualWage as number)
-      .sort((a, b) => a - b);
-    return sorted[Math.floor(sorted.length / 2)] ?? null;
-  })();
 
   // The comb links each row to that occupation's own page. The slug lives on
   // the entity seed, and the ladder carries the SOC code, so they are joined
@@ -168,12 +161,12 @@ export default async function PermWagesPage() {
             ? [{ kind: "measured" as const, label: "The median certified offer", value: formatDollars(ladder.p50), note: `of ${formatInt(ladder.count)} cases` }]
             : []),
           { kind: "measured" as const, label: "Occupations", value: formatInt(occupationCount) },
-          ...(overallMedian != null
+          ...(middleWage != null
             ? [
                 {
                   kind: "measured" as const,
                   label: "The middle occupation",
-                  value: formatDollars(overallMedian),
+                  value: formatDollars(middleWage),
                   note: "Lower: most jobs are small, and the biggest pay best",
                 },
               ]
@@ -292,7 +285,8 @@ export default async function PermWagesPage() {
               line="Each job's cases and pay, to search, sort and download."
             >
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              Search, filter by job family, sort any column, or download the CSV.
+              Search, filter by job family, sort any column, or download the CSV. Median wage here covers every filing, denied and
+              withdrawn ones too. The pay figures above count certified offers only.
             </p>
             <div className="mt-6">
               <EntityExplorer kind="occupation" rows={occupations} total={occupationCount} listTotal={occupationListTotal} />

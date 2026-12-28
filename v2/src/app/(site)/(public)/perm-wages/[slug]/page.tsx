@@ -337,7 +337,7 @@ export default async function OccupationPage({
   const peersAreGroup = near.matched === "facet" && group != null;
 
   const tags: ProfileTag[] = [];
-  if (h1b && h1b.n > 0 && row.code) tags.push({ text: `${formatInt(h1b.n)} H-1B LCAs`, href: "#h1b", tone: "ink" });
+  if (h1b && h1b.n > 0 && row.code) tags.push({ text: `${formatInt(h1b.n)} H-1B LCAs with a wage`, href: "#h1b", tone: "ink" });
 
   // Where it is filed: the state map once the nightly build says the facet holds every state, each era with two or
   // more states. A state's line adds its median certified offer where the state files enough of this job for a
@@ -444,9 +444,9 @@ export default async function OccupationPage({
         <EntityStatCards
           cards={[
             {
-              k: "Median wage",
+              k: "Median wage, every filing",
               v: row.medianAnnualWage == null ? "—" : formatDollars(row.medianAnnualWage),
-              sub: ladder?.p50 != null ? `all PERM ${formatDollars(ladder.p50)}` : "",
+              sub: ladder?.p50 != null ? `certified PERM overall ${formatDollars(ladder.p50)}` : "",
             },
             volumeCard("Filings", row, kindTotal),
             approvalCard(reliability, baselineDenialPct, row),
@@ -690,7 +690,7 @@ export default async function OccupationPage({
         <Chapter id="h1b" title="The same job on H-1B">
         <section className="mt-6 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border">
           <p className="max-w-3xl text-base leading-relaxed text-soft">
-            <span className="font-heading text-2xl font-bold tabular-nums">{formatInt(h1b.n)}</span><KeepWhole>{" certified H-1B labor condition applications for this occupation since FY2020"}</KeepWhole>
+            <span className="font-heading text-2xl font-bold tabular-nums">{formatInt(h1b.n)}</span><KeepWhole>{" certified H-1B labor condition applications with a usable wage for this occupation since FY2020"}</KeepWhole>
             {h1b.p50 != null ? `, offering a median of ${formatDollars(h1b.p50)} a year` : ""}
             {h1b.p25 != null && h1b.p75 != null
               ? `; the middle half ran ${formatDollars(h1b.p25)} to ${formatDollars(h1b.p75)}`

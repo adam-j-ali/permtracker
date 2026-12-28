@@ -18,6 +18,7 @@ import { hasOpenJobs } from "@/lib/db/openJobs";
 import { findSponsors, hasSponsorCities, resolveJob, type FinderRow, type JobPick } from "@/lib/db/sponsorFinder";
 import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE, entityHref } from "@/lib/entityPayload";
 import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
+import { NEWER_FROM_FY } from "@/lib/employerPrograms";
 import { SECTOR_GROUPS } from "@/lib/naicsSectors";
 import { isJobsView, parseOpenJobs } from "@/lib/openJobs";
 import { changed } from "@/lib/pageDates";
@@ -510,8 +511,8 @@ export default async function SponsorFinderPage({
       <FinePrint summary="How these are counted" className="mt-8">
         <p>
           A job is its SOC occupation as DOL&apos;s files code it, both the dotted and plain spellings. Filings, the
-          approval rate, the median offered wage and the typical decision are from DOL&apos;s published PERM files for
-          that job and state (every outcome counted, as on each employer&apos;s page). A rate shows over{" "}
+          approval rate, the median offered wage and the typical decision are from DOL&apos;s published PERM files
+          since FY{NEWER_FROM_FY.perm} for that job and state (every outcome counted, as on each employer&apos;s page). A rate shows over{" "}
           {MIN_DECIDED_FOR_RATE} or more decided cases and a median over {MIN_DECIDED_FOR_MEDIAN}<KeepWhole>{" or more, the employer pages' own bars. Filings in the last 12 months and cases waiting now include DOL's live record, which names no job or worksite, so they count every job. H-1B LCAs come from DOL's LCA files, read under every spelling of the employer's name. \"Transfers\" is the share of certified H-1B positions that were a change of employer, and \"senior\" the share of LCAs at wage level III or IV ("}</KeepWhole>
           {Math.round(SENIOR_SHARE * 100)}% or more), each over the most recent 24 months of LCAs this site holds that
           detail for. &quot;Likely cap-exempt&quot; means most of the employer&apos;s wage requests tell DOL that ACWIA

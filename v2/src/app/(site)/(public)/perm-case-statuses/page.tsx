@@ -32,6 +32,7 @@ import { getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getLiveCensus, statusTotalFrom } from "@/lib/db/liveCensus";
 import { getPwdSummary } from "@/lib/db/pwdCases";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
+import { getReviewStages } from "@/lib/db/rfi";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt } from "@/lib/format";
 import { caseStatusTint, CASE_STATUS_BAR, CASE_STATUS_FILL } from "@/lib/statusTone";
@@ -41,7 +42,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
+import { PermStatusMore, stageAges, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -280,13 +281,16 @@ function FlagEntry({ e, anchor, n, max }: { e: FlagStatusEntry; anchor: string; 
 }
 
 export default async function PermCaseStatusesPage() {
-  const [census, sweep, pwd, lca, seasonal] = await Promise.all([
+  const [census, sweep, pwd, lca, seasonal, reviewStages] = await Promise.all([
     getLiveCensus().catch(softFail("perm-case-statuses/page.getLiveCensus", null)),
     getSweepCoverage().catch(softFail("perm-case-statuses/page.getSweepCoverage", null)),
     getPwdSummary().catch(softFail("perm-case-statuses/page.getPwdSummary", null)),
     getLcaSummary().catch(softFail("perm-case-statuses/page.getLcaSummary", null)),
     getSeasonalSummary().catch(softFail("perm-case-statuses/page.getSeasonalSummary", null)),
+    getReviewStages().catch(softFail("perm-case-statuses/page.getReviewStages", [])),
   ]);
+  const ages = stageAges(reviewStages);
+  const agesDay = ages.day ? formatAsOf(ages.day) : null;
   const permAsOf = sweep?.finishedOn ?? census?.asOf ?? null;
   const permCount = (status: string): number | null => (census ? statusTotalFrom(census.matrix, status) : null);
   const flagCount = (s: { byStatus: Record<string, number> } | null, status: string): number | null =>
@@ -572,56 +576,58 @@ export default async function PermCaseStatusesPage() {
         </div>
       </ProgramSection>
 
-      <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
-        <SectionFold foldOnWide headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line="How old a waiting case usually is at each status, November 1, 2026.">
-        <p className="mt-3 text-base leading-relaxed text-soft">
-          This counts every pending case on November 1, 2026.{" "}
-          <Link href="/perm-rfi-audit" className="link">
-            The RFI and audit page
-          </Link>{" "}
-          carries the current counts.
-        </p>{" "}
-        <ScrollBox cue className="mt-4" label="How old a pending PERM case is at each status, November 1, 2026">
-          <table className="w-full sm:min-w-[520px] border-2 border-border text-left text-base">
-            <thead className="bg-tint">
-              <tr>
-                <th scope="col" className="px-4 py-2">Status{" "}</th>
-                <th scope="col" className="px-4 py-2 text-right">Cases{" "}</th>
-                <th scope="col" className="px-4 py-2 text-right">Median days since filing{" "}</th>
-                <th scope="col" className="px-4 py-2 max-sm:hidden">Middle 80%{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STAGE_AGES.map((r) => (
-                <tr key={r.status} className="border-t-2 border-border">
-                  <th scope="row" className="px-4 py-0 font-bold">
-                    <a href={`#${statusAnchor(r.status)}`} className="link inline-flex min-h-[44px] items-center">
-                      {r.label}
-                    </a>
-                    <FoldedFigures across wrap className="pb-2 font-normal" items={[{ key: "range", label: "Middle 80%", value: `${formatInt(r.from)} to ${formatInt(r.to)} days` }]} />
-                  {" "}</th>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.cases)}{" "}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.median)}{" "}</td>
-                  <td className="px-4 py-2 tabular-nums text-muted-foreground max-sm:hidden">
-                    {formatInt(r.from)} to {formatInt(r.to)} days
-                  {" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>{" "}
-        {/* What the table can and can't measure sits under it, folded. */}
-        <FinePrint summary="What this measures, and what it doesn't" className="mt-4">
-          <p>
-            Each case is read once, so what can be measured is how old a case tends to be when it&apos;s found at a stage.
+      {ages.rows.length > 0 ? (
+        <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
+          <SectionFold foldOnWide headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line={`How old a waiting case usually is at each status${agesDay ? `, ${agesDay}` : ""}.`}>
+          <p className="mt-3 text-base leading-relaxed text-soft">
+            This counts every pending case{agesDay ? ` on ${agesDay}` : ""}.{" "}
+            <Link href="/perm-rfi-audit" className="link">
+              The RFI and audit page
+            </Link>{" "}
+            draws these stages in full.
           </p>{" "}
-          <p>
-            The ladder holds for a mechanical reason: a case can&apos;t be at BALCA without first being filed, reviewed and
-            denied. Read it as a map of where a status sits. It doesn&apos;t say how long a stage lasts.
-          </p>
-        </FinePrint>
-        </SectionFold>
-      </section>
+          <ScrollBox cue className="mt-4" label="How old a pending PERM case is at each status">
+            <table className="w-full sm:min-w-[520px] border-2 border-border text-left text-base">
+              <thead className="bg-tint">
+                <tr>
+                  <th scope="col" className="px-4 py-2">Status{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Cases{" "}</th>
+                  <th scope="col" className="px-4 py-2 text-right">Median days since filing{" "}</th>
+                  <th scope="col" className="px-4 py-2 max-sm:hidden">Middle 80%{" "}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ages.rows.map((r) => (
+                  <tr key={r.status} className="border-t-2 border-border">
+                    <th scope="row" className="px-4 py-0 font-bold">
+                      <a href={`#${statusAnchor(r.status)}`} className="link inline-flex min-h-[44px] items-center">
+                        {r.label}
+                      </a>
+                      <FoldedFigures across wrap className="pb-2 font-normal" items={[{ key: "range", label: "Middle 80%", value: `${formatInt(r.from)} to ${formatInt(r.to)} days` }]} />
+                    {" "}</th>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.cases)}{" "}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.median)}{" "}</td>
+                    <td className="px-4 py-2 tabular-nums text-muted-foreground max-sm:hidden">
+                      {formatInt(r.from)} to {formatInt(r.to)} days
+                    {" "}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollBox>{" "}
+          {/* What the table can and can't measure sits under it, folded. */}
+          <FinePrint summary="What this measures, and what it doesn't" className="mt-4">
+            <p>
+              Each case is read once, so what can be measured is how old a case tends to be when it&apos;s found at a stage.
+            </p>{" "}
+            <p>
+              The ladder holds for a mechanical reason: a case can&apos;t be at BALCA without first being filed, reviewed and
+              denied. Read it as a map of where a status sits. It doesn&apos;t say how long a stage lasts.
+            </p>
+          </FinePrint>
+          </SectionFold>
+        </section>
+      ) : null}
 
       <section aria-labelledby="status-limits" className="mt-14 max-sm:mt-0 max-w-3xl">
         <SectionFold foldOnWide headingId="status-limits" title={"What a status can\u2019t tell you"} line="It carries no date, and a count doesn't say how long a case stays.">
