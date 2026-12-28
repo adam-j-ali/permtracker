@@ -3,6 +3,7 @@
  * lasts, and each detention facility's figures for the newest fiscal year, from ICE's own detention statistics
  * workbooks (perm_docs['ice_detention'], scripts/ingest_ice_detention.py). Totals only; no person is named.
  */
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -154,7 +155,12 @@ export default async function IceDetentionPage() {
           {answer}{" "}
           {pulled ? `ICE's newest figures were pulled on ${pulled}.` : ""}
         </p>{" "}
-        <AnswerShare line={answer} path="/ice-detention" />
+        <AnswerShare line={answer} path="/ice-detention" />{" "}
+        <p className="mt-4">
+          <Link href="/immigration-courts" className={buttonVariants({ size: "lg" })}>
+            Find an immigration court
+          </Link>
+        </p>
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure
