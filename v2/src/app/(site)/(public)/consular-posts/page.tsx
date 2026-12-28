@@ -71,7 +71,9 @@ const PATH = "/consular-posts";
 const FAQS = [
   {
     q: "When will my consulate interview be scheduled?",
-    a: "NVC schedules interviews at each consulate in the order cases became documentarily complete. State publishes the month each consulate is scheduling, and each consulate's page here works out when it should reach yours from how fast that month has moved there.",
+    a:
+      "NVC schedules interviews at each consulate in the order cases became documentarily complete. State publishes the month each consulate is scheduling, and each consulate's page here works out when it should reach yours from how fast that month has moved there." +
+      (pauseActive(CONSULAR_PAUSE) ? ` Most interviews have been paused since ${CONSULAR_PAUSE.sinceLabel}, with no end date named.` : ""),
   },
   {
     q: "What does documentarily complete mean?",
