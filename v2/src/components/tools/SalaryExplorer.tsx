@@ -305,7 +305,7 @@ export function SalaryExplorer({
           figures describe only the {nounPlural} you select.
         </p>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <Label htmlFor={ids.soc} className="text-sm font-bold">
               Occupation
@@ -410,7 +410,7 @@ export function SalaryExplorer({
                     {olderYear
                       ? `Not for FY${fy} `
                       : !state && !soc
-                        ? "Choose a state or an occupation first "
+                        ? "Pick a state or job first "
                         : "Every industry "}
                   </option>
                   {SECTOR_GROUPS.map((x) => (
