@@ -82,8 +82,12 @@ const TITLE_BREAKS = /[/(),&-]/g;
 /** A title with its slashes, brackets, hyphens and commas as spaces, so every word in it follows one. */
 const TITLE_WORDS = "' ' || replace(replace(replace(replace(replace(title, '/', ' '), '(', ' '), '-', ' '), ',', ' '), '&', ' ')";
 
-/** A typed word as titles open one: "engineers" finds Engineer and Engineering, "secretaries" finds Secretary. */
-const stem = (word: string) => (word.length > 6 && /ies$/i.test(word) ? word.slice(0, -3) : word.length > 3 && /[^s]s$/i.test(word) ? word.slice(0, -1) : word);
+/** A typed word as titles open one: "engineers" finds Engineer and Engineering, "secretaries" finds Secretary, "coaches" finds Coach. */
+function stem(word: string): string {
+  if (word.length > 6 && /ies$/i.test(word)) return word.slice(0, -3);
+  if (word.length > 5 && /(ch|sh|x|ss)es$/i.test(word)) return word.slice(0, -2);
+  return word.length > 3 && /[^s]s$/i.test(word) ? word.slice(0, -1) : word;
+}
 
 /** The words a typed title is matched by. */
 const typedWords = (typed: string) => typed.split(/[\s/(),&-]+/).filter(Boolean).slice(0, MAX_WORDS).map(stem);

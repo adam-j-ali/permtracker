@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
 import { NO_FILTERS, openJobsHref } from "@/lib/openJobs";
 import { PAGE_TITLE } from "@/lib/pageTitle";
-import { PATH } from "@/lib/sponsorFinder";
+import { DEFAULT_FILTERS, finderHref } from "@/lib/sponsorFinder";
 
 /**
  * The parts of /sponsor-finder that draw before its answer: the frame, the heading, and the outline of the filter form
@@ -42,14 +42,14 @@ export function SponsorFinderHead({ loading = false, children }: { loading?: boo
   );
 }
 
-/** The finder's two views: employers by their record, and the jobs open now at some of them. */
-export function FinderViews({ on }: { on: "employers" | "jobs" }) {
+/** The finder's two views: employers by their record, and the jobs open now at some of them. Each opens on the job and the state the other was asked for. */
+export function FinderViews({ on, job, state }: { on: "employers" | "jobs"; job: string; state: string | null }) {
   return (
     <nav aria-label="What to find" className="mt-6 flex flex-wrap gap-2">
-      <Link href={PATH} aria-current={on === "employers" ? "page" : undefined} className={choiceVariants({ on: on === "employers" })}>
+      <Link href={finderHref({ ...DEFAULT_FILTERS, job, state })} aria-current={on === "employers" ? "page" : undefined} className={choiceVariants({ on: on === "employers" })}>
         Employers
       </Link>{" "}
-      <Link href={openJobsHref(NO_FILTERS)} aria-current={on === "jobs" ? "page" : undefined} className={choiceVariants({ on: on === "jobs" })}>
+      <Link href={openJobsHref({ ...NO_FILTERS, title: job, place: state })} aria-current={on === "jobs" ? "page" : undefined} className={choiceVariants({ on: on === "jobs" })}>
         Open jobs
       </Link>
     </nav>

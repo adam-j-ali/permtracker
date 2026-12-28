@@ -213,7 +213,7 @@ export async function OpenJobsView({ f }: { f: OpenJobsFilters }) {
           </div>
         )}
       </SponsorFinderHead>{" "}
-      <FinderViews on="jobs" />
+      <FinderViews on="jobs" job={f.title} state={f.place && f.place in US_STATE_NAMES ? f.place : null} />
       {stale ? null : (
         <>
           <SearchForm f={f} />{" "}

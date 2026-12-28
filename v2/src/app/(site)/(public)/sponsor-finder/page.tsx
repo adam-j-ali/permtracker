@@ -241,6 +241,8 @@ export default async function SponsorFinderPage({
   const phoneFirst = f.per === null && f.page === 1;
   const narrowed = pick.kind === "job" || f.state !== null || f.city !== "";
   const jobSlug = pick.kind === "job" ? pick.slug : null;
+  // What the open jobs are asked for: the typed words, or the occupation's first name ("Coaches" for Coaches and Scouts).
+  const jobWords = pick.kind === "job" && asked.job === pick.slug ? pick.title.split(/, | and /)[0]! : asked.job;
   const pages = {
     page: f.page,
     size: pageSize(f),
@@ -255,7 +257,7 @@ export default async function SponsorFinderPage({
   return (
     <SponsorFinderFrame date={changed(PATH)}>
       <SponsorFinderHead />{" "}
-      {openJobs ? <FinderViews on="employers" /> : null}
+      {openJobs ? <FinderViews on="employers" job={jobWords} state={f.state} /> : null}
 
       <form method="get" action={`${PATH}#${ANSWER_ID}`} className="mt-8 object p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">

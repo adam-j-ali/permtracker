@@ -8,10 +8,10 @@ import { describe, expect, it } from "vitest";
 
 import { SAYS_SQL, UNCLEAR, jobMatcher, matchable, placeSql, titleMatches, type JobPick, type SqlPart } from "../lib/jobMatch";
 
-const TITLES = ["Registered Nurse (ICU)", "Nurse-Practitioner, Days", "NURSERY Attendant", "Secretary / Assistant", "Engineers, R&D", "Senior Engineer II", "Café Manager", "100% Remote Nurse", "Data_Analyst"];
+const TITLES = ["Registered Nurse (ICU)", "Nurse-Practitioner, Days", "NURSERY Attendant", "Secretary / Assistant", "Engineers, R&D", "Senior Engineer II", "Café Manager", "Head Coach, Tennis", "100% Remote Nurse", "Data_Analyst"];
 const PLACES = [",TX,", ",TX,remote,", ""];
 const SPONSORS = ["yes", "no", null] as const;
-const TYPED = ["nurse", "Nurses", "engineering", "secretaries", "r&d", "icu nurse", "senior engineer", "%", "data_", "CAFÉ", "café", "-"];
+const TYPED = ["nurse", "Nurses", "engineering", "secretaries", "coaches", "r&d", "icu nurse", "senior engineer", "%", "data_", "CAFÉ", "café", "-"];
 const PICKS: JobPick[] = [
   ...TYPED.map((title) => ({ title })),
   { place: "TX" }, { place: "remote" }, { place: UNCLEAR }, { says: "yes" }, { says: "unsaid" }, { title: "nurse", place: "TX", says: "no" },
@@ -32,5 +32,12 @@ describe("a search matched in memory", () => {
     const bySql = db.prepare(`SELECT id FROM j WHERE ${parts.map((p) => p.sql).join(" AND ") || "1"} ORDER BY id`).all(...parts.flatMap((p) => p.args)).map((r) => r.id);
     const matches = jobMatcher(pick);
     expect(rows.flatMap((r, i) => (matches(matchable(r)) ? [i] : []))).toEqual(bySql);
+  });
+
+  it("finds a singular title from a typed plural", () => {
+    const finds = (title: string, posting: string) => jobMatcher({ title })(matchable({ title: posting, states: "", sponsor: null }));
+    expect(finds("coaches", "Head Coach, Tennis")).toBe(true);
+    expect(finds("secretaries", "Secretary / Assistant")).toBe(true);
+    expect(finds("nurses", "Registered Nurse (ICU)")).toBe(true);
   });
 });
