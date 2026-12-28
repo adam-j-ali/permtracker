@@ -17,6 +17,7 @@ import { throughFy } from "@/lib/eoirYears";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { buttonVariants } from "@/components/ui/button";
@@ -582,6 +583,7 @@ export default async function ImmigrationAppealsPage() {
           </section>
         </div>
       </PhonePart>{" "}
+      <GuidesFor page="/immigration-appeals" />{" "}
       <DataProvenance datasets={["eoir-appeals"]} className="mt-10" />
     </div>
   );

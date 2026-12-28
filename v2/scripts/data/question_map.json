@@ -472,6 +472,7 @@
     { "id": "reported-timelines", "step": "any", "question": "What timelines have other people reported?", "page": "/green-card-timelines", "asks": ["timelines + other people|others + report|shared"] },
     { "id": "case-happening", "step": "any", "question": "What's happening with my USCIS case?", "page": "/uscis-case-status", "asks": ["happening + uscis case|my case + uscis"] },
     { "id": "block-processing", "step": "any", "question": "Which receipt block is USCIS processing?", "page": "/uscis-receipt-blocks", "asks": ["receipt block + processing|working on|reached"] },
-    { "id": "daca-lapse", "step": "any", "question": "What happens if my DACA expires?", "page": "/guides/daca-renewal-and-lapse", "asks": ["daca + expires|expired|expiring|lapse|lapses|lapsed", "daca + work permit|ead + gap|expired"] }
+    { "id": "daca-lapse", "step": "any", "question": "What happens if my DACA expires?", "page": "/guides/daca-renewal-and-lapse", "asks": ["daca + expires|expired|expiring|lapse|lapses|lapsed", "daca + work permit|ead + gap|expired"] },
+    { "id": "bia-deadline", "step": "court", "question": "How many days do I have to appeal to the BIA?", "page": "/guides/bia-appeal-deadline-and-steps", "asks": ["bia|board of immigration appeals|eoir26 + deadline|how many days|days to|due date|how long to file", "appeal + immigration judge|judge's decision + days|deadline"] }
   ]
 }

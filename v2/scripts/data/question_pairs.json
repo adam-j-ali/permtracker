@@ -258,6 +258,12 @@
       "b": "/border-encounters",
       "verdict": "distinct",
       "reason": "The post says what an encounter is; the page draws CBP's counts."
+    },
+    {
+      "a": "/guides/bia-appeal-deadline-and-steps",
+      "b": "/immigration-appeals",
+      "verdict": "distinct",
+      "reason": "The guide is the deadline and what to file; the page is how long the Board takes."
     }
   ]
 }

@@ -2360,5 +2360,17 @@
     "credit": "Image: U.S. Citizenship and Immigration Services, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:USCIS_EAD_card.jpg",
     "alt": "A sample Employment Authorization Document card from USCIS, printed with the word Specimen"
+  },
+  "guides/bia-appeal-deadline-and-steps": {
+    "photo": {
+      "file": "rfk-doj.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: Gunnar Klack / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2014-04-04-Robert-F-Kennedy-Department-of-Justice-Building-Washington-DC.jpg",
+    "alt": "The Robert F. Kennedy Department of Justice Building in Washington, D.C. The Board of Immigration Appeals is part of the Justice Department"
   }
 }
