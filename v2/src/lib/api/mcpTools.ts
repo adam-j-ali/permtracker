@@ -35,8 +35,11 @@ export interface AssistantTool {
 }
 
 const KINDS = { employer: "Employer", law_firm: "LawFirm", occupation: "Occupation" } as const;
+/** Kinds that have no page of their own for one company: DOL's PERM decisions grouped by one field of the form. */
+const GROUP_KINDS = ["city", "industry", "country"] as const;
+const isGroupKind = (kind: unknown) => (GROUP_KINDS as readonly string[]).includes(String(kind));
 const kindOf = (a: ToolArgs): (typeof KINDS)[keyof typeof KINDS] => KINDS[String(a.kind) as keyof typeof KINDS] ?? "Employer";
-const PERM_KIND = { name: "kind", required: true, description: "What the name belongs to.", enum: Object.keys(KINDS) } as const;
+const PERM_KIND = { name: "kind", required: true, description: "What the name belongs to.", enum: [...Object.keys(KINDS), ...GROUP_KINDS] } as const;
 
 /** What get_uscis_figures answers, by its `about`. */
 const USCIS_ABOUT = {
@@ -138,22 +141,22 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   },
   {
     name: "search_perm_records",
-    title: "Search employers, law firms or occupations by name",
+    title: "Search employers, firms, occupations and places by name",
     description:
-      `${W.searchNames} get_perm_record takes. SOC codes: look_up.`,
-    ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" } },
-    pick: (a) => `search${kindOf(a)}s`,
+      `${W.searchNames} get_perm_record takes. ${W.searchGroups} SOC codes: look_up.`,
+    ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" }, searchGroups: { kind: "country" } },
+    pick: (a) => (isGroupKind(a.kind) ? "searchGroups" : `search${kindOf(a)}s`),
     selector: PERM_KIND,
-    words: { q: "2 to 120 characters of the name or title." },
+    words: { q: "The name. 2+ characters; a city, industry or country without it gives the busiest." },
     example: { kind: "employer", q: "acme" },
   },
   {
     name: "get_perm_record",
-    title: "Get one employer's, law firm's or occupation's PERM record",
+    title: "Get one PERM record by its slug",
     description:
-      `One employer, law firm or occupation, by its slug from search_perm_records: ${W.permRecord} To rank or filter many, use search_records.`,
-    ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" } },
-    pick: (a) => `get${kindOf(a)}`,
+      `One record by its slug from search_perm_records: ${W.permRecord} ${W.group} To rank or filter many, use search_records.`,
+    ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" }, getGroup: { kind: "country" } },
+    pick: (a) => (isGroupKind(a.kind) ? "getGroup" : `get${kindOf(a)}`),
     selector: PERM_KIND,
     words: {
       slug: "From search_perm_records.",
@@ -212,6 +215,15 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       permFiled: "For h1b_limit.",
     },
     example: { about: "processing_times", form: "I-485", office: "NBC" },
+  },
+  {
+    name: "calculate_date",
+    title: "Work out a filing date or deadline",
+    description:
+      `${W.calculateDate} H-1B six-year limit: get_uscis_figures (h1b_limit). Decision date: estimate_decision.`,
+    ops: { calculateDate: {} },
+    words: { calculation: "Which date to work out.", values: "key=value pairs joined by &, dates as YYYY-MM-DD." },
+    example: { calculation: "perm_filing", values: "determined=2026-03-10&firstStep=2026-04-01&lastStep=2026-05-15" },
   },
   {
     name: "get_consulates",
@@ -328,6 +340,8 @@ export function toolParams(tool: AssistantTool, ops: readonly EndpointDoc[]): Pa
       });
     }
   }
+  // A kind that is also one of its operations' own parameters is the picker, once.
+  if (tool.selector) out.delete(tool.selector.name);
   const picker: ParamDoc[] = tool.selector ? [{ in: "query", example: tool.selector.enum![0]!, ...tool.selector }] : [];
   return [...picker, ...out.values()];
 }

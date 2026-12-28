@@ -12,6 +12,7 @@
  * Pure and synchronous: no database, no Convex, no network.
  */
 import { lotteryByLevel } from "@/lib/h1bLottery";
+import { calculateDates } from "./dateCalculations";
 import { h1bSixYear, permVerdict } from "@/lib/h1bSixYear";
 import { recordCatalogue } from "./recordCatalogue";
 import { TIME_WORDS } from "./timeAsked";
@@ -521,6 +522,40 @@ const sampleH1bLimit = () => {
   };
 };
 
+const SAMPLE_GROUP_ROW = {
+  name: "India",
+  slug: "india",
+  url: `${SITE}/perm-countries/india`,
+  total: 120,
+  certified: 100,
+  denied: 8,
+  withdrawn: 12,
+  medianAnnualWage: 135_000,
+  fromFiscalYear: 2016,
+  toFiscalYear: 2026,
+};
+
+function sandboxGroup(kind: string, slug: string | undefined): ReadResult<unknown> {
+  if (kind !== "country") return notInSandbox("The sandbox's sample group is the country India.");
+  const at = meta("/perm-countries", AS_OF);
+  if (!slug) return { ok: true, data: { results: [SAMPLE_GROUP_ROW], more: false }, meta: at };
+  if (slug !== SAMPLE_GROUP_ROW.slug) return notInSandbox("The sandbox's sample group is the country India.");
+  return {
+    ok: true,
+    data: {
+      ...SAMPLE_GROUP_ROW,
+      years: [{ fy: 2026, certified: 100, denied: 8, withdrawn: 12 }],
+      employers: [{ name: "Example Robotics LLC", count: 20 }],
+      occupations: [{ socCode: "15-1252", title: "Software Developers", count: 60 }],
+      states: [{ name: "CA", count: 40 }],
+      cities: [{ name: "San Jose, CA", count: 15 }],
+      countries: [],
+      industries: [{ name: "Software publishers", count: 30 }],
+    },
+    meta: meta("/perm-countries/india", AS_OF),
+  };
+}
+
 const SAMPLE_RFE_RATES = {
   visa: "h1b",
   visas: [{ key: "h1b", label: "H-1B" }, { key: "o", label: "O-1 and O-2" }],
@@ -912,6 +947,8 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };
+  if (head === "dates") return calculateDates(params.calculation ?? second ?? "", (name) => url.searchParams.get(name) ?? "", AS_OF);
+  if (head === "groups") return sandboxGroup(params.kind ?? second ?? "", params.slug ?? parts[2]);
   // The lists and their fields are declarations, not records, so the sandbox answers them as they are.
   if (head === "records") {
     return second ? { ok: true, data: SAMPLE_RECORDS, meta: meta("/case-search?programs=reported-steps") } : { ok: true, data: recordCatalogue(), meta: meta("/case-search") };

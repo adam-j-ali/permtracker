@@ -6,6 +6,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { PWD_VALIDITY_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { calculatePWDExpiration } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
@@ -78,9 +79,7 @@ export function PwdValidityCalculator() {
           ) : null}{" "}
           <p className="text-base leading-relaxed">{result.rule}</p>{" "}
           <RuleNotes
-            items={[
-              "20 CFR 656.40(c): a determination is valid for no less than 90 days and no more than one year, and the employer must file the application or begin recruitment inside that period.",
-            ]}
+            items={PWD_VALIDITY_RULES}
           />
         </div>
       ) : null}

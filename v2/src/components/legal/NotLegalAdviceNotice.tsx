@@ -13,6 +13,7 @@
  */
 
 import { InfoIcon } from "@phosphor-icons/react/ssr";
+import { DEADLINE_NOTICE } from "@/lib/calculatorRules";
 import { cn } from "@/lib/utils";
 
 export interface NotLegalAdviceNoticeProps {
@@ -24,8 +25,7 @@ export interface NotLegalAdviceNoticeProps {
 
 const COPY: Record<NotLegalAdviceNoticeProps["variant"], string> = {
   chat: "AI-generated information, not legal advice. PERM Tracker isn’t a law firm. Verify with a licensed attorney.",
-  deadline:
-    "Calculated estimate. Verify all dates with official DOL/USCIS sources and a licensed attorney.",
+  deadline: DEADLINE_NOTICE,
 };
 
 export function NotLegalAdviceNotice({

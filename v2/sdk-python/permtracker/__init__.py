@@ -227,6 +227,15 @@ class PermTracker:
         states."""
         return self.get("/visa-bulletin/uscis-charts")
 
+    def groups(self, kind: str, q: Optional[str] = None, limit: Optional[int] = None) -> Answer:
+        """PERM decisions by worksite city, industry or country of citizenship, busiest first. kind is city, industry
+        or country."""
+        return self.get("/groups/" + urllib.parse.quote(kind, safe=""), {"q": q, "limit": limit})
+
+    def group(self, kind: str, slug: str) -> Answer:
+        """One city's, industry's or country's PERM record, by the slug groups returns."""
+        return self.get("/groups/" + urllib.parse.quote(kind, safe="") + "/" + urllib.parse.quote(slug, safe=""))
+
     def employers(self, q: str, limit: Optional[int] = None) -> Answer:
         return self.get("/employers", {"q": q, "limit": limit})
 
@@ -320,6 +329,13 @@ class PermTracker:
         """The day six years of H-1B status end and the last day to file the PERM, from your dates: start (the first
         day in H-1B, or earlier L-1, status), days abroad to add back, and a PERM filing day to check against the 365 days."""
         return self.get("/uscis/h1b-limit", {"start": start, "daysOutside": days_outside, "permFiled": perm_filed})
+
+    def calculate_date(self, calculation: str, **dates: object) -> Answer:
+        """A filing date or deadline from your own dates, by the site's calculator rules: perm_filing, pwd_validity,
+        perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing,
+        work_permit_extension or annual_asylum_fee. dates takes that calculation's parameters, such as
+        determined="2026-03-10". A calculated estimate, not legal advice."""
+        return self.get("/dates/" + urllib.parse.quote(calculation, safe=""), dates)
 
     def rfe_rates(self, visa: Optional[str] = None, time: Optional[str] = None) -> Answer:
         """How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with

@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.30.0",
+    date: "2026-12-28",
+    changes: [
+      "A new endpoint, /dates/{calculation}: a filing date or deadline from your own dates, by the same rules as the calculators on the site: the PERM filing window, wage determination validity, audit letter and USCIS evidence request answers, F-1 cap-gap, the I-751 window, green card renewal, the earliest N-400 day, a work permit's automatic extension and the annual asylum fee. Each answer names its rules and isn't legal advice. Assistants get it from the new tool calculate_date.",
+      "New endpoints /groups/{kind} and /groups/{kind}/{slug}: PERM decisions by worksite city, by industry and by country of citizenship. Assistants get them from search_perm_records and get_perm_record with kind set to city, industry or country.",
+    ],
+  },
+  {
     version: "1.29.0",
     date: "2026-12-27",
     changes: [

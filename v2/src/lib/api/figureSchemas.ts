@@ -1659,3 +1659,49 @@ export const ReceiptStatusSchema = z
     unreadable: z.array(z.string()).describe("The fields that couldn't be read this time. A null not named here means we don't have it."),
   })
   .describe("The last status we saw for one USCIS receipt number.");
+
+const counted = z.looseObject({ name: z.string().describe("The name DOL holds."), count: count("How many PERM filings.") });
+const groupRow = {
+  name: z.string().describe("The city, industry or country."),
+  slug: z.string().describe("The name in its page's address."),
+  url: z.string().describe("The page that shows it."),
+  total: count("PERM decisions counted."),
+  certified: count("Certified."),
+  denied: count("Denied."),
+  withdrawn: count("Withdrawn."),
+  medianAnnualWage: maybeCount("Median offered yearly wage, dollars."),
+  fromFiscalYear: maybeCount("First fiscal year counted."),
+  toFiscalYear: maybeCount("Last fiscal year counted."),
+};
+
+export const GroupSearchSchema = z
+  .looseObject({
+    results: z.array(z.looseObject(groupRow)).describe("Busiest first."),
+    more: z.boolean().describe("Whether more names fit than were returned."),
+  })
+  .describe("PERM decisions by worksite city, industry or country of citizenship.");
+
+export const GroupSchema = z
+  .looseObject({
+    ...groupRow,
+    years: z.array(z.looseObject({ fy: count("Fiscal year."), certified: count("Certified."), denied: count("Denied."), withdrawn: count("Withdrawn.") })).describe("Decisions by fiscal year."),
+    employers: z.array(counted).describe("The employers who filed most."),
+    occupations: z.array(z.looseObject({ socCode: z.string().describe("The SOC code."), title: z.string().describe("Its title."), count: count("How many PERM filings.") })).describe("The occupations filed most."),
+    states: z.array(counted).describe("Worksite states."),
+    cities: z.array(counted).describe("Worksite cities."),
+    countries: z.array(counted).describe("Countries of citizenship."),
+    industries: z.array(counted).describe("Industries."),
+  })
+  .describe("One city's, industry's or country's PERM record.");
+
+export const DateAnswerSchema = z
+  .looseObject({
+    calculation: z.string().describe("Which calculation was run."),
+    today: day("The Eastern day the answer was worked out for"),
+    dates: z.array(z.looseObject({ label: z.string().describe("What the day is."), date: day("The day"), detail: z.string().nullable().describe("Why it is that day, when there is something to say.") })).describe("The days worked out, each named."),
+    summary: z.string().nullable().describe("A verdict in words, when there is one."),
+    warnings: z.array(z.string()).describe("Doubts about the dates sent, or something to know. Show them with the dates."),
+    rules: z.array(z.string()).describe("The rules the dates rest on."),
+    notice: z.string().describe("Show it with the dates: a calculated estimate, not legal advice."),
+  })
+  .describe("Dates worked out from the dates a person sent.");

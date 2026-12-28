@@ -31,6 +31,8 @@ vi.mock("../reads", () => ({
   readEntity: (...a: unknown[]) => readEntity(...a),
   readEstimate: (...a: unknown[]) => readEstimate(...a),
   searchEntities: (...a: unknown[]) => searchEntities(...a),
+  findGroups: vi.fn(async () => ({ ok: true, data: {}, meta: { source: "DOL", asOf: null, url: "https://permtracker.app/perm-countries" } })),
+  readGroup: vi.fn(async () => ({ ok: true, data: {}, meta: { source: "DOL", asOf: null, url: "https://permtracker.app/perm-countries/india" } })),
 }));
 vi.mock("../recordReads", () => ({
   readRecordLists: vi.fn(async () => ({ ok: true, data: { lists: [] }, meta: { source: "PERM Tracker", asOf: null, url: "https://permtracker.app/case-search" } })),
@@ -269,9 +271,10 @@ describe("the tools are the API's read operations", () => {
   it("keeps the whole list small: an assistant reads it before every conversation", async () => {
     // It had grown to 211 KB over 34 tools. search_records names every record list in its description (about 1 KB).
     // The H-1B six-year limit's three dates of its own added 350 bytes. The receipt lookup, once open, adds 1.2 KB.
+    // calculate_date (ten date rules) and the city, industry and country records added about 2 KB (Dec 2026).
     const { body } = await rpc("tools/list");
-    expect(JSON.stringify(body.result.tools).length).toBeLessThan(28_000);
-    expect(body.result.tools.length).toBeLessThanOrEqual(17);
+    expect(JSON.stringify(body.result.tools).length).toBeLessThan(30_000);
+    expect(body.result.tools.length).toBeLessThanOrEqual(18);
   });
 
   it("takes its operations' own parameters, and marks required what every one of them needs", async () => {
@@ -335,6 +338,9 @@ describe("the tools are the API's read operations", () => {
     lookupSoc.mockReset().mockResolvedValue({ ok: true, data: {}, meta });
     for (const e of TOOL_ENDPOINTS) {
       const args = Object.fromEntries((e.params ?? []).filter((p) => p.required && !p.apiOnly).map((p) => [p.name, p.example]));
+      // Its dates are optional one by one: each calculation asks for its own.
+      if (e.id === "calculateDate") args.values = "determined=2026-03-10";
+      if (e.id === "calculateDate") args.calculation = "pwd_validity";
       const { body } = await rpc("tools/call", { name: toolName(e.id), arguments: args });
       expect(body.result?.isError, `${e.id}: ${JSON.stringify(body.error ?? body.result?.content)}`).toBeUndefined();
     }
@@ -416,6 +422,8 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_quarterly_figures",
       "get_six_year_limit",
       "list_record_lists",
+      "search_groups",
+      "get_group",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

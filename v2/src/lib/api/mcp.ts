@@ -18,6 +18,7 @@ import { McpServer, type AuthInfo, type StandardSchemaWithJSON } from "@modelcon
 import { z } from "zod";
 
 import type { ApiCaller } from "./auth";
+import { calculateDates } from "./dateCalculations";
 import { lookupEmployer } from "./employerLookup";
 import {
   readAccuracy,
@@ -50,7 +51,7 @@ import {
 import { logShapeMiss } from "./mcpLog";
 import { ASSISTANT_TOOLS, operationOf, toolParams, type ToolArgs } from "./mcpTools";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc, type ParamDoc } from "./openapi";
-import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from "./reads";
+import { findCases, findGroups, readBulletin, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from "./reads";
 import { lookUpReceipt } from "./receiptStatus";
 import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
@@ -194,6 +195,9 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getUscisMonthSoFar: (a) => readUscisMonthSoFar(str(a.form)),
   getUscisDecisions: (a) => readUscisDecisions(str(a.form), str(a.time)),
   getUscisPremium: (a) => readUscisPremium(str(a.form)),
+  calculateDate: async (a) => calculateDates(String(a.calculation ?? ""), (name) => str(a[name]) ?? ""),
+  searchGroups: (a) => findGroups(String(a.kind ?? ""), String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
+  getGroup: (a) => readGroup(String(a.kind ?? ""), String(a.slug ?? "")),
   getSixYearLimit: (a) => readH1bLimit({ start: str(a.start), daysOutside: str(a.daysOutside), permFiled: str(a.permFiled) }),
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa), str(a.time)),
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
@@ -281,6 +285,7 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         "interview lines, and USCIS's I-140 and I-485 figures. Also PERM Tracker's own figures: the approval shares " +
         "in its sample of USCIS receipt numbers (estimates with a margin) and the step times it watched, the " +
         "timelines people reported (self-reported, family-based ones apart), and how close its estimates land. " +
+        "Also dates and deadlines worked out from a person's own dates (not legal advice). " +
         "Every answer names its source and the page it came from. Cite that page. Estimates are labelled as " +
         "estimates and make no promise. " +
         "To read one employer, law firm or occupation, search for it by name first: the search returns the slug get_perm_record takes.",

@@ -21,6 +21,10 @@ export const READ_WORDS = {
   searchNames: "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug",
   permRecord:
     "certified and denied counts, median days to decision, filings in the last 12 months and cases pending at DOL now, by stage. An occupation adds its SOC code and median offered wage.",
+  searchGroups: "City, industry and country find DOL's PERM decisions by that field.",
+  group: "A city, industry or country has decisions by year and who filed most.",
+  calculateDate:
+    "A date from the person's own dates, by the rules of the site's calculator. values is a query string of these keys. perm_filing: determined (wage determination issued), firstStep, lastStep. pwd_validity: determined. perm_audit: received. uscis_rfe: noticeDate, responseDays, mailed (yes or no). cap_gap: requestedStart, filed, optEnds, approvedStart. i751_window and green_card_renewal: cardExpires. citizenship_early_filing: residentSince, basis (five_years or married_three_years), marriedOn. work_permit_extension: cardExpires, category (like C09), renewalReceived, sameCategory, i94Until. annual_asylum_fee: filed (the I-589). Not legal advice: say so and show the warnings; never guess a date.",
   lookupSoc: "the SOC codes for a job title, or a code's own details",
   getLcaWages: "what employers offered in certified H-1B LCAs, with the median and spread (an offer, never what a person was paid)",
   getWageLevels: "DOL's Level I to IV prevailing wages in each wage area of a state",

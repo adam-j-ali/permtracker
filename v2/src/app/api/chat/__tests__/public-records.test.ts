@@ -84,8 +84,9 @@ describe("the chat's public-record tools", () => {
 
   it("covers every MCP tool, read-only, under the chat's own name", () => {
     // lookup_answer needs no tool here: the route reads the same list of questions before every reply (siteAnswer).
-    // The record lists are the API's and /mcp's alone: the chat answers from the tools it has.
-    const elsewhere = ["lookup_answer", "list_record_lists", "search_records"];
+    // The record lists, the date calculations and the city, industry and country groups are the API's and /mcp's
+    // alone: the chat answers from the tools it has.
+    const elsewhere = ["lookup_answer", "list_record_lists", "search_records", "calculate_date", "search_groups", "get_group"];
     expect([...Object.keys(PUBLIC_RECORD_TOOLS), ...elsewhere].sort()).toEqual(TOOL_ENDPOINTS.map((e) => toolName(e.id)).sort());
     const tools = createTools("token");
     for (const name of Object.values(PUBLIC_RECORD_TOOLS)) {

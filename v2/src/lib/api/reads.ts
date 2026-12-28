@@ -62,6 +62,7 @@ import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate
 import { rfiEnteredOn } from "@/lib/db/rfiClock";
 import { isDolWorkday } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
+import { getGroup, GROUP_PATH, listGroups, type GroupKind, type GroupSummary } from "@/lib/db/groups";
 import { closedLine } from "@/lib/todaySoFar";
 import { enoughTyped, FINDER_PROGRAMS, isFinderProgram, type FinderProgram } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
@@ -675,6 +676,67 @@ export async function searchEntities(
       asOf: dates.disclosedThrough,
       url: `${SITE_URL}${page}?q=${encodeURIComponent(needle)}`,
     },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cities, industries and countries of citizenship                     */
+/* ------------------------------------------------------------------ */
+
+/** How many of each of a group's own lists an answer carries: the page's lists, shortened to what answers a question. */
+const GROUP_LIST = 15;
+
+const GROUP_SOURCE = "U.S. Department of Labor, OFLC PERM disclosure files (FY2016 on)";
+
+export const isGroupKind = (kind: string): kind is GroupKind => Object.hasOwn(GROUP_PATH, kind);
+
+const groupData = (g: GroupSummary) => ({
+  name: g.label,
+  slug: g.slug,
+  url: `${SITE_URL}${GROUP_PATH[g.kind]}/${g.slug}`,
+  total: g.total,
+  certified: g.certified,
+  denied: g.denied,
+  withdrawn: g.withdrawn,
+  medianAnnualWage: g.medianWage,
+  fromFiscalYear: g.fyFrom,
+  toFiscalYear: g.fyTo,
+});
+
+/** PERM decisions by worksite city, industry or country of citizenship, the busiest first, narrowed by words in the name. */
+export async function findGroups(kind: string, q: string, limit = 25): Promise<ReadResult<{ results: Record<string, unknown>[]; more: boolean }>> {
+  if (!isGroupKind(kind)) return bad("kind is city, industry or country.");
+  const needle = q.trim().toLowerCase();
+  if (needle.length > 120) return bad("Search with up to 120 characters.");
+  const take = Math.min(Math.max(1, Math.floor(limit)), 100);
+  const [all, dates] = await Promise.all([listGroups(kind), entityDates()]);
+  const found = needle ? all.filter((g) => g.label.toLowerCase().includes(needle)) : all;
+  return {
+    ok: true,
+    data: { results: found.slice(0, take).map(groupData), more: found.length > take },
+    meta: { source: GROUP_SOURCE, asOf: dates.disclosedThrough, url: `${SITE_URL}${GROUP_PATH[kind]}` },
+  };
+}
+
+export async function readGroup(kind: string, slug: string): Promise<ReadResult<Record<string, unknown>>> {
+  if (!isGroupKind(kind)) return bad("kind is city, industry or country.");
+  if (!SLUG_RE.test(slug)) return bad("That isn't a valid name in a URL. Search by name first to find it.");
+  const [g, dates] = await Promise.all([getGroup(kind, slug), entityDates()]);
+  if (!g) return { ok: false, status: 404, code: "not_found", message: "No page by that name. Search by name to find the right one." };
+  const d = g.detail;
+  return {
+    ok: true,
+    data: {
+      ...groupData(g),
+      years: d.years,
+      employers: d.employers.slice(0, GROUP_LIST).map((e) => ({ name: e.name, count: e.n })),
+      occupations: d.occupations.slice(0, GROUP_LIST).map((o) => ({ socCode: o.code, title: o.title, count: o.n })),
+      states: d.states.slice(0, GROUP_LIST).map((x) => ({ name: x.key, count: x.n })),
+      cities: d.cities.slice(0, GROUP_LIST).map((x) => ({ name: x.label, count: x.n })),
+      countries: d.countries.slice(0, GROUP_LIST).map((x) => ({ name: x.label, count: x.n })),
+      industries: d.industries.slice(0, GROUP_LIST).map((x) => ({ name: x.title, count: x.n })),
+    },
+    meta: { source: GROUP_SOURCE, asOf: dates.disclosedThrough, url: `${SITE_URL}${GROUP_PATH[kind]}/${g.slug}` },
   };
 }
 

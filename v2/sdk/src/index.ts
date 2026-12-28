@@ -625,6 +625,16 @@ export class PermTracker {
     return this.get(`/occupations/${encodeURIComponent(slug)}`);
   }
 
+  /** PERM decisions by worksite city, industry or country of citizenship, the busiest first, narrowed by words in the name. */
+  groups(kind: "city" | "industry" | "country", q?: string, limit?: number): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/groups/${kind}`, { q, limit });
+  }
+
+  /** One city's, industry's or country's PERM record, by the slug groups returns. */
+  group(kind: "city" | "industry" | "country", slug: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/groups/${kind}/${encodeURIComponent(slug)}`);
+  }
+
   /** The employer page a printed name belongs to. No key needed. */
   lookupEmployer(name: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/lookup/employer", { name }, false);
@@ -728,6 +738,16 @@ export class PermTracker {
    */
   h1bLimit(start: string, options: { daysOutside?: number; permFiled?: string } = {}): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/h1b-limit", { start, daysOutside: options.daysOutside, permFiled: options.permFiled });
+  }
+
+  /**
+   * A filing date or deadline from your own dates, by the site's calculator rules: "perm_filing", "pwd_validity",
+   * "perm_audit", "uscis_rfe", "cap_gap", "i751_window", "green_card_renewal", "citizenship_early_filing",
+   * "work_permit_extension" or "annual_asylum_fee". `dates` takes that calculation's parameters, such as
+   * { determined: "2026-03-10" }. A calculated estimate, not legal advice.
+   */
+  calculateDate(calculation: string, dates: Record<string, string | number | undefined> = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/dates/${encodeURIComponent(calculation)}`, dates);
   }
 
   /** How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with `visa`, like h1b. */
