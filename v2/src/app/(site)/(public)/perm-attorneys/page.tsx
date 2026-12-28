@@ -134,7 +134,7 @@ export default async function PermAttorneysPage() {
           <Chapter
             id="busiest"
             title="The ten busiest firms"
-            dek="Approval rates cluster above 99% across every firm on this list, so the ranking is by volume alone."
+            dek="The ten busiest all have approval rates close to 99%, so the ranking here is by volume alone."
           >
           <section className="mt-6">
             <div className="bg-tint p-6 sm:p-8 border-2 border-border">

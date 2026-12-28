@@ -169,7 +169,7 @@ const faqData = [
       {
         question: "Which law firms file the most PERM cases?",
         answer:
-          "Fragomen files by far the most, followed by Berry Appleman & Leiden and Ogletree Deakins. Our law firms page ranks the most active firms with case volume, approval rate and median processing days, straight from the firm name DOL prints on every filing. The page carries one caution: DOL prints a single practice under several spellings, so a big firm's total can span more than one row. Approval rates cluster above 99% across the whole list.",
+          "Fragomen files by far the most, followed by Berry Appleman & Leiden and Ogletree Deakins. Our law firms page ranks the most active firms with case volume, approval rate and median processing days, straight from the firm name DOL prints on every filing. The page carries one caution: DOL prints a single practice under several spellings, so a big firm's total can span more than one row. The busiest firms all have approval rates close to 99%.",
       },
       {
         question: "Which employers sponsor the most green cards?",
