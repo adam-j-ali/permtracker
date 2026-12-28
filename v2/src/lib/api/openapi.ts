@@ -516,7 +516,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       `Up to ${CASE_BATCH_MAX} DOL case numbers in one request, any mix of PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1. The answer has one entry for each number, in the order sent: the case exactly as GET /cases/{caseNumber} gives it, or that endpoint's own error for that number, so one bad number doesn't fail the rest. A number sent twice is answered once, and the second entry's repeatOf points to the first. A batch reads our records only and never asks DOL live: for a number we don't hold yet, use GET /cases/{caseNumber}?live=1.`,
     example: "/cases/batch",
     params: [
-      { name: "caseNumbers", in: "body", required: true, description: `1 to ${CASE_BATCH_MAX} case numbers, as DOL prints them.`, example: `["G-100-26045-123456", "P-100-26045-123456"]` },
+      { name: "caseNumbers", in: "body", required: true, description: `1 to ${CASE_BATCH_MAX} case numbers, as DOL prints them.`, example: `["G-100-26045-123456", "P-100-26045-123456"]`, maxLength: CASE_BATCH_MAX * 40 },
     ],
     counted: true,
     countedAs:

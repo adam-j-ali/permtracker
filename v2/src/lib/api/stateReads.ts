@@ -9,6 +9,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getDisclosureSummary, getFreshness } from "@/lib/db/publicData";
 import { getStateMonths, getStateProfiles, profilesForWindow } from "@/lib/db/states";
 import { slugify } from "@/lib/entitySlug";
+import { hasEveryWord } from "@/lib/fuzzy";
 import { softFail } from "@/lib/softRead";
 import { stateName } from "@/lib/usStateNames";
 
@@ -52,8 +53,8 @@ const unread: ReadResult<never> = { ok: false, status: 503, code: "unavailable",
 export async function findStates(q: string, take: number): Promise<ReadResult<{ results: Record<string, unknown>[]; more: boolean }>> {
   const { rows, asOf } = await stateRows();
   if (rows.length === 0) return unread;
-  const needle = q.trim().toLowerCase();
-  const found = needle ? rows.filter((r) => r.code.toLowerCase() === needle || r.name.toLowerCase().includes(needle)) : rows;
+  const code = q.trim().toUpperCase();
+  const found = rows.filter((r) => r.code === code || hasEveryWord(q, [r.name]));
   return { ok: true, data: { results: found.slice(0, take), more: found.length > take }, meta: { source: SOURCE, asOf, url: PAGE } };
 }
 

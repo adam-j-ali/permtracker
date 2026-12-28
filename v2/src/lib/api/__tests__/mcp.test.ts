@@ -248,6 +248,11 @@ describe("the MCP server at /mcp", () => {
     });
 
     it("spends one of the shared minute for each number without a key, and refuses more than a batch takes", async () => {
+      // A full batch of real-length numbers fits the argument.
+      const full = Array.from({ length: 25 }, (_, i) => `G-100-26045-${String(i).padStart(6, "0")}`).join(", ");
+      expect((await rpc("tools/call", { name: "get_case", arguments: { caseNumbers: full } })).body.result.isError).toBeUndefined();
+      takeMinute.mockClear();
+      countCall.mockClear();
       readCases.mockResolvedValue(new Map([["G-1", found], ["G-2", missing]]));
       await rpc("tools/call", { name: "get_case", arguments: { caseNumbers: "G-1 G-2" } });
       expect(takeMinute).toHaveBeenCalledTimes(2);

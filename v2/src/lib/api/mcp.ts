@@ -336,6 +336,8 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         const e = ops.find((x) => x.id === id)!;
         // A tool that answers several operations can't mark what only one of them needs, so the call is told.
         const missing = (e.params ?? []).filter((p) => p.required && !p.apiOnly && !str(args[p.name])).map((p) => p.name);
+        // A case is asked for one number or several, so a call with neither is told both names.
+        if (missing.includes("caseNumber")) return text("Send caseNumber for one case, or caseNumbers for several.", true);
         if (missing.length > 0) return text(`This call needs ${missing.join(" and ")} too.`, true);
         const numbers = id === "getCases" ? askedNumbers(caseNumbersIn(args.caseNumbers)).refs.length : undefined;
         return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller), numbers);
