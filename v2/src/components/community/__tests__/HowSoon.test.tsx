@@ -61,7 +61,7 @@ describe("how soon a step comes, over any time", () => {
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "eb3" } });
     expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=i485-ap&basis=eb3&time=6&by=finished");
     expect(document.body.textContent).toContain("EB-3, I-485 filed to travel document, finished in the last 6 months");
-    expect(document.body.textContent).toMatch(/Oct ’26\s*4 people\s*too few to time/);
+    expect(document.body.textContent).toMatch(/Oct ’26\s*4 people\s*too few for a median/);
     expect(document.body.textContent).toMatch(/Dec ’26\s*so far\s*71 people\s*half in 171 days/);
   });
 

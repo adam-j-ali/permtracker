@@ -1,5 +1,6 @@
 "use client";
 
+import { MonthRows } from "@/components/community/MonthRows";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -9,7 +10,6 @@ import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatDays, formatInt } from "@/lib/format";
-import { monthTick } from "@convex/lib/months";
 import { withinRows, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
 import { BASIS_LABEL, parseStepAsk, STEP_CATEGORIES, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
@@ -136,30 +136,11 @@ export function HowSoon({
 
 /** The last months one under another: how many people had it that month, and the days half of them waited. */
 function Months({ months, today }: { months: readonly StepMonth[]; today: string }) {
-  const most = Math.max(...months.map((m) => m.n), 1);
   if (months.filter((m) => m.median !== null).length < 2) return null;
   return (
     <>
       <p className="mt-6 font-heading text-lg font-bold leading-snug">Month by month, as people reported it</p>{" "}
-      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 text-base [&>*]:min-w-0">
-        {months.map((m) => (
-          <div key={m.month} className="col-span-3 grid grid-cols-subgrid items-center [&>*]:min-w-0">
-            <dt className="whitespace-nowrap">
-              {monthTick(`${m.month}-01`)}
-              {m.month === today.slice(0, 7) ? <span className="block text-sm text-muted-foreground"> so far</span> : null}
-            </dt>{" "}
-            <dd className="contents">
-              <span aria-hidden="true" className="block h-5 border border-input bg-card">
-                <span className="block h-full bg-chart-blue" style={{ width: `${Math.round((m.n / most) * 1000) / 10}%` }} />
-              </span>{" "}
-              <span className="text-right tabular-nums">
-                <span className="block font-bold">{`${formatInt(m.n)} ${m.n === 1 ? "person" : "people"}`}</span>{" "}
-                <span className="block text-sm text-muted-foreground">{m.median === null ? "too few to time" : `half in ${formatDays(m.median)}`}</span>
-              </span>
-            </dd>{" "}
-          </div>
-        ))}
-      </dl>
+      <MonthRows months={months} today={today} />
     </>
   );
 }

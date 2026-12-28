@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
+import { MonthRows, runsOf } from "@/components/community/MonthRows";
 import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
 import { DaysColumns } from "@/components/data/DaysColumns";
@@ -73,6 +74,13 @@ const monthLine = (m: StepMonth) =>
     : m.n === 0
       ? `${monthName(m.month)}: none finished`
       : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
+
+/** One month's line, or one for a run of months with nobody. */
+function runLine(run: readonly StepMonth[]): string {
+  if (run.length === 1) return monthLine(run[0]!);
+  const [first, last] = [...run].map((m) => m.month).sort().filter((_, i, all) => i === 0 || i === all.length - 1);
+  return `${monthName(first!)} to ${monthName(last!)}: none finished`;
+}
 
 /** A row's last line: the bar, then its months. The key's scale uses the same columns, so every bar meets it. */
 const BAR_LINE = "grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_6rem]";
@@ -184,10 +192,22 @@ function StepRow({
   // wait isn't everyone's (lib_reported_summary.most_at).
   const most = s.mostAt ? { ...s.mostAt, name: placeName(s.mostAt.post) } : null;
   const average = averageWords(s);
+  const fold = useRef<HTMLDetailsElement>(null);
+  const [opened, setOpened] = useState(false);
+  // Opened before the page's code arrived: no toggle was heard.
+  useEffect(() => {
+    if (fold.current?.open) setOpened(true);
+  }, []);
   return (
     // Every row here is a median of the cases people reported, so its kind is fixed: community.
     <li data-source-kind="community" className="bg-tint">
-      <details className="group/row">
+      <details
+        ref={fold}
+        className="group/row"
+        onToggle={(e) => {
+          if (e.currentTarget.open) setOpened(true);
+        }}
+      >
         <summary className={SUMMARY}>
           <Head
             s={s}
@@ -244,17 +264,22 @@ function StepRow({
           {s.months.length ? (
             <>
               <p className="font-bold text-foreground">By the month each case finished</p>{" "}
-              {/* Two columns at most, and only where the box holds two whole lines side by side ("Jan 2026: 3 cases, too few
-                  for a median"): in a narrower box they printed over each other. */}
-              <div className="@container">
-                <ul className="grid grid-cols-1 gap-x-8 tabular-nums @[37rem]:w-fit @[37rem]:grid-cols-2">
-                  {s.months.map((m) => (
-                    <li key={m.month}>
-                      {monthLine(m)}{" "}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {/* Lines of words in the server's HTML, and bars once the fold is opened: a bar a month written into
+                  every step's fold weighed more than the rest of its row. */}
+              {opened ? (
+                <MonthRows months={s.months} unit={s.verified ? "case" : "person"} none="none finished" />
+              ) : (
+                // Two columns at most, and only where the box holds two whole lines side by side.
+                <div className="@container">
+                  <ul className="grid grid-cols-1 gap-x-8 tabular-nums @[37rem]:w-fit @[37rem]:grid-cols-2">
+                    {runsOf(s.months).map((run) => (
+                      <li key={run[0]!.month}>
+                        {runLine(run)}{" "}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </>
           ) : null}
         </div>
