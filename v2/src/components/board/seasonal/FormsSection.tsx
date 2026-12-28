@@ -1,8 +1,12 @@
+"use client";
+
+// Drawn by the client from its figures (and still in the server's HTML): a server-drawn panel travelled twice, as
+// HTML and as the page's data, and this page has four programs' worth.
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import { Fragment } from "react";
 
 import Link from "next/link";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { DailyDecisionsChart } from "@/components/tools/DailyDecisionsChart";
@@ -26,9 +30,6 @@ const STAGE_LABEL: ReadonlyMap<string, string> = new Map(SEASONAL_STATUSES.map((
  * files with each visa's outcomes, which numbers the search box takes, and where the figures come from. The page's
  * figures from before the board, kept whole. Server component.
  */
-
-/** The forms in the order a reader meets them: farm work and its job order, other seasonal work and its wage, then CW-1. */
-export const FORM_ORDER = ["H-300", "JO-A-300", "H-400", "P-400", "C-500", "P-500"] as const;
 
 export interface VisaOutcomes {
   visa: string;

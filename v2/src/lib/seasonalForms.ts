@@ -63,3 +63,6 @@ export function seasonalVisas(counts: { h2a: number; h2b: number; cw1: number })
   if (v.length === 0) return "H-2A, H-2B and CW-1";
   return v.length === 1 ? v[0]! : `${v.slice(0, -1).join(", ")} and ${v[v.length - 1]}`;
 }
+
+/** The forms in the order a reader meets them: farm work and its job order, other seasonal work and its wage, then CW-1. */
+export const FORM_ORDER = ["H-300", "JO-A-300", "H-400", "P-400", "C-500", "P-500"] as const;

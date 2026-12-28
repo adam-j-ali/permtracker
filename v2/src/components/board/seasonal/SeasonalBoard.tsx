@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { SeasonalNowStrip } from "@/components/board/seasonal/BoardParts";
 import { SeasonalCapSection } from "@/components/board/seasonal/CapSection";
-import { FORM_ORDER, SeasonalFormsSection } from "@/components/board/seasonal/FormsSection";
+import { SeasonalFormsSection } from "@/components/board/seasonal/FormsSection";
 import { SeasonalMonthsSection } from "@/components/board/seasonal/MonthsSection";
 import { ProgramShown, ProgramSwitch } from "@/components/board/seasonal/ProgramSwitch";
 import { SeasonalTodaySection } from "@/components/board/seasonal/TodaySection";
@@ -61,7 +61,7 @@ import {
   type LeftOut,
   type SeasonalProgram,
 } from "@/lib/seasonalBoard";
-import type { SeasonalVisa } from "@/lib/seasonalForms";
+import { FORM_ORDER, type SeasonalVisa } from "@/lib/seasonalForms";
 import type { SeasonalTiming } from "@/lib/seasonalTiming";
 import { softFail } from "@/lib/softRead";
 import { seasonalStep } from "@/lib/step/schemes";

@@ -1,3 +1,7 @@
+"use client";
+
+// Drawn by the client from its figures (and still in the server's HTML): a server-drawn panel travelled twice, as
+// HTML and as the page's data, and this page has four programs' worth.
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
