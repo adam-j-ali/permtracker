@@ -44,6 +44,9 @@ const SUBPART: Record<string, string> = {
   "214.1": "A",
   "214.2": "A",
   "274a.13": "B",
+  // 8 CFR Part 208, read from the structure API on Dec 27 2026.
+  "208.4": "A",
+  "208.9": "A",
   // 6 CFR Part 5, read from the structure API on Dec 22 2026.
   "5.3": "A",
   "5.5": "A",

@@ -79,9 +79,22 @@ function scaleOf(steps: readonly Figure[], marks: readonly AgencyMark[]): number
   return daysScaleTop([...steps.map((s) => s.median ?? 0), ...marks.filter((m) => m.steps.some((id) => ids.has(id))).map((m) => m.days)]);
 }
 
+/** A month's bar, or the months in a row with too few cases for one, which are a single gap. */
+type Slot = { month: string; bar: StepMonth | null; months: number };
+
+function slotsOf(months: readonly StepMonth[]): Slot[] {
+  const slots: Slot[] = [];
+  for (const m of months) {
+    const last = slots.at(-1);
+    if (m.median === null && last && !last.bar) last.months += 1;
+    else slots.push({ month: m.month, bar: m.median === null ? null : m, months: 1 });
+  }
+  return slots;
+}
+
 /**
  * The median by the month each case finished, as small bars. A month with too few cases is an empty slot, a gap and
- * never a zero (a dashed stub at this size read as a bracket glyph).
+ * never a zero (a dashed stub at this size read as a bracket glyph). Every month's count is in the row's fold.
  */
 function MonthBars({ months }: { months: readonly StepMonth[] }) {
   const shown = months.filter((m) => m.median !== null);
@@ -89,15 +102,14 @@ function MonthBars({ months }: { months: readonly StepMonth[] }) {
   const top = Math.max(1, ...shown.map((m) => m.median!));
   return (
     <span aria-hidden="true" className="flex h-7 items-end gap-px">
-      {months.map((m) => (
-        <span
-          key={m.month}
-          data-tip={monthLine(m)}
+      {slotsOf(months).map(({ month, bar, months: n }) =>
+        bar ? (
           // The info blue, 4.5:1 on the tint in light and 6.4:1 in dark, past a chart mark's 3:1. The pale chart blue was 1.6:1.
-          className={cn("flex-1", m.median === null ? "h-full" : "bg-data-info")}
-          style={m.median === null ? undefined : { height: `${Math.max(12, (m.median / top) * 100)}%` }}
-        />
-      ))}
+          <span key={month} data-tip={monthLine(bar)} className="flex-1 bg-data-info" style={{ height: `${Math.max(12, Math.round((bar.median! / top) * 100))}%` }} />
+        ) : (
+          <span key={month} style={{ flex: n }} />
+        ),
+      )}
     </span>
   );
 }
