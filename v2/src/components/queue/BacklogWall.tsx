@@ -116,7 +116,7 @@ export function BacklogWall({
       ) : null}
 
       {passed.length > 0 ? (
-        <details className="group/fold mt-4 bg-sage">
+        <details id="earlier-months" className="group/fold mt-4 scroll-mt-24 bg-sage">
           <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-3 text-base font-bold marker:text-primary hover:text-primary">
             {`${passed.length} older ${passed.length === 1 ? "month" : "months"}: ${formatInt(passedPending)} ${passedPending === 1 ? "case" : "cases"}${
               passedPending > 0 ? `, mostly ${passedOffLine * 2 > passedPending ? "on hold or on appeal" : "still in line for review"}` : ""
