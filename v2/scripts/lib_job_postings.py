@@ -356,8 +356,20 @@ def places(system: str, job: dict) -> tuple[str, list[tuple[str, bool, str]], bo
         any(REMOTE.search((w.get("location") or "")) for w in listed)
 
 
-def read_place(system: str, job: dict, known: set[tuple[str, str]]) -> dict:
-    """The place to print, the states it names, whether it's American (None when it doesn't say) and whether it's remote."""
+# "Studio Coach - Topeka, KS" and "Analyst (Austin, TX)": the title's last words, after a dash or in brackets.
+TITLE_PLACE = re.compile(r"(?:\s[-\u2013\u2014]\s|\()([^()]*,\s*[A-Z]{2})\)?\s*$")
+
+
+def title_place(title: str) -> str:
+    """The city and state a job's title ends with, or "". It counts only where DOL's filings know the pair: the last
+    words of "Nurse - Nights, OR" are no place."""
+    ends = TITLE_PLACE.search(title or "")
+    return re.split(r"\s[-\u2013\u2014]\s", ends[1])[-1].strip() if ends else ""
+
+
+def read_place(system: str, job: dict, known: set[tuple[str, str]], title: str = "") -> dict:
+    """The place to print, the states it names, whether it's American (None when it doesn't say) and whether it's remote.
+    A list that names no state for a job may name it in the job's title."""
     text, named, us, remote = places(system, job)
     states: list[str] = []
     answers = [us]
@@ -367,6 +379,8 @@ def read_place(system: str, job: dict, known: set[tuple[str, str]]) -> dict:
             got, there = states_in(address, known, american)
         states += [c for c in got if c not in states]
         answers.append(there)
+    if not states and not (False in answers and True not in answers):
+        states = states_in(title_place(title), known)[0]
     if states or True in answers:
         us = True
     elif False in answers:
@@ -374,5 +388,5 @@ def read_place(system: str, job: dict, known: set[tuple[str, str]]) -> dict:
     return {"place": text, "states": states, "us": us, "remote": bool(remote)}
 
 
-def pairs_of(system: str, job: dict) -> set[tuple[str, str]]:
-    return set().union(*(pairs(where) | pairs(address) for where, _, address in places(system, job)[1]), set())
+def pairs_of(system: str, job: dict, title: str = "") -> set[tuple[str, str]]:
+    return set().union(*(pairs(where) | pairs(address) for where, _, address in places(system, job)[1]), pairs(title_place(title)))

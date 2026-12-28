@@ -105,6 +105,15 @@ check(lp.read_place("ashby", ASHBY, set()), {"place": "Remote - USA", "states": 
 check(lp.read_place("ashby", {**ASHBY, "location": "Main office"}, set())["states"], ["NV"], "an office's own address names its state")
 check(lp.read_place("greenhouse", {"location": {"name": "Hybrid"}, "offices": [{"name": "A", "location": "Austin, TX, United States"}]}, KNOWN),
       {"place": "Austin, TX, United States (hybrid)", "states": ["TX"], "us": True, "remote": False}, "how, and the office says where")
+STUDIOS = {"location": {"name": "United States - Studios"}}
+KNOWN = {("KS", "TOPEKA"), ("TX", "AUSTIN")}
+for title, states, what in (("Studio Coach - Topeka, KS", ["KS"], "a title names the state its list doesn't"),
+                            ("Payroll Analyst (Austin, TX)", ["TX"], "in brackets too"),
+                            ("Registered Nurse - Nights, OR", [], "an operating room isn't Oregon"),
+                            ("Director, IT", [], "nor is a team a state")):
+    check(lp.read_place("greenhouse", STUDIOS, KNOWN, title)["states"], states, what)
+check(lp.read_place("greenhouse", {"location": {"name": "Austin, TX"}}, KNOWN, "Coach - Topeka, KS")["states"], ["TX"], "the list's own place comes first")
+check(lp.read_place("lever", {"country": "IE", "categories": {"location": "Dublin"}}, KNOWN, "Lead - Austin, TX")["states"], [], "a job abroad keeps its country")
 check(lp.read_place("lever", {"country": "IE", "categories": {"location": "Dublin"}}, set())["us"], False, "the list's own country counts")
 
 sys.exit(1 if fails else 0)

@@ -170,10 +170,10 @@ def known_cities(db, wanted: set[tuple[str, str]]) -> set[tuple[str, str]]:
 
 def placed(db, system: str, openings: list[dict]) -> list[dict]:
     """Each opening with its place read. Sponsorship is a question about the United States, so a job elsewhere says nothing on it."""
-    known = known_cities(db, set().union(*(pairs_of(system, o["raw"]) for o in openings), set()))
+    known = known_cities(db, set().union(*(pairs_of(system, o["raw"], o["title"]) for o in openings), set()))
     out = []
     for o in openings:
-        at = read_place(system, o["raw"], known)
+        at = read_place(system, o["raw"], known, o["title"])
         marks = [*at["states"], *(["remote"] if at["remote"] and at["us"] is not False else [])]
         out.append({**{k: v for k, v in o.items() if k != "raw"}, "place": one_line(at["place"], 400),
                     "states": f",{','.join(marks)}," if marks else "", "us": None if at["us"] is None else int(at["us"]),
