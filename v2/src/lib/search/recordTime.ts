@@ -14,19 +14,7 @@ import { dayFromNumber, dayNumber } from "@/lib/time";
 
 import { change, comparisonFor, type Change, type Preset } from "./compare";
 import { bucketSql, DEFAULT_WINDOW_DAYS, GRAINS, periodLabel, periodOf, periodsCovering, type Grain, type Period } from "./periods";
-import {
-  fieldOf,
-  ROWS_FIGURE,
-  recordSet,
-  timeFigures,
-  whereOfRecords,
-  type Finest,
-  type Hidden,
-  type RecordAsk,
-  type RecordField,
-  type RecordReader,
-  type RecordSet,
-} from "./records";
+import { countedSql, fieldOf, ROWS_FIGURE, recordSet, sumSql, timeFigures, whereOfRecords, type Finest, type Hidden, type RecordAsk, type RecordField, type RecordReader, type RecordSet } from "./records";
 
 type Arg = string | number;
 
@@ -140,9 +128,10 @@ export function planRecordTime(
   // The window is in the date's filter, so a list read a few values of that date at a time isn't cut to its newest.
   const where = whereOfRecords(narrowed, text, null, hidden);
   const figures = timeFigures(set);
-  const columns = [`${dayExpr(date.field)} AS d`, ...figures.map((f) => `${f.sql} AS m_${f.key}`)].join(", ");
+  const counted = countedSql(set);
+  const columns = [`${dayExpr(date.field)} AS d`, ...(counted ? [`${counted} AS counted`] : []), ...figures.map((f) => `${f.sql} AS m_${f.key}`)].join(", ");
   const inner = `SELECT ${columns} FROM ${set.from ?? set.table}${where.parts.length ? ` WHERE ${where.parts.join(" AND ")}` : ""}`;
-  const sums = figures.map((f) => `${f.held ? `CASE WHEN COUNT(m_${f.key}) = COUNT(*) THEN SUM(m_${f.key}) END` : `SUM(m_${f.key})`} AS sum_${f.key}`);
+  const sums = figures.map((f) => `${sumSql(f, `m_${f.key}`, counted ? "counted" : null)} AS sum_${f.key}`);
   const measures = ["COUNT(*) AS n", ...sums].join(", ");
   // A day or a week needs a whole day: a row printed to the month alone is left out of those.
   const dated = grain === "day" || grain === "week" ? "length(d) = 10" : "d <> ''";

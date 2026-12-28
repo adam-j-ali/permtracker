@@ -830,7 +830,8 @@ const POSTED_TIMES: RecordSet = {
 
 /**
  * USCIS's quarterly counts of every form, FY2024 on: one row per quarter, form and line (scripts/ingest_uscis_quarterly.py
- * writes `uscis_form_quarters`). USCIS's total row is left out, so a sum over forms is the forms'.
+ * writes `uscis_form_quarters`). USCIS's total row is left out. So, from a sum over forms, are the two lines that
+ * total leaves out (DS-230, State's immigrant visas, and the immigration courts' adjustments).
  */
 const FORM_QUARTERS: RecordSet = {
   key: "uscis-form-quarters",
@@ -840,6 +841,7 @@ const FORM_QUARTERS: RecordSet = {
   shelf: USCIS,
   table: "uscis_form_quarters",
   base: "form <> 'TOTAL'",
+  apart: "form LIKE 'DS-230%' OR form = 'EOIR Adjustment'",
   fields: [
     { key: "form", label: "Form", kind: "text", sql: "form", words: true, group: true },
     { key: "line", label: "Line", kind: "text", sql: "title", words: true, group: true },
@@ -875,7 +877,7 @@ const FORM_QUARTERS: RecordSet = {
   lead: ["form", "quarter_end", "received", "pending"],
   time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
-    "From USCIS's quarterly data on every form (FY2024 on): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time.",
+    "From USCIS's quarterly data on every form (FY2024 on): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does.",
 };
 
 /** USCIS's net backlog by form and the frontlog of unopened applications, each quarter (`uscis_net_backlog`). */
@@ -894,7 +896,7 @@ const NET_BACKLOG: RecordSet = {
     fiscalYear(2023),
     QUARTER,
     { key: "as_of", label: "Quarter ending", kind: "date", sql: "as_of" },
-    count("value", "Cases", { bands: PENDING_BANDS }),
+    count("value", "Cases", { bands: PENDING_BANDS, stock: "as_of || measure" }),
   ],
   title: "line",
   rowLink: { to: "uscis-form", cols: ["form"] },
@@ -940,6 +942,8 @@ const PENDING_DAYS: RecordSet = {
   many: "ranges",
   shelf: USCIS,
   table: "uscis_i765_pending_days",
+  // Asylum applicants are among "every category", so their rows add to nothing beside it.
+  apart: "scope = 'c8'",
   fields: [
     { key: "filing", label: "Card", kind: "choice", sql: "filing", choices: { initial: "First card", renewal: "Renewal" } },
     { key: "scope", label: "Category", kind: "choice", sql: "scope", choices: { all: "Every category", c8: "Pending asylum (c)(8)" } },
@@ -948,7 +952,7 @@ const PENDING_DAYS: RecordSet = {
     QUARTER,
     { key: "as_of", label: "Quarter ending", kind: "date", sql: "as_of" },
     { key: "days_min", label: "From day", kind: "number", sql: "days_min", unit: "days" },
-    count("count", "Pending"),
+    count("count", "Pending", { stock: "as_of" }),
   ],
   title: "bucket",
   tie: ["fy", "quarter", "filing", "scope", "days_min"],
@@ -1184,7 +1188,7 @@ const I140_CLASS_COUNTRY: RecordSet = {
     { key: "preference", label: "Class", kind: "choice", sql: "preference", choices: { ALL: "Every class", EB1: "EB-1", EB2: "EB-2", EB3: "EB-3", OTHER: "Other and unknown" } },
     { key: "measure", label: "Count of", kind: "choice", sql: "measure", choices: I140_MEASURES },
     { ...fiscalYear(2014), label: "Fiscal year received" },
-    count("count", "Petitions", { stock: "as_of", bands: [0, 100, 1000, 10_000, 100_000] }),
+    count("count", "Petitions", { stock: "as_of || country || preference || measure", bands: [0, 100, 1000, 10_000, 100_000] }),
   ],
   title: "measure",
   rowLink: { path: "/uscis-processing-times/i-140" },
@@ -1194,7 +1198,7 @@ const I140_CLASS_COUNTRY: RecordSet = {
   bound: { field: "report", max: 1, unless: [] },
   start: { filters: { country: ["All Countries"], preference: ["ALL"] } },
   source:
-    "From USCIS's quarterly I-140 data by class and country of birth: for each fiscal year received, the petitions received and where they stand now (approved, denied or pending), and the approvals by class. Every country and every class are counts of their own, and the named countries are the top few only, so a sum over countries, classes or kinds of count counts a petition more than once.",
+    "From USCIS's quarterly I-140 data by class and country of birth: for each fiscal year received, the petitions received and where they stand now (approved, denied or pending), and the approvals by class. Every country and every class are counts of their own, and the named countries are the top few only, so petitions are added up across fiscal years alone.",
 };
 
 const PRIORITY_YEARS: Record<string, string> = { prior: "Before USCIS's first column" };
@@ -1373,7 +1377,7 @@ const I129_RFE: RecordSet = {
   lead: ["month", "completions", "rfe_completions", "rfe_share"],
   time: { dates: [{ field: "month", finest: "month" }], figure: "received" },
   source:
-    "From USCIS's quarterly I-129 request for evidence data: each visa's petitions received, decided and pending in each month since FY2015, those decided after a request for evidence, and how many of those were approved. L-1A and L-1B together is a line of its own beside each, so a sum over visas counts an L-1 petition twice.",
+    "From USCIS's quarterly I-129 request for evidence data: each visa's petitions received, decided and pending in each month since FY2015, those decided after a request for evidence, and how many of those were approved. In the years USCIS printed L-1A and L-1B as one table they're one visa here, never beside the two.",
 };
 
 /** A fixed text as SQL writes it. */
@@ -1485,6 +1489,8 @@ const IV_ISSUED: RecordSet = {
   many: "counts",
   shelf: CONSULAR,
   table: "visa_issuances",
+  // State counts every visa under both, so the consulates' rows count only where no country's row does.
+  apart: "dim = 'post'",
   fields: [
     { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
     {
@@ -1509,7 +1515,7 @@ const IV_ISSUED: RecordSet = {
   bound: { field: "month", max: 1, unless: [], span: SPAN_MONTHS },
   time: { dates: [{ field: "month", finest: "month" }], figure: "issued" },
   source:
-    "From the State Department's monthly immigrant visa issuance tables (March 2017 on): every immigrant visa its consulates issued abroad that month, by visa class, under the country it's charged to and again under the consulate that issued it, so pick one way of counting before adding up. A green card granted inside the United States isn't here.",
+    "From the State Department's monthly immigrant visa issuance tables (March 2017 on): every immigrant visa its consulates issued abroad that month, by visa class, under the country it's charged to and again under the consulate that issued it; a sum over both counts each visa once. A green card granted inside the United States isn't here.",
 };
 
 /**
@@ -2540,7 +2546,7 @@ const DOL_TIMES: RecordSet = {
     { key: "item", label: "Queue, step or program", kind: "text", sql: "item", words: true, group: true },
     { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
     { key: "days", label: "Average days", kind: "number", sql: "days", unit: "days", bands: [0, 100, 200, 300, 400, 500] },
-    count("remaining", "Requests still waiting", { bands: [0, 100, 1000, 10_000] }),
+    count("remaining", "Requests still waiting", { bands: [0, 100, 1000, 10_000], stock: "as_of" }),
     { key: "period", label: "Averaged over", kind: "text", sql: "period", group: true },
   ],
   title: "item",
