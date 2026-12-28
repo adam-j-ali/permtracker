@@ -253,7 +253,7 @@ export default function DevelopersPage() {
     },
     {
       q: "Do I need a key?",
-      a: "For most calls, yes, and it's free from Settings. The lookups and the health check need none, and neither does the MCP server.",
+      a: `For most calls, yes, and it's free from Settings. The case lookups and the health check need none, and neither does the MCP server${receiptLookupOpen() ? ", except to look up a receipt number" : ""}.`,
     },
     {
       q: "Can I look up a USCIS receipt number?",

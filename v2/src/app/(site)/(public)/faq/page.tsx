@@ -100,7 +100,7 @@ const faqData = [
       {
         question: "How long does the PERM process take?",
         answer:
-          "The whole PERM process typically runs 18 to 36 months: the prevailing wage determination, the recruitment period (2 to 3 months), the 30-day quiet period, and DOL's own review of the ETA 9089. {howLong} Cases selected for audit take longer. The processing times page carries the live figure, and the case status page reads any specific case number.",
+          "It has several parts, and DOL's review of the ETA 9089 is usually the longest. {howLong} Before that come the prevailing wage request, recruitment and a wait of at least 30 days, and an audit adds time. The processing times page carries the live figure, and the case status page reads any case number.",
       },
       {
         question: "What are the main steps in the PERM process?",
