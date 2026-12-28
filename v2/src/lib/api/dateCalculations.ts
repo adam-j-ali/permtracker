@@ -126,12 +126,14 @@ export const DATE_CALCULATIONS = {
     path: "/tools/perm-deadline-calculator",
     rules: PERM_FILING_RULES,
     source: "Worked out from the dates sent, by 20 CFR 656.10, 656.17 and 656.40",
-    takes: ["determined", "firstStep", "lastStep"],
+    takes: ["determined", "firstStep", "lastStep", "noSundayPaper"],
     work: (a) => {
       const pwdDate = a.day("determined", "the day DOL issued the wage determination");
       const firstRecruitment = a.maybeDay("firstStep", "the first recruitment step") ?? "";
-      const lastRecruitment = a.maybeDay("lastStep", "the last recruitment step") ?? "";
-      const r = permDeadlines({ pwdDate, firstRecruitment, lastRecruitment });
+      const lastRecruitment = a.maybeDay("lastStep", "the last day of the required recruitment steps") ?? "";
+      const paper = a.text("noSundayPaper");
+      if (paper && paper !== "yes" && paper !== "no") throw new Unreadable("Send noSundayPaper: yes when the area has no Sunday newspaper, or leave it out.");
+      const r = permDeadlines({ pwdDate, firstRecruitment, lastRecruitment, noSundayPaper: paper === "yes" });
       // The days are already checked, so no answer here is a fault of ours.
       if (!r) throw new Error("permDeadlines gave no answer for real days");
       const missing = !lastRecruitment ? "lastStep" : !firstRecruitment ? "firstStep" : null;
