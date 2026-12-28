@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CohortMonth } from "./liveQueue";
 import {
+  biggestAhead,
   buildWall,
   canQuoteCohortDuration,
   cohortMaturity,
@@ -61,6 +62,18 @@ describe("buildWall", () => {
     // The subject's own 14,456 is BESIDE it, not in front of it. Folding the
     // two together would overstate the wait by a full month of filings.
     expect(wall.sameMonth).toBe(14_456);
+    expect(wall.sameMonthOutside).toBe(0);
+  });
+
+  it("says how many of its own month the bars leave out, so the two counts agree", () => {
+    const wall = buildWall(MONTHS.map((m) => (m.month === "2025-12" ? { ...m, analystReview: 14_428 } : m)), "2025-12")!;
+    expect(wall.sameMonth - wall.sameMonthOutside).toBe(wall.segments.at(-1)!.pending);
+    expect(wall.sameMonthOutside).toBe(28);
+  });
+
+  it("names the biggest month in front, and none when there's nothing to compare", () => {
+    expect(biggestAhead(buildWall(MONTHS, "2025-12")!)?.pending).toBe(14_467);
+    expect(biggestAhead({ segments: buildWall(MONTHS, "2025-12")!.segments.slice(-1) })).toBeNull();
   });
 
   it("separates what is drawn from what is ahead, because they differ", () => {

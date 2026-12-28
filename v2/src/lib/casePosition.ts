@@ -53,6 +53,8 @@ export interface Wall {
   drawnAhead: number;
   /** Still-pending cases filed in the same month as the subject. */
   sameMonth: number;
+  /** How many of `sameMonth` DOL holds outside its line (a hold, a request, an audit or an appeal): the bars leave them out. */
+  sameMonthOutside: number;
   /** The subject's own cohort row. */
   subject: CohortMonth;
   /** Where DOL is in the line. */
@@ -126,12 +128,19 @@ export function buildWall(
     // others.
     ahead: isPastFront ? 0 : ahead,
     sameMonth: subject.pending,
+    sameMonthOutside: subject.pending - inLine(subject),
     subject,
     frontMonth: front.month,
     frontIs: deciding ? "deciding" : "oldest-open",
     monthsBehindFront,
     isPastFront,
   };
+}
+
+/** The largest month in front of the subject's, null when only one month or none is: the month that slows the line. */
+export function biggestAhead(wall: Pick<Wall, "segments">): WallSegment | null {
+  const ahead = wall.segments.filter((s) => !s.isSubject);
+  return ahead.length > 1 ? ahead.reduce((a, b) => (b.pending > a.pending ? b : a)) : null;
 }
 
 /** What the wall's front month is, in the words the page puts beside it. */
