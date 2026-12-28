@@ -3,15 +3,16 @@ import { NextResponse } from "next/server";
 import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
-import { PRESETS, type Preset } from "@/lib/search/compare";
+import { MONTH_PRESETS, PRESETS, type Preset } from "@/lib/search/compare";
 import { keptCounts, keptList } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { readLcaPay } from "@/lib/db/lcaCases";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import type { LcaPay } from "@/lib/lcaPay";
-import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
+import { GRAINS, periodOf, shiftPeriod, type Grain } from "@/lib/search/periods";
+import { grainFor } from "@/lib/search/recordTime";
+import { FACET_FIELDS, finestOfSearch, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
@@ -373,7 +374,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       const lens = (p.get("lens") ?? "filed") as Lens;
       if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
       if (lens !== "filed" && lens !== "decided") return bad(`"${lens}" isn't a date to count by: filed or decided`);
-      const [points, updatedAt] = await Promise.all([seriesOf(query, grain, lens, read, easternDay()), indexUpdatedAt()]);
+      const [points, updatedAt] = await Promise.all([seriesOf(query, grainFor(finestOfSearch(tables, lens), grain), lens, read, easternDay()), indexUpdatedAt()]);
       return NextResponse.json(
         { points, updatedAt, refused, query: searchToParams(query).toString() },
         { headers: { ...CACHE, ...robotsFor(query) } },
@@ -398,8 +399,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       const focusRaw = p.get("focus");
       const focus = focusRaw ? dayBound(focusRaw, false) : null;
       if (focusRaw && !focus) return bad(`"${focusRaw.slice(0, 40)}" isn't a day, a month or a year to compare`);
+      // Dates printed by month (a receipt's) compare only whole months: the newest is the last one that's over.
+      const finest = finestOfSearch(tables, preset === "cohort" ? "filed" : lens);
+      if (finest === "month" && !MONTH_PRESETS.includes(preset)) return bad("USCIS receipts are dated by month, so they can't be compared over the last 30 days");
+      const today = finest === "month" ? shiftPeriod(periodOf(easternDay(), "month"), -1).end : easternDay();
       const [answer, updatedAt] = await Promise.all([
-        compareOf(query, { preset, grain, lens, focus }, read, easternDay()),
+        compareOf(query, { preset, grain: grainFor(finest, grain), lens, focus }, read, today),
         indexUpdatedAt(),
       ]);
       return NextResponse.json(

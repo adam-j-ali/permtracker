@@ -76,6 +76,7 @@ export function CompareBox({
   answer,
   failed,
   rowHeading,
+  unavailable,
 }: {
   presets: readonly Preset[];
   value: Preset | null;
@@ -90,6 +91,8 @@ export function CompareBox({
   failed: boolean;
   /** The table's first column ("Status", "Figure"). */
   rowHeading: string;
+  /** Why there's nothing to compare, once the figures are in. */
+  unavailable?: string;
 }) {
   const options = [{ value: "none", label: "Off" }, ...presets.map((p) => ({ value: p, label: PRESET_LABEL[p] }))];
   const centred = value && value !== "last-30" && value !== "fy-to-date";
@@ -122,6 +125,8 @@ export function CompareBox({
         <p role="alert" className="mt-4 text-base">
           This comparison couldn&apos;t be counted just now. Try again in a moment.
         </p>
+      ) : unavailable ? (
+        <p className="mt-4 text-base text-soft">{unavailable}</p>
       ) : !answer ? (
         <p className="mt-4 text-base text-soft" aria-live="polite">
           Counting both periods…

@@ -3,7 +3,7 @@
 import { CompareBox, type Compared } from "./CompareBox";
 import { GROUP_FILL, type CompareWire } from "./searchParts";
 import { GROUP_ORDER, type SearchView } from "@/lib/search/address";
-import { PRESETS } from "@/lib/search/compare";
+import { PRESETS, type Preset } from "@/lib/search/compare";
 import type { SeriesPoint } from "@/lib/search/engine";
 import type { Program } from "@/lib/search/query";
 import { groupLabel } from "@/lib/search/words";
@@ -18,7 +18,9 @@ export function ComparePanel({
   answer,
   failed,
   programs = [],
+  presets = PRESETS,
 }: {
+  presets?: readonly Preset[];
   /** The programs picked, so each status reads in their own word. */
   programs?: readonly Program[];
   view: SearchView;
@@ -45,8 +47,8 @@ export function ComparePanel({
   };
   return (
     <CompareBox
-      presets={PRESETS}
-      value={view.compare}
+      presets={presets}
+      value={view.compare && presets.includes(view.compare) ? view.compare : null}
       onCompare={(compare) => onView({ ...view, compare })}
       periods={[...(points ?? [])].reverse().map((p) => ({ start: p.period.start, label: p.label }))}
       focus={view.focus}

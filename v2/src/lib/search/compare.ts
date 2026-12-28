@@ -13,6 +13,9 @@ import { isCurrent, periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type P
 export const PRESETS = ["previous", "last-year", "last-30", "fy-to-date", "cohort"] as const;
 export type Preset = (typeof PRESETS)[number];
 
+/** The comparisons dates printed by month take: the last 30 days would cut inside one. */
+export const MONTH_PRESETS: readonly Preset[] = PRESETS.filter((p) => p !== "last-30");
+
 export interface Comparison {
   preset: Preset;
   base: Period;

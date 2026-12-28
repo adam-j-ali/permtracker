@@ -119,6 +119,12 @@ export interface ListPlan {
 }
 
 /**
+ * How finely a search's cases are dated by the date counted by: a receipt's filing date is the month USCIS received it
+ * (kept as that month's first day), so bars and comparisons of receipts by it count whole months.
+ */
+export const finestOfSearch = (tables: readonly IndexTable[], lens: Lens): "day" | "month" => (lens === "filed" && tables.includes("uscis_search") ? "month" : "day");
+
+/**
  * The tables a query reads: LCAs from the LCA database, every other DOL program from the main one, and USCIS receipts
  * from their own table when they're picked, when a filter only a receipt has is given, or when a list names one
  * (Dec 9 2026). A search with no program and no receipt filter reads DOL's cases, as it always has. A list of numbers

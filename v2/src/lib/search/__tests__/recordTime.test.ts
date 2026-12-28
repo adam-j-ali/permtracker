@@ -14,6 +14,8 @@ import {
   timeDateOf,
   type Held,
 } from "@/lib/search/recordTime";
+import { MONTH_PRESETS } from "@/lib/search/compare";
+import { finestOfSearch } from "@/lib/search/plan";
 import { parseSearch, searchToParams } from "@/lib/search/query";
 import { makeRecords } from "./recordsFixture";
 
@@ -155,5 +157,16 @@ describe("a comparison", () => {
 
   it("refuses a comparison these dates don't take", async () => {
     await expect(recordCompare(ask("visa-refusals"), null, { preset: "last-30", grain: "fy", focus: null }, held, read)).rejects.toThrow("comparison these dates");
+  });
+});
+
+describe("receipts in case search", () => {
+  it("are dated by the month they were received, so bars and comparisons by it count whole months", () => {
+    expect(finestOfSearch(["uscis_search"], "filed")).toBe("month");
+    expect(finestOfSearch(["case_search", "uscis_search"], "filed")).toBe("month");
+    // The day our sample first saw a decision is a day, and DOL's filing dates are days.
+    expect(finestOfSearch(["uscis_search"], "decided")).toBe("day");
+    expect(finestOfSearch(["case_search"], "filed")).toBe("day");
+    expect(MONTH_PRESETS).not.toContain("last-30");
   });
 });
