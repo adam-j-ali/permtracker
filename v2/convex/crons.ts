@@ -465,8 +465,8 @@ crons.cron(
   {}
 );
 
-// New jobs at a followed employer (convex/jobFollows.ts): once a day, hours after the job lists are read (8:45 AM ET),
-// after the evening's other alerts and before the bundle. Does nothing while JOBS_FOLLOW_OPEN is off.
+// New jobs at a followed employer or in a followed search (convex/jobFollows.ts): once a day, hours after the job lists are read (8:45 AM ET),
+// after the evening's other alerts and before the bundle. Does nothing while both follows are off.
 crons.cron(
   "job-follows",
   "22 23 * * *",
