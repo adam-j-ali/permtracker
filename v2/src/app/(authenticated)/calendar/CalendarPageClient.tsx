@@ -15,6 +15,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
+import { TODO_TYPE } from "@convex/lib/todos";
 import { oneEventADay } from "@/lib/calendar/oneEventADay";
 import { RECORDED_EVENT_TYPES, type DeadlineType } from "@/lib/calendar/types";
 import { toCalendarCaseData } from "@/lib/calendar/fromQuery";
@@ -298,7 +299,8 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   // ad) sit on the calendar too but are not something still to meet.
   // Two a case meets on one day count once, as on the dashboard.
   const deadlines = useMemo(() => oneEventADay(events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType))), [events]);
-  const openDeadlines = deadlines.length;
+  // The count says deadlines, so a person's own to-dos aren't in it.
+  const openDeadlines = deadlines.filter((e) => e.deadlineType !== TODO_TYPE).length;
 
   // Null once the session is over: SessionKeeper takes the page to sign-in and says why.
   if (calendarCases === null || preferences === null) {

@@ -4,6 +4,7 @@
  * ownVisaTimeline, seasonalTimeline), its deadlines (roadDeadlines), and the calendar page's own events, which hold the
  * days no timeline step does (OPT's unemployment limit and school reports, day 150 on the asylum clock).
  */
+import { todoLabel } from "@convex/lib/todos";
 import { format, parseISO } from "date-fns";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { caseBasisOf, type CaseBasis } from "@convex/lib/perm/greenCard";
@@ -225,6 +226,8 @@ export function accountCalendar(
       if (onTimeline === undefined || date < today || (onTimeline && onRoad.has(date))) continue;
       add(ahead, day(date, DEADLINE_TYPE_LABELS[e.deadlineType], { exportable: !NEVER_EXPORTED.has(e.deadlineType) }));
     }
+    // The person's own to-dos, a late one too, never offered to another calendar.
+    for (const t of shown?.todos ?? []) add(ahead, day(t.day, todoLabel(t.words), { due: true, exportable: false }));
   }
   return { cases, ahead: ahead.sort((a, b) => a.date.localeCompare(b.date)), past: past.sort((a, b) => b.date.localeCompare(a.date)) };
 }

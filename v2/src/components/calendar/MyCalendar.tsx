@@ -118,7 +118,7 @@ function EstimateCard({ cases, w, step, first, today }: CaseWindow & { first: bo
 
 function DayCard({ d, first, today }: { d: CalendarDayGroup; first: boolean; today: string }) {
   const n = daysBetween(today, d.date);
-  const when = n === 0 ? (d.due ? "Due today" : "Today") : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
+  const when = n === 0 ? (d.due ? "Due today" : "Today") : n < 0 ? `${dayCount(-n)} late` : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
   return (
     <DatedCard className={d.due ? "object object-todo" : first ? "object object-mine" : undefined}>
       <p className="font-mono text-sm font-bold text-muted-foreground">{when}</p>{" "}

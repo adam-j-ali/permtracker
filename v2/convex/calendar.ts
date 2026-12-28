@@ -30,6 +30,7 @@ import { savedFactUseOpen } from "./lib/savedFactUses";
 import { ownDatesOf, type OwnDate } from "./lib/ownDates";
 import type { RoadCase } from "./lib/road/caseRoadView";
 import { easternDay } from "./lib/time";
+import { openTodosOf, type Todo } from "./lib/todos";
 import { isCaseComplete, type CaseStatus, type ProgressStatus } from "./lib/perm/statusTypes";
 import { buildDefaultProfile } from "./lib/userDefaults";
 
@@ -69,6 +70,8 @@ interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseP
   roadDays?: { type: CalendarRoadDayType; date: string }[];
   /** The saved filings, decisions and appointments of a case off the PERM and family roads (lib/ownDates.ts). */
   ownDates?: OwnDate[];
+  /** The case's own to-dos still to be done (lib/todos.ts). */
+  todos?: Todo[];
 }
 
 /**
@@ -118,8 +121,10 @@ export const getCalendarEvents = query({
     return filteredCases.map((c) => {
       const days = !daysOpen || c.caseStatus === "closed" ? [] : calendarRoadDays(c, today);
       const own = (ownDatesOf(c as unknown as RoadCase, today) ?? []).filter((d) => d.field);
+      const todos = openTodosOf(c);
       return {
         ...calendarCaseRow(c),
+        ...(todos.length > 0 ? { todos } : {}),
         ...(days.length > 0 ? { roadDays: days } : {}),
         ...(own.length > 0 ? { ownDates: own } : {}),
       };

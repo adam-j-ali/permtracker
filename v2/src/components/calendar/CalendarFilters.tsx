@@ -23,6 +23,7 @@
 
 "use client";
 
+import { TODO_TYPE } from "@convex/lib/todos";
 import * as React from "react";
 import { CaretDownIcon, CheckIcon, FunnelIcon as Filter, FunnelSimpleIcon } from "@phosphor-icons/react/ssr";
 
@@ -192,6 +193,7 @@ const DEADLINE_TYPE_GROUPS: {
       ...laterFilter("h2PetitionDenialDate"),
     ],
   },
+  { stage: "Your to-dos", color: STAGE_COLORS.other, types: [{ value: TODO_TYPE, label: "Your to-dos" }] },
 ];
 
 // ============================================================================

@@ -19,6 +19,7 @@ import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
 import type { OptInputField } from "@convex/lib/perm/deadlines/optDeadlines";
 import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
 import type { PremiumFormDates } from "@convex/lib/perm/calculators/casePremium";
+import type { Todo } from "@convex/lib/todos";
 
 // The timeline's stages, their colours and their names are the calendar's too.
 export { STAGE_COLORS, STAGE_ON_FILL, WORK_VISA_STAGE_NAME, type Stage } from "../timeline/types";
@@ -189,7 +190,9 @@ export type DeadlineType =
   | "tpsEnds"
   | "asylumWorkPermitOpens"
   // A saved filing, decision or appointment on a case off the PERM and family roads (convex/lib/ownDates.ts)
-  | "ownDate";
+  | "ownDate"
+  // The person's own to-do, never a legal deadline (convex/lib/todos.ts)
+  | "todo";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -313,6 +316,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   balcaDecided: LATER_DECISION_LABELS.eta9089BalcaDecisionDate,
   h2PetitionDenied: LATER_DECISION_LABELS.h2PetitionDenialDate,
   ownDate: "Date on the case",
+  todo: "Your to-do",
 } as const;
 
 /**
@@ -547,6 +551,8 @@ export interface CalendarCaseData
   positionTitle?: string;
   /** The saved filings, decisions and appointments of a case off the PERM and family roads (convex/lib/ownDates.ts) */
   ownDates?: { label: string; date: string; field?: string }[];
+  /** The case's own to-dos still to be done (convex/lib/todos.ts) */
+  todos?: Todo[];
   /** A DACA, TPS or asylum case's own days ahead (convex/lib/roadDays.ts), sent only while their switch is on */
   roadDays?: { type: CalendarRoadDayType; date: string }[];
 

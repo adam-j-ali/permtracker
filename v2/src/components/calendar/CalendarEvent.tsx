@@ -15,6 +15,7 @@ import { CheckIcon } from "@phosphor-icons/react/ssr";
 
 import { type CalendarEvent as CalendarEventType, STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
 import { isUrgent } from "@/lib/calendar/dayCounts";
+import { TODO_TYPE } from "@convex/lib/todos";
 import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
@@ -83,7 +84,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-3 border-t border-border bg-muted px-3 py-2">
-        <span className="text-sm font-semibold">{event.title.split(":")[0]}</span>{" "}
+        <span className="text-sm font-semibold">{event.deadlineType === TODO_TYPE ? splitEventTitle(event).what : event.title.split(":")[0]}</span>{" "}
         <span
           className={cn(
             "shrink-0 text-sm font-semibold tabular-nums",
