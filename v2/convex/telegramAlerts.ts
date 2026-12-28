@@ -1229,15 +1229,18 @@ export const claimEmployer = internalMutation({
   },
 });
 
-/** A message went: the failure count resets, and a case DOL decided ends with it. */
+/**
+ * A message went: the failure count resets, and a case DOL decided ends with it. `match` names a message about the next
+ * filing, which isn't the followed case moving: it neither dates the follow's newest status nor holds one back.
+ */
 export const delivered = internalMutation({
-  args: { id: v.id("telegramFollows"), close: v.boolean() },
+  args: { id: v.id("telegramFollows"), close: v.boolean(), match: v.optional(v.literal(true)) },
   returns: v.null(),
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.id);
     if (!row) return null;
     const now = Date.now();
-    await ctx.db.patch(a.id, { failures: 0, lastCheckedAt: now, lastToldAt: now });
+    await ctx.db.patch(a.id, { failures: 0, lastCheckedAt: now, ...(a.match ? {} : { lastToldAt: now }) });
     if (a.close) await closeFollow(ctx, row);
     return null;
   },

@@ -43,15 +43,15 @@ describe("the listings' filter and sort", () => {
   });
 
   it("filters the changelog by kind and sorts it", () => {
-    window.history.replaceState(null, "", "/changelog?kind=Correction&sort=oldest");
+    window.history.replaceState(null, "", "/changelog?kind=Feature&sort=oldest");
     const entries = [
       post("A release", "2026-10-01", { category: "Release" }),
-      post("First fix", "2026-09-01", { category: "Correction" }),
-      post("Second fix", "2026-10-15", { category: "Correction" }),
+      post("First feature", "2026-09-01", { category: "Feature" }),
+      post("Second feature", "2026-10-15", { category: "Feature" }),
     ];
     render(<ChangelogListing posts={entries} />);
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First fix", "Second fix"]);
-    expect(screen.getByLabelText("Kind")).toHaveValue("Correction");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First feature", "Second feature"]);
+    expect(screen.getByLabelText("Kind")).toHaveValue("Feature");
   });
 });
 

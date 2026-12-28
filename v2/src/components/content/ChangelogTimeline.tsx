@@ -1,8 +1,8 @@
 /**
  * ChangelogTimeline
  *
- * The changelog as one short dated list: the date, "Correction" on a correction,
- * the title (linking to the entry) and its one-line summary. Each entry's
+ * The changelog as one short dated list: the date, the title (linking to the
+ * entry) and its one-line summary. Each entry's
  * picture and tags live on the entry's own page; on the list they made every
  * row a screen tall and the pictures meant little out of context (round 3,
  * Oct 15 2026). Plain server markup, nothing animates in.
@@ -23,21 +23,13 @@ const DATE_FMT: Intl.DateTimeFormatOptions = {
 const fmtDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-US", DATE_FMT);
 
-/** Only a correction is named: every other row is an update, on a page of updates. */
-const NAMED_KIND = "Correction";
-
 interface ChangelogTimelineProps {
   posts: PostSummary[];
   /** The list's id, for a pager (ListPages) to page its entries by. */
   id?: string;
 }
 
-/**
- * One timeline row.
- *
- * Every row is an ordinary changelog post, corrections included: they are one
- * entry (`content/changelog/corrections.mdx`, category "Correction").
- */
+/** One timeline row: a changelog post. */
 type Entry = { date: string; key: string; post: PostSummary };
 
 export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps) {
@@ -65,7 +57,6 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
       {entries.map((entry) => {
         const { meta } = entry.post;
         const updated = meta.updated && meta.updated !== meta.date ? meta.updated : null;
-        const kind = meta.category ?? "";
         return (
           <li
             key={entry.key}
@@ -80,9 +71,6 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
               <time dateTime={entry.date} className="font-heading font-semibold">
                 {fmtDate(entry.date)}
               </time>{" "}
-              {kind === NAMED_KIND ? (
-                <span className="border-2 border-border bg-soft-warn px-2 py-0.5 font-heading text-sm font-semibold">{kind}</span>
-              ) : null}{" "}
               {updated ? (
                 <span className="text-muted-foreground">
                   <span className="font-semibold text-foreground">Updated</span>{" "}

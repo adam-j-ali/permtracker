@@ -38,6 +38,7 @@ import { H4PostedNow } from "@/components/content/H4PostedNow";
 import { HowSoonNow } from "@/components/content/HowSoonNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
 import { FinePrint, type FinePrintProps } from "@/components/data/FinePrint";
+import { Fold, FoldList } from "@/components/data/Fold";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { DolNow } from "@/components/content/DolNow";
 import { LastPermFiling } from "@/components/content/LastPermFiling";
@@ -237,6 +238,9 @@ export const mdxComponents: MDXComponents = {
   MarkedPaper,
   // The full text of a rule the article has just put in plain words, one tap away.
   FinePrint: (props: FinePrintProps) => <FinePrint {...props} className="my-6" />,
+  // A long list by subject, each part a tap away.
+  Fold,
+  FoldList,
   ComparisonTable,
   I485ReleasesNow,
   I485CountFollow,

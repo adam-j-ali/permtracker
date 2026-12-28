@@ -6,6 +6,7 @@
  */
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { withSocialCard } from "@/lib/socialCard";
 import { getAllPosts } from "@/lib/content";
 import { generateItemListSchema } from "@/lib/content/seo";
@@ -33,7 +34,8 @@ export const metadata: Metadata = withSocialCard({
 }, "changelog");
 
 export default function ChangelogPage() {
-  const posts = getAllPosts("changelog");
+  // The corrections page is a changelog article by its address alone: it's linked under the list, never a row in it.
+  const posts = getAllPosts("changelog").filter((p) => p.slug !== "corrections");
   const newest = sortPosts(posts, "newest").find((p) => p.meta.picture);
   const baseUrl = SITE_URL;
 
@@ -56,14 +58,18 @@ export default function ChangelogPage() {
     <>
       <JsonLdScript schema={schemas} />
       {/* One short line (round 3, Oct 15 2026). The longer description, which
-          names the corrections log, stays the changelog's line in llms.txt. */}
+          names the corrections page, stays the changelog's line in llms.txt. */}
       <ContentHero type="changelog" description="What you can do on PERM Tracker now that you couldn't before, newest first." />
       {newest ? <NewestUpdate post={newest} /> : null}
       <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 sm:py-10">
-        {/* One dated history. The corrections log is one entry in it
-            (`content/changelog/corrections.mdx`, category "Correction"), in
-            the same shape as every release note. */}
-        <ChangelogListing posts={sortPosts(posts, "newest")} above={newest?.slug} />
+        <ChangelogListing posts={sortPosts(posts, "newest")} above={newest?.slug} />{" "}
+        <p className="mt-10 max-w-3xl text-base text-soft">
+          Rules, dates and figures we&apos;ve put right are on the{" "}
+          <Link href="/changelog/corrections" className="link">
+            corrections page
+          </Link>
+          .
+        </p>
       </section>
     </>
   );

@@ -12,8 +12,8 @@ import type { PostSummary } from "@/lib/content/types";
 import ChangelogTimeline from "./ChangelogTimeline";
 import ContentSearch from "./ContentSearch";
 
-/** The changelog's kinds of change, in the order the timeline's chips use them. */
-const KINDS = ["Release", "Feature", "Correction"] as const;
+/** The changelog's kinds of change, in the filter's order. */
+const KINDS = ["Release", "Feature"] as const;
 
 /** The changelog's own sorts: a topic order means nothing for release notes. */
 const CHANGELOG_SORTS = SORTS.filter((s) => s.id !== "topic" && s.id !== "shortest");
