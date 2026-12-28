@@ -69,7 +69,7 @@ const FAQS = [
   },
   {
     q: "Why does the prevailing wage queue matter so much?",
-    a: "Because the rest of the case is measured from the determination date. The filing date doesn't start any of those clocks. The recruitment window and the ETA-9089 filing window are both arithmetic on it, and the determination itself expires, so a long wage queue moves every deadline that follows.",
+    a: "Because the case can't move on until the determination arrives, and the determination expires. The employer has to start recruiting or file the PERM while it's still valid (20 CFR 656.40(c)), so a long wait pushes every later step back. The PERM filing window itself is counted from the recruitment dates.",
   },
   {
     q: "How is the estimate worked out?",
