@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NextTool } from "@/components/tools/NextTool";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -631,6 +632,7 @@ export default async function TodayPage() {
             </Link>
             .
           </p>
+          <NextTool href="/perm-case-alerts">Follow your case by email</NextTool>
         </div>{" "}
         <div className="dark border-2 border-black bg-[#141414] p-6 text-foreground shadow-hard sm:p-8">
           <p className="text-sm text-muted-foreground">For a caseload</p>{" "}

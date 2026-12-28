@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NextTool } from "@/components/tools/NextTool";
 import Link from "next/link";
 import { BriefcaseIcon, CurrencyDollarIcon, ProhibitIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
@@ -122,7 +123,8 @@ export default async function SettlementsPage() {
           they&apos;re about PERM recruitment: openings left off the company&apos;s own site, and applications
           asked for by mail or sent to an address that couldn&apos;t receive them.
         </p>{" "}
-        <SettlementBars actions={ENFORCEMENT_ACTIONS} />
+        <SettlementBars actions={ENFORCEMENT_ACTIONS} />{" "}
+        <NextTool href="/perm-employers">Check a sponsor</NextTool>
       </section>{" "}
 
       <section className="mt-14" aria-labelledby="cloudera">

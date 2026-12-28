@@ -3,6 +3,7 @@
  * lacks said plainly. The same records as /compare (src/lib/compare/rivals.ts), the store record (phones.ts) and the
  * prices read from them (plans.ts). Four to look at first, then the picker, then what a month costs, then every detail.
  */
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -73,7 +74,8 @@ export default function UscisAppsPage() {
         </p>
       </header>{" "}
       <section aria-label="Four to look at first" className="mt-6 sm:mt-8">
-        <AppPicks rows={rows} picks={PICKS} ownHref={OWN_HREF} />
+        <AppPicks rows={rows} picks={PICKS} ownHref={OWN_HREF} />{" "}
+        <NextTool href="/uscis-case-status">Look up your receipt</NextTool>
       </section>{" "}
       <section aria-labelledby="pick" className="mt-12 sm:mt-14">
         <h2 id="pick" className={SECTION_TITLE}>
