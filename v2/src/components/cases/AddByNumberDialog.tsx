@@ -23,6 +23,8 @@ import { dolCarriedFields, workVisaCaseFor, type DolCarriedFields } from "@/lib/
 import { askDolRecord } from "@/lib/dolRecordAnswer";
 import { toast } from "@/lib/toast";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CharLimit } from "@/components/ui/char-limit";
+import { LIST_TEXT_MAX } from "@/lib/caseList";
 
 const AT_ONCE = 3;
 /** The most of a picked file that's read: a spreadsheet of case numbers is far smaller. */
@@ -194,17 +196,19 @@ export function AddByNumberFields({ state, label = "Case numbers" }: { state: Ad
       <Label htmlFor={boxId} className="text-base font-semibold">
         {label}
       </Label>
-      <textarea
-        id={boxId}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={6}
-        autoComplete="off"
-        spellCheck={false}
-        aria-describedby={hintId}
-        placeholder={"G-100-25324-425560\nP-100-25198-123456\nI-200-26001-123456"}
-        className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />{" "}
+      <CharLimit max={LIST_TEXT_MAX}>
+        <textarea
+          id={boxId}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={6}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby={hintId}
+          placeholder={"G-100-25324-425560\nP-100-25198-123456\nI-200-26001-123456"}
+          className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </CharLimit>{" "}
       <p id={hintId} className="mt-2 text-sm text-muted-foreground">
         {parsed.numbers.length === 0
           ? `One per line or separated by commas, up to ${MAX_NUMBERS} at a time.`

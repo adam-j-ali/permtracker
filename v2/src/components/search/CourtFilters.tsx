@@ -11,6 +11,7 @@ import { apiUrl } from "@/lib/search/address";
 import { COURT_DIM_LABEL, courtValueLabel, NO_OUTCOME, OUTCOME_VALUES, type CourtAsk, type CourtDim, type NameDim } from "@/lib/search/courts";
 import { EMPTY_QUERY } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * The immigration courts' filters in the master search's panel (Dec 14 2026): any one alone, several, or none. The
@@ -220,7 +221,7 @@ function PickCoded({
       ))}{" "}
       <label htmlFor={`${id}-find`} className="mt-1 block text-sm">
         {`Find ${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun} by any part of the name`}{" "}
-        <input id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
+        <input maxLength={SEARCH_TEXT_MAX} id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
       </label>{" "}
       {failed && options.length === 0 ? <p className="mt-2 text-sm text-soft">{`The ${noun} names couldn't be read just now.`}</p> : null}{" "}
       {words && !values.includes(words) && matching.length > 1 ? (

@@ -16,6 +16,7 @@
  */
 
 import { US_STATE_NAMES } from "./usStateNames";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 export const FOCUS_OPTIONS = [
   { id: "perm", label: "PERM" },
@@ -270,7 +271,7 @@ export function isPersonalDomain(domain: string): boolean {
 /** The domain of a plausible address, lowercased; null otherwise. */
 export function emailDomain(email: string): string | null {
   const e = email.trim().toLowerCase();
-  if (e.length > 254) return null;
+  if (e.length > EMAIL_MAX) return null;
   const at = e.lastIndexOf("@");
   if (at < 1) return null;
   const d = e.slice(at + 1);

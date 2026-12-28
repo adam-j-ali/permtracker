@@ -33,6 +33,9 @@ const nameFor = (kind: TimelineKind): string => (kind === "green-card" ? OWN : `
 const APART_NAMES: readonly string[] = APART_KINDS.map(nameFor);
 const forCase = (c: string) => `${OWN}:${c}`;
 
+/** An edit code is 64 characters; the box leaves room for what a paste wraps round it. */
+export const EDIT_KEY_TEXT_MAX = 80;
+
 export const isEditKey = (k: unknown): k is string => typeof k === "string" && /^[0-9a-f]{64}$/.test(k);
 
 function read(name: string): string | null {

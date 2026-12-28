@@ -12,6 +12,7 @@ import { INITIAL_RE } from "@/lib/employerInitial";
 import { visaAsPrinted } from "@/lib/lcaProfile";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { CASE_DAYS_PARAM, COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
+import { SEARCH_TEXT_MAX } from "./limits";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 import { EMPTY_RECORDS, readRecordAsk, RECORD_SET_KEYS, writeRecordAsk, type Hidden, type RecordAsk } from "./records";
 
@@ -78,7 +79,7 @@ export const sortFor = (q: Pick<SearchQuery, "decidedFrom" | "decidedTo" | "file
 export const keepSortFitting = (was: SearchQuery, next: SearchQuery): SearchQuery =>
   next.sort === was.sort && was.sort === sortFor(was) ? { ...next, sort: sortFor(next) } : next;
 
-export const TEXT_MAX = 120;
+export const TEXT_MAX = SEARCH_TEXT_MAX;
 export const PER_DEFAULT = 25;
 export const PER_MAX = 100;
 export const PAGE_MAX = 1000;

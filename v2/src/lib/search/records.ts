@@ -214,7 +214,7 @@ const VALUES_MAX = 60;
 /** The most words one text value or the search box looks for, as the case search (plan.ts MAX_WORDS). */
 const MAX_WORDS = 8;
 /** The longest text value. */
-const TEXT_MAX = 80;
+export const RECORD_TEXT_MAX = 80;
 /** The fewest rows a middle value is read from: the floor of every figure over people's reports. */
 export const MIDDLE_FLOOR = 5;
 /** The most fields one counts view groups by. */
@@ -298,10 +298,10 @@ export function readRecordValue(f: RecordField, raw: string): string | null {
   switch (f.kind) {
     case "text": {
       if (f.exact) {
-        const m = f.exact.exec(v.slice(0, TEXT_MAX));
+        const m = f.exact.exec(v.slice(0, RECORD_TEXT_MAX));
         return m ? (m[1] ?? m[0]) : null;
       }
-      const t = v.replace(/\s+/g, " ").slice(0, TEXT_MAX);
+      const t = v.replace(/\s+/g, " ").slice(0, RECORD_TEXT_MAX);
       return words(t).length ? t : null;
     }
     case "number": {

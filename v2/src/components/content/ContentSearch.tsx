@@ -13,6 +13,7 @@ import { MagnifyingGlassIcon as Search, XIcon } from "@phosphor-icons/react";
 
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 interface ContentSearchProps {
   value: string;
@@ -29,6 +30,7 @@ export default function ContentSearch({
     <RecentSearchesField record="filter" value={value} onRestore={onChange} restoreFromUrl>
       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <input
+        maxLength={SEARCH_TEXT_MAX}
         type="search"
         aria-label="Search articles"
         autoComplete="off"

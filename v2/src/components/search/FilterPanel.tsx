@@ -27,8 +27,8 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
 import { changedAsked, receiptFiltersAsked, reportFiltersAsked, sortsFor } from "@/lib/search/plan";
-import { I140_CENTER_IDS, I140_CENTERS, PLACE_RE, PREMIUM_IDS, PREMIUM_LABEL, REPORT_PLACES_ON } from "@/lib/search/reportPlaces";
-import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
+import { I140_CENTER_IDS, I140_CENTERS, PLACE_RE, PREMIUM_IDS, PREMIUM_LABEL, REPORT_PLACES_ON, PLACE_TEXT_MAX } from "@/lib/search/reportPlaces";
+import { RECEIPT_PREFIXES, RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { prettyStatus } from "@/lib/statusTone";
 import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
@@ -36,6 +36,8 @@ import { hasEveryWord } from "@/lib/fuzzy";
 import { CARD_STEPS, cardStepPicked, withCardStep } from "@/lib/search/cardSteps";
 import { statusWordsFor } from "@/lib/search/statusWords";
 import { expiryAsked } from "@/lib/search/wageExpiry";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
 
@@ -622,6 +624,7 @@ function BlockField({ id, blocks, onChange }: { id: string; blocks: readonly str
         A block&apos;s name, like IOE09366, or any receipt in it.
       </p>{" "}
       <input
+        maxLength={LIST_MAX * RECEIPT_TEXT_MAX}
         id={id}
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
@@ -665,6 +668,7 @@ function PlaceField({ id, place, onChange }: { id: string; place: string | null;
         Any part of the name, like San Jose or Mumbai.
       </p>{" "}
       <input
+        maxLength={PLACE_TEXT_MAX}
         id={id}
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
@@ -729,11 +733,11 @@ function WageRange({
       <div className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0">
         <label htmlFor={`${id}-min`} className="text-sm">
           From{" "}
-          <input id={`${id}-min`} inputMode="numeric" value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} onKeyDown={onKey} aria-describedby={`${id}-note`} placeholder="$80,000" className={cn(FIELD, "mt-1 block")} />
+          <input maxLength={AMOUNT_TEXT_MAX} id={`${id}-min`} inputMode="numeric" value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} onKeyDown={onKey} aria-describedby={`${id}-note`} placeholder="$80,000" className={cn(FIELD, "mt-1 block")} />
         </label>{" "}
         <label htmlFor={`${id}-max`} className="text-sm">
           Up to{" "}
-          <input id={`${id}-max`} inputMode="numeric" value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} onKeyDown={onKey} aria-describedby={`${id}-note`} placeholder="$200,000" className={cn(FIELD, "mt-1 block")} />
+          <input maxLength={AMOUNT_TEXT_MAX} id={`${id}-max`} inputMode="numeric" value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} onKeyDown={onKey} aria-describedby={`${id}-note`} placeholder="$200,000" className={cn(FIELD, "mt-1 block")} />
         </label>
       </div>
     </fieldset>
@@ -788,7 +792,7 @@ function PickMany({
       {list.length > FIND_FROM ? (
         <label htmlFor={`${id}-find`} className="block text-sm">
           Find {/^[aeiou]/i.test(noun) ? "an" : "a"} {noun}{" "}
-          <input id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
+          <input maxLength={SEARCH_TEXT_MAX} id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
         </label>
       ) : null}{" "}
       {options === undefined ? <p className="mt-2 text-sm text-soft">Counting…</p> : null}{" "}

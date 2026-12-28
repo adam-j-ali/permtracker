@@ -15,6 +15,7 @@ import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 import { buttonVariants } from "@/components/ui/button";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 /**
  * Compare my offer: where a salary sits among what employers actually filed.
@@ -156,6 +157,7 @@ export function CompareMyOffer({ occupations, states }: Props) {
           <label htmlFor={ids.offer} className={label}>Your offer </label>{" "}
           <div className="mt-1.5 flex flex-wrap gap-2">
             <input
+              maxLength={AMOUNT_TEXT_MAX}
               id={ids.offer}
               inputMode="decimal"
               autoComplete="off"

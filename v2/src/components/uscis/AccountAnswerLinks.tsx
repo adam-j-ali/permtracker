@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { ACCOUNT_ANSWERS, answerUrl } from "@/lib/uscis/accountAddresses";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
-import { normaliseReceipt } from "@/lib/uscis/receipt";
+import { normaliseReceipt, RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
@@ -31,6 +31,7 @@ export function AccountAnswerLinks() {
             Your receipt number
           </Label>{" "}
           <input
+            maxLength={RECEIPT_TEXT_MAX}
             id={`${uid}-receipt`}
             value={text}
             onChange={(e) => setText(e.target.value)}

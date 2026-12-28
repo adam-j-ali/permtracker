@@ -7,6 +7,7 @@ import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { searchEntities } from "@/lib/fetchEntities";
 import { hrefWithSearch, recordSearch } from "@/lib/search/recentSearches";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * One employer, picked by name: the site's employer picker. A box searches the employer index (the route the
@@ -158,6 +159,7 @@ export function EmployerPicker({
         }
       >
         <input
+          maxLength={SEARCH_TEXT_MAX}
           id={id}
           name="employer"
           value={text}

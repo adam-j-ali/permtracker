@@ -16,4 +16,5 @@ export type Premium = keyof typeof PREMIUM_LABEL;
 export const PREMIUM_IDS = Object.keys(PREMIUM_LABEL) as Premium[];
 
 /** A typed place: letters and the marks an office's or a consulate's name holds. */
-export const PLACE_RE = /^[\p{L} .,'()&-]{2,60}$/u;
+export const PLACE_TEXT_MAX = 60;
+export const PLACE_RE = new RegExp(`^[\\p{L} .,'()&-]{2,${PLACE_TEXT_MAX}}$`, "u");

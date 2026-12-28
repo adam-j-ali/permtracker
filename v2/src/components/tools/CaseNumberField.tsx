@@ -12,6 +12,7 @@ import {
   type ParsedCaseNumber,
 } from "@/lib/permCaseNumber";
 import { formatMonth } from "@/lib/dolFormat";
+import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 /**
  * Read a filing month out of a PERM case number.
@@ -65,6 +66,7 @@ export function CaseNumberField({ onDecode, warning, className }: CaseNumberFiel
         Or paste your case number
       </Label>{" "}
       <input
+        maxLength={CASE_NUMBER_TEXT_MAX}
         id={inputId}
         type="text"
         value={value}

@@ -23,6 +23,7 @@ import { FormCheck, type FormCheckHandle } from "@/components/security/FormCheck
 import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { BAND_TITLE } from "@/lib/pageTitle";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 /**
  * The site's review form, kept to the least a person has to do (the owner's call, Oct 23 2026): tap the stars, write something if they want, a name, an email if they
@@ -470,7 +471,7 @@ export function ReviewForm() {
             type="email"
             name="email"
             autoComplete="email"
-            maxLength={254}
+            maxLength={EMAIL_MAX}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);

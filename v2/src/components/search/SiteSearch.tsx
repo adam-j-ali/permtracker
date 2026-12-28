@@ -21,6 +21,7 @@ import { CircleNotchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { trackPaletteOpened } from "@/lib/funnelEvents";
 import { FIND_PATH } from "@/lib/search/address";
+import { NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 
 const SearchPalette = dynamic(() => import("./SearchPalette"), { ssr: false });
 
@@ -97,6 +98,7 @@ export function SiteSearch({ className }: { className?: string }) {
         </label>
         <span className="pointer-events-none absolute left-3">{icon}</span>
         <input
+          maxLength={NUMBERS_TEXT_MAX}
           id="site-search"
           name="q"
           type="search"

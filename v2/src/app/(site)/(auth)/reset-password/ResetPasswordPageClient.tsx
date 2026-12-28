@@ -57,6 +57,7 @@ import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { dropOldAsk } from "@/lib/auth/keepSignedIn";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 type ResetStep = "email" | "reset";
 
@@ -340,6 +341,7 @@ export function ResetPasswordPageClient() {
           <form key="code" method="post" ref={resetFormRef} onSubmit={handleResetSubmit} className="space-y-5" noValidate>
             {codeFirst ? (
               <AuthField
+                maxLength={EMAIL_MAX}
                 id="resetEmail"
                 label="Email"
                 component="input"
@@ -449,6 +451,7 @@ export function ResetPasswordPageClient() {
 
         <form method="post" ref={emailFormRef} onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
           <AuthField
+            maxLength={EMAIL_MAX}
             id="email"
             label="Email"
             type="email"

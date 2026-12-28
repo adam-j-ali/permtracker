@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import { FIELD, Fold, Group, PickNames, Tick } from "./filterParts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { hasEveryWord } from "@/lib/fuzzy";
-import { choicesOf, recordSet, type RecordAsk, type RecordField, type RecordSet } from "@/lib/search/records";
+import { choicesOf, recordSet, type RecordAsk, type RecordField, type RecordSet, RECORD_TEXT_MAX } from "@/lib/search/records";
 import { fiscalYearOf } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
 import { lowerFirst } from "@convex/lib/format";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 /**
  * A list of records' filters in the master search's panel (Dec 14 2026): any one alone, several, or none. Its page (an
@@ -136,6 +138,7 @@ function TextFilter({
       <label htmlFor={`${id}-words`} className="mt-1 block text-sm">
         {ask}{" "}
         <input
+          maxLength={RECORD_TEXT_MAX}
           id={`${id}-words`}
           type="search"
           autoComplete="off"
@@ -184,7 +187,7 @@ function ChoiceFilter({
       {long ? (
         <label htmlFor={`${id}-find`} className="mt-1 block text-sm">
           {`Find ${/^[aeiou]/i.test(field.label) ? "an" : "a"} ${field.label.toLowerCase()}`}{" "}
-          <input id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
+          <input maxLength={SEARCH_TEXT_MAX} id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
         </label>
       ) : null}{" "}
       <div className={cn("mt-1", long && "max-h-80 overflow-y-auto", !long && options.length > 3 && "grid grid-cols-2 gap-x-3 [&>*]:min-w-0")}>
@@ -271,11 +274,11 @@ function NumberFilter({ id, field, value, onChange }: { id: string; field: Recor
       <div className="mt-1 grid grid-cols-2 gap-2 [&>*]:min-w-0">
         <label htmlFor={`${id}-min`} className="text-sm">
           From{" "}
-          <input id={`${id}-min`} inputMode="decimal" value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} onKeyDown={onKey} className={cn(FIELD, "mt-1 block")} />
+          <input maxLength={AMOUNT_TEXT_MAX} id={`${id}-min`} inputMode="decimal" value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} onKeyDown={onKey} className={cn(FIELD, "mt-1 block")} />
         </label>{" "}
         <label htmlFor={`${id}-max`} className="text-sm">
           Up to{" "}
-          <input id={`${id}-max`} inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} onKeyDown={onKey} className={cn(FIELD, "mt-1 block")} />
+          <input maxLength={AMOUNT_TEXT_MAX} id={`${id}-max`} inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} onKeyDown={onKey} className={cn(FIELD, "mt-1 block")} />
         </label>
       </div>
     </fieldset>

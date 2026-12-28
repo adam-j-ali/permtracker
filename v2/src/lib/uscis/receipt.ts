@@ -205,6 +205,8 @@ export interface PartialReceipt {
 }
 
 const RECEIPT_LENGTH = 13;
+/** What a receipt box holds: the number with the spaces, dashes and words a paste brings round it. */
+export const RECEIPT_TEXT_MAX = 40;
 const PREFIX_LENGTH = 3;
 /** An Alien Registration Number: an A and eight or nine digits. */
 const A_NUMBER = /^A\d{8,9}$/;

@@ -34,6 +34,7 @@ import { captureError } from "@/lib/sentry";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 // ============================================================================
 // TYPES
@@ -265,6 +266,7 @@ export function TemplateManagementModal({
               <div className="p-3 border-b border-border">
                 <div className="relative">
                   <Input
+                    maxLength={SEARCH_TEXT_MAX}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search..."

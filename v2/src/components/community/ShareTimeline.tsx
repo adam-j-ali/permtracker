@@ -50,6 +50,7 @@ import {
   statusNote,
   type Mine,
   type TimelineKind,
+  EDIT_KEY_TEXT_MAX,
 } from "./timelineClient";
 
 /**
@@ -507,6 +508,7 @@ export function ShareTimeline({
             <Label htmlFor={`${uid}-code`}>Saved one on another device? Paste its edit code</Label>
             <div className="mt-1.5 flex flex-wrap gap-3">
               <Input
+                maxLength={EDIT_KEY_TEXT_MAX}
                 id={`${uid}-code`}
                 value={code}
                 onChange={(e) => {

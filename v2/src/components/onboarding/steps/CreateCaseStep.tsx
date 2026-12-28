@@ -18,6 +18,7 @@ import { useCarriedDates } from "@/hooks/useCarriedDates";
 import { plainError } from "@/lib/caseWriteErrors";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { INPUT_LIMITS } from "@convex/lib/validation";
 
 interface CreateCaseStepProps {
   onNext: () => void;
@@ -179,6 +180,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
                   <span className="text-muted-foreground font-normal">(optional)</span>
                 </Label>
                 <Input
+                  maxLength={INPUT_LIMITS.SHORT}
                   id="onb-employer"
                   data-private
                   value={employerName}
@@ -194,6 +196,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
                   <span className="text-muted-foreground font-normal">(optional)</span>
                 </Label>
                 <Input
+                  maxLength={INPUT_LIMITS.SHORT}
                   id="onb-position"
                   value={positionTitle}
                   onChange={(e) => setPositionTitle(e.target.value)}
@@ -208,6 +211,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
                   <span className="text-muted-foreground font-normal">(optional)</span>
                 </Label>
                 <Input
+                  maxLength={INPUT_LIMITS.SHORT}
                   id="onb-beneficiary"
                   data-private
                   value={beneficiaryIdentifier}

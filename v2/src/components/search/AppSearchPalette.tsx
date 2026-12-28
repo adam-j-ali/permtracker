@@ -30,6 +30,7 @@ import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { sharedCasePath } from "@convex/lib/clientCaseLinks";
 import { sharedMatching } from "@/lib/search/sharedCases";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 
 /** Cases shown in the box; the cases page holds every match. */
 const CASES_SHOWN = 8;
@@ -106,6 +107,7 @@ export function AppSearchPalette({
           <div className="flex items-center gap-2 border-b border-border px-4">
             <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Command.Input
+              maxLength={NUMBERS_TEXT_MAX}
               ref={inputRef}
               autoFocus
               value={query}

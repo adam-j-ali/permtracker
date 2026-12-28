@@ -53,11 +53,11 @@ const FOURTEEN = /^([A-Z])(\d{3})(\d{5})(\d{6})$/;
  * The longest paste worth tidying. The longest number DOL issues is 21 characters (`JO-A-300-26271-264525`); a
  * `?case=` from a stranger can be any length, and the length check goes before any pattern that could backtrack.
  */
-const TIDY_MAX = 64;
+export const CASE_NUMBER_TEXT_MAX = 64;
 
 export function tidyCaseNumber(input: string): string {
   // Too long to be a case number with its sentence around it: upper-cased only, for the shape rules to refuse.
-  if (input.length > TIDY_MAX) return input.toUpperCase();
+  if (input.length > CASE_NUMBER_TEXT_MAX) return input.toUpperCase();
   let s = input.toUpperCase().replace(INVISIBLE, "").replace(DASHES, "-").trim();
   s = stripLabel(s).replace(LEADING, "").replace(TRAILING, "").trim();
   const spacedGroups = /\s/.test(s) && !NOT_GROUPS.test(s);

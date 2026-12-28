@@ -9,6 +9,7 @@ import type { CarriedNumber } from "@/lib/carriedCase";
 import { mailboxOf } from "@/lib/mailbox";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { cn } from "@/lib/utils";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 
 /**
@@ -36,6 +37,7 @@ export function EmailField({
 }) {
   return (
     <input
+      maxLength={EMAIL_MAX}
       id={id}
       type="email"
       name="email"

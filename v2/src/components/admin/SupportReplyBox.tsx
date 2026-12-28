@@ -16,6 +16,8 @@ import { Fold } from "@/components/ui/fold";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { copiesInWords, typedAddresses } from "@/lib/admin/supportInbox";
+import { GREETING_NAME_MAX, SUPPORT_COPIES_MAX, SUPPORT_REPLY_MAX } from "@convex/lib/validation";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 const BTN =
   "inline-flex min-h-11 max-w-full items-center justify-center break-words border-2 border-border bg-card px-3 text-left text-sm font-bold shadow-hard-sm focus-visible:outline-2 focus-visible:outline-primary disabled:text-muted-foreground";
@@ -86,6 +88,7 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
         </label>{" "}
         <span className="min-w-0 max-w-xs flex-1" data-private="">
           <input
+            maxLength={GREETING_NAME_MAX}
             id="mail-reply-name"
             aria-label="Name in the greeting"
             autoComplete="off"
@@ -101,7 +104,7 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
         <textarea
           aria-label="Your reply"
           rows={7}
-          maxLength={10_000}
+          maxLength={SUPPORT_REPLY_MAX}
           value={body}
           disabled={sending}
           onChange={(e) => {
@@ -119,6 +122,7 @@ export function SupportReplyBox({ threadKey, newestIn }: { threadKey: string; ne
             <label key={id} className="block text-sm font-bold">
               {label}{" "}
               <input
+                maxLength={SUPPORT_COPIES_MAX * (EMAIL_MAX + 2)}
                 type="text"
                 inputMode="email"
                 autoComplete="off"

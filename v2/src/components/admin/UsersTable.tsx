@@ -27,6 +27,7 @@ import { AUDIENCE_LABEL } from "@/lib/audience";
 import { captureError } from "@/lib/sentry";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { useState } from "react";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 interface UsersTableProps {
   users: UserSummary[];
@@ -325,6 +326,7 @@ export function UsersTable({
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1 sm:min-w-[300px]">
                 <Input
+                  maxLength={SEARCH_TEXT_MAX}
                   placeholder="Search email, name, type, status, ID..."
                   value={search}
                   onChange={(e) => onSearchChange(e.target.value)}

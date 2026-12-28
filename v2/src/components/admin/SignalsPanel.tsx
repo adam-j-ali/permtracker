@@ -23,6 +23,7 @@ import { PagedList } from "@/components/ui/paged-list";
 import { FoldCaret } from "@/components/data/Fold";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
 type Sub = FunctionReturnType<typeof api.adminSignals.getSubscriptions>["page"][number];
@@ -183,6 +184,7 @@ export function SubscriptionsPanel({ dolMonth = null }: { dolMonth?: string | nu
         <label className="flex w-full flex-col gap-1 text-sm font-bold sm:w-80">
           Search by address, case, employer or series
           <input
+            maxLength={SEARCH_TEXT_MAX}
             type="search"
             autoComplete="off"
             placeholder="An address, case number, employer or series…"

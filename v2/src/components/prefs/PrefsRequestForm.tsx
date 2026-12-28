@@ -16,6 +16,7 @@ import { formText } from "@/lib/forms/formText";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { buttonVariants } from "@/components/ui/button";
 import { OpenMailbox } from "@/components/ui/open-mailbox";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 export function PrefsRequestForm() {
   const [email, setEmail] = React.useState("");
@@ -75,6 +76,7 @@ export function PrefsRequestForm() {
       </label>{" "}
       <div className="mt-3 flex flex-col gap-3 sm:flex-row">
         <input
+          maxLength={EMAIL_MAX}
           id="prefs-email"
           type="email"
           name="email"

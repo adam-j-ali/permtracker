@@ -12,6 +12,8 @@
  * Plain module (no server imports), so the proxy and the tests share it.
  */
 
+import { EMAIL_MAX } from "@convex/lib/emailShape";
+
 export type AuthAttemptAction = "login" | "signup" | "otp_verify";
 
 /**
@@ -45,6 +47,6 @@ export function authAttemptFromBody(body: unknown): { email: string; action: Aut
   if (!params || typeof params.email !== "string" || typeof params.flow !== "string") return null;
   const action = FLOW_ACTION[params.flow];
   const email = params.email.trim().toLowerCase();
-  if (!action || !email || email.length > 254) return null;
+  if (!action || !email || email.length > EMAIL_MAX) return null;
   return { email, action };
 }

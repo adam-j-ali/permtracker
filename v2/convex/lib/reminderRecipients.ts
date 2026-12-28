@@ -8,7 +8,7 @@
 import { getDeadlineUrgency, formatDeadlineType } from "./digestHelpers";
 import { deadlineDigestWords } from "./deadlineDigestWords";
 import { canonicalAddress } from "./canonicalAddress";
-import { isPlausibleEmail } from "./emailShape";
+import { isPlausibleEmail, EMAIL_MAX } from "./emailShape";
 import { SITE_URL } from "./links";
 import { emailsDeadlineReminder, type UserNotificationPrefs } from "./notificationHelpers";
 import { HEARING_REMINDER_TYPE } from "./courtHearings";
@@ -26,7 +26,7 @@ import { isOptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { isWorkVisaDetailDeadline } from "./workVisaDetails";
 
 /** The longest address SMTP allows. */
-export const RECIPIENT_EMAIL_MAX = 254;
+export const RECIPIENT_EMAIL_MAX = EMAIL_MAX;
 
 /** Days an invitation waits for its click before it's deleted. */
 export const INVITE_DAYS = 30;

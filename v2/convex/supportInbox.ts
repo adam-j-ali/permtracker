@@ -15,6 +15,7 @@ import { isPlausibleEmail } from "./lib/emailShape";
 import { fileMail } from "./lib/mailRows";
 import { textOfHtml } from "./lib/replyQuote";
 import { replyGreetingName } from "./lib/replyName";
+import { SUPPORT_REPLY_MAX, SUPPORT_COPIES_MAX, GREETING_NAME_MAX } from "./lib/validation";
 
 type Mail = Doc<"supportEmails">;
 type Row = Doc<"mailRows">;
@@ -168,16 +169,12 @@ export const thread = query({
   },
 });
 
-/** The longest reply taken from the screen, and the most addresses one copy line holds. */
-const REPLY_MAX = 10_000;
-const COPIES_MAX = 5;
-
 /** A copy line's addresses, each once. */
 function copiesOf(addresses: string[] | undefined): string[] {
   const out = [...new Set((addresses ?? []).map((a) => a.trim().toLowerCase()).filter(Boolean))];
   const bad = out.find((a) => !isPlausibleEmail(a));
   if (bad) throw new ConvexError(`${bad.slice(0, 100)} isn't an email address.`);
-  if (out.length > COPIES_MAX) throw new ConvexError(`A reply takes up to ${COPIES_MAX} addresses on each copy line.`);
+  if (out.length > SUPPORT_COPIES_MAX) throw new ConvexError(`A reply takes up to ${SUPPORT_COPIES_MAX} addresses on each copy line.`);
   return out;
 }
 
@@ -220,12 +217,12 @@ export const reply = action({
     if (!found || found.to !== args.to) throw new ConvexError("This conversation changed. Open it again before you reply.");
     if (found.answered) throw new ConvexError("This message already has its reply.");
     const body = args.body.trim();
-    if (!body || body.length > REPLY_MAX) throw new ConvexError(`A reply holds 1 to ${REPLY_MAX.toLocaleString("en-US")} characters.`);
+    if (!body || body.length > SUPPORT_REPLY_MAX) throw new ConvexError(`A reply holds 1 to ${SUPPORT_REPLY_MAX.toLocaleString("en-US")} characters.`);
     const cc = copiesOf(args.cc);
     await ctx.runAction(internal.supportEmail.replyToEmail, {
       supportEmailId: found.id,
       replyBody: body,
-      recipientName: args.name.trim().slice(0, 100) || undefined,
+      recipientName: args.name.trim().slice(0, GREETING_NAME_MAX) || undefined,
       cc,
       bcc: copiesOf(args.bcc).filter((a) => !cc.includes(a)),
     });

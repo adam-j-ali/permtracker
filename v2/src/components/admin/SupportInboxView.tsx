@@ -21,6 +21,7 @@ import { copiesInWords, inboxHref, type Folder, type Message, type ThreadRow } f
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 const BTN =
   "inline-flex min-h-11 items-center justify-center border-2 border-border bg-card px-3 text-sm font-bold shadow-hard-sm focus-visible:outline-2 focus-visible:outline-primary disabled:text-muted-foreground";
@@ -130,6 +131,7 @@ export function SupportInboxView(p: SupportInboxViewProps) {
         }}
       >
         <input
+          maxLength={SEARCH_TEXT_MAX}
           type="search"
           autoComplete="off"
           aria-label="Search mail"

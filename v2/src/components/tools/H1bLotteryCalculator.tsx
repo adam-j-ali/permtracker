@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 /**
  * The weighted H-1B lottery for one job: the OEWS level an offer meets in
@@ -255,6 +256,7 @@ export function H1bLotteryCalculator() {
           <div>
             <Label htmlFor={offerId}>Offered wage</Label>{" "}
             <input
+              maxLength={AMOUNT_TEXT_MAX}
               id={offerId}
               value={offerRaw}
               onChange={(e) => setOfferRaw(e.target.value)}

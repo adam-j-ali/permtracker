@@ -13,9 +13,10 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
-import { normaliseReceipt } from "@/lib/uscis/receipt";
+import { normaliseReceipt, RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 import { ReceiptPushAlert } from "@/components/tools/UscisPushAlerts";
 import { ReceiptTelegramAlert } from "@/components/tools/TelegramAlert";
+import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 /**
  * Sign up a USCIS receipt for the tracking beta (convex/uscisAlerts.ts): an email when USCIS changes its status, or,
@@ -126,6 +127,7 @@ export function UscisWatchForm({
             Receipt number
           </label>{" "}
           <input
+            maxLength={RECEIPT_TEXT_MAX}
             id={receiptId}
             name="receipt"
             required
@@ -180,6 +182,7 @@ export function UscisWatchForm({
             Optional. Each email then links that PERM case at DOL too.
           </label>{" "}
           <input
+            maxLength={CASE_NUMBER_TEXT_MAX}
             id={dolId}
             name="dolCaseNumber"
             value={dol}

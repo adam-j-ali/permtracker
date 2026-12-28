@@ -24,6 +24,18 @@ export const INPUT_LIMITS = {
   LONG: 50_000,
 } as const;
 
+/** The admin screens' own boxes, held by the server too: an address block's reason and address, and a letter's. */
+export const ADMIN_REASON_MAX = 200;
+export const IP_TEXT_MAX = 64;
+export const ADMIN_SUBJECT_MAX = 200;
+export const ADMIN_BODY_MAX = 20_000;
+/** A reply from the support screen: its words, its greeting's name and the addresses one copy line holds. */
+export const SUPPORT_REPLY_MAX = 10_000;
+export const GREETING_NAME_MAX = 100;
+export const SUPPORT_COPIES_MAX = 5;
+/** A money or count figure typed loosely ("$120,000.50"). */
+export const AMOUNT_TEXT_MAX = 16;
+
 /**
  * Validate string length. Throws if value exceeds maxLength.
  * Silently passes for undefined/null values (optional fields).

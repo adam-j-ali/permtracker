@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { normaliseReceipt } from "@/lib/uscis/receipt";
+import { normaliseReceipt, RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedList } from "@/components/ui/paged-list";
 
@@ -137,7 +137,7 @@ export function SavedReceipts({ current }: { current: string | null }) {
             id="saved-receipt-label"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            maxLength={40}
+            maxLength={RECEIPT_TEXT_MAX}
             placeholder="A name, optional"
             className="min-h-[44px] min-w-0 flex-1 basis-48 border-2 border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
           />{" "}

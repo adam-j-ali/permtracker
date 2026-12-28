@@ -147,6 +147,7 @@ export default function DeleteNowDialog({
                 to confirm:
               </p>
               <Input
+                maxLength={DELETE_CONFIRMATION_TEXT.length}
                 type="text"
                 value={confirmation}
                 onChange={(e) => setConfirmation(e.target.value)}

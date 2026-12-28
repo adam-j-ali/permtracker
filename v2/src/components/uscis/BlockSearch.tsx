@@ -10,6 +10,7 @@ import { sliceFromInput } from "@/lib/uscisSample";
 import { rememberReceipt } from "@/lib/yourReceipt";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { SubmitSpinner } from "@/components/ui/submit-spinner";
+import { RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 
 /** The page a receipt's block is on, or the receipt's own lookup for one no block holds. */
 const blockHref = (receipt: string) => {
@@ -53,6 +54,7 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
             Receipts are never kept as recent searches, so it offers none of those. */}
         <RecentSearchesField recent={false} own="receipts" ownHref={blockHref} className="mt-2">
           <Input
+            maxLength={RECEIPT_TEXT_MAX}
             id={id}
             value={value}
             onChange={(e) => setValue(e.target.value)}

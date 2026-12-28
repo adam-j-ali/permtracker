@@ -33,6 +33,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 type Status = "idle" | "sending" | "done" | "error";
 type FieldErrors = Partial<Record<ProfileField | "email" | "role", string>>;
@@ -84,7 +85,7 @@ function ClaimForm({ slug }: { slug: string }) {
     const role = (get("role") ?? "").trim();
     const profile = profileFromForm(get, getAll);
     const local: FieldErrors = {};
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.slice(0, 254))) local.email = "Enter your work email address.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.slice(0, EMAIL_MAX))) local.email = "Enter your work email address.";
     if (!role) local.role = "Say what your role at the firm is.";
     const checked = checkProfile(profile);
     if (!checked.ok) Object.assign(local, checked.errors);
@@ -122,7 +123,7 @@ function ClaimForm({ slug }: { slug: string }) {
             At the firm&apos;s own domain if you can.
           </span>
         </label>{" "}
-        <input id={id("email")} name="email" type="email" autoComplete="email" placeholder="you@yourfirm.com" required maxLength={254} className={INPUT} aria-describedby={described("email", true)} aria-invalid={errors.email ? true : undefined} />
+        <input id={id("email")} name="email" type="email" autoComplete="email" placeholder="you@yourfirm.com" required maxLength={EMAIL_MAX} className={INPUT} aria-describedby={described("email", true)} aria-invalid={errors.email ? true : undefined} />
         <FieldError id={id("email-err")} text={errors.email} />
       </div>
       <div>
@@ -245,7 +246,7 @@ function EditLinkForm({ slug }: { slug: string }) {
         <label htmlFor={emailId} className={LABEL}>
           The address you claimed with
         </label>{" "}
-        <input id={emailId} name="email" type="email" autoComplete="email" placeholder="you@yourfirm.com" required maxLength={254} className={INPUT} />
+        <input id={emailId} name="email" type="email" autoComplete="email" placeholder="you@yourfirm.com" required maxLength={EMAIL_MAX} className={INPUT} />
       </div>{" "}
       <button type="submit" disabled={status === "sending"} className={BUTTON}>
         {status === "sending" ? "Sending" : "Email me an edit link"}

@@ -22,6 +22,7 @@ import {
 import type { Doc } from "./_generated/dataModel";
 import { requireAdmin } from "./lib/admin";
 import { MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
+import { ADMIN_REASON_MAX, IP_TEXT_MAX } from "./lib/validation";
 
 /** Newest blocklist rows the admin list reads before keeping the active ones. */
 const ADMIN_LIST_READ = 500;
@@ -153,9 +154,10 @@ export const adminBlockIp = mutation({
   handler: async (ctx, args): Promise<BlockOutcome> => {
     await requireAdmin(ctx);
     const normalized = normalizeIp(args.ip);
-    if (!normalized) throw new Error("Invalid IP");
+    if (!normalized || normalized.length > IP_TEXT_MAX) throw new Error("Invalid IP");
     const now = Date.now();
     const expiresAt = now + (args.durationMs ?? AUTO_BLOCK_DURATION_MS);
+    const reason = args.reason.slice(0, ADMIN_REASON_MAX);
     const existing = await ctx.db
       .query("abuseBlocklist")
       .withIndex("by_ip", (q) => q.eq("ip", normalized))
@@ -163,7 +165,7 @@ export const adminBlockIp = mutation({
     if (existing) {
       await ctx.db.patch(existing._id, {
         expiresAt,
-        reason: args.reason,
+        reason,
         manualOverride: true,
       });
       return { blocked: true, ip: normalized, expiresAt };
@@ -172,7 +174,7 @@ export const adminBlockIp = mutation({
       ip: normalized,
       addedAt: now,
       expiresAt,
-      reason: args.reason,
+      reason,
       strikes: 0,
       manualOverride: true,
     });

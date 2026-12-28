@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
+import { INPUT_LIMITS } from "@convex/lib/validation";
 
 export type EditableField = "name" | "userType";
 
@@ -120,6 +121,7 @@ export function InlineEdit({
   return (
     <div className="flex items-center gap-1">
       <input
+        maxLength={INPUT_LIMITS.SHORT}
         type="text"
         aria-label={label}
         placeholder="Type a value…"

@@ -59,6 +59,7 @@ import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLi
 import { PLACE_IN_LINE_PATH, PLACE_SECTION, countryKeyOf, i485LineOf } from "@/lib/placeInLine";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 export interface I485QueuePositionProps {
   /** How the past-pace arithmetic held on past bulletins (scripts/backtest_bulletin.py). */
@@ -872,6 +873,7 @@ function SupplyScenario({ low, high }: { low: number; high: number }) {
         <div className="min-w-0">
           <Label htmlFor={id} className="text-sm font-bold">Numbers a year</Label>{" "}
           <input
+            maxLength={AMOUNT_TEXT_MAX}
             id={id}
             inputMode="numeric"
             autoComplete="off"
