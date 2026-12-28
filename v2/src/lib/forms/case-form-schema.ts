@@ -54,8 +54,11 @@ import {
   pwdStepLimitFromCase,
   calculateStepDeadlineUnderPwd,
   getLastRecruitmentDate,
-  getMethodLatestDate,
+  lastStepToBegin,
+  methodFirstDay,
   secondAdInJournal,
+  adWords,
+  dayMustBeSunday,
   isISODateString,
   RECRUITMENT_WINDOW_DAYS,
   PWD_RECRUITMENT_BUFFER_DAYS,
@@ -101,7 +104,6 @@ function createOptionalDateSchema(
 const isoDateSchema = z.string().refine(isISODateString, { message: ISO_DATE_MESSAGE });
 const optionalIsoDateSchema = createOptionalDateSchema();
 const SUNDAY_MESSAGE = 'Date must be a Sunday';
-const sundayDateSchema = createOptionalDateSchema(isSunday, SUNDAY_MESSAGE);
 
 // ============================================================================
 // Schema Definitions
@@ -291,11 +293,11 @@ export const caseFormSchema = z
     jobOrderStartDate: optionalIsoDateSchema,
     jobOrderEndDate: optionalIsoDateSchema,
 
-    // Recruitment - Sunday Ads (with Sunday validation)
-    sundayAdFirstDate: sundayDateSchema,
-    // A Sunday too, unless it's a professional journal ad: validateSecondAd, below, knows which
+    // Recruitment - newspaper ads. Which of them must be Sundays depends on the case's choices: validateAds, below
+    sundayAdFirstDate: optionalIsoDateSchema,
     sundayAdSecondDate: optionalIsoDateSchema,
     sundayAdSecondInJournal: z.boolean().optional(),
+    noSundayPaper: z.boolean().optional(),
     sundayAdJournalName: z.string().max(PUBLICATION_NAME_MAX, `Journal name must be ${PUBLICATION_NAME_MAX} characters or less`).optional(),
     sundayAdNewspaper: z.string().max(PUBLICATION_NAME_MAX, `Newspaper name must be ${PUBLICATION_NAME_MAX} characters or less`).optional(),
 
@@ -471,7 +473,7 @@ export const caseFormSchema = z
     jobDescriptionTemplateId: z.custom<Id<"jobDescriptionTemplates">>().optional(), // Template ID reference
   })
   .superRefine((data, ctx) => {
-    validateSecondAd(data, ctx);
+    validateAds(data, ctx);
     if (data.isProfessionalOccupation) {
       validateRecruitmentMethodRequiredDates(data, ctx);
       validateProfessionalRecruitment(data, ctx);
@@ -487,6 +489,7 @@ interface CrossValidationData {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   additionalRecruitmentStartDate?: string;
   additionalRecruitmentEndDate?: string;
   additionalRecruitmentMethods?: Array<{
@@ -505,19 +508,22 @@ interface CrossValidationData {
 type ValidationContext = z.RefinementCtx;
 
 /**
- * The second ad: a Sunday, and after the first. A professional journal ad in its place needs neither
- * (convex/lib/perm/recruitment/journalAd.ts).
+ * The ads' days and their order, by the case's choices (convex/lib/perm/recruitment/adChoices.ts). A journal ad has no
+ * order to the other.
  */
-function validateSecondAd(data: CrossValidationData, ctx: ValidationContext): void {
-  if (secondAdInJournal(data)) return;
-  if (data.sundayAdSecondDate && !isSunday(data.sundayAdSecondDate)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: SUNDAY_MESSAGE, path: ['sundayAdSecondDate'] });
+function validateAds(data: CrossValidationData, ctx: ValidationContext): void {
+  for (const field of ['sundayAdFirstDate', 'sundayAdSecondDate'] as const) {
+    const day = data[field];
+    if (day && dayMustBeSunday(field, data) && !isSunday(day)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: SUNDAY_MESSAGE, path: [field] });
+    }
   }
+  if (secondAdInJournal(data)) return;
   if (!data.sundayAdFirstDate || !data.sundayAdSecondDate) return;
   if (new Date(data.sundayAdSecondDate) <= new Date(data.sundayAdFirstDate)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Second Sunday ad must be after first Sunday ad',
+      message: adWords('Second Sunday ad must be after first Sunday ad', data),
       path: ['sundayAdSecondDate'],
     });
   }
@@ -579,16 +585,19 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
 
   const pwdDate = data.pwdDeterminationDate ? new Date(data.pwdDeterminationDate) : null;
 
-  // Determine which method is the "special" one (latest-dated, gets relaxed deadline)
-  const specialIndex = findSpecialMethodIndex(data.additionalRecruitmentMethods);
+  // The last step to begin may fall wholly inside the 30 days before filing; every other one has only to begin before them.
+  const lastToBegin = lastStepToBegin(data.additionalRecruitmentMethods);
 
-  // Compute normal and special max dates
+  // The last day to begin, and the last day to end
   const normalMaxInfo = calculateMethodMaxDate(data, false);
   const specialMaxInfo = calculateMethodMaxDate(data, true);
 
   data.additionalRecruitmentMethods.forEach((method, index) => {
-    const isSpecial = index === specialIndex;
-    const maxDateInfo = isSpecial ? specialMaxInfo : normalMaxInfo;
+    const beginByInfo = index === lastToBegin ? specialMaxInfo : normalMaxInfo;
+    /** The limit a day of this step is past, if any: the first day has to be in time to begin, the rest to end. */
+    const passed = (date: string, begins: boolean) =>
+      [specialMaxInfo, ...(begins ? [beginByInfo] : [])].find((info) => info && new Date(date) > info.date) ?? null;
+    const byDay = (info: NonNullable<ReturnType<typeof passed>>) => `on or before ${format(parseISO(info.dateStr), 'MMM d, yyyy')} (${info.reason})`;
 
     // Validate single-date methods
     if (method.date) {
@@ -600,10 +609,11 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
           path: ['additionalRecruitmentMethods', index, 'date'],
         });
       }
-      if (maxDateInfo && methodDate > maxDateInfo.date) {
+      const late = passed(method.date, true);
+      if (late) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Method date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
+          message: `Method date must be ${byDay(late)}`,
           path: ['additionalRecruitmentMethods', index, 'date'],
         });
       }
@@ -619,6 +629,14 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
           path: ['additionalRecruitmentMethods', index, 'startDate'],
         });
       }
+      const late = passed(method.startDate, true);
+      if (late) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Start date must be ${byDay(late)}`,
+          path: ['additionalRecruitmentMethods', index, 'startDate'],
+        });
+      }
     }
     if (method.endDate) {
       const endDate = new Date(method.endDate);
@@ -629,10 +647,12 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
           path: ['additionalRecruitmentMethods', index, 'endDate'],
         });
       }
-      if (maxDateInfo && endDate > maxDateInfo.date) {
+      // An end with no start stands for the whole step.
+      const late = passed(method.endDate, !method.startDate);
+      if (late) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `End date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
+          message: `End date must be ${byDay(late)}`,
           path: ['additionalRecruitmentMethods', index, 'endDate'],
         });
       }
@@ -640,6 +660,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
 
     // Validate sub-entry methods
     if (method.subEntries) {
+      const firstDay = methodFirstDay(method);
       method.subEntries.forEach((entry, subIndex) => {
         if (!entry.date) return;
         const entryDate = new Date(entry.date);
@@ -650,10 +671,11 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
             path: ['additionalRecruitmentMethods', index, 'subEntries', subIndex, 'date'],
           });
         }
-        if (maxDateInfo && entryDate > maxDateInfo.date) {
+        const late = passed(entry.date, entry.date === firstDay);
+        if (late) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: `Entry date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
+            message: `Entry date must be ${byDay(late)}`,
             path: ['additionalRecruitmentMethods', index, 'subEntries', subIndex, 'date'],
           });
         }
@@ -663,35 +685,13 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
 }
 
 /**
- * Find which method is the "special" one (latest-dated).
- * Returns index of the latest method, or -1 if none have dates.
- */
-function findSpecialMethodIndex(
-  methods: CrossValidationData['additionalRecruitmentMethods']
-): number {
-  if (!methods || methods.length === 0) return -1;
-
-  let latestDate: string | undefined;
-  let latestIndex = -1;
-
-  methods.forEach((method, index) => {
-    const methodDate = getMethodLatestDate(method);
-    if (methodDate && (!latestDate || methodDate > latestDate)) {
-      latestDate = methodDate;
-      latestIndex = index;
-    }
-  });
-
-  return latestIndex;
-}
-
-/**
  * Calculate maximum allowed date for recruitment methods.
  *
  * @param data - Form data
- * @param isSpecial - If true, the relaxed deadline: first+180 (the PWD itself
- *                    while it limits the case). If false, the normal one:
- *                    first+150 (PWD-30 while it limits the case). The PWD rule
+ * @param isSpecial - If true, the last day a step may end, and the last to
+ *                    begin may begin: first+180 (the PWD itself while it limits
+ *                    the case). If false, the last day every other step may
+ *                    begin: first+150 (PWD-30 while it limits the case). The PWD rule
  *                    is pwdStepLimitFromCase (convex/lib/perm/dates/pwdValidity.ts).
  */
 function calculateMethodMaxDate(
@@ -1115,6 +1115,7 @@ function formDataToValidationData(data: CaseFormData) {
     ...rfeValidatorDates(data.rfeEntries, (own) => getActiveEntry(own, requestsLeft(data, own))),
     is_professional_occupation: data.isProfessionalOccupation,
     sunday_ad_second_in_journal: data.sundayAdSecondInJournal ?? false,
+    no_sunday_paper: data.noSundayPaper ?? false,
     // The basis and a family case's I-130
     case_basis: data.caseBasis || null,
     family_category: data.familyCategory || null,
@@ -1173,7 +1174,7 @@ function calculateRecruitmentStartDate(data: CaseFormData): string | null {
 }
 
 /**
- * Calculate recruitment end date (MAX of all end dates - last recruitment step).
+ * The day the 30-day wait is counted from (getLastRecruitmentDate).
  * Delegates to lib/perm's getLastRecruitmentDate().
  */
 function calculateRecruitmentEndDate(data: CaseFormData): string | null {

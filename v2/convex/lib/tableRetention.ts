@@ -34,7 +34,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   reminderInviteCounts: { kind: "account", rule: "deleted with the account" },
   clientCaseLinks: {
     kind: "account",
-    rule: "deleted when the owner ends it, with its case and with either account; an ended or expired one 30 days on (clientCaseLinks.expireLinks)",
+    rule: "deleted when the owner ends it, with its case and with either account; an ended or expired one 30 days on, and a ticked ask 30 days after its tick (clientCaseLinks.expireLinks)",
   },
   teamMembers: {
     kind: "account",

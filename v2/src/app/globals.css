@@ -1850,7 +1850,8 @@ html > body[data-scroll-locked] {
   padding: revert-layer;
   list-style: revert-layer;
 }
-.prose-article .prose-reset :where(h2, h3, h4) {
+/* A section kept shut (`Fold`) draws its own heading line too: the hint, the caret and one rule under the row. */
+.prose-article :is(.prose-reset, summary) :where(h2, h3, h4) {
   margin: revert-layer;
   padding: revert-layer;
   border: revert-layer;

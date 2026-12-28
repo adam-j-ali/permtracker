@@ -16,6 +16,7 @@ import {
   mapToValidatorFormat,
   pwdBearingFromCase,
   validateRecruitment,
+  adWords,
 } from '@convex/lib/perm';
 import { weekdayName } from '@convex/lib/months';
 import type { RecruitmentDates } from './tools';
@@ -32,7 +33,7 @@ const DAYS = {
 } as const satisfies Partial<Record<keyof RecruitmentDates, string>>;
 
 /** What of a saved case the check reads: the recruitment's own dates and choices, nothing else on it. */
-const FROM_CASE = [...Object.keys(DAYS), 'additionalRecruitmentMethods', 'isProfessionalOccupation', 'sundayAdSecondInJournal'] as const;
+const FROM_CASE = [...Object.keys(DAYS), 'additionalRecruitmentMethods', 'isProfessionalOccupation', 'sundayAdSecondInJournal', 'noSundayPaper'] as const;
 
 const WAGE_WORDS = {
   none: null,
@@ -75,17 +76,19 @@ export function checkRecruitment(sent: RecruitmentDates, saved: Record<string, u
     ...mapToValidatorFormat(dates),
     is_professional_occupation: dates.isProfessionalOccupation ?? false,
     sunday_ad_second_in_journal: dates.sundayAdSecondInJournal ?? false,
+    no_sunday_paper: dates.noSundayPaper ?? false,
   });
   const window = calculateFilingWindowFromCase({ ...dates, isProfessionalOccupation: dates.isProfessionalOccupation ?? false });
   const firstDay = window ? getReadyToFileDate(dates, window.opens) : undefined;
-  const wage = WAGE_WORDS[pwdBearingFromCase(dates)];
+  const says = WAGE_WORDS[pwdBearingFromCase(dates)];
+  const wage = says && adWords(says, dates);
   // The case page's own sentence. The rest of the saved case says whether the ETA 9089 is filed already, or needed at all.
   const cantFile = cantFileLine({ ...saved, ...dates }, today);
 
   return {
     dates: days.map(({ field, date }) => {
       const holiday = federalHolidayName(date);
-      return { what: DAYS[field], date, weekday: weekdayName(date), ...(holiday ? { federalHoliday: holiday } : {}), ...(field in given ? {} : { savedOnCase: true }) };
+      return { what: adWords(DAYS[field], dates), date, weekday: weekdayName(date), ...(holiday ? { federalHoliday: holiday } : {}), ...(field in given ? {} : { savedOnCase: true }) };
     }),
     // The same rules a save goes through; none broken is an empty list.
     problems: [...rules.errors, ...rules.warnings].map((p) => p.message),

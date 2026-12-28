@@ -3,7 +3,7 @@ import { createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 
 /**
- * A professional journal ad in place of one Sunday ad (lib/perm/recruitment/journalAd.ts), through the save itself: the
+ * A professional journal ad in place of one Sunday ad (lib/perm/recruitment/adChoices.ts), through the save itself: the
  * server takes a day that isn't a Sunday only while the case is a professional occupation and the choice is made.
  */
 beforeEach(() => {

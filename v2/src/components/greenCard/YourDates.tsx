@@ -26,7 +26,7 @@ export const SOON_DAYS = 30;
 export function datesOf(groups: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later"> | undefined | null): DeadlineItem[] {
   if (!groups) return [];
   return [...groups.overdue, ...groups.thisWeek, ...groups.thisMonth, ...groups.later]
-    .map((d) => ({ ...d, label: ownCaseDeadlineLabel(d.type, d.label) }))
+    .map((d) => ({ ...d, label: ownCaseDeadlineLabel(d.type, d.label, d.adName) }))
     .sort((a, b) => a.daysUntil - b.daysUntil);
 }
 

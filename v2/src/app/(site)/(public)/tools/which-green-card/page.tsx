@@ -40,7 +40,7 @@ const FAQS = [
   },
   {
     q: "Which categories don't need an employer?",
-    a: "Two: EB-1A for extraordinary ability, and the EB-2 national interest waiver. Either can be filed by the person themselves. Every other employment category needs a US employer, and EB-2 and EB-3 through an employer need a PERM first.",
+    a: "Among job-based petitions on Form I-140, two: EB-1A for extraordinary ability and the EB-2 national interest waiver, and you can file either yourself. EB-1B, EB-1C, EB-3 and other EB-2 cases need a US employer. An EB-5 investor files for themselves too, on a different form.",
   },
   {
     q: "What is the national interest waiver test?",

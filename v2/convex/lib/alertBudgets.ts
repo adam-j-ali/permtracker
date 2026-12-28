@@ -87,6 +87,8 @@ export const BUDGETS = {
    * account also has its own daily cap (CLIENT_INVITES_PER_ACCOUNT below).
    */
   clientInvite: { key: "client_invite_global", limit: 30, label: "Client case invitations" },
+  /** The email telling a client their firm asked for something (convex/clientAsks.ts), once a day for a shared case at most. */
+  clientAsk: { key: "client_ask_global", limit: 40, label: "Requests to clients" },
   /** The email inviting a colleague to a firm's team (convex/team.ts), under each account's own daily cap (TEAM_INVITES_PER_ACCOUNT). */
   teamInvite: { key: "team_invite_global", limit: 20, label: "Team invitations" },
   /** Confirmations for the USCIS receipt tracking beta (convex/uscisAlerts.ts). */
@@ -187,6 +189,7 @@ export const LIST_MAIL_POOLS = [
   "reminderInvite",
   "reminderCopy",
   "clientInvite",
+  "clientAsk",
   "teamInvite",
   "uscisConfirm",
   "uscisAlert",

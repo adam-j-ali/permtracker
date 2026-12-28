@@ -38,7 +38,7 @@ export function caseListParams(filters: CaseListFilters, sort: CaseListSort = DE
 }
 
 /** A view of the case list, as the assistant asks for it. */
-export interface ListView extends Omit<CaseListFilters, "activeOnly"> {
+export interface ListView extends Omit<CaseListFilters, "activeOnly" | "group"> {
   sortBy?: CaseListSortField;
   sortOrder?: CaseListSort["sortOrder"];
   /** Closed and completed cases too; a closed or complete stage asks for them by itself. */

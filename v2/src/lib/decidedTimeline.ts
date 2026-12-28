@@ -1,4 +1,4 @@
-import { calculateFilingWindowFromCase, pwdExpirationOnRecord, type FilingWindow } from "@/lib/perm";
+import { calculateFilingWindowFromCase, getReadyToFileDate, pwdExpirationOnRecord, type FilingWindow } from "@/lib/perm";
 import { formatWage } from "@/lib/wageFormat";
 import { daysBetween } from "@convex/lib/time";
 
@@ -6,8 +6,8 @@ import stepTable from "../../scripts/data/recruitment_steps.json";
 
 /**
  * A decided PERM case's own dates, in order: its wage request, each recruitment step DOL's file
- * prints, the quiet period's end, the filing and the decision. Read from DOL's published file
- * (perm_cases) joined to the wage request the case names (pwd_cases); the quiet period's end and
+ * prints, the first day it could be filed, the filing and the decision. Read from DOL's published
+ * file (perm_cases) joined to the wage request the case names (pwd_cases); the first filing day and
  * the window's close come from the central filing-window rule, so the case page dates them the
  * way the app's deadlines do.
  */
@@ -54,10 +54,10 @@ export interface TimelineStep {
 
 export interface DecidedTimeline {
   steps: TimelineStep[];
-  /** The first day the PERM could be filed: the last recruitment step plus the quiet period. */
-  quietEnd: string | null;
-  /** Days from the quiet period's end to the filing; null when either is missing. */
-  filedAfterQuiet: number | null;
+  /** The first day the PERM could be filed: the quiet period's end, or once the last posting was down. */
+  readyOn: string | null;
+  /** Days from that day to the filing; null when either is missing. */
+  filedAfterReady: number | null;
 }
 
 const STEP_LABEL: Record<string, string> = Object.fromEntries(
@@ -133,7 +133,7 @@ export function decidedTimeline(r: DecidedRecord): DecidedTimeline {
     add({ key: `step-${id}`, date: from, until: to ?? undefined, label: STEP_LABEL[id] ?? id.replace(/_/g, " "), tone: "recruitment" });
   }
 
-  const window: FilingWindow | null = calculateFilingWindowFromCase({
+  const recruitment = {
     sundayAdFirstDate: ad1 ?? undefined,
     sundayAdSecondDate: ad2 ?? ad1 ?? undefined,
     jobOrderStartDate: jobFrom ?? undefined,
@@ -144,20 +144,27 @@ export function decidedTimeline(r: DecidedRecord): DecidedTimeline {
     // The determination's own last day (the file lists the day before it). With no determination date on
     // record, the file's date stands: a day early is the safe side of a window's close.
     pwdExpirationDate: expiry?.date ?? iso(pwd?.expires) ?? undefined,
-  });
-  const quietEnd = window?.opens ?? null;
-  if (quietEnd) add({ key: "quiet", date: quietEnd, label: "Quiet period ended", detail: "The first day the PERM could be filed", tone: "quiet" });
+  };
+  const window: FilingWindow | null = calculateFilingWindowFromCase(recruitment);
+  const readyOn = (window && getReadyToFileDate(recruitment, window.opens)) ?? null;
+  if (readyOn) {
+    const label = readyOn === window?.opens ? "Quiet period ended" : "Recruitment was over";
+    add({ key: "quiet", date: readyOn, label, detail: "The first day the PERM could be filed", tone: "quiet" });
+  }
 
   const filed = iso(r.receivedDate);
-  const filedAfterQuiet = filed && quietEnd ? daysBetween(quietEnd, filed) : null;
+  const filedAfterReady = filed && readyOn ? daysBetween(readyOn, filed) : null;
   if (filed) {
     add({
       key: "filed",
       date: filed,
       label: "PERM filed",
-      detail: filedAfterQuiet !== null && filedAfterQuiet >= 0
-        ? `${filedAfterQuiet === 0 ? "The day" : `${filedAfterQuiet} ${filedAfterQuiet === 1 ? "day" : "days"}`} after the quiet period ended`
-        : undefined,
+      detail:
+        filedAfterReady === null || filedAfterReady < 0
+          ? undefined
+          : filedAfterReady === 0
+            ? "The first day it could be"
+            : `${filedAfterReady} ${filedAfterReady === 1 ? "day" : "days"} after the first day it could be`,
       tone: "filed",
     });
   }
@@ -175,5 +182,5 @@ export function decidedTimeline(r: DecidedRecord): DecidedTimeline {
 
   // Stable by date: on one day, the order the steps happen in (as added).
   const ordered = steps.map((s, i) => ({ s, i })).sort((a, b) => a.s.date.localeCompare(b.s.date) || a.i - b.i).map((x) => x.s);
-  return { steps: ordered, quietEnd, filedAfterQuiet };
+  return { steps: ordered, readyOn, filedAfterReady };
 }

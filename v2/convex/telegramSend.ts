@@ -668,7 +668,7 @@ export const sweepMatches = internalAction({
         );
         if (outcome.outcome === "sent") {
           out.sent++;
-          await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false }).catch(() => undefined);
+          await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false, match: true }).catch(() => undefined);
           continue;
         }
         if (outcome.outcome === "gone") out.closed++;

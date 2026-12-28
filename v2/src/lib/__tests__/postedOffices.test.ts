@@ -88,14 +88,14 @@ describe("officeTimes", () => {
 describe("sinceFirst", () => {
   it("sets the newest figure against the line's first, dated, never as a span of months", () => {
     const [now] = officeTimes(O_ROWS, "2026-11-20")!.now;
-    expect(sinceFirst(now!)).toEqual({ text: "7 months on September 5, 2025", dir: "up", tone: "bad" });
+    expect(sinceFirst(now!)).toEqual({ text: "up from 7 months on September 5, 2025", dir: "up", tone: "bad" });
   });
 
   it("calls a shorter wait good and an unchanged one level", () => {
     const down = officeTimes([r("SCD", "2026-01-14", 9.5), r("SCD", "2026-11-20", 6)], "2026-11-20")!.now[0]!;
-    expect(sinceFirst(down)).toEqual({ text: "9.5 months on January 14, 2026", dir: "down", tone: "good" });
+    expect(sinceFirst(down)).toEqual({ text: "down from 9.5 months on January 14, 2026", dir: "down", tone: "good" });
     const same = officeTimes([r("SCD", "2026-01-14", 6), r("SCD", "2026-11-20", 6)], "2026-11-20")!.now[0]!;
-    expect(sinceFirst(same)).toMatchObject({ dir: "level", tone: "neutral" });
+    expect(sinceFirst(same)).toMatchObject({ text: "the same on January 14, 2026", dir: "level", tone: "neutral" });
   });
 
   it("says nothing for a line of one posting", () => {

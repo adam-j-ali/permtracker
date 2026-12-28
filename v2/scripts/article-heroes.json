@@ -2351,5 +2351,236 @@
     "drawing": "compass",
     "credit": "Drawing: PERM Tracker",
     "alt": "A compass"
+  },
+  "guides/daca-renewal-and-lapse": {
+    "photo": {
+      "file": "uscis-ead-card.jpg",
+      "fit": "contain"
+    },
+    "credit": "Image: U.S. Citizenship and Immigration Services, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:USCIS_EAD_card.jpg",
+    "alt": "A sample Employment Authorization Document card from USCIS, printed with the word Specimen"
+  },
+  "guides/bia-appeal-deadline-and-steps": {
+    "photo": {
+      "file": "rfk-doj.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: Gunnar Klack / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2014-04-04-Robert-F-Kennedy-Department-of-Justice-Building-Washington-DC.jpg",
+    "alt": "The Robert F. Kennedy Department of Justice Building in Washington, D.C. The Board of Immigration Appeals is part of the Justice Department"
+  },
+  "guides/what-an-immigration-judges-grant-rate-tells-you": {
+    "photo": {
+      "file": "court.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Carol M. Highsmith / Library of Congress, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:East_courtroom,_Judge%27s_bench_and_Jury_box,_Howard_M._Metzenbaum_U.S._Courthouse,_Cleveland,_Ohio_LCCN2010719484.tif",
+    "alt": "A federal courtroom in the Howard M. Metzenbaum U.S. Courthouse in Cleveland, with the judge's bench and the flag"
+  },
+  "guides/what-your-receipt-block-shows": {
+    "photo": {
+      "file": "boxes.jpg",
+      "focus": [
+        0.5,
+        0.62
+      ]
+    },
+    "credit": "Photo: Jerry Kiesewetter / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Numbers_and_Letters_(Unsplash).jpg",
+    "alt": "Two banks of numbered mailboxes, from B105 to B304, under a patterned wall"
+  },
+  "guides/three-counts-of-the-green-card-line": {
+    "photo": {
+      "file": "passport-soft.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Jon Rawlinson / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Passport_pages_26-27.jpg",
+    "alt": "An open passport with entry and departure stamps from several countries"
+  },
+  "guides/how-often-uscis-asks-for-more-evidence": {
+    "photo": {
+      "file": "filing.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: iBjorn / Wikimedia Commons, CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Filing_System_-_Flickr_-_iBjorn.jpg",
+    "alt": "A green crate of labeled paper file folders in front of a wooden box"
+  },
+  "guides/what-dol-decides-in-a-day": {
+    "photo": {
+      "file": "clock.jpg",
+      "focus": [
+        0.35,
+        0.18
+      ]
+    },
+    "credit": "Photo: Mattsjc / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Station_clock_by_track_at_Centennial_Station_(Olympia-Lacey_Washington_Amtrak_stop).jpg",
+    "alt": "A green station clock on a post beside a fenced rail platform under a cloudy sky"
+  },
+  "guides/where-perm-jobs-are": {
+    "photo": {
+      "file": "nyc.jpg",
+      "focus": [
+        0.5,
+        0.42
+      ]
+    },
+    "credit": "Photo: Jakub Hałun / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Manhattan_from_Brooklyn_Bridge_Park,_New_York_City,_20231005_0912_2144.jpg",
+    "alt": "Lower Manhattan towers across the East River, with old wooden pier posts in the water"
+  },
+  "guides/what-a-wage-violation-finding-means": {
+    "photo": {
+      "file": "cash.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Milad Mosapoor / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Us_dollars_one_hundred_banknotes.jpg",
+    "alt": "A hand holding a fan of United States hundred dollar bills"
+  },
+  "changelog/work-on-cases-with-a-colleague": {
+    "drawing": "books",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A stack of books with a green bookmark"
+  },
+  "guides/will-my-child-age-out": {
+    "photo": {
+      "file": "will-my-child-age-out.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Francesca Cesa Bianchi / Wikimedia Commons, CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Italy_-_birthday_cake_with_candles_1.jpg",
+    "alt": "A birthday cake with many lit pink candle wicks, decorated with fruit and cream"
+  },
+  "guides/i-751-after-divorce-or-without-your-spouse": {
+    "photo": {
+      "file": "i-751-after-divorce-or-without-your-spouse.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: advokatsmart.no / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Property_Law_-_Gavel_and_Block_and_House_Keys.jpg",
+    "alt": "A judge's gavel on its block beside a small model house and a set of keys"
+  },
+  "guides/renewing-a-green-card": {
+    "photo": {
+      "file": "renewing-a-green-card.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ],
+      "fit": "contain"
+    },
+    "credit": "Image: U.S. Citizenship and Immigration Services",
+    "source": "https://www.uscis.gov/sites/default/files/document/guides/GreenCard_Comparison_EN.PDF.pdf",
+    "alt": "USCIS's specimen Permanent Resident Card, front side, marked specimen, showing the card expiry date"
+  },
+  "guides/visa-refusal-codes": {
+    "photo": {
+      "file": "visa-refusal-codes.jpg",
+      "focus": [
+        0.6,
+        0.5
+      ]
+    },
+    "credit": "Photo: NorthenPass / Wikimedia Commons, CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Consulado-noche.jpg",
+    "alt": "The US consulate general in Ciudad Juarez at night, with light trails from traffic on the road beside it"
+  },
+  "guides/h1b-weighted-lottery-worked-example": {
+    "photo": {
+      "file": "h1b-weighted-lottery-worked-example.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    "credit": "Photo: P2u111 / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lots_of_dice_01.jpg",
+    "alt": "A close view of white dice with blue and red dots piled on a dark table"
+  },
+  "guides/cap-gap-what-it-covers": {
+    "photo": {
+      "file": "cap-gap-what-it-covers.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: vv@ldzen / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Congratulations!_(4648647787).jpg",
+    "alt": "A university commencement in a large arena, with balloons rising over rows of graduates"
+  },
+  "guides/re-registering-for-tps": {
+    "photo": {
+      "file": "re-registering-for-tps.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Szűcs László / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Alarm_clock_on_a_chair_(Unsplash).jpg",
+    "alt": "A black alarm clock with two bells standing on a slatted wooden table outdoors"
+  },
+  "guides/why-there-is-a-green-card-waiting-line": {
+    "photo": {
+      "file": "why-there-is-a-green-card-waiting-line.jpg",
+      "focus": [
+        0.45,
+        0.55
+      ]
+    },
+    "credit": "Photo: Ed Westcott / US Department of Energy, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Line_of_People_Outside_of_A_%26_P_Store_1944_Oak_Ridge_(15907898408).jpg",
+    "alt": "A long line of people waiting outside a grocery store in a 1944 black and white photograph"
+  },
+  "guides/h1b-wage-violations-what-a-worker-can-do": {
+    "photo": {
+      "file": "h1b-wage-violations-what-a-worker-can-do.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    "credit": "Photo: jakeandlindsay / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Calculator_(5639214967).jpg",
+    "alt": "A close view of a pocket calculator with dark and red keys on a wooden table"
+  },
+  "guides/find-perm-employers-near-you": {
+    "photo": {
+      "file": "find-perm-employers-near-you.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Larry D. Moore / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:700_Lavaca_Street_Austin_Texas_Travis_County_Offices.jpg",
+    "alt": "A tall glass office building reflecting clouds above a street in Austin, Texas"
   }
 }

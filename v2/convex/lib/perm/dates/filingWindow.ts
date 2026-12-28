@@ -19,7 +19,7 @@
 
 import { differenceInDays, format, max, min, parseISO, isValid, startOfDay } from "date-fns";
 import { easternDay } from "../../time";
-import { getFirstRecruitmentStepForPwd, pwdFilingLimitFromCase } from "./pwdValidity";
+import { getFirstRecruitmentStepForPwd, methodFirstDay, pwdFilingLimitFromCase } from "./pwdValidity";
 
 // ============================================================================
 // CONSTANTS - Imported from single source of truth
@@ -377,6 +377,7 @@ export function calculateRecruitmentWindowFromCase(caseData: {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   jobOrderStartDate?: string;
   noticeOfFilingStartDate?: string;
   additionalRecruitmentStartDate?: string;
@@ -467,6 +468,7 @@ export function getFirstRecruitmentDate(data: {
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   jobOrderStartDate?: string | null;
   noticeOfFilingStartDate?: string | null;
   isProfessionalOccupation?: boolean | null;
@@ -499,13 +501,26 @@ interface RecruitmentEndFields {
   additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields> | null;
 }
 
+/** A step's first day; with only its last day entered, that one, the stricter reading. */
+const begunOn = (m: MethodDateFields): string | undefined => methodFirstDay(m) ?? getMethodLatestDate(m);
+
 /**
- * Extract last recruitment date for quiet period calculation.
+ * Which additional step may fall wholly inside the 30 days before filing: the one that begins last, or -1 when none has
+ * a day. 20 CFR 656.17(e)(1)(ii): "Only one of the additional steps may consist solely of activity that took place within
+ * 30 days of the filing of the application." Every other one needs only to have begun before those 30 days: it may still
+ * be running inside them.
+ */
+export function lastStepToBegin(methods: ReadonlyArray<MethodDateFields> | null | undefined): number {
+  const firsts = (methods ?? []).map(begunOn);
+  return firsts.reduce((last, day, i) => (day && (last < 0 || day > firsts[last]!) ? i : last), -1);
+}
+
+/**
+ * The day the 30-day wait before filing runs from.
  *
- * Last = latest of (the later of the two ads, job order end, notice of filing end)
- * For professional occupations: also includes additional recruitment end dates,
- * BUT excludes the latest-dated additional method per 20 CFR 656.17(e)(1)(ii)
- * which allows one additional method to complete within the quiet period.
+ * The latest of the later of the two ads, the job order's end and the notice of filing's end, which all have to be over
+ * by then. For a professional occupation also the first day of each additional step but the last to begin
+ * (lastStepToBegin).
  *
  * IMPORTANT: Additional recruitment dates (additionalRecruitmentEndDate, additionalRecruitmentMethods)
  * should ONLY be included if isProfessionalOccupation is true. Non-professional cases
@@ -516,16 +531,16 @@ interface RecruitmentEndFields {
  * @returns ISO date string or undefined
  */
 export function getLastRecruitmentDate(data: RecruitmentEndFields, isProfessionalOccupation: boolean = false): string | undefined {
-  return latestStepEnd(data, isProfessionalOccupation, false);
+  return latestStepDay(data, isProfessionalOccupation, beforeTheWait);
 }
 
 /**
  * The day the case's recruitment is really over: the end of every step it has, the latest additional one included.
- * That one may run inside the 30 days before filing (20 CFR 656.17(e)(1)(ii)), so it never moves the filing window
- * (getLastRecruitmentDate), but recruitment isn't complete while it's still up.
+ * An additional step may run inside the 30 days before filing (20 CFR 656.17(e)(1)(ii)), so its last day never moves the
+ * filing window (getLastRecruitmentDate), but recruitment isn't complete while one is still up.
  */
 export function getRecruitmentOverDate(data: RecruitmentEndFields, isProfessionalOccupation: boolean = false): string | undefined {
-  return latestStepEnd(data, isProfessionalOccupation, true);
+  return latestStepDay(data, isProfessionalOccupation, (methods) => methods.map(getMethodLatestDate));
 }
 
 /**
@@ -548,11 +563,21 @@ export function getReadyToFileDate(
   return dayAfter > opensOn ? dayAfter : opensOn;
 }
 
-function latestStepEnd(data: RecruitmentEndFields, isProfessionalOccupation: boolean, withLastAdditional: boolean): string | undefined {
+/** The day each additional step has to have begun by: its first, for every one but the last to begin. */
+function beforeTheWait(methods: ReadonlyArray<MethodDateFields>): (string | undefined)[] {
+  const exempt = lastStepToBegin(methods);
+  return methods.map((m, i) => (i === exempt ? undefined : begunOn(m)));
+}
+
+function latestStepDay(
+  data: RecruitmentEndFields,
+  isProfessionalOccupation: boolean,
+  additionalDays: (methods: ReadonlyArray<MethodDateFields>) => (string | undefined)[],
+): string | undefined {
   // Base recruitment dates (required for all cases)
   const dates = [
     data.sundayAdSecondDate,
-    // The Sunday ad may run after a professional journal ad (recruitment/journalAd.ts); alone it ends nothing.
+    // The Sunday ad may run after a professional journal ad (recruitment/adChoices.ts); alone it ends nothing.
     data.sundayAdSecondDate ? data.sundayAdFirstDate : undefined,
     data.jobOrderEndDate,
     data.noticeOfFilingEndDate,
@@ -565,20 +590,7 @@ function latestStepEnd(data: RecruitmentEndFields, isProfessionalOccupation: boo
       dates.push(data.additionalRecruitmentEndDate);
     }
 
-    // Per-method dates: exclude the latest-dated method (the "special" one)
-    // Per 20 CFR 656.17(e)(1)(ii), one additional method may complete within the quiet period
-    if (data.additionalRecruitmentMethods) {
-      const methodDates = data.additionalRecruitmentMethods
-        .map((method) => getMethodLatestDate(method))
-        .filter((d): d is string => !!d);
-
-      if (methodDates.length > 0) {
-        // Sort descending to find the latest
-        const sorted = [...methodDates].sort().reverse();
-        // Exclude the latest (first after sort) — it's the "special" method
-        dates.push(...(withLastAdditional ? sorted : sorted.slice(1)));
-      }
-    }
+    dates.push(...additionalDays(data.additionalRecruitmentMethods ?? []).filter((d): d is string => !!d));
   }
 
   if (dates.length === 0) return undefined;
@@ -603,6 +615,7 @@ export function calculateFilingWindowFromCase(caseData: {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;
@@ -634,6 +647,7 @@ export function getFilingWindowStatusFromCase(
     sundayAdFirstDate?: string;
     sundayAdSecondDate?: string;
     sundayAdSecondInJournal?: boolean;
+    noSundayPaper?: boolean;
     jobOrderStartDate?: string;
     jobOrderEndDate?: string;
     noticeOfFilingStartDate?: string;

@@ -94,7 +94,7 @@ import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@
 import { i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
-import { caseBasisOf, greenCardPathOf, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { caseBasisOf, greenCardPathOf, PERSONAL_ONLY_BASES, hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
@@ -136,6 +136,7 @@ import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { TrendChip } from "@/components/data/FigureRow";
+import { StepPosted } from "@/components/timeline/StepBeside";
 import { HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
 import { stepTrend } from "@/components/timeline/stepPace";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
@@ -858,13 +859,19 @@ function RoadStep({
   // The step's own box, opened: where the person is, or where a denial stopped the road.
   const shown = step.state === "now" || stopped;
   const opened = shown || expanded;
-  const trend = road ? stepTrend(road) : null;
+  // A road with no green card at its end has no peers by step: its step beside USCIS's time and the month it was filed,
+  // whose verdict stands in for the chip.
+  const compared = step.state === "now" && caseData && hasNoGreenCard(caseData) ? (road?.posted ?? null) : null;
+  const trend = road && !compared ? stepTrend(road) : null;
   // Each receipt saved on the step, with the updates saved from the person's own USCIS account for it.
   const receipts = step.numbers.flatMap((n) =>
     RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, thing: receiptThing(n.label), lines: saved[n.field as CaseReceiptField]?.lines ?? [], its: saved[n.field as CaseReceiptField] }] : [],
   );
   // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
   const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
+  // The premium note asks for the day USCIS received the I-907: on a folded step its place is right under the note.
+  const premiumDay =
+    !opened && step.key === "petition" && caseData && premiumWords(caseData, today, false)?.owed === "if" ? dates.filter((d) => d.field === "i140I907ReceivedDate") : [];
   const nvc = numbers.find((n) => n.field === "nvcCaseNumber")?.value ?? null;
   // A step USCIS can be asked about today says so; one whose day is still ahead waits behind its own line.
   const askNow = inquiries.filter((q) => !waitsToAsk(q));
@@ -952,6 +959,8 @@ function RoadStep({
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
+        {premiumDay.length > 0 ? <Facts caseId={caseId} of={step.title} fields={premiumDay} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-3" /> : null}{" "}
+        {compared ? <StepPosted c={compared} sinceFiling={road!.leg.start?.date !== compared.filed} className="mt-5 border-t-2 border-foreground/15 pt-5" /> : null}{" "}
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}
         <StepInquiryLines inquiries={askNow} className="mt-3" />{" "}
         {askLater.length > 0 ? (

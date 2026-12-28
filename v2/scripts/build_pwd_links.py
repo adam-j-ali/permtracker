@@ -5,9 +5,9 @@ each determination. Joined, they answer two questions no single file can:
 
   - how long after the wage determination the PERM went in (the employer's recruitment and
     preparation, the part of the process it controls), and
-  - how soon after the quiet period ended it was filed: recruitment's last step plus 30 days is
-    the first day a PERM may be filed (20 C.F.R. § 656.17(e)), and a firm that files within two
-    weeks of it is moving as fast as the rules allow.
+  - how soon it was filed after the first day it could be: 30 days after the last required
+    recruitment step, or once the last posting is down if that's later (20 C.F.R. § 656.17(e)). A
+    firm that files within two weeks of that day is moving as fast as the rules allow.
 
 Only wage requests determined long enough ago that their PERMs have been decided count. A PERM
 shows up here only once DOL decides it, so a recent determination's linked cases are the ones
@@ -47,7 +47,7 @@ from collections import defaultdict
 
 from lib_days import day_of, days_between
 from lib_db import Database, query_rows, record_run, stamp_freshness
-from lib_recruitment import quiet_period_end
+from lib_recruitment import first_filing_day
 from lib_reference import sync_rows
 
 TABLE = "perm_pwd_stats"
@@ -175,7 +175,7 @@ def plan(cases: list[dict], start: str, end: str) -> list[list]:
             continue
         keys = [ALL] + [(k, c[k]) for k in ("employer", "attorney", "occupation") if c[k]]
         gap = days_between(day_of(c["determined"]), day_of(c["filed"]))
-        q = days_between(day_of(quiet_period_end(c)), day_of(c["filed"]))
+        q = days_between(day_of(first_filing_day(c)), day_of(c["filed"]))
         for key in keys:
             if gap is not None and 0 <= gap <= MAX_GAP_DAYS:
                 gaps[key].append(gap)

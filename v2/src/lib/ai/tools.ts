@@ -62,9 +62,13 @@ export type QueryCasesOutput = z.infer<typeof QueryCasesOutputSchema>;
 /**
  * Schema for queryCases countOnly output
  */
-/** The choice of a professional journal ad (convex/lib/perm/recruitment/journalAd.ts), as the chat may record it. */
+/** The choice of a professional journal ad (convex/lib/perm/recruitment/adChoices.ts), as the chat may record it. */
 const SECOND_AD_JOURNAL =
   'true only when the person says the second ad runs in a professional journal in place of a Sunday ad. A professional occupation only, and only where the job needs experience and an advanced degree and a professional journal would normally advertise it. Ask; never work it out from a date';
+
+/** A rural area with no Sunday paper (the same file), as the chat may record it. */
+const NO_SUNDAY_PAPER =
+  'true only when the person says the job is in a rural area whose newspaper has no Sunday edition, so the ads run in the edition with the widest circulation and need not be on a Sunday. Ask; never work it out from a date or a place';
 
 export const QueryCasesCountOutputSchema = z.object({
   count: z.number(),
@@ -122,7 +126,7 @@ const LIST_FILTER_SHAPE = {
     .optional()
     .describe("Only cases whose visa status on State's page was this at the last look"),
   kind: z.enum([...CASE_TYPES, 'work-visa']).optional().describe('Kind of case'),
-} satisfies Record<keyof Omit<CaseListFilters, 'activeOnly'>, z.ZodType>;
+} satisfies Record<keyof Omit<CaseListFilters, 'activeOnly' | 'group'>, z.ZodType>;
 
 /**
  * Schema for navigate tool input
@@ -866,12 +870,13 @@ export const CreateCaseInputSchema = z.object({
   ),
   jobOrderEndDate: ISODateString.optional().describe('Job order end date (YYYY-MM-DD)'),
   sundayAdFirstDate: ISODateString.optional().describe(
-    'First Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday)'
+    'First Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday unless noSundayPaper is true)'
   ),
   sundayAdSecondDate: ISODateString.optional().describe(
-    'Second Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday, after first), or the professional journal ad\'s date when sundayAdSecondInJournal is true'
+    'Second Sunday newspaper ad date (YYYY-MM-DD, after the first, a Sunday unless noSundayPaper is true), or the professional journal ad\'s date when sundayAdSecondInJournal is true'
   ),
   sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
+  noSundayPaper: z.boolean().optional().describe(NO_SUNDAY_PAPER),
   sundayAdNewspaper: z.string().optional().describe('Newspaper name for Sunday ads'),
   sundayAdJournalName: z.string().max(200).optional().describe('The professional journal\'s name, when the second ad ran in one'),
   noticeOfFilingStartDate: ISODateString.optional().describe(
@@ -1081,9 +1086,10 @@ export const UpdateCaseInputSchema = z.object({
   jobOrderStartDate: ISODateString.optional(),
   jobOrderEndDate: ISODateString.optional(),
   jobOrderState: z.string().max(2).optional().describe('Two-letter state code'),
-  sundayAdFirstDate: ISODateString.optional().describe('Must be a Sunday'),
-  sundayAdSecondDate: ISODateString.optional().describe('Must be a later Sunday, or any day when sundayAdSecondInJournal is true'),
+  sundayAdFirstDate: ISODateString.optional().describe('Must be a Sunday unless noSundayPaper is true'),
+  sundayAdSecondDate: ISODateString.optional().describe('Must be later than the first, and a Sunday unless noSundayPaper is true; any day when sundayAdSecondInJournal is true'),
   sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
+  noSundayPaper: z.boolean().optional().describe(NO_SUNDAY_PAPER),
   sundayAdNewspaper: z.string().max(500).optional(),
   sundayAdJournalName: z.string().max(200).optional(),
   noticeOfFilingStartDate: ISODateString.optional(),
@@ -1207,7 +1213,7 @@ export const UpdateCaseInputSchema = z.object({
     .optional()
     .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765), the travel document (I-131), or an H-1B or H-2 case\'s petition (I-129). Ask when the case has more than one pending; without it, the I-140 (the I-129 on an H-1B or H-2 case)'),
 
-  // Notes and tags
+  // Notes
   addNote: z
     .object({
       content: z.string().min(1).max(5000),
@@ -1221,8 +1227,6 @@ export const UpdateCaseInputSchema = z.object({
     .max(50)
     .optional()
     .describe('Mark notes done or deleted by their id'),
-  addTags: z.array(z.string().min(1).max(50)).max(20).optional(),
-  removeTags: z.array(z.string().min(1).max(50)).max(20).optional(),
 
   clearFields: z
     .array(z.enum(CLEARABLE_CASE_FIELDS))
@@ -1347,7 +1351,7 @@ The case's stage (caseStatus, progressStatus) is worked out from its dates. To m
 If you send only a stage, the tool answers with the date it needs; ask the person for it. Set setStageByHand only when they explicitly want the stage set without the date. To close a case use archiveCase.
 
 ## LISTS ARE CHANGED, NEVER REPLACED
-addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges, addTags / removeTags. Everything already on the case stays.
+addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges. Everything already on the case stays.
 
 ## WHAT IT DOES FOR YOU
 - PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days, unless the day on DOL's letter is given).
@@ -1577,6 +1581,7 @@ export const RecruitmentDatesInputSchema = z.object({
   noticeOfFilingEndDate: planned,
   isProfessionalOccupation: z.boolean().optional(),
   sundayAdSecondInJournal: z.boolean().optional().describe("True only when they said the second ad runs in a professional journal"),
+  noSundayPaper: z.boolean().optional().describe("True only when they said the area has no Sunday newspaper"),
 });
 export type RecruitmentDates = Omit<z.infer<typeof RecruitmentDatesInputSchema>, 'caseId'>;
 export const H1bSixYearLimitInputSchema = z.object({

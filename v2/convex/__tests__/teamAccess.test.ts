@@ -14,6 +14,7 @@ import { settleScheduled, trackedTestContext } from "../../test-utils/convexSett
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { OWN_CASE_ROLE } from "../lib/audience";
+import { GROUP_NAME_MAX } from "../lib/groups";
 import { ENDED_KEEP_MS, INVITE_MS } from "../lib/clientCaseLinks";
 import { purgeAllUserData } from "../lib/deletion";
 import { hashTeamKey, TEAM_MAX } from "../lib/team";
@@ -271,6 +272,101 @@ describe("who has each case", () => {
   });
 });
 
+describe("a case's groups", () => {
+  const names = async (p: Person, args: { caseId?: Id<"cases"> } = {}) => (await p.query(api.groups.names, args)).map((g) => g.name);
+
+  it("are the account's to set and read, a colleague's too, never a stranger's and never the holder's own case", async () => {
+    const s = await joined();
+    await s.firm.mutation(api.groups.change, { ids: [s.holderOwn], add: "Private set" });
+    expect(await s.colleague.mutation(api.groups.change, { ids: [s.client], add: "Acme 2026" })).toEqual({ changed: 1, full: 0 });
+    // A save through the case takes the spelling the account already has.
+    await s.firm.mutation(api.cases.update, { id: s.client, tags: ["ACME 2026"] });
+    expect(await names(s.colleague)).toEqual(["Acme 2026"]);
+    expect(await names(s.firm)).toEqual(["Acme 2026", "Private set"]);
+    await expect(s.colleague.mutation(api.groups.change, { ids: [s.holderOwn], add: "x" })).rejects.toThrow(/Access denied/);
+    const stranger = await person(s.t, OTHER);
+    await expect(stranger.mutation(api.groups.change, { ids: [s.client], add: "x" })).rejects.toThrow(/Access denied/);
+    expect(await names(stranger)).toEqual([]);
+    expect(await names(stranger, { caseId: s.client })).toEqual([]);
+    // The assistant reads the case without them.
+    const read = JSON.stringify(await s.firm.query(api.chatCaseData.queryCases, { returnAllFields: true }));
+    expect(read).toContain("ACME Robotics");
+    expect(read).not.toContain("Acme 2026");
+
+    await s.colleague.mutation(api.team.leave, {});
+    await expect(s.colleague.mutation(api.groups.change, { ids: [s.client], remove: "Acme 2026" })).rejects.toThrow(/Access denied/);
+    expect(await names(s.colleague, { caseId: s.client })).toEqual([]);
+  });
+
+  it("are refused past a name's length, by the save and by the list alike", async () => {
+    const s = await joined();
+    const long = "x".repeat(GROUP_NAME_MAX + 1);
+    await expect(s.firm.mutation(api.groups.change, { ids: [s.client], add: long })).rejects.toThrow(/characters at most/);
+    await expect(s.firm.mutation(api.cases.update, { id: s.client, tags: [long] })).rejects.toThrow(/characters at most/);
+  });
+
+  it("aren't a colleague's while the switch is off", async () => {
+    const s = await joined();
+    vi.stubEnv("TEAM_OPEN", "");
+    await expect(s.colleague.mutation(api.groups.change, { ids: [s.client], add: "x" })).rejects.toThrow(/Access denied/);
+  });
+});
+
+describe("a group only on the holder's own cases", () => {
+  it("is in neither answer a colleague gets, and its spelling isn't theirs to learn", async () => {
+    const s = await joined();
+    await s.t.run((ctx) => ctx.db.patch("cases", s.holderOwn, { tags: ["Private Matter"] }));
+    const listed = [await s.colleague.query(api.groups.names, {}), await s.colleague.query(api.groups.names, { caseId: s.client })];
+    const changed = await s.colleague.mutation(api.groups.change, { ids: [s.client], add: "Hires" });
+    expect(JSON.stringify([listed, changed])).not.toContain("Private Matter");
+    await s.colleague.mutation(api.groups.change, { ids: [s.client], add: "private matter" });
+    expect((await s.t.run((ctx) => ctx.db.get("cases", s.client)))?.tags).toEqual(["Hires", "private matter"]);
+  });
+});
+
+describe("who a to-do is for", () => {
+  const todo = { id: "n1", content: "Call the employer", createdAt: 1, status: "pending" as const, dueDate: "2026-01-02" };
+  const held = async (s: Joined) => (await s.t.run((ctx) => ctx.db.get("cases", s.client)))?.notes?.[0]?.assignedTo;
+  const listed = async (p: Person) => {
+    const d = await p.query(api.dashboard.getDeadlines, {});
+    return d.overdue.filter((x) => x.type === "todo").length;
+  };
+
+  it("is set by the team alone, survives a save and counts for that person", async () => {
+    const s = await joined();
+    await s.firm.mutation(api.cases.update, { id: s.client, notes: [{ ...todo, assignedTo: s.colleague.userId }] });
+    expect(await held(s)).toBeUndefined();
+
+    const stranger = await person(s.t, OTHER);
+    const give = { caseId: s.client, noteId: todo.id };
+    await expect(stranger.mutation(api.teamCases.giveTodo, { ...give, to: stranger.userId })).rejects.toThrow(/Access denied/);
+    await expect(s.firm.mutation(api.teamCases.giveTodo, { ...give, to: stranger.userId })).rejects.toThrow(/isn't on the team/);
+    await s.firm.mutation(api.teamCases.giveTodo, { ...give, to: s.colleague.userId });
+    await s.firm.mutation(api.cases.update, { id: s.client, notes: [todo] });
+    expect(await held(s)).toBe(s.colleague.userId);
+    const told = await s.t.run((ctx) => ctx.db.query("notifications").collect());
+    const mine = told.filter((n) => n.userId === s.colleague.userId);
+    expect(mine).toHaveLength(1);
+    expect(JSON.stringify(mine)).not.toMatch(/ACME|A\. Client|employer/);
+
+    // The holder has the case; the to-do shows for the colleague picking themselves, and for neither's export or assistant.
+    await s.firm.mutation(api.teamCases.assign, { ids: [s.client], to: s.firm.userId });
+    await s.colleague.mutation(api.teamCases.show, { who: s.colleague.userId });
+    expect(await listed(s.colleague)).toBe(1);
+    expect((await s.colleague.query(api.teamCases.load, {}))!.rows.find((r) => r.id === s.colleague.userId)).toMatchObject({ open: 0, late: 1 });
+    const assistant = (await s.firm.query(api.chatCaseData.queryCases, { fields: ["notes"] })) as { cases: { notes?: object[] }[] };
+    expect(assistant.cases.flatMap((c) => c.notes ?? []).some((n) => "assignedTo" in n)).toBe(false);
+  });
+
+  it("is nobody's to set while the switch is off, and never a colleague's on the holder's own case", async () => {
+    const s = await joined();
+    await s.t.run((ctx) => ctx.db.patch("cases", s.holderOwn, { notes: [todo] }));
+    await expect(s.firm.mutation(api.teamCases.giveTodo, { caseId: s.holderOwn, noteId: todo.id, to: s.colleague.userId })).rejects.toThrow(/you alone/);
+    vi.stubEnv("TEAM_OPEN", "");
+    await expect(s.firm.mutation(api.teamCases.giveTodo, { caseId: s.holderOwn, noteId: todo.id, to: s.firm.userId })).rejects.toThrow(/isn't on the team/);
+  });
+});
+
 describe("the end of a colleague's place", () => {
   it.each([
     ["the holder takes them off", async (s: Joined) => void (await s.firm.mutation(api.team.remove, { id: (await s.rows())[0]!._id }))],
@@ -450,6 +546,9 @@ describe("the functions that let a colleague in", () => {
         "cases.toggleFavorite",
         "cases.togglePinned",
         "cases.update",
+        "clientAsks.ask",
+        "clientAsks.forFirm",
+        "clientAsks.takeBack",
         "dashboard.getDeadlines",
         "dashboard.getRecentActivity",
         "dashboard.getSummary",
@@ -461,6 +560,8 @@ describe("the functions that let a colleague in", () => {
         "documents.saveDocument",
         "documents.setDocumentCategory",
         "documents.setDocumentStep",
+        "groups.change",
+        "groups.names",
         "notifications.getNotifications",
         "notifications.getRecentNotifications",
         "recruitmentApplicants.add",
@@ -469,6 +570,7 @@ describe("the functions that let a colleague in", () => {
         "recruitmentApplicants.update",
         "team.mine",
         "teamCases.assign",
+        "teamCases.giveTodo",
         "teamCases.load",
         "teamCases.people",
         "timeline.addCaseToTimeline",

@@ -1,7 +1,7 @@
 /**
  * One-time: recompute every case's saved filing and recruitment windows under
  * the corrected PWD rule (convex/lib/perm/dates/pwdValidity.ts, Oct 16 2026),
- * and the saved first recruitment date, which now counts a professional
+ * and the saved first and last recruitment dates, which count a professional
  * occupation's additional steps (20 CFR 656.17(e)(1)(ii)).
  *
  * The windows are saved on each case when it's edited, and the deadline rules
@@ -25,7 +25,7 @@ import { calculateDerivedDates } from "./lib/derivedCalculations";
 import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
 import { recordError } from "./lib/errorRecording";
 
-const FIELDS = ["recruitmentStartDate", "filingWindowOpens", "filingWindowCloses", "recruitmentWindowCloses"] as const;
+const FIELDS = ["recruitmentStartDate", "recruitmentEndDate", "filingWindowOpens", "filingWindowCloses", "recruitmentWindowCloses"] as const;
 
 export const recompute = internalMutation({
   args: { dryRun: v.optional(v.boolean()) },
@@ -60,6 +60,7 @@ export const recompute = internalMutation({
         sundayAdFirstDate: c.sundayAdFirstDate,
         sundayAdSecondDate: c.sundayAdSecondDate,
         sundayAdSecondInJournal: c.sundayAdSecondInJournal,
+        noSundayPaper: c.noSundayPaper,
         jobOrderStartDate: c.jobOrderStartDate,
         jobOrderEndDate: c.jobOrderEndDate,
         noticeOfFilingStartDate: c.noticeOfFilingStartDate,
@@ -134,6 +135,7 @@ export const closedUnderOldRule = internalQuery({
         sundayAdFirstDate: c.sundayAdFirstDate,
         sundayAdSecondDate: c.sundayAdSecondDate,
         sundayAdSecondInJournal: c.sundayAdSecondInJournal,
+        noSundayPaper: c.noSundayPaper,
         jobOrderStartDate: c.jobOrderStartDate,
         jobOrderEndDate: c.jobOrderEndDate,
         noticeOfFilingStartDate: c.noticeOfFilingStartDate,

@@ -174,6 +174,7 @@ export interface CaseDataForDeadlines
   // All dates needed to calculate complete recruitment end
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   jobOrderEndDate?: string;
   noticeOfFilingEndDate?: string;
   additionalRecruitmentStartDate?: string;
@@ -241,6 +242,8 @@ export interface DeadlineItem {
   readonly type: DeadlineType | typeof TODO_TYPE;
   readonly noteId?: string;
   readonly label: string;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  readonly adName?: string;
   readonly dueDate: string; // ISO date string (YYYY-MM-DD)
   readonly daysUntil: number;
   readonly urgency: UrgencyGroup;

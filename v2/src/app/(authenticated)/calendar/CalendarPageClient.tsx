@@ -1,7 +1,7 @@
 
 "use client";
 
-import { calendarCaseWords, liveCases, sharedCalendarRow, sharedCaseName, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
+import { askCalendarRow, calendarCaseWords, liveCases, sharedCalendarRow, sharedCaseName, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
 import { sharedCasePath } from "@convex/lib/clientCaseLinks";
 import { isCaseComplete } from "@convex/lib/perm/statusTypes";
 import { BackToMine } from "@/components/layout/BackToMine";
@@ -174,10 +174,11 @@ function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   const calendarRows = useQuery(api.calendar.getCalendarEvents, {});
   const profile = useQuery(api.users.currentUserProfile);
   const shared = useQuery(api.clientCaseLinks.sharedDates, {});
-  if (cases === undefined || calendarRows === undefined || shared === undefined) return <CalendarSkeleton />;
+  const asked = useQuery(api.clientAsks.mine, {});
+  if (cases === undefined || calendarRows === undefined || shared === undefined || asked === undefined) return <CalendarSkeleton />;
   const rows = cases as unknown as AccountCase[];
-  if (liveCases(rows).length === 0 && !shared.some((s) => s.case.caseStatus !== "closed")) return <CaseManagerCalendar />;
-  return <MyCalendar cases={rows} calendarRows={calendarRows} shared={shared} today={readerToday()} onShowAll={onShowAll} sync={<GoogleSyncLink profile={profile} quiet />} />;
+  if (liveCases(rows).length === 0 && !shared.some((s) => s.case.caseStatus !== "closed") && asked.length === 0) return <CaseManagerCalendar />;
+  return <MyCalendar cases={rows} calendarRows={calendarRows} shared={shared} asked={asked} today={readerToday()} onShowAll={onShowAll} sync={<GoogleSyncLink profile={profile} quiet />} />;
 }
 
 /** Every deadline for someone waiting: the same calendar, each case named as their own calendar names it. */
@@ -210,6 +211,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
   // The cases a firm shares with this account, by the same two choices. Each opens its shared page.
   const shared = useQuery(api.clientCaseLinks.sharedDates, {});
+  const asked = useQuery(api.clientAsks.mine, {});
   const sharedShown = useMemo(
     () => (shared ?? []).filter((s) => (showCompleted || !isCaseComplete(s.case)) && (showClosed || s.case.caseStatus !== "closed")),
     [shared, showCompleted, showClosed],
@@ -258,9 +260,9 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
     // Transform each case to calendar events
     const sharedWords = new Map(
-      sharedShown.map((s) => [s.linkId as string, { ownName: sharedCaseName(s), href: sharedCasePath(s.linkId) }]),
+      [...sharedShown, ...(asked ?? [])].map((s) => [s.linkId as string, { ownName: sharedCaseName(s), href: sharedCasePath(s.linkId) }]),
     );
-    const allEvents = [...calendarCases, ...sharedShown.map(sharedCalendarRow)].flatMap((caseData) => {
+    const allEvents = [...calendarCases, ...sharedShown.map(sharedCalendarRow), ...(asked ?? []).map(askCalendarRow)].flatMap((caseData) => {
       const own: CalendarCaseWords | undefined = sharedWords.get(String(caseData.id)) ?? words?.get(String(caseData.id));
 
       // Skip hidden cases
@@ -293,7 +295,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     );
 
     return { events: filteredEvents, caseDataMap: dataMap };
-  }, [calendarCases, sharedShown, preferences, words]);
+  }, [calendarCases, sharedShown, asked, preferences, words]);
 
   // The header counts deadlines only; recorded dates (a filed PWD, a placed
   // ad) sit on the calendar too but are not something still to meet.
@@ -308,7 +310,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
   }
 
   // Loading state
-  if (calendarCases === undefined || preferences === undefined || shared === undefined) {
+  if (calendarCases === undefined || preferences === undefined || shared === undefined || asked === undefined) {
     return <CalendarSkeleton />;
   }
 
@@ -317,7 +319,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
 
   // No case at all: the panel below holds the one button, and there's nothing to filter or sync yet.
   const caseCount = calendarCases.length + sharedShown.length;
-  const noCase = calendarCases.length === 0 && shared.length === 0 && (showingAll || everyCase?.length === 0);
+  const noCase = calendarCases.length === 0 && shared.length === 0 && asked.length === 0 && (showingAll || everyCase?.length === 0);
 
   return (
     <div
@@ -341,7 +343,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         </div>
       </div>
 
-      <NextDue deadlines={deadlines} />
+      <NextDue deadlines={deadlines.filter((e) => !e.ask)} />
 
       {/* Filters */}
       {noCase ? null : (

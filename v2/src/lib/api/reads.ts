@@ -32,6 +32,7 @@ import { findFront } from "@/lib/liveQueue";
 import { dolAverageLine, dolNow, dolPwdNow, pwdSentence } from "@/lib/dolNow";
 import { formatMonth } from "@/lib/dolFormat";
 import { DAYS_A_MONTH } from "@/lib/programGlance";
+import { hasEveryWord } from "@/lib/fuzzy";
 import { lineSentence, type PwdLine } from "@/lib/pwdLine";
 import type { WaitTrend } from "@/lib/pwdNow";
 
@@ -61,7 +62,6 @@ import { isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate"
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { rfiEnteredOn } from "@/lib/db/rfiClock";
 import { isDolWorkday } from "@/lib/pulseStats";
-import { hasEveryWord } from "@/lib/fuzzy";
 import { softFail } from "@/lib/softRead";
 import { getGroup, GROUP_PATH, listGroups, type GroupKind, type GroupSummary } from "@/lib/db/groups";
 import { closedLine } from "@/lib/todaySoFar";
@@ -706,13 +706,12 @@ const groupData = (g: GroupSummary) => ({
 
 /** PERM decisions by worksite city, industry or country of citizenship, the busiest first, narrowed by words in the name. */
 export async function findGroups(kind: string, q: string, limit = 25): Promise<ReadResult<{ results: Record<string, unknown>[]; more: boolean }>> {
-  const needle = q.trim();
-  if (needle.length > 120) return bad("Search with up to 120 characters.");
+  if (q.trim().length > 120) return bad("Search with up to 120 characters.");
   const take = Math.min(Math.max(1, Math.floor(limit)), 100);
-  if (kind === "state") return findStates(needle, take);
+  if (kind === "state") return findStates(q, take);
   if (!isGroupKind(kind)) return bad("kind is city, industry, country or state.");
   const [all, dates] = await Promise.all([listGroups(kind), entityDates()]);
-  const found = all.filter((g) => hasEveryWord(needle, [g.label]));
+  const found = all.filter((g) => hasEveryWord(q, [g.label]));
   return {
     ok: true,
     data: { results: found.slice(0, take).map(groupData), more: found.length > take },

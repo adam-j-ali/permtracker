@@ -3,6 +3,7 @@
  * one. Every list, the reminder emails and the calendar address read this one rule (docs: the notes are the case's
  * `notes`, there's no second kind of to-do and no table).
  */
+import type { Id } from "../_generated/dataModel";
 import { outsideTodoWords } from "./calendarNames";
 import { isValidISODate } from "./perm/dates/dateUtils";
 
@@ -17,6 +18,15 @@ export interface TodoNote {
   content: string;
   status: "pending" | "done" | "deleted";
   dueDate?: string;
+  assignedTo?: Id<"users">;
+}
+
+/** A save's notes, each to-do still with whoever it was given to: a save never changes that (teamCases.giveTodo). */
+export function keepTodoPeople<T extends { id: string; assignedTo?: Id<"users"> }>(next: readonly T[], held: readonly TodoNote[]): T[] {
+  return next.map(({ assignedTo: _sent, ...note }) => {
+    const who = held.find((h) => h.id === note.id)?.assignedTo;
+    return { ...note, ...(who ? { assignedTo: who } : {}) } as T;
+  });
 }
 
 export interface TodoCase {
@@ -34,6 +44,8 @@ export interface Todo {
   /** "YYYY-MM-DD". */
   day: string;
   done: boolean;
+  /** The colleague it's given to, as saved; who that is now is read against the team. */
+  assignedTo?: Id<"users">;
 }
 
 /** A note's first line, short enough for a row. */
@@ -49,7 +61,7 @@ export const todoLabel = (words: string): string => (words ? `Your to-do: ${word
 export function todosOf(c: TodoCase): Todo[] {
   if (c.caseStatus === "closed" || c.deletedAt !== undefined) return [];
   return (c.notes ?? []).flatMap((n) =>
-    n.status !== "deleted" && isValidISODate(n.dueDate) ? [{ noteId: n.id, words: todoWords(n.content), day: n.dueDate, done: n.status === "done" }] : [],
+    n.status !== "deleted" && isValidISODate(n.dueDate) ? [{ noteId: n.id, words: todoWords(n.content), day: n.dueDate, done: n.status === "done", ...(n.assignedTo ? { assignedTo: n.assignedTo } : {}) }] : [],
   );
 }
 

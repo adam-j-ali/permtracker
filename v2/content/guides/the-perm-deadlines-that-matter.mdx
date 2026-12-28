@@ -20,7 +20,7 @@ Four PERM dates can't be moved: missing one costs you months, and there's no way
 <StopsFigure
   stops={[
     { picture: "coins", words: "The wage determination expires", note: "On a date set by the day DOL issued it" },
-    { picture: "plug", words: "The filing window opens", note: "30 days after the last recruitment step ends" },
+    { picture: "plug", words: "The filing window opens", note: "30 days after the last required step ends" },
     { picture: "wait", words: "The filing window closes", note: "180 days after the first recruitment step began" },
     { picture: "certificate", words: "The certification expires", note: "On its 180th calendar day, counting the day of the grant" }
   ]}
@@ -71,18 +71,18 @@ If the determination lapses before recruitment begins, the employer files a fres
 
 ## What is the 30 to 180 day recruitment window?
 
-It's the window for filing the application: it opens 30 days after the last recruitment step ends and closes 180 days after the first step started.
+It's the window for filing the application: it opens 30 days after the last required recruitment step ends and closes 180 days after the first step started.
 
 <FilingWindowFigure />
 
-The two edges are measured from two different events, and that's the part that trips people. Every step has to be finished by day 150, or the 30-day wait won't fit before the window shuts. Recruitment that runs long delays the filing, and it can close the window entirely.
+The two edges are measured from two different events, and that's the part that trips people. Every required step has to be finished by day 150, or the 30-day wait won't fit before the window shuts. Recruitment that runs long delays the filing, and it can close the window entirely.
 
 ## Why the quiet period denies cases
 
-The 30 days after the last recruitment step are the quiet period. Every other date on this page punishes being late, and this one punishes being early.
+The 30 days after the last required recruitment step are the quiet period. Every other date on this page punishes being late, and this one punishes being early.
 
 <DayLine
-  start="The last recruitment step ends"
+  start="The last required step ends"
   open
   spans={[
     { to: 30, tick: "Day 30", when: "The quiet period", what: "Filing now draws a denial, with no warning or request for evidence first.", tint: "bad" },

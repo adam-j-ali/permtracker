@@ -87,6 +87,7 @@ export default async function CspaAgeCalculatorPage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/will-my-child-age-out", label: "Will my child age out?" }}
         currentHref="/tools/cspa-age-calculator"
         reading={[
           { href: "/tools/i485-queue-position#bulletin", label: "Your place in the green card line", note: "the line's cutoff, month by month" },

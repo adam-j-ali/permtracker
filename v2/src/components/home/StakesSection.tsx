@@ -37,7 +37,7 @@ const STAKES = [
   {
     title: "ETA 9089 filing window",
     severity: "high",
-    cost: `It opens ${FILING_WINDOW_WAIT_DAYS} days after the last recruitment step and closes ${FILING_WINDOW_CLOSE_DAYS} days after the first. Miss it and recruitment is redone.`,
+    cost: `It opens ${FILING_WINDOW_WAIT_DAYS} days after the last required recruitment step and closes ${FILING_WINDOW_CLOSE_DAYS} days after the first. Miss it and recruitment is redone.`,
     handled: "Open and close dates from the recruitment dates and the wage expiry.",
   },
   {

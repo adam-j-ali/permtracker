@@ -23,6 +23,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 
+import { adWords, NO_SUNDAY_PAPER_LABEL, NO_SUNDAY_PAPER_RULE } from "@/lib/perm";
 import {
   SHUTDOWN_ANNOUNCED,
   SHUTDOWN_QUOTE,
@@ -33,6 +34,7 @@ import { analytics } from "@/lib/analytics";
 import { deadlinesIcs, deadlinesText, downloadIcs, icsStamp } from "@/lib/deadlineExport";
 import { cleanCarried } from "@/lib/carriedCase";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { permDeadlines } from "@/lib/permDeadlines";
 import { DateInput } from "@/components/forms/DateInput";
 import { DeadlineWindowDiagram } from "./DeadlineWindowDiagram";
@@ -58,13 +60,16 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
   const [pwdDate, setPwdDate] = useState("");
   const [firstRecruitment, setFirstRecruitment] = useState("");
   const [lastRecruitment, setLastRecruitment] = useState("");
+  // A rural area with no Sunday newspaper: the ads may then run on any day (lib/perm/recruitment/adChoices.ts).
+  const [noSundayPaper, setNoSundayPaper] = useState(false);
+  const noSundayId = useId();
   // Which dates the last copy was of, so "Copied" never describes older dates.
   const [copied, setCopied] = useState<{ key: string; ok: boolean; text: string } | null>(null);
-  const inputKey = `${pwdDate}|${firstRecruitment}|${lastRecruitment}`;
+  const inputKey = `${pwdDate}|${firstRecruitment}|${lastRecruitment}|${noSundayPaper}`;
 
   const result = useMemo(
-    () => permDeadlines({ pwdDate, firstRecruitment, lastRecruitment }),
-    [pwdDate, firstRecruitment, lastRecruitment],
+    () => permDeadlines({ pwdDate, firstRecruitment, lastRecruitment, noSundayPaper }),
+    [pwdDate, firstRecruitment, lastRecruitment, noSundayPaper],
   );
 
   // FOR FIRMS THAT KEEP CASES ELSEWHERE (plain Salesforce, a spreadsheet),
@@ -162,8 +167,26 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
               className="mt-2"
             />
             <p className="mt-2 text-sm text-muted-foreground">
-              Needed for the date the filing window opens.
+              Needed for the date the filing window opens. Use the last day of the job order, the newspaper ads and
+              the notice. An extra step counts from the day it began. Leave out the last one to begin.
             </p>
+          </div>
+          <div className="flex items-start gap-3 sm:col-span-2">
+            <Checkbox
+              id={noSundayId}
+              checked={noSundayPaper}
+              onCheckedChange={(checked) => setNoSundayPaper(checked === true)}
+              aria-describedby={`${noSundayId}-rule`}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor={noSundayId} className="cursor-pointer text-sm font-bold leading-snug">
+                {NO_SUNDAY_PAPER_LABEL}
+              </Label>
+              <p id={`${noSundayId}-rule`} className="text-sm text-muted-foreground">
+                {NO_SUNDAY_PAPER_RULE}
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -327,7 +350,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
               "Prevailing wage determination expires",
               "Notice of filing must be posted by",
               "State job order must start by",
-              "First Sunday advertisement by",
+              adWords("First Sunday advertisement by", { noSundayPaper }),
               "Ready to file the ETA-9089",
               "ETA-9089 filing window closes",
             ].map((label) => (

@@ -14,7 +14,7 @@ import { requestDueLabel } from "./perm/rfeForms";
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
 import { formatCaseStatus, formatProgressStatus } from "./notificationHelpers";
-import { DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL, type DeadlineType } from "./perm/deadlines/types";
+import { DEADLINE_LABELS, adDeadlineLabel, type DeadlineType } from "./perm/deadlines/types";
 import { ownCaseDeadlineLabel } from "./perm/deadlines/ownCaseWords";
 import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
@@ -111,6 +111,14 @@ export interface DigestRoad {
   notes?: string[];
 }
 
+/** One thing a law firm asks its client for, as the Monday email prints it: the words as they may leave the app. */
+export interface DigestAsk {
+  words: string;
+  day: string;
+  href: string;
+  from: string;
+}
+
 /**
  * Complete digest content ready for email template.
  */
@@ -146,6 +154,8 @@ export interface DigestContent {
    * among their `roads`.
    */
   shared?: DigestRoad[];
+  /** What a law firm is asking for on cases it shares with them, soonest first (convex/clientAsks.ts mondayLines). */
+  asks?: DigestAsk[];
   /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
   employers?: string[];
   /** A manager's cases waiting on the National Visa Center (nvcDayNotice.ts nvcWeekLine); left out when none are. */
@@ -166,8 +176,8 @@ export interface RawDeadlineData {
   requestForm?: string;
   /** It's a notice of intent to deny or revoke instead (perm/rfeForms.ts). */
   requestNotice?: string;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
   /** A to-do's own words (deadlineType "todo"). */
@@ -238,9 +248,9 @@ export function getDeadlineUrgency(
  * Format deadline type for human-readable display (a central type key). A request for evidence on another form than the
  * petition's carries that form ("I-485 RFE response due"), and a notice of intent its own name, as the dashboard's label does.
  */
-export function formatDeadlineType(deadlineType: string, requestForm?: string, journalAd?: boolean, requestNotice?: string): string {
+export function formatDeadlineType(deadlineType: string, requestForm?: string, adName?: string, requestNotice?: string): string {
   if (requestNotice) return requestDueLabel(requestNotice, requestForm);
-  if (journalAd) return JOURNAL_AD_DEADLINE_LABEL;
+  if (adName) return adDeadlineLabel(adName);
   // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   if (deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) return ASYLUM_INTERVIEW_LABEL;
@@ -254,10 +264,10 @@ export function formatDeadlineType(deadlineType: string, requestForm?: string, j
 }
 
 /** A deadline's name on an email's row: the usual one, or the waiting person's own (perm/deadlines/ownCaseWords.ts). */
-export function deadlineRowName(d: Pick<RawDeadlineData, "deadlineType" | "requestForm" | "journalAd" | "requestNotice" | "ownWords" | "todo">): string {
+export function deadlineRowName(d: Pick<RawDeadlineData, "deadlineType" | "requestForm" | "adName" | "requestNotice" | "ownWords" | "todo">): string {
   if (d.todo !== undefined) return todoLabel(d.todo);
-  const usual = formatDeadlineType(d.deadlineType, d.requestForm, d.journalAd, d.requestNotice);
-  return d.ownWords ? ownCaseDeadlineLabel(d.deadlineType, usual) : usual;
+  const usual = formatDeadlineType(d.deadlineType, d.requestForm, d.adName, d.requestNotice);
+  return d.ownWords ? ownCaseDeadlineLabel(d.deadlineType, usual, d.adName) : usual;
 }
 
 /**

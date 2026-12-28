@@ -275,7 +275,7 @@ export default async function ComparePage() {
         <RivalEvidence rows={ROW_LABELS} rivals={packed.filter((t) => t.slug !== PERM_TRACKER.slug)} urls={urls} />
       </details>{" "}
       <p className="mt-10 max-w-3xl text-sm text-soft">
-        Something here wrong or out of date?{" "}
+        Something here out of date?{" "}
         <Link href="/contact" className="link">
           Tell us
         </Link>{" "}

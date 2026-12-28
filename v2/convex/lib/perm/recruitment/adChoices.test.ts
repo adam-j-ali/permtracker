@@ -1,6 +1,7 @@
 /**
  * A professional journal ad in place of one of the two Sunday ads, 20 CFR 656.17(e)(1)(i)(B)(4): only on a
- * professional occupation, only when the person says so, and every other rule about the two ads kept as it was.
+ * professional occupation, only when the person says so, and every other rule about the two ads kept as it was. And a
+ * rural area with no Sunday paper, 656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B): neither ad then has to be on a Sunday.
  */
 import { describe, expect, it } from "vitest";
 import { getDay, parseISO } from "date-fns";
@@ -95,12 +96,58 @@ describe("the day the second ad is due by", () => {
     const journal = due({ isProfessionalOccupation: true, sundayAdSecondInJournal: true });
     expect(journal.date).toBe("2026-07-24");
     expect(journal.label).toBe("Professional journal ad by");
-    expect(journal.journalAd).toBe(true);
+    expect(journal.adName).toBe("Professional journal ad");
   });
   it("is named the same in a reminder", () => {
-    expect(deadlineTitle("second_sunday_ad_deadline", 7, true)).toBe("Professional journal ad due in 7 days");
+    expect(deadlineTitle("second_sunday_ad_deadline", 7, "Professional journal ad")).toBe("Professional journal ad due in 7 days");
     expect(deadlineTitle("second_sunday_ad_deadline", 7)).toBe("Second Sunday ad due in 7 days");
-    expect(formatDeadlineType("second_sunday_ad_deadline", undefined, true)).toBe("Professional journal ad by");
+    expect(formatDeadlineType("second_sunday_ad_deadline", undefined, "Professional journal ad")).toBe("Professional journal ad by");
     expect(formatDeadlineType("second_sunday_ad_deadline")).toBe("Second Sunday ad by");
+  });
+});
+
+// 2026-03-05 and 2026-03-12 are Thursdays.
+describe("a rural area with no Sunday paper", () => {
+  const thursdays = { sundayAdFirstDate: "2026-03-05", sundayAdSecondDate: "2026-03-12", noSundayPaper: true };
+
+  it("takes two weekday ads, for a professional job or any other", () => {
+    expect(adErrors(thursdays)).toEqual([]);
+    expect(adErrors({ ...thursdays, isProfessionalOccupation: true })).toEqual([]);
+  });
+  it("still has the second ad run after the first", () => {
+    expect(adErrors({ ...thursdays, sundayAdSecondDate: "2026-03-05" })).toEqual(["V-REC-03"]);
+  });
+  it("refuses the same days without the choice", () => {
+    expect(adErrors({ ...thursdays, noSundayPaper: false })).toEqual(["V-REC-01", "V-REC-02"]);
+  });
+
+  // Recruitment began Tue 2026-02-24: day 143 after it is Fri 07-17 and day 150 Fri 07-24; the Sundays before them
+  // are 07-12 and 07-19.
+  const begun = {
+    caseStatus: "recruitment" as const,
+    pwdDeterminationDate: "2026-01-05",
+    pwdExpirationDate: "2026-12-31",
+    jobOrderStartDate: "2026-02-24",
+    isProfessionalOccupation: true,
+  };
+  const steps = (more: object) => extractActiveDeadlines(buildDeadlineInput({ ...begun, ...more }), "2026-03-02");
+  const lastDays = (more: object) =>
+    ["first_sunday_ad_deadline", "second_sunday_ad_deadline"].map((type) => steps(more).find((d) => d.type === type)?.date);
+
+  it("leaves the second ad the days it must still wait, and moves no ad back to a Sunday with no Sunday paper", () => {
+    expect(lastDays({})).toEqual(["2026-07-12", "2026-07-19"]);
+    // A day is enough between the two, so the first ad runs to day 149, Thu 07-23.
+    expect(lastDays({ noSundayPaper: true })).toEqual(["2026-07-23", "2026-07-24"]);
+    expect(lastDays({ sundayAdSecondInJournal: true })).toEqual(["2026-07-19", "2026-07-24"]);
+    expect(lastDays({ noSundayPaper: true, sundayAdSecondInJournal: true })).toEqual(["2026-07-24", "2026-07-24"]);
+  });
+  it("keeps the first ad one day before the second when the wage determination limits both", () => {
+    // Recruitment began before the determination, so the filing has to go in by its expiry, Wed 07-01: 30 days before is
+    // Mon 06-01, 31 days before is Sun 05-31.
+    expect(lastDays({ noSundayPaper: true, pwdDeterminationDate: "2026-02-27", pwdExpirationDate: "2026-07-01" })).toEqual(["2026-05-31", "2026-06-01"]);
+  });
+  it("names the newspaper ad in a reminder", () => {
+    const first = steps({ noSundayPaper: true }).find((d) => d.type === "first_sunday_ad_deadline")!;
+    expect(deadlineTitle("first_sunday_ad_deadline", 7, first.adName)).toBe("First newspaper ad due in 7 days");
   });
 });

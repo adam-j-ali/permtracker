@@ -47,10 +47,6 @@ const FAQS = [
     a: "From DOL's own wage search on flag.dol.gov, the same lookup the National Prevailing Wage Center's determinations are drawn from, using the all-industries OEWS series. This page asks DOL for the occupation and area you pick and prints what DOL answers, with the series year. When DOL's search doesn't answer, the page shows the same figures from DOL's published wage file for that year, and says so.",
   },
   {
-    q: "Which level will my case get?",
-    a: "The level is set from the job's requirements against what the occupation normally requires: education, experience, supervision, special skills. Level I is entry, Level IV fully competent. DOL decides it on the ETA-9141. This page shows the four figures so a determination can be read against them.",
-  },
-  {
     q: "Why does the series matter?",
     a: "OEWS wages turn over every July 1. A determination issued between July 1 and June 30 uses that July's series, and its validity runs to the next June 30 or 90 days, whichever the rule gives. Pick the series a determination was issued in to read the figures it was set from.",
   },

@@ -26,6 +26,7 @@ export interface RecruitmentDays {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   noticeOfFilingStartDate?: string;
   noticeOfFilingEndDate?: string;
   isProfessionalOccupation?: boolean;

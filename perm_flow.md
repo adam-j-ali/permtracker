@@ -209,8 +209,9 @@ ASK HER ABOUT EMAIL AND NOTIS AND CALENDAR
 CHECKED AGAINST THE CODE (Dec 22 2026: every date rule above, read beside convex/lib/perm, src/lib/forms/date-constraints.ts and convex/lib/deadlineEnforcementHelpers.ts; convex/lib/perm/permFlowDocument.test.ts holds the numbers)
 	1.	The same in both: the PWD rule, the PWD expiration, every recruitment window and its last day, both Sunday rules, the notice's 10 business days, the job order's 30 days, the ETA 9089 window, the certification's last day, the I-140 dates, the RFI's 30 days filled in and the letter's own day in their place, one open RFI or RFE at a time, the audit answer, the denial and BALCA days, and what clears or refills when an earlier date changes
 	2.	Where the code says more than the text above
-	⁃	a professional case's latest additional step may run into the 30-day wait: it only has to end within 180 days of the first step, and by pwded while pwded still limits the case (20 CFR 656.17(e)(1)(ii)). The other two keep the 150-day limit
+	⁃	a professional case's additional steps may run on into the 30-day wait once they've begun: each has to end within 180 days of the first step, and by pwded while pwded still limits the case. Every one but the last to begin has to have begun by the 150-day limit, because only one may consist solely of activity in the 30 days before filing (20 CFR 656.17(e)(1)(ii))
 	⁃	a professional journal ad may stand in for the 2nd Sunday ad. It can come out on any day, before or after the Sunday ad, and both may run to the end of recruitment
+	⁃	a case marked as in a rural area with no Sunday paper (656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B)) takes either ad on any day, the 2nd after the 1st: neither last day is moved back to a Sunday, and the 1st's leaves one day for the 2nd (149 days after first recruitment or 31 days before PWD expiry)
 	⁃	the job order's start day counts as day 1, so its 30th day is the start + 29
 	⁃	the notice of filing's last start is 10 business days before recruitment has to end, so the posting itself fits
 	⁃	the certification's last day is the certification + 179, the date DOL prints: DOL counts the certification day as day 1
@@ -220,6 +221,4 @@ CHECKED AGAINST THE CODE (Dec 22 2026: every date rule above, read beside convex
 	⁃	an RFI or RFE answered after its due day is saved with a warning, since it records what happened
 	⁃	the case form's calendar starts the day after pwddd for every recruitment step, but a save accepts an earlier job order, Sunday ad or notice, and the PWD rule then holds the ETA 9089 to pwded. A website, agency, radio or TV step that starts on or before pwddd is refused
 	4.	Where the code is stricter than the regulation (read Dec 23 2026)
-	⁃	20 CFR 656.17(e)(1)(ii) lets only one additional step consist SOLELY of activity in the 30 days before filing. The code lets only one END in those 30 days, so a second website posting that began earlier and is still running moves the filing window later
-	⁃	656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B) let a rural area with no Sunday paper use the edition with the widest circulation. The code takes Sundays only
 	⁃	656.40(c) lets any step begin before pwddd when the ETA 9089 is filed by pwded. The code refuses that for a website, agency, radio or TV step

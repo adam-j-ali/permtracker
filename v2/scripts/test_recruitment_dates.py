@@ -1,8 +1,8 @@
 """The quiet-period rule in Python, held to the TypeScript one through a shared fixture.
 
 The fixture's cases run here through last_recruitment_date and in
-src/lib/__tests__/last-recruitment-parity.test.ts through getLastRecruitmentDate, so the two
-can't drift; QUIET_PERIOD_DAYS is read against FILING_WINDOW_WAIT_DAYS in the TypeScript
+src/lib/__tests__/last-recruitment-parity.test.ts through getLastRecruitmentDate and
+getReadyToFileDate, so the two can't drift; QUIET_PERIOD_DAYS is read against FILING_WINDOW_WAIT_DAYS in the TypeScript
 constants. Plain asserts, run by CI with the other script tests.
 """
 from __future__ import annotations
@@ -31,6 +31,8 @@ check("the fixture holds cases", len(fixture["cases"]) >= 6)
 for c in fixture["cases"]:
     got = lr.last_recruitment_date(c["input"], c["professional"])
     check(f"{c['why']}: {got}", got == c["expect"])
+    ready = lr.ready_to_file_date(c["input"], c["professional"])
+    check(f"  ready to file {ready}", ready == c["ready"])
 
 ts = (ROOT.parent / "convex" / "lib" / "perm" / "constants.ts").read_text()
 m = re.search(r"export const FILING_WINDOW_WAIT_DAYS = (\d+);", ts)
@@ -45,9 +47,9 @@ row = {
 dates, professional = lr.case_recruitment_dates(row)
 check("a case with additional steps is professional", professional)
 check("the second ad is the Sunday ad", dates["sundayAdSecondDate"] == "2025-06-22")
-check("the quiet period ends 30 days after the last step", lr.quiet_period_end(row) == "2025-07-26")
+check("the first filing day is 30 days after the last required step", lr.first_filing_day(row) == "2025-07-23")
 check("a case with one ad reads that ad", lr.case_recruitment_dates({"ad1": "2025-06-15"})[0]["sundayAdSecondDate"] == "2025-06-15")
-check("a case with nothing has no quiet period", lr.quiet_period_end({}) is None)
+check("a case with nothing has no first filing day", lr.first_filing_day({}) is None)
 
 print(f"\n  {failures} failure(s)")
 sys.exit(1 if failures else 0)

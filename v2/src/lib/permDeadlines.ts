@@ -12,6 +12,8 @@ import {
   pwdFilingLimit,
   pwdStepLimit,
   STEP_DEADLINE_CONFIGS,
+  stepDeadlineConfigFor,
+  adWords,
   subtractBusinessDays,
 } from "@/lib/perm";
 import { inShutdownWindow } from "@/lib/permShutdown2025";
@@ -46,10 +48,13 @@ export function permDeadlines({
   pwdDate,
   firstRecruitment,
   lastRecruitment,
+  noSundayPaper = false,
 }: {
   pwdDate: string;
   firstRecruitment: string;
   lastRecruitment: string;
+  /** A rural area with no Sunday newspaper: the ads may then run on any day (convex/lib/perm/recruitment/adChoices.ts). */
+  noSundayPaper?: boolean;
 }): PermDeadlines | null {
   if (!DATE_RE.test(pwdDate)) return null;
   try {
@@ -98,7 +103,7 @@ export function permDeadlines({
       const bearing = pwdBearing(pwd);
       const stepLimit = pwdStepLimit(pwd);
       const step = (i: 0 | 1 | 2) =>
-        calculateStepDeadlineUnderPwd(firstRecruitment, stepLimit, STEP_DEADLINE_CONFIGS[i]).date ?? "";
+        calculateStepDeadlineUnderPwd(firstRecruitment, stepLimit, stepDeadlineConfigFor(STEP_DEADLINE_CONFIGS[i], { noSundayPaper })).date ?? "";
       // The step's deadline is the last day the notice may END. Posting takes ten business days, so it has
       // to go up ten business days before that: the date the app's own deadline list shows.
       const noticeEnd = step(1);
@@ -142,9 +147,11 @@ export function permDeadlines({
           detail: "Thirty days minimum, run through the state workforce agency.",
         },
         {
-          label: "First Sunday advertisement by",
+          label: adWords("First Sunday advertisement by", { noSundayPaper }),
           date: deadlines.first_sunday_ad_deadline,
-          detail: "Two Sunday print advertisements are required, in a paper of general circulation.",
+          detail: noSundayPaper
+            ? "Two print advertisements are required, in the edition with the widest circulation in the area."
+            : "Two Sunday print advertisements are required, in a paper of general circulation.",
         },
       );
 
@@ -191,7 +198,7 @@ export function permDeadlines({
               label: "Ready to file the ETA-9089",
               date: window.opens,
               detail:
-                "The filing window opens thirty days after the last recruitment step, the quiet period. Filing before this is an automatic denial.",
+                "The filing window opens 30 days after the last required recruitment step, the quiet period. Filing before this is an automatic denial.",
             });
           }
           rows.push({

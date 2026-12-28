@@ -7,9 +7,10 @@
  *
  * Pure, so the projection is tested on its own and the query only reads rows.
  */
+import { getReadyToFileDate, type MethodDateFields } from "../dates/filingWindow";
 import { isISODateString } from "../types";
 import type { ApplicantEntry, ApplicantOutcome, ContactMethod } from "./applicantReport";
-import { RECRUITMENT_STEPS, recruitmentStep, type CaseRecruitmentFields, type RecruitmentStepKey } from "./steps";
+import { RECRUITMENT_STEPS, recruitmentStep, stepAsOnCase, type CaseRecruitmentFields, type RecruitmentStepKey } from "./steps";
 
 /** One date, or a run of dates, a step took place on. */
 export interface SharedDates {
@@ -49,13 +50,8 @@ export interface SharedCaseFields extends CaseRecruitmentFields {
   positionTitle: string;
   jobOrderEndDate?: string | null;
   noticeOfFilingEndDate?: string | null;
-  additionalRecruitmentMethods?: ReadonlyArray<{
-    method: string;
-    date?: string | null;
-    startDate?: string | null;
-    endDate?: string | null;
-    subEntries?: ReadonlyArray<{ date: string }> | null;
-  }> | null;
+  isProfessionalOccupation?: boolean | null;
+  additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields & { method: string }> | null;
   filingWindowOpens?: string | null;
   filingWindowCloses?: string | null;
 }
@@ -94,11 +90,12 @@ export function sharedRecruitmentRecord(c: SharedCaseFields, applicants: readonl
 
   const steps = RECRUITMENT_STEPS.filter((s) => s.kind === "every" || listed.has(s.key)).map((s) => ({
     key: s.key,
-    label: s.label,
+    label: stepAsOnCase(s, c).label,
     dates: [...(dates.get(s.key) ?? [])].sort((a, b) => a.start.localeCompare(b.start)),
   }));
 
-  const opens = day(c.filingWindowOpens);
+  const waitOver = day(c.filingWindowOpens);
+  const opens = waitOver && (getReadyToFileDate(c, waitOver) ?? waitOver);
   const closes = day(c.filingWindowCloses);
 
   return {

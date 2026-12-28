@@ -35,7 +35,7 @@ export const dynamic = "force-static";
 
 const TITLE = "Editorial Standards";
 const DESCRIPTION =
-  "Who writes PERM Tracker's guides, what's checked before a page goes live, how figures in guides stay current, and how mistakes are corrected in the open.";
+  "Who writes PERM Tracker's guides, what's checked before a page goes live, how figures in guides stay current, and how corrections are made.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -118,14 +118,14 @@ const STANDARDS = [
   {
     id: "corrections",
     icon: HandshakeIcon,
-    title: "Mistakes are corrected in the open",
+    title: "How corrections are made",
     body: (
       <>
-        Every correction is dated in the{" "}
+        When a rule, a date or a figure needs correcting, we fix the page and note it on the{" "}
         <Link href="/changelog/corrections" className="link">
-          corrections log
+          corrections page
         </Link>
-        , with what the page said, what was true and what changed. Spotted something wrong? Tell us through the{" "}
+        . Spotted something? Tell us through the{" "}
         <Link href="/contact" className="link">
           contact page
         </Link>
@@ -141,8 +141,8 @@ export default function EditorialStandardsPage() {
       <header>
         <h1 className={PAGE_TITLE}>Editorial standards: how we write and check every page</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          Every figure here comes from a government record, carries its date, and is corrected in the open when it&apos;s
-          wrong.
+          Every figure here comes from a government record, carries its date, and is put right when it needs to
+          be.
         </p>
       </header>{" "}
 

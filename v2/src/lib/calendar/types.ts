@@ -454,6 +454,8 @@ export interface CalendarEvent {
   ownStep?: string;
   /** Where it opens, for a case a firm shares with the account; any other opens its own page */
   href?: string;
+  /** What a law firm asked for (convex/clientAsks.ts): never counted or named as a deadline */
+  ask?: boolean;
   /** @internal Brand to prevent direct construction */
   readonly [CalendarEventBrand]: true;
 }
@@ -477,6 +479,7 @@ export interface CalendarEventInput {
   roadName?: string;
   positionTitle?: string;
   caseStatus?: string;
+  ask?: boolean;
 }
 
 /**
@@ -559,6 +562,8 @@ export interface CalendarCaseData
   ownDates?: { label: string; date: string; field?: string }[];
   /** The case's own to-dos still to be done (convex/lib/todos.ts) */
   todos?: Todo[];
+  /** What a law firm asks for on a case it shares with this account (convex/clientAsks.ts mine) */
+  asks?: { id: string; words: string; day: string }[];
   /** A DACA, TPS or asylum case's own days ahead (convex/lib/roadDays.ts), sent only while their switch is on */
   roadDays?: { type: CalendarRoadDayType; date: string }[];
 
@@ -582,6 +587,7 @@ export interface CalendarCaseData
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
 

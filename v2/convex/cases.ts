@@ -28,6 +28,8 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, listedCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
+import { accountGroups, groupsOf, groupsToStore, importedGroups, inGroup } from "./lib/groups";
+import { keepTodoPeople } from "./lib/todos";
 import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
   calculateDerivedDates,
@@ -778,6 +780,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
     sundayAdFirstDate: args.sundayAdFirstDate,
     sundayAdSecondDate: args.sundayAdSecondDate,
     sundayAdSecondInJournal: args.sundayAdSecondInJournal,
+    noSundayPaper: args.noSundayPaper,
     jobOrderStartDate: args.jobOrderStartDate,
     jobOrderEndDate: args.jobOrderEndDate,
     noticeOfFilingStartDate: args.noticeOfFilingStartDate,
@@ -1010,6 +1013,7 @@ export async function insertCaseByCreateRules(
     sundayAdFirstDate: args.sundayAdFirstDate,
     sundayAdSecondDate: args.sundayAdSecondDate,
     sundayAdSecondInJournal: args.sundayAdSecondInJournal,
+    noSundayPaper: args.noSundayPaper,
     sundayAdNewspaper: args.sundayAdNewspaper,
     sundayAdJournalName: args.sundayAdJournalName,
     additionalRecruitmentStartDate: args.additionalRecruitmentStartDate,
@@ -1186,6 +1190,9 @@ export const create = mutation({
       throw new ConvexError(`Validation failed: ${validationErrors.join("; ")}`);
     }
 
+    if (args.tags?.length) args.tags = await savedGroups(ctx, account, args.tags, []);
+    if (args.notes) args.notes = keepTodoPeople(args.notes, []);
+
     const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase", await givenToWhoeverAdds(ctx, account));
 
     // A USCIS approval typed in beside its receipt earns the founder's congratulations note (queueRecordedApprovals).
@@ -1220,6 +1227,15 @@ export const create = mutation({
     return caseId;
   },
 });
+
+/** The groups a save stores (lib/groups.ts). The account's cases are read only when it names one the case doesn't hold. */
+async function savedGroups(ctx: MutationCtx, account: CaseAccount, wanted: readonly string[], held: readonly string[]): Promise<string[]> {
+  const fresh = wanted.some((w) => !held.includes(w));
+  const cases = fresh ? (await readUserCases(ctx, account.accountId)).cases : [];
+  const checked = groupsToStore(wanted, held, accountGroups(cases, (c) => shows(account, c)));
+  if (!checked.ok) throw new ConvexError(checked.message);
+  return checked.groups;
+}
 
 /** Fields that represent status-only changes (skip full validation). */
 const STATUS_ONLY_FIELDS = new Set([
@@ -1282,6 +1298,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     sundayAdFirstDate: resolve(args.sundayAdFirstDate, caseDoc.sundayAdFirstDate),
     sundayAdSecondDate: resolve(args.sundayAdSecondDate, caseDoc.sundayAdSecondDate),
     sundayAdSecondInJournal: args.sundayAdSecondInJournal ?? caseDoc.sundayAdSecondInJournal,
+    noSundayPaper: args.noSundayPaper ?? caseDoc.noSundayPaper,
     jobOrderStartDate: resolve(args.jobOrderStartDate, caseDoc.jobOrderStartDate),
     jobOrderEndDate: resolve(args.jobOrderEndDate, caseDoc.jobOrderEndDate),
     noticeOfFilingStartDate: resolve(args.noticeOfFilingStartDate, caseDoc.noticeOfFilingStartDate),
@@ -1349,6 +1366,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     sundayAdFirstDate: mergedData.sundayAdFirstDate,
     sundayAdSecondDate: mergedData.sundayAdSecondDate,
     sundayAdSecondInJournal: mergedData.sundayAdSecondInJournal,
+    noSundayPaper: mergedData.noSundayPaper,
     jobOrderStartDate: mergedData.jobOrderStartDate,
     jobOrderEndDate: mergedData.jobOrderEndDate,
     noticeOfFilingStartDate: mergedData.noticeOfFilingStartDate,
@@ -1716,6 +1734,9 @@ export const update = mutation({
     // The basis is chosen once (planCaseUpdate refuses a change): a resent one is no change, and a case saved before
     // the choice existed keeps reading as employment-based without it.
     delete updates.caseBasis;
+
+    if (args.notes !== undefined) updates.notes = keepTodoPeople(args.notes, caseDoc!.notes ?? []);
+    if (args.tags !== undefined) updates.tags = await savedGroups(ctx, account, args.tags, caseDoc!.tags);
 
     // Encrypt FEIN if being updated
     if (updates.employerFein !== undefined) {
@@ -3011,7 +3032,9 @@ const importedRfeEntry = importedRequestEntry.extend({
 
 /** A note as an import file carries it: the table's own, its status optional. */
 const caseNoteFields = caseTable.fields.notes.element.fields;
-const importedNote = v.object({ ...caseNoteFields, status: v.optional(caseNoteFields.status) });
+// A file never says who a to-do is given to (teamCases.giveTodo).
+const { assignedTo: _todoPerson, ...importedNoteFields } = caseNoteFields;
+const importedNote = v.object({ ...importedNoteFields, status: v.optional(caseNoteFields.status) });
 
 /** One case as an import file carries it: every field here is stored, but `jobTitle` (createKeepsEveryField.test.ts). */
 export const importedCase = v.object({
@@ -3048,6 +3071,7 @@ export const importedCase = v.object({
       "sundayAdSecondDate",
       "sundayAdNewspaper",
       "sundayAdSecondInJournal",
+      "noSundayPaper",
       "sundayAdJournalName",
       "additionalRecruitmentStartDate",
       "additionalRecruitmentEndDate",
@@ -3269,6 +3293,8 @@ export const importCases = mutation({
       if (key !== null) existingKeyMap.set(key, c._id);
     }
 
+    const groupNames = accountGroups(existingCases);
+
     // Track which keys we've seen in this import batch
     const seenInBatch = new Set<string>();
 
@@ -3373,6 +3399,7 @@ export const importCases = mutation({
         sundayAdFirstDate: caseData.sundayAdFirstDate,
         sundayAdSecondDate: caseData.sundayAdSecondDate,
         sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
+        noSundayPaper: caseData.noSundayPaper,
         jobOrderStartDate: caseData.jobOrderStartDate,
         jobOrderEndDate: caseData.jobOrderEndDate,
         noticeOfFilingStartDate: caseData.noticeOfFilingStartDate,
@@ -3453,7 +3480,7 @@ export const importCases = mutation({
         recruitmentNotes: caseData.recruitmentNotes,
         progressStatusOverride: caseData.progressStatusOverride,
         additionalRecruitmentMethods: transformedMethods,
-        tags: caseData.tags ?? [],
+        tags: importedGroups(caseData.tags ?? [], groupNames),
         documents: [],
         // Transform notes to ensure status is required
         notes: (caseData.notes ?? []).map((n) => ({ ...n, status: n.status ?? ("pending" as const) })),
@@ -3500,6 +3527,7 @@ export const importCases = mutation({
         sundayAdFirstDate: caseData.sundayAdFirstDate,
         sundayAdSecondDate: caseData.sundayAdSecondDate,
         sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
+        noSundayPaper: caseData.noSundayPaper,
         sundayAdNewspaper: caseData.sundayAdNewspaper,
         sundayAdJournalName: caseData.sundayAdJournalName,
         noticeOfFilingStartDate: caseData.noticeOfFilingStartDate,
@@ -3589,6 +3617,8 @@ const caseListFilterArgs = {
   atNvc: v.optional(v.boolean()),
   /** The visa status State's page showed at the last look (convex/lib/visaStatus.ts). */
   visaStatus: v.optional(visaStatusKeyValidator),
+  /** One of the account's groups (lib/groups.ts). */
+  group: v.optional(v.string()),
   activeOnly: v.optional(v.boolean()),
 };
 
@@ -3610,6 +3640,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
     if (args.kind !== undefined && !matchesKind(c, args.kind)) return false;
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
+    if (args.group !== undefined && !inGroup(c, args.group)) return false;
     if (args.atNvc === true && nvcWaitOf(c, today) === null) return false;
     if (args.visaStatus !== undefined && visas.get(c._id)?.status !== args.visaStatus) return false;
     if (args.activeOnly === true && !isCaseOpen(c)) return false;
@@ -3680,7 +3711,8 @@ export const listFiltered = query({
       const card = listedCard(caseDoc, read.held, todayISO);
       const visa = visas.get(caseDoc._id);
       const holder = caseHolder(caseDoc, read.people);
-      return { ...card, ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}) };
+      const groups = groupsOf(caseDoc);
+      return { ...card, ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}), ...(groups.length > 0 ? { groups } : {}) };
     });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)

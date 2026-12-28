@@ -216,7 +216,7 @@ def main() -> int:
         check("...and compresses the sent files last, once everything has read them", ran[-1] == "ingest_uscis_sample.py"
               and text.find("ingest_uscis_sample.py history \"") < text.find("ingest_uscis_sample.py pack"), str(ran))
         check("...by USCIS's own notices, before any page or email reads them",
-              0 < text.find("ingest_uscis_sample.py dates") < text.find("refresh_pages revalidate-uscis-sample ingest_uscis_sample.py"))
+              0 < text.find("ingest_uscis_sample.py dates") < text.find("refresh_if_changed revalidate-uscis-sample ingest_uscis_sample.py"))
 
         print("uscis-blocks")
         inbox = root / "srv" / "permtracker" / "inbox" / "uscis-sample-blocks"

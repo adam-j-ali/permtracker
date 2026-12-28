@@ -17,7 +17,7 @@ import type {
 } from "./calendarTypes";
 import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
 import { ownCaseDeadlineLabel } from "./perm/deadlines/ownCaseWords";
-import { JOURNAL_AD_DEADLINE_LABEL } from "./perm/deadlines/types";
+import { adDeadlineLabel } from "./perm/deadlines/types";
 import { requestDueLabel, requestNoun } from "./perm/rfeForms";
 import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
@@ -108,8 +108,8 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
  */
 function eventLabel(input: CalendarEventInput): string {
   if (input.requestNotice) return requestDueLabel(input.requestNotice);
-  const usual = input.journalAd ? JOURNAL_AD_DEADLINE_LABEL : CALENDAR_EVENT_LABELS[input.eventType];
-  const label = input.ownCase ? ownCaseDeadlineLabel(input.eventType, usual) : usual;
+  const usual = input.adName ? adDeadlineLabel(input.adName) : CALENDAR_EVENT_LABELS[input.eventType];
+  const label = input.ownCase ? ownCaseDeadlineLabel(input.eventType, usual, input.adName) : usual;
   // An EB-4's petition is the I-360 and an EB-5's the I-526.
   return input.petitionForm ? label.replace("I-140", input.petitionForm) : label;
 }

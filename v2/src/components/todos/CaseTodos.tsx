@@ -21,7 +21,11 @@ import { todoOffers } from "@/lib/todos/offers";
 import { daysBetween } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
 import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
+import { TodoPerson } from "./TodoPerson";
 import { TodoTick } from "./TodoTick";
+import { useTeamPeople, type TeamPeople } from "@/hooks/useTeamPeople";
+import { isOwnCaseMarked } from "@convex/lib/caseWhose";
+import type { Id } from "@convex/_generated/dataModel";
 
 /** The longest to-do typed here; a longer note is written under Notes. */
 const TODO_INPUT_MAX = 120;
@@ -38,7 +42,7 @@ export function CaseTodos({
   onUpdateNotes,
 }: {
   caseId: string;
-  caseData: TodoCase & Parameters<typeof todoOffers>[0] & { notes?: NoteEntry[] };
+  caseData: TodoCase & Parameters<typeof todoOffers>[0] & Parameters<typeof isOwnCaseMarked>[0] & { notes?: NoteEntry[] };
   mine: boolean;
   /** Working on a firm's case as its colleague: its reminders are the account holder's to choose. */
   colleague?: boolean;
@@ -47,6 +51,9 @@ export function CaseTodos({
   const [words, setWords] = useState("");
   const [day, setDay] = useState("");
   const [busy, setBusy] = useState(false);
+  const found = useTeamPeople(caseId as Id<"cases">);
+  // A case marked as the holder's own is theirs alone, so its to-dos are given to nobody.
+  const team = isOwnCaseMarked(caseData) ? null : found;
   if (caseData.caseStatus === "closed") return null;
 
   const today = readerToday();
@@ -82,7 +89,7 @@ export function CaseTodos({
         </h2>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
-        {open.length > 0 ? <Rows caseId={caseId} todos={open} today={today} /> : null}
+        {open.length > 0 ? <Rows caseId={caseId} todos={open} today={today} team={team} /> : null}
         {offers.length > 0 ? (
           <ul aria-label="Offered to-dos" className="space-y-2">
             {offers.map((o) => (
@@ -121,14 +128,14 @@ export function CaseTodos({
   );
 }
 
-function Rows({ caseId, todos, today }: { caseId: string; todos: readonly Todo[]; today: string }): ReactNode {
+function Rows({ caseId, todos, today, team }: { caseId: string; todos: readonly Todo[]; today: string; team?: TeamPeople | null }): ReactNode {
   return (
     <ul className="divide-y divide-border">
       {todos.map((t) => {
         const late = !t.done && t.day < today;
         const days = daysBetween(t.day, today);
         return (
-          <li key={t.noteId} className="flex items-center gap-2 py-1">
+          <li key={t.noteId} className="flex flex-wrap items-center gap-2 py-1">
             <TodoTick caseId={caseId} noteId={t.noteId} words={t.words} done={t.done} />
             <span className="min-w-0 flex-1">
               <span className={cn("block break-words font-semibold", t.done && "text-muted-foreground line-through")} data-private>
@@ -139,6 +146,12 @@ function Rows({ caseId, todos, today }: { caseId: string; todos: readonly Todo[]
                 {late ? `, ${days} ${days === 1 ? "day" : "days"} late` : null}
               </span>
             </span>
+            {team ? (
+              // On a phone it takes its own line under the words, in line with them.
+              <div className="min-w-0 max-sm:w-full max-sm:pl-11">
+                <TodoPerson caseId={caseId as Id<"cases">} noteId={t.noteId} assignedTo={t.assignedTo} team={team} />
+              </div>
+            ) : null}
           </li>
         );
       })}

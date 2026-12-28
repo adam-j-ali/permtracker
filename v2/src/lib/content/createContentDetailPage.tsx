@@ -17,7 +17,6 @@ import StructuredData from "@/components/content/StructuredData";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { MDX_OPTIONS } from "./mdxOptions";
-import { rehypeCorrections } from "./rehypeCorrections";
 import type { ContentType } from "./types";
 
 interface PageProps {
@@ -107,11 +106,7 @@ export function createContentDetailPage(type: ContentType) {
           <MDXRemote
             source={post.content}
             components={mdxComponents}
-            options={
-              type === "changelog" && slug === "corrections"
-                ? { ...MDX_OPTIONS, mdxOptions: { ...MDX_OPTIONS.mdxOptions, rehypePlugins: [...MDX_OPTIONS.mdxOptions.rehypePlugins, rehypeCorrections] } }
-                : MDX_OPTIONS
-            }
+            options={MDX_OPTIONS}
           />
         </ArticleLayout>
       </>

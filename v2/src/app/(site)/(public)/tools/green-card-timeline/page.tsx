@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { PhonePart } from "@/components/ui/phone-part";
 import { formatInt } from "@/lib/format";
 import Link from "next/link";
@@ -69,7 +70,10 @@ const FAQS = [
   },
   {
     q: "What if I'll get the green card at a consulate abroad?",
-    a: "Choose \"At a US consulate abroad\". The I-485 step becomes the National Visa Center and the consulate: NVC takes the case once the I-140 is approved, the documents go in once your date is current, and NVC's review time comes from the State Department's own weekly figure. The consulate's interview wait has no public figure, so the planner assumes one to six months, and you set your consulate's. While State has interviews paused (since late August 2026), the planner gives no visa date until you set that length yourself. The consulate pages show where each post stands. The fees change too: State's visa fee and USCIS's immigrant fee for each person, and no work permit or travel document.",
+    a:
+      "Choose \"At a US consulate abroad\". The I-485 step becomes the National Visa Center and the consulate: NVC takes the case once the I-140 is approved, the documents go in once your date is current, and NVC's review time comes from the State Department's own weekly figure. The consulate's interview wait has no public figure, so the planner assumes one to six months, and you set your consulate's." +
+      (pauseActive(CONSULAR_PAUSE) ? ` While State has interviews paused (since ${CONSULAR_PAUSE.sinceLabel}), the planner gives no visa date until you set that length yourself.` : "") +
+      " The consulate pages show where each post stands. The fees change too: State's visa fee and USCIS's immigrant fee for each person, and no work permit or travel document.",
   },
   {
     q: "Does premium processing shorten the whole timeline?",

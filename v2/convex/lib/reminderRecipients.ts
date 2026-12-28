@@ -267,8 +267,8 @@ export interface CopyInput {
   requestNotice?: string;
   /** The request is on a filing of the person's own (perm/rfeForms.ts isOwnFilingRequest). */
   ownFiling?: boolean;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   deadlineDate: string;
   daysUntilDeadline: number;
   /** The case owner's notification settings. */
@@ -324,7 +324,7 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({
-      deadlineType: formatDeadlineType(r.deadlineType, r.requestForm, r.journalAd, r.requestNotice),
+      deadlineType: formatDeadlineType(r.deadlineType, r.requestForm, r.adName, r.requestNotice),
       deadlineDate: r.deadlineDate,
       daysUntil: r.daysUntilDeadline,
       urgency: getDeadlineUrgency(r.daysUntilDeadline),

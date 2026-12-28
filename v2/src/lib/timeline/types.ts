@@ -262,6 +262,7 @@ export interface CaseWithDates extends LaterDecisionFacts {
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
 

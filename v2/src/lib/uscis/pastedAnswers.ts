@@ -48,6 +48,7 @@ export type PasteProblem =
   | "too-big"
   | "not-text"
   | "unopened"
+  | "page"
   | "unreadable";
 
 /** What each problem says, on every door that reads a paste: what happened, then what to do. */
@@ -65,6 +66,7 @@ export const PASTE_PROBLEM_LINE: Record<PasteProblem, string> = {
   "too-big": "That's far more than USCIS sends for a case, so it wasn't read. Paste one case's answer, or choose its file.",
   "not-text": "That's a picture or a document, and this reads text. Paste the text itself, or choose the file USCIS's page downloaded.",
   unopened: "Your browser couldn't open it. Choose it again, or open it and paste the text it holds.",
+  page: "That's the regular case page, and this needs the data behind it. Under “get it from your USCIS account”, put in your receipt number, open Case updates, and copy all of what that page shows.",
   unreadable:
     "We couldn't find a case in that. Paste all of what the USCIS page shows, from the first { to the last }, or lines that each hold a date and a code.",
 };
@@ -200,5 +202,6 @@ export function problemOf(source: PasteSource, split: SplitSource): PasteProblem
   const words = split.answers.length === 0 && whole.length < 2_000 ? whole.split(/[\s,;]+/).filter(Boolean) : [];
   if (words.length > 0 && words.every((w) => /uscis\.gov\//i.test(w))) return "address";
   if (words.length > 0 && words.every((w) => /^[A-Z]{3}-?\d{10}$/i.test(w))) return "receipt";
+  if (split.answers.length === 0 && RECEIPT.test(whole.toUpperCase())) return "page";
   return "unreadable";
 }

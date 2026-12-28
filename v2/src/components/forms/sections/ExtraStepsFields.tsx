@@ -16,7 +16,7 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 import { METHOD_DESCRIPTION_MAX, type CaseFormData } from "@/lib/forms/case-form-schema";
 import { getMethodDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
 import { cn } from "@/lib/utils";
-import { ADDITIONAL_STEPS_REQUIRED, additionalStepOf, additionalStepsNamed, getMethodCategory, getMethodLatestDate, secondAdInJournal } from "@/lib/perm";
+import { ADDITIONAL_STEPS_REQUIRED, additionalStepOf, additionalStepsNamed, getMethodCategory, getMethodLatestDate, secondAdInJournal, adWords } from "@/lib/perm";
 
 import { ETHNIC_NEWSPAPER_HINT, RECRUITMENT_METHODS } from "./recruitment-section.constants";
 import { ownDayHint } from "./SectionDateField";
@@ -106,7 +106,7 @@ export function ProfessionalQuestion() {
       </div>
       <p className="text-sm text-muted-foreground mb-4">
         {words.about}
-        {words.journal && professional && !secondAdInJournal(formData) ? ` ${words.journal}` : null}
+        {words.journal && professional && !secondAdInJournal(formData) ? ` ${adWords(words.journal, formData)}` : null}
       </p>
     </>
   );

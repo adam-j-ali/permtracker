@@ -748,6 +748,7 @@ describe("exportFullCasesCSV", () => {
       "sundayAdSecondInJournal",
       "sundayAdJournalName",
       "nvcSentDate",
+      "noSundayPaper",
       // This case's extra recruitment step, in a file that holds one
       "additionalRecruitmentMethods",
     ]);

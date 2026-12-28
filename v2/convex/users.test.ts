@@ -147,12 +147,11 @@ describe("User Profile", () => {
       expect(after).toBe(before);
     });
 
-    it("rejects unauthenticated users", async () => {
+    it("makes nothing for a session that has ended", async () => {
       const t = createTestContext();
 
-      await expect(
-        t.mutation(api.users.ensureUserProfile, {})
-      ).rejects.toThrow();
+      expect(await t.mutation(api.users.ensureUserProfile, {})).toBeNull();
+      expect(await t.run((ctx) => ctx.db.query("userProfiles").collect())).toEqual([]);
     });
 
     // Sep 28 2026: "Delete now" purged the account while the browser was still

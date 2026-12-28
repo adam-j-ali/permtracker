@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { FILING_WINDOW_WAIT_DAYS, getLastRecruitmentDate, recruitmentDaysOf, recruitmentStanding, type RecruitmentPart } from "@/lib/perm";
 import { partDays, recruitmentAnswer, stillNeeded } from "@/lib/recruitment/answer";
-import { GUIDE_PAGES, guidePage, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
+import { GUIDE_PAGES, guidePage, guidePageFor, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { andList } from "@/lib/describe";
 import { daysBetween, easternDay } from "@/lib/time";
 import { addDaysToISO } from "@convex/lib/dateValidation";
@@ -78,14 +78,15 @@ function Mend({ children, page, onOpen }: { children: ReactNode; page: GuidePage
 export function FilingDays({ values, onOpen }: { values: Readonly<Record<string, unknown>>; onOpen: (key: GuidePageKey) => void }) {
   const today = easternDay();
   const days = recruitmentDaysOf(values);
+  const pageOf = (part: RecruitmentPart) => guidePageFor(pageFor(part), values);
   const standing = recruitmentStanding(days, today);
   const { parts, opens, closes, noDayToFile } = standing;
-  // The wait runs from the last step that holds it: one extra step may still be up while it does.
+  // The wait runs from the last step that holds it: an extra step that began before it may still be up while it does.
   const waitAfter = getLastRecruitmentDate(days, days.isProfessionalOccupation);
   const missing = parts.filter((p) => stillNeeded(p, days).length > 0);
   const lastToEnd = noDayToFile ? [...parts].sort((a, b) => (b.to ?? "").localeCompare(a.to ?? ""))[0] : undefined;
   const spans: Span[] = [
-    ...parts.flatMap((p) => (p.from || p.to ? [{ name: pageFor(p).title, from: (p.from ?? p.to)!, to: (p.to ?? p.from)!, said: partDays(p, days) ?? "", color: "var(--stage-recruitment)" }] : [])),
+    ...parts.flatMap((p) => (p.from || p.to ? [{ name: pageOf(p).title, from: (p.from ?? p.to)!, to: (p.to ?? p.from)!, said: partDays(p, days) ?? "", color: "var(--stage-recruitment)" }] : [])),
     ...(waitAfter && opens && !noDayToFile ? [{ name: `The ${FILING_WINDOW_WAIT_DAYS}-day wait`, from: addDaysToISO(waitAfter, 1), to: addDaysToISO(opens, -1), said: `Ends ${shortDate(addDaysToISO(opens, -1))}`, color: "var(--chart-yellow)" }] : []),
     ...(opens && closes && !noDayToFile ? [{ name: "Your PERM can be filed", from: opens, to: closes, said: `${shortDate(opens)} to ${shortDate(closes)}`, color: "var(--stage-eta9089)" }] : []),
   ].filter((s) => s.from <= s.to);
@@ -95,12 +96,12 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
       {missing.length > 0 || lastToEnd || !days.pwdDeterminationDate ? (
         <ul className="space-y-2">
           {lastToEnd ? (
-            <Mend page={pageFor(lastToEnd)} onOpen={onOpen}>
-              The last step to end is {pageFor(lastToEnd).title}, on {shortDate(lastToEnd.to)}.
+            <Mend page={pageOf(lastToEnd)} onOpen={onOpen}>
+              The last step to end is {pageOf(lastToEnd).title}, on {shortDate(lastToEnd.to)}.
             </Mend>
           ) : null}
           {missing.map((p) => (
-            <Mend key={p.key} page={pageFor(p)} onOpen={onOpen}>
+            <Mend key={p.key} page={pageOf(p)} onOpen={onOpen}>
               Still to add: {andList(stillNeeded(p, days))}.
             </Mend>
           ))}

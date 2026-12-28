@@ -48,6 +48,7 @@ import { caseInSentence } from "../../convex/lib/caseLabel";
 import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
 import { digestStatusLine, roadMoveCount, type DigestContent, type DigestDeadline, type DigestRoad } from "../../convex/lib/digestHelpers";
 import { SITE_URL } from "../../convex/lib/links";
+import { longDate } from "../../convex/lib/months";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
 import { dateLabel, type DigestData } from "../../convex/lib/newsletterCompose";
 import type { DeadlineDigestItem } from "../../convex/lib/reminderDigest";
@@ -105,9 +106,21 @@ export function WeeklyDigest({
       <Greeting name={digestContent.userName} />
       <DeadlineRows title="Your reminders today" items={rowsOf(reminders, baseUrl)} />
       <CloseLines items={reminders} />
+      <Asked asks={digestContent.asks} baseUrl={baseUrl} />
       {roads ? <Journey {...part} roads={roads} /> : <Summary {...part} />}
       {week ? <FoldedWeek d={week} settingsUrl={settingsUrl} /> : null}
     </EmailLayout>
+  );
+}
+
+/** What a law firm is asking for, each with its day and a way to the case to tick it. */
+function Asked({ asks, baseUrl }: { asks: DigestContent["asks"]; baseUrl: string }) {
+  if (!asks?.length) return null;
+  return (
+    <Section>
+      <PartTitle big>Your law firm asked</PartTitle>
+      <ItemList items={asks.map((a) => ({ title: a.words, href: `${baseUrl}${a.href}`, body: `By ${longDate(a.day) ?? a.day}, from ${a.from}` }))} />
+    </Section>
   );
 }
 

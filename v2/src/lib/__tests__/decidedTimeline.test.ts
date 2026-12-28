@@ -26,9 +26,9 @@ describe("a decided case's own dates", () => {
   it("ends the quiet period 30 days after the last step, and counts the filing from there", () => {
     const t = decidedTimeline(BASE);
     // The job order's end, Jun 2, is the last step: the window opens Jul 2.
-    expect(t.quietEnd).toBe("2025-07-02");
-    expect(t.filedAfterQuiet).toBe(49);
-    expect(t.steps.find((s) => s.key === "filed")?.detail).toBe("49 days after the quiet period ended");
+    expect(t.readyOn).toBe("2025-07-02");
+    expect(t.filedAfterReady).toBe(49);
+    expect(t.steps.find((s) => s.key === "filed")?.detail).toBe("49 days after the first day it could be");
   });
 
   it("dates the wage's last day by the central rule when DOL's file prints none", () => {
@@ -58,7 +58,7 @@ describe("a decided case's own dates", () => {
     expect(t.steps.find((s) => s.key === "step-employer_website")?.until).toBe("2025-06-20");
     // A professional job: the latest-dated additional step (the website, to Jun 20) is excepted
     // (656.17(e)(1)(ii)), so the job order's end, Jun 2, is still the last step.
-    expect(t.quietEnd).toBe("2025-07-02");
+    expect(t.readyOn).toBe("2025-07-02");
   });
 
   it("colours the decision by what DOL decided", () => {
@@ -72,8 +72,8 @@ describe("a decided case's own dates", () => {
     const bare: DecidedRecord = { ...BASE, pwd: null, jobOrderStart: null, jobOrderEnd: null, ad1: null, ad2: null, recrSteps: "not json" };
     const t = decidedTimeline(bare);
     expect(t.steps.map((s) => s.key)).toEqual(["filed", "decided"]);
-    expect(t.quietEnd).toBeNull();
-    expect(t.filedAfterQuiet).toBeNull();
+    expect(t.readyOn).toBeNull();
+    expect(t.filedAfterReady).toBeNull();
   });
 
   it("names each ad by what DOL's file says it was", () => {

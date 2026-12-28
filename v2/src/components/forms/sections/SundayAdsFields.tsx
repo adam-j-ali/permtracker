@@ -9,16 +9,29 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isSunday, PUBLICATION_NAME_MAX, type CaseFormData } from "@/lib/forms/case-form-schema";
-import { JOURNAL_AD_RULE, SECOND_AD_QUICK_PICK_DAYS, secondAdInJournal, SUNDAY_ADS_MIN_GAP_DAYS } from "@/lib/perm";
+import {
+  adName,
+  adOnSunday,
+  adWords,
+  JOURNAL_AD_RULE,
+  NO_SUNDAY_PAPER_LABEL,
+  NO_SUNDAY_PAPER_RULE,
+  SECOND_AD_QUICK_PICK_DAYS,
+  secondAdInJournal,
+  secondAdMinGapDays,
+} from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
 
 import { SectionDateField } from "./SectionDateField";
 
 /** "A Sunday, 14 days after the first ad", once both days hold; otherwise the field says its rule. */
-function gapSaid({ sundayAdFirstDate: first, sundayAdSecondDate: second }: CaseFormData): string | undefined {
-  if (!first || !second || !isSunday(first) || !isSunday(second)) return undefined;
+function gapSaid(c: CaseFormData): string | undefined {
+  const { sundayAdFirstDate: first, sundayAdSecondDate: second } = c;
+  if (!first || !second) return undefined;
+  if ([first, second].some((day, i) => adOnSunday(i ? "second" : "first", c) && !isSunday(day))) return undefined;
   const gap = daysBetween(first, second);
-  return gap >= SUNDAY_ADS_MIN_GAP_DAYS ? `A Sunday, ${gap} days after the first ad` : undefined;
+  if (gap < secondAdMinGapDays(c)) return undefined;
+  return `${c.noSundayPaper ? "" : "A Sunday, "}${gap} ${gap === 1 ? "day" : "days"} after the first ad`;
 }
 
 /** The two ads' days, with one-tap picks for the second once the first is a Sunday. */
@@ -26,6 +39,8 @@ export function SundayAdDates() {
   const { formData, onChange, onDateChange } = useFormSectionContext();
   const journal = secondAdInJournal(formData);
   const first = formData.sundayAdFirstDate;
+  const firstOnSunday = adOnSunday("first", formData);
+  const secondOnSunday = adOnSunday("second", formData);
 
   const pickSecond = (days: number) => {
     if (!first) return;
@@ -36,17 +51,23 @@ export function SundayAdDates() {
 
   return (
     <>
-      <SectionDateField field="sundayAdFirstDate" label="First Sunday ad" fallbackHint="Must be a Sunday" ownHint="The Sunday it ran." sundayOnly />
+      <SectionDateField
+        field="sundayAdFirstDate"
+        label={adName("first", formData)}
+        fallbackHint={firstOnSunday ? "Must be a Sunday" : undefined}
+        ownHint={firstOnSunday ? "The Sunday it ran." : "The day it ran."}
+        sundayOnly={firstOnSunday}
+      />
       <div className="space-y-2">
         <SectionDateField
           field="sundayAdSecondDate"
-          label={journal ? "Professional journal ad" : "Second Sunday ad"}
+          label={adName("second", formData)}
           hint={journal ? undefined : gapSaid(formData)}
-          fallbackHint={journal ? undefined : "Must be a Sunday, after first ad"}
-          ownHint={journal ? "The day it ran in the journal." : (gapSaid(formData) ?? "A later Sunday than the first.")}
-          sundayOnly={!journal}
+          fallbackHint={journal ? undefined : secondOnSunday ? "Must be a Sunday, after first ad" : "After the first ad"}
+          ownHint={journal ? "The day it ran in the journal." : (gapSaid(formData) ?? (secondOnSunday ? "A later Sunday than the first." : "A later day than the first."))}
+          sundayOnly={secondOnSunday}
         />
-        {!journal && first && isSunday(first) ? (
+        {!journal && first && (!firstOnSunday || isSunday(first)) ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">Quick select:</span>
             {SECOND_AD_QUICK_PICK_DAYS.map((days) => (
@@ -55,7 +76,7 @@ export function SundayAdDates() {
                 type="button"
                 variant="outline"
                 onClick={() => pickSecond(days)}
-                aria-label={`Set second Sunday ad to ${days} days after first ad`}
+                aria-label={`Set ${adWords("second Sunday ad", formData)} to ${days} days after first ad`}
               >
                 +{days} days
               </Button>
@@ -100,30 +121,49 @@ export function NewspaperField() {
   return <PublicationName field="sundayAdNewspaper" label="Newspaper" hint="Publication name" placeholder="e.g., New York Times" />;
 }
 
-/** A journal ad in place of the second Sunday ad: asked of a professional occupation, never assumed. */
-export function JournalAdFields() {
+/** One of the ads' choices: a box to tick, with the rule it's allowed under beneath it. */
+function AdChoice({ field, label, rule }: { field: "noSundayPaper" | "sundayAdSecondInJournal"; label: string; rule: string }) {
   const { formData, onChange } = useFormSectionContext();
-  if (!formData.isProfessionalOccupation) return null;
+  return (
+    <div className="flex items-start gap-3 @2xl:col-span-2">
+      <Checkbox
+        id={field}
+        checked={formData[field] || false}
+        onCheckedChange={(checked) => onChange(field, checked === true)}
+        aria-describedby={`${field}-rule`}
+        className="mt-0.5"
+      />
+      <div className="space-y-1">
+        <Label htmlFor={field} className="cursor-pointer leading-snug font-semibold">
+          {label}
+        </Label>
+        <p id={`${field}-rule`} className="text-sm text-muted-foreground">
+          {rule}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The ads' choices, each the person's own and never assumed: a rural area with no Sunday paper, and, for a professional
+ * occupation, a journal ad in place of the second.
+ */
+export function AdChoiceFields() {
+  const { formData } = useFormSectionContext();
   return (
     <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 @2xl:grid-cols-3">
-      <div className="flex items-start gap-3 @2xl:col-span-2">
-        <Checkbox
-          id="sundayAdSecondInJournal"
-          checked={formData.sundayAdSecondInJournal || false}
-          onCheckedChange={(checked) => onChange("sundayAdSecondInJournal", checked === true)}
-          aria-describedby="sundayAdSecondInJournal-rule"
-          className="mt-0.5"
-        />
-        <div className="space-y-1">
-          <Label htmlFor="sundayAdSecondInJournal" className="cursor-pointer leading-snug font-semibold">
-            Use a professional journal ad in place of the second Sunday ad
-          </Label>
-          <p id="sundayAdSecondInJournal-rule" className="text-sm text-muted-foreground">
-            {JOURNAL_AD_RULE}
-          </p>
-        </div>
-      </div>
-      {secondAdInJournal(formData) ? <PublicationName field="sundayAdJournalName" label="Journal" hint="Journal name" /> : null}
+      <AdChoice field="noSundayPaper" label={NO_SUNDAY_PAPER_LABEL} rule={NO_SUNDAY_PAPER_RULE} />
+      {formData.isProfessionalOccupation ? (
+        <>
+          <AdChoice
+            field="sundayAdSecondInJournal"
+            label={adWords("Use a professional journal ad in place of the second Sunday ad", formData)}
+            rule={JOURNAL_AD_RULE}
+          />
+          {secondAdInJournal(formData) ? <PublicationName field="sundayAdJournalName" label="Journal" hint="Journal name" /> : null}
+        </>
+      ) : null}
     </div>
   );
 }

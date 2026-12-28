@@ -10,14 +10,13 @@
 import { ConvexError, v } from "convex/values";
 
 import { api, internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
 import { internalQuery, mutation, query, type MutationCtx } from "./_generated/server";
 import { myLink } from "./clientCaseLinks";
 import { suggestedDatesWanted } from "./lib/accountMailWanted";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
-import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { CLIENT_LINK_OPEN } from "./lib/clientCaseLinks";
-import { clientLinksOf, linkedCase, settleSuggestionNotice, SUGGESTION_NOTICE, unreadSuggestionNotice } from "./lib/clientCaseLinkStore";
+import { clientLinksOf, firmCaseName, linkedCase, settleSuggestionNotice, SUGGESTION_NOTICE, tellCaseAccount, unreadCaseNotice } from "./lib/clientCaseLinkStore";
 import { longDate } from "./lib/months";
 import { buildUserNotificationPrefs } from "./lib/notificationHelpers";
 import { GREEN_CARD_FIELD_LABELS } from "./lib/perm/greenCard";
@@ -35,17 +34,6 @@ const no = (message: string): Answer => ({ ok: false, message });
 const EMAIL_WAIT_MS = 10 * 60_000;
 const NOT_OPEN = "Suggesting a date isn't available yet.";
 const NOT_SHARED = "That case isn't shared with you.";
-
-const nameOf = (c: Doc<"cases">) => caseInSentence({ beneficiaryIdentifier: c.beneficiaryIdentifier, employerName: c.employerName, ...givenNameOf(c) }, "your client's case");
-
-/** One unread notice a case. It names no date: the suggestion is deleted when it's answered, and a notice stays. */
-async function tellFirm(ctx: MutationCtx, c: Doc<"cases">): Promise<void> {
-  if (await unreadSuggestionNotice(ctx, c)) return;
-  const now = Date.now();
-  await ctx.db.insert("notifications", {
-    userId: c.userId, caseId: c._id, type: "system", title: SUGGESTION_NOTICE, message: `Open ${nameOf(c)} to add it or not.`, priority: "normal", isRead: false, emailSent: false, createdAt: now, updatedAt: now,
-  });
-}
 
 const store = (ctx: MutationCtx, linkId: Id<"clientCaseLinks">, left: SuggestedDate[]) =>
   ctx.db.patch("clientCaseLinks", linkId, { suggestedDates: left.length > 0 ? left : undefined });
@@ -88,7 +76,7 @@ export const suggest = mutation({
       return earlier.refusedAt === undefined ? { ok: true } : no("They already said no to that date for this step. Ask them about it if you think it's right.");
     }
     await store(ctx, linkId, [...before.filter((s) => s.field !== field), { field, date, at: Date.now() }]);
-    await tellFirm(ctx, caseDoc);
+    await tellCaseAccount(ctx, caseDoc, SUGGESTION_NOTICE, `Open ${firmCaseName(caseDoc)} to add it or not.`);
     if (row.suggestionMailOn !== today) {
       await ctx.db.patch("clientCaseLinks", linkId, { suggestionMailOn: today });
       await ctx.scheduler.runAfter(EMAIL_WAIT_MS, internal.notificationActions.sendSuggestedDatesEmail, { linkId });
@@ -165,7 +153,7 @@ export const emailFor = internalQuery({
     if (!row || !c) return null;
     const waiting = suggestionsWaiting(c, row);
     const user = await ctx.db.get("users", c.userId);
-    const notice = await unreadSuggestionNotice(ctx, c);
+    const notice = await unreadCaseNotice(ctx, c, SUGGESTION_NOTICE);
     if (waiting.length === 0 || !user?.email || !notice) return null;
     const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", c.userId)).unique();
     if (!suggestedDatesWanted(buildUserNotificationPrefs(profile), profile)) return null;
@@ -173,7 +161,7 @@ export const emailFor = internalQuery({
       to: user.email,
       notificationId: notice._id,
       caseId: c._id,
-      caseName: nameOf(c),
+      caseName: firmCaseName(c),
       dates: waiting.map((s) => ({ label: GREEN_CARD_FIELD_LABELS[s.field], day: longDate(s.date) ?? s.date })),
     };
   },

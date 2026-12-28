@@ -433,8 +433,8 @@ export interface CalendarEventInput {
   /** RFI/RFE entry ID (for rfi_due and rfe_due events), or the hearing's (court_hearing) */
   entryId?: string;
 
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts), which names its event */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
 
   /** What's to answer is a notice of intent to deny or revoke (perm/rfeForms.ts), which names its event */
   requestNotice?: RequestNotice;
@@ -577,6 +577,7 @@ export interface CaseDataForCalendar
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;

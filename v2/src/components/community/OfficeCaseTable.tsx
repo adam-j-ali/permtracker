@@ -169,14 +169,14 @@ export function OfficeCaseTable({
                       folded.length > 0 && j === 0 && "max-sm:w-full max-sm:whitespace-normal",
                     )}
                   >
-                    {cell}{" "}
+                    {keepWhole(cell)}{" "}
                     {folded.length > 0 && j === 0 ? (
                       // A detail nobody gave isn't a line of its own on a phone.
                       <FoldedFigures
                         items={folded.map(({ c, j: at }) => ({
                           key: c.key,
                           label: c.sortLabel ?? String(c.label),
-                          value: cells[at] === "Not given" ? null : cells[at],
+                          value: cells[at] === "Not given" ? null : keepWhole(cells[at]),
                         }))}
                       />
                     ) : null}

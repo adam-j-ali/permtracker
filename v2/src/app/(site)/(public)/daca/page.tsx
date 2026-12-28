@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { Fold, FoldList } from "@/components/data/Fold";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DacaRenewalCalculator } from "@/components/tools/DacaRenewalCalculator";
 import { DacaHolders, DacaRequestsByYear } from "@/components/uscis/DacaFigures";
@@ -305,6 +306,7 @@ export default async function DacaPage() {
           </p>
         </Fold>
       </FoldList>{" "}
+      <GuidesFor page="/daca" />{" "}
       <ToolPageFooter
         currentHref={PATH}
         reading={[

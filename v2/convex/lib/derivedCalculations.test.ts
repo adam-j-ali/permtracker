@@ -211,164 +211,26 @@ describe("calculateRecruitmentEndDate", () => {
     });
   });
 
-  describe("Feature 006: endDate, startDate, subEntries branches", () => {
-    // NOTE: Single additional method is always "special" (excluded from quiet period).
-    // To test that getMethodLatestDate reads endDate/startDate/subEntries correctly,
-    // we add a second method with a later date so the tested method stays non-special.
-
-    it("should use method endDate when present", () => {
-      const result = calculateRecruitmentEndDate({
+  describe("an additional step's own days (20 CFR 656.17(e)(1)(ii))", () => {
+    // The base steps end Feb 10. A step beginning Jul 1 is the last to begin, which the wait never counts.
+    const waitFrom = (step: object) =>
+      calculateRecruitmentEndDate({
         sundayAdSecondDate: "2024-01-22",
         jobOrderEndDate: "2024-02-10",
         noticeOfFilingEndDate: "2024-01-26",
-        additionalRecruitmentMethods: [
-          { date: "2024-01-15", endDate: "2024-05-01" }, // non-special (endDate tested)
-          { date: "2024-06-01" }, // latest → special, excluded
-        ],
+        additionalRecruitmentMethods: [step, { date: "2024-07-01" }],
         isProfessionalOccupation: true,
       });
 
-      expect(result).toBe("2024-05-01");
-    });
-
-    it("should fall back to startDate when endDate is absent", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: "2024-02-10",
-        noticeOfFilingEndDate: "2024-01-26",
-        additionalRecruitmentMethods: [
-          { startDate: "2024-04-15" }, // non-special (startDate fallback tested)
-          { date: "2024-06-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      expect(result).toBe("2024-04-15");
-    });
-
-    it("should prefer endDate over startDate when both present", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: "2024-02-10",
-        noticeOfFilingEndDate: "2024-01-26",
-        additionalRecruitmentMethods: [
-          { startDate: "2024-03-01", endDate: "2024-04-15" }, // non-special
-          { date: "2024-06-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      // endDate is used (not startDate since endDate is valid)
-      expect(result).toBe("2024-04-15");
-    });
-
-    it("should use max sub-entry date", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: "2024-02-10",
-        noticeOfFilingEndDate: "2024-01-26",
-        additionalRecruitmentMethods: [
-          {
-            subEntries: [
-              { date: "2024-03-01" },
-              { date: "2024-05-15" }, // Latest sub-entry
-              { date: "2024-04-01" },
-            ],
-          }, // non-special (sub-entries tested)
-          { date: "2024-07-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      expect(result).toBe("2024-05-15");
-    });
-
-    it("should consider both date and endDate from same method", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: null,
-        noticeOfFilingEndDate: null,
-        additionalRecruitmentMethods: [
-          { date: "2024-06-01", endDate: "2024-04-15" }, // getMethodLatestDate returns max(date, endDate) = Jun 1
-          { date: "2024-07-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      // getMethodLatestDate collects both date and endDate, returns max = Jun 1
-      // method1 (Jul 1) is special, excluded. method0 (Jun 1) stays.
-      expect(result).toBe("2024-06-01");
-    });
-
-    it("should handle mixed method types (date, endDate, subEntries)", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: "2024-02-10",
-        noticeOfFilingEndDate: "2024-01-26",
-        additionalRecruitmentMethods: [
-          { date: "2024-03-01" },                                     // single-date
-          { startDate: "2024-02-01", endDate: "2024-04-01" },         // date-range
-          { subEntries: [{ date: "2024-05-01" }, { date: "2024-06-15" }] }, // sub-entries (latest → special)
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      // Latest method is sub-entries (Jun 15) → special, excluded
-      // Remaining: single-date (Mar 1), date-range (Apr 1) + base dates
-      expect(result).toBe("2024-04-01");
-    });
-
-    it("should ignore invalid endDate and fall back to startDate", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: "2024-02-10",
-        noticeOfFilingEndDate: null,
-        additionalRecruitmentMethods: [
-          { startDate: "2024-04-01", endDate: "invalid-date" }, // non-special
-          { date: "2024-06-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      expect(result).toBe("2024-04-01");
-    });
-
-    it("should ignore invalid sub-entry dates", () => {
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: "2024-01-22",
-        jobOrderEndDate: "2024-02-10",
-        noticeOfFilingEndDate: null,
-        additionalRecruitmentMethods: [
-          {
-            subEntries: [
-              { date: "invalid" },
-              { date: "2024-03-01" },
-            ],
-          }, // non-special
-          { date: "2024-06-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      expect(result).toBe("2024-03-01");
-    });
-
-    it("should not use startDate when endDate is valid", () => {
-      // endDate takes priority, startDate should NOT be collected as fallback
-      const result = calculateRecruitmentEndDate({
-        sundayAdSecondDate: null,
-        jobOrderEndDate: null,
-        noticeOfFilingEndDate: null,
-        additionalRecruitmentMethods: [
-          { startDate: "2024-06-01", endDate: "2024-03-15" }, // non-special
-          { date: "2024-07-01" }, // latest → special, excluded
-        ],
-        isProfessionalOccupation: true,
-      });
-
-      // Only endDate is collected (not startDate) since endDate is valid
-      expect(result).toBe("2024-03-15");
-    });
+    it.each([
+      ["a posting counts from its first day, whenever it comes down", { startDate: "2024-03-01", endDate: "2024-04-15" }, "2024-03-01"],
+      ["a posting with no last day yet counts the same", { startDate: "2024-04-15" }, "2024-04-15"],
+      ["a posting with only its last day entered counts by it", { endDate: "2024-05-01" }, "2024-05-01"],
+      ["a step run on several days counts from the first", { subEntries: [{ date: "2024-05-15" }, { date: "2024-03-01" }, { date: "2024-04-01" }] }, "2024-03-01"],
+      ["a day that can't be read is passed over", { startDate: "2024-04-01", endDate: "invalid-date" }, "2024-04-01"],
+      ["so is one among several", { subEntries: [{ date: "invalid" }, { date: "2024-03-01" }] }, "2024-03-01"],
+      ["a step that began before the base steps ended moves nothing", { date: "2024-01-15", endDate: "2024-05-01" }, "2024-02-10"],
+    ])("%s", (_, step, day) => expect(waitFrom(step)).toBe(day));
   });
 
   it("should handle methods with missing dates", () => {

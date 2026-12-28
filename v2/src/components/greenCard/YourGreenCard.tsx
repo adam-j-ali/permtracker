@@ -58,11 +58,14 @@ export function YourGreenCard({
   roadKey = null,
   answerSlot = null,
   alertsSlot = null,
+  compareSlot,
   alertControl,
 }: {
   data: GreenCardHomeData;
   /** Where the alerts go instead of the end of this home: the foot of the page it's on. */
   alertsSlot?: HTMLElement | null;
+  /** HowYouCompare's moreSlot. */
+  compareSlot?: (el: HTMLDivElement | null) => void;
   /** The switch for one number's email, where the account can change it here (YourNumbers). */
   alertControl?: (n: HomeNumber) => ReactNode;
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
@@ -181,6 +184,7 @@ export function YourGreenCard({
         whose={data.whose}
         headingAs={Sub}
         cardAs={Inner}
+        moreSlot={compareSlot}
       />{" "}
 
       <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} named={mapAbove} />{" "}

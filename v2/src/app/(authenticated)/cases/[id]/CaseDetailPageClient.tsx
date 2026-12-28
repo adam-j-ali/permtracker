@@ -1,5 +1,6 @@
 "use client";
 
+import { groupsOf } from "@convex/lib/groups";
 import { formatCaseStatus, formatProgressStatus } from "@convex/lib/notificationHelpers";
 import { use, useState, useEffect, useCallback } from "react";
 import { casesViewHref } from "@/lib/cases/casesView";
@@ -85,6 +86,7 @@ import {
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { WhoHasItMenu } from "@/components/team/WhoHasIt";
+import { CaseGroups } from "@/components/groups/CaseGroups";
 import { caseNameAlone, isOwnCaseMarked, ownTitleAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
@@ -689,6 +691,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
         <div className="flex flex-wrap items-center gap-2">
           {mine || isSample || isOwnCaseMarked(caseData) ? null : <WhoHasItMenu caseId={caseId} assignedTo={caseData.assignedTo} />}
+          {mine || isSample ? null : <CaseGroups caseId={caseId} groups={groupsOf(caseData)} />}
           {caseData.caseNumber ? (
             normaliseCaseNumber(caseData.caseNumber) ? (
               /* A well-formed DOL case number links to its live federal

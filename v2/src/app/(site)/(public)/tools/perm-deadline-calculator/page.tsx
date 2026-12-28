@@ -52,7 +52,7 @@ export const revalidate = 86400;
 const faqsWith = (reminders: string) => [
   {
     q: "When does the PERM filing window open and close?",
-    a: "It opens 30 days after the last recruitment step, which is the quiet period, and closes 180 days after the first recruitment step. Filing inside the quiet period is an automatic denial, and recruitment older than 180 days can’t support a filing at all.",
+    a: "It opens 30 days after the job order, the two Sunday ads and the notice of filing have all ended, which is the quiet period, and closes 180 days after the first recruitment step. A professional job's three extra steps may still be running: each counts from the day it began, and one of them may fall wholly inside the 30 days (20 CFR 656.17(e)(1)(ii)). Filing inside the quiet period is an automatic denial, and recruitment older than 180 days can’t support a filing at all.",
   },
   {
     q: "When does a prevailing wage determination expire?",

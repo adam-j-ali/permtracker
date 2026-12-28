@@ -181,6 +181,7 @@ export interface RecruitmentResultsCaseData {
   sundayAdSecondDate?: string;
   sundayAdNewspaper?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   sundayAdJournalName?: string;
 
   // Additional recruitment methods
@@ -393,10 +394,17 @@ export function generateRecruitmentResultsText(
   // -------------------------------------------------------------------------
   if (data.sundayAdFirstDate && data.sundayAdSecondDate) {
     const newspaper = data.sundayAdNewspaper || "[NEWSPAPER NAME]";
+    const [first, second] = [formatDate(data.sundayAdFirstDate), formatDate(data.sundayAdSecondDate)];
+    const journal = data.sundayAdJournalName || "[JOURNAL NAME]";
+    // "Sunday " is dropped where the area has no Sunday paper, and the report says which edition ran instead.
+    const sunday = data.noSundayPaper ? "" : "Sunday ";
+    const edition = data.noSundayPaper
+      ? " The area of intended employment is rural and has no newspaper with a Sunday edition, so the edition with the widest circulation there was used."
+      : "";
     lines.push(
       secondAdInJournal(data)
-        ? `${lineNumber}. A Sunday newspaper advertisement was published in ${newspaper} on ${formatDate(data.sundayAdFirstDate)}, and an advertisement was published in the professional journal ${data.sundayAdJournalName || "[JOURNAL NAME]"} on ${formatDate(data.sundayAdSecondDate)}, in lieu of a second Sunday advertisement.`
-        : `${lineNumber}. Two Sunday newspaper advertisements were published in ${newspaper} on ${formatDate(data.sundayAdFirstDate)} and ${formatDate(data.sundayAdSecondDate)}.`
+        ? `${lineNumber}. A ${sunday}newspaper advertisement was published in ${newspaper} on ${first}, and an advertisement was published in the professional journal ${journal} on ${second}, in lieu of a second ${sunday}advertisement.${edition}`
+        : `${lineNumber}. Two ${sunday}newspaper advertisements were published in ${newspaper} on ${first} and ${second}.${edition}`
     );
     lineNumber++;
   }

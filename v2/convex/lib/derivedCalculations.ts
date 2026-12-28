@@ -60,8 +60,9 @@ export interface DerivedCalculationInput {
   // Basic recruitment dates (required for all cases)
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
-  /** The second ad ran in a professional journal (perm/recruitment/journalAd.ts). */
+  /** The second ad ran in a professional journal (perm/recruitment/adChoices.ts). */
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
   noticeOfFilingStartDate?: string | null;
@@ -94,7 +95,7 @@ export interface DerivedCalculationInput {
 export interface DerivedDates {
   /** MIN of all recruitment start dates (first step) */
   recruitmentStartDate: string | null;
-  /** MAX of all recruitment end dates (last step) */
+  /** The day the 30-day wait is counted from (getLastRecruitmentDate) */
   recruitmentEndDate: string | null;
   /** recruitmentEndDate + 30 days */
   filingWindowOpens: string | null;
@@ -126,7 +127,7 @@ export function calculateRecruitmentStartDate(
     Partial<
       Pick<
         DerivedCalculationInput,
-        "isProfessionalOccupation" | "sundayAdSecondInJournal" | "additionalRecruitmentStartDate" | "additionalRecruitmentMethods"
+        "isProfessionalOccupation" | "sundayAdSecondInJournal" | "noSundayPaper" | "additionalRecruitmentStartDate" | "additionalRecruitmentMethods"
       >
     >
 ): string | null {
@@ -139,7 +140,7 @@ export function calculateRecruitmentStartDate(
  * Calculate recruitment end date for quiet period calculation.
  * Delegates to canonical getLastRecruitmentDate which:
  * - Reads all method date types (date, endDate, startDate, subEntries)
- * - Excludes the latest additional method per 20 CFR 656.17(e)(1)(ii)
+ * - Counts an additional step by its first day, and leaves out the last to begin (20 CFR 656.17(e)(1)(ii))
  *
  * @param input - Case data with recruitment fields
  * @returns ISO date string or null if no dates available

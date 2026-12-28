@@ -111,8 +111,9 @@ export const casesTable = defineTable({
   sundayAdFirstDate: v.optional(v.string()),
   sundayAdSecondDate: v.optional(v.string()),
   sundayAdNewspaper: v.optional(v.string()),
-  // The second ad ran in a professional journal, the person's own choice (lib/perm/recruitment/journalAd.ts)
+  // The second ad ran in a professional journal, the person's own choice (lib/perm/recruitment/adChoices.ts)
   sundayAdSecondInJournal: v.optional(v.boolean()),
+  noSundayPaper: v.optional(v.boolean()),
   sundayAdJournalName: v.optional(v.string()),
 
   // Recruitment - Additional Methods
@@ -143,7 +144,7 @@ export const casesTable = defineTable({
   // Derived recruitment dates (auto-calculated, stored for queryability)
   // These are computed from recruitment dates and stored in mutations
   recruitmentStartDate: v.optional(v.string()), // MIN of all start dates (first step)
-  recruitmentEndDate: v.optional(v.string()),   // MAX of all end dates (last step)
+  recruitmentEndDate: v.optional(v.string()),   // The day the 30-day wait is counted from
   filingWindowOpens: v.optional(v.string()),    // recruitmentEnd + 30 days
   filingWindowCloses: v.optional(v.string()),   // recruitmentStart + 180 days; MIN with pwdExpiration only while the PWD limits the case (perm/dates/pwdValidity.ts)
   recruitmentWindowCloses: v.optional(v.string()), // recruitmentStart + 150 days; MIN with pwdExpiration - 30 days likewise
@@ -615,6 +616,8 @@ export const casesTable = defineTable({
           )
         ),
         dueDate: v.optional(v.string()), // ISO date string
+        /** Which colleague a to-do is given to, read against the team as it is now. Only teamCases.giveTodo sets it. */
+        assignedTo: v.optional(v.id("users")),
       })
     )
   ),

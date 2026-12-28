@@ -186,10 +186,16 @@ describe("the date calculations behind /v1/dates and calculate_date", () => {
     expect(a.warnings).toContain(CAP_GAP_NOTES.optEnded);
   });
 
+  it("a rural area with no Sunday newspaper gets the calculator's own day for the first ad", () => {
+    const asked = { pwdDate: filing.determined, firstRecruitment: filing.firstStep, lastRecruitment: filing.lastStep, noSundayPaper: true };
+    expect(answer("perm_filing", { ...filing, noSundayPaper: "yes" }).dates.map((d) => d.date)).toEqual(permDeadlines(asked)!.rows.map((r) => r.date));
+    expect(run("perm_filing", { ...filing, noSundayPaper: "maybe" })).toMatchObject({ ok: false, status: 400 });
+  });
+
   it("takes values packed into one string, and refuses a name the calculation doesn't take", () => {
     expect(run("perm_filing", { values: new URLSearchParams(filing).toString() })).toEqual(run("perm_filing", filing));
     const r = run("perm_filing", { values: "determined=2026-03-10&laststep=2026-05-15" });
-    expect(r.ok ? "" : r.message).toContain("doesn't take laststep. It takes: determined, firstStep, lastStep.");
+    expect(r.ok ? "" : r.message).toContain("doesn't take laststep. It takes: determined, firstStep, lastStep, noSundayPaper.");
     expect(run("constructor", {}).ok).toBe(false);
   });
 });

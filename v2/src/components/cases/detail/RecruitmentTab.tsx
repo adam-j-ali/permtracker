@@ -12,11 +12,12 @@ import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
 import { NoticeCalendar } from "./recruitment/NoticeCalendar";
 import { RecruitmentBeside } from "./recruitment/RecruitmentBeside";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
-import { parseISO, differenceInDays } from "date-fns";
+import { daysBetween } from "@convex/lib/time";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon, WarningIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { cantFileLine, countBusinessDays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdBearingFromCase, recruitmentStanding, secondAdInJournal } from "@/lib/perm";
+import { cantFileLine, countBusinessDays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, pwdBearingFromCase, recruitmentStanding, secondAdInJournal, adWords } from "@/lib/perm";
+import { recruitmentDayLabel } from "@convex/lib/road/recruitmentDays";
 import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
@@ -143,7 +144,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                     <div className="recruit-range-meta">
                       {caseData.jobOrderStartDate && caseData.jobOrderEndDate && (
                         <span className="recruit-range-duration">
-                          {differenceInDays(parseISO(caseData.jobOrderEndDate), parseISO(caseData.jobOrderStartDate))} days
+                          {daysBetween(caseData.jobOrderStartDate, caseData.jobOrderEndDate) + 1} days
                         </span>
                       )}
                       {caseData.jobOrderState && (
@@ -180,12 +181,12 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           </CardEditLink>
 
           {/* Sunday Ads */}
-          <CardEditLink href={buildEditUrl(caseData._id, "sundayAdFirstDate")} label="Edit the Sunday ads">
+          <CardEditLink href={buildEditUrl(caseData._id, "sundayAdFirstDate")} label={adWords("Edit the Sunday ads", caseData)}>
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
                   <NewspaperIcon className="h-3.5 w-3.5" />
-                  {journalAd ? "Sunday ad and journal ad" : "Sunday ads"}
+                  {adWords(journalAd ? "Sunday ad and journal ad" : "Sunday ads", caseData)}
                 </h2>
                 {hasSundayAds && out(caseData.sundayAdFirstDate) && out(caseData.sundayAdSecondDate) && (
                   <span className="head-badge">
@@ -220,14 +221,14 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 ) : (
                   <div className="detail-empty-state">
                     <div className="detail-empty-state-title">Not started</div>
-                    <div className="detail-empty-state-desc">Add the Sunday ad dates and they show here.</div>
+                    <div className="detail-empty-state-desc">{adWords("Add the Sunday ad dates and they show here.", caseData)}</div>
                   </div>
                 )}
                 <FactButtons
                   caseData={caseData}
                   facts={[
-                    { field: "sundayAdFirstDate", label: "First Sunday ad" },
-                    { field: "sundayAdSecondDate", label: journalAd ? "Journal ad" : "Second Sunday ad" },
+                    { field: "sundayAdFirstDate", label: recruitmentDayLabel("sundayAdFirstDate", caseData) },
+                    { field: "sundayAdSecondDate", label: recruitmentDayLabel("sundayAdSecondDate", caseData) },
                     { field: "sundayAdNewspaper", label: "Newspaper", kind: "text" },
                   ]}
                 />
@@ -424,7 +425,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           caseId={caseData._id}
           steps={steps}
           documents={(caseData.documents ?? []).map((d) => ({ id: d.id, name: d.name, url: d.url, ...(d.step ? { step: d.step } : {}) }))}
-          filingWindowOpens={(!noDayToFile && caseData.filingWindowOpens) || null}
+          filingWindowOpens={readyToFile ?? null}
           filed={eta9089Filed(caseData)}
           onUpload={onUpload}
         />

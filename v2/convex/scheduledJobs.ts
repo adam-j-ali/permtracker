@@ -131,8 +131,8 @@ export interface DeadlineReminder {
   requestNotice?: string;
   /** The request is on a filing of the person's own (lib/perm/rfeForms.ts isOwnFilingRequest). */
   ownFiling?: boolean;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
   /** Whose case it is, on the account's own or its family's, unless its owner named it (lib/caseLabel.ts whoseWord). */
@@ -324,7 +324,7 @@ export const getCasesNeedingReminders = internalQuery({
         deadlineType: DeadlineNotificationType,
         tzDeadlineType: DeadlineType,
         requestForm?: string,
-        journalAd?: boolean,
+        adName?: string,
         requestNotice?: string
       ) => {
         if (!deadlineDate) return;
@@ -359,7 +359,7 @@ export const getCasesNeedingReminders = internalQuery({
               ...(requestForm ? { requestForm } : {}),
               ...(requestNotice ? { requestNotice } : {}),
               ...((requestForm || requestNotice) && isOwnFilingRequest(caseDoc.caseBasis, { form: requestForm, notice: requestNotice }) ? { ownFiling: true } : {}),
-              ...(journalAd ? { journalAd } : {}),
+              ...(adName ? { adName } : {}),
               ...(switches.ownWords ? { ownWords: true } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,
@@ -374,7 +374,7 @@ export const getCasesNeedingReminders = internalQuery({
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
       for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz), switches)) {
-        checkDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
+        checkDeadline(d.date, d.type, d.type, d.requestForm, d.adName, d.requestNotice);
 
         // A passport's or an I-94's one earlier reminder, months ahead of those days (earlyReminderDue).
         if (
@@ -886,11 +886,16 @@ export const sendWeeklyDigest = internalAction({
                 return [];
               })
           : [];
-        const changed = weekHadChange(rawCaseUpdates, rawDeadlines) || sharedRows.some((r) => r.moves.length > 0);
+        // What a firm asks them for on a shared case. A waiting ask counts as something to say.
+        const asks = await ctx.runQuery(internal.clientAsks.mondayLines, { userId }).catch((error: unknown) => {
+          log.warn("Weekly digest: what a firm asked for failed, left out", { error: error instanceof Error ? error.message : String(error) });
+          return [];
+        });
+        const changed = weekHadChange(rawCaseUpdates, rawDeadlines) || sharedRows.some((r) => r.moves.length > 0) || asks.length > 0;
         const worthSending = summaryWorthSending({
           savingEmail: savingEmail(),
           changed,
-          totalActiveCases: totalActiveCases + sharedRows.length,
+          totalActiveCases: totalActiveCases + Math.max(sharedRows.length, asks.length > 0 ? 1 : 0),
         });
         if (!worthSending) {
           skipped++;
@@ -899,7 +904,7 @@ export const sendWeeklyDigest = internalAction({
 
         // Someone waiting on their own green card gets their roads first (convex/lib/digestRoads.ts); a case
         // manager's summary, or a waiting account with no green card road, goes exactly as before.
-        let content: DigestContent = digestContent;
+        let content: DigestContent = asks.length > 0 ? { ...digestContent, asks } : digestContent;
         const onRoads = new Set<string>();
         const told: (EmailedEstimate & { caseId: Id<"cases"> })[] = [];
         // Each row with its employer's week and when its pending step is likely decided, as the email prints it.
@@ -966,7 +971,7 @@ export const sendWeeklyDigest = internalAction({
           // A shared case leads the email with their roads, or on its own when they keep no case at all; under a summary
           // of cases that are no road, it has a part of its own.
           const leading = roadRows.length > 0 || totalActiveCases === 0 ? [...roadRows, ...sharedRows] : [];
-          if (leading.length > 0) content = { ...digestContent, roads: await toRoads(leading) };
+          if (leading.length > 0) content = { ...content, roads: await toRoads(leading) };
         }
         if (!content.roads && sharedRows.length > 0) content = { ...content, shared: await toRoads(sharedRows) };
 
@@ -1006,7 +1011,7 @@ export const sendWeeklyDigest = internalAction({
           to: email,
           digestContent: content,
           ...(content.employers ? { employersFor: userId } : {}),
-          ...(sharedRows.length > 0 ? { sharedFor: userId } : {}),
+          ...(sharedRows.length > 0 || asks.length > 0 ? { sharedFor: userId } : {}),
           ...(fold ? { fold } : {}),
           ...(profile.mondayRemindersJob ? { remindersJob: profile.mondayRemindersJob } : {}),
         });
@@ -1089,7 +1094,7 @@ export const getDeadlinesForDigest = internalQuery({
     const switches = emailedDeadlineSwitches(user, userProfile);
 
     for (const caseDoc of cases) {
-      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string, journalAd?: boolean, requestNotice?: string) => {
+      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string, adName?: string, requestNotice?: string) => {
         if (!date) return;
         if (date >= pastDateStr && date <= futureDateStr) {
           const daysUntil = daysUntilDeadline(date, tzType, userTz);
@@ -1101,7 +1106,7 @@ export const getDeadlinesForDigest = internalQuery({
             deadlineType: type,
             ...(requestForm ? { requestForm } : {}),
             ...(requestNotice ? { requestNotice } : {}),
-            ...(journalAd ? { journalAd } : {}),
+            ...(adName ? { adName } : {}),
             ...(switches.ownWords ? { ownWords: true } : {}),
             deadlineDate: date,
             daysUntil,
@@ -1111,7 +1116,7 @@ export const getDeadlinesForDigest = internalQuery({
 
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
       for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz), switches)) {
-        addDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
+        addDeadline(d.date, d.type, d.type, d.requestForm, d.adName, d.requestNotice);
       }
 
       // The person's own to-dos, in the same window, where they allow it.

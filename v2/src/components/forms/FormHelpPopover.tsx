@@ -121,7 +121,7 @@ export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
             <h4 className="font-bold text-sm mt-3 mb-1">Basic requirements</h4>
             <FieldList items={[
               { field: "Job order", desc: "Enter the start date and the end fills in: the 30th day, counting the start date (20 CFR § 656.17(e)(1)(i)(A))" },
-              { field: "Sunday ads", desc: "Two newspaper ads on different Sundays, at least 7 days apart. A professional occupation that needs experience and an advanced degree may use one professional journal ad in place of one of them, when a journal would normally advertise such a job" },
+              { field: "Sunday ads", desc: "Two newspaper ads on different Sundays, at least 7 days apart. In a rural area with no Sunday newspaper, the edition with the widest circulation may be used instead. A professional occupation that needs experience and an advanced degree may use one professional journal ad in place of one of them, when a journal would normally advertise such a job" },
               { field: "Notice of filing", desc: "Enter the start date and the end fills in: 10 business days, skipping federal holidays" },
             ]} />
             <h4 className="font-bold text-sm mt-3 mb-1">Professional occupations</h4>{" "}

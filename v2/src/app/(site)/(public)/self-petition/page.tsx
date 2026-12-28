@@ -62,7 +62,7 @@ export const revalidate = 86400;
 const FAQS = [
   {
     q: "Can I file my own green card petition without an employer?",
-    a: "Yes, in two employment categories. The EB-2 national interest waiver lets a person with an advanced degree or exceptional ability file their own I-140 if their work has substantial merit and national importance, they're well positioned to advance it, and it would benefit the United States to waive the job offer and the labor certification. EB-1A, extraordinary ability, needs sustained national or international acclaim, shown by a major award or at least three of ten kinds of evidence. Neither needs a PERM.",
+    a: "Yes, in two categories on Form I-140. The EB-2 national interest waiver lets a person with an advanced degree or exceptional ability file their own I-140 if their work has substantial merit and national importance, they're well positioned to advance it, and it would benefit the United States to waive the job offer and the labor certification. EB-1A, extraordinary ability, needs sustained national or international acclaim, shown by a major award or at least three of ten kinds of evidence. Neither needs a PERM.",
   },
   {
     q: "Which is easier to get approved, the national interest waiver or EB-1A?",

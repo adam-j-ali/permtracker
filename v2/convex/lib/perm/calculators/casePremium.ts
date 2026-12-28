@@ -127,6 +127,8 @@ export interface CasePremium {
   kind: CasePremiumKind;
   form: PremiumForm;
   from: PremiumCountedFrom;
+  /** The same for the period that ran out before USCIS acted (clock.missed), which a later one may have followed. */
+  missedFrom: PremiumCountedFrom | null;
   clock: PremiumClockState;
 }
 
@@ -154,6 +156,14 @@ function startOf(kind: OtherPremiumKind, c: CasePremiumFacts): { on: string; fro
   return began ? { on: began, from: kind === 'opt' ? 'clock' : 'i907' } : null;
 }
 
+/** Which of the case's days began the current period and the one that ran out: the first one's own, or an answer's. */
+function countedFrom(clock: PremiumClockState, firstOn: string | null | undefined, first: PremiumCountedFrom): Pick<CasePremium, 'from' | 'missedFrom'> {
+  return {
+    from: clock.restarts > 0 ? 'answer' : first,
+    missedFrom: clock.missed === null ? null : clock.missedStart === firstOn ? first : 'answer',
+  };
+}
+
 /** The case's premium clock on `today` (null reads the dates alone), or null when it has none. */
 export function casePremium(c: CasePremiumFacts, today: string | null): CasePremium | null {
   const kind = premiumKindOf(c);
@@ -164,9 +174,12 @@ export function casePremium(c: CasePremiumFacts, today: string | null): CasePrem
       today,
     );
     if (!clock) return null;
-    const from: PremiumCountedFrom =
-      clock.restarts > 0 ? 'answer' : day(c.i140I907ReceivedDate) ? 'i907' : day(c.i140ReceiptDate) ? 'receipt' : 'filing';
-    return { kind, form: 'I-140', from, clock };
+    const [on, from] = day(c.i140I907ReceivedDate)
+      ? ([c.i140I907ReceivedDate, 'i907'] as const)
+      : day(c.i140ReceiptDate)
+        ? ([c.i140ReceiptDate, 'receipt'] as const)
+        : ([c.i140FilingDate, 'filing'] as const);
+    return { kind, form: 'I-140', ...countedFrom(clock, on, from), clock };
   }
   const spec = specOf(kind);
   const held = c as Record<string, unknown>;
@@ -180,7 +193,7 @@ export function casePremium(c: CasePremiumFacts, today: string | null): CasePrem
         [{ asked: c.o1RfeIssuedDate, answered: c.o1RfeResponseDate }, ...premiumRequestsOn(rfeEntriesOn(c.rfeEntries, 'I-129'))]
       : premiumRequestsOn(rfeEntriesOn(c.rfeEntries, kind === 'opt' ? 'I-765' : 'I-129'));
   const clock = premiumClock(premiumEvents(start.on, requests, decided), premiumBusinessDays(spec.form), today);
-  return { kind, form: spec.form, from: clock.restarts > 0 ? 'answer' : start.from, clock };
+  return { kind, form: spec.form, ...countedFrom(clock, start.on, start.from), clock };
 }
 
 /**

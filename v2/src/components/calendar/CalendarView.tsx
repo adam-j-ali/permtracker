@@ -186,7 +186,7 @@ export function CalendarView({
   const nextLater = useMemo(() => {
     const { from, to } = viewSpan(currentView, currentDate);
     if (events.some((e) => e.start >= from && e.start < to)) return null;
-    const next = events.filter((e) => e.start >= to).sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.start;
+    const next = events.filter((e) => e.start >= to && !e.ask).sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.start;
     return next ? { next, from } : null;
   }, [events, currentDate, currentView]);
 

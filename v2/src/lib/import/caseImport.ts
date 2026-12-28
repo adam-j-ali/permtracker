@@ -328,6 +328,7 @@ const FIELD_NAME_MAP: Record<string, string> = {
   // Additional v1 fields (recruitment)
   "sunday_ad_newspaper": "sundayAdNewspaper",
   "sunday_ad_second_in_journal": "sundayAdSecondInJournal",
+  "no_sunday_paper": "noSundayPaper",
   "sunday_ad_journal_name": "sundayAdJournalName",
   "job_order_state": "jobOrderState",
   "recruitment_applicants_count": "recruitmentApplicantsCount",

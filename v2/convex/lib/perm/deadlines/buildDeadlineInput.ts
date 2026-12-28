@@ -17,6 +17,7 @@ import {
   calculateFilingWindowFromCase,
   calculateRecruitmentWindowCloses,
   getFirstRecruitmentDate,
+  getReadyToFileDate,
 } from "../dates/filingWindow";
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
 import { filingNumbersOf } from "../filed";
@@ -51,6 +52,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     sundayAdFirstDate: date(c.sundayAdFirstDate),
     sundayAdSecondDate: date(c.sundayAdSecondDate),
     ...(c.sundayAdSecondInJournal ? { sundayAdSecondInJournal: true } : {}),
+    ...(c.noSundayPaper ? { noSundayPaper: true } : {}),
     jobOrderStartDate: date(c.jobOrderStartDate),
     jobOrderEndDate: date(c.jobOrderEndDate),
     noticeOfFilingStartDate: date(c.noticeOfFilingStartDate),
@@ -80,6 +82,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     pwdExpirationDate,
     isProfessionalOccupation: !!isProfessionalOccupation,
   });
+  const waitOver = date(c.filingWindowOpens) || filingWindow?.opens;
 
   return {
     _id: c._id || undefined,
@@ -123,7 +126,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     additionalRecruitmentMethods,
     // The server keeps these on the case record, recomputed on every save, so a
     // stored value wins; a page holding only raw dates gets them computed.
-    filingWindowOpens: date(c.filingWindowOpens) || filingWindow?.opens,
+    // The window's first day is the first one the filing can go in: a posting still up then holds it.
+    filingWindowOpens: waitOver && getReadyToFileDate({ ...recruitment, isProfessionalOccupation, additionalRecruitmentMethods }, waitOver),
     filingWindowCloses: date(c.filingWindowCloses) || filingWindow?.closes,
     recruitmentWindowCloses: date(c.recruitmentWindowCloses) || recruitWindow?.closes,
     // An H-1B or H-2 case's kind and its own fields, each only when it has a value; nothing for a green card case.

@@ -237,9 +237,8 @@ describe('validateProfessionalMethods (V-PROF rules)', () => {
       expect(result.errors.some(e => e.ruleId === 'V-PROF-03')).toBe(true);
     });
 
-    it('non-special method uses pwd-30 when firstRecruitmentDate is null and recruitment began before the determination', () => {
-      // With 2 methods, the non-special one gets normal max = pwd - 30 while the
-      // PWD still limits the case (first step Jan 10, before the Jan 15 determination)
+    it('every step but the last to begin has to begin by pwd-30 when recruitment began before the determination', () => {
+      // The PWD still limits the case: its first step, Jan 10, came before the Jan 15 determination
       const result = validateProfessionalMethods({
         pwdDeterminationDate: '2024-01-15',
         pwdExpirationDate: '2024-06-01', // -30 = 2024-05-02
@@ -249,19 +248,18 @@ describe('validateProfessionalMethods (V-PROF rules)', () => {
           {
             method: 'job_website_ad',
             date: '',
-            startDate: '2024-02-01',
-            endDate: '2024-05-15', // after pwd-30 (May 2), non-special
+            startDate: '2024-05-04', // begins after pwd-30 (May 2), and another begins later
+            endDate: '2024-05-15',
           },
           {
             method: 'employer_website',
             date: '',
-            startDate: '2024-02-01',
-            endDate: '2024-05-20', // latest → special
+            startDate: '2024-05-06',
+            endDate: '2024-05-20',
           },
         ],
       });
-      // First method (non-special) endDate (May 15) > normalMax (May 2) → error
-      expect(result.errors.some(e => e.ruleId === 'V-PROF-03' && e.field.includes('.0.'))).toBe(true);
+      expect(result.errors.filter(e => e.ruleId === 'V-PROF-03').map(e => e.field)).toEqual(['additionalRecruitmentMethods.0.startDate']);
     });
 
     it('no PWD buffer once recruitment began inside its validity (20 CFR 656.40(c))', () => {
@@ -329,7 +327,7 @@ describe('validateProfessionalMethods (V-PROF rules)', () => {
     });
   });
 
-  describe('per-method special logic (latest method gets relaxed deadline)', () => {
+  describe('the one step that may fall wholly inside the 30 days before filing', () => {
     it('latest date-range method (special) uses min(first+180, pwd) deadline', () => {
       // firstRecruitment=2024-02-01, +180 = 2024-07-30
       // pwdExpiration=2025-01-15, so pwd constraint is not limiting
@@ -356,9 +354,7 @@ describe('validateProfessionalMethods (V-PROF rules)', () => {
       expect(result.errors.some(e => e.ruleId === 'V-PROF-03')).toBe(false);
     });
 
-    it('non-special date-range method errors when exceeding normal 150-day window', () => {
-      // Normal max = first+150 = 2024-06-30
-      // Use date-range methods because V-PROF-03 only fires for date-range/sub-entry
+    it('lets every posting that began by day 150 run on to day 180', () => {
       const result = validateProfessionalMethods({
         ...baseInput,
         methods: [
@@ -366,19 +362,28 @@ describe('validateProfessionalMethods (V-PROF rules)', () => {
             method: 'job_website_ad', // date-range
             date: '',
             startDate: '2024-03-01',
-            endDate: '2024-07-05', // index 0: Jul 5 > Jun 30, NOT special
+            endDate: '2024-07-05', // past day 150, Jun 30
           },
           {
             method: 'employer_website', // date-range
             date: '',
             startDate: '2024-03-01',
-            endDate: '2024-07-20', // index 1: latest → special
+            endDate: '2024-07-20',
           },
         ],
       });
-      // The non-special method (Jul 5) should trigger V-PROF-03
-      const errors = result.errors.filter(e => e.ruleId === 'V-PROF-03' && e.field.includes('.0.'));
-      expect(errors.length).toBeGreaterThan(0);
+      expect(result.errors.some(e => e.ruleId === 'V-PROF-03')).toBe(false);
+    });
+
+    it('refuses a second step that begins after day 150, a posting or an airing', () => {
+      const late = (first: object) =>
+        validateProfessionalMethods({
+          ...baseInput,
+          methods: [{ date: '', ...first } as never, { method: 'employer_website', date: '', startDate: '2024-07-08', endDate: '2024-07-20' }],
+        }).errors.map(e => `${e.ruleId} ${e.field}`);
+      expect(late({ method: 'job_website_ad', startDate: '2024-07-01', endDate: '2024-07-05' })).toEqual(['V-PROF-03 additionalRecruitmentMethods.0.startDate']);
+      expect(late({ method: 'radio_ad', subEntries: [{ date: '2024-07-01' }, { date: '2024-07-05' }] })).toEqual(['V-PROF-05 additionalRecruitmentMethods.0.subEntries.0.date']);
+      expect(late({ method: 'radio_ad', subEntries: [{ date: '2024-06-30' }, { date: '2024-07-05' }] })).toEqual([]);
     });
 
     it('special date-range method errors when exceeding 180-day window', () => {

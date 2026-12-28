@@ -173,6 +173,7 @@ describe("what went wrong, and what to do", () => {
     ['{"error":"Case not found"}', "no-answer"],
     ['{"data":{"display_text":null,"milestone_days_remaining":null,"overall_days_remaining":null,"gpt_call_failed":true},"error":null}', "no-estimate"],
     ["hello there", "unreadable"],
+    ["I-140, Immigrant Petition\nReceipt Number: IOE0000000021\nCase Was Approved", "page"],
     ['{"foo":{"bar":1}}', "unreadable"],
     [`${"x".repeat(1_000_001)}`, "too-big"],
   ])("%.60s is %s", (text, want) => expect(problem(text)).toBe(want));

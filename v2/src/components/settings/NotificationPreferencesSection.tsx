@@ -174,6 +174,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderNvc: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailClientDates: boolean | undefined;
+    emailClientAsks: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
     pushNotificationsEnabled: boolean | undefined;
@@ -189,6 +190,8 @@ export interface NotificationPreferencesSectionProps {
   nvcNoticeOpen?: boolean;
   /** Whether a client may suggest a date for a case the firm shares yet (suggestedDates.isOpen). */
   clientDatesOpen?: boolean;
+  /** Whether a firm shares a case with this account and may ask them for things (clientAsks.settingShown). */
+  clientAsksShown?: boolean;
 }
 
 // ============================================================================
@@ -293,6 +296,7 @@ export default function NotificationPreferencesSection({
   visaStatusOpen = false,
   nvcNoticeOpen = false,
   clientDatesOpen = false,
+  clientAsksShown = false,
 }: NotificationPreferencesSectionProps): React.ReactElement {
   const waitingSide = useOnboardingOptional()?.side === "waiting";
   const shownDeadlines = deadlineSwitchesFor(waitingSide, n400RemindersOpen, optRemindersOpen, visaStatusOpen, nvcNoticeOpen);
@@ -302,6 +306,7 @@ export default function NotificationPreferencesSection({
   const [deadlineRemindersExpanded, setDeadlineRemindersExpanded] = useState(false);
   const [statusUpdates, setStatusUpdates] = useState(profile.emailStatusUpdates ?? false);
   const [clientDates, setClientDates] = useState(profile.emailClientDates ?? true);
+  const [clientAsks, setClientAsks] = useState(profile.emailClientAsks ?? true);
   const [weeklyDigest, setWeeklyDigest] = useState(profile.emailWeeklyDigest ?? true);
   const [watchSaved, setWatchSaved] = useState(profile.watchSavedCases ?? true);
 
@@ -669,6 +674,18 @@ export default function NotificationPreferencesSection({
                 description="When a client you share a case with suggests a date that’s missing from it. One email a day for each case at most."
                 checked={clientDates}
                 onCheckedChange={(value) => handleToggle("emailClientDates", value, setClientDates)}
+                disabled={!emailEnabled}
+                indented
+              />
+            ) : null}
+
+            {clientAsksShown ? (
+              <ToggleRow
+                id="email-client-asks"
+                label="Requests from your law firm"
+                description="When a law firm that shares a case with you asks for something. One email a day for each case at most."
+                checked={clientAsks}
+                onCheckedChange={(value) => handleToggle("emailClientAsks", value, setClientAsks)}
                 disabled={!emailEnabled}
                 indented
               />

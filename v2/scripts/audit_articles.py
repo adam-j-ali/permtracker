@@ -107,6 +107,21 @@ def word_count(body: str) -> int:
     return len(re.findall(r"\b\w+\b", f"{TAG.sub(' ', body)} {said}"))
 
 
+# A drawn figure names its picture, and a name the drawings don't have fails the page's render. The names are read from
+# the file that defines them.
+PICTURES_SOURCE = ROOT / "src/lib/boldPictures.ts"
+PICTURE_USE = re.compile(r"""\bpicture\s*[:=]\s*\{?\s*["']([^"']*)["']""")
+
+
+def picture_names() -> set:
+    block = re.search(r"export const BOLD_PICTURES = \{(.*?)^\} as const", PICTURES_SOURCE.read_text(), re.S | re.M)
+    return set(re.findall(r"^  (\w+):", block.group(1), re.M)) if block else set()
+
+
+def unknown_pictures(body: str, names: set) -> list:
+    return sorted({n for n in PICTURE_USE.findall(body) if n not in names})
+
+
 def frontmatter(text):
     if not text.startswith("---"):
         return None, text
@@ -301,6 +316,7 @@ def main():
     ]
 
     inbound = inbound_links(slugs)
+    pictures = picture_names()
     print(f"scanned {len(files)} articles, {len(shots)} screenshots available")
     print(f"{len(ALLOWED)} classified false positive(s), each with a stated reason")
     problems = []
@@ -353,6 +369,9 @@ def main():
             elif routes and h not in routes and not any(f.match(h) for f in families):
                 problems.append((rel, f"link to unknown route: {href}"))
 
+        for name in unknown_pictures(body, pictures):
+            problems.append((rel, f"no picture named {name} in {PICTURES_SOURCE.name}: the page would fail to draw"))
+
         for pat, why in BANNED:
             for m in re.finditer(pat, body, re.I):
                 if not asserted(body, m) or allowed(rel, body, m):
@@ -378,6 +397,12 @@ def main():
     print(f"control: a figure's words count and a picture's don't ({'ok' if drawn == 5 else 'COUNTER BROKEN'})")
     if seen < 3 or drawn != 5:
         problems.append(("the check itself", "a control above failed, so its other answers can't be trusted"))
+
+    planted = '<StopsFigure stops={[{ picture: "no-such-picture" }, { picture: "folder" }]} /><Shot picture="month" />'
+    caught = unknown_pictures(planted, pictures) == ["no-such-picture"]
+    print(f"control: {len(pictures)} picture names read, and a planted unknown one is seen ({'ok' if caught else 'CHECK BROKEN'})")
+    if not caught:
+        problems.append(("the check itself", "the picture-name control failed"))
 
     problems += question_problems(files, drafts)
     problems += guide_link_problems(drafts)

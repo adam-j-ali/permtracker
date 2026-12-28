@@ -32,12 +32,15 @@ import {
   needsLaborCertification,
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
-  getMethodLatestDate,
+  lastStepToBegin,
+  methodFirstDay,
   isRecruitmentComplete,
   calculateStepDeadlineUnderPwd,
   stepDeadlineConfigFor,
   secondAdInJournal,
-  type SecondAdChoice,
+  adOnSunday,
+  secondAdMinGapDays,
+  type AdChoices,
   pwdStepLimitFromCase,
   pwdFilingLimitFromCase,
   type PwdStepLimit,
@@ -46,7 +49,6 @@ import {
   FILING_WINDOW_CLOSE_DAYS,
   NOTICE_MIN_BUSINESS_DAYS,
   JOB_ORDER_MIN_DAYS,
-  SUNDAY_ADS_MIN_GAP_DAYS,
   calculateJobOrderEnd,
   subtractBusinessDays,
   calculateI140FilingDeadline,
@@ -128,11 +130,11 @@ const STEP_WHY: OwnWhy = {
 const OWN_WHY: Record<'step' | 'notice' | 'lastExtraStep', OwnWhy> = {
   step: STEP_WHY,
   notice: { ...STEP_WHY, 'pwd-begin': `so its ${NOTICE_MIN_BUSINESS_DAYS} business days fit before your wage determination ends` },
-  // One extra step may still run while the wait does (20 CFR 656.17(e)(1)(ii)).
+  // An extra step may still run while the wait does (20 CFR 656.17(e)(1)(ii)).
   lastExtraStep: {
     ...STEP_WHY,
-    recruitment: 'the last day to file: one extra step can run into the wait',
-    pwd: 'when your wage determination ends: one extra step can run into the wait',
+    recruitment: 'the last day to file: an extra step can run into the wait',
+    pwd: 'when your wage determination ends: an extra step can run into the wait',
   },
 };
 
@@ -153,7 +155,7 @@ export function getRecruitmentFieldDeadline(
   field: string,
   firstRecruitmentDate: string | undefined,
   pwdLimit: PwdStepLimit,
-  ads: SecondAdChoice = {}
+  ads: AdChoices = {}
 ): StepDeadline {
   // Map form field names to step config from central STEP_DEADLINE_CONFIGS
   // [0]=job_order, [1]=notice_of_filing, [2]=first_sunday_ad, [3]=second_sunday_ad
@@ -178,14 +180,16 @@ export function getRecruitmentFieldDeadline(
   );
 
   // Field-specific reasons explaining WHY the deadline is what it is
+  const gap = secondAdMinGapDays(ads);
+  const secondAfter = `so the second ad, ${gap === 1 ? 'a day' : `${gap} days`} later,`;
   const fieldReasons: Record<string, { recruitment: string; pwd: string }> = {
     jobOrderStartDate: {
       recruitment: 'must be posted 30 days before the recruitment deadline',
       pwd: `so its ${JOB_ORDER_MIN_DAYS} days and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
     },
     sundayAdFirstDate: {
-      recruitment: `so the second ad, ${SUNDAY_ADS_MIN_GAP_DAYS} days later, still makes the recruitment deadline`,
-      pwd: `so the second ad, ${SUNDAY_ADS_MIN_GAP_DAYS} days later, and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
+      recruitment: `${secondAfter} still makes the recruitment deadline`,
+      pwd: `${secondAfter} and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
     },
     sundayAdSecondDate: {
       recruitment: 'the recruitment deadline',
@@ -298,32 +302,6 @@ function getNofStartDeadline(
 }
 
 /**
- * Determine which additional recruitment method is the "special" (latest-dated) one.
- * Per 20 CFR 656.17(e)(1)(ii), the latest-dated additional method may complete
- * within the quiet period, so it gets a relaxed deadline: min(first+180, pwd).
- *
- * @returns Index of the special method, or -1 if no methods have dates
- */
-function getSpecialMethodIndex(
-  methods: Array<{ method?: string; date?: string; startDate?: string; endDate?: string; subEntries?: Array<{ date?: string; description?: string }> }> | undefined
-): number {
-  if (!methods || methods.length === 0) return -1;
-
-  let latestDate: string | undefined;
-  let latestIndex = -1;
-
-  methods.forEach((method, index) => {
-    const methodDate = getMethodLatestDate(method);
-    if (methodDate && (!latestDate || methodDate > latestDate)) {
-      latestDate = methodDate;
-      latestIndex = index;
-    }
-  });
-
-  return latestIndex;
-}
-
-/**
  * Calculate date constraints for Recruitment Section fields
  *
  * Per perm_flow.md, recruitment fields have BOTH min and max constraints:
@@ -349,13 +327,19 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
   const minAfterPwd = pwdDet ? addDaysToDateStr(pwdDet, 1) : undefined;
   const pwdDisplay = pwdDet ? formatDateForDisplay(pwdDet) : '';
 
+  const firstOnSunday = adOnSunday("first", values);
+  const secondGap = secondAdMinGapDays(values);
+  const secondMin = sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, secondGap) : undefined;
+
   return {
     sundayAdFirstDate: {
       min: minAfterPwd,
       ...lastDay(deadlines.sundayFirst),
-      hint: pwdDet
-        ? rangeHint(`After ${pwdDisplay} (Sunday)`, minAfterPwd, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
-        : "Must be a Sunday. Enter PWD determination date first.",
+      hint: !pwdDet
+        ? `${firstOnSunday ? "Must be a Sunday. " : ""}Enter PWD determination date first.`
+        : firstOnSunday
+          ? rangeHint(`After ${pwdDisplay} (Sunday)`, minAfterPwd, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
+          : rangeHint(`After ${pwdDisplay}`, minAfterPwd, deadlines.sundayFirst, `After ${pwdDisplay}`),
     },
     sundayAdSecondDate: secondAdInJournal(values) ? {
       min: minAfterPwd,
@@ -364,11 +348,15 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
         ? rangeHint(`Any day after ${pwdDisplay}`, minAfterPwd, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
         : "The day the journal came out. Any day of the week.",
     } : {
-      min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS) : minAfterPwd,
+      min: secondMin ?? minAfterPwd,
       ...lastDay(deadlines.sundaySecond),
-      hint: sundayAdFirstDate
-        ? rangeHint(`A Sunday, ${SUNDAY_ADS_MIN_GAP_DAYS} days or more after ${formatDateForDisplay(sundayAdFirstDate)}`, addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS), deadlines.sundaySecond, `Must be a Sunday, at least ${SUNDAY_ADS_MIN_GAP_DAYS} days after ${formatDateForDisplay(sundayAdFirstDate)}`)
-        : "Enter first Sunday ad date first. Must be 1+ week apart.",
+      hint: !sundayAdFirstDate
+        ? values.noSundayPaper
+          ? "Enter first newspaper ad date first."
+          : "Enter first Sunday ad date first. Must be 1+ week apart."
+        : !adOnSunday("second", values)
+          ? rangeHint(`After ${formatDateForDisplay(sundayAdFirstDate)}`, secondMin, deadlines.sundaySecond, `After ${formatDateForDisplay(sundayAdFirstDate)}`)
+          : rangeHint(`A Sunday, ${secondGap} days or more after ${formatDateForDisplay(sundayAdFirstDate)}`, secondMin, deadlines.sundaySecond, `Must be a Sunday, at least ${secondGap} days after ${formatDateForDisplay(sundayAdFirstDate)}`),
     },
     jobOrderStartDate: {
       min: minAfterPwd,
@@ -444,10 +432,10 @@ function buildAfterHint(afterDate: string | undefined, deadline: StepDeadline, n
 /**
  * Get date constraints for a specific method's date fields based on its category.
  *
- * Per 20 CFR 656.17(e)(1)(ii), the latest-dated additional method (the "special" one)
- * may complete within the quiet period, so it gets a relaxed deadline:
- * - Special method: min(first+180, pwd)
- * - Other methods: min(first+150, pwd-30)
+ * Per 20 CFR 656.17(e)(1)(ii), one additional method, the last to begin, may fall wholly inside the 30 days before
+ * filing. Every other one has to begin before them and may still be running inside them:
+ * - To begin: min(first+180, pwd) for the last to begin, min(first+150, pwd-30) for the others
+ * - To end: min(first+180, pwd) for all of them
  *
  * @param values - Current form values
  * @param methodType - Method category ('date-range' | 'sub-entries' | 'single-date')
@@ -465,16 +453,13 @@ export function getMethodDateConstraints(
   const { pwdDeterminationDate: pwdDet } = values;
   const pwdLimit = pwdStepLimitFromCase(values);
 
-  // Determine if this method is the "special" one (latest-dated, gets relaxed deadline)
-  const specialIndex = getSpecialMethodIndex(values.additionalRecruitmentMethods);
-  const isSpecial = methodIndex !== undefined && methodIndex === specialIndex;
-
-  // Special method: first+180 (the PWD itself while it limits the case)
-  // Normal method: first+150 (PWD-30 while it limits the case)
-  const deadline = isSpecial
-    ? getSpecialMethodDeadline(firstRecruitmentDate, pwdLimit)
-    : getRecruitmentFieldDeadline('additionalRecruitmentStartDate', firstRecruitmentDate, pwdLimit);
-  const last = lastDay(deadline, isSpecial ? 'lastExtraStep' : 'step');
+  const lastToBegin = methodIndex !== undefined && methodIndex === lastStepToBegin(values.additionalRecruitmentMethods);
+  const endBy = getSpecialMethodDeadline(firstRecruitmentDate, pwdLimit);
+  const beginBy = lastToBegin ? endBy : getRecruitmentFieldDeadline('additionalRecruitmentStartDate', firstRecruitmentDate, pwdLimit);
+  const begun = methodIndex === undefined ? undefined : methodFirstDay(values.additionalRecruitmentMethods?.[methodIndex] ?? {});
+  // Days added one by one: once the first is in time, the rest may run on.
+  const deadline = methodType === 'sub-entries' && begun && beginBy.maxDate && begun <= beginBy.maxDate ? endBy : beginBy;
+  const last = lastDay(deadline, deadline === endBy ? 'lastExtraStep' : 'step');
   const minAfterPwd = pwdDet ? addDaysToDateStr(pwdDet, 1) : undefined;
 
   if (methodType === 'date-range') {
@@ -486,9 +471,9 @@ export function getMethodDateConstraints(
       },
       endDate: {
         min: methodStartDate ? addDaysToDateStr(methodStartDate, 1) : minAfterPwd,
-        ...last,
+        ...lastDay(endBy, 'lastExtraStep'),
         hint: methodStartDate
-          ? buildAfterHint(methodStartDate, deadline, "Enter start date first")
+          ? buildAfterHint(methodStartDate, endBy, "Enter start date first")
           : "Enter start date first",
       },
     };

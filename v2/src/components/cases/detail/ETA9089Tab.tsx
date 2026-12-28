@@ -61,10 +61,12 @@ interface ETA9089TabProps {
 
 export function ETA9089Tab({
   caseData,
-  filingWindowOpens,
+  filingWindowOpens: waitOver,
   filingWindowCloses,
   employer = null,
 }: ETA9089TabProps) {
+  // The window from the first day the filing can go in: a posting still up when the wait ends holds it.
+  const filingWindowOpens = waitOver && getReadyToFileDate(caseData, waitOver);
   // An audit logged as a request too: one letter, its day and its answer the same in both places.
   const rfiEntries = requestsWithAuditAnswer(caseData);
   const audited = auditAsOne(caseData);
@@ -228,7 +230,7 @@ export function ETA9089Tab({
                       ? "DOL's record now shows this case certified. Add the date on the certification here."
                       : isFiled
                         ? filedLine(audit?.due, audited.eta9089AuditResponseDate)
-                        : cantFile ?? notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses, easternDay(), getReadyToFileDate(caseData, filingWindowOpens))}
+                        : cantFile ?? notFiledLine(recruitDone ? waitOver : undefined, filingWindowCloses, easternDay(), filingWindowOpens)}
                 </span>
               </div>
             )}

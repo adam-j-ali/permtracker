@@ -97,7 +97,8 @@ import {
   setStoredSort,
   getStoredFilters,
   setStoredFilters,
-  parseURLFilters,
+  viewFilters,
+  setStoredGroup,
   parseURLSort,
   parseURLPage,
   caseListFilterArgs,
@@ -108,6 +109,8 @@ import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { useWorksAsColleague } from "@/hooks/useTeamPlace";
 import { teamName, useTeamPeople } from "@/hooks/useTeamPeople";
+import { AddToGroupMenu } from "@/components/groups/AddToGroupMenu";
+import { useGroupNames } from "@/components/groups/useGroups";
 import { givenTo, PersonMenu } from "@/components/team/PersonMenu";
 import { NOBODY } from "@convex/lib/team";
 import { ALL_CASES_PARAM, OPEN_PARAM, caseListHref, caseListParams } from "@/lib/cases/caseListAddress";
@@ -190,7 +193,7 @@ function CaseManagerCases() {
   // this way).
   const hasURLParams = searchParams.toString().length > 0;
   const [filters, setFilters] = useState<CaseListFilters>(() =>
-    hasURLParams ? parseURLFilters(searchParams) : getStoredFilters() ?? parseURLFilters(searchParams)
+    hasURLParams ? viewFilters(searchParams) : getStoredFilters() ?? viewFilters(searchParams)
   );
   const [sort, setSort] = useState<CaseListSort>(() =>
     hasURLParams ? parseURLSort(searchParams) : getStoredSort() ?? parseURLSort(searchParams)
@@ -304,6 +307,7 @@ function CaseManagerCases() {
   // How many cases each stage holds, the dashboard's own count: the one-tap filters offer only stages with a case.
   const stages = useQuery(api.dashboard.getSummary);
   const visas = useQuery(api.visaStatus.mine);
+  const groups = useGroupNames();
   const customOrderData = useQuery(api.userCaseOrder.getCaseOrder);
   const saveCaseOrderMutation = useMutation(api.userCaseOrder.saveCaseOrder);
   const importCasesMutation = useMutation(api.cases.importCases);
@@ -344,7 +348,7 @@ function CaseManagerCases() {
     // skip syncing from URL — let localStorage restoration handle state.
     if (searchParams.toString().length === 0) return;
 
-    const urlFilters = parseURLFilters(searchParams);
+    const urlFilters = viewFilters(searchParams);
     const urlSort = parseURLSort(searchParams);
     const urlPage = parseURLPage(searchParams);
 
@@ -359,7 +363,8 @@ function CaseManagerCases() {
         prev.atNvc === urlFilters.atNvc &&
         prev.visaStatus === urlFilters.visaStatus &&
         prev.activeOnly === urlFilters.activeOnly &&
-        prev.kind === urlFilters.kind
+        prev.kind === urlFilters.kind &&
+        prev.group === urlFilters.group
       ) {
         return prev; // No change, return same reference
       }
@@ -385,6 +390,7 @@ function CaseManagerCases() {
       const params = caseListParams(newFilters, newSort, newPage);
       // The waiting side's full list keeps its own address while its filters change.
       if (window.location.search.includes(`${ALL_CASES_PARAM}=1`)) params.set(ALL_CASES_PARAM, "1");
+      setStoredGroup(newFilters.group, params.toString());
       const newURL = params.toString() ? `?${params.toString()}` : "/cases";
       pushWithProgress(router, newURL, { scroll: false });
     },
@@ -1200,6 +1206,7 @@ function CaseManagerCases() {
         cw1Open={cw1Open}
         stages={stages}
         visas={visas}
+        groups={managing ? groups : undefined}
       />
 
       {/* Case Cards/List View, or the empty state when the filters match nothing */}
@@ -1310,11 +1317,14 @@ function CaseManagerCases() {
           onBulkCalendarSync={handleBulkCalendarSync}
           isCalendarConnected={isCalendarConnected}
           giveMenu={
-            team ? (
-              <PersonMenu team={team} onPick={(who) => void handleGive(givenTo(who))} last="Nobody" busy={bulkOperationLoading} className="max-md:w-full">
-                Give to
-              </PersonMenu>
-            ) : null
+            <>
+              {team ? (
+                <PersonMenu team={team} onPick={(who) => void handleGive(givenTo(who))} last="Nobody" busy={bulkOperationLoading} className="max-md:w-full">
+                  Give to
+                </PersonMenu>
+              ) : null}
+              {managing ? <AddToGroupMenu ids={[...selectedCaseIds] as Id<"cases">[]} onDone={handleToggleSelectionMode} className="max-md:w-full" /> : null}
+            </>
           }
         />
       )}

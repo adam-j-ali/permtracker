@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { FormField } from "@/components/forms/FormField";
 import { useFormSectionContext } from "@/components/forms/useCaseFormSection";
 import { Input } from "@/components/ui/input";
-import { recruitmentDaysOf } from "@/lib/perm";
+import { adWords, recruitmentDaysOf } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { eta9089Filed } from "@convex/lib/perm/filed";
 
@@ -14,7 +14,7 @@ import { JobStateField } from "./JobFields";
 import { JobOrderDays } from "./JobOrderDays";
 import { NoticeOfFilingFields } from "./NoticeOfFilingFields";
 import { RecruitmentDeadlineIndicator } from "./recruitment-section.components";
-import { JournalAdFields, NewspaperField, SundayAdDates } from "./SundayAdsFields";
+import { AdChoiceFields, NewspaperField, SundayAdDates } from "./SundayAdsFields";
 
 function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -59,12 +59,12 @@ export function RecruitmentSection() {
     <div className="@container space-y-4">
       <div className="space-y-6">
         <RecruitmentDeadlineIndicator days={recruitmentDaysOf(formData)} filed={eta9089Filed(formData)} />
-        <FieldGroup title="Sunday newspaper ads">
+        <FieldGroup title={adWords("Sunday newspaper ads", formData)}>
           <FieldRow className="md:grid-cols-3">
             <SundayAdDates />
             <NewspaperField />
           </FieldRow>
-          <JournalAdFields />
+          <AdChoiceFields />
         </FieldGroup>
         <FieldGroup title="Job order">
           <FieldRow className="md:grid-cols-3">

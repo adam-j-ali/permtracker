@@ -8,6 +8,7 @@
  * INTERNAL ACTIONS (server-side only):
  * - sendStatusChangeEmail: Send status change email
  * - sendSuggestedDatesEmail: Tell a firm its client suggested dates for a shared case
+ * - sendClientAskEmail: Tell a client their firm asked for something on a shared case
  * - sendAutoClosureEmail: Send auto-closure notification email
  * - sendAdminNotificationEmail: Send admin notification (non-throwing)
  *
@@ -36,6 +37,8 @@ import { roadTrackValidator } from "./lib/roadTrack";
 const log = loggers.email;
 import { StatusChange } from "../src/emails/StatusChange";
 import { SuggestedDates, suggestedDatesSubject } from "../src/emails/SuggestedDates";
+import { ClientAsk, CLIENT_ASK_SUBJECT } from "../src/emails/ClientAsk";
+import { longDate } from "./lib/months";
 import { AutoClosure } from "../src/emails/AutoClosure";
 import { WeeklyDigest } from "../src/emails/WeeklyDigest";
 import { DeadlineDigest } from "../src/emails/DeadlineDigest";
@@ -262,6 +265,20 @@ export const sendSuggestedDatesEmail = internalAction({
   },
 });
 
+/** A firm's asks, to its client (convex/clientAsks.ts, which says when there's nothing to send). Never their words. */
+export const sendClientAskEmail = internalAction({
+  args: { linkId: v.id("clientCaseLinks") },
+  returns: v.null(),
+  handler: async (ctx, { linkId }): Promise<null> => {
+    const mail = await ctx.runMutation(internal.clientAsks.claimEmail, { linkId });
+    if (!mail) return null;
+    const caseUrl = `${getAppUrl()}${mail.path}`;
+    const { html, text } = await htmlAndText(ClientAsk({ days: mail.days.map((d) => longDate(d) ?? d), caseUrl }));
+    await sendNotificationEmail(ctx, { to: mail.to, subject: CLIENT_ASK_SUBJECT, html, text, logContext: "client ask" });
+    return null;
+  },
+});
+
 // ============================================================================
 // AUTO-CLOSURE EMAIL
 // ============================================================================
@@ -471,6 +488,7 @@ const digestContentValidator = v.object({
   emptyMessage: v.optional(v.string()),
   roads: v.optional(v.array(digestRoadValidator)),
   shared: v.optional(v.array(digestRoadValidator)),
+  asks: v.optional(v.array(v.object({ words: v.string(), day: v.string(), href: v.string(), from: v.string() }))),
   employers: v.optional(v.array(v.string())),
   nvc: v.optional(v.string()),
 });
@@ -535,7 +553,16 @@ export const sendWeeklyDigestEmail = internalAction({
       const kept = (list: DigestRoad[] | undefined) => (list ?? []).filter((r) => !r.from || still.has(r.href));
       const roads = kept(digestContent.roads);
       const shared = kept(digestContent.shared);
-      if (roads.length + shared.length === 0 && digestContent.stats.totalActiveCases === 0) return;
+      // What a firm asks for is read again too: one ticked, taken back or ended since leaves the email.
+      if (digestContent.asks) {
+        const asks = await ctx.runQuery(internal.clientAsks.mondayLines, { userId: args.sharedFor }).catch(async (error: unknown) => {
+          await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.asks", error);
+          return [];
+        });
+        if (asks.length > 0) digestContent.asks = asks;
+        else delete digestContent.asks;
+      }
+      if (roads.length + shared.length === 0 && !digestContent.asks && digestContent.stats.totalActiveCases === 0) return;
       if (roads.length > 0) digestContent.roads = roads;
       else delete digestContent.roads;
       if (shared.length > 0) digestContent.shared = shared;

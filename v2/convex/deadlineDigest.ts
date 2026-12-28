@@ -203,7 +203,7 @@ export const runDeadlineReminders = internalAction({
       deadlineType: string;
       requestForm?: string;
       requestNotice?: string;
-      journalAd?: boolean;
+      adName?: string;
       ownWords?: boolean;
       early?: boolean;
       todo?: string;
@@ -238,7 +238,7 @@ export const runDeadlineReminders = internalAction({
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
         requestNotice: reminder.requestNotice,
-        journalAd: reminder.journalAd,
+        adName: reminder.adName,
         ownWords: reminder.ownWords,
         todo: reminder.todo,
         daysUntilDeadline: reminder.daysUntilDeadline,
@@ -249,7 +249,7 @@ export const runDeadlineReminders = internalAction({
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
         requestNotice: reminder.requestNotice,
-        journalAd: reminder.journalAd,
+        adName: reminder.adName,
         ownWords: reminder.ownWords,
         todo: reminder.todo,
         early: reminder.early,
@@ -289,7 +289,7 @@ export const runDeadlineReminders = internalAction({
           deadlineType: reminder.deadlineType,
           requestForm: reminder.requestForm,
           requestNotice: reminder.requestNotice,
-          journalAd: reminder.journalAd,
+          adName: reminder.adName,
           ownWords: reminder.ownWords,
           early: reminder.early,
           todo: reminder.todo,
@@ -331,7 +331,7 @@ export const runDeadlineReminders = internalAction({
         deadlineType: e.deadlineType,
         requestForm: e.requestForm,
         requestNotice: e.requestNotice,
-        journalAd: e.journalAd,
+        adName: e.adName,
         ownWords: e.ownWords,
         early: e.early,
         todo: e.todo,
@@ -373,7 +373,7 @@ export const runDeadlineReminders = internalAction({
         requestForm: r.requestForm,
         requestNotice: r.requestNotice,
         ownFiling: r.ownFiling,
-        journalAd: r.journalAd,
+        adName: r.adName,
         deadlineDate: r.deadlineDate,
         daysUntilDeadline: r.daysUntilDeadline,
         userPrefs: r.userPrefs,

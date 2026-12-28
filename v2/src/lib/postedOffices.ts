@@ -113,7 +113,7 @@ export function officeTimes(readings: readonly PostedReading[], newest: string |
 }
 
 /**
- * The newest figure against the line's first, for a chip under it: "7 months on September 5, 2025". USCIS posts on
+ * The newest figure against the line's first, for a chip under it: "up from 7 months on September 5, 2025". USCIS posts on
  * irregular days, so the chip names the day rather than a span of months. A longer wait is bad for the person waiting.
  */
 export function sinceFirst(line: OfficeLine): TrendReading | null {
@@ -121,7 +121,7 @@ export function sinceFirst(line: OfficeLine): TrendReading | null {
   const { first, last } = line;
   const dir = last.months > first.months ? "up" : last.months < first.months ? "down" : "level";
   return {
-    text: `${first.text} on ${longDate(first.published) ?? first.published}`,
+    text: `${dir === "level" ? "the same" : `${dir} from ${first.text}`} on ${longDate(first.published) ?? first.published}`,
     dir,
     tone: dir === "up" ? "bad" : dir === "down" ? "good" : "neutral",
   };

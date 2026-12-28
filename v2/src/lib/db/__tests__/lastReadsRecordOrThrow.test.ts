@@ -171,6 +171,6 @@ describe("reads a page can live without", () => {
     expect(sources.bulletin).toBeNull();
     expect(sources.refusals).toBeNull();
     expect(sources.corpus).toBeNull();
-    expect(recorded()).toEqual(expect.arrayContaining(["dateSources.dol", "dateSources.bulletin", "dateSources.refusals", "dateSources.corpus"]));
+    expect(recorded()).toEqual(expect.arrayContaining(["dateSources.own", "dateSources.corpus"]));
   });
 });
