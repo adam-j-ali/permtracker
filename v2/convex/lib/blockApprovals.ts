@@ -46,7 +46,7 @@ export function approvedInDays(days: readonly ApprovalDay[], asOf: string): numb
  * "Approved so far: 0 today, 2 yesterday, 16 on Thu, Dec 24." Today, yesterday, and the newest earlier day with any:
  * "so far" for them all, since a day's count grows as more of the block's cases are read again.
  * `asOf` is the day the counts run through and `today` the Eastern day now: a day the counts don't reach yet is left
- * out, never read as none. All zero: "None approved so far in the last 7 days." Null when the counts are too old to say
+ * out, never read as none. All zero: "No approvals seen in the last 7 days." Null when the counts are too old to say
  * anything about the last days. A page drawn ahead of its reader has no "today" (null): every day is named by its date.
  */
 export function approvalDaysLine(days: readonly ApprovalDay[], asOf: string, today: string | null): string | null {
@@ -56,7 +56,7 @@ export function approvalDaysLine(days: readonly ApprovalDay[], asOf: string, tod
   const any = [...counts.values()].some((n) => n > 0);
   if (!any) {
     if (asOf < before) return null;
-    return today ? `None approved so far in the last ${APPROVAL_DAYS} days.` : `None approved so far in the ${APPROVAL_DAYS} days to ${label(asOf)}.`;
+    return today ? `No approvals seen in the last ${APPROVAL_DAYS} days.` : `No approvals seen in the ${APPROVAL_DAYS} days to ${label(asOf)}.`;
   }
   const parts: string[] = [];
   if (asOf >= newest) parts.push(`${formatInt(counts.get(newest) ?? 0)} ${today ? "today" : `on ${label(newest)}`}`);

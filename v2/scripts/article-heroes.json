@@ -2582,5 +2582,10 @@
     "credit": "Photo: Larry D. Moore / Wikimedia Commons, CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:700_Lavaca_Street_Austin_Texas_Travis_County_Offices.jpg",
     "alt": "A tall glass office building reflecting clouds above a street in Austin, Texas"
+  },
+  "changelog/approvals-each-day-in-your-receipt-block": {
+    "drawing": "stamp",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A rubber stamp pressing a green mark onto paper"
   }
 }

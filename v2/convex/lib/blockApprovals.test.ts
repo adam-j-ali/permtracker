@@ -28,7 +28,7 @@ describe("approvalDaysLine", () => {
 
   it("names every day by its date for a reader whose day isn't known", () => {
     expect(approvalDaysLine(days, TODAY, null)).toBe("Approved so far: 0 on Mon, Dec 28, 2 on Sun, Dec 27, 16 on Thu, Dec 24.");
-    expect(approvalDaysLine([[TODAY, 0]], TODAY, null)).toBe("None approved so far in the 7 days to Mon, Dec 28.");
+    expect(approvalDaysLine([[TODAY, 0]], TODAY, null)).toBe("No approvals seen in the 7 days to Mon, Dec 28.");
   });
 
   it("never claims a day the counts don't reach", () => {
@@ -38,8 +38,8 @@ describe("approvalDaysLine", () => {
 
   it("says none when the whole window is zero, and nothing when the counts are old", () => {
     const zero: ApprovalDay[] = [["2026-12-27", 0]];
-    expect(approvalDaysLine(zero, TODAY, TODAY)).toBe("None approved so far in the last 7 days.");
-    expect(approvalDaysLine([], "2026-12-27", TODAY)).toBe("None approved so far in the last 7 days.");
+    expect(approvalDaysLine(zero, TODAY, TODAY)).toBe("No approvals seen in the last 7 days.");
+    expect(approvalDaysLine([], "2026-12-27", TODAY)).toBe("No approvals seen in the last 7 days.");
     expect(approvalDaysLine(zero, "2026-12-26", TODAY)).toBeNull();
   });
 });
