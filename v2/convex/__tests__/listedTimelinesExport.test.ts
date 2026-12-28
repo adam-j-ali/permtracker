@@ -13,6 +13,9 @@ import { LISTED_COLUMNS } from "../lib/listedRows";
 
 const SECRET = "test-secret";
 
+const open = vi.hoisted(() => ({ LISTED_SEARCH_OPEN: true }));
+vi.mock("../lib/listedSearchText", () => open);
+
 /** A listed employment timeline, its I-485 filed in a month that has ended. */
 const shared = (i: number, over: Record<string, unknown> = {}) => ({
   caseNumber: `G-100-25324-4255${String(i).padStart(2, "0")}`,
@@ -63,5 +66,38 @@ describe("the listed timelines the search holds", () => {
     const columns = new Set(body.listedColumns.map(([name]) => name));
     for (const row of body.listed) expect(Object.keys(row).filter((k) => !columns.has(k))).toEqual([]);
     expect(JSON.stringify(body.listed)).not.toMatch(/\d{4}-\d{2}-\d{2}|G-100-|a{8}/);
+  });
+
+  const listed = async (t: ReturnType<typeof createTestContext>) =>
+    ((await (await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } })).json()) as { listed: unknown[] }).listed;
+
+  async function listedOpen() {
+    const t = createTestContext();
+    const ids = await t.run(async (ctx) => {
+      const out = [];
+      for (let i = 0; i <= BOARD_OPENS_AT; i++) out.push(await ctx.db.insert("communityTimelines", shared(i)));
+      return out;
+    });
+    expect(await listed(t)).toHaveLength(BOARD_OPENS_AT + 1);
+    return { t, first: ids[0]! };
+  }
+
+  it("drops a removed timeline at the next read", async () => {
+    const { t, first } = await listedOpen();
+    await t.run((ctx) => ctx.db.delete(first));
+    expect(await listed(t)).toHaveLength(BOARD_OPENS_AT);
+  });
+
+  it("drops a timeline its author stops sharing in the lists at the next read", async () => {
+    const { t, first } = await listedOpen();
+    await t.run((ctx) => ctx.db.patch(first, { public: false }));
+    expect(await listed(t)).toHaveLength(BOARD_OPENS_AT);
+  });
+
+  it("sends no rows while the search is closed", async () => {
+    const { t } = await listedOpen();
+    open.LISTED_SEARCH_OPEN = false;
+    expect(await listed(t)).toEqual([]);
+    open.LISTED_SEARCH_OPEN = true;
   });
 });

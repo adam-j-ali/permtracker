@@ -12,6 +12,7 @@ import { ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NOID_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, PRIORITY_DATE_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import type { BoardRow } from "./lib/communityTimeline";
 import { LISTED_COLUMNS, listedSearchRows } from "./lib/listedRows";
+import { LISTED_SEARCH_OPEN } from "./lib/listedSearchText";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -4252,8 +4253,9 @@ http.route({
     const refused = await watchedGate(req);
     if (refused) return refused;
     const [board, timelines, consular, cases, reports, details, asylum, forms] = await Promise.all([
-      // The public list's own rows, for the master search: nothing the list doesn't show.
-      ctx.runQuery(api.communityTimelines.board, {}),
+      // The public list's own rows, for the master search: nothing the list doesn't show. Closed, none are read, and
+      // the empty list sent replaces whatever the server's table held.
+      LISTED_SEARCH_OPEN ? ctx.runQuery(api.communityTimelines.board, {}) : { rows: [] },
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.

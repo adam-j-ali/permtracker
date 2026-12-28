@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import {
   bandWords,
@@ -27,6 +27,9 @@ import { APPEALS_SET } from "@/lib/eoirAppeals";
 import { parseSearch, searchToParams } from "@/lib/search/query";
 import { searchRows } from "@/lib/search/rowsHref";
 import { makeRecords } from "./recordsFixture";
+
+// The listed timelines' set is tested as it will be once the policy names the search.
+vi.mock("@convex/lib/listedSearchText", () => ({ LISTED_SEARCH_OPEN: true }));
 
 /**
  * The record lists as the master search reads them: each kind of filter alone and together, the box's words, groups

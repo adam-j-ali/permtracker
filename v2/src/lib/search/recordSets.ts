@@ -13,6 +13,7 @@ import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { CATEGORIES, COUNTRIES, RFE_NOTICES, RFE_OUTCOMES, ROUTES } from "@convex/lib/communityTimeline";
 import { BOARD_STOPS, dayColumn, RFE_COLUMN_FORMS } from "@convex/lib/listedRows";
+import { LISTED_SEARCH_OPEN } from "@convex/lib/listedSearchText";
 import { ASYLUM_COUNTS, ASYLUM_COUNTS_SET } from "@/lib/asylumOfficeCounts";
 import { KIND_WORDS } from "@/lib/capExempt";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
@@ -3082,6 +3083,10 @@ const CBP_ENCOUNTERS: RecordSet = {
 // ── What people report ──────────────────────────────────────────────────────
 
 const REPORTS = "Cases people report";
+/** Why a shared timeline is no row of the reports, and where it is one. */
+const SHARED_ELSEWHERE = `A timeline shared on this site isn't a row here, since we never list its exact dates: ${
+  LISTED_SEARCH_OPEN ? "one its author listed is a row of its own in Timelines people listed here" : "it counts in the figures on the green card timelines page"
+}.`;
 const FORM_WORDS: Record<string, string> = {
   "ETA-9141": "Wage request (Form ETA-9141)", "ETA-9089": "PERM (Form ETA-9089)", "I-129": "H-1B or O-1 petition (Form I-129)", "I-140": "Form I-140",
   "I-485": "Form I-485", "I-485J": "Form I-485 Supplement J", "I-765": "Work permit (Form I-765)", "I-131": "Travel document (Form I-131)",
@@ -3138,7 +3143,8 @@ const REPORTED_STEPS: RecordSet = {
   time: { dates: [{ field: "finished", finest: "day" }, { field: "started", finest: "day" }] },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. A row is one step one case finished. ` +
-    "Premium says so when the report did, and regular also when the step took longer than premium allows. A timeline shared on this site isn't a row here, since we never list its exact dates: one its author listed is a row of its own in Timelines people listed here.",
+    "Premium says so when the report did, and regular also when the step took longer than premium allows. " +
+    SHARED_ELSEWHERE,
 };
 
 /** The reported cases themselves, a row each with every date it gave (scripts/build_reported_cases.py). */
@@ -3244,7 +3250,7 @@ const REPORTED_CASES: RecordSet = {
   },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. No name, handle or case number is kept. ` +
-    "A timeline shared on this site isn't a row here, since we never list its exact dates: one its author listed is a row of its own in Timelines people listed here.",
+    SHARED_ELSEWHERE,
 };
 
 const choicesOf = (list: readonly { id: string; label: string }[]) => Object.fromEntries(list.map((x) => [x.id, x.label]));
@@ -3388,7 +3394,7 @@ const CONSULATE_REPORTS: RecordSet = {
 export const RECORD_SETS: readonly RecordSet[] = [
   REPORTED_STEPS,
   REPORTED_CASES,
-  LISTED_TIMELINES,
+  ...(LISTED_SEARCH_OPEN ? [LISTED_TIMELINES] : []),
   CONSULATE_REPORTS,
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
