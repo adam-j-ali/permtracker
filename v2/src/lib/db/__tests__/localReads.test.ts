@@ -75,8 +75,8 @@ describe("localRead", () => {
   it("counts a read's deadline from when it was asked, so a read stuck behind slow ones can't wait without end", async () => {
     const { LocalDeadlineError, localRead, objectsOf } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";
-    // Both readers (DATABASE_LOCAL_WORKERS defaults to 2) busy for 3 s each.
-    const slow = [localRead(file, forever, [], 3000), localRead(file, forever, [], 3000)];
+    // Both readers and the spare one busy for 3 s each.
+    const slow = [1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, [], 3000));
     const asked = Date.now();
     await expect(localRead(file, "SELECT b FROM t WHERE a = ?", [1], 400)).rejects.toBeInstanceOf(LocalDeadlineError);
     expect(Date.now() - asked).toBeLessThan(2500);
@@ -102,6 +102,18 @@ describe("localRead", () => {
     await Promise.allSettled(slow);
   });
 
+  // Dec 27 2026: two long searches held both readers of the case index, and every quick read of it waited them out.
+  it("starts a spare reader for the quick reads while slow ones hold both, and still runs every slow one", async () => {
+    const { localRead, objectsOf } = await import("../localReads");
+    const upTo = "WITH RECURSIVE upto(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM upto WHERE i < ?) SELECT COUNT(*) AS n FROM upto";
+    const ended: string[] = [];
+    const slow = [1, 2, 3].map((i) => localRead(file, upTo, [6_000_000 + i], 20_000).then((r) => (ended.push("slow"), objectsOf(r)[0]!.n)));
+    const quick = localRead(file, "SELECT b FROM t WHERE a = ?", [1], 20_000).then(() => ended.push("quick"));
+    await quick;
+    expect(ended).toEqual(["quick"]);
+    expect(await Promise.all(slow)).toEqual([6_000_001, 6_000_002, 6_000_003]);
+  }, 30_000);
+
   it("reads a database put in place of the old one, as a restore does, without a restart", async () => {
     const { localRead, objectsOf } = await import("../localReads");
     const live = join(dir, "restore-target.db");
@@ -124,7 +136,7 @@ describe("localRead", () => {
   it("says whether a read that missed its deadline never started, and how many waited with it, or ran past it", async () => {
     const { localRead } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";
-    const slow = [localRead(file, forever, [], 1500), localRead(file, forever, [], 1500)];
+    const slow = [1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, [], 1500));
     const behind = [localRead(file, "SELECT b FROM t WHERE a = ?", [1], 300), localRead(file, "SELECT a FROM t", [], 300)];
     const [first, second] = await Promise.allSettled(behind);
     expect(first).toMatchObject({ status: "rejected" });
@@ -142,9 +154,9 @@ describe("localRead", () => {
     const { localRead } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n WHERE ? <> ''";
     const upTo = "WITH RECURSIVE upto(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM upto WHERE i < 40000000) SELECT COUNT(*), ? FROM upto";
-    // A slow read that ends on its own leaves no error; then both readers are held and three reads are refused.
+    // A slow read that ends on its own leaves no error; then every reader is held and three reads are refused.
     await localRead(file, upTo, ["held-secret"], 20_000);
-    const slow = [localRead(file, forever, ["running-secret"], 1500), localRead(file, forever, ["running-secret"], 1500)];
+    const slow = [1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, ["running-secret"], 1500));
     const behind = [1, 2, 3].map(() => localRead(file, "SELECT b FROM t WHERE b = ?", ["waiting-secret"], 300));
     expect((await Promise.allSettled(behind)).every((r) => r.status === "rejected")).toBe(true);
     await Promise.allSettled(slow);

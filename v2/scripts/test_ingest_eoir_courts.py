@@ -24,6 +24,7 @@ import zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_eoir_courts as eoir  # noqa: E402
 import lib_eoir_cases as rows_file  # noqa: E402
+import lib_local_db  # noqa: E402
 from lib_db import query_rows, read_doc  # noqa: E402
 from lib_sqlite_shim import SqliteTurso  # noqa: E402
 
@@ -718,12 +719,12 @@ def test_case_rows_swap(tmp: pathlib.Path) -> None:
         rows_file.CaseFile.waiting = kept
     check("so do missing pending cases", (code, "at 2 courts" in last_run(db)[1]), (1, True))
 
-    floor = rows_file.MIN_FREE_BYTES
-    rows_file.MIN_FREE_BYTES = 1 << 60
+    floor = lib_local_db.MIN_FREE_BYTES
+    lib_local_db.MIN_FREE_BYTES = 1 << 60
     try:
         code, db, rf = load(tmp, cases_at=at, force=True)
     finally:
-        rows_file.MIN_FREE_BYTES = floor
+        lib_local_db.MIN_FREE_BYTES = floor
     check("too little room stops it before the big tables", (code, "GB free" in last_run(db)[1], rf.fetched < 70_000),
           (1, True, True))
     check("the live file is as it was, with nothing beside it", (at.read_bytes() == before,

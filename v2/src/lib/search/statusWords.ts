@@ -32,6 +32,9 @@ export function statusSpellings(word: string): string[] {
   return [...new Set([word, closed, spaced])];
 }
 
+/** Every spelling of any of the words a search picked, each once. */
+export const spellingsOf = (words: readonly string[]): string[] => [...new Set(words.flatMap(statusSpellings))];
+
 /**
  * The status words of `programs` (DOL's programs when none is picked), each once, the spaced spelling kept. USCIS's
  * receipts (Dec 9 2026) list USCIS's own titles (src/lib/uscis/statusGroups.ts), in capitals as a pick is held; the

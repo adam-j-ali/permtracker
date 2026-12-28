@@ -17,7 +17,7 @@ beforeAll(() => {
   db = new DatabaseSync(":memory:");
   makeIndex(db, [
     { table: "case_search", rows: ROWS },
-    { table: "uscis_search", rows: RECEIPT_ROWS },
+    { table: "uscis_receipts", rows: RECEIPT_ROWS },
   ]);
 });
 
@@ -110,7 +110,7 @@ describe("planList", () => {
     expect(run(q({ text: "G-100-26045-000001" })).numbers).toEqual(["01"]);
     expect(planList(q({ text: " ioe0000000001 " }), "case_search").direct).toEqual({ caseNumber: "IOE0000000001", kind: "receipt" });
     // The receipt is in the receipts' table (Dec 9 2026); DOL's has no such case.
-    const receipt = planList(q({ text: "ioe0000000001" }), "uscis_search");
+    const receipt = planList(q({ text: "ioe0000000001" }), "uscis_receipts");
     expect((db.prepare(receipt.sql).all(...receipt.args) as { case_number: string }[]).map((r) => r.case_number)).toEqual(["IOE0000000001"]);
     expect(run(q({ text: "ioe0000000001" })).numbers).toEqual([]);
   });
@@ -278,34 +278,8 @@ describe("how a list reads in date order (Dec 2 2026)", () => {
     const fast = (db.prepare(plan.countSql).get(...plan.countArgs) as { n: number }).n;
     const slow = (db.prepare("SELECT COUNT(*) AS n FROM case_search WHERE rowid IN (SELECT rowid FROM case_search_text WHERE case_search_text MATCH ?)").get(plan.countArgs[0]) as { n: number }).n;
     expect(fast).toBe(slow);
-    // Words with a filter other than programs and statuses count the rows themselves.
-    expect(planList(q({ text: "acme", programs: ["perm"], states: ["CA"] }), "case_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM case_search WHERE/);
-  });
-
-  it("counts words within programs and statuses without opening a case, the same as counting the rows", () => {
-    // Dec 22 2026, live: "software engineer" in PERM took 2.7 s through the cases, and past the 20 s limit beside a build.
-    const rows = (sql: string, args: unknown[]) => db.prepare(sql).all(...(args as string[])) as { value: string; n: number }[];
-    const held = { employer: { slugs: ["acme-corp"], names: [] }, attorney: { slugs: [], names: [] } };
-    for (const asked of [
-      q({ text: "acme", programs: ["perm"] }),
-      q({ text: "acme", groups: ["waiting", "approved"] }),
-      q({ text: "engineer", programs: ["perm", "pwd"], groups: ["approved"] }),
-      q({ text: "engineer", programs: ["perm"], withheld: held as never }),
-    ]) {
-      const list = planList({ ...asked, per: 100 }, "case_search");
-      expect(list.countSql).toMatch(/case_search_groups/);
-      const listed = rows(list.sql, list.args) as unknown as { program: string; status_group: string }[];
-      expect(rows(list.countSql, list.countArgs)[0]!.n).toBe(listed.length);
-      for (const field of ["program", "status_group"] as const) {
-        const own = field === "program" ? { ...asked, programs: [] } : { ...asked, groups: [] };
-        const wide = planList({ ...own, per: 100 }, "case_search");
-        const truth: Record<string, number> = {};
-        for (const c of rows(wide.sql, wide.args) as unknown as Record<string, string>[]) truth[c[field]!] = (truth[c[field]!] ?? 0) + 1;
-        const chips = planFacets(asked, field, "case_search");
-        expect(chips.sql).toMatch(/case_search_groups/);
-        expect(Object.fromEntries(rows(chips.sql, chips.args).map((r) => [r.value, r.n]))).toEqual(truth);
-      }
-    }
+    // Words with a filter the slim table doesn't hold count the rows themselves.
+    expect(planList(q({ text: "acme", programs: ["perm"], wageMin: 1 }), "case_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM case_search WHERE/);
   });
 
   it("walks the date index for broad words only, and answers the same cases", () => {
@@ -486,6 +460,13 @@ describe("tablesFor", () => {
 });
 
 describe("planSeries", () => {
+  it("reads a short range through its own days when the bars count by the other date", () => {
+    const month = { programs: ["perm" as const], filedFrom: "2026-03-01", filedTo: "2026-03-31" };
+    expect(planSeries(q(month), "month", "decided", "case_search").sql).toMatch(/\+program IN \(\?\) AND filed_on >= \?/);
+    // Past a year the program's own cases may be the fewer.
+    expect(planSeries(q({ ...month, filedTo: "2027-06-30" }), "month", "decided", "case_search").sql).toMatch(/ program IN \(\?\)/);
+  });
+
   it("counts each period's cases by status group, by the filing date or the decision date", () => {
     const filed = planSeries(q({ programs: ["perm"], filedFrom: "2026-01-01", filedTo: "2026-12-31" }), "month", "filed", "case_search");
     const rows = db.prepare(filed.sql).all(...filed.args) as { start: string; status_group: string; n: number }[];
@@ -555,7 +536,7 @@ describe("planFacets", () => {
       }
     }
     // Any other filter counts the rows themselves.
-    expect(planList(q({ programs: ["perm"], filedFrom: "2026-04-01" }), "case_search").countSql).toMatch(/COUNT\(\*\) AS n FROM case_search WHERE/);
+    expect(planList(q({ programs: ["perm"], states: ["CA"] }), "case_search").countSql).toMatch(/COUNT\(\*\) AS n FROM case_search WHERE/);
     expect(planFacets(q({}), "state", "case_search").sql).not.toMatch(/_counts/);
   });
 
@@ -642,12 +623,12 @@ describe("programs and a date range with no status (Dec 8 2026)", () => {
     expect(planList(q({ ...ranged, sort: "wage-desc" }), "case_search").sql).toMatch(/INDEXED BY case_search_walk_filed .*\+program/);
   });
 
-  it("counts a range of a year or less along the dates, a longer one through the program", () => {
+  it("counts a range from the daily counts, and beside a first letter along the dates for a year or less", () => {
+    const long = q({ ...ranged, filedFrom: "2021-01-01" });
+    for (const asked of [ranged, long]) expect(planList(asked, "case_search").countSql).toMatch(/FROM case_search_daily/);
     // Live: a month 0.04 s walked against 0.69 s by the program; five years 0.82 against 0.61.
-    expect(planList(ranged, "case_search").countSql).toMatch(/\+program IN/);
-    const long = planList(q({ ...ranged, filedFrom: "2021-01-01" }), "case_search");
-    expect(long.sql).toMatch(/\+program IN/);
-    expect(long.countSql).not.toMatch(/\+program/);
+    expect(planList(q({ ...ranged, letters: ["G"] }), "case_search").countSql).toMatch(/\+program IN/);
+    expect(planList(q({ ...long, letters: ["G"] }), "case_search").countSql).not.toMatch(/\+program/);
     const n = (p: { countSql: string; countArgs: unknown[] }) => (db.prepare(p.countSql).get(...(p.countArgs as never[])) as { n: number }).n;
     expect(n(planList(ranged, "case_search"))).toBe(run(ranged).total);
   });
@@ -661,7 +642,7 @@ describe("the program chip on the LCA table (Dec 8 2026)", () => {
     makeIndex(lca, [{ table: "lca_search", rows: ROWS.map((r) => ({ ...r, program: "lca" })) }]);
     const query = q({ programs: ["lca"], text: "acme" });
     // Act
-    const plan = planFacets(query, "program", "lca_search");
+    const plan = planFacets(query, "program", "lca_search", undefined, true);
     // Assert
     expect(plan.sql).not.toMatch(/GROUP BY/);
     const got = lca.prepare(plan.sql).all(...plan.args) as { value: string; n: number }[];
