@@ -465,7 +465,7 @@ export function myCaseRoad(
     steps.push({
       key: "consulate",
       title: "Consular processing",
-      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number")],
+      numbers: [one("consularPost", "post", GREEN_CARD_FIELD_LABELS.consularPost), one("nvcCaseNumber", "text", "NVC case number")],
       dates: [
         one("nvcSentDate", "date", "Sent to NVC"),
         one("nvcReceivedDate", "date", "NVC case created"),
@@ -986,7 +986,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
     return {
       field: number.field,
       kind: "post",
-      question: `Which consulate has ${w.whose} case?`,
+      question: `Which post (US embassy or consulate) has ${w.whose} case?`,
       help: "The US embassy or consulate that will interview you. It sets the waits we compare you with.",
       step: now.title,
     };
