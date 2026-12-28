@@ -2372,5 +2372,17 @@
     "credit": "Photo: Gunnar Klack / Wikimedia Commons, CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:2014-04-04-Robert-F-Kennedy-Department-of-Justice-Building-Washington-DC.jpg",
     "alt": "The Robert F. Kennedy Department of Justice Building in Washington, D.C. The Board of Immigration Appeals is part of the Justice Department"
+  },
+  "guides/what-an-immigration-judges-grant-rate-tells-you": {
+    "photo": {
+      "file": "court.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Carol M. Highsmith / Library of Congress, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:East_courtroom,_Judge%27s_bench_and_Jury_box,_Howard_M._Metzenbaum_U.S._Courthouse,_Cleveland,_Ohio_LCCN2010719484.tif",
+    "alt": "A federal courtroom in the Howard M. Metzenbaum U.S. Courthouse in Cleveland, with the judge's bench and the flag"
   }
 }
