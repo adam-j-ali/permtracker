@@ -6,6 +6,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FoldCaret } from "@/components/data/Fold";
+import { buttonVariants } from "@/components/ui/button";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -134,6 +135,11 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <b className="text-foreground">What to do:</b> {keepWhole(whatToDo(title) ?? group.next)}
+        </p>{" "}
+        <p className="mt-4">
+          <Link href="/uscis-case-status" className={buttonVariants({ size: "lg" })}>
+            Check my receipt
+          </Link>
         </p>{" "}
         {own ? (
           <p className="mt-1 text-sm text-muted-foreground">
