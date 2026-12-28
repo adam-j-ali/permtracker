@@ -1,7 +1,7 @@
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { ASYLUM_FIGURE_RULES, ASYLUM_WAIT_LABELS, orMore, type AsylumFigures } from "@/lib/asylumFigures";
 import { formatInt } from "@/lib/format";
 import { upperFirst } from "@convex/lib/format";
@@ -64,18 +64,18 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
             {`The middle wait in weeks, each from ${ASYLUM_FIGURE_RULES.minPeople} or more people. A dash means there isn't enough to show for that step yet.`}
           </p>{" "}
-          <ScrollBox cue label="The middle wait at each asylum office" className="mt-3 max-w-3xl">
-            <table className="w-full border-collapse text-sm sm:text-base" aria-labelledby="asylum-each-office">
-              <thead>
-                <tr className="border-b-2 border-border text-left">
-                  <th scope="col" className="py-2 pr-2 sm:px-3">Office{" "}</th>
-                  {columns.map((c) => (
-                    <th key={c.id} scope="col" className="px-2 py-2 text-right sm:px-3">{c.label}{" "}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {offices.map((o) => (
+          <PagedTable
+            label="The middle wait at each asylum office"
+            className="mt-3 max-w-3xl"
+            tableClassName="w-full border-collapse text-sm sm:text-base"
+            caption={<caption className="sr-only">At each asylum office</caption>}
+            headClassName="border-b-2 border-border text-left"
+            noun="offices"
+            columns={[
+              { label: "Office", className: "py-2 pr-2 sm:px-3", keys: offices.map((o) => o.name) },
+              ...columns.map((c) => ({ label: c.label, className: "px-2 py-2 text-right sm:px-3", keys: offices.map((o) => o.waits[c.id] ?? null), descending: true })),
+            ]}
+            rows={offices.map((o) => (
                   <tr key={o.id} className="border-b border-border">
                     <th scope="row" className="py-3 pr-2 text-left font-semibold whitespace-nowrap sm:px-3">{o.name}{" "}</th>
                     {columns.map((c) => {
@@ -95,9 +95,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
                     })}
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+          />
         </>
       ) : null}{" "}
       {outcomes ? (

@@ -223,6 +223,7 @@ export function PagedTable({
   sortParam,
   rows,
   pinned,
+  foot,
   noun,
   sorts,
   drawPageOnly,
@@ -252,6 +253,8 @@ export function PagedTable({
   rows: ReactNode[];
   /** Rows above the list (a total over every row): always shown, never sorted and never paged away. */
   pinned?: ReactNode;
+  /** The same below the list: a total that reads last. */
+  foot?: ReactNode;
   /** What a row is, plural ("law firms"), for "26 to 50 of 75 law firms". */
   noun: string;
   /**
@@ -330,6 +333,7 @@ export function PagedTable({
           <tbody id={bodyId} className={bodyClassName}>
             {drawPageOnly ? ordered.slice(paged.start, paged.start + paged.perPage) : ordered}
           </tbody>
+          {foot ? <tfoot className={bodyClassName}>{foot}</tfoot> : null}
         </table>
       </ScrollBox>{" "}
       {unpaged ? null : (

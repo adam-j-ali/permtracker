@@ -1,6 +1,6 @@
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { getAccountCodeTimes } from "@/lib/db/reportedSummary";
 import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
 import { formatInt } from "@convex/lib/format";
@@ -30,19 +30,20 @@ export async function AccountCodeTimes() {
         code, as of {longDate(view.asOf)}. A code
         shows once {view.floor} people saw it, and days from the form&apos;s filing once {view.floor} dated both.
       </p>{" "}
-      <ScrollBox cue label="When people saw each code" className="mt-5">
-        <table className="w-full sm:min-w-[36rem] border-collapse text-left text-base">
-          <thead>
-            <tr className="border-b-2 border-foreground">
-              <th scope="col" className="py-2 pr-4 font-semibold">Code{" "}</th>
-              <th scope="col" className="py-2 pr-4 font-semibold max-sm:hidden">Form{" "}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-semibold">People{" "}</th>
-              <th scope="col" className="py-2 pr-4 text-right font-semibold max-sm:hidden">Last 30 days{" "}</th>
-              <th scope="col" className="py-2 font-semibold">Typical day after filing{" "}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
+      <PagedTable
+        label="When people saw each code"
+        className="mt-5"
+        tableClassName="w-full sm:min-w-[36rem] border-collapse text-left text-base"
+        headClassName="border-b-2 border-foreground"
+        noun="codes"
+        columns={[
+          { label: "Code", className: "py-2 pr-4 font-semibold", keys: rows.map((r) => r.code) },
+          { label: "Form", className: "py-2 pr-4 font-semibold", keys: rows.map((r) => r.form), fold: true },
+          { label: "People", className: "py-2 pr-4 text-right font-semibold", keys: rows.map((r) => r.people), descending: true },
+          { label: "Last 30 days", className: "py-2 pr-4 text-right font-semibold", keys: rows.map((r) => r.last30), descending: true, fold: true },
+          { label: "Typical day after filing", className: "py-2 font-semibold", keys: rows.map((r) => r.median), descending: true },
+        ]}
+        rows={rows.map((r) => (
               <tr key={`${r.form}-${r.code}`} className="border-b border-border align-top">
                 <td className="py-2 pr-4">
                   <span className="font-mono font-semibold">{r.code}</span>{" "}
@@ -67,9 +68,7 @@ export async function AccountCodeTimes() {
                 </td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>
+      />
     </section>
   );
 }

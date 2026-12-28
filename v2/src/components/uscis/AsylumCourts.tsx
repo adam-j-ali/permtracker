@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatAsOf } from "@/lib/dolFormat";
 import { courtHref, COURTS_PATH, shownCourts, type EoirDoc } from "@/lib/eoirCourts";
 import { formatInt, formatShare } from "@/lib/format";
@@ -32,18 +32,19 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
           }${formatInt(n.pending)} court cases of every kind were waiting on ${formatAsOf(doc.as_of)}.`}
         </KeepWhole>
       </p>
-      <ScrollBox label="The courts with the most cases waiting" className="mt-5">
-        <table className="w-full text-left text-base">
-          <caption className="sr-only">The ten immigration courts with the most cases waiting</caption>
-          <thead>
-            <tr className="border-b-2 border-border">
-              <th scope="col" className="py-2 pr-3 font-bold">Court{" "}</th>
-              <th scope="col" className="py-2 pr-3 text-right font-bold">Waiting{" "}</th>
-              <th scope="col" className="py-2 text-right font-bold">Asylum granted</th>
-            </tr>
-          </thead>
-          <tbody>
-            {courts.map((c) => (
+      <PagedTable
+        label="The courts with the most cases waiting"
+        className="mt-5"
+        tableClassName="w-full text-left text-base"
+        caption={<caption className="sr-only">The ten immigration courts with the most cases waiting</caption>}
+        headClassName="border-b-2 border-border"
+        noun="courts"
+        columns={[
+          { label: "Court", className: "py-2 pr-3 font-bold", keys: courts.map((c) => c.title) },
+          { label: "Waiting", className: "py-2 pr-3 text-right font-bold", keys: courts.map((c) => c.pending), descending: true },
+          { label: "Asylum granted", className: "py-2 text-right font-bold", keys: courts.map((c) => (c.asylum && c.asylum.decided > 0 ? c.asylum.granted / c.asylum.decided : null)), descending: true },
+        ]}
+        rows={courts.map((c) => (
               <tr key={c.code} className="border-b border-border">
                 <th scope="row" className="pr-3 font-normal">
                   <Link href={courtHref(c)} className="link inline-flex min-h-11 items-center font-semibold">
@@ -54,9 +55,7 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
                 <td className="text-right tabular-nums">{grantShare(c.asylum)}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>
+      />
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {`Waiting counts court cases of every kind, not asylum alone. Asylum granted is the share of asylum applications judges decided in FY${doc.fy}; withdrawn and abandoned ones aren't counted. `}
         <Link href={COURTS_PATH} className="link -my-3 inline-flex min-h-11 items-center font-bold">

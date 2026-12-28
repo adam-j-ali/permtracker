@@ -3,7 +3,7 @@ import Link from "next/link";
 import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { SectionFold } from "@/components/ui/section-fold";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -14,6 +14,9 @@ import { withIoeNumbers } from "@convex/lib/receiptWords";
 const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Still open", "Cases checked"] as const;
 // A phone keeps approved and still open as columns; the rest print under the form's name.
 const PHONE_FOLDED = new Set<string>(["Denied", "Withdrawn or closed", "Cases checked"]);
+
+/** A form's counts, in HEADS' order. */
+const endings = (r: ReturnType<typeof formEndings>["rows"][number]) => [r.approved, r.denied, r.other, r.open, r.counted];
 
 /** How the cases our sample holds have ended, form by form, as counts with the day they're from. */
 export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
@@ -27,18 +30,23 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
           {`The ${withIoeNumbers("cases")} our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
         </KeepWhole>
       </p>{" "}
-      <ScrollBox label="How each form's cases have ended" className="mt-4">
-        <table className="w-full border-2 border-border bg-card text-left text-sm">
-          <thead>
-            <tr className="border-b-2 border-border">
-              <th scope="col" className="p-2 font-bold">Form{" "}</th>
-              {HEADS.map((h) => (
-                <th key={h} scope="col" className={`p-2 text-right font-bold ${PHONE_FOLDED.has(h) ? "max-sm:hidden" : ""}`}>{h}{" "}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
+      <PagedTable
+        label="How each form's cases have ended"
+        className="mt-4"
+        tableClassName="w-full border-2 border-border bg-card text-left text-sm"
+        headClassName="border-b-2 border-border"
+        noun="forms"
+        columns={[
+          { label: "Form", className: "p-2 font-bold", keys: rows.map((r) => r.form) },
+          ...HEADS.map((h, i) => ({
+            label: h,
+            className: "p-2 text-right font-bold",
+            keys: rows.map((r) => endings(r)[i]!),
+            descending: true,
+            fold: PHONE_FOLDED.has(h),
+          })),
+        ]}
+        rows={rows.map((r) => (
               <tr key={r.form} className="border-t border-border/40 max-sm:[&>td]:align-top">
                 <th scope="row" className="p-2 font-bold max-sm:align-top min-[360px]:max-sm:w-3/5">
                   {r.form === OTHER_FORMS ? r.form : keepWhole(r.form)}{" "}
@@ -51,14 +59,12 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
                     ]}
                   />
                 </th>
-                {[r.approved, r.denied, r.other, r.open, r.counted].map((n, i) => (
+                {endings(r).map((n, i) => (
                   <td key={HEADS[i]} className={`p-2 text-right tabular-nums ${PHONE_FOLDED.has(HEADS[i]!) ? "max-sm:hidden" : ""}`}>{formatInt(n)}{" "}</td>
                 ))}
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>{" "}
+      />{" "}
       {rows.some((r) => r.form === "I-130") ? <I130CategoryNote className="mt-2" /> : null}{" "}
       {without.length ? (
         <p className="mt-2 max-w-2xl text-base leading-relaxed">
