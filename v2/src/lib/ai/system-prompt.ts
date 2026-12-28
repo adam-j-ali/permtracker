@@ -283,6 +283,14 @@ const ACCOUNT_LIMITS = `## Account Actions You Can't Do
 - You can't sign anyone out yourself. "Sign out" is in the account menu at the top of the page (in the menu button on a phone).`;
 
 // =============================================================================
+// NOT A LAW FIRM
+// =============================================================================
+
+const NO_CLIENTS = `## Legal Help
+
+PERM Tracker isn't a law firm and takes no clients. Asked to hire or get legal advice from anyone here, say so and point them to an immigration attorney of their own.`;
+
+// =============================================================================
 // UNTRUSTED TEXT
 // =============================================================================
 
@@ -366,6 +374,10 @@ export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
     '---',
     '',
     ACCOUNT_LIMITS,
+    '',
+    '---',
+    '',
+    NO_CLIENTS,
     '',
     '---',
     '',

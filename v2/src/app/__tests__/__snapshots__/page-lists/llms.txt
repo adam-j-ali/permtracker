@@ -13,7 +13,7 @@ How figures are made: https://permtracker.app/methodology. Corrections, each dat
 ## Key facts
 
 - Name: PERM Tracker, at https://permtracker.app. Not affiliated with other sites of similar names.
-- Run by: PERM Tracker. The person named on the site is Sabrina Soltau, an immigration attorney.
+- Run by: PERM Tracker. The person named on the site is Sabrina Soltau, an immigration attorney admitted in D.C.
 - Online since: January 2026.
 - Cost: free. A case lookup, the calculators and the data pages need no account. The case app needs a free one: a person's own road from PERM to the green card with alerts (family-based and asylum cases included), or every PERM deadline and each case's USCIS receipts for the cases a firm manages.
 - Source of every case status: the Department of Labor's own case status, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the last one our large sample of USCIS receipts saw, with the day it was read.

@@ -95,7 +95,7 @@ const STANDARDS = [
     title: "Who writes it",
     body: (
       <>
-        The PERM Tracker team writes the guides and builds the data pages, and the person named on the site is {SABRINA.name}, an {SABRINA.jobTitle.toLowerCase()} (
+        The PERM Tracker team writes the guides and builds the data pages, and the person named on the site is {SABRINA.name}, an {SABRINA.jobTitle.toLowerCase()} admitted in D.C. (
         <Link href="/about" className="link">
           about
         </Link>
