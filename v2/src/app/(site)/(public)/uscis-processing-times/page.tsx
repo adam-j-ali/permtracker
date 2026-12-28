@@ -130,11 +130,11 @@ const pick = (forms: readonly UscisFormRow[], spec: { form: string; contains?: s
 const FAQS = [
   {
     q: "Is this the same number as the USCIS processing-times page?",
-    a: "No. USCIS's processing-times page publishes, per form and subtype, a figure measured over the slow tail of recently completed cases, and the page itself tells you to wait until that many months have passed before asking about your case. The quarterly performance data publishes the median: the months it took to decide half of the cases finished in the quarter. The two can be far apart for one form, and both are USCIS's own figures.",
+    a: "No. For each form and office, USCIS's processing-times page posts the time within which it finished 8 in 10 cases. The quarterly figures here are medians: the months it took to decide half of the cases finished in a quarter. Both are USCIS's own, and they can be far apart.",
   },
   {
     q: "Which number should I plan around?",
-    a: "The median tells you what the typical case took last quarter. The processing-times figure tells you when USCIS will accept an inquiry about a case that's taking longer. A case that has passed the median isn't late. One that has passed the processing-times figure is what USCIS itself calls outside normal processing.",
+    a: "The median for a typical wait, and the posted time for a long one. A case that has passed the median isn't late. You can ask USCIS about it only after its case inquiry date, which uses the time to finish 93% of similar cases, so it's later than the posted time.",
   },
   {
     q: "Why do some forms show n/a?",
