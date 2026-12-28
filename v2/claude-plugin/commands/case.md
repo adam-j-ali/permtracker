@@ -1,8 +1,10 @@
 ---
-description: Look up a DOL case by number (PERM, prevailing wage, H-1B LCA, H-2A, H-2B, CW-1) and say what its status means
-argument-hint: <case number, like G-100-26045-123456>
+description: Look up a DOL case number (PERM, prevailing wage, H-1B LCA, H-2A, H-2B, CW-1) or a USCIS receipt number, and say what its status means
+argument-hint: <case or receipt number>
 ---
 
-Look up DOL case $ARGUMENTS with the permtracker `get_case` tool (pass the number as `caseNumber`).
+Look up $ARGUMENTS.
 
-Then answer in a few plain sentences: the program, the status DOL shows today and what that status means, the employer and job, when it was filed, and, once decided, DOL's decision and its date. Say the day our record last checked DOL. If it's a pending PERM case, also call `estimate_decision` and give the estimated date with its range. Say it's an estimate and that it isn't a promise. If no record exists, say so and point to the live lookup, which asks DOL itself: https://permtracker.app/perm-case-status
+A DOL case number (like G-100-26045-123456) goes to the permtracker `get_case` tool as `caseNumber`. A USCIS receipt number (three letters and ten digits) goes to `get_receipt_status`, which needs a key and is only there while the lookup is open: without it, say so and send the person to USCIS's own case status page. Use only the person's own number, or one whose owner asked.
+
+Answer first with the verdict in one sentence, then a few plain details. Name the source and the day the record is true for, and the page the tool returns. If the tool has no answer, say so; don't fill the gap from memory. For a DOL case give the program, status and what it means, the employer and job, the filing date and, once decided, the decision and its date. If it's a pending PERM case, also call `estimate_decision` and give the estimated date with its range, saying it's an estimate and not a promise.
