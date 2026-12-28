@@ -37,7 +37,7 @@ export async function I140Queue() {
 function pendingAnswer(snapshot: I140Snapshot): string {
   const total = pendingI140s(snapshot);
   const largest = snapshot.subtypes.reduce((a, b) => (b.pending > a.pending ? b : a));
-  return `${formatInt(total)}, by USCIS's count for ${quarterName(snapshot.asOfQuarter)}. The largest group is ${lowerFirst(largest.label)}: ${formatInt(largest.pending)} petitions, or ${formatWholeShare(largest.pending / total)}. USCIS publishes the count every quarter by category.`;
+  return `${formatInt(total)} at the end of ${quarterName(snapshot.asOfQuarter)}, by USCIS's count. The largest group is ${lowerFirst(largest.label)}: ${formatInt(largest.pending)} petitions, or ${formatWholeShare(largest.pending / total)}. USCIS publishes the count every quarter by category.`;
 }
 
 /** The queue's own questions, answered in the I-140 page's FAQ block (premium's own are in uscisWaits.ts). */
