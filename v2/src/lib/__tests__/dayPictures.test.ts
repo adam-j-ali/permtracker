@@ -28,8 +28,8 @@ describe("the picture a dated line wears", () => {
 
   it("knows every kind of day the calendar can hold", () => {
     const plain = Object.values(DEADLINE_TYPE_LABELS).filter((label) => dayPicture(label) === "date");
-    // A date the person named themselves keeps the plain one.
-    expect(plain).toEqual([DEADLINE_TYPE_LABELS.ownDate]);
+    // A date and a to-do the person named themselves keep the plain one.
+    expect(plain).toEqual([DEADLINE_TYPE_LABELS.ownDate, DEADLINE_TYPE_LABELS.todo]);
   });
 });
 

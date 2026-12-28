@@ -39,6 +39,8 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+// A slow read that others wait behind is settled from the start (`Promise.allSettled`): a check that fails first leaves it
+// running, and the clean-up that stops its reader would fail the whole run.
 describe("localRead", () => {
   it("gives rows as libSQL does: numbers, text, null, blobs as ArrayBuffer, the first of two same-named columns", async () => {
     const { localRead, objectsOf } = await import("../localReads");
@@ -76,11 +78,11 @@ describe("localRead", () => {
     const { LocalDeadlineError, localRead, objectsOf } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";
     // Both readers and the spare one busy for 3 s each.
-    const slow = [1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, [], 3000));
+    const slow = Promise.allSettled([1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, [], 3000)));
     const asked = Date.now();
     await expect(localRead(file, "SELECT b FROM t WHERE a = ?", [1], 400)).rejects.toBeInstanceOf(LocalDeadlineError);
     expect(Date.now() - asked).toBeLessThan(2500);
-    await Promise.allSettled(slow);
+    await slow;
     expect(objectsOf(await localRead(file, "SELECT b FROM t WHERE a = ?", [2], 5000))).toEqual([{ b: "two" }]);
   });
 
@@ -95,11 +97,11 @@ describe("localRead", () => {
     lca.close();
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";
     // Both of the other database's readers busy for 3 s each.
-    const slow = [localRead(other, forever, [], 3000), localRead(other, forever, [], 3000)];
+    const slow = Promise.allSettled([localRead(other, forever, [], 3000), localRead(other, forever, [], 3000)]);
     const asked = Date.now();
     expect(objectsOf(await localRead(file, "SELECT b FROM t WHERE a = ?", [1], 1500))).toEqual([{ b: "one" }]);
     expect(Date.now() - asked).toBeLessThan(1500);
-    await Promise.allSettled(slow);
+    await slow;
   });
 
   // Dec 27 2026: two long searches held both readers of the case index, and every quick read of it waited them out.
@@ -136,14 +138,14 @@ describe("localRead", () => {
   it("says whether a read that missed its deadline never started, and how many waited with it, or ran past it", async () => {
     const { localRead } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";
-    const slow = [1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, [], 1500));
+    const slow = Promise.allSettled([1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, [], 1500)));
     const behind = [localRead(file, "SELECT b FROM t WHERE a = ?", [1], 300), localRead(file, "SELECT a FROM t", [], 300)];
     const [first, second] = await Promise.allSettled(behind);
     expect(first).toMatchObject({ status: "rejected" });
     expect(second).toMatchObject({ status: "rejected" });
     const queued = String((first as PromiseRejectedResult).reason?.message);
     expect(queued).toMatch(/^database query deadline \(300ms, local read never started, waited 0\.\d s, 1 more waiting\): SELECT b FROM t/);
-    const ran = await Promise.allSettled(slow);
+    const ran = await slow;
     expect(String((ran[0] as PromiseRejectedResult).reason?.message)).toMatch(
       /^database query deadline \(1500ms, local read ran 1\.\d s after waiting 0\.0 s\): WITH RECURSIVE/,
     );
@@ -156,10 +158,10 @@ describe("localRead", () => {
     const upTo = "WITH RECURSIVE upto(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM upto WHERE i < 40000000) SELECT COUNT(*), ? FROM upto";
     // A slow read that ends on its own leaves no error; then every reader is held and three reads are refused.
     await localRead(file, upTo, ["held-secret"], 20_000);
-    const slow = [1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, ["running-secret"], 1500));
+    const slow = Promise.allSettled([1, 2, 3].map((i) => localRead(file, `${forever} LIMIT ${i}`, ["running-secret"], 1500)));
     const behind = [1, 2, 3].map(() => localRead(file, "SELECT b FROM t WHERE b = ?", ["waiting-secret"], 300));
     expect((await Promise.allSettled(behind)).every((r) => r.status === "rejected")).toBe(true);
-    await Promise.allSettled(slow);
+    await slow;
     const lines = warn.mock.calls.map((c) => c.join(" "));
     warn.mockRestore();
     expect(lines).toHaveLength(1);
