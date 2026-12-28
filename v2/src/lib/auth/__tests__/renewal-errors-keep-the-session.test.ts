@@ -6,6 +6,10 @@
  * nobody follows), so a person whose sign-in had ended, or the installed app opening, met a white screen. And once a
  * password or a code was right, a refusal of the page clean-up after it no longer reads as a wrong one.
  */
+// Both halves of the library are imported here, so they're found together: looked up one after the other inside a test, they
+// were two copies on GitHub (each file's address carries a stamp that can change in between), and the actions were missing.
+import { ConvexAuthNextjsServerProvider, convexAuthNextjsMiddleware, nextjsMiddlewareRedirect } from "@convex-dev/auth/nextjs/server";
+import { useAuthActions, useAuthToken } from "@convex-dev/auth/react";
 import { act, renderHook } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
@@ -25,7 +29,6 @@ const SITE = "https://permtracker.app";
 const spent = `${btoa("{}")}.${btoa(JSON.stringify({ sub: "u|s", iat: Date.now() / 1000 - 7200, exp: Date.now() / 1000 - 3600 }))}.x`;
 
 async function throughTheProxy(request: NextRequest, redirectTo?: string) {
-  const { convexAuthNextjsMiddleware, nextjsMiddlewareRedirect } = await import("@convex-dev/auth/nextjs/server");
   const handler = redirectTo ? async (r: NextRequest) => nextjsMiddlewareRedirect(r, redirectTo) : undefined;
   const answer = await convexAuthNextjsMiddleware(handler, { convexUrl: "https://x.convex.cloud" })(request, {} as never);
   return answer as Response;
@@ -92,9 +95,6 @@ describe("a sign-in the server accepted", () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ tokens: { token: spent, refreshToken: "dummy" } })));
     jar.cookies = new Map();
-    const { ConvexAuthNextjsServerProvider } = await import("@convex-dev/auth/nextjs/server");
-    // The installed library's own: other test files put a stand-in in its place, and one that lingers has no signIn.
-    const { useAuthActions, useAuthToken } = await vi.importActual<typeof import("@convex-dev/auth/react")>("@convex-dev/auth/react");
     const provider = (await ConvexAuthNextjsServerProvider({ storageNamespace: "test", children: null })) as ReactElement<{ children: ReactNode }>;
     const wrapper = ({ children }: { children: ReactNode }) => cloneElement(provider, { children });
     const { result } = renderHook(() => ({ ...useAuthActions(), token: useAuthToken() }), { wrapper });
