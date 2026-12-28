@@ -18,6 +18,7 @@ import Link from "next/link";
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
 import { Figure, FigureRow, TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import {
@@ -354,6 +355,7 @@ export default async function NvcWaitingListPage() {
       {/* How long NVC itself is taking this week, its own two figures, beside the waiting list's yearly count. */}
       <NvcNow foldOnPhone className="mt-12" />{" "}
       <StepBothSources here="/nvc-waiting-list" groups={["consular"]} foldOnPhone />{" "}
+      <GuidesFor page="/nvc-waiting-list" />{" "}
       <DataProvenance datasets={["nvc-waiting-list", "nvc-timeframes"]} />
 
       <ToolPageFooter

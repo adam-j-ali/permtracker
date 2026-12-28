@@ -14,6 +14,7 @@ import { BarRows } from "@/components/data/BarRows";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { JudgesExplorer } from "@/components/courts/JudgesExplorer";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SITE_URL } from "@/lib/constants/site";
@@ -268,6 +269,7 @@ export default async function ImmigrationJudgesPage() {
           </section>
         </div>
       </PhonePart>{" "}
+      <GuidesFor page="/immigration-judges" />{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );

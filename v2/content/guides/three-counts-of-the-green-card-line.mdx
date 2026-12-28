@@ -1,0 +1,101 @@
+---
+title: "Three counts of the green card line, and what each misses"
+description: "State's list at the visa center, USCIS's approved I-140s waiting and visas issued abroad count different people. What each can and can't say."
+date: "2026-12-28"
+updated: "2026-12-28"
+author: "PERM Tracker data desk"
+image: "/images/content/heroes/guides/three-counts-of-the-green-card-line.webp"
+imageAlt: "An open passport with entry and departure stamps from several countries"
+imageCredit: "Photo: Jon Rawlinson / Wikimedia Commons, CC BY 2.0"
+imageSource: "https://commons.wikimedia.org/wiki/File:Passport_pages_26-27.jpg"
+tags: ["green card", "visa bulletin", "nvc", "i-140", "waiting list", "priority date"]
+category: "green-card"
+seoTitle: "How Many People Are in the Green Card Line?"
+seoDescription: "Three official counts of who is waiting for a green card, what each leaves out, and why none of them tells you your own wait."
+published: true
+---
+
+There's no single count of the green card line. Three official figures each see part of it, and none of them is a wait time.
+
+PERM Tracker shows all three: [the NVC waiting list](/nvc-waiting-list), [visas issued](/visa-issuances) and [I-140s awaiting a visa](/i140-awaiting-visa).
+
+<Callout type="info" title="The short answer">
+To know when your turn comes, read the visa bulletin for your category and country. These counts show how crowded the line is, from different sides.
+</Callout>
+
+## What each one counts
+
+They differ on who is in them and how often they're published.
+
+<SideBySide
+  sides={[
+    { name: "NVC waiting list", sub: "State Department, yearly", picture: "queue" },
+    { name: "I-140s awaiting a visa", sub: "USCIS, quarterly", picture: "folder" },
+    { name: "Visas issued", sub: "State Department, monthly", picture: "passport" }
+  ]}
+  rows={[
+    { what: "Who", cells: ["People waiting abroad at the National Visa Center", "Approved petitions whose beneficiary can't file for a green card yet", "Visas consulates actually gave"] },
+    { what: "Family members", cells: ["Counted", { text: "Not counted", tint: "wait" }, "Counted"] },
+    { what: "People adjusting inside the US", cells: [{ text: "Left out", tint: "wait" }, "Counted while waiting", { text: "Left out", tint: "wait" }] }
+  ]}
+  note="The newest figure of each, as our pages showed on December 28, 2026."
+/>
+
+## The NVC list: old, and abroad only
+
+State publishes it once a year, and the newest on our page is November 1, 2023. It counts consular cases only, and State says it understates demand for employment categories "significantly".
+
+Consulates also remove cases unlikely to move. So a shorter list doesn't always mean visas were issued.
+
+<BarsFigure
+  label="Employment-based applicants at the visa center, November 1, 2023"
+  bars={[
+    { label: "EB-1", value: 20582, text: "20,582", tone: "blue" },
+    { label: "EB-2", value: 75567, text: "75,567", tone: "primary" },
+    { label: "EB-3 skilled and professional", value: 78207, text: "78,207", tone: "primary" },
+    { label: "EB-3 other workers", value: 44470, text: "44,470", tone: "blue" },
+    { label: "EB-5", value: 39883, text: "39,883", tone: "blue" }
+  ]}
+/>
+
+## The USCIS count: principals only
+
+As of September 30, 2026, USCIS counted 928,828 approved petitions waiting for a visa number across every category it lists. That includes I-360 and I-526 petitions as well as I-140s.
+
+It counts the main applicant only, so spouses and children aren't in it. Don't multiply it up: the file doesn't say how large the families are.
+
+<BarsFigure
+  label="Approved petitions waiting, by country of birth, September 30, 2026"
+  bars={[
+    { label: "India", value: 567771, text: "567,771", tone: "primary" },
+    { label: "China", value: 69314, text: "69,314", tone: "blue" }
+  ]}
+  counted="USCIS's quarterly count. The total was 856,662 in June and 928,828 in September."
+/>
+
+A petition leaves the count when the bulletin moves past it and the person files, or when it's withdrawn or revoked. It joins when a new approval has to wait.
+
+## Visas issued: what left the line abroad
+
+State's consulates issued 26,483 immigrant visas in February 2026, of which 3,985 were employment-based. From March 2025 to February 2026 they issued 48,152 employment visas.
+
+Most employment green cards are granted inside the United States, and those aren't here. USCIS counts them in its own figures.
+
+Read the months with care. Visas for nationals of 75 countries were refused from January 21 to August 21, 2026. Consulates then postponed immigrant visa interviews from about August 25.
+
+## Using them together
+
+Pick the count by the question you have.
+
+<Fork
+  ask="What are you trying to find out?"
+  ways={[
+    { when: "When can I file or get a visa?", then: "Read the visa bulletin", note: "Your category, country and priority date", tint: "good", picture: "month" },
+    { when: "How crowded is my category?", then: "USCIS's approved-petition count", note: "Plus family members it doesn't count", tint: "wait", picture: "queue" },
+    { when: "Are visas moving abroad?", then: "Visas issued, month by month", note: "Consulates only", tint: "aside", picture: "passport" }
+  ]}
+/>
+
+For your own date, use the [visa bulletin](/visa-bulletin/categories) and [your place in the green card line](/tools/i485-queue-position). If you're a consular applicant with a current date, the [NVC and DS-260 guide](/guides/nvc-and-ds-260-after-an-approved-i140) covers what comes next.
+
+*This is general information, not legal advice. The counts are the agencies' own and can change when they publish again.*

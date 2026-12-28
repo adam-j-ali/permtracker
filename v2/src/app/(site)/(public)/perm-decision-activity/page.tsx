@@ -14,6 +14,7 @@ import Link from "next/link";
 import { DecisionsSection } from "@/components/board/perm/DecisionsSection";
 import { DECISIONS_DATASETS } from "@/components/board/perm/datasets";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -57,6 +58,7 @@ export default function DecisionActivityPage() {
       <DecisionsSection part="record" afterChart={<StageClosingBox stage="perm" source="perm-decision-activity" className="mt-8 max-w-5xl" />} />{" "}
       <StepBothSources here="/perm-decision-activity" groups={["perm"]} foldOnPhone />{" "}
       <GuideNext slug="dol-average-vs-your-wait">{"Why DOL's average wait isn't your wait"}</GuideNext>{" "}
+      <GuidesFor page="/perm-decision-activity" />{" "}
       <DataProvenance
         datasets={DECISIONS_DATASETS}
         limits="A busy or quiet day doesn't say how fast your own case will move, and a day's mix of outcomes isn't your chance of certification."

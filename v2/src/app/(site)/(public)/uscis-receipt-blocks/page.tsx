@@ -75,6 +75,7 @@ import { monthYear } from "@convex/lib/months";
 import { CENTER_NUMBERS, IOE_NOT_HOW_FILED, IOE_NUMBERS, IOE_SOURCE, withIoeNumbers } from "@convex/lib/receiptWords";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
@@ -604,6 +605,7 @@ export default async function UscisReceiptBlocksPage() {
           <div className="mt-2 max-w-3xl">
             <FaqList items={faqs} />
           </div>
+          <GuidesFor page="/uscis-receipt-blocks" />
         </section>
       }
       sources={<DataProvenance datasets={["uscis-sample"]} className="mt-2" />}
