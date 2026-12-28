@@ -92,19 +92,19 @@ function YearTable({ rows }: { rows: CategorySeries[] }) {
       noun="categories"
       unpaged
       columns={[
-        { label: "Category", className: "px-3 py-2 font-bold", keys: rows.map((r) => r.label) },
+        { label: "Category", className: "px-2 py-2 font-bold", keys: rows.map((r) => r.label) },
         ...dates.map((p, i) => ({
           label: yearOf(p.asOf),
-          className: "px-3 py-2 text-right font-bold",
+          className: "px-2 py-2 text-right font-bold",
           keys: rows.map((r) => r.points.toReversed()[i]?.n ?? null),
           descending: true,
         })),
       ]}
       rows={rows.map((r) => (
         <tr key={r.key} id={rowId(r.key)} className="scroll-mt-32 border-b border-border last:border-b-0 target:bg-tint">
-          <th scope="row" className="min-w-40 px-3 py-2 font-bold">{keepWhole(r.label)}{" "}</th>
+          <th scope="row" className="min-w-28 px-2 py-2 font-bold">{keepWhole(r.label)}{" "}</th>
           {r.points.toReversed().map((p) => (
-            <td key={p.asOf} className="px-3 py-2 text-right tabular-nums">{p.n.toLocaleString("en-US")}{" "}</td>
+            <td key={p.asOf} className="px-2 py-2 text-right tabular-nums">{p.n.toLocaleString("en-US")}{" "}</td>
           ))}
         </tr>
       ))}

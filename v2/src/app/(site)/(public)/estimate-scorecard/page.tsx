@@ -613,7 +613,7 @@ export default async function EstimateScorecardPage() {
           then. Their windows are the months-wide ranges of those earlier methods.
         </p>{" "}
         <div className="relative overflow-x-auto">
-        <table className="w-full sm:min-w-[56rem] border-collapse text-left text-sm">
+        <table className="w-full sm:max-xl:min-w-[56rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b-2 border-border">
                 <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">Recorded{" "}</th>

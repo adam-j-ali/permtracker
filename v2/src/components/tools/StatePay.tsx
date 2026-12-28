@@ -96,7 +96,7 @@ export function StatePay({ rows, nounPlural, minCases }: { rows: StateSpreadRow[
             return {
               key: h.toLowerCase(),
               label: h,
-              className: cn("px-3 py-2 text-sm font-bold max-sm:px-2", i > 0 && "text-right"),
+              className: cn("px-2 py-2 text-sm font-bold", i > 0 && "text-right"),
               keys: get ? rows.map(get) : undefined,
               descending: i > 0,
               fold: FOLDED.has(h),
@@ -117,7 +117,7 @@ export function StatePay({ rows, nounPlural, minCases }: { rows: StateSpreadRow[
             ];
             return (
               <tr key={r.state} className="border-t-2 border-border">
-                <th scope="row" className="px-3 py-2 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
+                <th scope="row" className="px-2 py-2 font-bold max-sm:w-full max-sm:align-top">
                   {r.state}{" "}
                   <FoldedFigures across
                     wrap
@@ -128,7 +128,7 @@ export function StatePay({ rows, nounPlural, minCases }: { rows: StateSpreadRow[
                   <td
                     key={columns[j + 1]}
                     className={cn(
-                      "px-3 py-2 text-right tabular-nums max-sm:px-2 max-sm:align-top",
+                      "px-2 py-2 text-right tabular-nums max-sm:align-top",
                       columns[j + 1] === "Median" && "font-bold",
                       FOLDED.has(columns[j + 1]!) && "hidden sm:table-cell",
                     )}

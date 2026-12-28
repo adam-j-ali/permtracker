@@ -161,6 +161,8 @@ export function OfficeCaseTable({
                     key={j}
                     className={cn(
                       cellClassName,
+                      // The end columns hold the longest words (the kind of case, where it was reported), so they wrap.
+                      "first:whitespace-normal last:whitespace-normal",
                       columns[j]?.fold && "hidden sm:table-cell",
                       folded.length > 0 && "max-sm:align-top",
                       // The first column holds the folded lines, so it takes the spare width and may wrap.

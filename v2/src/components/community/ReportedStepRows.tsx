@@ -10,7 +10,7 @@ import { shortDate } from "@convex/lib/months";
  * the people posted them, then the way to every one in the master search. Nobody checked one, and the words say so.
  */
 
-const TH = "py-1.5 pr-3 text-left font-bold";
+const TH = "py-1.5 pr-2 text-left font-bold";
 const none = "Not given";
 const kindOf = (r: ReportedStepRow) => [r.category, r.premium === "premium" ? "premium" : null].filter(Boolean).join(", ");
 /** Reports a page on a phone, where each row is two or three lines. */
