@@ -309,7 +309,7 @@ const STATUS_NEXT: Readonly<Record<string, string>> = {
   "Request to Reschedule Was Received": "Wait for USCIS's written answer. Until it says the interview is moved, plan to go on the original day.",
   "Interview Is Being Rescheduled": "Watch the mail for the new interview notice.",
   "Failure to Appear for Biometrics Appointment": `Ask for a new appointment within 10 days of the missed one, with proof of exceptional circumstances, or USCIS can dismiss the application or send it to immigration court. ${OLD_ADDRESS}`,
-  "Failure to Appear for Interview": `Call the USCIS Contact Center at 1-800-375-5283 and ask to reschedule within 10 days of the missed date, with proof of exceptional circumstances. Otherwise USCIS can dismiss the application or send it to immigration court. Ask a lawyer. Someone who came to the US as a child on their own has a different rule, so ask a lawyer first. ${OLD_ADDRESS}`,
+  "Failure to Appear for Interview": `Call the USCIS Contact Center at 1-800-375-5283 and ask to reschedule within 10 days of the missed date, with proof of exceptional circumstances. Otherwise USCIS can dismiss the application or send it to immigration court. ${OLD_ADDRESS} Ask a lawyer, above all if you came to the US as a child on your own: a different rule covers you.`,
   "Application Was Closed": "Read the notice USCIS mailed, which says why. A closed case can have been dismissed or sent to immigration court, so read it the day it comes and ask a lawyer.",
   "Decision Was Mailed": DECISION_LETTER,
   "Decision Was Picked Up": DECISION_LETTER,
