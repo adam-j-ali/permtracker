@@ -69,7 +69,7 @@ const FAQS = [
   },
   {
     q: "Why does the prevailing wage queue matter so much?",
-    a: "Because the rest of the case is measured from the determination date. The filing date doesn't start any of those clocks. The recruitment window and the ETA-9089 filing window are both arithmetic on it, and the determination itself expires, so a long wage queue moves every deadline that follows.",
+    a: "Because the case can't move on until the determination arrives, and the determination expires. The employer has to start recruiting or file the PERM while it's still valid (20 CFR 656.40(c)), so a long wait pushes every later step back. The PERM filing window itself is counted from the recruitment dates.",
   },
   {
     q: "How is the estimate worked out?",
@@ -197,11 +197,11 @@ export default async function PwdCalculatorPage() {
 
       <section className="mt-12 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
         <h2 className={SECTION_TITLE}>
-          The determination sets every date that follows
+          The determination has a last day
         </h2>{" "}
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          The recruitment window, the quiet period and the filing window all
-          run from the determination date, and missing one restarts the case.
+          Start recruiting or file the PERM before it expires. The quiet period
+          and the filing window are then counted from the recruitment dates.
         </p>
         <Link
           href="/tools/perm-deadline-calculator"

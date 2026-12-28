@@ -31,6 +31,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { STOP_EMAILS_ANSWER } from "@/lib/forEmployers";
 
 /**
  * Every free email alert on one page: a case (or a pasted list of them), a USCIS receipt (the tracking beta,
@@ -100,7 +101,7 @@ const FAQS = [
   },
   {
     q: "How do I stop the emails?",
-    a: "Every email has a link that stops it, and a link to a page listing everything your address follows, where each can be turned off.",
+    a: STOP_EMAILS_ANSWER,
   },
 ];
 

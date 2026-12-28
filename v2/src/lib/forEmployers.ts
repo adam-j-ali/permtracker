@@ -7,6 +7,10 @@
  */
 
 
+/** How every alert email is stopped: this page and the alerts page give the same answer. */
+export const STOP_EMAILS_ANSWER =
+  "Every email has a one-click link that stops it, and a link to a page listing everything your address follows, where each can be turned off.";
+
 export const EMPLOYER_STEPS = [
   { title: "Find your company", body: "Search its name above." },
   { title: "Tick Every case too", body: "It's in the Follow box on your company's page. Add your email." },
@@ -44,6 +48,6 @@ export const EMPLOYER_FAQS = [
   },
   {
     q: "How do I stop the emails?",
-    a: "Every email has a one-click link that stops it, and a link to a page listing everything your address follows.",
+    a: STOP_EMAILS_ANSWER,
   },
 ] as const;

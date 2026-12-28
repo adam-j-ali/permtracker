@@ -100,7 +100,7 @@ const faqData = [
       {
         question: "How long does the PERM process take?",
         answer:
-          "The whole PERM process typically runs 18 to 36 months: the prevailing wage determination, the recruitment period (2 to 3 months), the 30-day quiet period, and DOL's own review of the ETA 9089. {howLong} Cases selected for audit take longer. The processing times page carries the live figure, and the case status page reads any specific case number.",
+          "It has several parts, and DOL's review of the ETA 9089 is usually the longest. {howLong} Before that come the prevailing wage request, recruitment and a wait of at least 30 days, and an audit adds time. The processing times page carries the live figure, and the case status page reads any case number.",
       },
       {
         question: "What are the main steps in the PERM process?",
@@ -110,12 +110,12 @@ const faqData = [
       {
         question: "What’s a prevailing wage determination (PWD)?",
         answer:
-          "The National Prevailing Wage Center sets the minimum wage an employer must offer for the role, from its occupation, skill level and area. How long it stays valid depends on the wage year. It isn’t counted from the determination date: one issued 30 June 2026 is good for 90 days, and one issued the next morning is good for 364. The PERM has to be filed before it expires. Track a request by putting its P- number into case status, or search by employer.",
+          "The National Prevailing Wage Center sets the minimum wage an employer must offer for the role, from its occupation, skill level and area. How long it stays valid depends on the day it’s issued: one issued 30 June 2026 is good for 90 days, and one issued the next day runs to 30 June 2027. The PERM has to be filed before it expires. Track a request by putting its P- number into case status, or search by employer.",
       },
       {
         question: "What recruitment steps are required for PERM?",
         answer:
-          "Every PERM case needs a State Workforce Agency (SWA) job order for 30 days, two print newspaper ads and a 30-day internal posting at the company. Professional jobs (those requiring a bachelor's degree or higher) also need three more recruitment steps. They're chosen from a list that includes job fairs, the employer's website, an employee referral program, campus recruiting, trade or professional organizations and private placement agencies.",
+          "Every PERM case needs a State Workforce Agency (SWA) job order for 30 days, two print newspaper ads and a notice of filing posted at the workplace for at least 10 business days in a row. Professional jobs (those requiring a bachelor's degree or higher) also need three more recruitment steps. They're chosen from a list that includes job fairs, the employer's website, an employee referral program, campus recruiting, trade or professional organizations and private placement agencies.",
       },
       {
         question: "What triggers a PERM audit?",
@@ -169,7 +169,7 @@ const faqData = [
       {
         question: "Which law firms file the most PERM cases?",
         answer:
-          "Fragomen files by far the most, followed by Berry Appleman & Leiden and Ogletree Deakins. Our law firms page ranks the most active firms with case volume, approval rate and median processing days, straight from the firm name DOL prints on every filing. The page carries one caution: DOL prints a single practice under several spellings, so a big firm's total can span more than one row. Approval rates cluster above 99% across the whole list.",
+          "Fragomen files by far the most, followed by Berry Appleman & Leiden and Ogletree Deakins. Our law firms page ranks the most active firms with case volume, approval rate and median processing days, straight from the firm name DOL prints on every filing. The page carries one caution: DOL prints a single practice under several spellings, so a big firm's total can span more than one row. The busiest firms all have approval rates close to 99%.",
       },
       {
         question: "Which employers sponsor the most green cards?",
