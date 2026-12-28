@@ -53,7 +53,7 @@ from lib_db import (  # noqa: E402
     Database, add_missing_columns, counted_slices, dicts_of, et_today, query_rows, read_doc, record_run, write_doc,
 )
 from lib_case_index import soc_group  # noqa: E402
-from lib_days import days_between  # noqa: E402
+from lib_days import days_between, month_end  # noqa: E402
 from lib_reported_summary import histogram  # noqa: E402
 from lib_step_peers import marks  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
@@ -285,11 +285,6 @@ DECIDED_MONTHS = 24
 FILED_FROM = "2014-10"
 # DOL's older files' counts by filing month (ingest_case_status_direct.HISTORY_MONTH_DAYS), without a case perm_cases holds.
 HISTORY_FILED_TABLE = HISTORY_MONTH_DAYS
-
-
-def month_end(m: str) -> str:
-    y, mo = int(m[:4]), int(m[5:7])
-    return (datetime.date(y + mo // 12, mo % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat()
 
 
 def filed_months(filed: dict[str, list[int]], through: str, waiting: dict[str, tuple[int, int]]) -> dict[str, list]:

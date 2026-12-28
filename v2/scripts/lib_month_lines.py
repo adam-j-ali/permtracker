@@ -17,6 +17,7 @@ import datetime as dt
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 
+from lib_days import month_end
 from lib_floors import SHARE_MIN
 
 KEY = "uscis_month_lines"
@@ -38,11 +39,6 @@ def week_ends(settled: dt.date | None) -> list[str]:
     first = dt.date.fromisoformat(WEEKS_FROM)
     n = (last - first).days // 7 + 1
     return [(last - dt.timedelta(days=7 * i)).isoformat() for i in range(min(n, WEEKS) - 1, -1, -1)] if n > 0 else []
-
-
-def month_end(month: str) -> str:
-    y, m = int(month[:4]), int(month[5:7])
-    return (dt.date(y + m // 12, m % 12 + 1, 1) - dt.timedelta(days=1)).isoformat()
 
 
 class MonthLines:

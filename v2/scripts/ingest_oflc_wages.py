@@ -55,6 +55,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_gov_data import POLITE_PAUSE_S, discover_links, fetch, log  # noqa: E402
 from lib_reference import keep_record, seen_before, sha256, sheet_paths, sheet_rows, sync_rows  # noqa: E402
 from lib_db import Database, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_days import month_end  # noqa: E402
 
 SCRIPT = "ingest_oflc_wages.py"
 # What the site prints as the source line: a readable name, never a bare URL (a URL has no
@@ -309,8 +310,9 @@ def main() -> int:
         record_run(db, SCRIPT, status="failed", rows_written=written, note="; ".join(failed), started_at=started)
         return 1
     if newest in held and is_newest(newest, held_before):
-        stamp_freshness(db, "oflc-wage-levels", as_of=f"{newest}-07-01", source=SOURCE, cadence="yearly, each July",
-                        note=f"wage years {min(held)}-{max(held) + 1} held", max_age_days=400)
+        # A wage year runs July to June: stamped with its last day, stale five weeks after it.
+        stamp_freshness(db, "oflc-wage-levels", as_of=month_end(f"{newest + 1}-06"), source=SOURCE, cadence="yearly, each July",
+                        note=f"wage years {min(held)}-{max(held) + 1} held", max_age_days=36)
     unchanged = sorted(r["year"] for r in results if r.get("skipped"))
     record_run(db, SCRIPT, status="ok", rows_written=written,
                note=f"years {sorted(r['year'] for r in results)}; written {written}"

@@ -45,6 +45,7 @@ import { AwaitingSince } from "@/components/uscis/AwaitingSince";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
 import { countVs } from "@/lib/uscisTrends";
+import { periodOf } from "@/lib/search/periods";
 import { getEbAwaitingVisa, getI140ClassCountry, getEbAwaitingHistory } from "@/lib/db/uscisQuarterly";
 import {
   AWAITING_CATEGORY_LABELS,
@@ -134,7 +135,7 @@ export default async function I140AwaitingVisaPage() {
     description:
       "Approved Form I-140, I-360 and I-526 petitions awaiting a visa number by employment preference category and country of birth, as counted by USCIS each quarter. It also holds I-140 receipts by fiscal year, class and country.",
     url: `${SITE}${PATH}`,
-    ...(awaiting ? { dateModified: `${awaiting.asOf}-01` } : {}),
+    ...(awaiting ? { dateModified: periodOf(`${awaiting.asOf}-01`, "month").end } : {}),
     variableMeasured: ["approved petitions awaiting visa availability", "preference category", "country of birth", "I-140 receipts by fiscal year"],
   });
 

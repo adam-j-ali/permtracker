@@ -52,6 +52,12 @@ def days_between(a: object, b: object) -> int | None:
     return (end - start).days
 
 
+def month_end(month: str) -> str:
+    """A month's ("2026-09", or any day in it) last day. A whole month's figures are stamped with it, never its first."""
+    y, m = int(month[:4]), int(month[5:7])
+    return (dt.date(y + m // 12, m % 12 + 1, 1) - dt.timedelta(days=1)).isoformat()
+
+
 def today_et(now: dt.datetime | None = None) -> dt.date:
     """Today's Eastern day, the day every date the site shows is in. The server and GitHub's runners keep UTC, where
     after 7 or 8 PM Eastern it's already tomorrow, so no script reads the day from the machine's clock

@@ -13,7 +13,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_days import day_of, days_between  # noqa: E402
+from lib_days import month_end, day_of, days_between  # noqa: E402
 
 FIXTURE = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "day_cases.json").read_text())
 FAILS: list[str] = []
@@ -57,6 +57,8 @@ def main() -> int:
     # York, and in July (EDT) 3:59 AM UTC is still the day before.
     from lib_days import today_et
     utc = dt.timezone.utc
+    for month, last in (("2026-02", "2026-02-28"), ("2028-02-01", "2028-02-29"), ("2026-12", "2026-12-31"), ("2027-06", "2027-06-30")):
+        check(f"the last day of {month}", month_end(month), last)
     check("evening in winter", today_et(dt.datetime(2026, 11, 24, 1, 30, tzinfo=utc)), dt.date(2026, 11, 23))
     check("evening in summer", today_et(dt.datetime(2026, 7, 2, 3, 59, tzinfo=utc)), dt.date(2026, 7, 1))
     # Sunday March 14, 2027: the clocks go forward, so the day starts at 5:00 UTC and ends at 4:00 UTC.
