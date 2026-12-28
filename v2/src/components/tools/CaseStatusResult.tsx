@@ -77,7 +77,7 @@ import { formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { PendingCensus } from "@/components/queue/PendingCensus";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage, prettyStatus } from "@/components/queue/stages";
-import { daysPastBar, type LateBar } from "@/lib/lateCases";
+import { daysPastBar, type LateBar, lateBarWords } from "@/lib/lateCases";
 import { HOLD_STATUS } from "@/lib/employerStages";
 import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress";
 import { caseStatusTint, statusVerdict } from "@/lib/statusTone";
@@ -409,8 +409,7 @@ export function CaseStatusResult({
 
       {pastBar !== null && lateBar ? (
         <Notice title={`This case has waited ${formatInt(pastBar)} days, longer than most.`} tone="info">
-          {" "}Of the {formatInt(lateBar.n)} PERM cases DOL decided in the last {lateBar.windowDays} days, 95 in 100 took{" "}
-          {formatInt(lateBar.days)} days or less, by our checks. DOL doesn&apos;t say why a case waits.
+          {" "}{lateBarWords(lateBar)} DOL doesn&apos;t say why a case waits.
         </Notice>
       ) : null}
 
