@@ -21,7 +21,7 @@ from array import array
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator
 
-from lib_floors import SHARE_MIN
+from lib_floors import MEDIAN_MIN, SHARE_MIN
 
 APPROVAL = frozenset({"Case Approved", "Case Was Approved", "Approval Case Decision Rendered",
                       # A juvenile's I-360 opens on this and reads "Case Was Approved" weeks later.
@@ -273,7 +273,7 @@ class WeeklyWaits:
                 continue
             got = waits[first, final]
             within = [sum(k for w, k in got.items() if w <= STEP_DAYS * s) for s in range(1, STEPS + 1) if final + STEP_DAYS * s <= last]
-            mid = quantile([(w, float(k)) for w, k in sorted(got.items())], 0.5) if sum(got.values()) >= RANGE_FLOOR else None
+            mid = quantile([(w, float(k)) for w, k in sorted(got.items())], 0.5) if sum(got.values()) >= MEDIAN_MIN else None
             rows_of[final - first == 6].append([dt.date.fromordinal(first).isoformat(), n, sum(got.values()), ended, mid, within])
         by_month = {}
         for week, held in sorted(months.items()):
