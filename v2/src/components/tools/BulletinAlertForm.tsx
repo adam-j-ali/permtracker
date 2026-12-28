@@ -143,8 +143,11 @@ export function BulletinAlertForm({
   const [chart, setChart] = useState<string>("final");
   const [own, setOwn] = useState(priorityDate ?? line?.priorityDate ?? "");
   const [followed, setFollowed] = useState(line);
-  /** The reader has picked a line in the page's own boxes, so the form names it and asks only for the email. */
-  const [pickedOnPage, setPickedOnPage] = useState(false);
+  /**
+   * The reader has picked a line in the page's own boxes, or the page or link says both its category and its country:
+   * the form names it and asks only for the email.
+   */
+  const [pickedOnPage, setPickedOnPage] = useState(Boolean(initialCategory && initialCountry));
   if (line && (line.category !== followed?.category || line.country !== followed.country || line.priorityDate !== followed.priorityDate)) {
     setFollowed(line);
     if (line.category !== followed?.category || line.country !== followed.country) setPickedOnPage(true);
