@@ -2334,5 +2334,17 @@
     "drawing": "phones",
     "credit": "Drawing: PERM Tracker",
     "alt": "Three phones showing lists, the middle one ticked"
+  },
+  "blog/what-counts-as-a-border-encounter": {
+    "photo": {
+      "file": "blaine-port-of-entry.jpg",
+      "focus": [
+        0.55,
+        0.45
+      ]
+    },
+    "credit": "Photo: Another Believer / Wikimedia Commons, CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:U.S._Port_of_Entry,_Blaine,_Washington_(2013)_-_3.JPG",
+    "alt": "A sign reading U.S. Port of Entry, Peace Arch, Blaine, Washington, beside the water"
   }
 }

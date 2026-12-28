@@ -252,6 +252,12 @@
       "b": "/visa-wait-times",
       "verdict": "retitle",
       "reason": "The guide is titled with the page's question and sends the reader there for the figure. Its title should say it explains what the wait counts."
+    },
+    {
+      "a": "/blog/what-counts-as-a-border-encounter",
+      "b": "/border-encounters",
+      "verdict": "distinct",
+      "reason": "The post says what an encounter is; the page draws CBP's counts."
     }
   ]
 }
