@@ -107,6 +107,18 @@ def files() -> list[pathlib.Path]:
     return out
 
 
+def said_with(body: str, start: int, end: int) -> str:
+    """The words a figure is read with: its own sentence, or, inside a figure an article draws, the whole of that figure,
+    whose caption says once which months every bar counts."""
+    figure = max(body.rfind("\n<", 0, start), -1)
+    if figure >= 0 and re.match(r"<[A-Z]\w*\n", body[figure + 1:]) and "\n/>" not in body[figure:start]:
+        close = body.find("\n/>", end)
+        return body[figure:close if close >= 0 else len(body)]
+    first = max(body.rfind(". ", 0, start), body.rfind("\n", 0, start)) + 1
+    ends = [i for i in (body.find(". ", end), body.find("\n", end)) if i >= 0]
+    return body[first:min(ends) if ends else len(body)]
+
+
 def main() -> int:
     listed = json.loads((ROOT / "scripts" / "data" / "typed_figures.json").read_text(encoding="utf-8"))["figures"]
     typed = typed_problems(listed, today_et().isoformat())
@@ -139,9 +151,7 @@ def main() -> int:
             for m in re.finditer(re.escape(fig), body):
                 # A figure in a sentence that names its month is a dated record ("373,939 decided cases
                 # in DOL's files for October 2023 through June 2026"): true for good, not a stale literal.
-                start = max(body.rfind(". ", 0, m.start()), body.rfind("\n", 0, m.start())) + 1
-                ends = [i for i in (body.find(". ", m.end()), body.find("\n", m.end())) if i >= 0]
-                if DATED.search(body[start:min(ends) if ends else len(body)]):
+                if DATED.search(said_with(body, m.start(), m.end())):
                     continue
                 fig_hits.append(f"{rel}: hardcodes {fig!r}, which the site publishes, with no date beside it")
                 break
