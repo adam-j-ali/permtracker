@@ -1,5 +1,6 @@
 "use client";
 
+import { FILED_PARAM } from "@/lib/filedMonths";
 import { FinePrint } from "@/components/data/FinePrint";
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -8,9 +9,6 @@ import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { monthLine, openingMonth, pickMonths, type FormMonthLines } from "@/lib/monthLines";
 import { longDate, monthDay, monthYear } from "@convex/lib/months";
 import { IOE_NUMBERS } from "@convex/lib/receiptWords";
-
-/** The address's name for the reader's own filing month, the one FiledMonthRecord uses; nothing picked is saved or sent. */
-const PARAM = "filed";
 
 /** The fewest finished weeks a line is drawn from. */
 const WEEKS_DRAWN = 4;
@@ -26,7 +24,7 @@ const OWN_DECISION_RARE: readonly string[] = ["I-765", "I-131"];
  * earlier, with the two lines week by week once four finished weeks are drawn and the line has moved (flat, or two dots joined, says nothing). Where the page already has a month picker (`picker` false), this follows it and shows nothing until a pick.
  */
 export function MonthEmpties({ lines, opened = null, picker = true }: { lines: FormMonthLines; opened?: string | null; picker?: boolean }) {
-  const asked = useUrlSearchParams().get(PARAM) ?? opened;
+  const asked = useUrlSearchParams().get(FILED_PARAM) ?? opened;
   const picked = asked ? monthLine(lines, asked) : null;
   const shown = picked ?? (picker ? monthLine(lines, openingMonth(lines)) : null);
   if (!shown) return null;
@@ -37,7 +35,7 @@ export function MonthEmpties({ lines, opened = null, picker = true }: { lines: F
   return (
     <div className="mt-4 max-w-3xl">
       {picker ? (
-        <ChoiceBox label="The month you filed" value={shown.month} onChange={(v) => patchAddress({ [PARAM]: v })}>
+        <ChoiceBox label="The month you filed" value={shown.month} onChange={(v) => patchAddress({ [FILED_PARAM]: v })}>
           {pickMonths(lines).map((m) => (
             <option key={m} value={m}>{`${monthYear(m)} `}</option>
           ))}

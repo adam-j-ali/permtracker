@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 import { isQueued, replyHeading } from "@/lib/alertReply";
 import { cn } from "@/lib/utils";
 import { AlertDone, AlertNote, EmailField, OptInBox, OptInFold } from "@/components/alerts/AlertParts";
+import { Choices } from "@/components/alerts/Choices";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { SelectInput } from "@/components/forms/SelectInput";
@@ -35,9 +36,8 @@ import {
   type AlertCategory,
 } from "@convex/lib/bulletinLineNames";
 import { longDate } from "@convex/lib/months";
-import { PhoneFold, type ShutOn } from "@/components/ui/phone-fold";
 import { DateInput } from "@/components/forms/DateInput";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /** Short enough to read whole in the closed box on a phone. */
 const FAMILY_LABEL: Record<(typeof FAMILY_ALERT_CATEGORIES)[number], string> = {
@@ -75,27 +75,6 @@ const isCountry = (v: string | null): v is Country => COUNTRIES.some((c) => c.va
 function watched(category: string, country: string, chart: string): string {
   const where = country === "worldwide" ? "All countries" : (COUNTRIES.find((c) => c.value === country)?.label ?? country);
   return `${LINE_CATEGORY_SHORT[category] ?? category}, ${where}, ${chart === FILING_CHART ? "Filing dates" : "Final action"}`;
-}
-
-/** The line and the date to watch: open, or shut behind a line that names them, on a phone or at every width. */
-function Choices({ shutOn, picked, children }: { shutOn: ShutOn | null; picked: string; children: React.ReactNode }) {
-  if (!shutOn) return <>{children}</>;
-  return (
-    <PhoneFold
-      phoneOnly
-      plain
-      shutOn={shutOn}
-      className="mt-3"
-      title={
-        <span className="min-w-0 flex-1 py-1">
-          <span className="block font-bold">{keepWhole(picked)}</span>{" "}
-          <span className="block text-sm leading-snug text-soft">Change the category, country or chart</span>
-        </span>
-      }
-    >
-      {children}
-    </PhoneFold>
-  );
 }
 
 export function BulletinAlertForm({
@@ -257,6 +236,7 @@ export function BulletinAlertForm({
       <Choices
         shutOn={pickedOnPage ? "both" : short ? "phone" : null}
         picked={watched(category, country, chart)}
+        change="Change the category, country or chart"
       >
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div>

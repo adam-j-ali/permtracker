@@ -1,5 +1,6 @@
 "use client";
 
+import { FILED_PARAM } from "@/lib/filedMonths";
 import { Fragment, useId } from "react";
 import Link from "next/link";
 
@@ -12,8 +13,7 @@ import type { WhoseTurn } from "@/lib/uscisMonthPace";
 import { monthYear } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
-/** The address's name for the reader's own filing month, and its value for "before the oldest month drawn". */
-const PARAM = "filed";
+/** The address's value for "before the oldest month drawn". */
 const OLDER = "older";
 const PHONE_LINKS = 6;
 
@@ -35,7 +35,7 @@ export function FiledBars({
   /** The filing months that have their own page. */
   linked: readonly string[];
 }) {
-  const asked = useUrlSearchParams().get(PARAM) ?? "";
+  const asked = useUrlSearchParams().get(FILED_PARAM) ?? "";
   const id = useId();
   // A month from before the ones drawn lands on the bar that holds them; anything else unknown marks nothing.
   const yours = turn.months.some((m) => m.month === asked)
@@ -83,7 +83,7 @@ export function FiledBars({
         <select
           id={id}
           value={yours}
-          onChange={(e) => patchAddress({ [PARAM]: e.target.value || null })}
+          onChange={(e) => patchAddress({ [FILED_PARAM]: e.target.value || null })}
           className={`mt-1 w-full max-w-xs ${FIELD_BOX}`}
         >
           <option value="">Pick a month</option>

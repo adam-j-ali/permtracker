@@ -5,6 +5,9 @@
  * notice, or one that hasn't come. Picking the month says at once where it stands; then one email when the sample
  * shows USCIS has reached it, and nothing more.
  *
+ * A month already picked on the page (FILED_PARAM) is carried in and named in one line over the email, with the picker
+ * folded under it. A month nobody picked stays open.
+ *
  * The page passes the forms and, for each, the months it may be followed for (src/lib/monthFollow.ts: months the
  * sample holds that USCIS hasn't reached), so the picker never offers a month that's already answered. On a form's
  * own page there's one form and no form picker. The page renders this only while FILING_MONTH_ALERTS_OPEN is on. Same posture
@@ -22,6 +25,9 @@ import { cn } from "@/lib/utils";
 import { isQueued, replyHeading } from "@/lib/alertReply";
 import { AlertDone, AlertSend } from "@/components/alerts/AlertParts";
 import { MonthAnswer } from "@/components/alerts/MonthAnswer";
+import { Choices } from "@/components/alerts/Choices";
+import { SearchParamsBoundary, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { FILED_PARAM } from "@/lib/filedMonths";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
@@ -38,7 +44,15 @@ export interface MonthFollowWords {
   button: string;
 }
 
-export function MonthFollowForm({
+export function MonthFollowForm(props: Parameters<typeof MonthFollow>[0]) {
+  return (
+    <SearchParamsBoundary>
+      <MonthFollow {...props} />
+    </SearchParamsBoundary>
+  );
+}
+
+function MonthFollow({
   forms,
   source,
   className,
@@ -60,8 +74,20 @@ export function MonthFollowForm({
   const [message, setMessage] = useState("");
   const [queued, setQueued] = useState(false);
 
+  const asked = useUrlSearchParams().get(FILED_PARAM);
+  const [followed, setFollowed] = useState<string | null>(null);
+  /** The reader picked a month in the page's own boxes, so the form names it and asks only for the email. */
+  const [carried, setCarried] = useState(false);
+
   const endpoint = convexSiteUrl("/month-alert/subscribe");
   const picked = forms.find((c) => c.form === form) ?? forms[0];
+  if (asked !== followed) {
+    setFollowed(asked);
+    if (asked && picked?.months.includes(asked)) {
+      setMonth(asked);
+      setCarried(true);
+    }
+  }
   if (!endpoint || !picked) return null;
   const share = picked.decided?.[month];
 
@@ -112,43 +138,50 @@ export function MonthFollowForm({
           words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${forms.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when our sample shows USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
         )}
       </p>{" "}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        {forms.length > 1 ? (
+      <Choices
+        shutOn={carried ? "both" : null}
+        picked={`${forms.length > 1 ? `${picked.name}, filed` : `Your ${picked.form}, filed`}${month ? ` in ${monthYear(month)}` : ""}`}
+        change={forms.length > 1 ? "Change the form or month" : "Change the month"}
+      >
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+          {forms.length > 1 ? (
+            <div>
+              <Label htmlFor={formId}>{words?.pick ?? "Form"}</Label>{" "}
+              <SelectInput
+                id={formId}
+                name="form"
+                value={picked.form}
+                onChange={(e) => {
+                  setForm(e.target.value);
+                  setMonth("");
+                }}
+                options={forms.map((c) => ({ value: c.form, label: c.name }))}
+                className="mt-2 h-12"
+              />
+            </div>
+          ) : null}{" "}
           <div>
-            <Label htmlFor={formId}>{words?.pick ?? "Form"}</Label>{" "}
+            <Label htmlFor={monthId}>{words?.month ?? "Month you filed"}</Label>{" "}
             <SelectInput
-              id={formId}
-              name="form"
-              value={picked.form}
-              onChange={(e) => {
-                setForm(e.target.value);
-                setMonth("");
-              }}
-              options={forms.map((c) => ({ value: c.form, label: c.name }))}
+              id={monthId}
+              name="month"
+              // A required box inside a shut fold can't be shown to the reader, so the button's own check carries it.
+              required={!carried}
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              placeholder="Select a month"
+              options={picked.months.map((m) => ({ value: m, label: monthYear(m) ?? m }))}
+              aria-describedby={words ? undefined : `${monthId}-why`}
               className="mt-2 h-12"
-            />
+            />{" "}
+            {words ? null : (
+              <p id={`${monthId}-why`} className="mt-1.5 text-sm text-muted-foreground">
+                A month that isn&apos;t listed has been reached already, or our sample has no cases from it.
+              </p>
+            )}
           </div>
-        ) : null}{" "}
-        <div>
-          <Label htmlFor={monthId}>{words?.month ?? "Month you filed"}</Label>{" "}
-          <SelectInput
-            id={monthId}
-            name="month"
-            required
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            placeholder="Select a month"
-            options={picked.months.map((m) => ({ value: m, label: monthYear(m) ?? m }))}
-            aria-describedby={words ? undefined : `${monthId}-why`}
-            className="mt-2 h-12"
-          />{" "}
-          {words ? null : (
-            <p id={`${monthId}-why`} className="mt-1.5 text-sm text-muted-foreground">
-              A month that isn&apos;t listed has been reached already, or our sample has no cases from it.
-            </p>
-          )}
         </div>
-      </div>{" "}
+      </Choices>{" "}
       <MonthAnswer
         mine={month}
         at={picked.at}
