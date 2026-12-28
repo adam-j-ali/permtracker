@@ -3,6 +3,7 @@ import "server-only";
 import { postSlug } from "@convex/lib/consularReport";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
+import { periodOf, type Grain } from "@/lib/search/periods";
 import { isWithheldQuery, nocase, parseWithheldEnv } from "@/lib/privacy/withheld";
 import {
   fieldOf,
@@ -21,6 +22,8 @@ import {
   type RecordSet,
   type RowPage,
 } from "@/lib/search/records";
+import { recordCompare, recordSeries, timeDateOf, type CompareRequest, type Held, type RecordCompare, type RecordSeries } from "@/lib/search/recordTime";
+import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
@@ -168,6 +171,63 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
     const m = e instanceof Error ? /no such column: ([\w.]+)/.exec(e.message) : null;
     if (m && set.pending?.includes(m[1]!.split(".").pop()!)) throw new NotBuiltYet(set);
     throw e;
+  }
+}
+
+/**
+ * The first day and the newest day a list's rows reach by the date counted by, no later than today: a bar or a
+ * comparison ends where the data does, and says so. Each is one MIN or MAX of the bare column, which an index leading
+ * with it answers without walking the table.
+ */
+async function heldOf(set: RecordSet, ask: RecordAsk): Promise<Held> {
+  const { field, finest } = timeDateOf(set, ask)!;
+  const col = field.sql.startsWith("+") ? field.sql.slice(1) : field.sql;
+  const today = easternDay();
+  // Today as the column writes a day: a fiscal year, a month, or the day.
+  const now = finest === "fy" ? Number(periodOf(today, "fy").end.slice(0, 4)) : field.stored === "month" ? today.slice(0, 7) : today;
+  const from = `FROM ${sourceOf(set)} WHERE ${set.base ? `${set.base} AND ` : ""}${col} <> ''`;
+  const read = readerOf(set);
+  const [low, high] = await Promise.all([
+    read(`SELECT MIN(${col}) AS v ${from}`, []),
+    read(`SELECT MAX(${col}) AS v ${from} AND ${col} <= ?`, [now]),
+  ]);
+  const day = (v: unknown, end: boolean): string | null => {
+    if (v === null || v === undefined || v === "") return null;
+    if (finest === "fy") return periodOf(`${Number(v)}-09-30`, "fy")[end ? "end" : "start"];
+    const text = String(v);
+    // A month printed alone, or a month's data: its first day, or its last.
+    return finest === "month" || text.length === 7 ? periodOf(`${text.slice(0, 7)}-01`, "month")[end ? "end" : "start"] : text.slice(0, 10);
+  };
+  const asOf = day(high[0]?.v, true);
+  return { since: day(low[0]?.v, false), asOf: asOf && asOf > today ? today : asOf };
+}
+
+/** A list with its dates: none for one without a time view, or one still being added. */
+async function timeReadable(ask: RecordAsk): Promise<RecordSet> {
+  const set = recordSet(ask.set);
+  if (!set?.time) throw new NoTimeView();
+  if (set.index && !(await indexExists(set.index))) throw new NotBuiltYet(set);
+  return set;
+}
+
+/** A list's bars by period. */
+export async function readRecordSeries(ask: RecordAsk, text: string | null, grain: Grain): Promise<RecordSeries> {
+  const set = await timeReadable(ask);
+  const held = withheldAsked(set, ask, text) ? { since: null, asOf: null } : await heldOf(set, ask);
+  return recordSeries(ask, text, grain, held, readerOf(set), HIDDEN);
+}
+
+/** Two periods of a list and the change between them. */
+export async function readRecordCompare(ask: RecordAsk, text: string | null, request: CompareRequest): Promise<RecordCompare> {
+  const set = await timeReadable(ask);
+  if (withheldAsked(set, ask, text)) throw new NoTimeView();
+  return recordCompare(ask, text, request, await heldOf(set, ask), readerOf(set), HIDDEN);
+}
+
+/** A list that has no time view to read. */
+export class NoTimeView extends Error {
+  constructor() {
+    super("This list has no dates to count by");
   }
 }
 

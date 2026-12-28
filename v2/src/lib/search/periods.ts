@@ -24,6 +24,9 @@ export interface Period {
 /** The most periods one chart or comparison lays out: about 27 years of months, or most of three years of days. */
 export const MAX_PERIODS = 1000;
 
+/** The days of bars a day or a week view opens on when no range is set: the whole record would be too many to draw. */
+export const DEFAULT_WINDOW_DAYS: Partial<Record<Grain, number>> = { day: 90, week: 730 };
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** True for a "YYYY-MM-DD" day that exists: Feb 29 only in a leap year, no 31st in a 30-day month. */

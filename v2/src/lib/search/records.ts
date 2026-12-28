@@ -20,6 +20,7 @@ import { monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { NINE_IN_TEN_FLOOR } from "@/lib/stepTimes";
 
 import { RECORD_SETS } from "./recordSets";
+import type { Grain } from "./periods";
 
 export type FieldKind = "text" | "number" | "date" | "choice" | "page";
 /** How a number reads: a count, whole dollars, dollars and cents (an hourly wage), days, a rank, months or a percent. */
@@ -122,6 +123,20 @@ export interface RecordSort {
   dir: "asc" | "desc";
 }
 
+/** The finest grain a date is printed to: a whole day, a month, a quarter's last day, or a fiscal year. */
+export type Finest = Extract<Grain, "day" | "month" | "quarter" | "fy">;
+
+/**
+ * The dates a set's rows can be counted by in time (the bars and the comparison, src/lib/search/recordTime.ts), the
+ * first the default. Only a set whose rows are things that happened, or figures that add up across periods, declares
+ * one: a stock (cases waiting on a day) or a middle value never adds up, so it has no time view.
+ */
+export interface RecordTime {
+  dates: readonly { field: string; finest: Finest }[];
+  /** The sum field the bars show first; without it they count rows. */
+  figure?: string;
+}
+
 export interface RecordSet {
   /** The set's name in `programs` and its keys' prefix. */
   key: string;
@@ -185,6 +200,7 @@ export interface RecordSet {
    * field, a huge table's view stays the few rows both its indexes reach. `words` name its values in a sentence.
    */
   pin?: { field: string; open: string; words: { one: string; many: string } };
+  time?: RecordTime;
   /** How one page's rows open from its name under the search box (year by year, say). */
   pageView?: { group?: string[]; sort?: RecordSort };
   /**
@@ -205,6 +221,10 @@ export interface RecordAsk {
   filters: Record<string, string[]>;
   /** Null: the set's own order. */
   sort: RecordSort | null;
+  /** The date field the bars and the comparison count by; left out: the set's first (RecordTime.dates). */
+  on?: string;
+  /** The figure the bars show: a sum field's key, or "rows"; left out: the set's own. */
+  bars?: string;
 }
 
 export const EMPTY_RECORDS: RecordAsk = { set: null, group: [], filters: {}, sort: null };
@@ -253,10 +273,16 @@ export const columnsOf = (set: RecordSet): RecordField[] => set.fields.filter((f
 export const groupable = (f: RecordField): boolean =>
   (f.kind === "choice" && !f.ranges) || (f.kind === "number" && !!f.bands?.length) || (f.kind === "text" && !!f.group);
 
-/** Every key a set reads from an address: its fields', its grouping's and its order's. */
+/** Every key a set reads from an address: its fields', its grouping's, its order's and its time view's. */
 export function recordKeys(set: RecordSet): string[] {
-  return [...set.fields.map((f) => `${set.key}.${f.key}`), `${set.key}.by`, `${set.key}.sort`];
+  return [...set.fields.map((f) => `${set.key}.${f.key}`), ...["by", "sort", "on", "bars"].map((k) => `${set.key}.${k}`)];
 }
+
+/** A figure the bars can show besides the rows: a sum that adds up across periods (a stock doesn't). */
+export const timeFigures = (set: RecordSet): RecordField[] => set.fields.filter((f) => f.kind === "number" && f.sum && !f.stock);
+
+/** A count of rows, as a figure's key. */
+export const ROWS_FIGURE = "rows";
 
 /** A choice field's values in the order it lists them, a year field's from its first year to `fy`. */
 export function choicesOf(f: RecordField, fy: number): { value: string; label: string }[] {
@@ -437,7 +463,17 @@ export function readRecordAsk(params: URLSearchParams, picked: readonly string[]
     if (!m || !sortFits(set, { group, filters }, m[1]!)) refused.push(`"${sortRaw.slice(0, 40)}" isn't an order ${set.many} take${group.length ? " grouped this way" : ""}`);
     else sort = { key: m[1]!, dir: m[2] as "asc" | "desc" };
   }
-  return { set: set.key, group, filters, sort };
+  const on = readChoice(params.get(`${set.key}.on`), set.time?.dates.map((d) => d.field) ?? [], `a date ${set.many} can be counted by`, refused);
+  const bars = readChoice(params.get(`${set.key}.bars`), [ROWS_FIGURE, ...timeFigures(set).map((f) => f.key)], `a figure of ${set.many} the bars show`, refused);
+  return { set: set.key, group, filters, sort, ...(on ? { on } : {}), ...(bars ? { bars } : {}) };
+}
+
+function readChoice(raw: string | null, allowed: readonly string[], what: string, refused: string[]): string | undefined {
+  const v = raw?.trim().toLowerCase();
+  if (!v) return undefined;
+  if (allowed.includes(v)) return v;
+  refused.push(`"${v.slice(0, 40)}" isn't ${what}`);
+  return undefined;
 }
 
 /** The set's part written into an address: nothing while no set is picked. */
@@ -452,6 +488,8 @@ export function writeRecordAsk(ask: RecordAsk, out: URLSearchParams): void {
   }
   if (ask.group.length) out.set(`${set.key}.by`, ask.group.join(","));
   if (ask.sort) out.set(`${set.key}.sort`, `${ask.sort.key}-${ask.sort.dir}`);
+  if (ask.on) out.set(`${set.key}.on`, ask.on);
+  if (ask.bars) out.set(`${set.key}.bars`, ask.bars);
 }
 
 /** A set picked fresh: its starting filters, grouping and order. */
@@ -758,22 +796,14 @@ const middleSql = (mid: RecordField): string =>
   `CASE WHEN MAX(c) >= ${MIDDLE_FLOOR} THEN AVG(CASE WHEN rn IN ((c + 1) / 2, (c + 2) / 2) THEN v END) END AS mid_${mid.key}, ` +
   `CASE WHEN MAX(c) >= ${NINE_IN_TEN_FLOOR} THEN MIN(CASE WHEN rn <= c AND rn >= (9 * c + 9) / 10 THEN v END) END AS p90_${mid.key}`;
 
-/**
- * The read for a search's set: its filters, its group and the box's words, one page in its order. `newest` is the
- * value a set read a few values at a time opens on (its bound's `open`, or the newest, read by the caller); `hidden`
- * the withheld entities every statement leaves out. Every value goes in as an argument; the names of columns and
- * tables are the set's declared ones.
- */
-export function planRecords(
+/** The conditions a search's set reads under: its filters, its bound, the box's words and the withheld. */
+export function whereOfRecords(
   ask: RecordAsk,
   text: string | null,
-  page: number,
-  per: number,
-  newest: number | string | null = null,
-  hidden: Hidden = {},
-): RecordPlan {
-  const set = recordSet(ask.set);
-  if (!set) throw new Error(`No set is called "${ask.set}"`);
+  newest: number | string | null,
+  hidden: Hidden,
+): { parts: string[]; args: Arg[]; refused: string[]; empty: boolean } {
+  const set = recordSet(ask.set)!;
   const refused: string[] = [];
   const parts: string[] = set.base ? [set.base] : [];
   const args: Arg[] = [];
@@ -854,6 +884,26 @@ export function planRecords(
     }
   }
 
+  return { parts, args, refused, empty };
+}
+
+/**
+ * The read for a search's set: its filters, its group and the box's words, one page in its order. `newest` is the
+ * value a set read a few values at a time opens on (its bound's `open`, or the newest, read by the caller); `hidden`
+ * the withheld entities every statement leaves out. Every value goes in as an argument; the names of columns and
+ * tables are the set's declared ones.
+ */
+export function planRecords(
+  ask: RecordAsk,
+  text: string | null,
+  page: number,
+  per: number,
+  newest: number | string | null = null,
+  hidden: Hidden = {},
+): RecordPlan {
+  const set = recordSet(ask.set);
+  if (!set) throw new Error(`No set is called "${ask.set}"`);
+  const { parts, args, refused, empty } = whereOfRecords(ask, text, newest, hidden);
   const where = parts.length ? `WHERE ${parts.join(" AND ")}` : "";
   const sort = sortOf(set, ask);
   const dir = sort.dir.toUpperCase();

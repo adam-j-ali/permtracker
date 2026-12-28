@@ -210,6 +210,7 @@ const H1B_APPROVALS: RecordSet = {
   lead: ["fy", "state", "approvals", "denials"],
   bound: { field: "fy", max: 3, unless: ["page"] },
   pageView: { group: ["fy"], sort: { key: "fy", dir: "desc" } },
+  time: { dates: [{ field: "fy", finest: "fy" }], figure: "approvals" },
   source:
     "From USCIS's H-1B Employer Data Hub: the workers USCIS approved and denied on its first decision, for each petitioner, address and fiscal year, by the kind of petition. Appeals, revocations and petitions still pending aren't in it. The state is the petitioner's address.",
 };
@@ -253,6 +254,7 @@ const H2A_APPROVALS: RecordSet = {
   lead: ["fy", "state", "approvals", "denials"],
   bound: { field: "fy", max: 3, unless: ["page"] },
   pageView: { group: ["fy"], sort: { key: "fy", dir: "desc" } },
+  time: { dates: [{ field: "fy", finest: "fy" }], figure: "approvals" },
   source:
     "From USCIS's H-2A Employer Data Hub: the workers (not petitions) USCIS approved and denied on its first decision, for each employer, city and fiscal year, by the kind of petition. Appeals, revocations and petitions still pending aren't in it. The state is the employer's petition address.",
 };
@@ -859,7 +861,7 @@ const FORM_QUARTERS: RecordSet = {
     count("approved", "Approved"),
     count("denied", "Denied"),
     count("completed", "Completed"),
-    count("pending", "Pending at the quarter's end", { bands: PENDING_BANDS }),
+    count("pending", "Pending at the quarter's end", { bands: PENDING_BANDS, stock: "quarter_end" }),
     { key: "median_months", label: "Median months to complete", kind: "number", sql: "median_months", unit: "months", bands: MONTHS_BANDS },
   ],
   title: "line",
@@ -867,6 +869,7 @@ const FORM_QUARTERS: RecordSet = {
   tie: ["fy", "quarter", "form", "title"],
   sort: { key: "quarter_end", dir: "desc" },
   lead: ["form", "quarter_end", "received", "pending"],
+  time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
     "From USCIS's quarterly data on every form (FY2024 on): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time.",
 };
@@ -978,8 +981,8 @@ const MONTHLY_FORMS: RecordSet = {
     count("received", "Received", { bands: [0, 1000, 10_000, 100_000] }),
     count("approved", "Approved"),
     count("denied", "Denied"),
-    count("pending", "Pending", { bands: PENDING_BANDS }),
-    count("pending_6mo", "Pending over six months"),
+    count("pending", "Pending", { bands: PENDING_BANDS, stock: "month" }),
+    count("pending_6mo", "Pending over six months", { stock: "month" }),
     { key: "avg_months", label: "Average months to complete", kind: "number", sql: "avg_months", unit: "months", bands: MONTHS_BANDS },
   ],
   title: "form",
@@ -987,6 +990,7 @@ const MONTHLY_FORMS: RecordSet = {
   tie: ["month", "form", "line"],
   sort: { key: "month", dir: "desc" },
   lead: ["month", "basis", "received", "pending"],
+  time: { dates: [{ field: "month", finest: "month" }], figure: "received" },
   source:
     "From USCIS's monthly report to Congress under the Consolidated Appropriations Act, 2022 (since November 2022, a few months missing from USCIS's own listing): six forms' receipts, approvals, denials, pending, pending over six months and average months from receipt to completion that month, which isn't the posted 80% time. USCIS revises earlier months, and the newest copy is kept.",
 };
@@ -1338,7 +1342,7 @@ const I129_RFE: RecordSet = {
     count("approved", "Approved"),
     count("denied", "Denied"),
     count("completions", "Decided"),
-    count("pending", "Pending"),
+    count("pending", "Pending", { stock: "fy * 100 + month" }),
     count("rfe_completions", "Decided after an RFE"),
     count("rfe_approved", "Approved after an RFE"),
     {
@@ -1363,6 +1367,7 @@ const I129_RFE: RecordSet = {
   tie: ["fy", "month", "visa"],
   sort: { key: "month", dir: "desc" },
   lead: ["month", "completions", "rfe_completions", "rfe_share"],
+  time: { dates: [{ field: "month", finest: "month" }], figure: "received" },
   source:
     "From USCIS's quarterly I-129 request for evidence data: each visa's petitions received, decided and pending in each month since FY2015, those decided after a request for evidence, and how many of those were approved. L-1A and L-1B together is a line of its own beside each, so a sum over visas counts an L-1 petition twice.",
 };
@@ -1498,6 +1503,7 @@ const IV_ISSUED: RecordSet = {
   lead: ["month", "category", "visa_class", "issued"],
   start: { filters: { dim: ["fsc"] } },
   bound: { field: "month", max: 1, unless: [], span: SPAN_MONTHS },
+  time: { dates: [{ field: "month", finest: "month" }], figure: "issued" },
   source:
     "From the State Department's monthly immigrant visa issuance tables (March 2017 on): every immigrant visa its consulates issued abroad that month, by visa class, under the country it's charged to and again under the consulate that issued it, so pick one way of counting before adding up. A green card granted inside the United States isn't here.",
 };
@@ -1529,6 +1535,7 @@ const NIV_ISSUED: RecordSet = {
   lead: ["month", "visa_class", "issued"],
   // About 4,000 rows a month: one consulate's 24 months counted by class took 0.95 s, so it reads half as many.
   bound: { field: "month", max: 1, unless: [], span: SPAN_MONTHS / 2 },
+  time: { dates: [{ field: "month", finest: "month" }], figure: "issued" },
   source:
     "From the State Department's monthly nonimmigrant visa issuance tables (March 2017 on): every temporary visa each consulate issued that month, by visa class, each month checked against State's own grand total.",
 };
@@ -1555,6 +1562,7 @@ const VISA_REFUSALS: RecordSet = {
   tie: ["fy", "line"],
   sort: { key: "fy", dir: "desc" },
   lead: ["fy", "code", "iv_found", "niv_found"],
+  time: { dates: [{ field: "fy", finest: "fy" }], figure: "iv_found" },
   source:
     "From the State Department's yearly report of visa refusals by ground (FY2000 on): the refusals consular officers found under each section of the law, and those overcome or waived later in the year. A blank is State's dash, never a zero, and a refusal can be under more than one ground.",
 };
@@ -1712,6 +1720,7 @@ const WARN_NOTICES: RecordSet = {
   tie: ["notice_date", "id"],
   sort: { key: "notice_date", dir: "desc" },
   lead: ["state", "notice_date", "employees"],
+  time: { dates: [{ field: "notice_date", finest: "day" }, { field: "effective_date", finest: "day" }] },
   source:
     "From the WARN Act notices the states publish: a company's notice of a mass layoff or closure, as the state recorded it, matched to a green card sponsor's page where the company is one. States word the kind of layoff their own way, and some leave the workers affected blank.",
 };
@@ -1757,6 +1766,7 @@ const DEBARMENTS: RecordSet = {
   tie: ["program", "entity", "start_date"],
   sort: { key: "start_date", dir: "desc" },
   lead: ["program", "start_date", "end_date", "term"],
+  time: { dates: [{ field: "start_date", finest: "day" }, { field: "end_date", finest: "day" }] },
   source:
     "From DOL's program debarment list: each employer, agent or labor contractor DOL barred from a visa program, the program, and the days the debarment runs. A debarment ends on its last day; one still running bars new filings in that program.",
 };
@@ -1798,6 +1808,7 @@ const WHD_CASES: RecordSet = {
   tie: ["case_id"],
   sort: { key: "findings_end", dir: "desc" },
   lead: ["state", "findings_end", "violations", "back_wages"],
+  time: { dates: [{ field: "findings_end", finest: "day" }, { field: "findings_start", finest: "day" }] },
   source:
     "From DOL Wage and Hour Division's enforcement data: each case with findings, the violations, the back wages owed and the workers owed them, and the penalties assessed, in all and under the H-1B, H-2A and H-2B programs, matched to a sponsor's page where the employer is one. A finding is DOL's, which an employer can contest.",
 };
@@ -1834,6 +1845,7 @@ const OSHA_INSPECTIONS: RecordSet = {
   tie: ["activity_nr"],
   sort: { key: "open_date", dir: "desc" },
   lead: ["state", "type", "open_date", "violations"],
+  time: { dates: [{ field: "open_date", finest: "day" }, { field: "close_date", finest: "day" }] },
   source:
     "From OSHA's inspection data (October 2016 on), at establishments matched to a green card sponsor's page: why OSHA came, the violations it cited counted OSHA's way, and the penalty as assessed now, which a settlement can lower. An open inspection can still change, and different companies can share a name.",
 };
@@ -1865,6 +1877,7 @@ const PPP_LOANS: RecordSet = {
   tie: ["loan"],
   sort: { key: "amount", dir: "desc" },
   lead: ["state", "approved", "amount", "jobs"],
+  time: { dates: [{ field: "approved", finest: "day" }, { field: "forgiven_on", finest: "day" }] },
   source:
     "From the Small Business Administration's Paycheck Protection Program loan data (April 2020 to June 2021), for borrowers matched to a green card sponsor's page: each loan's amount, the jobs the borrower reported, and what was forgiven. Forgiven can pass the amount, as it counts the interest.",
 };
@@ -1896,6 +1909,7 @@ const TAA_PETITIONS: RecordSet = {
   tie: ["petition"],
   sort: { key: "det_date", dir: "desc" },
   lead: ["state", "det_date", "outcome", "workers"],
+  time: { dates: [{ field: "petition_date", finest: "day" }, { field: "det_date", finest: "day" }] },
   source:
     "From DOL's Trade Adjustment Assistance petitions (2012 to the program's end on July 1, 2022), for companies matched to a green card sponsor's page: groups of workers DOL found, or didn't find, lost their jobs to imports or to work moved abroad. The workers covered is DOL's estimate.",
 };
@@ -1927,6 +1941,7 @@ const SAM_EXCLUSIONS: RecordSet = {
   tie: ["record_id"],
   sort: { key: "active", dir: "desc" },
   lead: ["agency", "exclusion", "active"],
+  time: { dates: [{ field: "active", finest: "day" }, { field: "ends", finest: "day" }] },
   source:
     "From SAM.gov's public exclusions list, for those matched to a green card sponsor's page: the agency that excluded the company from federal contracts or grants, the kind of exclusion, and the days it runs.",
 };
@@ -2238,6 +2253,7 @@ const JOB_ORDERS: RecordSet = {
   sort: { key: "accepted_date", dir: "desc" },
   lead: ["feed", "worksite_state", "workers", "wage"],
   start: { filters: { feed: ["h2a", "h2b"] } },
+  time: { dates: [{ field: "accepted_date", finest: "day" }, { field: "begin_date", finest: "day" }] },
   source:
     "From DOL's SeasonalJobs data feeds (February 2024 on): each H-2A and H-2B application DOL accepted and each H-2A job order, with the job, the workers wanted, the wage offered and its unit, the work period and the city and state of the work. No contact details or street addresses are kept.",
 };
@@ -2303,6 +2319,7 @@ const POLICY_NOTICES: RecordSet = {
   tie: ["document_number"],
   sort: { key: "published", dir: "desc" },
   lead: ["published", "source", "type"],
+  time: { dates: [{ field: "published", finest: "day" }, { field: "effective", finest: "day" }] },
   source:
     "From the Federal Register's immigration documents and the agencies', courts' and Congress's own pages, as the policy changes page lists them: each notice, rule, announcement, decision or bill with its day, its kind and, for a Register document, the day it takes effect and its comment deadline.",
 };
@@ -2332,6 +2349,13 @@ const SUPREME_COURT: RecordSet = {
   tie: ["docket"],
   sort: { key: "decided", dir: "desc" },
   lead: ["outcome", "decided", "argued"],
+  time: {
+    dates: [
+      { field: "decided", finest: "day" },
+      { field: "argued", finest: "day" },
+      { field: "granted", finest: "day" },
+    ],
+  },
   source:
     "From the Supreme Court's own lists of the cases it granted since October 2007, its questions presented and its opinions: each case whose question or ruling is about immigration, with the days it was taken, argued and decided, and how it came out. A person named in a case is shown by initials.",
 };
@@ -2367,6 +2391,13 @@ const RULE_PIPELINE: RecordSet = {
   tie: ["rin"],
   sort: { key: "proposed", dir: "desc" },
   lead: ["agency", "proposed", "final"],
+  time: {
+    dates: [
+      { field: "proposed", finest: "day" },
+      { field: "final", finest: "day" },
+      { field: "received", finest: "day" },
+    ],
+  },
   source:
     "From the Unified Agenda, the White House's regulatory review (OIRA), public inspection and the Federal Register: each immigration rule the policy changes page follows, the stage under review and the day the White House received it, the days its proposed and final rules were published, its comment deadline and the day it takes effect, and what the agency's agenda plans next, its date as printed (a month and year, the day often 00).",
 };
@@ -2874,6 +2905,7 @@ const WAIVERS: RecordSet = {
   tie: ["period", "item"],
   sort: { key: "quarter_end", dir: "desc" },
   lead: ["quarter_end", "received", "approved", "pending"],
+  time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
     "From USCIS's quarterly waiver report, from October 2024: applications for a waiver of a ground of inadmissibility received, approved and denied in each quarter and pending at its end, by form (I-191, I-192, I-193, I-212, I-601, I-602 and I-612).",
 };
@@ -2901,6 +2933,7 @@ const EB5_RECEIPTS: RecordSet = {
   tie: ["period", "breakdown", "item", "item2"],
   sort: { key: "month", dir: "desc" },
   lead: ["form", "category", "month", "received"],
+  time: { dates: [{ field: "month", finest: "month" }], figure: "received" },
   source:
     "From USCIS's quarterly reports on EB-5 petitions (I-526 and I-526E), from October 2021: petitions received each month by investment category and country of birth. USCIS lists a few countries and puts the others under Rest of the World, and it renamed the categories in fiscal year 2026 (Rural Area became Rural).",
 };
@@ -2935,6 +2968,13 @@ const IMMIGRATION_APPEALS: RecordSet = {
   sort: { key: "appeals", dir: "desc" },
   lead: ["fy_filed", "kind", "outcome", "appeals"],
   start: { group: ["outcome"], sort: { key: "appeals", dir: "desc" } },
+  time: {
+    dates: [
+      { field: "fy_filed", finest: "fy" },
+      { field: "fy_decided", finest: "fy" },
+    ],
+    figure: "appeals",
+  },
   source:
     "Worked out here from the Justice Department's monthly immigration court case file (EOIR): every appeal in it to the Board of Immigration Appeals, counted by the fiscal years it was filed and decided in, what was appealed, who appealed, custody, how it ended and nationality. Fiscal years run October to September. An appeal dated after the file is left out. No person or case is named.",
 };
@@ -3032,6 +3072,7 @@ const CBP_ENCOUNTERS: RecordSet = {
   tie: ["month", "region", "state", "demographic", "citizenship", "authority"],
   sort: { key: "month", dir: "desc" },
   lead: ["month", "region", "state", "demographic", "encounters"],
+  time: { dates: [{ field: "month", finest: "month" }], figure: "encounters" },
   source:
     "From US Customs and Border Protection's nationwide encounter files, each covering four fiscal years, read from CBP's Nationwide Encounters page; each year comes from the newest file that covers it, since CBP revises a year until it closes. An encounter is an event, so a person met twice counts twice. CBP groups citizenships it lists few of under OTHER.",
 };
@@ -3092,6 +3133,7 @@ const REPORTED_STEPS: RecordSet = {
   sort: { key: "finished", dir: "desc" },
   lead: ["days", "finished", "office", "category"],
   start: { group: ["step"] },
+  time: { dates: [{ field: "finished", finest: "day" }, { field: "started", finest: "day" }] },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. A row is one step one case finished. ` +
     "Premium says so when the report did, and regular also when the step took longer than premium allows. A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
@@ -3186,6 +3228,18 @@ const REPORTED_CASES: RecordSet = {
   sort: { key: "heard", dir: "desc" },
   sparse: true,
   lead: ["office", "on_i485_receipt", "on_i485_decided", "heard"],
+  time: {
+    dates: [
+      { field: "on_perm_decided", finest: "day" },
+      { field: "on_perm_filed", finest: "day" },
+      { field: "on_i140_decided", finest: "day" },
+      { field: "on_i140_receipt", finest: "day" },
+      { field: "on_i485_decided", finest: "day" },
+      { field: "on_i485_receipt", finest: "day" },
+      { field: "on_interview", finest: "day" },
+      { field: "on_card", finest: "day" },
+    ],
+  },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. No name, handle or case number is kept. ` +
     "A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
@@ -3252,6 +3306,13 @@ const CONSULATE_REPORTS: RecordSet = {
   sort: { key: "interview", dir: "desc" },
   sparse: true,
   lead: ["category", "nvc_complete", "interview", "outcome"],
+  time: {
+    dates: [
+      { field: "interview", finest: "day" },
+      { field: "nvc_complete", finest: "day" },
+      { field: "issued", finest: "day" },
+    ],
+  },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them, and State publishes none of them. ` +
     "No name, handle or case number is kept. A report made on one of our consulate pages isn't a row here, since we never show one alone: it counts in the figures on that consulate's page.",
