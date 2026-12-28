@@ -34,6 +34,7 @@ import {
   OWN_RECEIPTS_HEADING,
   ownNumbersOfKind,
   useOwnNumbers,
+  OWN_CLICK_UNREAD,
   type OwnKind,
 } from "@/components/search/useOwnNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -371,7 +372,7 @@ export function RecentSearchesField({
               >
                 {mine.map((n) => (
                   <li key={n.number}>
-                    <a href={ownHref(n.number)} data-own-number="" onClick={(e) => pickOwn(e, n.number)} className={ROW}>
+                    <a href={ownHref(n.number)} data-own-number="" onClick={(e) => pickOwn(e, n.number)} className={cn(ROW, OWN_CLICK_UNREAD)}>
                       <FolderUserIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
                       <span className="min-w-0" data-private>
                         <span className="block truncate font-mono" translate="no">

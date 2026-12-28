@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { api } from "@convex/_generated/api";
+import { OWN_CLICK_UNREAD } from "@/components/search/useOwnNumbers";
 
 /** The new session shows within a second or so. Past this the page says it couldn't look. */
 const WAIT_MS = 6_000;
@@ -102,7 +103,7 @@ function StillOn({ left }: { left: Left }) {
           <ul className="mt-1">
             {left.shared.map((c) => (
               <li key={c.caseId}>
-                <Link href={`/cases/${c.caseId}`} className={LINK} data-private>
+                <Link href={`/cases/${c.caseId}`} className={`${LINK} ${OWN_CLICK_UNREAD}`} data-private>
                   {c.title}
                 </Link>{" "}
               </li>

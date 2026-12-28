@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { OwnLineLinks, OwnLines } from "@/components/search/OwnLines";
 import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { SearchPalette } from "@/components/search/SearchPalette";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
@@ -146,5 +147,40 @@ describe("the lookup pages' own numbers", () => {
     const { container } = render(<OwnNumberLinks own="all" />);
     expect(container).toBeEmptyDOMElement();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("what analytics reads of an own row", () => {
+  // A click's text is kept on public pages: every row that prints the person's own number or label is unread.
+  const unread = (el: HTMLElement) => expect(el.closest(".ph-no-capture")).not.toBeNull();
+
+  it("reads nothing of a row in the case box, the header search or the links under a box", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    const user = userEvent.setup();
+    const box = render(<CaseLookupForm />);
+    await user.click(screen.getByRole("textbox", { name: "Your PERM case number" }));
+    unread(within(await screen.findByRole("list", { name: "Your cases" })).getByRole("link", { name: /G-100/ }));
+    box.unmount();
+
+    const palette = render(<SearchPalette open onOpenChange={() => {}} />);
+    unread(await screen.findByRole("option", { name: /G-100/ }));
+    palette.unmount();
+
+    render(<OwnNumberLinks own="cases" />);
+    unread(await screen.findByRole("link", { name: /G-100/ }));
+  });
+
+  it("reads nothing of a row for the person's own bulletin line", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    const line = { category: "EB2", country: "india", priorityDate: "2021-03-03", label: "Acme Robotics" };
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ...answer, lines: [line] }), { status: 200 }));
+    render(
+      <>
+        <OwnLines onPick={() => {}} />
+        <OwnLineLinks />
+      </>,
+    );
+    unread(await screen.findByRole("button", { name: /Acme Robotics/ }));
+    unread(screen.getByRole("link", { name: /Acme Robotics/ }));
   });
 });

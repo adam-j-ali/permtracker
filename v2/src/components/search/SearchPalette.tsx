@@ -72,7 +72,8 @@ import {
   useRecentSearches,
   withoutOwn,
 } from "@/components/search/RecentSearches";
-import { OWN_CASES_HEADING, ownNumbersOfKind, useOwnNumbers } from "@/components/search/useOwnNumbers";
+import { cn } from "@/lib/utils";
+import { OWN_CASES_HEADING, OWN_CLICK_UNREAD, ownNumbersOfKind, useOwnNumbers } from "@/components/search/useOwnNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { lookupNames } from "@/lib/search/nameLookup";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
@@ -706,7 +707,7 @@ export function SearchPalette({
                   value={`own ${n.number}`}
                   // A pick is a move, not a search: nothing is kept, and the event names only the kind of page.
                   onSelect={() => go(ownNumberHref(n.number), "your saved number")}
-                  className={ROW}
+                  className={cn(ROW, OWN_CLICK_UNREAD)}
                 >
                   <span className="flex min-w-0 items-center gap-2" data-private>
                     <FolderUserIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
