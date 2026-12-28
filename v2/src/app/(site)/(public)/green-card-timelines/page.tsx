@@ -98,7 +98,7 @@ const TITLE = "PERM and Green Card Timeline Tracker";
 // The places in kinds, not one by one: the full list (REPORTED_PLACES, said in the questions below) passed the 155
 // characters a search result shows once Discord's servers joined it (Dec 14 2026).
 const DESCRIPTION =
-  "A PERM timeline tracker: each step's days to the card, from cases people posted publicly and shared here.";
+  "A PERM timeline tracker: the days each step took on the way to the green card, from cases people posted publicly and shared here.";
 const PATH = "/green-card-timelines";
 
 export const metadata: Metadata = withSocialCard({

@@ -28,6 +28,9 @@ import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { roadAuthHref } from "@/lib/carriedCase";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { SITE_URL } from "@/lib/constants/site";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
@@ -83,6 +86,15 @@ export default async function PermRecruitmentPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
+      {doc ? (
+        <JsonLdScript
+          schema={datasetSchemaFor(SITE_URL, ["perm-cases"], {
+            name: "How PERM employers recruit: ads, newspapers and extra steps",
+            description: DESCRIPTION,
+            url: `${SITE_URL}${PATH}`,
+          })}
+        />
+      ) : null}
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
         <PagePicture name="news" />{" "}

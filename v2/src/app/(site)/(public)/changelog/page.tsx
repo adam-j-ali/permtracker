@@ -20,15 +20,17 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 
 export const dynamic = "force-static";
 
+const DESCRIPTION =
+  "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first, with the date of each change.";
+
 export const metadata: Metadata = withSocialCard({
   title: "What's new",
-  description:
-    "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first.",
+  description: DESCRIPTION,
   alternates: { canonical: "/changelog" },
   openGraph: {
     ...openGraphBase,
     title: "What's new | PERM Tracker",
-    description: "See what you can look up, follow and compare on PERM Tracker that you couldn't before, newest first.",
+    description: DESCRIPTION,
     url: "/changelog",
   },
 }, "changelog");
