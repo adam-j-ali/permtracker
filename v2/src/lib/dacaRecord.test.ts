@@ -21,7 +21,7 @@ describe("what became of the week the reader filed", () => {
     const got = filedOn(RECORD, "2026-07-26")!;
     expect(got).toEqual({ kind: "week", week: RECORD.filed[2] });
     expect(filedLines(RECORD, got)).toEqual([
-      "We checked 1,000 requests USCIS received in the week of July 20, 2026. By December 21, 2026, 500 (50%) were approved and 490 (49%) were still waiting.",
+      "We checked 1,000 requests USCIS received in the week of July 20, 2026. By December 21, 2026, 500 (50%) were approved and 490 (49%) were still waiting. The approved share is give or take 3.1 points.",
       "Half of the approved ones took 29 days or less. The ones still waiting had waited 148 to 154 days.",
     ]);
   });
@@ -31,7 +31,7 @@ describe("what became of the week the reader filed", () => {
     expect(filedOn(RECORD, "2026-08-17")).toEqual({ kind: "after", newest: "2026-08-10" });
     expect(filedOn(RECORD, "2026-08-05")).toEqual({ kind: "few", month: RECORD.filed_months[0] });
     expect(filedMonthLines(RECORD, RECORD.filed_months[0]!)).toEqual([
-      "We checked 1,050 requests USCIS received in August 2026. By December 21, 2026, 105 (10%) were approved and 945 (90%) were still waiting.",
+      "We checked 1,050 requests USCIS received in August 2026. By December 21, 2026, 105 (10%) were approved and 945 (90%) were still waiting. The approved share is give or take 2 points.",
       "Half of the approved ones took 29 days or less. The ones still waiting had waited 112 to 142 days.",
     ]);
     expect(filedOn({ ...RECORD, filed: [] }, "2026-08-05")).toBeNull();
