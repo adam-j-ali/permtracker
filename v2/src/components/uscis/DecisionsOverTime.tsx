@@ -10,6 +10,7 @@ import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { daySpan, decisionsOver, decisionsReach, EVERY_FORM, monthlyWords, startsLaterSentence, type FormDecisions } from "@/lib/decisionsOverTime";
 import { formatInt } from "@/lib/format";
+import { marginPoints, marginWords } from "@/lib/floors";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { parseTimeFrame, timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 import { COUNTED_CASES } from "@/lib/uscisMonthPace";
@@ -114,7 +115,7 @@ function Answer({ held, pick, name }: { held: FormDecisions; pick: TimeFrame; na
       {got && (got.daily || got.monthly) ? (
         <div className="mt-3 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
           {got.daily ? (
-            <Count when={daySpan(got.daily)} approved={got.daily.approved} denied={got.daily.denied} title="Our daily count">
+            <Count when={daySpan(got.daily)} approved={got.daily.approved} denied={got.daily.denied} title="Our daily count" sampled>
               {`From ${COUNTED_CASES}${got.daily.filling ? ". The newest days are still filling" : ""}.`}
             </Count>
           ) : null}{" "}
@@ -139,8 +140,10 @@ function Answer({ held, pick, name }: { held: FormDecisions; pick: TimeFrame; na
   );
 }
 
-function Count({ title, when, approved, denied, children }: { title: string; when: string; approved: number; denied: number; children: React.ReactNode }) {
+/** One source's approvals and denials. A `sampled` one gives its share's margin; USCIS's report counts every case. */
+function Count({ title, when, approved, denied, sampled, children }: { title: string; when: string; approved: number; denied: number; sampled?: boolean; children: React.ReactNode }) {
   const decided = approved + denied;
+  const margin = sampled ? marginPoints(approved, decided) : null;
   return (
     <div className="border-2 border-border bg-card p-4">
       <h4 className="text-base font-bold">{title}</h4>{" "}
@@ -157,7 +160,7 @@ function Count({ title, when, approved, denied, children }: { title: string; whe
         ))}
       </dl>{" "}
       <p className="mt-2 text-sm leading-relaxed">
-        {decided > 0 ? <b>{`${formatShareOf(approved, decided)} of decisions were approvals. `}</b> : null}
+        {decided > 0 ? <b>{`${formatShareOf(approved, decided)} of decisions were approvals${margin === null ? "" : `, ${marginWords(margin)}`}. `}</b> : null}
         {children}
       </p>
     </div>
