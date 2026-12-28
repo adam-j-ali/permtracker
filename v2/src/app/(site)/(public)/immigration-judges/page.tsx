@@ -4,7 +4,6 @@
  * ended, beside the courts' (perm_docs['eoir_courts']). Judges by EOIR's code and name only; no person or case.
  */
 import type { Metadata } from "next";
-import { GuidesFor } from "@/components/content/GuidesFor";
 import { CourtNextStep } from "@/components/courts/CourtNextStep";
 import Link from "next/link";
 import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
@@ -269,7 +268,6 @@ export default async function ImmigrationJudgesPage() {
           </section>
         </div>
       </PhonePart>{" "}
-      <GuidesFor page="/immigration-judges" />{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );

@@ -306,7 +306,6 @@ export default async function DacaPage() {
         </Fold>
       </FoldList>{" "}
       <ToolPageFooter
-        guide={{ href: "/guides/renewing-daca", label: "Renewing DACA" }}
         currentHref={PATH}
         reading={[
           { href: "/uscis-processing-times/i-821d", label: "I-821D processing time", note: "USCIS's median and backlog, quarter by quarter" },
