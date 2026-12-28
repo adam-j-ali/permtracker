@@ -67,6 +67,7 @@ import { closedLine } from "@/lib/todaySoFar";
 import { enoughTyped, FINDER_PROGRAMS, isFinderProgram, type FinderProgram } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
 import { findCase } from "@/lib/findCase";
+import { GROUP_LIST, findStates, readState } from "./stateReads";
 import { FILING_PROGRAMS, dayHref, type FilingProgram } from "@/lib/filingsByDay";
 import { expectedStage, permExpected, pwdExpected, STAGE_WORDS, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { easternDay } from "@convex/lib/time";
@@ -684,7 +685,6 @@ export async function searchEntities(
 /* ------------------------------------------------------------------ */
 
 /** How many of each of a group's own lists an answer carries: the page's lists, shortened to what answers a question. */
-const GROUP_LIST = 15;
 
 const GROUP_SOURCE = "U.S. Department of Labor, OFLC PERM disclosure files (FY2016 on)";
 
@@ -705,10 +705,11 @@ const groupData = (g: GroupSummary) => ({
 
 /** PERM decisions by worksite city, industry or country of citizenship, the busiest first, narrowed by words in the name. */
 export async function findGroups(kind: string, q: string, limit = 25): Promise<ReadResult<{ results: Record<string, unknown>[]; more: boolean }>> {
-  if (!isGroupKind(kind)) return bad("kind is city, industry or country.");
   const needle = q.trim().toLowerCase();
   if (needle.length > 120) return bad("Search with up to 120 characters.");
   const take = Math.min(Math.max(1, Math.floor(limit)), 100);
+  if (kind === "state") return findStates(needle, take);
+  if (!isGroupKind(kind)) return bad("kind is city, industry, country or state.");
   const [all, dates] = await Promise.all([listGroups(kind), entityDates()]);
   const found = needle ? all.filter((g) => g.label.toLowerCase().includes(needle)) : all;
   return {
@@ -719,8 +720,9 @@ export async function findGroups(kind: string, q: string, limit = 25): Promise<R
 }
 
 export async function readGroup(kind: string, slug: string): Promise<ReadResult<Record<string, unknown>>> {
-  if (!isGroupKind(kind)) return bad("kind is city, industry or country.");
+  if (kind !== "state" && !isGroupKind(kind)) return bad("kind is city, industry, country or state.");
   if (!SLUG_RE.test(slug)) return bad("That isn't a valid name in a URL. Search by name first to find it.");
+  if (kind === "state") return readState(slug);
   const [g, dates] = await Promise.all([getGroup(kind, slug), entityDates()]);
   if (!g) return { ok: false, status: 404, code: "not_found", message: "No page by that name. Search by name to find the right one." };
   const d = g.detail;

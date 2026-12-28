@@ -36,7 +36,7 @@ export interface AssistantTool {
 
 const KINDS = { employer: "Employer", law_firm: "LawFirm", occupation: "Occupation" } as const;
 /** Kinds that have no page of their own for one company: DOL's PERM decisions grouped by one field of the form. */
-const GROUP_KINDS = ["city", "industry", "country"] as const;
+const GROUP_KINDS = ["city", "industry", "country", "state"] as const;
 const isGroupKind = (kind: unknown) => (GROUP_KINDS as readonly string[]).includes(String(kind));
 const kindOf = (a: ToolArgs): (typeof KINDS)[keyof typeof KINDS] => KINDS[String(a.kind) as keyof typeof KINDS] ?? "Employer";
 const PERM_KIND = { name: "kind", required: true, description: "What the name belongs to.", enum: [...Object.keys(KINDS), ...GROUP_KINDS] } as const;
@@ -147,7 +147,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" }, searchGroups: { kind: "country" } },
     pick: (a) => (isGroupKind(a.kind) ? "searchGroups" : `search${kindOf(a)}s`),
     selector: PERM_KIND,
-    words: { q: "The name. 2+ characters; a city, industry or country without it gives the busiest." },
+    words: { q: "The name. 2+ characters; a place or industry without it gives the busiest." },
     example: { kind: "employer", q: "acme" },
   },
   {

@@ -625,13 +625,13 @@ export class PermTracker {
     return this.get(`/occupations/${encodeURIComponent(slug)}`);
   }
 
-  /** PERM decisions by worksite city, industry or country of citizenship, the busiest first, narrowed by words in the name. */
-  groups(kind: "city" | "industry" | "country", q?: string, limit?: number): Promise<Answer<Record<string, unknown>>> {
+  /** PERM decisions by worksite city, industry, country of citizenship or state, the busiest first, narrowed by words in the name. */
+  groups(kind: "city" | "industry" | "country" | "state", q?: string, limit?: number): Promise<Answer<Record<string, unknown>>> {
     return this.get(`/groups/${kind}`, { q, limit });
   }
 
-  /** One city's, industry's or country's PERM record, by the slug groups returns. */
-  group(kind: "city" | "industry" | "country", slug: string): Promise<Answer<Record<string, unknown>>> {
+  /** One city's, industry's, country's or state's PERM record, by the slug groups returns. */
+  group(kind: "city" | "industry" | "country" | "state", slug: string): Promise<Answer<Record<string, unknown>>> {
     return this.get(`/groups/${kind}/${encodeURIComponent(slug)}`);
   }
 

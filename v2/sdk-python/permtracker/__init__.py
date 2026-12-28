@@ -228,12 +228,12 @@ class PermTracker:
         return self.get("/visa-bulletin/uscis-charts")
 
     def groups(self, kind: str, q: Optional[str] = None, limit: Optional[int] = None) -> Answer:
-        """PERM decisions by worksite city, industry or country of citizenship, busiest first. kind is city, industry
-        or country."""
+        """PERM decisions by worksite city, industry, country of citizenship or state, busiest first. kind is city,
+        industry, country or state."""
         return self.get("/groups/" + urllib.parse.quote(kind, safe=""), {"q": q, "limit": limit})
 
     def group(self, kind: str, slug: str) -> Answer:
-        """One city's, industry's or country's PERM record, by the slug groups returns."""
+        """One city's, industry's, country's or state's PERM record, by the slug groups returns."""
         return self.get("/groups/" + urllib.parse.quote(kind, safe="") + "/" + urllib.parse.quote(slug, safe=""))
 
     def employers(self, q: str, limit: Optional[int] = None) -> Answer:
