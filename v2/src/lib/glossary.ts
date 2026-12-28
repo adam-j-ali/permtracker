@@ -498,7 +498,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     term: "Quiet period",
     slug: "quiet-period",
     definition:
-      "The 30 days after the last recruitment step ends before the ETA-9089 may be filed, so that U.S. applicants still have time to respond. Together with the 180-day recruitment window it fixes the filing window the deadline calculator draws.",
+      "The 30 days after the last required recruitment step ends before the ETA-9089 may be filed, so that U.S. applicants still have time to respond. Together with the 180-day recruitment window it fixes the filing window the deadline calculator draws.",
     cite: CFR656("656.17"),
     see: [{ label: "PERM deadline calculator", href: "/tools/perm-deadline-calculator" }],
   },
