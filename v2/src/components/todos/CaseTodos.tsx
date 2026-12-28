@@ -15,6 +15,7 @@ import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { generateNoteId, type NoteEntry } from "@/lib/forms/case-form-schema";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { CARD_TITLE } from "@/lib/pageTitle";
 import { readerToday } from "@/lib/readerToday";
 import { todoOffers } from "@/lib/todos/offers";
 import { daysBetween } from "@convex/lib/time";
@@ -23,6 +24,10 @@ import { TodoTick } from "./TodoTick";
 
 /** The longest to-do typed here; a longer note is written under Notes. */
 const TODO_INPUT_MAX = 120;
+
+function newTodo(content: string, dueDate: string): NoteEntry {
+  return { id: generateNoteId(), content, createdAt: Date.now(), status: "pending", priority: "medium", category: "follow-up", dueDate };
+}
 
 export function CaseTodos({
   caseId,
@@ -51,7 +56,7 @@ export function CaseTodos({
   const add = async (content: string, dueDate: string) => {
     setBusy(true);
     try {
-      await onUpdateNotes([...liveNotes(notes), { id: generateNoteId(), content, createdAt: Date.now(), status: "pending", priority: "medium", category: "follow-up", dueDate }]);
+      await onUpdateNotes([...liveNotes(notes), newTodo(content, dueDate)]);
       setWords("");
       setDay("");
     } catch {
@@ -68,7 +73,7 @@ export function CaseTodos({
   return (
     <section aria-labelledby="case-todos" className="object">
       <div className="border-b border-border px-4 py-3 sm:px-5">
-        <h2 id="case-todos" className="font-heading text-xl font-bold">
+        <h2 id="case-todos" className={CARD_TITLE}>
           {mine ? "Your to-dos" : "To-dos"}
         </h2>
       </div>
@@ -94,7 +99,7 @@ export function CaseTodos({
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
             Day
-            <input type="date" className={cn(FIELD_BOX, "w-full font-normal sm:w-44")} value={day} onChange={(e) => setDay(e.target.value)} />
+            <input type="date" className={cn(FIELD_BOX, "w-full min-w-0 font-normal sm:w-44")} value={day} onChange={(e) => setDay(e.target.value)} />
           </label>
           <Button type="submit" className="min-h-11" disabled={busy || full || !words.trim() || !day}>
             Add to-do
