@@ -2351,5 +2351,14 @@
     "drawing": "compass",
     "credit": "Drawing: PERM Tracker",
     "alt": "A compass"
+  },
+  "guides/daca-renewal-and-lapse": {
+    "photo": {
+      "file": "uscis-ead-card.jpg",
+      "fit": "contain"
+    },
+    "credit": "Image: U.S. Citizenship and Immigration Services, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:USCIS_EAD_card.jpg",
+    "alt": "A sample Employment Authorization Document card from USCIS, printed with the word Specimen"
   }
 }

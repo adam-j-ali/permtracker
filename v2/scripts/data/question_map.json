@@ -471,6 +471,7 @@
     { "id": "filed-on-day", "step": "perm", "question": "What was filed on a given day?", "page": "/perm-queue#filings", "asks": ["what was filed|who filed + day"] },
     { "id": "reported-timelines", "step": "any", "question": "What timelines have other people reported?", "page": "/green-card-timelines", "asks": ["timelines + other people|others + report|shared"] },
     { "id": "case-happening", "step": "any", "question": "What's happening with my USCIS case?", "page": "/uscis-case-status", "asks": ["happening + uscis case|my case + uscis"] },
-    { "id": "block-processing", "step": "any", "question": "Which receipt block is USCIS processing?", "page": "/uscis-receipt-blocks", "asks": ["receipt block + processing|working on|reached"] }
+    { "id": "block-processing", "step": "any", "question": "Which receipt block is USCIS processing?", "page": "/uscis-receipt-blocks", "asks": ["receipt block + processing|working on|reached"] },
+    { "id": "daca-lapse", "step": "any", "question": "What happens if my DACA expires?", "page": "/guides/daca-renewal-and-lapse", "asks": ["daca + expires|expired|expiring|lapse|lapses|lapsed", "daca + work permit|ead + gap|expired"] }
   ]
 }
