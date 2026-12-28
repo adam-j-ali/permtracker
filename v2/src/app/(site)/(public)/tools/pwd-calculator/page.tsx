@@ -13,10 +13,11 @@ import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { dolPwdNow, dolPwdQueue, pwdWaitFaq } from "@/lib/dolNow";
 import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
-import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
+import { PwdDateEstimate, WAGE_ALERT_ID } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { PickedFilingMonthProvider } from "@/components/queue/PickedFilingMonth";
 import { QueueAlert } from "@/components/queue/QueueAlert";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -127,56 +128,58 @@ export default async function PwdCalculatorPage() {
         ) : null}
       </header>
 
-      {dayData ? (
-        <section aria-labelledby="pwd-when-h" className="object mt-10 p-6 sm:p-8">
-          <h2 id="pwd-when-h" className={SECTION_TITLE}>
-            When might mine be decided?
-          </h2>{" "}
-          <p className="mt-2 text-base text-muted-foreground">Enter the day it was filed. You don&apos;t need its number.</p>{" "}
-          <div className="mt-5">
-            <PwdDateEstimate data={dayData} filedByDay={nowDocs.queue?.filedByDay ?? []} />
-          </div>
-        </section>
-      ) : null}{" "}
-
-      <section data-embed="pwd-queue" className="mt-10">
-        <PwdQueueEstimator
-          frontier={data ? data.frontier : null}
-          backlog={data ? data.backlog : []}
-          asOf={data ? data.asOf : null}
-          clearancePerMonth={data ? data.clearancePerMonth : null}
-          measured={line ? { day: line.day, asOf: line.asOf } : null}
-          dayData={dayData}
-          today={today}
-        />
-      </section>
-
-      <PhonePart title="What the determination is worth" className="max-sm:mt-3">
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
-          <section className="mt-12">
-            <h2 className={SECTION_TITLE}>
-              What the determination is worth when it lands
+      <PickedFilingMonthProvider>
+        {dayData ? (
+          <section aria-labelledby="pwd-when-h" className="object mt-10 p-6 sm:p-8">
+            <h2 id="pwd-when-h" className={SECTION_TITLE}>
+              When might mine be decided?
             </h2>{" "}
-            <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              How long a determination stays valid depends on the month DOL issues
-              it, so the time it gives you to recruit and file differs from case to
-              case.
-            </p>
-            <PwdValidityWindow className="mt-6" />
+            <p className="mt-2 text-base text-muted-foreground">Enter the day it was filed. You don&apos;t need its number.</p>{" "}
+            <div className="mt-5">
+              <PwdDateEstimate data={dayData} filedByDay={nowDocs.queue?.filedByDay ?? []} />
+            </div>
           </section>
-        </div>
-      </PhonePart>{" "}
+        ) : null}{" "}
 
-      {/* The alert, after the answer: the natural next step from reading a
-          queue position is asking to hear when DOL reaches your month. Same
-          machinery as the PERM month alerts, pointed at the PWD frontiers. */}
-      <section className="mt-12">
-        <QueueAlert
-          source="pwd-calculator"
-          queue="pwd-oews"
-          allowPwdChoice
-        />
-      </section>
+        <section data-embed="pwd-queue" className="mt-10">
+          <PwdQueueEstimator
+            frontier={data ? data.frontier : null}
+            backlog={data ? data.backlog : []}
+            asOf={data ? data.asOf : null}
+            clearancePerMonth={data ? data.clearancePerMonth : null}
+            measured={line ? { day: line.day, asOf: line.asOf } : null}
+            dayData={dayData}
+            today={today}
+          />
+        </section>
+
+        <PhonePart title="What the determination is worth" className="max-sm:mt-3">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-12">
+              <h2 className={SECTION_TITLE}>
+                What the determination is worth when it lands
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                How long a determination stays valid depends on the month DOL issues
+                it, so the time it gives you to recruit and file differs from case to
+                case.
+              </p>
+              <PwdValidityWindow className="mt-6" />
+            </section>
+          </div>
+        </PhonePart>{" "}
+
+        {/* The alert, after the answer: the natural next step from reading a
+            queue position is asking to hear when DOL reaches your month. Same
+            machinery as the PERM month alerts, pointed at the PWD frontiers. */}
+        <section id={WAGE_ALERT_ID} className="mt-12 scroll-mt-24">
+          <QueueAlert
+            source="pwd-calculator"
+            queue="pwd-oews"
+            allowPwdChoice
+          />
+        </section>
+      </PickedFilingMonthProvider>
 
       <PhonePart title="What DOL counts and people report" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">

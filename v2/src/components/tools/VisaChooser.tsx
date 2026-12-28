@@ -19,6 +19,9 @@ import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { lineSlug } from "@/lib/bulletinLines";
+import { PLAN_CATEGORIES } from "@/lib/planQuery";
+import { NextTool } from "@/components/tools/NextTool";
+import { planLineHref } from "@/components/tools/planner/planUrl";
 import { LINE_COUNTRIES, LINE_COUNTRY_LABEL } from "@/lib/greenCardLine";
 import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
@@ -278,6 +281,8 @@ export function VisaChooser({
       ? { sponsor, job: job ?? "bachelors", qualification, ...ticks }
       : null;
   const result = screen === "result" && answers ? chooseCategories(answers) : null;
+  // The planner dates the two lines it knows, so the next step is offered for the first of them that fits.
+  const planned = PLAN_CATEGORIES.find((c) => result?.fits.some((f) => f.bulletin === c));
   // The question on screen; the answer always has its answers, so the last question stands in only as a guard.
   const step: Step = screen === "result" ? "statements" : screen;
   const q = QUESTION[step];
@@ -488,6 +493,7 @@ export function VisaChooser({
               })}
             </ul>
           ) : null}{" "}
+          {planned ? <NextTool href={planLineHref(planned, country)}>{`Plan your ${planned.replace("EB", "EB-")} dates`}</NextTool> : null}{" "}
           {result.notes.length ? (
             <ul className="mt-5 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
               {result.notes.map((n) => (

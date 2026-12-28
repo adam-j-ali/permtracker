@@ -162,7 +162,12 @@ export function CaseAlertForm({
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} carry={cleanCarriedNumber(caseNumber)} className={className} />;
+    const fix = () => {
+      forgetAsked(browserStore(), caseNumber);
+      announceWatchChange();
+      setState({ kind: "idle" });
+    };
+    return <AlertDone message={state.message} queued={state.queued} email={email} carry={cleanCarriedNumber(caseNumber)} onFix={fix} className={className} />;
   }
 
   if (askedOn) {

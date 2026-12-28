@@ -5,11 +5,8 @@ import Link from "next/link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { askLine, monthLines, pastUsualLine, type FiledRecord, type UsualWait } from "@/lib/filedMonths";
+import { askLine, FILED_PARAM, monthLines, pastUsualLine, type FiledRecord, type UsualWait } from "@/lib/filedMonths";
 import { monthYear } from "@convex/lib/months";
-
-/** The address's name for the reader's own filing month; nothing picked is saved or sent. */
-const PARAM = "filed";
 
 /**
  * What happened to everyone who filed the month the reader did: where their cases stand, what became of them in the
@@ -27,13 +24,13 @@ export function FiledMonthRecord({
   /** The month a shared link names, picked until the reader picks another. */
   opened?: string | null;
 }) {
-  const asked = useUrlSearchParams().get(PARAM) ?? opened;
+  const asked = useUrlSearchParams().get(FILED_PARAM) ?? opened;
   const got = record.months.find((m) => m.month === asked) ?? null;
   const past = got && pastUsualLine(usual, got.month, record.asOf);
   const ask = got && askLine(record.form, got.month, posted);
   return (
     <div className="object mt-5 max-w-3xl p-5 sm:p-6">
-      <ChoiceBox label="The month you filed" value={got?.month ?? ""} onChange={(v) => patchAddress({ [PARAM]: v || null })}>
+      <ChoiceBox label="The month you filed" value={got?.month ?? ""} onChange={(v) => patchAddress({ [FILED_PARAM]: v || null })}>
         <option value="">Pick a month </option>
         {record.months.map((m) => (
           <option key={m.month} value={m.month}>{`${monthYear(m.month)} `}</option>

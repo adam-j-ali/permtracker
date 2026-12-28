@@ -11,6 +11,7 @@
  * time rather than filled in with something plausible.
  */
 
+import { useShareFilingMonth } from "@/components/queue/PickedFilingMonth";
 import { useCallback, useId, useMemo, useState } from "react";
 import { ScalesIcon as Scale } from "@phosphor-icons/react";
 
@@ -71,6 +72,10 @@ export function PwdQueueEstimator({
     () => options[0]?.value || "2026-01",
   );
 
+  // The month the reader picks here (never the one the box opens on) carries into the alert under it.
+  const [chosen, setChosen] = useState<string | null>(null);
+  useShareFilingMonth(chosen);
+
   // A month picked before the page's script has loaded stays in the box, but
   // React doesn't read a select's value back when it takes the page over, so
   // the answer kept describing the first month while the box showed another,
@@ -79,7 +84,9 @@ export function PwdQueueEstimator({
   // take the month it already shows.
   const adoptShownMonth = useCallback((node: HTMLSelectElement | null) => {
     const shown = node ? node.value : "";
-    if (shown) setMonth((m) => (m === shown ? m : shown));
+    if (!shown) return;
+    setMonth((m) => (m === shown ? m : shown));
+    if (shown !== node!.options[0]?.value) setChosen(shown);
   }, []);
 
   // THE WAGE-REQUEST ESTIMATE (D6, estimatePwdDetermination): a request filed in the middle of the month picked, or
@@ -145,7 +152,10 @@ export function PwdQueueEstimator({
             ref={adoptShownMonth}
             id={selectId}
             value={month}
-            onChange={(e) => setMonth(e.target.value)}
+            onChange={(e) => {
+              setMonth(e.target.value);
+              setChosen(e.target.value);
+            }}
             className={`mt-2 block w-full sm:max-w-xs ${FIELD_BOX}`}
           >
             {options.map((o) => (

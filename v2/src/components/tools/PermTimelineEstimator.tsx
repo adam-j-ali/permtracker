@@ -73,6 +73,7 @@ import { formatInt } from "@/lib/format";
 import { trackEstimateShown } from "@/lib/funnelEvents";
 import { buttonVariants } from "@/components/ui/button";
 import { CaveatFold } from "@/components/ui/note";
+import { useShareFilingMonth } from "@/components/queue/PickedFilingMonth";
 import { ISO_MONTH_RE, longDate, monthDay } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
@@ -305,6 +306,8 @@ export function PermTimelineEstimator({
     : `${frontier ? frontier.analystQueueMonth : today.slice(0, 7)}-15`;
 
   const month = effectiveFiledOn.slice(0, 7);
+  // The month alert under the calculator takes a date the reader gave, never the stand-in one.
+  useShareFilingMonth(hasDate && filedOn <= today ? month : null);
 
   /** A date after today is a plan, not a record, and reads differently. */
   const isFuture = hasDate && filedOn > today;
