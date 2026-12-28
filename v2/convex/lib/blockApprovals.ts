@@ -1,0 +1,47 @@
+/**
+ * A receipt block's approvals by day, in words. The server posts the last days' counts with each load
+ * (scripts/block_update.py), and the block page reads the same counts (getBlockApprovalDays), so every surface says them
+ * with this one sentence. A case counts once, on the day it moved into approved.
+ */
+import { formatInt } from "./format";
+import { dayFromNumber, dayNumber } from "./time";
+
+/** One day's approvals: the day ("YYYY-MM-DD") and how many. Days with none may be left out. */
+export type ApprovalDay = readonly [string, number];
+
+/** The days a block's approvals are counted over, the newest being the data's own day. */
+export const APPROVAL_DAYS = 7;
+
+const label = (day: string): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+
+/** The counts of the APPROVAL_DAYS ending on `asOf`, by day. */
+function inWindow(days: readonly ApprovalDay[], asOf: string): Map<string, number> {
+  const from = dayFromNumber(dayNumber(asOf) - (APPROVAL_DAYS - 1));
+  return new Map(days.filter(([day]) => day >= from && day <= asOf));
+}
+
+/** The window's approvals added up: the count beside a share in the block emails. */
+export function approvedInDays(days: readonly ApprovalDay[], asOf: string): number {
+  return [...inWindow(days, asOf).values()].reduce((a, n) => a + n, 0);
+}
+
+/**
+ * "Approved: 0 so far today, 2 yesterday, 16 on Thu, Dec 24." Today, yesterday, and the newest earlier day with any.
+ * `asOf` is the day the counts run through and `today` the Eastern day now: a day the counts don't reach yet is left
+ * out, never read as none. All zero: "None approved in the last 7 days." Null when the counts are too old to say
+ * anything about the last days.
+ */
+export function approvalDaysLine(days: readonly ApprovalDay[], asOf: string, today: string): string | null {
+  const t = dayNumber(today);
+  const yesterday = dayFromNumber(t - 1);
+  const counts = inWindow(days, asOf);
+  const any = [...counts.values()].some((n) => n > 0);
+  if (!any) return asOf >= yesterday ? `None approved in the last ${APPROVAL_DAYS} days.` : null;
+  const parts: string[] = [];
+  if (asOf >= today) parts.push(`${formatInt(counts.get(today) ?? 0)} so far today`);
+  if (asOf >= yesterday) parts.push(`${formatInt(counts.get(yesterday) ?? 0)} yesterday`);
+  const earlier = [...counts].filter(([day, n]) => day < yesterday && n > 0).sort(([a], [b]) => (a < b ? 1 : -1))[0];
+  if (earlier) parts.push(`${formatInt(earlier[1])} on ${label(earlier[0])}`);
+  return parts.length ? `Approved: ${parts.join(", ")}.` : null;
+}
