@@ -42,9 +42,6 @@
     {"sql": "SELECT COALESCE(SUM(n), 0) AS n FROM case_search_counts WHERE program IN (?)", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "SELECT program AS value, SUM(n) AS n FROM lca_search_counts GROUP BY program", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "SELECT 1 FROM case_search_countsx", "home": "main", "joins": []},
-    {"sql": "SELECT g.id FROM case_search_text AS t CROSS JOIN case_search_slim AS g ON g.id = t.rowid WHERE t.case_search_text MATCH ?", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "UPDATE lca_search_slim SET program = 3 WHERE id = ?", "home": "search", "joins": [], "fallback": "lca"},
-    {"sql": "SELECT id FROM lca_search_statuses WHERE status = ?", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "SELECT * FROM case_search WHERE (program, case_number) IN (SELECT program, case_number FROM case_search_moves WHERE to_status IN (?) AND day >= ?)", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "INSERT OR IGNORE INTO lca_search_moves (program, case_number, changed_at, day, from_status, to_status) VALUES (?, ?, ?, ?, ?, ?)", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "SELECT 1 FROM case_search_movesx", "home": "main", "joins": []},
@@ -55,14 +52,13 @@
     {"sql": "DROP TRIGGER IF EXISTS case_search_day_au", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "DROP INDEX IF EXISTS perm_cases_emp", "home": "main", "joins": []},
     {"sql": "DROP TABLE IF EXISTS case_search_text_next", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "SELECT * FROM uscis_receipts WHERE number >= ? AND number < ? ORDER BY number LIMIT ?", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "SELECT COALESCE(SUM(n), 0) AS n FROM uscis_receipts_counts WHERE status_group IN (?)", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "SELECT day, SUM(n) FROM uscis_receipts_daily WHERE lens = ? GROUP BY day", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "INSERT INTO uscis_receipts_packed (number, grp) VALUES (?, ?) ON CONFLICT(number) DO UPDATE SET grp = excluded.grp", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "DROP INDEX IF EXISTS uscis_receipts_moved", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "SELECT id FROM uscis_receipts_words WHERE list = 'form' AND word = ?", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "SELECT * FROM uscis_search WHERE program = 'uscis' AND case_number >= ? AND case_number < ? ORDER BY case_number LIMIT ?", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "SELECT COALESCE(SUM(n), 0) AS n FROM uscis_search_counts WHERE status_group IN (?)", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "SELECT day, SUM(n) FROM uscis_search_daily WHERE lens = ? GROUP BY day", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "INSERT INTO uscis_search (program, case_number) VALUES (?, ?) ON CONFLICT(program, case_number) DO UPDATE SET status = excluded.status", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "DROP INDEX IF EXISTS uscis_search_moved", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "SELECT receipt, status FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?", "home": "main", "joins": []},
-    {"sql": "SELECT * FROM uscis_receipts s JOIN uscis_sample_cases c ON c.receipt = s.case_number", "home": "search", "joins": ["uscis_sample_cases"], "fallback": "main"},
-    {"sql": "SELECT 1 FROM uscis_receipts_seen", "home": "main", "joins": []}
+    {"sql": "SELECT * FROM uscis_search s JOIN uscis_sample_cases c ON c.receipt = s.case_number", "home": "search", "joins": ["uscis_sample_cases"], "fallback": "main"},
+    {"sql": "SELECT 1 FROM uscis_searches", "home": "main", "joins": []}
   ]
 }

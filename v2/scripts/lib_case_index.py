@@ -320,12 +320,14 @@ def merge_uscis(receipt: str, sample: Mapping | None, *, seen_final_day: str | N
 # The receipts' own table (Dec 9 2026; build_case_index.py RECEIPT_TABLE): what a receipt has in place of an employer,
 # a job, a worksite and a wage. filed_on is the first day of the month USCIS received it (the sample knows the month,
 # never the day), so a filing range and the bars by filing month read a receipt by its month. moved_on is the newest
-# day the sample saw its status change; since_on the day it first saw the status it holds; checked_on its newest check;
-# received_on the day USCIS received it, where its own page once gave it.
+# day the sample saw its status change; since_on the day it first saw the status it holds; checked_on its newest check.
 RECEIPT_COLUMNS: tuple[str, ...] = (
     "program", "case_number", "status", "status_group", "is_final", "filed_on", "decided_on", "decided_seen", "form",
-    "block", "moved_on", "since_on", "checked_on", "kind", "sources", "updated_at", "received_on",
+    "block", "moved_on", "since_on", "checked_on", "kind", "sources", "updated_at",
 )
+# The day USCIS received the case (Dec 22 2026): the receipts' table has it once `build_case_index.py --receipt-days` has
+# added the column, and a build reads and writes it only then.
+RECEIVED_DAY = "received_on"
 # USCIS's own words for a filing that came in. "Case Was Received At My Local Office" is a move, never the filing.
 _WAS_RECEIVED = re.compile(r"^case was received(?: and a receipt notice was sent)?\W*$", re.I)
 _MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -337,11 +339,10 @@ def received_day(history: Sequence[Mapping]) -> str | None:
                 if d), default=None)
 
 
-def receipt_row(receipt: str, sample: Mapping | None, events: Sequence[Mapping] = (),
-                history: Sequence[Mapping] = ()) -> dict | None:
+def receipt_row(receipt: str, sample: Mapping | None, events: Sequence[Mapping] = ()) -> dict | None:
     """One receipt's row in the receipts' table, from the sample's reading (uscis_sample_cases: status, grp, form,
     checked_on, since_on, block, month, kind) and the moves it logged (uscis_sample_events: on_day, from_grp, to_grp,
-    from_status, to_status); `history` is what received_day reads. USCIS's words stay as it prints them. A first sighting (no status before it) is never a
+    from_status, to_status). USCIS's words stay as it prints them. A first sighting (no status before it) is never a
     move. USCIS publishes no employer, job, worksite or wage for a receipt, and the row has no place for one."""
     if not sample:
         return None
@@ -366,7 +367,6 @@ def receipt_row(receipt: str, sample: Mapping | None, events: Sequence[Mapping] 
         "kind": text(sample.get("kind")),
         "sources": "sample",
         "updated_at": None,
-        "received_on": received_day(history),
     }
 
 
