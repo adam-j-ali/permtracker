@@ -2473,8 +2473,10 @@ export default defineSchema({
     closedAt: v.optional(v.number()),
     /** The Eastern day of the last message sent (YYYY-MM-DD). */
     lastSentDay: v.optional(v.string()),
-    /** The newest bulletin month already told (YYYY-MM). */
+    /** The bulletin month told before `told` held every such part; read for old rows, never written. */
     lastBulletin: v.optional(v.string()),
+    /** By part, the news already told that isn't a day's count: a bulletin's month, NVC's or State's update day. */
+    told: v.optional(v.record(v.string(), v.string())),
     failures: v.number(),
   })
     .index("by_chat", ["chatId"])

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CONSULAR_PAUSE, SEVENTY_FIVE, SEVENTY_FIVE_KEYS, pauseActive } from "../facts";
-import { behindLabel, monthsBehind, movedSinceUpdate, postName, postSlug } from "../scheduling";
+import { behindLabel, monthsBehind, movedSinceUpdate, schedulingMoves, postName, postSlug } from "../scheduling";
 
 describe("reading State's scheduling month", () => {
   it("counts whole months back from State's own update", () => {
@@ -69,5 +69,14 @@ describe("the hand-kept facts", () => {
     }
     expect(CONSULAR_PAUSE.recheckBy > CONSULAR_PAUSE.checked).toBe(true);
     expect(pauseActive({ ...CONSULAR_PAUSE, status: "resumed" })).toBe(false);
+  });
+});
+
+describe("schedulingMoves", () => {
+  const row = (as_of: string, post_key: string, month: string | null) => ({ as_of, post_key, category: "employment", month });
+  it("counts the posts that moved between the two newest updates, never one with no earlier month", () => {
+    const got = schedulingMoves([row("2026-11-06", "a", "2024-01"), row("2026-12-08", "a", "2024-03"), row("2026-11-06", "b", "2024-03"), row("2026-12-08", "b", "2024-01"), row("2026-12-08", "c", "2024-01")]);
+    expect(got?.moved.employment).toEqual({ forward: 1, back: 1 });
+    expect(schedulingMoves([row("2026-12-08", "a", "2024-03")])).toBeNull();
   });
 });

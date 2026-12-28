@@ -10,12 +10,16 @@ const reads = vi.hoisted(() => ({
   getNewestBulletin: vi.fn(),
   listPolicyNotices: vi.fn(),
   getBlockReceivedSpans: vi.fn(),
+  getNvcReadings: vi.fn(),
+  getSchedulingMoves: vi.fn(),
 }));
 vi.mock("@/lib/db/changes", () => ({ getChangeDay: reads.getChangeDay }));
 vi.mock("@/lib/db/processingTimes", () => ({ getProcessingTimes: reads.getProcessingTimes }));
 vi.mock("@/lib/db/permLine", () => ({ getPermLine: reads.getPermLine }));
 vi.mock("@/lib/db/uscisDecisions", () => ({ getDayDecisions: reads.getDayDecisions, getWholeDecisionDay: reads.getWholeDecisionDay }));
 vi.mock("@/lib/db/bulletin", () => ({ getNewestBulletin: reads.getNewestBulletin }));
+vi.mock("@/lib/db/nvcTimes", () => ({ getNvcReadings: reads.getNvcReadings }));
+vi.mock("@/lib/db/consularPosts", () => ({ getSchedulingMoves: reads.getSchedulingMoves }));
 vi.mock("@/lib/db/policyNotices", () => ({ listPolicyNotices: reads.listPolicyNotices }));
 vi.mock("@/lib/db/uscisSample", () => ({ getBlockReceivedSpans: reads.getBlockReceivedSpans }));
 vi.mock("@/lib/db/lcaBoard", () => ({ getLcaDayReading: reads.getLcaDayReading }));
@@ -39,6 +43,8 @@ beforeEach(() => {
   reads.getNewestBulletin.mockResolvedValue({ month: "2026-12", finalAction: {} });
   reads.listPolicyNotices.mockResolvedValue([]);
   reads.getBlockReceivedSpans.mockResolvedValue({});
+  reads.getNvcReadings.mockResolvedValue([]);
+  reads.getSchedulingMoves.mockResolvedValue(null);
 });
 
 describe("POST /api/telegram-daily", () => {

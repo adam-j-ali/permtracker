@@ -10,7 +10,7 @@ import { underlineFigures } from "./telegramFigures";
 export const TELEGRAM_DAILY_ON = true;
 
 /** In the order of the road to a green card: DOL's steps, USCIS's, the bulletin, then the news and the people. */
-export const DAILY_PARTS = ["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "policy", "employers", "timelines"] as const;
+export const DAILY_PARTS = ["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "nvc", "consulate", "policy", "employers", "timelines"] as const;
 export type DailyPart = (typeof DAILY_PARTS)[number];
 
 /** What a chat gets when it never picks: the figures most people here follow. */
@@ -25,9 +25,11 @@ const ALIASES: Record<string, DailyPart> = {
   uscis: "uscis", i485: "uscis", "i-485": "uscis", i140: "uscis", "i-140": "uscis", i765: "uscis", "i-765": "uscis",
   i131: "uscis", "i-131": "uscis", receipts: "uscis", blocks: "uscis",
   bulletin: "bulletin", vb: "bulletin",
+  nvc: "nvc",
+  consulate: "consulate", consulates: "consulate",
   policy: "policy", news: "policy", rules: "policy", courts: "policy", balca: "policy", oig: "policy", embassies: "policy",
   employers: "employers", employer: "employers", sponsors: "employers", sponsor: "employers", companies: "employers",
-  timelines: "timelines", timeline: "timelines", community: "timelines", consulate: "timelines", consulates: "timelines",
+  timelines: "timelines", timeline: "timelines", community: "timelines",
 };
 
 /**
@@ -102,6 +104,8 @@ export const DAILY_PART_NAMES: Record<DailyPart, string> = {
   seasonal: "H-2A, H-2B and CW-1 (seasonal)",
   uscis: "USCIS decisions and evidence requests in our sample: I-485, I-140, I-765, I-131 and more (uscis)",
   bulletin: "A new visa bulletin (bulletin)",
+  nvc: "Where the National Visa Center is, when it moves (nvc)",
+  consulate: "Where consulates' interview scheduling moved (consulate)",
   policy: "New rules, court and BALCA decisions, agency and embassy notices (policy)",
   employers: "The employers DOL certified the most PERM cases for (employers)",
   timelines: "Green card timelines and consulate reports people shared (timelines)",
@@ -115,6 +119,8 @@ export const DAILY_PART_TITLES: Record<DailyPart, string> = {
   seasonal: "H-2A, H-2B and CW-1",
   uscis: "USCIS, in our sample",
   bulletin: "Visa bulletin",
+  nvc: "National Visa Center",
+  consulate: "Consulate scheduling",
   policy: "Rules, courts and notices",
   employers: "Sponsors today",
   timelines: "From people waiting",

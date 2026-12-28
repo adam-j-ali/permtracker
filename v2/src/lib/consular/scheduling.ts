@@ -105,3 +105,34 @@ export function caughtUpByReading(rows: readonly SchedulingRow[]): { asOf: strin
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([asOf, e]) => ({ asOf, caughtUp: e.caught.size, listed: e.posts.size }));
 }
+
+/** At State's newest update, how many posts moved forward and how many back since the one before, by category. */
+export interface SchedulingMoves {
+  asOf: string;
+  moved: Record<IvCategory, { forward: number; back: number }>;
+}
+
+/** Those counts from the two newest updates' rows (`movedSinceUpdate` judges each post); null before two updates. */
+export function schedulingMoves(rows: readonly SchedulingRow[]): SchedulingMoves | null {
+  const days = [...new Set(rows.map((r) => r.as_of))].sort();
+  const asOf = days[days.length - 1];
+  if (!asOf || days.length < 2) return null;
+  const posts = new Map<string, Map<string, Record<IvCategory, IvCell>>>();
+  for (const r of rows) {
+    const byDay = posts.get(r.post_key) ?? new Map<string, Record<IvCategory, IvCell>>();
+    posts.set(r.post_key, byDay);
+    const cells = byDay.get(r.as_of) ?? ({} as Record<IvCategory, IvCell>);
+    byDay.set(r.as_of, cells);
+    cells[r.category as IvCategory] = { printed: "", month: r.month };
+  }
+  const moved = Object.fromEntries(IV_CATEGORIES.map((c) => [c, { forward: 0, back: 0 }])) as SchedulingMoves["moved"];
+  for (const byDay of posts.values()) {
+    const history = days.slice(-2).map((day) => ({ asOf: day, cells: byDay.get(day) ?? ({} as Record<IvCategory, IvCell>) }));
+    for (const c of IV_CATEGORIES) {
+      const dir = history.every((h) => h.cells[c]) ? movedSinceUpdate(history, c)?.dir : undefined;
+      if (dir === "up") moved[c].forward++;
+      else if (dir === "down") moved[c].back++;
+    }
+  }
+  return { asOf, moved };
+}

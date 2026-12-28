@@ -756,9 +756,13 @@ function partBlock(p: DailyPartText): string {
 const inOrder = (parts: readonly DailyPartText[], asked: readonly string[]) =>
   DAILY_PARTS.filter((name) => asked.includes(name)).flatMap((name) => parts.filter((p) => p.part === name));
 
+/** The parts a chat's evening message holds: those with news today that it hasn't been told (`told`, by part). */
+export const dailyMine = (parts: readonly DailyPartText[], chosen: readonly string[], told: Readonly<Record<string, string>>) =>
+  inOrder(parts, chosen).filter((p) => !p.empty && !(p.key && p.key === told[p.part]));
+
 /** One chat's evening message from the day's parts: null when none of its parts has anything today. */
-export function dailyMessage(day: string, parts: readonly DailyPartText[], chosen: readonly string[], lastBulletin: string | null): string | null {
-  const mine = inOrder(parts, chosen).filter((p) => !p.empty && !(p.part === "bulletin" && p.key && p.key === lastBulletin));
+export function dailyMessage(day: string, parts: readonly DailyPartText[], chosen: readonly string[], told: Readonly<Record<string, string>>): string | null {
+  const mine = dailyMine(parts, chosen, told);
   if (mine.length === 0) return null;
   return [`<b>PERM Tracker</b>, ${escapeHtml(dayName(day))}`, ...mine.map(partBlock), DAILY_EVENING_HELP].join("\n\n");
 }
@@ -875,7 +879,7 @@ export const sweepDaily = internalAction({
     const out = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
     if (!TELEGRAM_ON || !TELEGRAM_DAILY_ON) return out;
     if (a.evening && easternHour() !== EVENING_HOUR) return out;
-    type DailyRow = { id: Id<"telegramDaily">; chatId: string; parts: string[]; lastSentDay: string | null; lastBulletin: string | null };
+    type DailyRow = { id: Id<"telegramDaily">; chatId: string; parts: string[]; lastSentDay: string | null; told: Record<string, string> };
     const rows: DailyRow[] = [];
     let cursor: string | null = null;
     for (let pages = 0; pages < MAX_PAGES; pages++) {
@@ -898,13 +902,12 @@ export const sweepDaily = internalAction({
       return out;
     }
     const { day, parts } = got;
-    const bulletin = parts.find((p) => p.part === "bulletin")?.key ?? null;
 
     let run: Run | null = null;
     let held = 0;
     for (const r of rows) {
       if (r.lastSentDay === day) continue;
-      const text = dailyMessage(day, parts, r.parts, r.lastBulletin);
+      const text = dailyMessage(day, parts, r.parts, r.told);
       if (!text) continue;
       if (!run) {
         const token = await tokenReady(ctx, "telegramSend.sweepDaily");
@@ -915,8 +918,8 @@ export const sweepDaily = internalAction({
         held = 1;
         break;
       }
-      const told = r.parts.includes("bulletin") && bulletin && bulletin !== r.lastBulletin ? bulletin : null;
-      const claim = await ctx.runMutation(internal.telegramDaily.claimDaily, { id: r.id, day, bulletin: told });
+      const told = Object.fromEntries(dailyMine(parts, r.parts, r.told).flatMap((p) => (p.key ? [[p.part, p.key]] : [])));
+      const claim = await ctx.runMutation(internal.telegramDaily.claimDaily, { id: r.id, day, told });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; evening messages wait for the next run", out);
         held = 1;
@@ -935,7 +938,7 @@ export const sweepDaily = internalAction({
           id: r.id,
           day,
           lastSentDay: r.lastSentDay,
-          lastBulletin: r.lastBulletin,
+          told: r.told,
           count: counts5(outcome),
         });
       }

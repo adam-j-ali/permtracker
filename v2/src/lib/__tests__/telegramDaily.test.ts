@@ -21,6 +21,8 @@ const base: DailyInputs = {
     { receipt: "IOE0000000003", grp: "denied", status: "Case Was Denied", form: "I-485" },
   ],
   bulletinMonth: "2026-12",
+  nvc: null,
+  consulate: null,
 };
 
 describe("the day message's parts", () => {
@@ -113,7 +115,7 @@ describe("the day message's parts", () => {
   });
 
   it("offers every part, with defaults that need no setup", () => {
-    expect([...DAILY_PARTS]).toEqual(["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "policy", "employers", "timelines"]);
+    expect([...DAILY_PARTS]).toEqual(["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "nvc", "consulate", "policy", "employers", "timelines"]);
     expect(DAILY_DEFAULTS.every((p) => DAILY_PARTS.includes(p))).toBe(true);
     expect(DAILY_DEFAULTS).toEqual(["pwd", "perm", "uscis", "bulletin", "policy", "timelines"]);
   });
@@ -136,7 +138,7 @@ describe("the /daily command's words", () => {
   });
 
   it("refuses words it doesn't know, keeping the chat's parts", () => {
-    expect(parseDailyArgs("+weather", ["perm"])).toEqual({ error: 'I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.' });
+    expect(parseDailyArgs("+weather", ["perm"])).toEqual({ error: 'I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, nvc, consulate, policy, employers, timelines.' });
   });
 });
 
@@ -165,7 +167,7 @@ describe("/daily now and /today: the figures at once, changing nothing", () => {
   });
 
   it("refuses a word it doesn't know with /daily's own reply, and an ask that leaves no part", () => {
-    const known = "The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.";
+    const known = "The parts are: pwd, perm, lca, seasonal, uscis, bulletin, nvc, consulate, policy, employers, timelines.";
     expect(parseDailyArgs("now weather", null, false)).toEqual({ error: `I don't know "weather". ${known}` });
     expect(parseDailyArgs("now off", ["perm"], true)).toEqual({ error: `I don't know "off". ${known}` });
     expect(parseDailyArgs("now -perm", ["perm"], true)).toEqual({ error: `That leaves no parts. ${known}` });
@@ -175,5 +177,20 @@ describe("/daily now and /today: the figures at once, changing nothing", () => {
     expect(dailyReply(true, ["perm"])).toContain("/today sends the figures so far today the same way");
     expect(dailyReply(true, ["perm"])).toContain("Nothing: /daily off");
     expect(dailyReply(false, [])).toContain("/today still sends the figures so far today");
+  });
+});
+
+describe("the NVC and consulate parts of the evening", () => {
+  const week = (asOf: string, createdThrough: string) => ({ asOf, createdThrough, reviewedThrough: "2026-11-01", creationLagDays: 20, reviewLagDays: 30 });
+  const moved = (forward: number) => ({ asOf: "2026-12-07", moved: { employment: { forward, back: 0 }, family: { forward: 0, back: 0 }, immediate: { forward: 0, back: 0 } } });
+  const parts = (over: Partial<DailyInputs>) => Object.fromEntries(composeDailyParts({ ...base, ...over }).map((p) => [p.part, p]));
+
+  it("leaves a part out of the evening when nothing moved, and names each update once by its day", () => {
+    expect(parts({ nvc: [week("2026-12-07", "2026-11-10"), week("2026-11-30", "2026-11-10")] }).nvc!.empty).toBe(true);
+    expect(parts({ consulate: moved(0) }).consulate!.empty).toBe(true);
+    const got = parts({ nvc: [week("2026-12-07", "2026-11-17"), week("2026-11-30", "2026-11-10")], consulate: moved(2) });
+    expect(got.nvc).toMatchObject({ empty: false, key: "2026-12-07" });
+    expect(got.consulate).toMatchObject({ empty: false, key: "2026-12-07" });
+    expect(got.consulate!.lines.join(" ")).toContain("forward at 2 consulates");
   });
 });
