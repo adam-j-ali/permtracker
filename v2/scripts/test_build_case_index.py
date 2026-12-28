@@ -290,8 +290,8 @@ def check_packed_receipts() -> None:
     check("a receipt and its number are each other's, in the receipts' own order, in six bytes",
           ([packed.receipt_text(packed.receipt_number(r)) for r in ends], sorted(ends, key=packed.receipt_number),
            max(abs(packed.receipt_number(r)) for r in ends) < 2**47), (list(ends), sorted(ends), True))
-    check("the start of one is the first number that starts with it", [packed.receipt_text(packed.receipt_number(s)) for s in ("", "EAC", "EAC559")],
-          ["AAA0000000000", "EAC0000000000", "EAC5590000000"])
+    check("the start of one is the first number that starts with it", [packed.receipt_text(packed.receipt_number(s)) for s in ("", "LIN", "LIN359")],
+          ["AAA0000000000", "LIN" + "0" * 10, "LIN3590000000"])
     words = packed.Words()
     words.seed("form", ["I-485", "I-130", "N-400"])
     for word in (f"I-{n}" for n in range(200, 260)):
