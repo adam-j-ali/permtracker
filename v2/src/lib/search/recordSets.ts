@@ -11,6 +11,8 @@
 
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
+import { CATEGORIES, COUNTRIES, RFE_NOTICES, RFE_OUTCOMES, ROUTES } from "@convex/lib/communityTimeline";
+import { BOARD_STOPS, dayColumn, RFE_COLUMN_FORMS } from "@convex/lib/listedRows";
 import { ASYLUM_COUNTS, ASYLUM_COUNTS_SET } from "@/lib/asylumOfficeCounts";
 import { KIND_WORDS } from "@/lib/capExempt";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
@@ -3136,7 +3138,7 @@ const REPORTED_STEPS: RecordSet = {
   time: { dates: [{ field: "finished", finest: "day" }, { field: "started", finest: "day" }] },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. A row is one step one case finished. ` +
-    "Premium says so when the report did, and regular also when the step took longer than premium allows. A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
+    "Premium says so when the report did, and regular also when the step took longer than premium allows. A timeline shared on this site isn't a row here, since we never list its exact dates: one its author listed is a row of its own in Timelines people listed here.",
 };
 
 /** The reported cases themselves, a row each with every date it gave (scripts/build_reported_cases.py). */
@@ -3242,7 +3244,72 @@ const REPORTED_CASES: RecordSet = {
   },
   source:
     `People's own dates, from what they posted publicly and shared here, each person counted once; nobody checked them. No name, handle or case number is kept. ` +
-    "A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
+    "A timeline shared on this site isn't a row here, since we never list its exact dates: one its author listed is a row of its own in Timelines people listed here.",
+};
+
+const choicesOf = (list: readonly { id: string; label: string }[]) => Object.fromEntries(list.map((x) => [x.id, x.label]));
+const STOP_WORDS = choicesOf(BOARD_STOPS.map((s) => ({ id: s.id, label: s.short })));
+const RFE_FORM_WORDS = { i140: "I-140", i485: "I-485" } as const;
+
+/**
+ * The timelines shared here that their authors listed, a row each as the green card timelines page lists them
+ * (convex/lib/listedRows.ts, written by scripts/lib_listed_timelines.py): every step as days from the row's first one,
+ * one month, never an exact date.
+ */
+const LISTED_TIMELINES: RecordSet = {
+  key: "listed-timelines",
+  label: "Timelines people listed here",
+  one: "timeline",
+  many: "timelines",
+  shelf: REPORTS,
+  table: "listed_timelines",
+  fields: [
+    { key: "category", label: "Category", kind: "choice", sql: "category", choices: choicesOf(CATEGORIES), none: "Category not said" },
+    { key: "country", label: "Country of chargeability", kind: "choice", sql: "country", choices: choicesOf(COUNTRIES), none: "Country not said" },
+    { key: "route", label: "Route", kind: "choice", sql: "route", choices: choicesOf(ROUTES), none: "Not said" },
+    { key: "start_step", label: "Days count from", kind: "choice", sql: "start_step", choices: STOP_WORDS },
+    { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month", note: "The one month the row gives." },
+    { key: "month_step", label: "The month is of", kind: "choice", sql: "month_step", choices: STOP_WORDS },
+    { key: "premium", label: "Premium I-140", kind: "choice", sql: "premium", numeric: true, choices: { "1": "Yes" }, none: "Not said" },
+    { key: "applicant", label: "A dependent's case", kind: "choice", sql: "applicant", choices: { dependent: "Yes" }, none: "Not said" },
+    { key: "interview", label: "Interview waived", kind: "choice", sql: "interview", choices: { waived: "Yes" }, none: "Not said" },
+    { key: "covered", label: "One interview for the I-130 and the I-485", kind: "choice", sql: "covered", choices: { both: "Yes" }, none: "Not said" },
+    { key: "office", label: "USCIS office", kind: "text", sql: "office", words: true, group: true, none: "Office not named" },
+    { key: "center", label: "Service center for the I-140", kind: "text", sql: "center", group: true, none: "Center not named" },
+    { key: "consulate", label: "Consulate", kind: "text", sql: "consulate", words: true, group: true, none: "Consulate not named" },
+    ...BOARD_STOPS.filter((s) => s.id !== "permFiledOn").map(
+      (s): RecordField => ({
+        key: dayColumn(s.id).toLowerCase(),
+        label: `Days to ${s.short}`,
+        kind: "number",
+        sql: dayColumn(s.id),
+        unit: "days",
+        ...(s.id === "greenCardOn" ? { middle: true, within: "start_step", label: "Days to green card or visa" } : {}),
+      }),
+    ),
+    ...RFE_COLUMN_FORMS.flatMap((form): RecordField[] => [
+      { key: `${form}_rfe`, label: `${RFE_FORM_WORDS[form]} notice`, kind: "choice", sql: `${form}_rfe_notice`, choices: choicesOf(RFE_NOTICES), none: "None said" },
+      { key: `${form}_rfe_day`, label: `Days to the ${RFE_FORM_WORDS[form]} notice`, kind: "number", sql: `${form}_rfe_day`, unit: "days" },
+      { key: `${form}_rfe_answered`, label: `Days to the ${RFE_FORM_WORDS[form]} response`, kind: "number", sql: `${form}_rfe_answered_day`, unit: "days" },
+      { key: `${form}_rfe_outcome`, label: `How the ${RFE_FORM_WORDS[form]} notice ended`, kind: "choice", sql: `${form}_rfe_outcome`, choices: choicesOf(RFE_OUTCOMES), none: "Not said" },
+    ]),
+    count("rfes", "RFEs and notices"),
+    count("contacts", "Contacts with USCIS"),
+    { key: "contact_kinds", label: "Kinds of contact", kind: "text", sql: "contact_kinds" },
+    count("updates", "Account updates"),
+    { key: "update_codes", label: "Account codes", kind: "text", sql: "update_codes", words: true },
+    { key: "update_last_day", label: "Days to the newest update", kind: "number", sql: "update_last_day", unit: "days" },
+    { key: "h4_extension_days", label: "H-4 extension, days", kind: "number", sql: "h4_extension_days", unit: "days" },
+    { key: "h4_work_permit_days", label: "H-4 work permit, days", kind: "number", sql: "h4_work_permit_days", unit: "days" },
+  ],
+  title: "category",
+  tie: ["row_no"],
+  sort: { key: "month", dir: "desc" },
+  sparse: true,
+  lead: ["category", "country", "start_step", "month"],
+  time: { dates: [{ field: "month", finest: "month" }] },
+  source:
+    "Timelines people shared on this site and chose to show in the public lists, row for row as the green card timelines page lists them: each step as days from the row's first one, with one month and never an exact date. Nobody checked them.",
 };
 
 /** A date's month and year, as choices a counts view groups by. */
@@ -3321,6 +3388,7 @@ const CONSULATE_REPORTS: RecordSet = {
 export const RECORD_SETS: readonly RecordSet[] = [
   REPORTED_STEPS,
   REPORTED_CASES,
+  LISTED_TIMELINES,
   CONSULATE_REPORTS,
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,

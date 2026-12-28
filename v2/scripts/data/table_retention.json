@@ -566,6 +566,12 @@
    "by": "scripts/build_reported_cases.py",
    "fresh": "dataset:reported-cases"
   },
+  "main:listed_timelines": {
+   "kind": "derived",
+   "rule": "rebuilt from other tables on each run",
+   "by": "scripts/lib_listed_timelines.py",
+   "fresh": "dataset:reported-cases"
+  },
   "main:sponsor_cities": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",
