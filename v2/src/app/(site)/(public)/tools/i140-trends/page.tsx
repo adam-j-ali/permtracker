@@ -99,7 +99,7 @@ export default async function I140TrendsPage() {
           What USCIS received, approved, denied and still has pending in each
           employment-based category, quarter by quarter, in its own words.
         </p>
-        <NextTool href="/uscis-processing-times/i-140">See how long an I-140 takes now</NextTool>{" "}
+        <NextTool href="/uscis-processing-times/i-140"><KeepWhole>{"See how long an I-140 takes now"}</KeepWhole></NextTool>{" "}
       </header>
 
       {/* The distinction that gives this page its reason to exist, stated

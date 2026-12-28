@@ -2307,5 +2307,10 @@
     "drawing": "phone",
     "credit": "Drawing: PERM Tracker",
     "alt": "A phone with a green message popping out of its screen"
+  },
+  "changelog/an-alert-for-the-line-you-picked": {
+    "drawing": "date",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A ruler with a green flag planted partway along it"
   }
 }

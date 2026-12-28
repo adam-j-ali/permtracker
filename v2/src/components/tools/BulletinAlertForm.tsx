@@ -35,7 +35,7 @@ import {
   type AlertCategory,
 } from "@convex/lib/bulletinLineNames";
 import { longDate } from "@convex/lib/months";
-import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhoneFold, type ShutOn } from "@/components/ui/phone-fold";
 import { DateInput } from "@/components/forms/DateInput";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -77,13 +77,14 @@ function watched(category: string, country: string, chart: string): string {
   return `${LINE_CATEGORY_SHORT[category] ?? category}, ${where}, ${chart === FILING_CHART ? "Filing dates" : "Final action"}`;
 }
 
-/** The line and the date to watch: open, or for a short box behind a line that names them. */
-function Choices({ short, picked, children }: { short: boolean; picked: string; children: React.ReactNode }) {
-  if (!short) return <>{children}</>;
+/** The line and the date to watch: open, or shut behind a line that names them, on a phone or at every width. */
+function Choices({ shutOn, picked, children }: { shutOn: ShutOn | null; picked: string; children: React.ReactNode }) {
+  if (!shutOn) return <>{children}</>;
   return (
     <PhoneFold
       phoneOnly
       plain
+      shutOn={shutOn}
       className="mt-3"
       title={
         <span className="min-w-0 flex-1 py-1">
@@ -163,8 +164,11 @@ export function BulletinAlertForm({
   const [chart, setChart] = useState<string>("final");
   const [own, setOwn] = useState(priorityDate ?? line?.priorityDate ?? "");
   const [followed, setFollowed] = useState(line);
+  /** The reader has picked a line in the page's own boxes, so the form names it and asks only for the email. */
+  const [pickedOnPage, setPickedOnPage] = useState(false);
   if (line && (line.category !== followed?.category || line.country !== followed.country || line.priorityDate !== followed.priorityDate)) {
     setFollowed(line);
+    if (line.category !== followed?.category || line.country !== followed.country) setPickedOnPage(true);
     setCategory(line.category);
     setCountry(line.country);
     if (line.priorityDate) setOwn(line.priorityDate);
@@ -251,7 +255,7 @@ export function BulletinAlertForm({
         </p>
       ) : null}
       <Choices
-        short={short}
+        shutOn={pickedOnPage ? "both" : short ? "phone" : null}
         picked={watched(category, country, chart)}
       >
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
