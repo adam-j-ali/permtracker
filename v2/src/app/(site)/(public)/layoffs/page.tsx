@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
@@ -98,11 +98,7 @@ export default async function LayoffsPage() {
             filing as the state printed it.
           </p>
         </MoreText>{" "}
-        <p className="mt-4">
-          <Link href="/tools/job-change-check" className={buttonVariants({ size: "lg" })}>
-            What a layoff does to my green card
-          </Link>
-        </p>
+        <NextTool href="/tools/job-change-check">What a layoff does to my green card</NextTool>
       </header>
 
       <section className="mt-8" data-answer="" aria-label="The notices held">

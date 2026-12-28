@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -156,11 +156,7 @@ export default async function OptEmployersPage() {
         figures={figures}
         aside={optNewest ? <LeaderBar list={optNewest} /> : undefined}
       />{" "}
-      <p className="mt-6">
-        <Link href="/opt-tracker" className={buttonVariants({ size: "lg" })}>
-          Check my OPT status
-        </Link>
-      </p>
+      <NextTool href="/opt-tracker">Check my OPT status</NextTool>
 
       {lists.length === 0 ? (
         <p className="mt-10 bg-sage p-5 text-base border-2 border-border">

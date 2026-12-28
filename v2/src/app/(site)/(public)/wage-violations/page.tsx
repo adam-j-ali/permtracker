@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -139,11 +139,7 @@ export default async function WageViolationsPage() {
           Every Wage and Hour case DOL concluded under the three visa programs, from its own file: the findings and the
           back wages owed to workers.
         </p>{" "}
-        <p className="mt-4">
-          <Link href="/perm-employers" className={buttonVariants({ size: "lg" })}>
-            Look up an employer
-          </Link>
-        </p>
+        <NextTool href="/perm-employers">Look up an employer</NextTool>
       </header>{" "}
       {board && board.firstFy !== null && board.lastFy !== null ? (
         <>

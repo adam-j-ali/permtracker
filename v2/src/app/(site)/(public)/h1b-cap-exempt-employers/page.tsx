@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import { DEFAULT_FILTERS, finderHref } from "@/lib/sponsorFinder";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -125,11 +125,7 @@ export default async function Page() {
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             These are the employers whose wage requests tell DOL they&apos;re one of those.
           </p>{" "}
-          <p className="mt-4">
-            <Link href={finderHref({ ...DEFAULT_FILTERS, capExempt: true })} className={buttonVariants({ size: "lg" })}>
-              Find cap-exempt sponsors
-            </Link>
-          </p>
+          <NextTool href={finderHref({ ...DEFAULT_FILTERS, capExempt: true })}>Find cap-exempt sponsors</NextTool>
         </header>{" "}
         {doc ? (
           <>

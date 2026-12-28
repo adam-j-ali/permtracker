@@ -537,7 +537,7 @@ export default async function GreenCardTimelinesPage() {
                     {board.shared > board.rows.length
                       ? `${board.rows.length.toLocaleString("en-US")} of the ${board.shared.toLocaleString("en-US")} shared timelines, one row each, by month, newest first. `
                       : "One row per shared timeline, by month, newest first. "}
-                    Days are counted from the first step the person gave. No case number or employer is shown. {TIMELINE_LAG}
+                    Days are counted from the first step the person gave. No case number or employer is shown. {keepWhole(TIMELINE_LAG)}
                   </p>
                   <div className="mt-4">
                     <BoardKey rows={board.rows} />

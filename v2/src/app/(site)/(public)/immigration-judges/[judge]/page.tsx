@@ -3,7 +3,7 @@
  * file (perm_docs['eoir_judges']): how many, how they ended beside every court's, removal orders in absentia, the court
  * the judge decided most in, and each year's count. By EOIR's code and name only; no person or case is named.
  */
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -127,11 +127,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
             : `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}, too few to give shares from.`}
         </p>{" "}
         {court ? (
-          <p className="mt-4">
-            <Link href={courtHref(court)} className={buttonVariants({ size: "lg" })}>
-              See this court&apos;s wait
-            </Link>
-          </p>
+          <NextTool href={courtHref(court)}>See this court&apos;s wait</NextTool>
         ) : null}
       </header>{" "}
       <FigureRow className="mt-8">
