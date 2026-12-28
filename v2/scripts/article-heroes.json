@@ -2329,5 +2329,10 @@
     "drawing": "folder",
     "credit": "Drawing: PERM Tracker",
     "alt": "An open folder with a page inside"
+  },
+  "changelog/open-jobs-by-email": {
+    "drawing": "phones",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Three phones showing lists, the middle one ticked"
   }
 }
