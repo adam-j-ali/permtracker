@@ -118,7 +118,6 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
-/** The second ad's deadline when that ad is a professional journal's. */
 /** An ad's deadline under the name the case's choices give it (recruitment/adChoices.ts). */
 export const adDeadlineLabel = (name: string): string => `${name} by`;
 

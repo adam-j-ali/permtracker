@@ -211,7 +211,7 @@ CHECKED AGAINST THE CODE (Dec 22 2026: every date rule above, read beside convex
 	2.	Where the code says more than the text above
 	⁃	a professional case's additional steps may run on into the 30-day wait once they've begun: each has to end within 180 days of the first step, and by pwded while pwded still limits the case. Every one but the last to begin has to have begun by the 150-day limit, because only one may consist solely of activity in the 30 days before filing (20 CFR 656.17(e)(1)(ii))
 	⁃	a professional journal ad may stand in for the 2nd Sunday ad. It can come out on any day, before or after the Sunday ad, and both may run to the end of recruitment
-	⁃	a case marked as in a rural area with no Sunday paper (656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B)) takes either ad on any day, the 2nd after the 1st, and neither last day is moved back to a Sunday
+	⁃	a case marked as in a rural area with no Sunday paper (656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B)) takes either ad on any day, the 2nd after the 1st: neither last day is moved back to a Sunday, and the 1st's leaves one day for the 2nd (149 days after first recruitment or 31 days before PWD expiry)
 	⁃	the job order's start day counts as day 1, so its 30th day is the start + 29
 	⁃	the notice of filing's last start is 10 business days before recruitment has to end, so the posting itself fits
 	⁃	the certification's last day is the certification + 179, the date DOL prints: DOL counts the certification day as day 1

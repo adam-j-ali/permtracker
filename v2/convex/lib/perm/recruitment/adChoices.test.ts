@@ -134,11 +134,16 @@ describe("a rural area with no Sunday paper", () => {
   const lastDays = (more: object) =>
     ["first_sunday_ad_deadline", "second_sunday_ad_deadline"].map((type) => steps(more).find((d) => d.type === type)?.date);
 
-  it("counts the same days to each ad and moves neither back to a Sunday", () => {
+  it("leaves the second ad the days it must still wait, and moves no ad back to a Sunday with no Sunday paper", () => {
     expect(lastDays({})).toEqual(["2026-07-12", "2026-07-19"]);
-    expect(lastDays({ noSundayPaper: true })).toEqual(["2026-07-17", "2026-07-24"]);
+    // A day is enough between the two, so the first ad runs to day 149, Thu 07-23.
+    expect(lastDays({ noSundayPaper: true })).toEqual(["2026-07-23", "2026-07-24"]);
     expect(lastDays({ sundayAdSecondInJournal: true })).toEqual(["2026-07-19", "2026-07-24"]);
     expect(lastDays({ noSundayPaper: true, sundayAdSecondInJournal: true })).toEqual(["2026-07-24", "2026-07-24"]);
+  });
+  it("keeps the first ad one day before the second when the wage determination limits both", () => {
+    // Expires Wed 07-01: 30 days before is Mon 06-01, 31 days before is Sun 05-31.
+    expect(lastDays({ noSundayPaper: true, pwdExpirationDate: "2026-07-01" })).toEqual(["2026-05-31", "2026-06-01"]);
   });
   it("names the newspaper ad in a reminder", () => {
     const first = steps({ noSundayPaper: true }).find((d) => d.type === "first_sunday_ad_deadline")!;

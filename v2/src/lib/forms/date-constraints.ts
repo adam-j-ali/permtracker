@@ -49,7 +49,6 @@ import {
   FILING_WINDOW_CLOSE_DAYS,
   NOTICE_MIN_BUSINESS_DAYS,
   JOB_ORDER_MIN_DAYS,
-  SUNDAY_ADS_MIN_GAP_DAYS,
   calculateJobOrderEnd,
   subtractBusinessDays,
   calculateI140FilingDeadline,
@@ -181,14 +180,16 @@ export function getRecruitmentFieldDeadline(
   );
 
   // Field-specific reasons explaining WHY the deadline is what it is
+  const gap = secondAdMinGapDays(ads);
+  const secondAfter = `so the second ad, ${gap === 1 ? 'a day' : `${gap} days`} later,`;
   const fieldReasons: Record<string, { recruitment: string; pwd: string }> = {
     jobOrderStartDate: {
       recruitment: 'must be posted 30 days before the recruitment deadline',
       pwd: `so its ${JOB_ORDER_MIN_DAYS} days and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
     },
     sundayAdFirstDate: {
-      recruitment: `so the second ad, ${SUNDAY_ADS_MIN_GAP_DAYS} days later, still makes the recruitment deadline`,
-      pwd: `so the second ad, ${SUNDAY_ADS_MIN_GAP_DAYS} days later, and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
+      recruitment: `${secondAfter} still makes the recruitment deadline`,
+      pwd: `${secondAfter} and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
     },
     sundayAdSecondDate: {
       recruitment: 'the recruitment deadline',

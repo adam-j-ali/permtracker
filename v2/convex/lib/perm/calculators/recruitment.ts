@@ -1,4 +1,4 @@
-import { adOnSunday, secondAdInJournal, type Ad, type AdChoices } from '../recruitment/adChoices';
+import { adOnSunday, secondAdInJournal, secondAdMinGapDays, type Ad, type AdChoices } from '../recruitment/adChoices';
 import { parseISO, format, addDays, subDays } from 'date-fns';
 import { addBusinessDays, subtractBusinessDays, lastSundayOnOrBefore } from '../dates';
 import type { PwdStepLimit } from '../dates/pwdValidity';
@@ -81,9 +81,9 @@ export const STEP_DEADLINE_CONFIGS = [
 const AD_STEPS: Partial<Record<string, Ad>> = { first_sunday_ad_deadline: "first", second_sunday_ad_deadline: "second" };
 
 /**
- * A step's deadline rule on this case (recruitment/adChoices.ts). With a professional journal ad in place of one Sunday
- * ad neither ad waits for the other, so each may run to the end of recruitment. An ad that needn't be on a Sunday isn't
- * moved back to one; the days counted don't change.
+ * A step's deadline rule on this case (recruitment/adChoices.ts). The first ad's last day leaves the second the days it
+ * must still wait: a week between two Sundays, a day with no Sunday paper, none beside a professional journal ad. An ad
+ * that needn't be on a Sunday isn't moved back to one.
  */
 export function stepDeadlineConfigFor(
   config: (typeof STEP_DEADLINE_CONFIGS)[number],
@@ -91,11 +91,10 @@ export function stepDeadlineConfigFor(
 ): { key: (typeof STEP_DEADLINE_CONFIGS)[number]["key"]; daysFromRecruitment: number; daysBeforePwd: number; isSunday: boolean } {
   const ad = AD_STEPS[config.key];
   if (!ad) return config;
-  const days =
-    ad === "first" && secondAdInJournal(c)
-      ? { daysFromRecruitment: RECRUITMENT_WINDOW_DAYS, daysBeforePwd: PWD_RECRUITMENT_BUFFER_DAYS }
-      : {};
-  return { ...config, ...days, isSunday: adOnSunday(ad, c) };
+  const isSunday = adOnSunday(ad, c);
+  if (ad === "second") return { ...config, isSunday };
+  const gap = secondAdInJournal(c) ? 0 : secondAdMinGapDays(c);
+  return { ...config, daysFromRecruitment: RECRUITMENT_WINDOW_DAYS - gap, daysBeforePwd: PWD_RECRUITMENT_BUFFER_DAYS + gap, isSunday };
 }
 
 /**
