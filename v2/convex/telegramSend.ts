@@ -29,7 +29,7 @@ import {
 } from "./lib/telegramWords";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON } from "../src/lib/alertChannels";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
-import { CASE_LIFETIME, caseWatchStep, decisionEnds } from "./lib/caseWatchRules";
+import { CASE_LIFETIME, caseWatchStep, decisionEnds, heldByCooldown } from "./lib/caseWatchRules";
 import { isProgramApproval, programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 import { filingDayOnRecord } from "./lib/alertNextSteps";
 import { dayRecordMoved } from "./lib/caseDecisionDay";
@@ -271,7 +271,7 @@ export const sendForBlock = internalAction({
   },
 });
 
-type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; decidedAt?: number; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
+type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; decidedAt?: number; lastToldAt?: number; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
 
 async function readAll(ctx: ActionCtx, kind: "case" | "bulletin"): Promise<SweepRow[]> {
   const rows: SweepRow[] = [];
@@ -351,6 +351,7 @@ export const sweepCases = internalAction({
         if (step === "retire") out.closed++;
         continue;
       }
+      if (heldByCooldown(r.lastToldAt, Date.now())) continue;
       if (!run) {
         const token = await tokenReady(ctx, "telegramSend.sweepCases");
         if (!token) return out;
