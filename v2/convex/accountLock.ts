@@ -9,6 +9,7 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { getAuthSessionId } from "./lib/authUserId";
 import { caseTitle } from "./lib/caseLabel";
 import { stopPush } from "./lib/pushAddress";
+import { teamOf } from "./lib/teamStore";
 
 export const ended = internalQuery({
   args: { subject: v.string() },
@@ -111,7 +112,7 @@ export const stillOn = query({
   returns: v.union(
     v.object({
       on: v.array(
-        v.union(v.literal("keys"), v.literal("webhooks"), v.literal("calendars"), v.literal("googleCalendar"), v.literal("chat"), v.literal("push")),
+        v.union(v.literal("keys"), v.literal("webhooks"), v.literal("calendars"), v.literal("googleCalendar"), v.literal("chat"), v.literal("push"), v.literal("team")),
       ),
       shared: v.array(v.object({ caseId: v.id("cases"), title: v.string() })),
       moreShared: v.number(),
@@ -148,6 +149,8 @@ export const stillOn = query({
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
+    // A colleague invited while the switch was on still counts with it off: it comes back with the switch.
+    const team = (await teamOf(ctx, userId)).some((r) => r.state !== "ended");
     const live = keys.some((k) => k.revokedAt === undefined && (k.expiresAt ?? Infinity) > now && (k.graceUntil ?? Infinity) > now);
     const shares = await sharedCases(ctx, userId);
     const shared = [];
@@ -163,6 +166,7 @@ export const stillOn = query({
         ...(profile?.googleCalendarConnected ? (["googleCalendar"] as const) : []),
         ...(chat?.chatId !== undefined ? (["chat"] as const) : []),
         ...(profile?.pushSubscription ? (["push"] as const) : []),
+        ...(team ? (["team"] as const) : []),
       ],
       shared,
       moreShared: Math.max(0, shares.length - SHARED_NAMED),

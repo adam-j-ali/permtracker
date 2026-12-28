@@ -13,6 +13,7 @@ import { v } from "convex/values";
 import { casesTable } from "./lib/casesTable";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
+import { accessToCase } from "./lib/caseAccount";
 import { rateLimiter } from "./rateLimitConfig";
 
 /** More than any account holds: the order list is refused past this. */
@@ -50,7 +51,7 @@ export const saveCaseOrder = mutation({
 
     await rateLimiter.limit(ctx, "userCaseOrderSave", { key: userId, throws: true });
 
-    // Only the caller's own cases, once each, in the order given (Nov 25 2026). Nothing reads a case by these ids,
+    // Only cases the caller works on, once each, in the order given (Nov 25 2026). Nothing reads a case by these ids,
     // but the order row should never hold someone else's, and the list is capped before any read walks it.
     if (args.caseIds.length > MAX_ORDERED_CASES) {
       throw new Error("Too many cases in one order");
@@ -61,7 +62,7 @@ export const saveCaseOrder = mutation({
       if (seen.has(id)) continue;
       seen.add(id);
       const doc = await ctx.db.get(id);
-      if (doc && doc.userId === userId) caseIds.push(id);
+      if (await accessToCase(ctx, doc)) caseIds.push(id);
     }
 
     const now = Date.now();

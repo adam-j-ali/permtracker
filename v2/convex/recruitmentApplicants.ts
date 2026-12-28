@@ -2,7 +2,8 @@ import { ConvexError, v } from "convex/values";
 
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
+import { getCurrentUserIdOrNull } from "./lib/auth";
+import { verifyCaseAccess } from "./lib/caseAccount";
 import { isISODateString } from "./lib/perm/types";
 import {
   APPLICANT_REASON_MAX,
@@ -82,11 +83,10 @@ function clean(f: Fields): Fields {
 }
 
 async function ownCase(ctx: MutationCtx, caseId: Id<"cases">) {
-  const userId = await getCurrentUserId(ctx);
   const caseDoc = await ctx.db.get(caseId);
-  await verifyOwnership(ctx, caseDoc, "case");
+  const { accountId } = await verifyCaseAccess(ctx, caseDoc);
   if (!caseDoc || caseDoc.deletedAt !== undefined) throw new ConvexError("Case not found");
-  return userId;
+  return accountId;
 }
 
 /** A case's applicants, in the order they were added. */
@@ -96,7 +96,7 @@ export const listForCase = query({
   handler: async (ctx, args) => {
     if (!(await getCurrentUserIdOrNull(ctx))) return [];
     const caseDoc = await ctx.db.get(args.caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     return await ctx.db
       .query("recruitmentApplicants")
       .withIndex("by_caseId", (q) => q.eq("caseId", args.caseId))

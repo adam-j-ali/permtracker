@@ -51,11 +51,15 @@ export function CaseMenu({
             Close case
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={() => onDeleteRequest?.(c._id, caseName)}>
-          <TrashIcon className="size-4" />
-          Delete case
-        </DropdownMenuItem>
+        {onDeleteRequest ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => onDeleteRequest(c._id, caseName)}>
+              <TrashIcon className="size-4" />
+              Delete case
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

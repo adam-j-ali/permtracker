@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { stashClientLinkKey, takeClientLinkKey } from "@/lib/clientLinkKeyCarry";
+import { stashInviteKey, takeInviteKey } from "@/lib/inviteKeyCarry";
 
 /**
  * An invitation key rides after the `#` (no browser sends it to a server). A visitor sent to sign in first lands on
@@ -18,23 +18,31 @@ afterEach(() => {
 describe("carrying an invitation key across sign-in", () => {
   it("moves a key from the address into the tab and out of the address", () => {
     window.history.replaceState(null, "", `/login?next=%2Fcases%2Fshared%2Faccept#${KEY}`);
-    expect(stashClientLinkKey()).toBe(true);
+    expect(stashInviteKey()).toBe(true);
     expect(window.location.hash).toBe("");
     expect(window.location.search).toBe("?next=%2Fcases%2Fshared%2Faccept");
-    expect(takeClientLinkKey()).toBe(KEY);
+    expect(takeInviteKey("pcl_")).toBe(KEY);
   });
 
   it("gives the key back once, then forgets it", () => {
     window.history.replaceState(null, "", `/login#${KEY}`);
-    stashClientLinkKey();
-    expect(takeClientLinkKey()).toBe(KEY);
-    expect(takeClientLinkKey()).toBeNull();
+    stashInviteKey();
+    expect(takeInviteKey("pcl_")).toBe(KEY);
+    expect(takeInviteKey("pcl_")).toBeNull();
+  });
+
+  it("hands a key only to the page of its own kind", () => {
+    const team = KEY.replace("pcl_", "ptm_");
+    window.history.replaceState(null, "", `/login#${team}`);
+    expect(stashInviteKey()).toBe(true);
+    expect(takeInviteKey("pcl_")).toBeNull();
+    expect(takeInviteKey("ptm_")).toBe(team);
   });
 
   it("leaves an ordinary section where it is", () => {
     window.history.replaceState(null, "", "/login#terms");
-    expect(stashClientLinkKey()).toBe(false);
+    expect(stashInviteKey()).toBe(false);
     expect(window.location.hash).toBe("#terms");
-    expect(takeClientLinkKey()).toBeNull();
+    expect(takeInviteKey("pcl_")).toBeNull();
   });
 });

@@ -12,6 +12,7 @@
  * event, rather than by flipping posthog-js's mask_all_text at runtime: the SDK copies
  * that switch into its click recorder through an internal refresh this code can't see.
  */
+import { INVITE_KEY_SOURCE } from "@convex/lib/inviteKeys";
 
 /**
  * The signed-in app's first path segments: the folders of src/app/(authenticated).
@@ -58,30 +59,29 @@ const REDACTED = "[redacted]";
 const SHARE_KEY = /((?:\/|%2F)share(?:\/|%2F)recruitment(?:\/|%2F))[A-Za-z0-9_-]+/gi;
 
 /**
- * The key in an invitation to see a case someone keeps for you (convex/lib/clientCaseLinks.ts): `pcl_` and 40 letters
- * and digits, after the `#` of /cases/shared/accept, and carried in sign-in's `next` (encoded or not) or its `#`. The
- * prefix stays, so a scrubbed address still says an invitation was there.
+ * The key in an emailed invitation (convex/lib/inviteKeys.ts), after the `#` of its page and carried in sign-in's
+ * `next` (encoded or not) or its `#`. The prefix stays, so a scrubbed address still says an invitation was there.
  */
-const CLIENT_LINK_KEY = /pcl_[A-Za-z0-9]{40}/g;
+const INVITE_KEY = new RegExp(INVITE_KEY_SOURCE, "g");
 
 /** A one-time code in the button of its email (convex/lib/codeLink.ts). The page takes it out of the address first thing
  * (src/lib/auth/emailedCode.ts), so this is for a browser where that didn't run. */
 const EMAILED_CODE = /((?:#|%23)(?:code|reset-code|email-code)(?:=|%3D))[A-Za-z0-9]{6,}/gi;
 
 /**
- * A string with every share link's key, client invitation's key and emailed code replaced by "redacted", the path before
+ * A string with every share link's key, invitation's key and emailed code replaced by "redacted", the path before
  * it kept. PostHog's scrub below and the one for error reports (redactNumbers) both use it.
  */
 export function redactShareKey(s: string): string {
-  return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted").replace(EMAILED_CODE, "$1redacted");
+  return s.replace(SHARE_KEY, "$1redacted").replace(INVITE_KEY, "$1redacted").replace(EMAILED_CODE, "$1redacted");
 }
 
 /**
- * Whether a page address carries a client invitation's key anywhere: PostHog never starts on such a page load
+ * Whether a page address carries an invitation's key anywhere: PostHog never starts on such a page load
  * (src/instrumentation-client.ts), since its flags request sends the address and passes no before_send.
  */
-export function carriesClientLinkKey(address: string): boolean {
-  return /pcl_[A-Za-z0-9]{40}/.test(address);
+export function carriesInviteKey(address: string): boolean {
+  return address.search(INVITE_KEY) !== -1;
 }
 
 /** Whether a page address still carries an emailed one-time code: PostHog never starts there, for the same reason. */

@@ -16,6 +16,7 @@ import DeletionBanner from "@/components/layout/DeletionBanner";
 import ReengagementBanner from "@/components/layout/ReengagementBanner";
 import PolicyConsentBanner from "@/components/layout/PolicyConsentBanner";
 import AudienceBanner from "@/components/layout/AudienceBanner";
+import { TeamStrip } from "@/components/layout/TeamStrip";
 import Footer from "@/components/layout/Footer";
 import { SessionKeeper } from "@/components/session/SessionKeeper";
 import { ChatWidgetConnected } from "@/components/chat/ChatWidgetConnected";
@@ -104,6 +105,9 @@ export default function AuthenticatedLayout({
 
         {/* Who the app is for, shown to accounts waiting on their own case or that chose Other */}
         <AudienceBanner />
+
+        {/* Whose cases are open, for someone on a firm's team */}
+        <TeamStrip />
 
         {/* Main content - grows to fill space */}
         <main

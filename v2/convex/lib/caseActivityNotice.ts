@@ -15,6 +15,8 @@ export interface OwnChangeNotice {
   userId: Id<"users">;
   /** Left out for a deleted case: the notice outlives it, and the case's own notices go with it. */
   caseId?: Id<"cases">;
+  /** The colleague who made it (convex/team.ts), named to the account holder; null when they made it themselves. */
+  by?: { email: string } | null;
   type: "status_change" | "system";
   title: string;
   message: string;
@@ -30,6 +32,7 @@ export const OWN_CHANGE_FOLD_MS = 10 * 60_000;
  */
 export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Promise<Id<"notifications">> {
   const now = Date.now();
+  const message = n.by ? `${n.message} By ${n.by.email}.` : n.message;
   if (n.caseId) {
     const recent = await ctx.db
       .query("notifications")
@@ -38,7 +41,7 @@ export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Pro
       .take(5);
     const same = recent.find((r) => r.userId === n.userId && !r.isRead && r.title === n.title && now - r.createdAt < OWN_CHANGE_FOLD_MS);
     if (same) {
-      await ctx.db.patch(same._id, { message: n.message, priority: n.priority, updatedAt: now });
+      await ctx.db.patch(same._id, { message, priority: n.priority, updatedAt: now });
       return same._id;
     }
   }
@@ -47,7 +50,7 @@ export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Pro
     ...(n.caseId ? { caseId: n.caseId } : {}),
     type: n.type,
     title: n.title,
-    message: n.message,
+    message,
     priority: n.priority,
     isRead: false,
     own: true,

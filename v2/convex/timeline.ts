@@ -15,7 +15,7 @@ import { query, mutation, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
-import { readUserCases } from "./lib/userCases";
+import { accessToCase, casesAccount, casesAccountOrNull, readAccountCases } from "./lib/caseAccount";
 import { caseDeadlineDates, caseGreenCardDates, caseI130Interview, type CaseDeadlineDates, type CaseGreenCardDates, type CaseI130Interview } from "./lib/caseDates";
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import type { CaseType } from "./lib/perm/workVisa";
@@ -82,10 +82,10 @@ async function setCaseOnTimeline(ctx: MutationCtx, c: Doc<"cases">, show: boolea
   await ctx.db.patch(c._id, { showOnTimeline: timelineSwitchFor(c, show) });
 }
 
-/** The signed-in person's live case by id, or a "Case not found" error. */
-async function ownCase(ctx: MutationCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases">> {
+/** A live case the signed-in person works on, by id, or a "Case not found" error. */
+async function liveCase(ctx: MutationCtx, caseId: Id<"cases">): Promise<Doc<"cases">> {
   const caseDoc = await ctx.db.get(caseId);
-  if (!caseDoc || caseDoc.userId !== userId || caseDoc.deletedAt !== undefined) {
+  if (!caseDoc || caseDoc.deletedAt !== undefined || !(await accessToCase(ctx, caseDoc))) {
     throw new Error("Case not found");
   }
   return caseDoc;
@@ -108,7 +108,7 @@ export const updatePreferences = mutation({
     const now = Date.now();
 
     if (args.selectedCaseIds !== undefined) {
-      const { cases } = await readUserCases(ctx, userId);
+      const { cases } = await readAccountCases(ctx, await casesAccount(ctx));
       const shown = args.selectedCaseIds === null ? null : new Set<string>(args.selectedCaseIds);
       for (const c of cases) {
         if (shown === null) {
@@ -149,8 +149,7 @@ export const addCaseToTimeline = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const userId = await getCurrentUserId(ctx);
-    await setCaseOnTimeline(ctx, await ownCase(ctx, userId, args.caseId), true);
+    await setCaseOnTimeline(ctx, await liveCase(ctx, args.caseId), true);
     return null;
   },
 });
@@ -162,8 +161,7 @@ export const removeCaseFromTimeline = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const userId = await getCurrentUserId(ctx);
-    await setCaseOnTimeline(ctx, await ownCase(ctx, userId, args.caseId), false);
+    await setCaseOnTimeline(ctx, await liveCase(ctx, args.caseId), false);
     return null;
   },
 });
@@ -220,13 +218,13 @@ export const getCasesForTimeline = query({
   },
   handler: async (ctx, _args): Promise<TimelineCaseData[]> => {
     // Use null-safe auth check for graceful sign-out handling
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) {
+    const account = await casesAccountOrNull(ctx);
+    if (account === null) {
       return [];
     }
 
     // Live cases, newest first (convex/lib/userCases.ts)
-    const { cases: allCases } = await readUserCases(ctx, userId);
+    const { cases: allCases } = await readAccountCases(ctx, account);
 
     // Each case's own switch, unset meaning on while open (convex/lib/timelineShow.ts)
     const filteredCases = allCases.filter((c) => onTimeline(c));

@@ -10,8 +10,7 @@
 
 import { ownKindTag } from "./lib/road/caseRoadView";
 import { query } from "./_generated/server";
-import { getCurrentUserIdOrNull } from "./lib/auth";
-import { readUserCases } from "./lib/userCases";
+import { casesAccountOrNull, readAccountCases, shows } from "./lib/caseAccount";
 import { petitionFormOf } from "./lib/perm/greenCard";
 import { caseTypeOf } from "./lib/perm/workVisa";
 import { givenNameOf } from "./lib/caseLabel";
@@ -56,8 +55,8 @@ export const getDeadlines = query({
   args: {},
   handler: async (ctx) => {
     // Use null-safe auth check to gracefully handle sign-out transitions
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) {
+    const account = await casesAccountOrNull(ctx);
+    if (account === null) {
       // Return empty result during sign-out or unauthenticated state
       return {
         overdue: [],
@@ -69,7 +68,7 @@ export const getDeadlines = query({
 
     // Fetch non-deleted cases for user with reasonable limit
     // Most users have <100 cases, limit prevents unbounded growth
-    const { cases } = await readUserCases(ctx, userId);
+    const { cases } = await readAccountCases(ctx, account);
 
     // Filter out closed cases
     const activeCases = cases.filter((c) => c.caseStatus !== "closed");
@@ -134,9 +133,9 @@ export const getDeadlines = query({
 export const getWaitingCases = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) return [];
-    const active = (await readUserCases(ctx, userId)).cases.filter((c) => c.caseStatus !== "closed" && !c.isSample && !c.duplicateOf);
+    const account = await casesAccountOrNull(ctx);
+    if (account === null) return [];
+    const active = (await readAccountCases(ctx, account)).cases.filter((c) => c.caseStatus !== "closed" && !c.isSample && !c.duplicateOf);
     return (await readWithMainFacts(ctx, active.filter(waitsOnDecision))).map((c) => waitingCaseRow(c, active));
   },
 });
@@ -154,8 +153,8 @@ export const getSummary = query({
   args: {},
   handler: async (ctx) => {
     // Use null-safe auth check to gracefully handle sign-out transitions
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) {
+    const account = await casesAccountOrNull(ctx);
+    if (account === null) {
       // Return empty result during sign-out or unauthenticated state
       return {
         pwd: { count: 0, subtext: "" },
@@ -175,7 +174,7 @@ export const getSummary = query({
     }
 
     // Fetch non-deleted cases for user with reasonable limit
-    const { cases } = await readUserCases(ctx, userId);
+    const { cases } = await readAccountCases(ctx, account);
 
     // SINGLE-PASS AGGREGATION: Count all breakdowns in one loop
     // This replaces 20+ sequential filter() calls with O(n) complexity
@@ -442,8 +441,8 @@ export const getRecentActivity = query({
   args: {},
   handler: async (ctx): Promise<RecentActivityItem[]> => {
     // Use null-safe auth check to gracefully handle sign-out transitions
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) {
+    const account = await casesAccountOrNull(ctx);
+    if (account === null) {
       return [];
     }
 
@@ -451,13 +450,13 @@ export const getRecentActivity = query({
     // filtered out below still leave a full list.
     const cases = await ctx.db
       .query("cases")
-      .withIndex("by_user_and_updated_at", (q) => q.eq("userId", userId))
+      .withIndex("by_user_and_updated_at", (q) => q.eq("userId", account.accountId))
       .order("desc")
       .take(RECENT_ACTIVITY_READ);
 
     // Filter out deleted cases and keep the newest few
     const recentCases = cases
-      .filter((c) => c.deletedAt === undefined)
+      .filter((c) => c.deletedAt === undefined && shows(account, c))
       .slice(0, RECENT_ACTIVITY_SHOWN);
 
     // Build RecentActivityItem array

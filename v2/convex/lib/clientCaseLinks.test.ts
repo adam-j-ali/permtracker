@@ -10,7 +10,6 @@ import schema from "../schema";
 import {
   A_GREEN_CARD_CASE,
   CLIENT_CASE_FIELDS,
-  CLIENT_LINK_KEY_LENGTH,
   CLIENT_READ_WITHOUT_WORDS,
   SHARED_VIEW_PARTS,
   sharedViewPartsFor,
@@ -33,7 +32,6 @@ describe("the invitation's key", () => {
     expect(keys.size).toBe(200);
     for (const key of keys) {
       expect(key).toMatch(/^pcl_[A-Za-z0-9]{40}$/);
-      expect(key).toHaveLength(CLIENT_LINK_KEY_LENGTH);
       expect(isClientLinkKey(key)).toBe(true);
     }
   });

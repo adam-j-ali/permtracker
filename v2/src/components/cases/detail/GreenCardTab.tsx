@@ -505,7 +505,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {path === "consular" ? <ConsularInterviewEstimateCard caseData={caseData} /> : null}
       {path === "consular" ? (
         <ErrorBoundary fallback={<></>}>
-          <VisaStatusCard caseId={caseData._id} caseData={caseData as unknown as Record<string, unknown>} kind="iv" />
+          {caseData.colleague ? null : <VisaStatusCard caseId={caseData._id} caseData={caseData as unknown as Record<string, unknown>} kind="iv" />}
         </ErrorBoundary>
       ) : null}
       {path === "consular" ? <ClientTravelBanNote caseData={caseData as unknown as Record<string, unknown>} /> : null}

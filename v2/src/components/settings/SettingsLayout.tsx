@@ -17,6 +17,7 @@ export type SettingsSectionType =
   | "quiet-hours"
   | "calendar-sync"
   | "auto-close"
+  | "team"
   | "uscis-account"
   | "api-keys"
   | "support";
@@ -45,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "quiet-hours", label: "Quiet hours" },
   { id: "calendar-sync", label: "Calendar sync" },
   { id: "auto-close", label: "Auto-close" },
+  { id: "team", label: "Your team" },
   { id: "uscis-account", label: "USCIS account" },
   { id: "api-keys", label: "API keys" },
   { id: "support", label: "Support" },
@@ -61,6 +63,7 @@ export const WAITING_NAV_ITEMS: NavItem[] = [
   { id: "uscis-account", label: "USCIS account" },
   { id: "calendar-sync", label: "Calendar sync" },
   { id: "quiet-hours", label: "Quiet hours" },
+  { id: "team", label: "Your team" },
   { id: "api-keys", label: "For developers" },
   { id: "support", label: "Support" },
 ];

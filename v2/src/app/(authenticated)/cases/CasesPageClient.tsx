@@ -106,6 +106,7 @@ import {
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
+import { useWorksAsColleague } from "@/hooks/useTeamPlace";
 import { ALL_CASES_PARAM, OPEN_PARAM, caseListHref, caseListParams } from "@/lib/cases/caseListAddress";
 import { rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
@@ -166,6 +167,8 @@ function CaseManagerCases() {
   const router = useRouter();
   // The waiting side reaches this list too (every case, or no road yet): the firm's offers are for case managers.
   const managing = useOnboardingOptional()?.side !== "waiting";
+  // On a firm's cases, deleting, bulk changes, import and a USCIS account's paste stay with the account holder.
+  const colleague = useWorksAsColleague();
   const searchParams = useListParams();
 
   // ============================================================================
@@ -235,7 +238,7 @@ function CaseManagerCases() {
   }, [panel, managing]);
   // A client's USCIS account, pasted or dropped, saved on the cases picked for it. Offered once a client's case may take it.
   const cw1Open = useCw1CasesOpen();
-  const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true;
+  const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true && !colleague;
   const [accountOpen, setAccountOpen] = useState(false);
   const [byNumberOpen, setByNumberOpen] = useState(false);
 
@@ -991,7 +994,7 @@ function CaseManagerCases() {
   }
 
   // Moving cases in and out: at the foot of the list, beside the pager.
-  const importExport = (
+  const importExport = colleague ? null : (
     <DropdownMenu modal={false} open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button id="cases-import-export" variant="outline" className="h-11 w-full md:w-auto" loading={exportLoading} loadingText="Exporting...">
@@ -1051,7 +1054,7 @@ function CaseManagerCases() {
     // The tour points at this page's list; an account with no cases still gets the step (Oct 26 2026).
     return (
       <div data-tour="cases-list">
-        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
+        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={colleague ? undefined : () => setImportModalOpen(true)} onAddByNumber={managing ? () => setByNumberOpen(true) : undefined} />
         {/* The panel holds the other ways in, and there's nothing to export yet. */}
         {pasteOpen ? (
           <div className="mt-4 flex justify-center">
@@ -1110,16 +1113,18 @@ function CaseManagerCases() {
         {/* Phone: the primary action first with Select beside it on one row, so the first case sits a row higher.
             Import and export live at the foot of the list. */}
         <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0 md:flex md:flex-wrap md:items-center">
-          <Button
-            variant="outline"
-            className="h-11 max-md:h-12"
-            aria-pressed={selectionMode}
-            onClick={handleToggleSelectionMode}
-            aria-label={selectionMode ? "Done selecting" : "Select cases"}
-          >
-            <CheckSquareIcon className="max-sm:hidden" />
-            {selectionMode ? "Done selecting" : "Select"}
-          </Button>
+          {colleague ? null : (
+            <Button
+              variant="outline"
+              className="h-11 max-md:h-12"
+              aria-pressed={selectionMode}
+              onClick={handleToggleSelectionMode}
+              aria-label={selectionMode ? "Done selecting" : "Select cases"}
+            >
+              <CheckSquareIcon className="max-sm:hidden" />
+              {selectionMode ? "Done selecting" : "Select"}
+            </Button>
+          )}
           <Button
             size="lg"
             className="order-first md:order-none"
@@ -1150,9 +1155,11 @@ function CaseManagerCases() {
       ) : null}
 
       {/* Cases another account keeps for this one and shared with it, read-only (nothing when there are none). */}
-      <ErrorBoundary fallback={<></>}>
-        <SharedWithYouList />
-      </ErrorBoundary>
+      {colleague ? null : (
+        <ErrorBoundary fallback={<></>}>
+          <SharedWithYouList />
+        </ErrorBoundary>
+      )}
 
       {/* Filter Bar */}
       <CaseFilterBar
@@ -1202,7 +1209,7 @@ function CaseManagerCases() {
                         selectionMode={selectionMode}
                         isSelected={selectedCaseIds.has(caseData._id)}
                         onSelect={handleSelectCase}
-                        onDeleteRequest={handleSingleCaseDeleteRequest}
+                        onDeleteRequest={colleague ? undefined : handleSingleCaseDeleteRequest}
                         onArchiveRequest={handleSingleCaseArchiveRequest}
                       />
                     ))}
@@ -1231,7 +1238,7 @@ function CaseManagerCases() {
                 selectionMode={selectionMode}
                 selectedCaseIds={selectedCaseIds}
                 onSelect={handleSelectCase}
-                onDeleteRequest={handleSingleCaseDeleteRequest}
+                onDeleteRequest={colleague ? undefined : handleSingleCaseDeleteRequest}
                 onArchiveRequest={handleSingleCaseArchiveRequest}
               />
             )}
@@ -1257,7 +1264,7 @@ function CaseManagerCases() {
       </div>
 
       {/* Selection Bar (fixed at bottom) */}
-      {selectionMode && (
+      {selectionMode && !colleague && (
         <SelectionBar
           selectedCount={selectedCaseIds.size}
           totalCount={totalCount}

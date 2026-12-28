@@ -23,6 +23,7 @@ const PLACES: Record<Kind, { name: string; tab: string }> = {
   googleCalendar: { name: "Google Calendar", tab: "calendar-sync" },
   chat: { name: "Telegram chat", tab: "notifications" },
   push: { name: "Browser notifications", tab: "notifications" },
+  team: { name: "Colleagues on your team", tab: "team" },
 };
 
 const LINK = "inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:text-primary-text";

@@ -18,7 +18,7 @@
  * reminders nobody confirmed, 30 days after it was sent),
  * `uscisAlerts.expireUnconfirmed` (a USCIS receipt watch nobody confirmed, 30 days on) and
  * `clientCaseLinks.expireLinks` (a client invitation nobody accepted, 14 days on, and an ended client link, 30 days
- * after it ended).
+ * after it ended), and `team.expireInvites` (the same for a colleague's place on a firm's team).
  *
  * Not here, on purpose: the rest of `auditLogs` (kept indefinitely by the retention
  * policy, docs/compliance/DATA_RETENTION.md, and removed with an account),
@@ -239,6 +239,8 @@ export const pruneOperationalLogs = internalMutation({
       await ctx.scheduler.runAfter(0, internal.uscisAlerts.expireUnconfirmed, { now });
       // Client invitations nobody accepted, 14 days on, and ended client links 30 days after (convex/clientCaseLinks.ts).
       await ctx.scheduler.runAfter(0, internal.clientCaseLinks.expireLinks, { now });
+      // The same for invitations to a firm's team (convex/team.ts).
+      await ctx.scheduler.runAfter(0, internal.team.expireInvites, { now });
     }
     // What each run deleted, so a table that stops being pruned can be seen in the logs.
     loggers.audit.info("Old rows pruned", { ...out, more });

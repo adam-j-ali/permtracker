@@ -2,7 +2,8 @@ import { httpAction, internalAction, internalMutation, internalQuery, mutation }
 import { internal } from "./_generated/api";
 import { v, ConvexError } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
+import { getCurrentUserId } from "./lib/auth";
+import { accessToCase, verifyCaseAccess } from "./lib/caseAccount";
 import { recordError } from "./lib/errorRecording";
 import { newEntryId } from "./lib/ids";
 import { recruitmentStep } from "./lib/perm/recruitment/steps";
@@ -41,7 +42,7 @@ export const generateUploadUrl = mutation({
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     const caseDoc = await ctx.db.get(args.caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     if (!caseDoc) throw new ConvexError("Case not found");
     await rateLimiter.limit(ctx, "documentUpload", { key: userId, throws: true });
     await rateLimiter.limit(ctx, "documentUploadDaily", { key: userId, throws: true });
@@ -94,9 +95,8 @@ export const saveDocument = mutation({
     step: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await getCurrentUserId(ctx);
     const caseDoc = await ctx.db.get(args.caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     if (!caseDoc) throw new ConvexError("Case not found");
     if (args.step !== undefined && !recruitmentStep(args.step)) throw new ConvexError("That isn't a recruitment step.");
 
@@ -160,9 +160,8 @@ export const setDocumentStep = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await getCurrentUserId(ctx);
     const caseDoc = await ctx.db.get(args.caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     if (!caseDoc) throw new ConvexError("Case not found");
     if (args.step !== null && !recruitmentStep(args.step)) throw new ConvexError("That isn't a recruitment step.");
     const docs = caseDoc.documents || [];
@@ -184,9 +183,8 @@ export const setDocumentCategory = mutation({
   args: { caseId: v.id("cases"), documentId: v.string(), category: documentCategory },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await getCurrentUserId(ctx);
     const caseDoc = await ctx.db.get(args.caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     if (!caseDoc) throw new ConvexError("Case not found");
     const docs = caseDoc.documents || [];
     if (!docs.some((d) => d.id === args.documentId)) throw new ConvexError("That document isn't on this case.");
@@ -210,9 +208,8 @@ export const removeDocument = mutation({
     documentId: v.string(),
   },
   handler: async (ctx, args) => {
-    await getCurrentUserId(ctx);
     const caseDoc = await ctx.db.get(args.caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     if (!caseDoc) throw new ConvexError("Case not found");
 
     const docs = caseDoc.documents || [];
@@ -243,16 +240,15 @@ export const removeDocument = mutation({
 // Opening a file
 // ============================================================================
 
-/** One file of the signed-in person's own live case, or null: another account's, a deleted case's, or none. */
+/** One file of a live case the signed-in person works on, or null: another account's, a deleted case's, or none. */
 export const ownFile = internalQuery({
   args: { caseId: v.string(), documentId: v.string() },
   returns: v.union(v.null(), v.object({ storageId: v.id("_storage"), name: v.string(), mimeType: v.string() })),
   handler: async (ctx, args) => {
-    const userId = await getCurrentUserIdOrNull(ctx);
     const caseId = ctx.db.normalizeId("cases", args.caseId);
-    if (userId === null || caseId === null) return null;
+    if (caseId === null) return null;
     const caseDoc = await ctx.db.get(caseId);
-    if (!caseDoc || caseDoc.userId !== userId || caseDoc.deletedAt !== undefined) return null;
+    if (!caseDoc || caseDoc.deletedAt !== undefined || !(await accessToCase(ctx, caseDoc))) return null;
     const doc = (caseDoc.documents ?? []).find((d) => d.id === args.documentId);
     const storageId = doc?.storageId ? ctx.db.system.normalizeId("_storage", doc.storageId) : null;
     return doc && storageId ? { storageId, name: doc.name, mimeType: doc.mimeType } : null;

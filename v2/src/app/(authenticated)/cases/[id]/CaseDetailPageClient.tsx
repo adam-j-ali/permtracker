@@ -574,41 +574,44 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 >
                   <BookmarkSimpleIcon weight={caseData.isFavorite ? "fill" : "regular"} className={cn("size-5", caseData.isFavorite && "text-data-warn-ink")} />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleToggleCalendarSync}
-                  disabled={isTogglingCalendarSync || checkingCalendar}
-                  title={
-                    checkingCalendar
-                      ? "Checking your Google Calendar connection"
-                      : caseData.calendarSyncEnabled && isGoogleConnected
-                      ? "Synced to Google Calendar"
-                      : caseData.calendarSyncEnabled
-                        ? "Calendar not connected: open settings to connect it"
-                        : "Not synced to Google Calendar"
-                  }
-                  aria-label={
-                    checkingCalendar
-                      ? "Checking your Google Calendar connection"
-                      : caseData.calendarSyncEnabled && !isGoogleConnected
-                      ? "Calendar not connected: open settings"
-                      : caseData.calendarSyncEnabled
-                        ? "Stop syncing to Google Calendar"
-                        : "Sync to Google Calendar"
-                  }
-                  aria-pressed={caseData.calendarSyncEnabled && isGoogleConnected}
-                >
-                  {checkingCalendar ? (
-                    <CalendarBlankIcon className="size-5 text-muted-foreground" />
-                  ) : caseData.calendarSyncEnabled && isGoogleConnected ? (
-                    <CalendarCheckIcon className="size-5 text-primary-text" />
-                  ) : caseData.calendarSyncEnabled ? (
-                    <CalendarSlashIcon className="size-5 text-data-warn-ink" />
-                  ) : (
-                    <CalendarBlankIcon className="size-5 text-muted-foreground" />
-                  )}
-                </Button>
+                {/* The calendar it syncs to is the account holder's own. */}
+                {caseData.colleague ? null : (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleToggleCalendarSync}
+                    disabled={isTogglingCalendarSync || checkingCalendar}
+                    title={
+                      checkingCalendar
+                        ? "Checking your Google Calendar connection"
+                        : caseData.calendarSyncEnabled && isGoogleConnected
+                        ? "Synced to Google Calendar"
+                        : caseData.calendarSyncEnabled
+                          ? "Calendar not connected: open settings to connect it"
+                          : "Not synced to Google Calendar"
+                    }
+                    aria-label={
+                      checkingCalendar
+                        ? "Checking your Google Calendar connection"
+                        : caseData.calendarSyncEnabled && !isGoogleConnected
+                        ? "Calendar not connected: open settings"
+                        : caseData.calendarSyncEnabled
+                          ? "Stop syncing to Google Calendar"
+                          : "Sync to Google Calendar"
+                    }
+                    aria-pressed={caseData.calendarSyncEnabled && isGoogleConnected}
+                  >
+                    {checkingCalendar ? (
+                      <CalendarBlankIcon className="size-5 text-muted-foreground" />
+                    ) : caseData.calendarSyncEnabled && isGoogleConnected ? (
+                      <CalendarCheckIcon className="size-5 text-primary-text" />
+                    ) : caseData.calendarSyncEnabled ? (
+                      <CalendarSlashIcon className="size-5 text-data-warn-ink" />
+                    ) : (
+                      <CalendarBlankIcon className="size-5 text-muted-foreground" />
+                    )}
+                  </Button>
+                )}
                 {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
                 <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
                   <ChartBarHorizontalIcon aria-hidden="true" />
@@ -668,11 +671,15 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                     Close case
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={() => setDeleteDialogOpen(true)}>
-                  <TrashIcon className="size-4" />
-                  Delete case
-                </DropdownMenuItem>
+                {caseData.colleague ? null : (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={() => setDeleteDialogOpen(true)}>
+                      <TrashIcon className="size-4" />
+                      Delete case
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -741,7 +748,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       {!isClosed && !isSample && permNumber && caseData.eta9089FilingDate ? (
         <FilingDayOffer caseId={caseId} caseNumber={permNumber} saved={caseData.eta9089FilingDate} />
       ) : null}
-      {!isClosed ? <CertificationDayHint caseId={caseId} saved={caseData.eta9089CertificationDate} dol={caseData.dolCertificationDate} /> : null}
+      {!isClosed && !caseData.colleague ? <CertificationDayHint caseId={caseId} saved={caseData.eta9089CertificationDate} dol={caseData.dolCertificationDate} /> : null}
 
       <CaseDetailTabs
         activeTab={activeTab}
@@ -799,7 +806,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           />
           )}
           {/* A firm's other cases for possibly the same person, and the groups this one waits in. */}
-          {mine || isSample || isOwnCaseMarked(caseData) ? null : (
+          {mine || isSample || caseData.colleague || isOwnCaseMarked(caseData) ? null : (
             <div className="mt-6 empty:hidden">
               <PersonCasesCard caseId={caseId} caseData={caseData} />
             </div>
@@ -841,12 +848,14 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         </TabPanel>
       </CaseDetailTabs>
 
-      <div className="flex justify-end">
-        <Button variant="outline" className="text-data-bad-ink" onClick={() => setDeleteDialogOpen(true)} disabled={isUpdating}>
-          <TrashIcon aria-hidden="true" />
-          Delete case
-        </Button>
-      </div>
+      {caseData.colleague ? null : (
+        <div className="flex justify-end">
+          <Button variant="outline" className="text-data-bad-ink" onClick={() => setDeleteDialogOpen(true)} disabled={isUpdating}>
+            <TrashIcon aria-hidden="true" />
+            Delete case
+          </Button>
+        </div>
+      )}
 
       <footer className="space-y-3 border-t border-border pt-4">
         <NotLegalAdviceNotice variant="deadline" className="border-t-0 pt-0" />

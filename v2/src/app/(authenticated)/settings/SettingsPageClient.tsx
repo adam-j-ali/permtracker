@@ -28,6 +28,7 @@ import { CalendarAddressesSection } from "@/components/settings/CalendarAddresse
 import SupportSection from "@/components/settings/SupportSection";
 import ApiKeysSection from "@/components/settings/ApiKeysSection";
 import WebhooksSection from "@/components/settings/WebhooksSection";
+import TeamSection from "@/components/settings/TeamSection";
 import UscisAccountTab from "@/components/settings/UscisAccountTab";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeading } from "../components/PageHeading";
@@ -111,6 +112,10 @@ export function SettingsPageClient() {
   const visaStatusOpen = useQuery(api.visaStatus.isOpen, {}) ?? false;
   const nvcNoticeOpen = useQuery(api.nvcDayNotices.isOpen, {}) ?? false;
   const clientDatesOpen = useQuery(api.suggestedDates.isOpen, {}) ?? false;
+
+  // The team tab: for the managing side while colleagues are open, and for anyone who's on a team, to leave it.
+  const team = useQuery(api.team.mine, {});
+  const teamTab = team ? !waiting || team.place !== null : false;
 
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const userEmail = user?.email ?? "";
@@ -228,6 +233,8 @@ export function SettingsPageClient() {
         );
       case "auto-close":
         return <DeadlineEnforcementToggle />;
+      case "team":
+        return <TeamSection />;
       case "uscis-account":
         return <UscisAccountTab />;
       case "api-keys":
@@ -255,7 +262,7 @@ export function SettingsPageClient() {
 
         {/* Settings Layout with Navigation */}
         <SettingsLayout
-          items={waiting ? WAITING_NAV_ITEMS : NAV_ITEMS}
+          items={(waiting ? WAITING_NAV_ITEMS : NAV_ITEMS).filter((item) => item.id !== "team" || teamTab)}
           activeSection={activeSection}
           onSectionChange={handleSectionChange}
         >

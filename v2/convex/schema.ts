@@ -652,6 +652,44 @@ export default defineSchema({
     .index("by_tokenHash", ["tokenHash"])
     .index("by_status_and_expiresAt", ["status", "expiresAt"]),
 
+  /**
+   * A colleague on a firm's team: someone the account holder invited to work on the account's cases with their own
+   * sign-in (convex/team.ts; whose cases they then see is lib/caseAccount.ts). The invitation works like a client
+   * link's above: a random key in the email, only its hash here, accepted signed in to the address it went to. The
+   * holder's end deletes the row; the colleague's (declining, or leaving) and an invitation's expiry erase the address,
+   * the key and the account, and the row stays ENDED_KEEP_DAYS for the holder's list. It goes with either account.
+   */
+  teamMembers: defineTable({
+    /** The account whose cases it opens. */
+    firmId: v.id("users"),
+    /** The address invited, trimmed and lowercased. Erased when it ends. */
+    email: v.optional(v.string()),
+    /** Who the invitation said asked (clientInviterLabel), shown to the colleague. */
+    invitedBy: v.string(),
+    /** The SHA-256 of `team-accept:<key>`; the key itself is never stored. */
+    tokenHash: v.optional(v.string()),
+    state: v.union(v.literal("invited"), v.literal("member"), v.literal("ended")),
+    invitedAt: v.number(),
+    lastSentAt: v.number(),
+    sentCount: v.number(),
+    /** Set when the newest invitation email couldn't be sent. */
+    inviteFailedAt: v.optional(v.number()),
+    /** While invited, when the key stops working; once ended, when the row is deleted. */
+    expiresAt: v.number(),
+    /** The colleague's account, while they're on the team: one team an account at a time. */
+    memberId: v.optional(v.id("users")),
+    joinedAt: v.optional(v.number()),
+    /** Whether the colleague is working on the firm's cases now, rather than their own. */
+    working: v.optional(v.boolean()),
+    endedAt: v.optional(v.number()),
+    /** The colleague declined or left ("colleague"), or the invitation ran out ("expired"). */
+    endedBy: v.optional(v.union(v.literal("colleague"), v.literal("expired"))),
+  })
+    .index("by_firmId", ["firmId"])
+    .index("by_memberId", ["memberId"])
+    .index("by_tokenHash", ["tokenHash"])
+    .index("by_state_and_expiresAt", ["state", "expiresAt"]),
+
   // Notifications for deadline alerts and system messages
   notifications: defineTable({
     // Relationships
@@ -806,7 +844,9 @@ export default defineSchema({
 
   // Audit logging for detailed change tracking (append-only, but for a deleted case's copy: convex/lib/deletedCases.ts)
   auditLogs: defineTable({
-    userId: v.id("users"), // Who made the change
+    userId: v.id("users"), // Who made the change; for a case, the account it belongs to
+    /** The colleague who made it, on a firm's case (convex/team.ts). Absent: the account itself. */
+    actorId: v.optional(v.id("users")),
     tableName: v.string(), // Which table was affected
     documentId: v.string(), // ID of affected document (stored as string for flexibility)
     action: v.union(

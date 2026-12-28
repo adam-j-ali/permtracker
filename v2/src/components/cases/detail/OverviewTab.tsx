@@ -371,9 +371,9 @@ export function OverviewTab({
 
       {/* Who else is on the case, one handle on a phone: the deadline reminders for a second person, the client's own
           read-only view (convex/clientCaseLinks.ts) and the family's cases in one view (convex/households.ts). The sample
-          case has none. A case marked as the account holder's own or their household's goes out as their own, behind its
+          case has none, and a colleague's page doesn't either: they stay with the account holder (convex/team.ts). A case marked as the account holder's own or their household's goes out as their own, behind its
           own switch. */}
-      {caseData.isSample !== true ? (
+      {caseData.isSample !== true && !caseData.colleague ? (
         <PhonePart title="People on this case" line="Reminders for someone else, who can see the case, and the family's cases">
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} employer={road !== "family" && !PERSONAL_ONLY_BASES.has(road as CaseBasis)} />{" "}

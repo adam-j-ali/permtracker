@@ -72,10 +72,9 @@ import {
 } from "./_generated/server";
 import { casesTable } from "./lib/casesTable";
 import { watchCaseForUser } from "./caseAlerts";
-import { admitConfirmation, confirmationWouldWait } from "./confirmationQueue";
 import { disableForEmail } from "./emailPrefs";
 import { inviterFor } from "./reminderRecipients";
-import { CLIENT_INVITES_PER_ACCOUNT, noteRefusal } from "./lib/alertBudgets";
+import { CLIENT_INVITES_PER_ACCOUNT } from "./lib/alertBudgets";
 import { accountBesideFirm } from "./lib/accountBesideFirm";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROAD_NOT_SHARED } from "./lib/firmRoads";
@@ -114,7 +113,7 @@ import {
 import { isOwnCaseMarked } from "./lib/caseWhose";
 import { ROWS_PER_CASE, accountAlertAddress, casesSharedIn, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
-import { isEmailBlocked } from "./lib/emailBlocklist";
+import { chargeInvite, wasSentTo, type InviteRefusal } from "./lib/invitations";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { longDate } from "./lib/months";
@@ -123,7 +122,6 @@ import { allowsUse } from "./lib/savedFactUses";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { finalActionCurrent } from "./lib/road/visaFinalAction";
-import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { clientSuggestsOpen } from "./lib/suggestedDates";
 import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
@@ -355,25 +353,12 @@ export const forCase = query({
   },
 });
 
-/** A full pool or the day's public ceiling: counted for the admin panel, nothing queued. */
-async function poolFull(ctx: MutationCtx): Promise<{ ok: false; message: string }> {
-  await noteRefusal(ctx, "clientInvite");
-  log.warn("client invitation refused: the day's pool or public ceiling is full");
-  return { ok: false, message: POOL_FULL };
-}
+const REFUSED: Record<InviteRefusal, string> = { day: DAY_SPENT, pool: POOL_FULL, blocked: CANT_INVITE };
 
-/** The charges every send makes, in order: the account's day, then the pool (read first, charged last). */
+/** Steps 6 to 9's charges (chargeInvite in lib/invitations.ts), refused in words. */
 async function chargeSend(ctx: MutationCtx, userId: Id<"users">, email: string): Promise<{ ok: false; message: string } | null> {
-  // Every try from here is charged to the account's day, whatever the address, so the blocklist can't be read by
-  // trying addresses: a returned refusal still commits this charge.
-  const perAccount = await checkAndRecordRateLimit(ctx, userId, ACCOUNT_LIMIT_ACTION, CLIENT_INVITES_PER_ACCOUNT);
-  if (!perAccount.allowed) return { ok: false, message: DAY_SPENT };
-  // A full pool answers before the address is looked at, so it answers every address alike.
-  if (await confirmationWouldWait(ctx, "clientInvite")) return await poolFull(ctx);
-  if (isEmailBlocked(email)) return { ok: false, message: CANT_INVITE };
-  const pool = await admitConfirmation(ctx, "clientInvite");
-  if (!pool.allowed) return await poolFull(ctx);
-  return null;
+  const refused = await chargeInvite(ctx, { userId, email, action: ACCOUNT_LIMIT_ACTION, perAccount: CLIENT_INVITES_PER_ACCOUNT, pool: "clientInvite" });
+  return refused ? { ok: false, message: REFUSED[refused] } : null;
 }
 
 /** Steps 1 to 4 and 6 to 9 of the module's order, for `invite`. */
@@ -689,36 +674,6 @@ const acceptV = v.union(
   v.object({ ok: v.literal(false), message: v.string() }),
 );
 
-/**
- * One inbox, strictly, for deciding who may take an invitation: trimmed and lowercased, and only on Gmail its dots and
- * a "+tag" dropped (Gmail delivers those to one inbox). Elsewhere a "+tag" or a dot can be another person's mailbox, so
- * nothing more is folded: canonicalAddress folds a "+tag" on every domain, which is the safe side for a refusal list
- * and the unsafe side for handing over a case.
- */
-export function strictInbox(email: string): string {
-  const lower = email.trim().toLowerCase();
-  const at = lower.lastIndexOf("@");
-  if (at < 0) return lower;
-  const domain = lower.slice(at + 1);
-  if (domain !== "gmail.com" && domain !== "googlemail.com") return lower;
-  let local = lower.slice(0, at);
-  const plus = local.indexOf("+");
-  if (plus > 0) local = local.slice(0, plus);
-  return `${local.replace(/\./g, "") || local}@gmail.com`;
-}
-
-/** The addresses a sign-in confirmed for an account: a password sign-in's confirmed address, and for a Google sign-in
- * the account's address, which Google confirms. Never the profile's address alone. */
-async function confirmedAddresses(ctx: QueryCtx, userId: Id<"users">): Promise<string[]> {
-  const user = await ctx.db.get("users", userId);
-  const out: string[] = [];
-  for await (const a of ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId))) {
-    if (a.provider === "password" && typeof a.emailVerified === "string" && a.emailVerified) out.push(a.emailVerified);
-    if (a.provider === "google" && user?.email) out.push(user.email);
-  }
-  return out;
-}
-
 /** The page's Accept button: the case joins the caller's account, read-only. */
 export const accept = mutation({
   args: { key: v.string() },
@@ -737,10 +692,7 @@ export const accept = mutation({
     if (Date.now() > row.expiresAt) return { ok: false as const, message: EXPIRED };
     // Only the account the invitation went to, with that address confirmed, can take the case: a forwarded or leaked
     // link otherwise hands a firm's client record to whoever opens it first.
-    const invited = row.email ? strictInbox(row.email) : null;
-    if (!invited || !(await confirmedAddresses(ctx, userId)).some((a) => strictInbox(a) === invited)) {
-      return { ok: false as const, message: OTHER_ADDRESS };
-    }
+    if (!(await wasSentTo(ctx, userId, row.email))) return { ok: false as const, message: OTHER_ADDRESS };
 
     const mine = await ctx.db
       .query("clientCaseLinks")

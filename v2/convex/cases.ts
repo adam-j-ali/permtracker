@@ -8,6 +8,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { casesTable } from "./lib/casesTable";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
+import { accessToCase, casesAccount, casesAccountOrNull, readAccountCases, shows, verifyCaseAccess } from "./lib/caseAccount";
 import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } from "./lib/documents";
@@ -207,22 +208,22 @@ export const list = query({
   },
   handler: async (ctx, args) => {
     // Use null-safe auth check for graceful sign-out/timeout handling
-    const userId = await getCurrentUserIdOrNull(ctx);
+    const account = await casesAccountOrNull(ctx);
 
     // Return empty array if not authenticated (handles sign-out transitions gracefully)
-    if (userId === null) {
+    if (account === null) {
       return [];
     }
 
     // Security: Verify userId exists in users table (protects against invalid/foreign auth tokens)
-    const userExists = await ctx.db.get(userId);
+    const userExists = await ctx.db.get(account.accountId);
     if (!userExists) {
-      console.warn("[list] Invalid userId from auth token:", userId);
+      console.warn("[list] Invalid userId from auth token:", account.actorId);
       return [];
     }
 
     // Live cases, newest first (convex/lib/userCases.ts)
-    let filteredCases = (await readUserCases(ctx, userId)).cases;
+    let filteredCases = (await readAccountCases(ctx, account)).cases;
 
     // Apply status filter if provided
     // A stage is a green card case's; an H-1B or H-2 case has none (closed excepted).
@@ -298,7 +299,8 @@ export const get = query({
     }
 
     // Verify ownership
-    if (caseDoc.userId !== userId) {
+    const account = await accessToCase(ctx, caseDoc);
+    if (!account) {
       // User doesn't own this case (security: don't reveal case exists)
       if (process.env.NODE_ENV === "development") {
         log.debug('Case access denied', { resourceId: args.id, userId });
@@ -309,7 +311,12 @@ export const get = query({
     // A derivative reads its main case's category and priority date (convex/lib/derivative.ts).
     const [read] = await readWithMainFacts(ctx, [caseDoc]);
     // Decrypt FEIN for display
-    return { ...withFileAddresses(read!), employerFein: await decryptFein(caseDoc.employerFein) };
+    return {
+      ...withFileAddresses(read!),
+      employerFein: await decryptFein(caseDoc.employerFein),
+      // The page leaves out what stays with the account holder (convex/team.ts).
+      ...(account.colleague ? { colleague: true as const } : {}),
+    };
   },
 });
 
@@ -341,14 +348,13 @@ export const greenCardForPerson = query({
   args: { id: v.string() },
   returns: v.union(ac21SourceValidator, v.null()),
   handler: async (ctx, args): Promise<Infer<typeof ac21SourceValidator> | null> => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) return null;
     const id = ctx.db.normalizeId("cases", args.id);
     if (id === null) return null;
     const h1b = await ctx.db.get("cases", id);
-    if (!h1b || h1b.userId !== userId || h1b.deletedAt !== undefined || caseTypeOf(h1b) !== "h1b") return null;
+    const account = await accessToCase(ctx, h1b);
+    if (!h1b || !account || h1b.deletedAt !== undefined || caseTypeOf(h1b) !== "h1b") return null;
     if (!personKey(h1b.beneficiaryIdentifier)) return null;
-    const source = pickAc21Source(h1b.beneficiaryIdentifier, (await readUserCases(ctx, userId)).cases);
+    const source = pickAc21Source(h1b.beneficiaryIdentifier, (await readAccountCases(ctx, account)).cases);
     if (!source) return null;
     // Only the fields the reading needs, and only those the case holds.
     const out: Record<string, unknown> = { _id: source._id };
@@ -1140,10 +1146,11 @@ export const create = mutation({
   args: caseCreateArgs,
   handler: async (ctx, sent) => {
     const args = withoutBlanks(sent);
-    const userId = await getCurrentUserId(ctx);
+    // Whose cases it joins; a colleague's joins the firm's (convex/lib/caseAccount.ts).
+    const { accountId: userId, actorId, colleague } = await casesAccount(ctx);
 
     // Per-user rate limit (caps compromised-JWT abuse)
-    await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+    await rateLimiter.limit(ctx, "caseCreate", { key: actorId, throws: true });
 
     // Input length validation (PI1 — Processing Integrity)
     validateCaseText(args);
@@ -1181,6 +1188,7 @@ export const create = mutation({
         await noticeOwnChange(ctx, {
           userId,
           caseId,
+          by: colleague,
           type: "status_change",
           title: "New case created",
           message: `A case for ${caseInSentence(args, "you")} was added at ${formatCaseStatus(effectiveCaseStatus, petitionFormOf(args))}.`,
@@ -1589,7 +1597,7 @@ export const previewUpdate = query({
   }),
   handler: async (ctx, args) => {
     const caseDoc = await ctx.db.get(args.id);
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
     if (caseDoc!.deletedAt !== undefined) throw new ConvexError("Cannot update deleted case");
     const plan = planCaseUpdate(caseDoc!, blanksCleared(args, CLEARABLE_FIELDS));
     return {
@@ -1612,10 +1620,10 @@ export const update = mutation({
     const caseDoc = await ctx.db.get(args.id);
 
     // Verify ownership (throws if not found or not owned by user)
-    await verifyOwnership(ctx, caseDoc, "case");
+    const account = await verifyCaseAccess(ctx, caseDoc);
 
     // Per-user rate limit (caps compromised-JWT abuse)
-    await rateLimiter.limit(ctx, "caseUpdate", { key: caseDoc!.userId, throws: true });
+    await rateLimiter.limit(ctx, "caseUpdate", { key: account.actorId, throws: true });
 
     // Check not deleted
     if (caseDoc!.deletedAt !== undefined) {
@@ -1829,7 +1837,7 @@ export const update = mutation({
     try {
       const newDoc = oldDoc!.isSample === true ? null : await ctx.db.get(args.id);
       const changed = newDoc ? changedCaseFields(oldDoc!, newDoc) : [];
-      const notice = { userId: oldDoc!.userId, caseId: args.id };
+      const notice = { userId: oldDoc!.userId, caseId: args.id, by: account.colleague };
       if (changed.length === 0) {
         // Nothing to tell.
       } else if (caseStatusChanged) {
@@ -1861,7 +1869,7 @@ export const update = mutation({
           ...notice,
           type: "system",
           title: "Case updated",
-          message: `Your changes to ${caseLabel} were saved.`,
+          message: account.colleague ? `${sentenceStart(caseLabel)} was changed.` : `Your changes to ${caseLabel} were saved.`,
           priority: "low",
         });
       }
@@ -2619,7 +2627,7 @@ export const toggleFavorite = mutation({
     const caseDoc = await ctx.db.get(args.id);
 
     // Verify ownership
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
 
     // Toggle favorite state
     const newFavoriteState = !caseDoc!.isFavorite;
@@ -2645,7 +2653,7 @@ export const togglePinned = mutation({
     const caseDoc = await ctx.db.get(args.id);
 
     // Verify ownership
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
 
     // Toggle pinned state (handle undefined as false for existing documents)
     const newPinnedState = !(caseDoc!.isPinned ?? false);
@@ -2849,7 +2857,7 @@ export const clearJobDescription = mutation({
     if (!caseDoc) {
       throw new ConvexError("Case not found");
     }
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
 
     if (caseDoc.deletedAt !== undefined) {
       throw new ConvexError("Cannot update deleted case");
@@ -2904,8 +2912,8 @@ export const checkDuplicates = query({
       existingCaseStatus?: string;
     }>;
   }> => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId) {
+    const account = await casesAccountOrNull(ctx);
+    if (!account) {
       return { duplicates: [] };
     }
 
@@ -2913,9 +2921,10 @@ export const checkDuplicates = query({
     const existingCases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) =>
-        q.eq("userId", userId).eq("deletedAt", undefined)
+        q.eq("userId", account.accountId).eq("deletedAt", undefined)
       )
-      .collect();
+      .collect()
+      .then((rows) => rows.filter((c) => shows(account, c)));
 
     // Create a Map of existing employer+beneficiary combinations
     // Exclude the case being edited (if provided)
@@ -3608,10 +3617,10 @@ export const listFiltered = query({
   },
   handler: async (ctx, args): Promise<CaseListResponse> => {
     // 1. Get authenticated user (null-safe for sign-out transitions)
-    const userId = await getCurrentUserIdOrNull(ctx);
+    const account = await casesAccountOrNull(ctx);
 
     // Return empty result if not authenticated (handles sign-out transitions gracefully)
-    if (userId === null) {
+    if (account === null) {
       return {
         cases: [],
         pagination: createCaseListPagination({
@@ -3623,9 +3632,9 @@ export const listFiltered = query({
     }
 
     // 1.5 Security: Verify userId exists in users table (protects against invalid/foreign auth tokens)
-    const userExists = await ctx.db.get(userId);
+    const userExists = await ctx.db.get(account.accountId);
     if (!userExists) {
-      console.warn("[listFiltered] Invalid userId from auth token:", userId);
+      console.warn("[listFiltered] Invalid userId from auth token:", account.actorId);
       return {
         cases: [],
         pagination: createCaseListPagination({
@@ -3638,12 +3647,12 @@ export const listFiltered = query({
 
     // 2-3. Live cases, newest first; `truncated` says when the account holds
     // more than one read returns (convex/lib/userCases.ts)
-    const read = await readUserCases(ctx, userId);
+    const read = await readAccountCases(ctx, account);
     let filteredCases = read.cases;
     const totalUnfilteredCount = filteredCases.length;
 
     // 4-6. Stage, progress, favourites, duplicates and active-only
-    const visas = await visaStatusByCase(ctx, userId);
+    const visas = await visaStatusByCase(ctx, account.accountId);
     filteredCases = applyCaseListFilters(filteredCases, args, visas);
 
     // 7. Project each case to CaseCardData using helper function
@@ -3669,7 +3678,7 @@ export const listFiltered = query({
       // whichever cases came first in the account, and a card just placed first could be on page 2.
       const saved = await ctx.db
         .query("userCaseOrder")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId))
+        .withIndex("by_user_id", (q) => q.eq("userId", account.actorId))
         .first();
       const order = orderLookup(saved?.caseIds ?? []);
       // The sort is stable, so a case with no place of its own keeps the order it was dragged over.
@@ -3713,9 +3722,9 @@ export const listFiltered = query({
 export const readCoverage = query({
   args: {},
   handler: async (ctx): Promise<{ truncated: boolean; max: number }> => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (userId === null) return { truncated: false, max: USER_CASES_MAX };
-    const { truncated } = await readUserCases(ctx, userId);
+    const account = await casesAccountOrNull(ctx);
+    if (account === null) return { truncated: false, max: USER_CASES_MAX };
+    const { truncated } = await readAccountCases(ctx, account);
     return { truncated, max: USER_CASES_MAX };
   },
 });
@@ -3728,26 +3737,26 @@ export const listFilteredIds = query({
   args: caseListFilterArgs,
   handler: async (ctx, args): Promise<Id<"cases">[]> => {
     // 1. Get authenticated user (null-safe for sign-out transitions)
-    const userId = await getCurrentUserIdOrNull(ctx);
+    const account = await casesAccountOrNull(ctx);
 
     // Return empty result if not authenticated
-    if (userId === null) {
+    if (account === null) {
       return [];
     }
 
     // 1.5 Security: Verify userId exists in users table (protects against invalid/foreign auth tokens)
-    const userExists = await ctx.db.get(userId);
+    const userExists = await ctx.db.get(account.accountId);
     if (!userExists) {
-      console.warn("[listFilteredIds] Invalid userId from auth token:", userId);
+      console.warn("[listFilteredIds] Invalid userId from auth token:", account.actorId);
       return [];
     }
 
     // 2-3. Live cases, newest first (convex/lib/userCases.ts)
-    const held = (await readUserCases(ctx, userId)).cases;
+    const held = (await readAccountCases(ctx, account)).cases;
     let filteredCases = held;
 
     // 4-7. Stage, progress, favourites, duplicates and active-only
-    filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, userId));
+    filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, account.accountId));
 
     // 8. The list's own search, so "select all" and "export what's shown" pick
     // exactly the cases the list shows, fuzzy matches included.
@@ -3779,7 +3788,7 @@ export const reopenCase = mutation({
     const caseDoc = await ctx.db.get(args.id);
 
     // Verify ownership (throws if not found or not owned by user)
-    await verifyOwnership(ctx, caseDoc, "case");
+    await verifyCaseAccess(ctx, caseDoc);
 
     // Only allow reopening closed cases
     if (caseDoc!.caseStatus !== "closed") {
@@ -3869,7 +3878,7 @@ export const listByIds = query({
       // Skip if not found, deleted, or not owned by user
       if (!caseDoc) continue;
       if (caseDoc.deletedAt !== undefined) continue;
-      if (caseDoc.userId !== userId) continue;
+      if (!(await accessToCase(ctx, caseDoc))) continue;
 
       // Return full case data (excluding userId for privacy), decrypt FEIN
       const { userId: _userId, ...caseData } = caseDoc;
@@ -3963,9 +3972,9 @@ export const numbersHeld = query({
   args: {},
   returns: v.array(v.string()),
   handler: async (ctx) => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId) return [];
-    const { cases } = await readUserCases(ctx, userId);
+    const account = await casesAccountOrNull(ctx);
+    if (!account) return [];
+    const { cases } = await readAccountCases(ctx, account);
     const held = new Set<string>();
     for (const c of cases) {
       for (const n of [c.caseNumber, c.eta9089CaseNumber, c.pwdCaseNumber, c.lcaCaseNumber, c.h2CaseNumber]) if (n) held.add(n.trim().toUpperCase());

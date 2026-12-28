@@ -36,6 +36,10 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
     kind: "account",
     rule: "deleted when the owner ends it, with its case and with either account; an ended or expired one 30 days on (clientCaseLinks.expireLinks)",
   },
+  teamMembers: {
+    kind: "account",
+    rule: "deleted when the account holder takes the colleague off, and with either account; an ended or expired one 30 days on (team.expireInvites)",
+  },
   notifications: { kind: "account", rule: "deleted with the account; old read ones are cleared by the scheduled jobs" },
   conversations: { kind: "account", rule: "deleted with the account, or by the person" },
   conversationMessages: { kind: "account", rule: "deleted with their conversation" },

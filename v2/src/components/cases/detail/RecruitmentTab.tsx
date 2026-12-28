@@ -437,7 +437,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
         position={caseData.positionTitle ?? null}
         caseNumber={caseData.caseNumber ?? null}
       />
-      <ShareWithClient caseId={caseData._id} />
+      {caseData.colleague ? null : <ShareWithClient caseId={caseData._id} />}
     </div>
   );
 }

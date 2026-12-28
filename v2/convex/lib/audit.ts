@@ -202,14 +202,19 @@ export async function logAudit(
   }
 ): Promise<void> {
   try {
-    const userId = params.userId ?? await getCurrentUserId(ctx);
+    const actorId = params.userId ?? await getCurrentUserId(ctx);
+    // A case's changes are kept under the account it belongs to, whose restore, export and deletion read them there. A
+    // colleague's (convex/team.ts) also says who made it.
+    const holder = params.tableName === "cases" ? ((params.oldDoc ?? params.newDoc)?.userId as Id<"users"> | undefined) : undefined;
+    const userId = holder ?? actorId;
     const namedOnly = NAMED_ONLY[params.tableName] ?? [];
     const changes = calculateChanges(params.oldDoc ?? null, params.newDoc ?? null).map((c) =>
       namedOnly.includes(c.field) ? { field: c.field } : c,
     );
 
     await ctx.db.insert("auditLogs", {
-      userId: userId,
+      userId,
+      ...(actorId !== userId ? { actorId } : {}),
       tableName: params.tableName,
       documentId: params.documentId.toString(),
       action: params.action,

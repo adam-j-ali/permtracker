@@ -9,6 +9,7 @@ import type { Doc } from "../_generated/dataModel";
 import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
+import { CLIENT_LINK_KEY_PREFIX, hashInviteKey, isInviteKey, newInviteKey } from "./inviteKeys";
 import { clientSuggestsOpen } from "./suggestedDates";
 import { pickFields } from "./pickFields";
 import { MS_PER_DAY } from "./time";
@@ -135,56 +136,21 @@ export const CLIENT_INVITE_KIND = "client-link-invite";
 // THE INVITATION'S KEY
 // ============================================================================
 
-/**
- * What every key starts with. The prefix makes a key recognisable wherever it might leak into a page address:
- * src/lib/analyticsRedact.ts blanks it for PostHog, Sentry and the browser's error reports, and PostHog never starts
- * on a page load whose address carries one.
- */
-export const CLIENT_LINK_KEY_PREFIX = "pcl_";
-/** Random base62 characters after the prefix: about 238 bits. */
-export const CLIENT_LINK_KEY_BODY = 40;
-export const CLIENT_LINK_KEY_LENGTH = CLIENT_LINK_KEY_PREFIX.length + CLIENT_LINK_KEY_BODY;
-const KEY_RE = /^pcl_[A-Za-z0-9]{40}$/;
+/** What a key's hash is made for: hashInviteKey (./inviteKeys.ts). */
+const KEY_PURPOSE = "client-link-accept";
 
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+export const newClientLinkKey = (randomBytes: (n: number) => Uint8Array): string => newInviteKey(CLIENT_LINK_KEY_PREFIX, randomBytes);
 
-/**
- * A new key. `randomBytes` is crypto.getRandomValues in production, called in an action: queries and mutations have
- * no true randomness. A byte of 248 or more is skipped, so every character is equally likely.
- */
-export function newClientLinkKey(randomBytes: (n: number) => Uint8Array): string {
-  let body = "";
-  while (body.length < CLIENT_LINK_KEY_BODY) {
-    for (const b of randomBytes(CLIENT_LINK_KEY_BODY * 2)) {
-      if (b < 248) body += ALPHABET[b % 62];
-      if (body.length === CLIENT_LINK_KEY_BODY) break;
-    }
-  }
-  return `${CLIENT_LINK_KEY_PREFIX}${body}`;
-}
+/** Whether text has the shape of a key. */
+export const isClientLinkKey = (text: string): boolean => isInviteKey(CLIENT_LINK_KEY_PREFIX, text);
 
-/** Whether text has the shape of a key. The length is checked first, so a long string costs nothing. */
-export function isClientLinkKey(text: string): boolean {
-  return text.length === CLIENT_LINK_KEY_LENGTH && KEY_RE.test(text);
-}
-
-/**
- * What's stored for a key: the SHA-256 of `client-link-accept:<key>`, lowercase hex. The purpose is part of the
- * hashed text, so a key or hash from any other table (an API key, a share link, a calendar address) never matches.
- */
-export async function hashClientLinkKey(key: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`client-link-accept:${key}`));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
+/** What's stored for a key. */
+export const hashClientLinkKey = (key: string): Promise<string> => hashInviteKey(KEY_PURPOSE, key);
 
 /** The signed-in page an invitation opens. */
 export const CLIENT_ACCEPT_PATH = "/cases/shared/accept";
 
-/**
- * The invitation's link. The key rides after the `#`, so a browser never sends it to a server: not in the request,
- * not in a Referer, not in a log. Sign-in keeps it across its redirect (src/lib/auth/returnTo.ts, a section of up to
- * 64 letters, digits, hyphens and underscores).
- */
+/** The invitation's link. The key rides after the `#`, so a browser never sends it to a server (./inviteKeys.ts). */
 export function clientAcceptUrl(key: string): string {
   return `${SITE_URL}${CLIENT_ACCEPT_PATH}#${key}`;
 }

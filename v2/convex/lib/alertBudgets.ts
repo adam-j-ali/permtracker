@@ -87,6 +87,8 @@ export const BUDGETS = {
    * account also has its own daily cap (CLIENT_INVITES_PER_ACCOUNT below).
    */
   clientInvite: { key: "client_invite_global", limit: 30, label: "Client case invitations" },
+  /** The email inviting a colleague to a firm's team (convex/team.ts), under each account's own daily cap (TEAM_INVITES_PER_ACCOUNT). */
+  teamInvite: { key: "team_invite_global", limit: 20, label: "Team invitations" },
   /** Confirmations for the USCIS receipt tracking beta (convex/uscisAlerts.ts). */
   uscisConfirm: { key: "uscis_subscribe_global", limit: 30, label: "USCIS receipt confirmations" },
   /**
@@ -185,6 +187,7 @@ export const LIST_MAIL_POOLS = [
   "reminderInvite",
   "reminderCopy",
   "clientInvite",
+  "teamInvite",
   "uscisConfirm",
   "uscisAlert",
   "daySeven",
@@ -304,6 +307,9 @@ export const REMINDER_INVITES_PER_ACCOUNT = { limit: 5, windowMs: MS_PER_DAY };
  * day whatever the accounts do.
  */
 export const CLIENT_INVITES_PER_ACCOUNT = { limit: 10, windowMs: MS_PER_DAY };
+
+/** Team invitations one account may send a day, a second send of one counting too: a whole team, and one round more. */
+export const TEAM_INVITES_PER_ACCOUNT = { limit: 15, windowMs: MS_PER_DAY };
 
 /** Codes to one address, whatever kind: enough for a few resends, not a flood. */
 export const AUTH_MAIL_ADDRESS_KEY = "auth_mail_address";

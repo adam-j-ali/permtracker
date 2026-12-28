@@ -72,6 +72,8 @@ export interface CaseEstimateSectionCase {
   liveStatusSeenAt?: number | null;
   liveStatusIsFinal?: boolean | null;
   watchEnabled?: boolean | null;
+  /** The reader is the account's colleague: the watch is the account holder's to switch. */
+  colleague?: boolean;
   // The dates and per-step numbers the estimate reads, so it works without a
   // DOL case number.
   pwdFilingDate?: string | null;
@@ -348,7 +350,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
               "Not seen on DOL yet."
             )}
           </span>{" "}
-          <WatchToggle caseId={caseData._id} enabled={!watchOff} />
+          {caseData.colleague ? null : <WatchToggle caseId={caseData._id} enabled={!watchOff} />}
         </div>
       ) : null}
 

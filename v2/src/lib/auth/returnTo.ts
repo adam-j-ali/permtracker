@@ -16,6 +16,7 @@
  * Plain module: the proxy (server), the sign-in pages and the app's guards (browser) share it.
  */
 
+import { INVITE_KEY_SOURCE } from "@convex/lib/inviteKeys";
 import { isSignedInPath } from "@/lib/auth/signedInSections";
 import { afterAuthPath, CARRIED_PARAM, ROAD_PARAM } from "@/lib/carriedCase";
 
@@ -25,11 +26,10 @@ const LEGACY_PARAMS = ["redirect"];
 const MAX = 512;
 const BASE = "https://return.invalid";
 const SECTION = /^#[A-Za-z0-9_-]{1,64}$/;
-/** A key to a case someone shares with you (`#pcl_` and 40 letters, convex/lib/clientCaseLinks.ts): never a section
- * to return to, since a return address reaches a server in a query string. The tab carries it across sign-in instead
- * (src/lib/clientLinkKeyCarry.ts). */
-const CLIENT_LINK_KEY = /^#pcl_[A-Za-z0-9]{40}$/;
-const isSection = (hash: string) => SECTION.test(hash) && !CLIENT_LINK_KEY.test(hash);
+/** An invitation's key (convex/lib/inviteKeys.ts): never a section to return to, since a return address reaches a
+ * server in a query string. The tab carries it across sign-in instead (src/lib/inviteKeyCarry.ts). */
+const INVITE_KEY = new RegExp(`^#${INVITE_KEY_SOURCE}$`);
+const isSection = (hash: string) => SECTION.test(hash) && !INVITE_KEY.test(hash);
 const NEVER = ["/login", "/signup", "/reset-password", "/start", "/api"];
 
 export function safeReturnPath(raw: string | null | undefined): string | null {

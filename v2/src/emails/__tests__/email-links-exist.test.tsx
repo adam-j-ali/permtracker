@@ -73,6 +73,7 @@ import { QueueReached } from "../QueueReached";
 import { ReengagementNudge } from "../ReengagementNudge";
 import { ReminderCopy } from "../ReminderCopy";
 import { ReminderInvite } from "../ReminderInvite";
+import { TeamInvite } from "../TeamInvite";
 import { StatusChange } from "../StatusChange";
 import { SuggestedDates } from "../SuggestedDates";
 import { TestEmail } from "../TestEmail";
@@ -371,6 +372,7 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ),
   ["ReengagementNudge.tsx", "preview", () => preview(ReengagementNudge)],
   ["ClientCaseInvite.tsx", "preview", () => preview(ClientCaseInvite)],
+  ["TeamInvite.tsx", "preview", () => preview(TeamInvite)],
   ["ReminderCopy.tsx", "preview", () => preview(ReminderCopy)],
   ["ReminderInvite.tsx", "preview", () => preview(ReminderInvite)],
   ["StatusChange.tsx", "preview", () => preview(StatusChange)],

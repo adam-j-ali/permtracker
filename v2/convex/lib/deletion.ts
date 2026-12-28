@@ -15,6 +15,7 @@ import { recordError } from "./errorRecording";
 import { deleteCaseDocumentBlobs } from "./caseDocumentBlobs";
 import { APPLICANTS_PER_CASE_MAX } from "./perm/recruitment/applicantReport";
 import { clientLinksGoWithAccount, deleteCaseClientLinks } from "./clientCaseLinkStore";
+import { teamGoesWithAccount } from "./teamStore";
 
 interface PurgeResult {
   /** The deleted user's email, captured before the user row is removed. */
@@ -244,6 +245,8 @@ export async function purgeAllUserData(
   // The cases it shared with clients leave the clients' accounts, and the cases shared with it leave this one: each
   // owner's card then says only that the link ended (convex/clientCaseLinks.ts).
   await clientLinksGoWithAccount(ctx, userId);
+  // So do its team and its place on another account's (convex/team.ts): a colleague is out at once.
+  await teamGoesWithAccount(ctx, userId);
 
   // So does anyone else who got those cases' deadline reminders (convex/reminderRecipients.ts), with their mail
   // still waiting in the retry queue.

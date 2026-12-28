@@ -33,7 +33,7 @@ import {
   fromServiceWorkerRegister,
 } from "@/lib/exceptionNoise";
 import {
-  carriesClientLinkKey,
+  carriesInviteKey,
   carriesEmailedCode,
   isFieldFocusClick,
   isLinkedSearchMiss,
@@ -332,7 +332,7 @@ const onLocalHost =
 // A client's invitation to a shared case carries its key after the `#` (and, through sign-in, in `next`): the same. So does a code its email's button brought.
 const onPrivatePage =
   typeof window !== "undefined" &&
-  (isPrivatePath(window.location.pathname) || carriesClientLinkKey(window.location.href) || carriesEmailedCode(window.location.href));
+  (isPrivatePath(window.location.pathname) || carriesInviteKey(window.location.href) || carriesEmailedCode(window.location.href));
 
 if (posthogKey && !onLocalHost && !onPrivatePage) {
   // Calls the app makes before PostHog is up are held, then replayed.

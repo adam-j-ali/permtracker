@@ -19,7 +19,8 @@ import { query, mutation, internalMutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
+import { verifyCaseAccess } from "./lib/caseAccount";
 import {
   checkDeadlineViolations,
   CLOSURE_HINT_TITLES,
@@ -555,9 +556,9 @@ export const closeExpiredCase = mutation({
   returns: v.object({ closureReason: v.string() }),
   handler: async (ctx, { caseId }) => {
     const caseDoc = await ctx.db.get(caseId);
-    await verifyOwnership(ctx, caseDoc, "case");
+    const account = await verifyCaseAccess(ctx, caseDoc);
     const c = caseDoc!;
-    await rateLimiter.limit(ctx, "caseUpdate", { key: c.userId, throws: true });
+    await rateLimiter.limit(ctx, "caseUpdate", { key: account.actorId, throws: true });
     if (c.deletedAt !== undefined || c.caseStatus === "closed" || c.isSample === true) {
       throw new ConvexError("This case is already closed, or can't be closed from here.");
     }
@@ -602,6 +603,7 @@ export const closeExpiredCase = mutation({
     await noticeOwnChange(ctx, {
       userId: c.userId,
       caseId,
+      by: account.colleague,
       type: "status_change",
       title: "Stage updated",
       message: `${caseInSentence(c, "Your case")} moved from ${formatCaseStatus(c.caseStatus, petitionFormOf(c))} to Closed.`,

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  carriesClientLinkKey,
+  carriesInviteKey,
   isLinkedSearchMiss,
   isPrivatePageEvent,
   isPrivatePath,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/analyticsRedact";
 import { scrubPrivate } from "@/lib/sentryRedact";
 import { clientAcceptUrl, newClientLinkKey } from "@convex/lib/clientCaseLinks";
+import { newTeamKey, teamAcceptUrl } from "@convex/lib/team";
 
 /**
  * What a page address may tell PostHog. The Privacy Policy says case numbers are
@@ -275,17 +276,23 @@ describe("a client's invitation key", () => {
     expect(redactShareKey(`Failed at ${page}`)).toBe("Failed at https://permtracker.app/cases/shared/accept#pcl_redacted");
   });
 
+  it("is taken out the same way when it opens a firm's team", () => {
+    const team = teamAcceptUrl(newTeamKey((n) => new Uint8Array(n).fill(7)));
+    expect(run({ $current_url: team }).$current_url).toBe("https://permtracker.app/cases/team/accept#ptm_redacted");
+    expect(carriesInviteKey(team)).toBe(true);
+  });
+
   it("is taken out of everything Sentry sends", () => {
     const event = scrubPrivate({ request: { url: page }, breadcrumbs: [{ message: `navigate ${viaSignIn}` }] });
     expect(JSON.stringify(event)).not.toContain(KEY);
   });
 
   it("keeps PostHog from starting on a page load whose address carries one", () => {
-    expect(carriesClientLinkKey(page)).toBe(true);
-    expect(carriesClientLinkKey(viaSignIn)).toBe(true);
-    expect(carriesClientLinkKey("https://permtracker.app/cases/shared/accept")).toBe(false);
-    expect(carriesClientLinkKey("https://permtracker.app/guides#pcl_short")).toBe(false);
+    expect(carriesInviteKey(page)).toBe(true);
+    expect(carriesInviteKey(viaSignIn)).toBe(true);
+    expect(carriesInviteKey("https://permtracker.app/cases/shared/accept")).toBe(false);
+    expect(carriesInviteKey("https://permtracker.app/guides#pcl_short")).toBe(false);
     const src = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
-    expect(src).toMatch(/const onPrivatePage =[^;]*carriesClientLinkKey\(window\.location\.href\)/);
+    expect(src).toMatch(/const onPrivatePage =[^;]*carriesInviteKey\(window\.location\.href\)/);
   });
 });
