@@ -5,7 +5,7 @@
       "key": "received",
       "label": "Received",
       "patterns": [
-        "^case was received",
+        "^(case|application) was received",
         "receipt notice was (sent|emailed)",
         "^fees? (was|were) waived"
       ]
@@ -55,7 +55,7 @@
       "key": "interview",
       "label": "Interview",
       "patterns": [
-        "interview was (scheduled|rescheduled)"
+        "interview (was (scheduled|rescheduled)|is scheduled)"
       ]
     },
     {

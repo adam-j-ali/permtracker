@@ -28,7 +28,7 @@ import { softFail } from "@/lib/softRead";
 import { statusAnchor, whatToDo, isStatusAnchor } from "@/lib/uscis/statusGroups";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { entriesFor, mainPath, nextSentence, nextShare, type NextEntry } from "@/lib/uscisNext";
-import { OWN_MEANING, OWN_MEANINGS_READ, statusAt, statusDescription, statusMeans, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
+import { OWN_MEANING, statusAt, statusDescription, statusMeans, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
 
 /**
  * One USCIS status on its own page (/uscis-case-statuses/[status]): what it means, what to do, and what came next for
@@ -88,7 +88,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
   const { doc, page } = await statusFor(params);
   const { title, group, entry } = page;
   const path = `${INDEX}/${page.slug}`;
-  const own = OWN_MEANING[title];
+  const source = OWN_MEANING[title]?.source;
   // An old wording's figures are the current wording's, and every heading over them says so.
   const stand = page.standIn;
   const counted = stand?.title ?? title;
@@ -137,12 +137,12 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
           <b className="text-foreground">What to do:</b> {keepWhole(whatToDo(title) ?? group.next)}
         </p>{" "}
         <NextTool href="/uscis-case-status">Check my receipt</NextTool>{" "}
-        {own ? (
+        {source ? (
           <p className="mt-1 text-sm text-muted-foreground">
-            <a href={own.source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
-              {own.source.label}
+            <a href={source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+              {source.label}
             </a>
-            {`, read ${OWN_MEANINGS_READ}.`}
+            {`, read ${source.read}.`}
           </p>
         ) : null}{" "}
         {page.also.length ? (

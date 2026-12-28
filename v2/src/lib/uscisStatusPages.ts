@@ -4,7 +4,7 @@
  * sample watched at least STATUS_PAGE_FLOOR cases leave, counting every form together. Two spellings of one status
  * share the commoner one's page, and the other answers 308 to it.
  */
-import { statusAnchor, USCIS_STATUS_GROUPS, type UscisStatusGroup } from "@/lib/uscis/statusGroups";
+import { STATUS_ELSEWHERE, statusAnchor, USCIS_STATUS_GROUPS, type UscisStatusGroup } from "@/lib/uscis/statusGroups";
 import type { NextEntry, NextStatusesDoc } from "@/lib/uscisNext";
 
 export const STATUS_PAGE_FLOOR = 300;
@@ -60,7 +60,8 @@ export function statusPages(doc: NextStatusesDoc | null): StatusPage[] {
   const own = USCIS_STATUS_GROUPS.flatMap((group) =>
     group.titles.flatMap((title): StatusPage[] => {
       const entry = allForms(doc, title);
-      if (spare.has(title) || !entry || entry.moves < STATUS_PAGE_FLOOR) return [];
+      // One a guide explains gets no page of its own, which would say it twice.
+      if (spare.has(title) || STATUS_ELSEWHERE[title] || !entry || entry.moves < STATUS_PAGE_FLOOR) return [];
       const also = SAME_STATUS.filter((p) => p.includes(title)).map((p) => (p[0] === title ? p[1] : p[0]));
       return [{ title, slug: statusAnchor(title), group, entry, also }];
     }),
@@ -75,6 +76,7 @@ export function pageForTitle(doc: NextStatusesDoc | null, title: string): Status
 
 /** Its address, or null. */
 export function statusHref(doc: NextStatusesDoc | null, title: string): string | null {
+  if (STATUS_ELSEWHERE[title]) return STATUS_ELSEWHERE[title];
   const page = pageForTitle(doc, title);
   return page ? `/uscis-case-statuses/${page.slug}` : null;
 }
@@ -149,25 +151,45 @@ export function statusPageTitle(title: string): string {
 }
 
 /**
- * A line of its own where the group's says too little, each from a USCIS page read on the day named. A status with no
- * such page keeps its group's line.
+ * A line of its own where the group's says too little, each from a page read on the day it names (USCIS's, or ASAP's
+ * list of asylum messages). A status whose words say it all carries no page. A status with neither keeps its group's.
  */
 export interface OwnMeaning {
   means: string;
-  source: { label: string; href: string };
+  source?: { label: string; href: string; read: string };
 }
 
 const BIOMETRICS = {
   label: "USCIS: preparing for your biometric services appointment",
+  read: "Dec 24, 2026",
   href: "https://www.uscis.gov/forms/filing-guidance/preparing-for-your-biometric-services-appointment",
 };
-const EVIDENCE = { label: "USCIS Policy Manual, evidence", href: "https://www.uscis.gov/policy-manual/volume-1-part-e-chapter-6" };
+const EVIDENCE = {
+  label: "USCIS Policy Manual, evidence",
+  href: "https://www.uscis.gov/policy-manual/volume-1-part-e-chapter-6",
+  read: "Dec 24, 2026",
+};
 const PREMIUM = {
   label: "USCIS: how do I request premium processing",
   href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
+  read: "Dec 24, 2026",
 };
-
-export const OWN_MEANINGS_READ = "Dec 24, 2026";
+const ASAP = { label: "ASAP's list of asylum case messages", href: "https://asaptogether.org/en/faqs-uscis/", read: "Dec 27, 2026" };
+const ASYLUM_PROCESS = {
+  label: "USCIS: the affirmative asylum process",
+  href: "https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum/the-affirmative-asylum-process",
+  read: "Dec 27, 2026",
+};
+const ASYLUM_INTERVIEW = {
+  label: "USCIS: preparing for your asylum interview",
+  href: "https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum/preparing-for-your-affirmative-asylum-interview",
+  read: "Dec 27, 2026",
+};
+const ASYLUM_DECISIONS = {
+  label: "USCIS: types of asylum decisions",
+  href: "https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum/types-of-affirmative-asylum-decisions",
+  read: "Dec 27, 2026",
+};
 
 export const OWN_MEANING: Readonly<Record<string, OwnMeaning>> = {
   "Biometrics Appointment Was Scheduled": {
@@ -194,6 +216,39 @@ export const OWN_MEANING: Readonly<Record<string, OwnMeaning>> = {
     means: "Premium processing now applies: USCIS acts on the case within a set number of business days.",
     source: PREMIUM,
   },
+  "Next Step Is Adjudication": {
+    means: "Some waiting asylum cases began showing this around September 2026. It isn't a decision, and what it changes isn't known yet.",
+    source: ASAP,
+  },
+  "Next Step Is an Interview": { means: "The case is ready for an asylum interview, which isn't scheduled yet.", source: ASAP },
+  "Interview Is Scheduled": { means: "USCIS has set the asylum interview. The interview notice gives the day, time and place.", source: ASAP },
+  "Request to Reschedule Was Received": {
+    means: "USCIS has the request to move the interview. It hasn't agreed to it yet, and answers in writing.",
+    source: ASYLUM_INTERVIEW,
+  },
+  "Interview Is Being Rescheduled": {
+    means: "The asylum interview is being moved. A new notice gives the new date, time and place.",
+    source: ASYLUM_INTERVIEW,
+  },
+  "Failure to Appear for Biometrics Appointment": {
+    means: "USCIS's record says nobody came to the fingerprint appointment.",
+    source: ASYLUM_PROCESS,
+  },
+  "Failure to Appear for Interview": { means: "USCIS's record says nobody came to the asylum interview.", source: ASYLUM_INTERVIEW },
+  "Decision Is Pending": { means: "The asylum interview is done and USCIS hasn't decided yet.", source: ASAP },
+  "Decision Was Mailed": {
+    means: "USCIS mailed its decision. The status doesn't say which: a grant, a denial or a referral to immigration court.",
+    source: ASYLUM_DECISIONS,
+  },
+  "Decision Was Picked Up": {
+    means: "The decision was picked up, which for most people is at the asylum office. The status doesn't say which way it went.",
+    source: ASYLUM_PROCESS,
+  },
+  "Application Was Closed": {
+    means: "USCIS closed the application. That isn't by itself a denial: the notice it mailed says why.",
+    source: ASAP,
+  },
+  "Status Is Not Available Online": { means: "USCIS's online tool shows no status for this case, which says nothing about where it stands." },
 };
 
 /** The page's one sentence: its own where there is one, else the group's first. */

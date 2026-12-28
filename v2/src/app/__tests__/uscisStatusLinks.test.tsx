@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
+import { STATUS_ELSEWHERE, USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import { statusPages } from "@/lib/uscisStatusPages";
 
 const titles = USCIS_STATUS_GROUPS.flatMap((g) => g.titles);
@@ -24,5 +24,6 @@ describe("the statuses page", () => {
     const hrefs = new Set([...container.querySelectorAll("a")].map((a) => a.getAttribute("href")));
     const missing = statusPages(doc).filter((p) => !hrefs.has(`/uscis-case-statuses/${p.slug}`));
     expect(missing.map((p) => p.title)).toEqual([]);
+    expect(hrefs.has(STATUS_ELSEWHERE["Next Step Is Adjudication"]!)).toBe(true);
   });
 });
