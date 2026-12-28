@@ -214,7 +214,7 @@ describe("the share form posts the same body however it asks", () => {
       date(f.label, `2024-10-0${i + 1}`);
       next();
     }
-    pick("Which consulate has the case?", "ciudad-juarez");
+    pick("Which post (US embassy or consulate) has the case?", "ciudad-juarez");
     next();
     tap("Held");
     date("Interview", "2025-09-10");

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import {
 } from "@phosphor-icons/react";
 
+import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
 import { DateInput } from "@/components/forms/DateInput";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { ChoiceCard } from "@/components/onboarding/QuestionParts";
@@ -884,7 +885,7 @@ export function TimelineQuestions({
           </>
         );
       case "consulate":
-        return menu("consulate", "Which consulate has the case?", CONSULATES, "Not sure", CONSULATE_HELP);
+        return menu("consulate", "Which post (US embassy or consulate) has the case?", CONSULATES, "Not sure", CONSULATE_HELP);
       case "interview": {
         // Abroad the visa shares the interview's screen; it's hidden while the interview is "Not yet".
         const visa = i.pair?.decision;
@@ -1182,7 +1183,7 @@ export function TimelineQuestions({
       case "office":
         return [...row("USCIS office", OFFICES.find((o) => o.code === form.fieldOffice)?.label, `${uid}-fieldOffice`), ...day("officeMovedOn", "Moved to the office")];
       case "consulate":
-        return row("Consulate", CONSULATES.find((o) => o.id === form.consulate)?.label, `${uid}-consulate`);
+        return row(GREEN_CARD_FIELD_LABELS.consularPost, CONSULATES.find((o) => o.id === form.consulate)?.label, `${uid}-consulate`);
       case "interview":
         return [
           ...row("The interview", label(INTERVIEW_OUTCOMES, form.interview)),
