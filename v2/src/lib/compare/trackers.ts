@@ -167,7 +167,7 @@ export const PERM_TRACKER: Tracker = {
     source: { mark: "yes", note: "DOL's case-status service and its quarterly disclosure files", evidence: { url: `${OURS}/methodology` } },
     uscis: {
       mark: "yes",
-      note: `Free, no account: an email when USCIS changes a receipt's status (beta, read within hours, not instantly), and the last status our sample saw for the number, with the decisions our sample saw each day${
+      note: `Free, no account: an email when USCIS changes a receipt's status (read within hours, not instantly), and the last status our sample saw for the number, with the decisions our sample saw each day${
         USCIS_READING_ENABLED ? ". Our Chrome extension, not on the Chrome Web Store yet, reads your own USCIS account, updates USCIS makes without a notice included" : ""
       }`,
       evidence: { url: `${OURS}/uscis-case-status` },
@@ -187,7 +187,7 @@ export const PERM_TRACKER: Tracker = {
       note: "In the free app, each its own road of steps and dates: a family I-130, naturalization (N-400), TPS, DACA and asylum, and your own O-1 or OPT, beside the employment green card",
       evidence: { url: `${OURS}/changelog/every-program-at-a-glance-and-the-money-checks` },
     },
-    nvc: { mark: "yes", note: "Your consular case's NVC, DS-260 and interview dates in the free app, the day NVC has reached each week and when it should reach yours, and each consulate's interview month. It doesn't read State's case status", evidence: { url: `${OURS}/nvc-processing-times` } },
+    nvc: { mark: "yes", note: "Your consular case's NVC, DS-260 and interview dates in the free app, the day NVC has reached each week and when it should reach yours, and each consulate's interview month. Our Chrome extension, not on the Chrome Web Store yet, keeps the status State's page shows when you check it yourself", evidence: { url: `${OURS}/nvc-processing-times` } },
     court: {
       mark: "yes",
       note: `Every immigration court's backlog, decisions a year, median wait and outcomes, and each judge's decisions, from the Justice Department's own case file. ${

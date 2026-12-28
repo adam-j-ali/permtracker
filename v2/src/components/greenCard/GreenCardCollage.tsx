@@ -53,22 +53,31 @@ function Road({ names, at }: { names: readonly string[]; at: number }): ReactNod
 }
 
 /**
+ * The sample's own words. No filing month and no year: a typed one goes stale, and it stood beside DOL's real month on the
+ * same page as if DOL were on two at once.
+ */
+const WAITING = {
+  email: "DOL is now deciding your filing month",
+  likely: "Likely decided around March 12",
+  between: "between March 2 and April 8",
+  next: "Next: the I-140, likely June to October",
+  decided: 61,
+  ahead: "21,380",
+} as const;
+
+/**
  * Someone waiting on their own green card, at a glance: the email that tells them DOL reached their month, the road
  * with them on it and when their step is likely done, how their filing month is going, and the cases ahead.
  */
 export function GreenCardCollage({ className }: { className?: string }): ReactNode {
-  const s = PERM_WAITING;
-  const names = s.road.map((r) => r.name);
-  const at = Math.max(0, s.road.findIndex((r) => r.state === "now"));
-  const decided = Number(/^(\d{1,3})%/.exec(s.peers?.line ?? "")?.[1] ?? 61);
-  const ahead = s.places?.find((p) => p.key === "perm")?.ahead?.figure ?? "21,380";
-  const next = s.next[0];
-  const [likely, between] = (s.nowLine ?? "").replace(/\.$/, "").split(", between ");
+  const names = PERM_WAITING.road.map((r) => r.name);
+  const at = Math.max(0, PERM_WAITING.road.findIndex((r) => r.state === "now"));
+  const { email, likely, between, next, decided, ahead } = WAITING;
   return (
     <figure className={cn("m-0", className)}>
       <div
         role="img"
-        aria-label={`A sample case on PERM Tracker. An email says DOL is now deciding April 2026, the case's filing month. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${s.nowLine ?? ""} Next, the I-140, likely ${next?.window ?? ""}. ${decided}% of PERM cases filed in April 2026 are decided, and ${ahead} cases are ahead of this one.`}
+        aria-label={`A sample case on PERM Tracker. An email says ${email}. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${likely}, ${between}. ${next}. ${decided}% of the cases filed in its month are decided, and ${ahead} cases are ahead of this one.`}
         className="flex flex-col"
       >
         <div aria-hidden="true" className="contents">
@@ -79,7 +88,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
             </span>{" "}
             <span className="min-w-0">
               <span className={cn("block text-sm", MUTED)}>PERM Tracker · 7:02 AM</span>{" "}
-              <span className="block text-base font-bold leading-snug">DOL is now deciding April 2026, your filing month</span>
+              <span className="block text-base font-bold leading-snug">{email}</span>
             </span>
           </div>
 
@@ -93,19 +102,17 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
               <Road names={names} at={at} />
             </div>{" "}
             <p className="mt-5 font-heading text-2xl font-bold leading-tight sm:text-[1.75rem]">{likely}</p>{" "}
-            {between ? <p className={cn("mt-1 text-base", MUTED)}>{`between ${between}`}</p> : null}{" "}
-            {next ? (
-              <p className="mt-4 flex items-center gap-2 text-base font-semibold">
-                <ArrowRightIcon weight="bold" className="size-4 shrink-0 text-[#1A7A25]" />
-                {`Next: ${next.label}, likely ${next.window}`}
-              </p>
-            ) : null}
+            <p className={cn("mt-1 text-base", MUTED)}>{between}</p>{" "}
+            <p className="mt-4 flex items-center gap-2 text-base font-semibold">
+              <ArrowRightIcon weight="bold" className="size-4 shrink-0 text-[#1A7A25]" />
+              {next}
+            </p>
           </div>
 
           {/* People like you, and the line ahead. */}
           <div className="relative z-20 -mt-5 ml-3 flex flex-col gap-3 min-[360px]:flex-row sm:ml-6">
             <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
-              <span className="block text-sm font-semibold">Filed in April 2026, like you</span>{" "}
+              <span className="block text-sm font-semibold">Filed the same month as you</span>{" "}
               <div className="mt-3 flex items-center gap-4">
                 <svg viewBox="0 0 200 200" className="size-20 shrink-0 sm:size-24">
                   <path d={slice(0, decided / 100)} fill="#8FD694" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />
