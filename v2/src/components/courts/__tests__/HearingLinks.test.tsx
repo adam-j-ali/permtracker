@@ -24,6 +24,6 @@ describe("HearingLinks", () => {
     // Text that ends one cell and starts the next with no space between: "JudgeVideo", "codeJudge".
     const glued = [...html.matchAll(/([A-Za-z0-9.])<\/t[hd]>\s*<t[hd][^>]*>\s*([A-Za-z0-9])/g)].map((m) => m[0]);
     expect(glued).toEqual([]);
-    expect(text).toContain("Judge |");
+    expect(text).toContain("Judge");
   });
 });

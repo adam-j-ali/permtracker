@@ -169,6 +169,14 @@ function BacklogTable({
               {" "}</td>
             </tr>
           ))}
+      foot={
+        <tr className="border-t-2 border-border bg-sage">
+          <td className="px-3 py-2.5 font-bold">Whole pile{" "}</td>
+          <td className="cell-r font-bold">{formatInt(total)}{" "}</td>
+          <td className="px-3 py-2.5" />
+          <td className="hidden px-3 py-2.5 sm:table-cell" />
+        </tr>
+      }
     />
   );
 }

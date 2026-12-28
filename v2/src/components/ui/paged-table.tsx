@@ -225,6 +225,7 @@ export function PagedTable({
   pinned,
   foot,
   noun,
+  pagerLabel,
   sorts,
   drawPageOnly,
   unpaged,
@@ -255,6 +256,8 @@ export function PagedTable({
   pinned?: ReactNode;
   /** The same below the list: a total that reads last. */
   foot?: ReactNode;
+  /** The pager's name where a page has several lists of the same things ("Pages of <pagerLabel>"). */
+  pagerLabel?: string;
   /** What a row is, plural ("law firms"), for "26 to 50 of 75 law firms". */
   noun: string;
   /**
@@ -344,7 +347,7 @@ export function PagedTable({
           total={rows.length}
           perPage={paged.perPage}
           noun={noun}
-          label={`Pages of ${noun}`}
+          label={`Pages of ${pagerLabel ?? noun}`}
           scrollTo={top}
           per={{ ...paged.per, options: offered }}
           className="mt-4"

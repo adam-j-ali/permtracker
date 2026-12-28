@@ -5,13 +5,12 @@ import { useState } from "react";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { unpackLine, type PackedLine } from "@/lib/uscisMonthBars";
 import { formatInt, formatWholeShare } from "@/lib/format";
 
-// A year to a page by default, on any screen; two or four years on a pick.
-const SIZES = { wide: 12, narrow: 12, options: [12, 24, 48] } as const;
+// A year to a page by default, on any screen.
+const MONTHS_A_PAGE = 12;
 const label = (m: string) =>
   new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -28,10 +27,8 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
   const form = picked ?? own;
   const packed = series.find((x) => x.form === form) ?? series[0];
   const rows = packed ? packed.rows.map(unpackLine) : [];
-  const paged = usePagedRows(rows, SIZES);
   if (!packed) return null;
   const s = { form: packed.form, rows };
-  const shown = paged.shown;
   return (
     <div>
       {picked === undefined ? (
@@ -41,26 +38,27 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
           value={s.form}
           onChange={(v) => {
             setOwn(v);
-            paged.setPage(1);
           }}
         />
       ) : null}{" "}
-      <ScrollBox cue className="mt-4" label={`${s.form} cases by the month they were filed`}>
-        <table className="w-full border-2 border-border sm:min-w-[620px] text-left text-base">
-          <thead className="bg-tint">
-            <tr>
-              <th scope="col" className="px-4 py-2 max-sm:px-2">Filed in{" "}</th>
-              <th scope="col" className="px-4 py-2 text-right max-sm:hidden">Cases{" "}</th>
-              <th scope="col" className="px-4 py-2 max-sm:px-2 text-right">Approved{" "}</th>
-              <th scope="col" className="px-4 py-2 text-right max-sm:hidden">Denied or closed{" "}</th>
-              <th scope="col" className="px-4 py-2 max-sm:px-2 text-right">Still waiting{" "}</th>
-              <th scope="col" className="w-48 px-4 py-2 max-sm:hidden">
-                <span className="sr-only">The shares as a bar</span>
-              {" "}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => (
+      <PagedTable
+        key={s.form}
+        label={`${s.form} cases by the month they were filed`}
+        className="mt-4"
+        tableClassName="w-full border-2 border-border sm:min-w-[620px] text-left text-base"
+        headClassName="bg-tint"
+        noun="months"
+        perPage={MONTHS_A_PAGE}
+        phonePerPage={MONTHS_A_PAGE}
+        columns={[
+          { label: "Filed in", className: "px-4 py-2 max-sm:px-2", keys: s.rows.map((r) => r.month), date: true, descending: true },
+          { label: "Cases", className: "px-4 py-2 text-right", keys: s.rows.map((r) => r.counted), descending: true, fold: true },
+          { label: "Approved", className: "px-4 py-2 max-sm:px-2 text-right", keys: s.rows.map((r) => r.approved), descending: true },
+          { label: "Denied or closed", className: "px-4 py-2 text-right", keys: s.rows.map((r) => r.closed), descending: true, fold: true },
+          { label: "Still waiting", className: "px-4 py-2 max-sm:px-2 text-right", keys: s.rows.map((r) => r.waiting), descending: true },
+          { label: <span className="sr-only">The shares as a bar</span>, className: "w-48 px-4 py-2 max-sm:hidden" },
+        ]}
+        rows={s.rows.map((r) => (
               <tr key={r.month} className="border-t-2 border-border max-sm:[&>td]:align-top">
                 <th scope="row" className="px-4 py-2 max-sm:px-2 font-bold max-sm:align-top min-[360px]:max-sm:w-1/2">
                   {label(r.month)}{" "}
@@ -95,19 +93,6 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
                 {" "}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>{" "}
-      <Pagination
-        className="mt-3"
-        page={paged.page}
-        pageCount={paged.pageCount}
-        onPage={paged.setPage}
-        total={rows.length}
-        perPage={paged.per.per}
-        per={paged.per}
-        noun="months"
-        label="Filing month pages"
       />{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         {keepWhole(`${s.form}: `)}

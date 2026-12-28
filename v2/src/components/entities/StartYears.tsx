@@ -84,8 +84,9 @@ export function StartYears({
         </p>
       ) : null}{" "}
       <PagedTable
-        label="Wage requests and PERM applications, by the year sent"
+        label={HEADING}
         className="mt-4 max-w-2xl"
+        caption={<caption className="sr-only">{HEADING}</caption>}
         tableClassName="w-full table-fixed border-collapse text-left tabular-nums"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
         noun="years"

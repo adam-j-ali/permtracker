@@ -19,7 +19,7 @@ import {
 import { recruitmentStep, type RecruitmentStep } from "@convex/lib/perm/recruitment/steps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { Textarea } from "@/components/ui/textarea";
@@ -153,21 +153,20 @@ export function ApplicantLog({
               : "No applicants yet."}
           </p>
         ) : (
-          <ScrollBox cue label="The applicant log">
-            <table className="w-full min-w-[640px] border-collapse text-base">
-              <thead>
-                <tr className="border-b-2 border-border text-left">
-                  <th scope="col" className="p-2 font-bold">Reference{" "}</th>
-                  <th scope="col" className="p-2 font-bold">Applied{" "}</th>
-                  <th scope="col" className="p-2 font-bold">Contacted{" "}</th>
-                  <th scope="col" className="p-2 font-bold">Outcome{" "}</th>
-                  <th scope="col" className="p-2 font-bold">
-                    <span className="sr-only">Change or remove</span>{" "}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {applicants.map((a) => (
+          <PagedTable
+            label="The applicant log"
+            tableClassName="w-full min-w-[640px] border-collapse text-base"
+            headClassName="border-b-2 border-border text-left"
+            noun="applicants"
+            unpaged
+            columns={[
+              { label: "Reference", className: "p-2 font-bold", keys: applicants.map((a) => a.ref) },
+              { label: "Applied", className: "p-2 font-bold", keys: applicants.map((a) => a.appliedOn ?? null), date: true },
+              { label: "Contacted", className: "p-2 font-bold", keys: applicants.map((a) => a.contactedOn ?? null), date: true },
+              { label: "Outcome", className: "p-2 font-bold", keys: applicants.map((a) => outcomeLabel(a.outcome)) },
+              { label: <span className="sr-only">Change or remove</span>, className: "p-2 font-bold" },
+            ]}
+            rows={applicants.map((a) => (
                   <tr key={a._id} data-row={a._id} className="border-b border-border/50 align-top">
                     <td className="p-2 font-semibold" data-private>{`${a.ref} `}</td>
                     <td className="p-2">
@@ -247,9 +246,7 @@ export function ApplicantLog({
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+          />
         )}
 
         {editing ? (

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { PagedTable } from "@/components/ui/paged-table";
+import { useEffect, useState } from "react";
 
 import { EntityStateMap, type MapMeasure } from "@/components/entities/EntityStateMap";
 import { buttonVariants } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { LIST_SIZE_OPTIONS, Pagination, usePagedRows } from "@/components/ui/pagination";
 import { formatDollars } from "@/lib/format";
 import { dataFetch } from "@/lib/net/dataFetch";
 import type { StateLevels } from "@/lib/db/reference";
@@ -146,23 +146,24 @@ export function WageStateMap({ soc, startLevel = "II" }: { soc: string; startLev
 
 /** The map's figures as a table, highest first, in the pager's short pages. A phone folds the range under the state. */
 function StateTable({ level, states, index }: { level: string; states: StateLevels[]; index: number }) {
-  const top = useRef<HTMLDivElement>(null);
-  const pg = usePagedRows(states, { narrow: 10, options: LIST_SIZE_OPTIONS });
   const say = (v: (number | null)[]) => (v[index] == null ? "—" : usd(v[index]!));
+  const figure = (s: StateLevels, v: "middle" | "low" | "high") => (isWithheld(s) ? null : s[v][index] ?? null);
   return (
-    <div ref={top} className="mt-4 scroll-mt-24">
-      <table className="w-full text-left text-base">
-        <caption className="sr-only">{`Level ${level} yearly wage by state, highest first`} </caption>
-        <thead>
-          <tr className="border-b-2 border-border text-sm text-muted-foreground">
-            <th className="py-2 pr-3 font-bold">State </th>
-            <th className="py-2 text-right font-bold sm:pr-3">{`Level ${level}, a year`} </th>
-            <th className="py-2 pr-3 text-right font-bold max-sm:hidden">Lowest area </th>
-            <th className="py-2 text-right font-bold max-sm:hidden">Highest area </th>
-          </tr>
-        </thead>
-        <tbody>
-          {pg.shown.map((s) =>
+    <PagedTable
+      label={`Level ${level} yearly wage by state`}
+      className="mt-4"
+      tableClassName="w-full text-left text-base"
+      caption={<caption className="sr-only">{`Level ${level} yearly wage by state, highest first`} </caption>}
+      headClassName="border-b-2 border-border text-sm text-muted-foreground"
+      noun="states"
+      phonePerPage={10}
+      columns={[
+        { label: "State", className: "py-2 pr-3 font-bold", keys: states.map((s) => stateName(s.state)) },
+        { label: `Level ${level}, a year`, className: "py-2 text-right font-bold sm:pr-3", keys: states.map((s) => figure(s, "middle")), descending: true },
+        { label: "Lowest area", className: "py-2 pr-3 text-right font-bold", keys: states.map((s) => figure(s, "low")), descending: true, fold: true },
+        { label: "Highest area", className: "py-2 text-right font-bold", keys: states.map((s) => figure(s, "high")), descending: true, fold: true },
+      ]}
+      rows={states.map((s) =>
             isWithheld(s) ? (
               <tr key={s.state} className="border-b border-border/60 align-top">
                 <td colSpan={4} className="py-2">
@@ -183,20 +184,6 @@ function StateTable({ level, states, index }: { level: string; states: StateLeve
             </tr>
             ),
           )}
-        </tbody>
-      </table>{" "}
-      <Pagination
-        page={pg.page}
-        pageCount={pg.pageCount}
-        onPage={pg.setPage}
-        total={states.length}
-        perPage={pg.perPage}
-        noun="states"
-        label="Pages of the state table"
-        scrollTo={top}
-        per={pg.per}
-        className="mt-4"
-      />
-    </div>
+    />
   );
 }
