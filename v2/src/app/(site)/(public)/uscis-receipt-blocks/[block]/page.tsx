@@ -39,10 +39,9 @@ import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
 import { sliceMetadata, slicePage } from "./SlicePage";
-import { getTwoWeeks } from "@/lib/db/uscisDecisions";
-import { weeksBegin } from "@/lib/uscisWeeks";
+import { blockDaysView, NO_BLOCK_DAYS } from "@/lib/blockDays";
+import { readBlockDays } from "@/lib/db/blockDays";
 import {
-  getBlockApprovalDays,
   getBlockMix,
   getBlockMixes,
   getBlockMoves,
@@ -204,7 +203,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const mix = choices[0]?.mix ?? null;
   const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
   const coverage = blockCoverage(figs, block);
-  const daysView = coverage.every && approvals ? blockDaysView(approvals.days, approvals.whole, approvals.weeks, choices.map((c) => c.key), (d) => formatAsOf(d) ?? d) : NO_BLOCK_DAYS;
+  const daysView = coverage.every ? blockDaysView(approvals, choices.map((c) => c.key)) : NO_BLOCK_DAYS;
   const forms = coverage.every && mixRows ? countedForms(mixRows.byForm) : figs ? blockForms(figs) : [];
   // Every share is a count of every number: a margin column would repeat each share as its own range.
   // Counted in full only: in a sample the piles are the draw's.

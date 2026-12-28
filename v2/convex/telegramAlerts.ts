@@ -2,7 +2,8 @@ import { v } from "convex/values";
 
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { earnedKeys, keepTold } from "./blockAlerts";
+import { approvalFields, earnedKeys, keepTold } from "./blockAlerts";
+import { approvalDaysFor, approvalDaysLine } from "./lib/blockApprovals";
 import { CATEGORIES, COUNTRIES } from "./bulletinAlerts";
 import {
   FOLLOWS_PER_CHAT,
@@ -447,6 +448,8 @@ export async function startFollow(ctx: MutationCtx, chatId: string, target: Tele
     lastSeenCutoff: undefined,
     lastToldAt: undefined,
   };
+  /** A followed block's approvals by day, told with the yes. */
+  let approvals: string | null = null;
   if (target.kind === "receipt") {
     const holding = await addWatcher(ctx, target.receipt!);
     if (!holding) return FULL_REPLY;
@@ -454,13 +457,15 @@ export async function startFollow(ctx: MutationCtx, chatId: string, target: Tele
   } else if (target.kind === "block") {
     const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", target.block!)).first();
     fresh.toldKeys = earnedKeys(snap, target.form);
+    const days = snap ? approvalDaysFor(snap, target.form) : null;
+    if (snap && days) approvals = approvalDaysLine(days, snap.asOf, easternDay(now));
   }
 
   // A queue alert's new month, or an employer's name as our records now give it, replaces what the follow held.
   const id = same ? same._id : await ctx.db.insert("telegramFollows", { chatId, kind: target.kind, ...targetFields(target), ...fresh, failures: 0, createdAt: now });
   if (same) await ctx.db.patch(same._id, { ...targetFields(target), ...fresh, failures: 0, createdAt: now, closedAt: undefined });
   await afterFollow(ctx, id, target);
-  return linkedReply(target);
+  return linkedReply(target, approvals);
 }
 
 /** Whether a kind's Telegram alerts are on: the newer kinds each have their own switch beside TELEGRAM_ON. */
@@ -794,6 +799,8 @@ export const blockFollows = internalQuery({
         summaryOf: v.optional(v.string()),
         summaryFrom: v.optional(v.string()),
         summaryByForm: v.optional(v.record(v.string(), countsValidator)),
+        asOf: v.string(),
+        ...approvalFields,
       }),
     ),
     rows: v.array(v.object({ id: v.id("telegramFollows"), chatId: v.string(), form: v.optional(v.string()), told: v.array(v.string()) })),
@@ -805,7 +812,7 @@ export const blockFollows = internalQuery({
       .withIndex("by_block_closed", (q) => q.eq("block", a.block).eq("closedAt", undefined))
       .take(2000);
     return {
-      snap: s ? { every: s.every, byForm: s.byForm, summaryOf: s.summaryOf, summaryFrom: s.summaryFrom, summaryByForm: s.summaryByForm } : null,
+      snap: s ? { every: s.every, byForm: s.byForm, summaryOf: s.summaryOf, summaryFrom: s.summaryFrom, summaryByForm: s.summaryByForm, asOf: s.asOf, days: s.days, formDays: s.formDays } : null,
       rows: rows.map((r) => ({ id: r._id, chatId: r.chatId, form: r.form, told: r.toldKeys ?? [] })),
     };
   },

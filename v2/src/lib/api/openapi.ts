@@ -740,7 +740,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-blocks/{block}",
     summary: "Get one receipt block's figures",
     description:
-      "One receipt block, of IOE or service center numbers. Where the sample's estimate covers it (IOE blocks, and a center's lockbox block once the sample covers it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A service center block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. IOE blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
+      "One receipt block, of IOE or service center numbers. Where the sample's estimate covers it (IOE blocks, and a center's lockbox block once the sample covers it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A service center block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. IOE blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts, and the approvals on each of the last 28 days. Send the block, never a whole receipt number.",
     example: "/uscis/receipt-blocks/IOE09366",
     params: [
       {
@@ -752,6 +752,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
         minLength: 8,
         maxLength: 9,
       },
+      { name: "form", in: "query", required: false, description: "A USCIS form for approvalsByDay, like I-485. Every form when left out.", example: "I-485", minLength: 4, maxLength: 12 },
     ],
     counted: true,
     response: { schema: ReceiptBlockSchema, schemaName: "ReceiptBlock", ...sample("/uscis/receipt-blocks/IOE00001", { block: "IOE00001" }) },

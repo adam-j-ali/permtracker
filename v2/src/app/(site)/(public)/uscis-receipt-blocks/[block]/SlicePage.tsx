@@ -21,6 +21,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { PagedTable } from "@/components/ui/paged-table";
+import { BlockApprovalDays } from "@/components/uscis/BlockApprovalDays";
 import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
@@ -30,6 +31,8 @@ import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { sliceTrail, type ParsedSlice } from "@convex/lib/receiptSlices";
 import { CrumbData } from "@/components/seo/CrumbData";
+import { blockDaysView, NO_BLOCK_DAYS } from "@/lib/blockDays";
+import { readBlockDays } from "@/lib/db/blockDays";
 import {
   getBlockMoves,
   getSampleMeta,
@@ -124,7 +127,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
   const coverage = sliceCoverage(slice, blockFigures, figures.byBlock);
   const complete = coverage.complete;
   const choices = blockFormChoices(figures.byForm);
-  const daysView = complete && approvals ? blockDaysView(approvals.days, approvals.whole, approvals.weeks, choices.map((c) => c.key), (d) => formatAsOf(d) ?? d) : NO_BLOCK_DAYS;
+  const daysView = complete ? blockDaysView(approvals, choices.map((c) => c.key)) : NO_BLOCK_DAYS;
   const hasCases = figures.total > 0;
   if (!hasCases && yearNotStarted(slice.prefix)) notFound();
   const online = slice.series === "online";
@@ -288,7 +291,8 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         </section>
       ) : null}
 
-      {hasCases ? <SampleMoves moves={moves} /> : null}
+      {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
+      <BlockApprovalDays block={prefix} {...daysView} />
 
       <SliceSteps slice={slice} cases={figures.pieces} walked={coverage.walked} />
 

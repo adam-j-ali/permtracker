@@ -2,6 +2,7 @@ import { APPROVAL_DAYS, type ApprovalDay } from "@convex/lib/blockApprovals";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 
 import type { BlockApprovalDay } from "@/lib/db/uscisSample";
+import { formatAsOf } from "@/lib/dolFormat";
 import { blockWeek, weeksBegin, weekHolidays, type BlockWeek, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 
 /** The days a block's own chart draws. */
@@ -19,18 +20,18 @@ export interface ApprovalDays {
 }
 
 /**
- * The days a block's counts can be read for: the last BLOCK_DAYS to `to`, from the day its cases were nearly all being
- * checked (`heldSince`): an approval before that was mostly never seen as a change, and its day would read too low.
+ * The days a block's counts can be read for: the last BLOCK_DAYS to `to`, from the day its approvals are whole
+ * (`wholeFrom`, getBlockWholeDays): an earlier day missed some, and would read too low.
  * Null with no whole day to show. `keys` are the forms the page offers, each present even with none approved.
  */
 export function packApprovalDays(
   days: readonly Pick<BlockApprovalDay, "day" | "n" | "forms">[],
   to: string,
-  heldSince: string | null | undefined,
+  wholeFrom: string,
   keys: readonly string[],
 ): ApprovalDays | null {
   const first = addDaysToISO(to, 1 - BLOCK_DAYS);
-  const from = heldSince && heldSince > first ? heldSince : first;
+  const from = wholeFrom > first ? wholeFrom : first;
   if (from >= to) return null;
   const byForm: Record<string, number[]> = Object.fromEntries(keys.map((k) => [k, []]));
   const got = new Map(days.map((d) => [d.day, d]));
@@ -62,18 +63,19 @@ export interface BlockDaysView {
 /** Nothing to draw: a block not checked number by number, or whose days couldn't be read. */
 export const NO_BLOCK_DAYS: BlockDaysView = { days: null, weeks: {}, weekTo: null, shut: null };
 
-/** The first day a block's approvals are read from for its chart and its two weeks. */
-export const readFrom = (twoWeeks: TwoWeeksDoc | null): string => (twoWeeks ? weeksBegin(twoWeeks) : "");
+/** What a block's days are drawn from (readBlockDays, src/lib/db/blockDays.ts). */
+export interface BlockDaysRead {
+  approvals: readonly BlockApprovalDay[];
+  /** The days that are whole: the newest one counted, still filling, and the first. */
+  whole: { from: string; to: string };
+  twoWeeks: TwoWeeksDoc | null;
+}
 
-/** A block's approvals by day (getBlockApprovalDays) over the days that are whole, for the forms its card offers. */
-export function blockDaysView(
-  approvals: readonly BlockApprovalDay[],
-  whole: { from: string; to: string } | null,
-  twoWeeks: TwoWeeksDoc | null,
-  keys: readonly string[],
-  words: (iso: string) => string,
-): BlockDaysView {
-  const days = whole ? packApprovalDays(approvals, whole.to, whole.from, keys) : null;
+/** A block's approvals by day over the days that are whole, for the forms its card offers. */
+export function blockDaysView(read: BlockDaysRead | null, keys: readonly string[]): BlockDaysView {
+  if (!read) return NO_BLOCK_DAYS;
+  const { approvals, whole, twoWeeks } = read;
+  const days = packApprovalDays(approvals, whole.to, whole.from, keys);
   if (!days) return NO_BLOCK_DAYS;
   // Two weeks compare only when both are whole.
   const comparable = twoWeeks && days.from <= weeksBegin(twoWeeks) ? twoWeeks : null;
@@ -83,5 +85,5 @@ export function blockDaysView(
     const week = blockWeek(own, comparable);
     if (week) weeks[k] = week;
   }
-  return { days, weeks, weekTo: twoWeeks?.to ?? null, shut: comparable ? weekHolidays(comparable, words) : null };
+  return { days, weeks, weekTo: twoWeeks?.to ?? null, shut: comparable ? weekHolidays(comparable, (d) => formatAsOf(d) ?? d) : null };
 }

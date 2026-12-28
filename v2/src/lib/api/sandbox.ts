@@ -400,6 +400,7 @@ const SAMPLE_RECEIPT_BLOCK = {
   },
   before: null,
   after: "IOE00002",
+  approvalsByDay: [{ day: AS_OF, cases: 2 }],
   recentMoves: [{ day: AS_OF, form: "I-485", movedTo: "approved", cases: 2 }],
   unreadable: [],
 };

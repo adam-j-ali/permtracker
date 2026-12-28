@@ -891,7 +891,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.receiptSample,
       inputSchema: ReceiptSampleInputSchema,
       execute: async ({ block, form, byMonth }: { block?: string; form?: string; byMonth?: boolean }) =>
-        publicRecord(() => (block ? readReceiptBlock(block) : byMonth ? readReceiptMonths(form ?? null) : readReceiptBlocks(form ?? null))),
+        publicRecord(() => (block ? readReceiptBlock(block, form) : byMonth ? readReceiptMonths(form ?? null) : readReceiptBlocks(form ?? null))),
     },
 
     uscisStepTimes: {

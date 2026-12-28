@@ -70,13 +70,13 @@ export function weekSentence(p: Pick<WeekPair, "form" | "approved">, through: st
   return `In the 7 days to ${through}, our sample saw ${formatInt(p.approved.now)} ${what} approved, ${weekChange(p)}.`;
 }
 
-/** The day the earlier of the two weeks begins. */
 /** A block's approvals in the last finished week and the one before; `every` when it counts every case. */
 export interface BlockWeek {
   approved: WeekPair["approved"];
   every: boolean;
 }
 
+/** The day the earlier of the two weeks begins. */
 export const weeksBegin = (doc: Pick<TwoWeeksDoc, "from">): string => addDaysToISO(doc.from, -7);
 
 /**

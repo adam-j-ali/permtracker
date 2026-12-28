@@ -15,6 +15,8 @@
  */
 import "server-only";
 
+import { approvalDay } from "@convex/lib/blockApprovals";
+
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -94,6 +96,9 @@ import {
   getSamplePremium,
   getSampleRfe,
   getSampleSteps,
+  getBlockApprovalDays,
+  getBlockWholeDays,
+  type BlockApprovalDay,
 } from "@/lib/db/uscisSample";
 import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
 import { PREMIUM_FORMS, isPremiumForm, premiumBusinessDays } from "@convex/lib/perm/calculators/premiumClock";
@@ -320,6 +325,24 @@ function countsNote(series: string, every: boolean, estimated: boolean): string 
   return `${why}, so there's no estimated share and no margin. These are counts of the cases checked so far. They aren't a random draw from the block, so they describe those cases only.`;
 }
 
+/** The days of approvals one block's answer carries, newest the sample's own day. */
+const API_APPROVAL_DAYS = 28;
+
+/**
+ * Approvals on each of the API_APPROVAL_DAYS through the newest day counted, newest first, zeros included, for one form
+ * or every form. Days before the block's approvals are whole are left out: they'd count too low.
+ */
+function approvalsByDay(days: BlockApprovalDay[], form: string | null, whole: { from: string; to: string }): { day: string; cases: number }[] {
+  const byDay = new Map(days.map((d) => [d.day, form ? (d.forms.find((f) => f.form === form)?.n ?? 0) : d.n]));
+  const out: { day: string; cases: number }[] = [];
+  for (let back = 0; back < API_APPROVAL_DAYS; back++) {
+    const day = approvalDay(whole.to, back);
+    if (day < whole.from) break;
+    out.push({ day, cases: byDay.get(day) ?? 0 });
+  }
+  return out;
+}
+
 /**
  * One block, online or paper, by the one block rule (convex/lib/receiptBlocks.ts): the estimate's forms with their
  * margins (online blocks the estimate holds), every case checked there by status (the card: every form together and
@@ -327,17 +350,19 @@ function countsNote(series: string, every: boolean, estimated: boolean): string 
  * either side. A paper lockbox block has the estimate once the draw reaches it; before that, counts, and the answer
  * says so in `countsNote`.
  */
-export async function readReceiptBlock(blockInput: string): Promise<ReadResult<Record<string, unknown>>> {
+export async function readReceiptBlock(blockInput: string, formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   // The answer never repeats what was sent: a whole receipt number sent here stays out of every message.
   const block = blockInput.slice(0, 12).trim().toUpperCase();
   const parsed = parseBlock(block);
   if (!parsed) return bad(BLOCK_WORDS);
-  return keep(`block:${block}`, async () => {
+  const asked = formInput ? formName(formInput) : null;
+  if (formInput && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
+  return keep(`block:${block}:${asked ?? ""}`, async () => {
     const online = parsed.series === "online";
     // The estimate is an online block's answer, so its failure throws there; on paper the counts are the answer.
     // The rest are parts the answer can go without, each named in `unreadable` when it can't be read.
     const { unreadable, soft } = partsReader("block");
-    const [doc, paperFigs, moves, mixRows, eb, runTotals] = await Promise.all([
+    const [doc, paperFigs, moves, mixRows, eb, runTotals, approvalDays] = await Promise.all([
       online ? getSampleBlocks() : soft("forms", getSampleBlocks()),
       // A paper lockbox block's own estimate, kept apart from the online blocks' (the page reads it the same way).
       online ? Promise.resolve(null) : soft("forms", getPaperBlockFigures(block)),
@@ -346,10 +371,12 @@ export async function readReceiptBlock(blockInput: string): Promise<ReadResult<R
       online ? soft("employmentBasedI485", getEbSplit(block)) : Promise.resolve(null),
       // A paper block's neighbours come from the stored counts of its run, drawn or not.
       online ? Promise.resolve(null) : soft("neighbours", getMixBlockTotals(parsed.head)),
+      soft("approvalsByDay", Promise.all([getBlockApprovalDays(block, API_APPROVAL_DAYS), getBlockWholeDays(block)])),
     ]);
     if (online && !doc) return notLoaded("The sample's figures");
     // Null before the counts' first load (a block with none reads as an empty set): on paper they're the answer.
     if (!online && !mixRows) return notLoaded("The sample's block counts");
+    const asOf = doc?.as_of ?? mixRows?.as_of ?? null;
     const figs = online ? doc?.by_block[block] : (paperFigs ?? doc?.by_block[block]);
     const forms = figs ? blockForms(figs) : [];
     const coverage = blockCoverage(figs, block);
@@ -398,10 +425,11 @@ export async function readReceiptBlock(blockInput: string): Promise<ReadResult<R
         employmentBasedI485: eb && forms.some((f) => f.form === "I-485") ? ebOut(eb) : null,
         before: near.before,
         after: near.after,
+        approvalsByDay: approvalDays?.[1] && coverage.every ? approvalsByDay(approvalDays[0], asked, approvalDays[1]) : null,
         recentMoves: moves ? moves.map((m) => ({ day: m.on_day, form: m.form, movedTo: m.to_grp, cases: m.n })) : null,
         unreadable,
       },
-      meta: { source: SAMPLE_SOURCE, asOf: doc?.as_of ?? mixRows?.as_of ?? null, url },
+      meta: { source: SAMPLE_SOURCE, asOf, url },
     });
   });
 }

@@ -165,6 +165,18 @@ describe("the server's update body", () => {
     expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...good, byForm: { "I-765": { ...counts(5, 1), total: -1 } } }] })).toBeNull();
     expect(parseBlockUpdate({ asOf: "yesterday", blocks: [] })).toBeNull();
   });
+
+  it("takes the 7 days of approvals running back from its day, and refuses any other run of them", () => {
+    const days = (from: number) => Array.from({ length: 7 }, (_, i) => [`2026-11-${from - i}`, i]);
+    const block = { block: "IOE09366", every: true, checked: 100_000, byForm: { "I-765": { ...counts(50, 10), days: days(26) } }, days: days(26) };
+    const got = parseBlockUpdate({ asOf: "2026-11-26", blocks: [block] })!.blocks[0]!;
+    expect(got.days).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(got.formDays).toEqual({ "I-765": [0, 1, 2, 3, 4, 5, 6] });
+    // A post without them still loads.
+    expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...block, days: undefined, byForm: {} }] })!.blocks[0]!.days).toBeUndefined();
+    expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...block, days: days(25) }] })).toBeNull();
+    expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...block, days: days(26).slice(1) }] })).toBeNull();
+  });
 });
 
 describe("signing up", () => {

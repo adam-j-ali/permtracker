@@ -2978,6 +2978,9 @@ export default defineSchema({
     every: v.boolean(),
     checked: v.number(),
     byForm: v.record(v.string(), v.object({ total: v.number(), approved: v.number(), denied: v.number(), rfe: v.number(), waiting: v.number() })),
+    /** Approvals by day back from `asOf`, newest first, every form together and form by form (convex/lib/blockApprovals.ts). */
+    days: v.optional(v.array(v.number())),
+    formDays: v.optional(v.record(v.string(), v.array(v.number()))),
     /** The week's starting point: the first load of a Monday, or the first load ever. */
     weekOf: v.optional(v.string()),
     weekByForm: v.optional(v.record(v.string(), v.object({ total: v.number(), approved: v.number(), denied: v.number(), rfe: v.number(), waiting: v.number() }))),

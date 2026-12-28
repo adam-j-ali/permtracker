@@ -15,6 +15,22 @@ export const APPROVAL_DAYS = 7;
 const label = (day: string): string =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 
+/** A block's stored counts by day: newest first, running back from `asOf`, every form together and form by form. */
+export interface StoredApprovals {
+  asOf: string;
+  days?: number[];
+  formDays?: Record<string, number[]>;
+}
+
+/** The day `back` days before `asOf`: the day of a stored or posted count at that place. */
+export const approvalDay = (asOf: string, back: number): string => dayFromNumber(dayNumber(asOf) - back);
+
+/** The stored days for a follow: its form's, or every form's; null when the load sent none for it. */
+export function approvalDaysFor(snap: StoredApprovals, form: string | undefined): ApprovalDay[] | null {
+  const counts = form ? snap.formDays?.[form] : snap.days;
+  return counts ? counts.map((n, back) => [approvalDay(snap.asOf, back), n] as const) : null;
+}
+
 /** The counts of the APPROVAL_DAYS ending on `asOf`, by day. */
 function inWindow(days: readonly ApprovalDay[], asOf: string): Map<string, number> {
   const from = dayFromNumber(dayNumber(asOf) - (APPROVAL_DAYS - 1));

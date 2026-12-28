@@ -260,8 +260,9 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
     }
   }
   // SELECT *: the days the old status was seen (from_first, from_last) are on moves recorded since Nov 29 2026 only.
+  // Two changes in one day go by from_last: the second's old status was itself first seen that day.
   const moves = await rows<Record<string, unknown>>(
-    "SELECT * FROM uscis_sample_events WHERE receipt = ? ORDER BY on_day, to_status LIMIT 60",
+    "SELECT * FROM uscis_sample_events WHERE receipt = ? ORDER BY on_day, from_last, to_status LIMIT 60",
     [receipt],
   );
   const first = moves[0];
@@ -426,7 +427,7 @@ export async function getMovesAround(receipt: string, span: number, since: strin
   const at = (k: number) => `${m[1]}${String(Math.max(0, k)).padStart(10, "0")}`;
   const got = await rows<{ receipt: string; to_grp: string }>(
     `SELECT receipt, to_grp FROM uscis_sample_events
-      WHERE receipt >= ? AND receipt <= ? AND receipt <> ? AND on_day >= ? ORDER BY receipt, on_day`,
+      WHERE receipt >= ? AND receipt <= ? AND receipt <> ? AND on_day >= ? ORDER BY receipt, on_day, from_last`,
     [at(Number(m[2]) - span), at(Number(m[2]) + span), receipt, since],
   );
   return [...new Map(got.map((r) => [String(r.receipt), String(r.to_grp)]))].map(([number, grp]) => ({ receipt: number, grp }));

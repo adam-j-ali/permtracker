@@ -23,10 +23,11 @@ import re
 import sys
 import time
 import urllib.request
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest_uscis_sample import block_size, is_block  # noqa: E402
+from ingest_uscis_sample import WHOLE_FROM_KEY, block_of, block_size, is_block  # noqa: E402
 
 FORM = re.compile(r"^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$")
 EVERY = 0.9995  # the site's own rule (blockCoverage in src/lib/uscisSample.ts)
@@ -34,6 +35,10 @@ EVERY = 0.9995  # the site's own rule (blockCoverage in src/lib/uscisSample.ts)
 # 400 blocks a request failed every send once each block carried its form counts (Dec 18-19 2026: HTTP 500 from
 # Convex, every request under 0.5 MB, so the mutation's own limits); 100 went through at once.
 PER_SEND = 100
+# A block whose every number is checked carries its approvals by day (convex/lib/blockApprovals.ts APPROVAL_DAYS): every
+# form together, and each form that can be followed by month or holds at least DAYS_MIN_CASES.
+APPROVAL_DAYS = 7
+DAYS_MIN_CASES = 25
 # The most-moved blocks the daily email names (B3, Dec 1 2026; POST /block-day-moves, at most 20).
 DAY_TOP = 10
 # The forms a filing month can be followed for: MONTH_FORMS in convex/lib/monthAlerts.ts (test_block_update.py holds
@@ -41,6 +46,32 @@ DAY_TOP = 10
 MONTH_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-129", "I-539", "I-90")
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 MONTH_GROUPS = ("approved", "denied", "withdrawn", "closed", "revoked", "rfe", "waiting")
+
+
+def approval_days(as_of: str, by_day: dict[str, int]) -> list[list]:
+    """The APPROVAL_DAYS ending on `as_of`, newest first, zeros included: [["2026-12-28", 0], ["2026-12-27", 2], ...]."""
+    end = date.fromisoformat(as_of)
+    days = [(end - timedelta(days=i)).isoformat() for i in range(APPROVAL_DAYS)]
+    return [[d, by_day.get(d, 0)] for d in days]
+
+
+def add_approval_days(body: dict, approvals: dict, whole_from: dict | None = None) -> None:
+    """The approvals by day of each block whose every number is checked, from `approvals` ({block: {form: {day: n}}},
+    read_approvals). A block whose approvals aren't whole for every one of those days (`whole_from`, {block: day}) has
+    none: its earlier days would count too low."""
+    first = (date.fromisoformat(body["asOf"]) - timedelta(days=APPROVAL_DAYS - 1)).isoformat()
+    for b in body["blocks"]:
+        if not b["every"] or (whole_from or {}).get(b["block"], "") > first:
+            continue
+        forms = approvals.get(b["block"]) or {}
+        total: dict[str, int] = {}
+        for by_day in forms.values():
+            for day, n in by_day.items():
+                total[day] = total.get(day, 0) + n
+        b["days"] = approval_days(body["asOf"], total)
+        for form, counts in b["byForm"].items():
+            if form in MONTH_FORMS or counts["total"] >= DAYS_MIN_CASES:
+                counts["days"] = approval_days(body["asOf"], forms.get(form) or {})
 
 
 def block_body(figures: dict, mix: dict | None = None) -> dict:
@@ -121,6 +152,49 @@ def read_mix() -> dict:
     from lib_db import Database, read_doc
     doc = read_doc(Database(), "uscis_sample_block_mix") or {}
     return doc.get("by_block") or {}
+
+
+def read_approvals(as_of: str) -> dict:
+    """The approvals of the APPROVAL_DAYS ending on `as_of`, {block: {form: {day: n}}}, one read for every block. A case
+    counts once, on the day it moved into approved (a card made or mailed later is no new approval). Raises when it
+    can't be read."""
+    from lib_db import Database, rows_of
+    first = (date.fromisoformat(as_of) - timedelta(days=APPROVAL_DAYS - 1)).isoformat()
+    res = Database().execute(
+        "SELECT substr(receipt, 1, 9), form, decided_on, COUNT(*) FROM uscis_sample_events "
+        "WHERE decided_on >= ? AND decided_on <= ? AND to_grp = 'approved' AND from_grp IS NOT 'approved' "
+        "GROUP BY 1, 2, 3", [first, as_of])
+    return approvals_by_block(rows_of(res))
+
+
+def approvals_by_block(rows: list) -> dict:
+    """read_approvals' rows ([receipt's first nine characters, form, day, n]) by the site's block rule."""
+    out: dict[str, dict[str, dict[str, int]]] = {}
+    for head, form, day, n in rows:
+        # Any whole number with these nine characters is in the same block.
+        block = block_of(f"{head}0000")
+        if not block:
+            continue
+        by_day = out.setdefault(block, {}).setdefault(str(form or ""), {})
+        by_day[str(day)] = by_day.get(str(day), 0) + int(n)
+    return out
+
+
+def read_whole_from() -> dict:
+    """{block: day} for the blocks whose approvals are whole only from a recent day (ingest_uscis_sample.sync_moves)."""
+    from lib_db import Database, read_doc
+    return (read_doc(Database(), WHOLE_FROM_KEY) or {}).get("blocks") or {}
+
+
+def with_approval_days(body: dict) -> bool:
+    """`body` with its approvals by day; False, and the days left out, when they can't be read."""
+    try:
+        approvals, whole_from = read_approvals(body["asOf"]), read_whole_from()
+    except Exception as exc:  # noqa: BLE001 - the blocks still go without their days; the run ends red
+        print(f"the approvals by day couldn't be read, so they're left out this time: {exc}"[:300])
+        return False
+    add_approval_days(body, approvals, whole_from)
+    return True
 
 
 def read_day_moves() -> dict | None:
@@ -236,7 +310,7 @@ def send(body: dict, path: str = "/block-update") -> dict:
         secret = Path(os.environ["WATCHED_CASES_SECRET_FILE"]).read_text().strip()
     if not secret:
         raise SystemExit("WATCHED_CASES_SECRET is not set")
-    req = urllib.request.Request(convex_site() + path, method="POST", data=json.dumps(body).encode(),
+    req = urllib.request.Request(convex_site() + path, method="POST", data=json.dumps(body, separators=(",", ":")).encode(),
                                  headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json",
                                           "User-Agent": "permtracker-blocks/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -254,9 +328,10 @@ def send_asked(figures: dict, check_pages: bool, fetch=page_text, sleep=time.sle
         print(f"the live pages of {', '.join(expect)} don't show their new counts yet, so nothing was sent; "
               "it goes after the next load")
         return 1
+    days_ok = with_approval_days(body)
     got = send(body)
     print(f"block update: {int(got.get('stored', 0) or 0)} asked blocks stored, {int(got.get('scheduled', 0) or 0)} with followers")
-    return 0 if got.get("ok") else 1
+    return 0 if got.get("ok") and days_ok else 1
 
 
 def main(argv: list[str]) -> int:
@@ -290,6 +365,7 @@ def main(argv: list[str]) -> int:
     if check_pages and not pages_show_day(body["asOf"], [b["block"] for b in body["blocks"]]):
         print(f"the live block pages don't show {body['asOf']} yet, so nothing was sent; it goes after the next load")
         return 1
+    days_ok = with_approval_days(body)
     stored = scheduled = 0
     ok = True
     for i in range(0, len(body["blocks"]), PER_SEND):
@@ -320,7 +396,7 @@ def main(argv: list[str]) -> int:
     except Exception as exc:  # noqa: BLE001 - the blocks went; the run ends red, naming why
         months_ok = False
         print(f"the months weren't sent: {exc}"[:300])
-    return 0 if ok and not mix_failed and day_ok and months_ok else 1
+    return 0 if ok and days_ok and not mix_failed and day_ok and months_ok else 1
 
 
 if __name__ == "__main__":

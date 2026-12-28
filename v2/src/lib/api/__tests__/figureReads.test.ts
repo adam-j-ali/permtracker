@@ -19,6 +19,8 @@ const getPaperBlockFigures = vi.fn();
 const getMixBlockTotals = vi.fn();
 const getSampleSteps = vi.fn();
 const getSamplePremium = vi.fn();
+const getBlockApprovalDays = vi.fn(async (..._a: unknown[]) => [] as unknown[]);
+const getBlockWholeDays = vi.fn(async (..._a: unknown[]) => null as { from: string; to: string } | null);
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleRfe: () => getSampleRfe(),
   getSampleBlocks: () => getSampleBlocks(),
@@ -31,6 +33,8 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getSampleSteps: () => getSampleSteps(),
   getSamplePremium: () => getSamplePremium(),
   getPaperBlockFigures: (...a: unknown[]) => getPaperBlockFigures(...a),
+  getBlockApprovalDays: (...a: unknown[]) => getBlockApprovalDays(...a),
+  getBlockWholeDays: (...a: unknown[]) => getBlockWholeDays(...a),
 }));
 const getI140Snapshot = vi.fn();
 const getMonthSoFar = vi.fn(async () => null as unknown);
@@ -593,6 +597,19 @@ describe("the receipt-number sample", () => {
     fits("getReceiptBlock", r);
     expect(r.ok && r.data).toMatchObject({ block: "IOE09365", before: "IOE09364", after: "IOE09366", recentMoves: [{ day: "2026-11-24", movedTo: "approved", cases: 2 }] });
     expect(getBlockMoves).toHaveBeenCalledWith("IOE09365");
+  });
+
+  it("counts a block's approvals on each day through the sample's day, for the form asked, from the day they can be counted", async () => {
+    const day = (d: string, n: number, i485: number) => ({ day: d, n, held: 0, forms: [{ form: "I-485", n: i485 }, { form: "I-765", n: n - i485 }] });
+    getBlockApprovalDays.mockResolvedValueOnce([day("2026-11-25", 5, 3), day("2026-11-23", 2, 2)]);
+    getBlockHeldSince.mockResolvedValueOnce("2026-11-23");
+    const r = await readReceiptBlock("IOE09365", "i485");
+    fits("getReceiptBlock", r);
+    expect(r.ok && r.data.approvalsByDay).toEqual([
+      { day: "2026-11-25", cases: 3 },
+      { day: "2026-11-24", cases: 0 },
+      { day: "2026-11-23", cases: 2 },
+    ]);
   });
 
   it("still answers a block when its moves can't be read, and names them", async () => {

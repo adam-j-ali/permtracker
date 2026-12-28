@@ -44,7 +44,7 @@ export function ApprovedEachDay({ days, form }: { days: readonly ApprovalDay[]; 
                     style={{ height: n > 0 ? `${Math.max(0.375, (n / most) * TALL).toFixed(3)}rem` : 0 }}
                   />{" "}
                   <span aria-hidden="true" className="mt-1.5 block text-sm leading-tight">
-                    {weekdayName(day).slice(0, 3)} <span className="block tabular-nums text-muted-foreground">{Number(day.slice(8))}</span>
+                    {weekdayName(day)?.slice(0, 3)} <span className="block tabular-nums text-muted-foreground">{Number(day.slice(8))}</span>
                   </span>
                 </li>{" "}
               </Fragment>
