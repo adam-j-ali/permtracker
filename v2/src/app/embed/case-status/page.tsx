@@ -14,6 +14,7 @@ import { lookupForEmbed, type EmbedCaseAnswer } from "@/lib/db/embedLookup";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { softFail } from "@/lib/softRead";
+import { seasonalForm } from "@/lib/seasonalForms";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -109,7 +110,7 @@ function Answer({ typed, answer }: { typed: string; answer: EmbedCaseAnswer | nu
   const meaning = answer.program === "perm" && answer.status ? getStatusMeaning(answer.status) : null;
   return (
     <div className="object mb-1 mr-1 p-4">
-      <p className="text-sm font-bold text-muted-foreground">{PROGRAM[answer.program]}</p>{" "}
+      <p className="text-sm font-bold text-muted-foreground">{keepWhole(seasonalForm(answer.caseNumber)?.label ?? PROGRAM[answer.program])}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight" translate="no">
         {prettyStatus(answer.status ?? "")}
       </p>{" "}
