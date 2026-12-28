@@ -2459,5 +2459,41 @@
     "credit": "Photo: Carol M. Highsmith / Library of Congress, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:Courtroom,_Federal_Building_and_U.S._Courthouse,_Providence,_Rhode_Island_LCCN2010718944.tif",
     "alt": "An empty wood-panelled federal courtroom with a judge's bench, a flag and tall windows"
+  },
+  "guides/why-there-is-a-green-card-waiting-line": {
+    "photo": {
+      "file": "why-there-is-a-green-card-waiting-line.jpg",
+      "focus": [
+        0.45,
+        0.55
+      ]
+    },
+    "credit": "Photo: Ed Westcott / US Department of Energy, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Line_of_People_Outside_of_A_%26_P_Store_1944_Oak_Ridge_(15907898408).jpg",
+    "alt": "A long line of people waiting outside a grocery store in a 1944 black and white photograph"
+  },
+  "guides/h1b-wage-violations-what-a-worker-can-do": {
+    "photo": {
+      "file": "h1b-wage-violations-what-a-worker-can-do.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    "credit": "Photo: jakeandlindsay / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Calculator_(5639214967).jpg",
+    "alt": "A close view of a pocket calculator with dark and red keys on a wooden table"
+  },
+  "guides/find-perm-employers-near-you": {
+    "photo": {
+      "file": "find-perm-employers-near-you.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Larry D. Moore / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:700_Lavaca_Street_Austin_Texas_Travis_County_Offices.jpg",
+    "alt": "A tall glass office building reflecting clouds above a street in Austin, Texas"
   }
 }
