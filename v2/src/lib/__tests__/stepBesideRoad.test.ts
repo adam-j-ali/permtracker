@@ -32,3 +32,18 @@ describe("the step a case is at, compared", () => {
     expect(at({ caseBasis: "k1" })).toBeNull();
   });
 });
+
+describe("a road of its own, compared", () => {
+  const daca = { steps: { i821d: { measured: { asOf: "2026-12-25", months } } }, daca: { i821d: { initial: null, renewal: null }, ead: null } } as unknown as StepFiguresPayload;
+  const h = (dacaRequestType: string) => hereBeside({ caseBasis: "daca", dacaRequestType, i821dFilingDate: "2026-07-10", i821dBiometricsDate: "2026-08-05" }, TODAY, { peers: null, corpus: null, figures: daca });
+
+  it("sets a renewal beside its filing month, and a first request beside nobody", () => {
+    expect(h("renewal")?.posted?.month).toMatchObject({ who: expect.stringContaining("July 2026"), counted: 15000 });
+    expect(h("initial")).toBeNull();
+  });
+
+  it("says nothing of a month with too few counted", () => {
+    const thin = { steps: { n400: { measured: { asOf: "2026-12-25", months: [{ ...months[0]!, counted: 19 }] } } } } as unknown as StepFiguresPayload;
+    expect(hereBeside({ caseBasis: "n400", n400FilingDate: "2026-07-10" }, TODAY, { peers: null, corpus: null, figures: thin })).toBeNull();
+  });
+});

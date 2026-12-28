@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { RingChart, RingFigure } from "@/components/data/RingChart";
@@ -66,12 +66,13 @@ export function HowYouCompare({
   headingAs: "h2" | "h3";
   cardAs: "h3" | "h4";
 }): ReactNode {
+  const headingId = useId();
   const lines = places.filter((p) => !p.asks && placeShows(p, said));
   if (!peers && !here && lines.length === 0) return null;
   const people = here ? <HereCard key="peers" here={here} peers={peers} headingAs={cardAs} moved={moved} /> : peers ? <PeersCard key="peers" peers={peers} headingAs={cardAs} moved={moved} step={step} /> : null;
   return (
-    <section aria-labelledby="how-you-compare" data-tour="gc-peers">
-      <H id="how-you-compare" className={SECTION_TITLE}>
+    <section aria-labelledby={headingId} data-tour="gc-peers">
+      <H id={headingId} className={SECTION_TITLE}>
         How you compare
       </H>{" "}
       <ForCase whose={whose} />{" "}
@@ -96,7 +97,7 @@ function HereCard({ here, peers, headingAs: H, moved }: { here: HereBeside; peer
     <article className="object p-5 sm:p-6 lg:col-span-full" data-compare="peers">
       <H className="font-heading text-lg font-bold">People like you</H>{" "}
       <p className="mt-1 text-base text-soft">
-        <KeepWhole>{`Your ${lowerFirst(here.title)}, beside other people's.`}</KeepWhole>
+        <KeepWhole>{`Your ${lowerFirst(here.title)}, beside ${here.beside || here.posted?.month ? "other people's" : "USCIS's posted time"}.`}</KeepWhole>
       </p>{" "}
       {here.beside ? <StepBeside c={here.beside} month={here.month} className="mt-5" /> : <StepPosted c={here.posted!} sinceFiling className="mt-5" />}{" "}
       {moved ? (

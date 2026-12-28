@@ -4,6 +4,7 @@
  * H-4 work permit, and an I-140 in a small category. USCIS posts the months within which it finished 8 cases in 10.
  */
 import { DAYS_PER_MONTH_2DP, daysBetween } from "@convex/lib/time";
+import { initialRequestWaiting } from "@convex/lib/daca";
 import { i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
 
 import { filedOn, officialTimeFor, postedGroup, type EstimateCaseDates, type EstimateStep, type OfficialTime, type StepFiguresPayload } from "./caseStepEstimates";
@@ -62,6 +63,8 @@ export function comparePosted(key: string, when: "now" | "done", c: Record<strin
   if (!of || !filed || filed > today) return null;
   if (when === "done" && (!decides(key) || !decidedOn || decidedOn < filed || daysBetween(decidedOn, today) > 183)) return null;
   const { step, time, group } = of;
+  // USCIS isn't deciding first DACA requests, so one that's waiting has nobody to be set beside.
+  if (step === "i821d" && initialRequestWaiting(c)) return null;
   const month = when === "now" && ONE_KIND.has(step) ? sampleStanding(figures?.steps[step]?.measured, FORM[step], filed) : null;
   if (!time && !month) return null;
   return {

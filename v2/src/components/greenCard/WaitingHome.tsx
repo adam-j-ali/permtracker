@@ -9,16 +9,19 @@ import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
-import { caseNameOf, manyCases } from "@/lib/myCase/whose";
+import { caseNameOf, manyCases, type CaseName } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
 import { workVisaWhen } from "@/lib/greenCard/workVisaWhen";
 import { StepRows } from "./StepRows";
 import { VisaPetitionAnswer } from "@/components/cases/StepWindowAnswer";
-import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf, type RoadWindow } from "@/lib/caseRoadView";
+import { asylumNextStep, caseRoadView, greenCardRoadTitle, needsStepFigures, ownRoadNameOf, roadNameOf, type RoadWindow } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
 import { JourneyMap, RoadStations, type JourneyLane } from "./JourneyMap";
 import { LaneWhen } from "./LaneWhen";
+import { HowYouCompare } from "./HowYouCompare";
+import { useHereBeside } from "@/hooks/useHereBeside";
+import { useStepFigures } from "@/hooks/useStepFigures";
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
@@ -168,6 +171,14 @@ export function WaitingHome(): ReactNode {
       </div>{" "}
       {datesFirst ? yourDates : null}{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} alertsSlot={alertsSlot} /> : null}{" "}
+      {/* Every road of their own with no green card at its end: the step it's at, beside others (the green card's is above). */}
+      {[road, ...others].map((c) =>
+        c && c.isSample !== true && hasNoGreenCard(c) ? (
+          <ErrorBoundary key={c._id} fallback={<></>}>
+            <OwnRoadCompare c={c as unknown as Record<string, unknown>} whose={manyCases(rows) ? caseNameOf(c, rows) : null} />
+          </ErrorBoundary>
+        ) : null,
+      )}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (
@@ -181,6 +192,15 @@ export function WaitingHome(): ReactNode {
       {lanes.length > 0 ? shared : null}
     </div>
   );
+}
+
+/** The step a road of its own is at, compared: the green card home's card, or nothing when there's nothing honest to say. */
+function OwnRoadCompare({ c, whose }: { c: Record<string, unknown>; whose: CaseName | null }): ReactNode {
+  const today = readerToday();
+  const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice : null;
+  const { figures } = useStepFigures(needsStepFigures(c), office, c.caseBasis ?? null);
+  const here = useHereBeside(c, today, figures);
+  return here ? <HowYouCompare peers={null} here={here} places={[]} said={null} step={null} whose={whose} headingAs="h2" cardAs="h3" /> : null;
 }
 
 /** A spouse's or child's road: its own lane, named for them ("Your spouse's case"), their own name for it first. */

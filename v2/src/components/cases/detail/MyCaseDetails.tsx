@@ -94,7 +94,7 @@ import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@
 import { i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
-import { caseBasisOf, greenCardPathOf, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { caseBasisOf, greenCardPathOf, PERSONAL_ONLY_BASES, hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { useRoadEstimate } from "@/components/cases/useRoadWindow";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
@@ -136,6 +136,7 @@ import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import { stepRfeOf, waitingStepRfe, type StepRfeForm } from "@/lib/myCase/stepRfe";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { TrendChip } from "@/components/data/FigureRow";
+import { StepPosted } from "@/components/timeline/StepBeside";
 import { HERE_CHIP, LegLine, pictureOf, stepChip, StepFrame, StepUsualLine } from "@/components/timeline/StepLeg";
 import { stepTrend } from "@/components/timeline/stepPace";
 import { useRoadLegs, type RoadLeg } from "@/components/timeline/useRoadLegs";
@@ -952,6 +953,10 @@ function RoadStep({
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
+        {/* A road with no green card at its end has no peers by step: its own step beside USCIS's time and the month it was filed. */}
+        {step.state === "now" && road?.posted && caseData && hasNoGreenCard(caseData) ? (
+          <StepPosted c={road.posted} sinceFiling={road.leg.start?.date !== road.posted.filed} className="mt-5 border-t-2 border-foreground/15 pt-5" />
+        ) : null}{" "}
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}
         <StepInquiryLines inquiries={askNow} className="mt-3" />{" "}
         {askLater.length > 0 ? (
