@@ -476,7 +476,8 @@ export default defineConfig({
           exclude: ["**/*.ssr.test.*"],
           globals: true,
           setupFiles: "./vitest.setup.ts",
-          testTimeout: 5000,
+          // Longer than the unit project's: with no pre-bundling, a file's first import of a component reads each library file by file.
+          testTimeout: 15000,
           // Imported through Vite, so its own "next/server" resolves and its Convex calls are the mock's.
           server: { deps: { inline: ["@convex-dev/auth"] } },
           // No pre-bundling here. It stamps every library file's address with a version that changes when a first run's
