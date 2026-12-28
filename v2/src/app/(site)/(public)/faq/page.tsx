@@ -110,7 +110,7 @@ const faqData = [
       {
         question: "What’s a prevailing wage determination (PWD)?",
         answer:
-          "The National Prevailing Wage Center sets the minimum wage an employer must offer for the role, from its occupation, skill level and area. How long it stays valid depends on the wage year. It isn’t counted from the determination date: one issued 30 June 2026 is good for 90 days, and one issued the next morning is good for 364. The PERM has to be filed before it expires. Track a request by putting its P- number into case status, or search by employer.",
+          "The National Prevailing Wage Center sets the minimum wage an employer must offer for the role, from its occupation, skill level and area. How long it stays valid depends on the day it’s issued: one issued 30 June 2026 is good for 90 days, and one issued the next day runs to 30 June 2027. The PERM has to be filed before it expires. Track a request by putting its P- number into case status, or search by employer.",
       },
       {
         question: "What recruitment steps are required for PERM?",

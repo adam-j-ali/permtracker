@@ -197,11 +197,11 @@ export default async function PwdCalculatorPage() {
 
       <section className="mt-12 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
         <h2 className={SECTION_TITLE}>
-          The determination sets every date that follows
+          The determination has a last day
         </h2>{" "}
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          The recruitment window, the quiet period and the filing window all
-          run from the determination date, and missing one restarts the case.
+          Start recruiting or file the PERM before it expires. The quiet period
+          and the filing window are then counted from the recruitment dates.
         </p>
         <Link
           href="/tools/perm-deadline-calculator"
