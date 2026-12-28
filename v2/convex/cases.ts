@@ -14,6 +14,7 @@ import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } from "./lib/documents";
 import { validateCaseText } from "./lib/validation";
 import { blanksCleared, withoutBlanks } from "./lib/emptied";
+import { caseHolder, givenToWhoeverAdds, readShownCases } from "./lib/teamCases";
 import { easternDay } from "./lib/time";
 import { calendarPreferencesFor } from "./googleCalendarSync";
 import { extractCalendarEvents } from "./lib/calendarEventExtractor";
@@ -386,6 +387,7 @@ const caseInput = caseTable.omit(
   "receiptChecks",
   "premiumRemindersSent",
   "inquiryReminders",
+  "assignedTo",
 );
 
 /** The calendar event slots callers may set; calendar sync writes every slot. */
@@ -1184,7 +1186,7 @@ export const create = mutation({
       throw new ConvexError(`Validation failed: ${validationErrors.join("; ")}`);
     }
 
-    const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase");
+    const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase", await givenToWhoeverAdds(ctx, account));
 
     // A USCIS approval typed in beside its receipt earns the founder's congratulations note (queueRecordedApprovals).
     try {
@@ -3215,6 +3217,7 @@ export const importCases = mutation({
   }> => {
     const args = { ...sent, cases: sent.cases.map(withoutBlanks) };
     const userId = await getCurrentUserId(ctx);
+    const given = await givenToWhoeverAdds(ctx, { accountId: userId, actorId: userId });
     const now = Date.now();
 
     // A family-based case opens with its Privacy Policy line, like the form's and the chat's (FAMILY_CASES_OPEN). Checked
@@ -3432,6 +3435,7 @@ export const importCases = mutation({
 
       const caseId = await ctx.db.insert("cases", {
         userId: userId,
+        ...given,
         employerName: caseData.employerName,
         beneficiaryIdentifier: caseData.beneficiaryIdentifier,
         positionTitle: caseData.positionTitle ?? "",
@@ -3662,9 +3666,9 @@ export const listFiltered = query({
 
     // 2-3. Live cases, newest first; `truncated` says when the account holds
     // more than one read returns (convex/lib/userCases.ts)
-    const read = await readAccountCases(ctx, account);
+    const read = await readShownCases(ctx, account);
     let filteredCases = read.cases;
-    const totalUnfilteredCount = filteredCases.length;
+    const totalUnfilteredCount = read.held.length;
 
     // 4-6. Stage, progress, favourites, duplicates and active-only
     const visas = await visaStatusByCase(ctx, account.accountId);
@@ -3673,9 +3677,10 @@ export const listFiltered = query({
     // 7. Project each case to CaseCardData using helper function
     const todayISO = easternDay();
     const caseCardDataList = filteredCases.map((caseDoc) => {
-      const card = listedCard(caseDoc, read.cases, todayISO);
+      const card = listedCard(caseDoc, read.held, todayISO);
       const visa = visas.get(caseDoc._id);
-      return { ...card, ...(visa ? { visa } : {}) };
+      const holder = caseHolder(caseDoc, read.people);
+      return { ...card, ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}) };
     });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)
@@ -3767,8 +3772,8 @@ export const listFilteredIds = query({
     }
 
     // 2-3. Live cases, newest first (convex/lib/userCases.ts)
-    const held = (await readAccountCases(ctx, account)).cases;
-    let filteredCases = held;
+    const { cases: shown, held } = await readShownCases(ctx, account);
+    let filteredCases = shown;
 
     // 4-7. Stage, progress, favourites, duplicates and active-only
     filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, account.accountId));

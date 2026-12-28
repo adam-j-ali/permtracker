@@ -158,6 +158,9 @@ export default defineSchema({
     company: v.optional(v.string()),
     profilePhotoUrl: v.optional(v.string()),
 
+    /** On a firm's team, whose cases the lists show: one person's, or nobody's; absent, everyone's (lib/teamCases.ts). */
+    teamShow: v.optional(v.union(v.literal("nobody"), v.id("users"))),
+
     // Organization section
     // The firm hierarchy (firm_admin/firm_member, firmId, firmName, the
     // by_firm_id index and three auth helpers) was declared in 2025 and never

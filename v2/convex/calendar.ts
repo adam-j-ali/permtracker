@@ -11,7 +11,7 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
-import { casesAccountOrNull, readAccountCases } from "./lib/caseAccount";
+import { casesAccountOrNull } from "./lib/caseAccount";
 import {
   calendarCaseRow,
   type CaseDeadlineDates,
@@ -29,6 +29,7 @@ import type { CalendarRoadDayType } from "./lib/roadDayWords";
 import { savedFactUseOpen } from "./lib/savedFactUses";
 import { ownDatesOf, type OwnDate } from "./lib/ownDates";
 import type { RoadCase } from "./lib/road/caseRoadView";
+import { readShownCases } from "./lib/teamCases";
 import { easternDay } from "./lib/time";
 import { openTodosOf, type Todo } from "./lib/todos";
 import { isCaseComplete, type CaseStatus, type ProgressStatus } from "./lib/perm/statusTypes";
@@ -102,7 +103,7 @@ export const getCalendarEvents = query({
     }
 
     // Live cases, newest first (convex/lib/userCases.ts)
-    let filteredCases = (await readAccountCases(ctx, account)).cases;
+    let filteredCases = (await readShownCases(ctx, account)).cases;
 
     // Filter out complete cases (the green card received) unless showCompleted is true. An approved I-140
     // isn't complete any more: the I-485 or the consulate comes after it.

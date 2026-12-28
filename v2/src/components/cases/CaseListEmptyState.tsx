@@ -34,6 +34,8 @@ interface CaseListEmptyStateProps {
   /** Opens the import: cases from a .csv or .json file. */
   onImport?: () => void;
   onClearFilters?: () => void;
+  /** The list shows one person's cases on the team (`words`), or nobody's (null): the way back to everyone's. */
+  whose?: { words: string | null; onShowAll: () => void };
 }
 
 /** The empty screen's title for someone whose only cases are shared with them. */
@@ -53,6 +55,7 @@ export function CaseListEmptyState({
   closedTab = false,
   besideShared = false,
   colleague = false,
+  whose,
 }: CaseListEmptyStateProps) {
   const where = colleague ? "here and on this calendar" : "here, on your calendar and in your reminders";
   if (type === "new-user") {
@@ -108,9 +111,12 @@ export function CaseListEmptyState({
       line={
         closedTab
           ? "The Closed tab lists closed cases only, so a stage picked on another tab doesn't apply here. Pick All to filter by stage, or clear the filters."
-          : "Clear them to see every case again."
+          : whose
+            ? `This list shows only the cases ${whose.words === null ? "nobody has yet" : whose.words === "You" ? "you have" : `${whose.words} has`}.`
+            : "Clear them to see every case again."
       }
     >
+      {whose ? <Button onClick={whose.onShowAll}>Show everyone&rsquo;s</Button> : null}{" "}
       <Button onClick={onClearFilters} variant="outline">
         Clear filters
       </Button>

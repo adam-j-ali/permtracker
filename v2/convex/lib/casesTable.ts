@@ -271,6 +271,8 @@ export const casesTable = defineTable({
    * is a family case): drawn like the road, from the petition until a category or DOL's side says PERM.
    */
   ownCase: v.optional(v.literal(true)),
+  /** Who on a firm's team has it: the account holder or a colleague (lib/teamCases.ts). Only the server sets it. */
+  assignedTo: v.optional(v.id("users")),
   /**
    * What USCIS's record said about each receipt field's number, and what the person kept against it
    * (convex/lib/receiptReconcile.ts): the form USCIS files it under, the day USCIS received it, a move or a date

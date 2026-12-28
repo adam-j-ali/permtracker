@@ -8,6 +8,7 @@ import { api } from "@convex/_generated/api";
 import SummaryTilesGrid from "@/components/dashboard/SummaryTilesGrid";
 import DeadlineHeroWidget from "@/components/dashboard/DeadlineHeroWidget";
 import { DecisionsAhead } from "@/components/dashboard/DecisionsAhead";
+import { TeamLoad } from "@/components/dashboard/TeamLoad";
 import RecentActivityWidget from "@/components/dashboard/RecentActivityWidget";
 import MyWatchesWidget from "@/components/dashboard/MyWatchesWidget";
 import MyReceiptsWidget from "@/components/dashboard/MyReceiptsWidget";
@@ -47,6 +48,11 @@ const PARTS: Record<DashboardPart, ReactNode> = {
   decisions: (
     <ErrorBoundary fallback={<></>}>
       <DecisionsAhead />
+    </ErrorBoundary>
+  ),
+  team: (
+    <ErrorBoundary fallback={<></>}>
+      <TeamLoad />
     </ErrorBoundary>
   ),
   countAsk: (

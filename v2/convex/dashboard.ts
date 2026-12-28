@@ -9,8 +9,9 @@
  */
 
 import { ownKindTag } from "./lib/road/caseRoadView";
+import type { Doc } from "./_generated/dataModel";
 import { query } from "./_generated/server";
-import { casesAccountOrNull, readAccountCases, shows } from "./lib/caseAccount";
+import { casesAccountOrNull, shows } from "./lib/caseAccount";
 import { petitionFormOf } from "./lib/perm/greenCard";
 import { caseTypeOf } from "./lib/perm/workVisa";
 import { givenNameOf } from "./lib/caseLabel";
@@ -23,6 +24,7 @@ import {
   buildPwdSubtext,
   mapDeadlineType,
 } from "./lib/dashboardHelpers";
+import { readShownCases, shownBy } from "./lib/teamCases";
 import { daysBetween, easternDay } from "./lib/time";
 import { openTodosOf, todoLabel, TODO_TYPE } from "./lib/todos";
 import { lastStepOf } from "./lib/lastStep";
@@ -41,8 +43,8 @@ import type {
 } from "./lib/dashboardTypes";
 import { RECENT_ACTIVITY_SHOWN } from "./lib/dashboardTypes";
 
-/** Cases read for it, so deleted ones dropped after the read still leave a full list. */
-const RECENT_ACTIVITY_READ = 20;
+/** The most cases read for it, past the deleted ones and any the person's choice leaves out. */
+const RECENT_ACTIVITY_READ = 100;
 
 /**
  * Get all deadlines grouped by urgency
@@ -69,10 +71,11 @@ export const getDeadlines = query({
 
     // Fetch non-deleted cases for user with reasonable limit
     // Most users have <100 cases, limit prevents unbounded growth
-    const { cases } = await readAccountCases(ctx, account);
+    const { cases, held } = await readShownCases(ctx, account);
 
     // Filter out closed cases
     const activeCases = cases.filter((c) => c.caseStatus !== "closed");
+    const named = held.filter((c) => c.caseStatus !== "closed");
 
     // Extract deadlines from all active cases
     const todayISO = easternDay();
@@ -81,7 +84,7 @@ export const getDeadlines = query({
     for (const caseDoc of activeCases) {
       try {
         const partialDeadlines = extractDeadlines(caseDoc, todayISO);
-        const ownTitle = unnamedRowName(caseDoc, activeCases);
+        const ownTitle = unnamedRowName(caseDoc, named);
 
         // Build full DeadlineItem objects from extracted deadlines
         for (const extracted of partialDeadlines) {
@@ -158,13 +161,15 @@ export const getWaitingCases = query({
   handler: async (ctx) => {
     const account = await casesAccountOrNull(ctx);
     if (account === null) return [];
-    const active = (await readAccountCases(ctx, account)).cases.filter((c) => c.caseStatus !== "closed" && !c.isSample && !c.duplicateOf);
+    const active = (await readShownCases(ctx, account)).cases.filter((c) => c.caseStatus !== "closed" && !c.isSample && !c.duplicateOf);
     return (await readWithMainFacts(ctx, active.filter(waitsOnDecision))).map((c) => waitingCaseRow(c, active));
   },
 });
 
 /** The tile for cases with no I-485 (ownKindTag), present only when there is one. */
 type OtherKinds = { otherKinds?: { count: number; subtext: string; progress?: number } };
+/** The cases the person's choice of whose to see leaves out (lib/teamCases.ts), so none shown never reads as none held. */
+type NotShown = { notShown?: { count: number } };
 
 /**
  * Get case counts by status with subtexts
@@ -192,12 +197,12 @@ export const getSummary = query({
         duplicates: { count: 0, subtext: "" },
         workVisa: { count: 0, subtext: "" },
         // Never sent empty; named here so the answer's type carries it.
-        ...({} as OtherKinds),
+        ...({} as OtherKinds & NotShown),
       };
     }
 
     // Fetch non-deleted cases for user with reasonable limit
-    const { cases } = await readAccountCases(ctx, account);
+    const { cases, held } = await readShownCases(ctx, account);
 
     // SINGLE-PASS AGGREGATION: Count all breakdowns in one loop
     // This replaces 20+ sequential filter() calls with O(n) complexity
@@ -394,6 +399,7 @@ export const getSummary = query({
     return {
       // Sent only when there is one, so the answer keeps its old shape for everyone else.
       ...((otherCount > 0 ? { otherKinds: { count: otherCount, subtext: [...others].map(([name, n]) => `${n} ${name}`).join(", "), progress: 0 } } : {}) as OtherKinds),
+      ...((held.length > cases.length ? { notShown: { count: held.length - cases.length } } : {}) as NotShown),
       pwd: {
         count: counts.pwd.total,
         subtext: pwdSubtext,
@@ -469,18 +475,18 @@ export const getRecentActivity = query({
       return [];
     }
 
-    // Index-ordered, and read past RECENT_ACTIVITY_SHOWN so deleted cases
-    // filtered out below still leave a full list.
-    const cases = await ctx.db
+    // Newest first, reading on past a deleted case or one the person's choice leaves out until the list is full.
+    const { keeps } = await shownBy(ctx, account);
+    const recentCases: Doc<"cases">[] = [];
+    let read = 0;
+    for await (const c of ctx.db
       .query("cases")
       .withIndex("by_user_and_updated_at", (q) => q.eq("userId", account.accountId))
-      .order("desc")
-      .take(RECENT_ACTIVITY_READ);
-
-    // Filter out deleted cases and keep the newest few
-    const recentCases = cases
-      .filter((c) => c.deletedAt === undefined && shows(account, c))
-      .slice(0, RECENT_ACTIVITY_SHOWN);
+      .order("desc")) {
+      if (c.deletedAt === undefined && shows(account, c) && keeps(c)) recentCases.push(c);
+      read += 1;
+      if (recentCases.length === RECENT_ACTIVITY_SHOWN || read === RECENT_ACTIVITY_READ) break;
+    }
 
     // Build RecentActivityItem array
     const today = easternDay();

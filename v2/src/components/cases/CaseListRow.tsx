@@ -31,6 +31,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { caseTitle, personThenJob } from "@convex/lib/caseLabel";
 import { CaseMenu } from "./CaseMenu";
 import { CaseWho } from "./CaseWho";
+import { WhoHasIt } from "@/components/team/WhoHasIt";
 import { LIST_COLUMNS, type ListColumn } from "./listColumns";
 import { useCardMutations } from "./useCardMutations";
 
@@ -110,6 +111,7 @@ export const CaseListRow = memo(function CaseListRow({
           <CaseBadges duplicateOf={c.duplicateOf} hasActiveRfi={c.hasActiveRfi} hasActiveRfe={c.hasActiveRfe} isSample={c.isSample} />
           {c.liveStatus && isFlaggedStatus(c.liveStatus) ? <LiveStatusChip status={c.liveStatus} quiet className="shrink-0" /> : null}
           {c.visa ? <VisaStatusChip {...c.visa} today={readerToday()} className="shrink-0" /> : null}
+          {c.holder ? <WhoHasIt id={c.holder} /> : null}
         </p>{" "}
         <p className="truncate text-sm text-muted-foreground">
           <CaseWho c={c} />

@@ -4,6 +4,7 @@
  *
  * @module
  */
+import type { Id } from "../_generated/dataModel";
 import { hashInviteKey, isInviteKey, newInviteKey, TEAM_KEY_PREFIX } from "./inviteKeys";
 import { inviterAtStart } from "./clientCaseLinks";
 import { SITE_URL } from "./links";
@@ -16,6 +17,11 @@ import { TEXT_LEGAL_LINE } from "./textFooter";
 export function teamOpen(): boolean {
   return process.env.TEAM_OPEN === "on";
 }
+
+/** The choice for the cases nobody on the team has. */
+export const NOBODY = "nobody";
+/** Whose cases a person's lists show (./teamCases.ts): one person's, nobody's, or null for everyone's. */
+export type TeamShow = Id<"users"> | typeof NOBODY | null;
 
 /** Colleagues one account holds at once, invited or joined. */
 export const TEAM_MAX = 10;
@@ -36,6 +42,9 @@ export const teamAcceptUrl = (key: string): string => `${SITE_URL}${TEAM_ACCEPT_
 export const COLLEAGUE_CAN = "see and change the cases in the account, except any the account holder marked as their own";
 export const COLLEAGUE_CANT = "Deleting a case, sharing one with a client and the account's settings stay with the account holder.";
 
+/** What the rest of the team sees of a colleague, said where they accept. */
+export const COLLEAGUE_SEEN = "The team sees your name or email address, which cases you have, and which you add or change. They never see your own cases.";
+
 export function teamInviteSubject(inviter: string): string {
   return `${inviterAtStart(inviter)} invited you to work on their cases on PERM Tracker`;
 }
@@ -47,7 +56,7 @@ export function teamInviteText(inviter: string, link: string, worksUntil: string
     "",
     `Once you accept, you can ${COLLEAGUE_CAN}. ${COLLEAGUE_CANT}`,
     "",
-    "They see your email address and which cases you add or change. They never see your own cases. Either of you can end it at any time.",
+    `${COLLEAGUE_SEEN} Either of you can end it at any time.`,
     "",
     "See the invitation (the page has an Accept and a Decline button):",
     link,

@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import { inviterAtStart } from "@convex/lib/clientCaseLinks";
 import { TEAM_KEY_PREFIX } from "@convex/lib/inviteKeys";
-import { COLLEAGUE_CAN, COLLEAGUE_CANT, isTeamKey } from "@convex/lib/team";
+import { COLLEAGUE_CAN, COLLEAGUE_CANT, COLLEAGUE_SEEN, isTeamKey } from "@convex/lib/team";
 import { InvitationAnswer, InvitationNotice, InvitationOver, InvitationSkeleton, KeyMissing } from "@/components/invites/InvitationPage";
 import { useInviteKey } from "@/lib/useInviteKey";
 import { PageHeading } from "../../../components/PageHeading";
@@ -55,7 +55,7 @@ export function JoinTeamClient() {
       <ul className="list-disc space-y-2 pl-5 text-base">
         <li>{`You can ${COLLEAGUE_CAN}.`}</li>{" "}
         <li>{COLLEAGUE_CANT}</li>{" "}
-        <li>They see your email address and which cases you add or change. They never see your own cases.</li>{" "}
+        <li>{COLLEAGUE_SEEN}</li>{" "}
         <li>Either of you can end it at any time.</li>
       </ul>{" "}
       <InvitationAnswer

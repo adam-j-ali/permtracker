@@ -4,7 +4,7 @@
  */
 import { EmailLayout, MainButton, Para, Small } from "./components";
 import { inviterAtStart } from "../../convex/lib/clientCaseLinks";
-import { COLLEAGUE_CAN, COLLEAGUE_CANT } from "../../convex/lib/team";
+import { COLLEAGUE_CAN, COLLEAGUE_CANT, COLLEAGUE_SEEN } from "../../convex/lib/team";
 
 export interface TeamInviteProps {
   /** Who asked, as the email may show it (convex/lib/clientCaseLinks.ts, `clientInviterLabel`). */
@@ -27,8 +27,7 @@ export function TeamInvite({ inviter, acceptUrl, worksUntil }: TeamInviteProps) 
       <Para>{`Once you accept, you can ${COLLEAGUE_CAN}. ${COLLEAGUE_CANT}`}</Para>
       <MainButton href={acceptUrl}>See the invitation</MainButton>
       <Para>
-        They see your email address and which cases you add or change. They never see your own cases. Either of you can end
-        it at any time.
+        {COLLEAGUE_SEEN} Either of you can end it at any time.
       </Para>
       <Para>
         To accept, sign in to PERM Tracker with this email address, or make an account with it first. The link works until{" "}

@@ -25,6 +25,7 @@ import { CaseActions } from "./CaseActions";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
 import { CaseMenu } from "./CaseMenu";
 import { CaseWho } from "./CaseWho";
+import { WhoHasIt } from "@/components/team/WhoHasIt";
 import { VisaStatusChip } from "@/components/consular/VisaStatusParts";
 import { readerToday } from "@/lib/readerToday";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
@@ -169,6 +170,7 @@ export const CaseCard = memo(function CaseCard({
             case's ordinary course (its progress, a DOL status in line) keeps its colour with no box, so a folder that
             needs something stands out from a row of folders that don't. */}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {c.holder ? <WhoHasIt id={c.holder} /> : null}
           <CaseBadges duplicateOf={c.duplicateOf} hasActiveRfi={c.hasActiveRfi} hasActiveRfe={c.hasActiveRfe} isSample={c.isSample} />
           {c.liveStatus && flaggedLive ? <LiveStatusChip status={c.liveStatus} quiet /> : null}
           {isClosed || (c.progressStatus === "rfi_rfe" && !c.underAudit && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (

@@ -259,6 +259,8 @@ export interface CaseCardData {
   readonly liveStatusIsFinal?: boolean;
   /** The visa status on State's page at the last look, added by the list query (convex/lib/visaLookRows.ts). */
   readonly visa?: ListedVisaStatus;
+  /** Who on the firm's team has it, added by the list query (convex/lib/teamCases.ts); absent when nobody does. */
+  readonly holder?: Id<"users">;
   readonly calendarSyncEnabled?: boolean;
   readonly showOnTimeline?: boolean;
   readonly notes?: string; // Concatenated notes for preview

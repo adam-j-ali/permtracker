@@ -26,6 +26,7 @@ import { laterDecisionsShown, type LaterDecisionField } from "./lib/laterDecisio
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
 import { ownDatesOf, type OwnDate } from "./lib/ownDates";
 import type { RoadCase } from "./lib/road/caseRoadView";
+import { readShownCases } from "./lib/teamCases";
 import { easternDay } from "./lib/time";
 
 
@@ -224,14 +225,14 @@ export const getCasesForTimeline = query({
     }
 
     // Live cases, newest first (convex/lib/userCases.ts)
-    const { cases: allCases } = await readAccountCases(ctx, account);
+    const { cases: shown, held } = await readShownCases(ctx, account);
 
     // Each case's own switch, unset meaning on while open (convex/lib/timelineShow.ts)
-    const filteredCases = allCases.filter((c) => onTimeline(c));
+    const filteredCases = shown.filter((c) => onTimeline(c));
 
     // Map to timeline data format
     const today = easternDay();
-    const open = allCases.filter((c) => c.caseStatus !== "closed");
+    const open = held.filter((c) => c.caseStatus !== "closed");
     return filteredCases.map((caseDoc) => ({
       id: caseDoc._id,
       employerName: caseDoc.employerName,

@@ -181,6 +181,84 @@ describe("what a colleague opens", () => {
   });
 });
 
+describe("who has each case", () => {
+  const names = async (p: Person) => {
+    const list = await p.query(api.cases.listFiltered, { pageSize: 0 });
+    return (list as { cases: { employerName: string }[] }).cases.map((c) => c.employerName).sort();
+  };
+
+  it("a new case is whoever added it, one can be given to anyone on the team, and the person given it is told without a name of the case", async () => {
+    const s = await joined();
+    const made = await s.colleague.mutation(api.cases.create, { employerName: "New Employer", positionTitle: "Engineer", beneficiaryIdentifier: "B. Client" } as never);
+    const madeId = (typeof made === "string" ? made : (made as { id: Id<"cases"> }).id) as Id<"cases">;
+    expect((await s.t.run((ctx) => ctx.db.get("cases", madeId)))?.assignedTo).toBe(s.colleague.userId);
+
+    expect(await s.firm.mutation(api.teamCases.assign, { ids: [s.client, s.holderOwn], to: s.colleague.userId })).toEqual({ given: 1 });
+    const [client, own] = await s.t.run((ctx) => Promise.all([ctx.db.get("cases", s.client), ctx.db.get("cases", s.holderOwn)]));
+    expect(client).toMatchObject({ assignedTo: s.colleague.userId, updatedAt: 1 });
+    expect(own?.assignedTo).toBeUndefined();
+    const told = await s.t.run((ctx) => ctx.db.query("notifications").collect());
+    const mine = told.filter((n) => n.userId === s.colleague.userId);
+    expect(mine).toHaveLength(1);
+    expect(JSON.stringify(mine)).not.toMatch(/ACME|A\. Client/);
+  });
+
+  it("a list shows the person picked, nobody's or everyone's, for the one who picked alone", async () => {
+    const s = await joined();
+    await s.firm.mutation(api.cases.create, { employerName: "Firm Added", positionTitle: "Engineer", beneficiaryIdentifier: "C. Client" } as never);
+    await s.firm.mutation(api.teamCases.assign, { ids: [s.client], to: s.colleague.userId });
+    expect(await names(s.firm)).toEqual(["ACME Robotics", "Firm Added", "HOLDER-OWN"]);
+    await s.firm.mutation(api.teamCases.show, { who: s.colleague.userId });
+    expect(await names(s.firm)).toEqual(["ACME Robotics"]);
+    expect(await names(s.colleague)).toEqual(["ACME Robotics", "Firm Added"]);
+    await s.firm.mutation(api.teamCases.show, { who: s.firm.userId });
+    // One the holder marked as their own is always theirs.
+    expect(await names(s.firm)).toEqual(["Firm Added", "HOLDER-OWN"]);
+    await s.firm.mutation(api.teamCases.show, { who: "nobody" });
+    expect(await names(s.firm)).toEqual([]);
+    await s.firm.mutation(api.teamCases.show, { who: null });
+    expect(await names(s.firm)).toHaveLength(3);
+  });
+
+  it("is only the team's to read or change: not a stranger's, not to a stranger, not a holder's own case, not by a plain save", async () => {
+    const s = await joined();
+    const stranger = await person(s.t, OTHER);
+    await expect(stranger.mutation(api.teamCases.assign, { ids: [s.client], to: null })).rejects.toThrow(/Access denied/);
+    expect(await stranger.query(api.teamCases.people, { caseId: s.client })).toBeNull();
+    expect(await stranger.query(api.teamCases.load, {})).toBeNull();
+    await expect(s.firm.mutation(api.teamCases.assign, { ids: [s.client], to: stranger.userId })).rejects.toThrow(/isn't on the team/);
+    await expect(s.colleague.mutation(api.teamCases.assign, { ids: [s.holderOwn], to: s.colleague.userId })).rejects.toThrow(/Access denied/);
+    expect(await s.colleague.query(api.teamCases.people, { caseId: s.holderOwn })).toBeNull();
+    await expect(s.colleague.mutation(api.cases.update, { id: s.client, assignedTo: s.colleague.userId } as never)).rejects.toThrow();
+    expect((await s.t.run((ctx) => ctx.db.get("cases", s.client)))?.assignedTo).toBeUndefined();
+    // The colleague's count of who has what holds nothing of the holder's own case.
+    const open = (await s.colleague.query(api.teamCases.load, {}))!.rows.reduce((n, r) => n + r.open, 0);
+    expect(open).toBe(1);
+  });
+
+  it("a colleague who left has none, their cases are nobody's, and a list that showed theirs shows everyone's again", async () => {
+    const s = await joined();
+    await s.firm.mutation(api.teamCases.assign, { ids: [s.client], to: s.colleague.userId });
+    await s.firm.mutation(api.teamCases.show, { who: s.colleague.userId });
+    expect((await s.firm.query(api.teamCases.load, {}))!.rows.find((r) => r.id === s.colleague.userId)).toMatchObject({ open: 1 });
+    await s.colleague.mutation(api.team.leave, {});
+    expect(await names(s.firm)).toEqual(["ACME Robotics", "HOLDER-OWN"]);
+    expect(await s.firm.query(api.teamCases.people, {})).toBeNull();
+    expect(await s.colleague.query(api.teamCases.people, { caseId: s.client })).toBeNull();
+  });
+
+  it("is nothing while the switch is off", async () => {
+    const s = await joined();
+    await s.firm.mutation(api.teamCases.assign, { ids: [s.client], to: s.colleague.userId });
+    await s.firm.mutation(api.teamCases.show, { who: s.colleague.userId });
+    vi.stubEnv("TEAM_OPEN", "");
+    expect(await names(s.firm)).toEqual(["ACME Robotics", "HOLDER-OWN"]);
+    expect(await s.firm.query(api.teamCases.people, {})).toBeNull();
+    expect(await s.firm.query(api.teamCases.load, {})).toBeNull();
+    expect(JSON.stringify(await s.firm.query(api.cases.listFiltered, { pageSize: 0 }))).not.toContain('"holder"');
+  });
+});
+
 describe("the end of a colleague's place", () => {
   it.each([
     ["the holder takes them off", async (s: Joined) => void (await s.firm.mutation(api.team.remove, { id: (await s.rows())[0]!._id }))],
@@ -374,6 +452,9 @@ describe("the functions that let a colleague in", () => {
         "recruitmentApplicants.remove",
         "recruitmentApplicants.update",
         "team.mine",
+        "teamCases.assign",
+        "teamCases.load",
+        "teamCases.people",
         "timeline.addCaseToTimeline",
         "timeline.getCasesForTimeline",
         "timeline.removeCaseFromTimeline",

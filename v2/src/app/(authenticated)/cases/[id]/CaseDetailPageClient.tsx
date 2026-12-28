@@ -84,6 +84,7 @@ import {
   type DocumentCategory,
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { WhoHasItMenu } from "@/components/team/WhoHasIt";
 import { caseNameAlone, isOwnCaseMarked, ownTitleAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
@@ -687,6 +688,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {mine || isSample || isOwnCaseMarked(caseData) ? null : <WhoHasItMenu caseId={caseId} assignedTo={caseData.assignedTo} />}
           {caseData.caseNumber ? (
             normaliseCaseNumber(caseData.caseNumber) ? (
               /* A well-formed DOL case number links to its live federal

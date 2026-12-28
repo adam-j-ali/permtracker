@@ -107,6 +107,9 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { useWorksAsColleague } from "@/hooks/useTeamPlace";
+import { teamName, useTeamPeople } from "@/hooks/useTeamPeople";
+import { givenTo, PersonMenu } from "@/components/team/PersonMenu";
+import { NOBODY } from "@convex/lib/team";
 import { ALL_CASES_PARAM, OPEN_PARAM, caseListHref, caseListParams } from "@/lib/cases/caseListAddress";
 import { rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
@@ -169,6 +172,9 @@ function CaseManagerCases() {
   const managing = useOnboardingOptional()?.side !== "waiting";
   // On a firm's cases, deleting, bulk changes, import and a USCIS account's paste stay with the account holder.
   const colleague = useWorksAsColleague();
+  const team = useTeamPeople();
+  const assignCases = useMutation(api.teamCases.assign);
+  const showEveryone = useMutation(api.teamCases.show);
   const searchParams = useListParams();
 
   // ============================================================================
@@ -785,6 +791,23 @@ function CaseManagerCases() {
     [selectedCaseIds, bulkUpdateCalendarSyncMutation]
   );
 
+  const handleGive = async (to: Id<"users"> | null) => {
+    if (!team || selectedCaseIds.size === 0) return;
+    setBulkOperationLoading(true);
+    try {
+      const { given } = await assignCases({ ids: [...selectedCaseIds] as Id<"cases">[], to });
+      const name = teamName(team, to);
+      const count = `${given} ${given === 1 ? "case" : "cases"}`;
+      toast.success(name === null ? `Nobody has ${count === "1 case" ? "that case" : `those ${count}`} now.` : name === "You" ? `You have ${count} more.` : `${count} given to ${name}.`);
+      setSelectedCaseIds(new Set());
+      setSelectionMode(false);
+    } catch (error) {
+      handleOperationError(error, { userMessage: "Couldn't give the cases. Try again." });
+    } finally {
+      setBulkOperationLoading(false);
+    }
+  };
+
   const handleConfirmBulkAction = useCallback(async () => {
     if (!confirmDialog.type) return;
 
@@ -1185,6 +1208,7 @@ function CaseManagerCases() {
           type="no-results"
           onClearFilters={clearFilters}
           closedTab={filters.status === "closed"}
+          whose={team && team.show !== null ? { words: teamName(team, team.show === NOBODY ? null : team.show), onShowAll: () => void showEveryone({ who: null }) } : undefined}
         />
       ) : (
       <div
@@ -1285,6 +1309,13 @@ function CaseManagerCases() {
           isLoading={bulkOperationLoading || exportLoading}
           onBulkCalendarSync={handleBulkCalendarSync}
           isCalendarConnected={isCalendarConnected}
+          giveMenu={
+            team ? (
+              <PersonMenu team={team} onPick={(who) => void handleGive(givenTo(who))} last="Nobody" busy={bulkOperationLoading} className="max-md:w-full">
+                Give to
+              </PersonMenu>
+            ) : null
+          }
         />
       )}
 

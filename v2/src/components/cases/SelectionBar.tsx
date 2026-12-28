@@ -21,6 +21,7 @@
 "use client";
 
 import { ArchiveIcon, ArrowCounterClockwiseIcon as RotateCcw, CalendarIcon, CalendarSlashIcon, DownloadIcon, FileJsIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { usePublishBottomBar } from "@/hooks/usePublishBottomBar";
 
@@ -45,6 +46,8 @@ interface SelectionBarProps {
   isLoading?: boolean;
   /** Handler for bulk calendar sync (true = sync, false = unsync) */
   onBulkCalendarSync?: (enable: boolean) => void;
+  /** Gives the picked cases to somebody on the team, once a colleague has joined (convex/teamCases.ts). */
+  giveMenu?: ReactNode;
   /** Whether calendar is connected (controls visibility of sync buttons) */
   isCalendarConnected?: boolean;
 }
@@ -68,6 +71,7 @@ export function SelectionBar({
   isLoading = false,
   onBulkCalendarSync,
   isCalendarConnected = false,
+  giveMenu,
 }: SelectionBarProps) {
   // The chat bubble sits above this bar while it shows.
   const barRef = usePublishBottomBar<HTMLDivElement>(selectedCount > 0);
@@ -126,6 +130,7 @@ export function SelectionBar({
 
           {/* Right: Actions */}
           <div className="flex items-center gap-2">
+            {giveMenu}
             <Button
               variant="secondary"
               size="sm"
@@ -246,6 +251,8 @@ export function SelectionBar({
               Deselect all
             </Button>
           </div>
+
+          {giveMenu}
 
           {/* Actions Row 1: Export */}
           <div className="flex items-center gap-2">
