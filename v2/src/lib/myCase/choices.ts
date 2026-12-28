@@ -47,8 +47,8 @@ export const MY_CASE_CHOICES: Record<string, readonly { value: string; label: st
   ],
   // The two ways an H-4 spouse qualifies (convex/lib/perm/greenCard.ts H4_BASES).
   h4Basis: [
-    { value: "i140", label: "My spouse's approved I-140" },
-    { value: "ac21", label: "My spouse's H-1B past six years" },
+    { value: "i140", label: "The H-1B worker's approved I-140" },
+    { value: "ac21", label: "The H-1B worker's status past six years" },
   ],
 };
 

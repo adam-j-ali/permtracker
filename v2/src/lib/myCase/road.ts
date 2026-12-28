@@ -758,13 +758,14 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       h4Renewal: { numbers: [], dates: [["h4CardEndDate", "Card ends"], ["h4RenewalFilingDate", "Renewal filed"]] },
     },
     // What it rests on, the I-765's receipt and day while it waits, then the card's last day.
-    asks: (now) => {
+    asks: (now, _steps, val) => {
+      const w = whoseOf({ householdRole: val("householdRole") });
       const waiting = now?.key === "h4Filed" || now?.key === "h4Decision";
       return [
-        { field: "h4Basis", kind: "choice", question: "What does your H-4 work permit rest on?", help: "USCIS gives one to an H-4 spouse when the H-1B spouse has an approved I-140, or an H-1B extended past six years.", step: null, reached: true },
-        { field: "h4ReceiptNumber", kind: "number", question: "What's your I-765 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-765 for an H-4 spouse", reached: waiting },
-        { field: "h4FilingDate", kind: "date", question: "When was your I-765 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "I-765 for an H-4 spouse", reached: waiting },
-        { field: "h4CardEndDate", kind: "date", question: "When does your work permit card end?", help: "The date under \"Card Expires\". The renewal is counted back from it.", step: "Renewal", reached: now?.key === "h4Card" || now?.key === "h4Renewal" },
+        { field: "h4Basis", kind: "choice", question: `What does ${w.whose} H-4 work permit rest on?`, help: "USCIS gives one to an H-4 spouse when the H-1B spouse has an approved I-140, or an H-1B extended past six years.", step: null, reached: true },
+        { field: "h4ReceiptNumber", kind: "number", question: `What's ${w.whose} I-765 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-765 for an H-4 spouse", reached: waiting },
+        { field: "h4FilingDate", kind: "date", question: `When was ${w.whose} I-765 filed?`, help: "The day on the receipt notice. It dates the estimate after it.", step: "I-765 for an H-4 spouse", reached: waiting },
+        { field: "h4CardEndDate", kind: "date", question: `When does ${w.whose} work permit card end?`, help: "The date under \"Card Expires\". The renewal is counted back from it.", step: "Renewal", reached: now?.key === "h4Card" || now?.key === "h4Renewal" },
       ];
     },
   },
@@ -951,7 +952,7 @@ function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, n
       field: "ebCategory",
       kind: "category",
       question: `Which green card category ${w.are} ${w.who} in?`,
-      help: w === SELF ? "It's on your PERM or petition papers, and it decides which line you wait in." : "The category of the main case they're on: it decides which line they wait in.",
+      help: w === SELF ? "It's on your PERM or petition papers, and it decides which line you wait in." : "It's on the petition their green card rests on, and it decides which line they wait in.",
       step: null,
     };
   }
