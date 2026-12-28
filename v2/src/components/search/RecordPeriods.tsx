@@ -82,7 +82,7 @@ export function RecordPeriods({
         {keepWhole(set.label)}
       </h2>{" "}
       {heading}{" "}
-      {[...(answered?.refused ?? [])].map((r) => (
+      {(answered?.refused ?? []).map((r) => (
         <p key={r} className="mt-4 bg-tint p-4 text-sm">{`${r}.`}</p>
       ))}{" "}
       <div className="mt-6">

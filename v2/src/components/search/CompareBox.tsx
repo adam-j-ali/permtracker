@@ -28,8 +28,9 @@ export function changeWords(c: Change): string {
 function ChangeMark({ c }: { c: Change | null }) {
   if (!c) return <span className="text-soft">Not published</span>;
   const Icon = c.direction === "up" ? ArrowUpIcon : c.direction === "down" ? ArrowDownIcon : MinusIcon;
+  // On a phone the share drops under the count, so the change stays in the table without a sideways scroll.
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono tabular-nums">
+    <span className="inline-flex items-center justify-end gap-1 font-mono tabular-nums">
       <Icon aria-hidden="true" className="size-4" weight="bold" />
       <span>{changeWords(c)}</span>
     </span>
@@ -165,10 +166,10 @@ export function CompareBox({
                     <th scope="col" className="py-2 pr-2 text-left">
                       {rowHeading}{" "}
                     </th>
-                    <th scope="col" className="px-2 py-2 text-right">
+                    <th scope="col" className="px-1 py-2 text-right sm:px-2">
                       {answer.base.label}{" "}
                     </th>
-                    <th scope="col" className="px-2 py-2 text-right">
+                    <th scope="col" className="px-1 py-2 text-right sm:px-2">
                       {answer.against.label}{" "}
                     </th>
                     <th scope="col" className="py-2 pl-2 text-right">
@@ -185,8 +186,8 @@ export function CompareBox({
                           {r.label}
                         </span>{" "}
                       </th>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{figure(r.base)}{" "}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{figure(r.against)}{" "}</td>
+                      <td className="px-1 py-2 text-right sm:px-2 font-mono tabular-nums">{figure(r.base)}{" "}</td>
+                      <td className="px-1 py-2 text-right sm:px-2 font-mono tabular-nums">{figure(r.against)}{" "}</td>
                       <td className="py-2 pl-2 text-right">
                         <ChangeMark c={r.change} />{" "}
                       </td>

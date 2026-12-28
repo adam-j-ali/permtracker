@@ -38,7 +38,7 @@ export interface BarPoint {
 }
 
 /** The short name under a column: enough to place it, the full name is in its readout. */
-export function tickOf(p: Period, grain: Grain): string {
+export function tickOf(p: Period, grain: Grain, years = false): string {
   const m = Number(p.start.slice(5, 7));
   const yy = p.start.slice(2, 4);
   switch (grain) {
@@ -47,7 +47,8 @@ export function tickOf(p: Period, grain: Grain): string {
     case "week":
       return `${MONTH_ABBR[m - 1]} ${Number(p.start.slice(8, 10))}`;
     case "month":
-      return m === 1 ? `${MONTH_ABBR[0]} ’${yy}` : MONTH_ABBR[m - 1]!;
+      // Across several years every month says its year, or the labels repeat with nothing between them.
+      return years || m === 1 ? `${MONTH_ABBR[m - 1]} ’${yy}` : MONTH_ABBR[m - 1]!;
     case "quarter":
       return `Q${Math.floor((m - 1) / 3) + 1} ’${yy}`;
     case "fy":
@@ -56,6 +57,11 @@ export function tickOf(p: Period, grain: Grain): string {
       return p.start.slice(0, 4);
   }
 }
+
+/** The names that fit under the columns on a phone. */
+const PHONE_TICKS = 6;
+/** Past this many months, the labels name their year. */
+const MONTHS_WITHOUT_YEAR = 24;
 
 /** Every column gets a name when there are few; past that, every nth, so the names never overlap. */
 const tickEvery = (n: number) => (n <= 16 ? 1 : n <= 40 ? 3 : n <= 80 ? 6 : Math.ceil(n / 12));
@@ -112,6 +118,8 @@ export function PeriodBars({
   const max = Math.max(1, ...shown.map((p) => p.total ?? 0));
   const every = tickEvery(shown.length);
   const wide = shown.length > 40;
+  // A phone has room for about six names; they're some of the wider screen's, so none moves as the screen grows.
+  const phoneEvery = every * Math.max(1, Math.ceil(shown.length / every / PHONE_TICKS));
   const figure = (n: number | null) => (n === null ? "Not published" : formatInt(n));
   const split = legend.length > 1;
 
@@ -200,8 +208,13 @@ export function PeriodBars({
               </div>{" "}
               <div aria-hidden="true" className={cn("mt-1.5 flex", wide ? "gap-px" : "gap-0.5 sm:gap-1")}>
                 {shown.map((p, i) => (
-                  <span key={p.period.start} className={cn("text-center text-sm tabular-nums text-muted-foreground", "min-w-0 flex-1")}>
-                    {tickAt(i, shown.length, every) ? <span className={cn("whitespace-nowrap", wide && i !== 0 && i !== shown.length - 1 && "hidden sm:inline")}>{tickOf(p.period, grain)}</span> : null}{" "}
+                  // The end columns' names run back into the chart, never past its edges.
+                  <span key={p.period.start} className={cn("text-sm tabular-nums text-muted-foreground", i === shown.length - 1 ? "flex justify-end" : i === 0 ? "flex justify-start" : "text-center", "min-w-0 flex-1")}>
+                    {tickAt(i, shown.length, every) ? (
+                      <span className={cn("whitespace-nowrap", !tickAt(i, shown.length, phoneEvery) && "hidden sm:inline")}>
+                        {tickOf(p.period, grain, shown.length > MONTHS_WITHOUT_YEAR)}
+                      </span>
+                    ) : null}{" "}
                   </span>
                 ))}
               </div>
