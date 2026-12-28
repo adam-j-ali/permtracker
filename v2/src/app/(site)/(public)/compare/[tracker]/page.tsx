@@ -75,17 +75,20 @@ export async function generateMetadata({ params }: { params: Promise<{ tracker: 
   return withSocialCard({ title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { ...openGraphBase, title, description, url } }, "compare");
 }
 
-function Points({ title, items, mine }: { title: string; items: { key: string; row?: RowKey; text: string; note?: string }[]; mine?: boolean }) {
+/** A list of what one side has. Each note stays shut behind its line; `wide` sets the lines in columns, for a list with the row to itself. */
+function Points({ title, items, mine, wide }: { title: string; items: { key: string; row?: RowKey; text: string; note?: string }[]; mine?: boolean; wide?: boolean }) {
   return (
     <div className={cn("object bg-card p-4 sm:p-6", mine && "object-mine")}>
       <h2 className={CARD_TITLE}>{title}</h2>{" "}
-      <ul className="mt-3 space-y-1.5 text-base sm:space-y-3">
+      <ul className={cn("mt-3 grid grid-cols-1 items-start gap-x-6 gap-y-1.5 text-base [&>*]:min-w-0", wide && "sm:grid-cols-2 lg:grid-cols-3")}>
         {items.map((i) =>
-          // One of ours with more to say opens on a phone: thirteen notes in a row was a wall of words there.
+          // One of ours with more to say opens on a tap: a note under every line was a wall of words, and the table
+          // below prints each one again.
           i.row && i.note ? (
             <li key={i.key}>
               <PhoneFold
                 plain
+                shutOn="both"
                 title={
                   <span className="flex items-center gap-3 py-1 font-semibold">
                     <QuestionIcon row={i.row} />
@@ -231,7 +234,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
       ) : null}{" "}
       <section aria-label="What each does that the other doesn't" className={`mt-10 grid grid-cols-1 items-start gap-5 [&>*]:min-w-0 ${t.beatsUs.length && alone.length ? "md:grid-cols-2" : ""}`}>
         {t.beatsUs.length ? <Points title={`What ${t.name} has that we don't`} items={t.beatsUs.map((b) => ({ key: b, text: b }))} /> : null}{" "}
-        {alone.length ? <Points mine title={`What we have that ${t.name} doesn't`} items={alone.map((r) => ({ key: r.key, row: r.key, text: r.label, note: r.ours.note }))} /> : null}
+        {alone.length ? <Points mine wide={!t.beatsUs.length} title={`What we have that ${t.name} doesn't`} items={alone.map((r) => ({ key: r.key, row: r.key, text: r.label, note: r.ours.note }))} /> : null}
       </section>{" "}
       <section aria-labelledby="every" className="mt-14">
         <h2 id="every" className={SECTION_TITLE}>
