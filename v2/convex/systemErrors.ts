@@ -21,6 +21,7 @@ import { internal } from "./_generated/api";
 import { errorRoute, errorSourceValidator } from "./lib/errorRecording";
 import { channelOf, isSentNow, levelOf } from "./lib/alertRoutes";
 import { pushPhone, started } from "./lib/phonePush";
+import { redactDeep } from "./lib/redactEmails";
 import { MS_PER_DAY, MS_PER_HOUR, emailStamp } from "./lib/time";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 
@@ -30,7 +31,8 @@ const ERROR_EMAILS_PER_HOUR = 5;
 const REPEAT_SCAN = 100;
 
 /**
- * Record a system error (server-side only).
+ * Record a system error (server-side only). A row outlives the account it's about, so an address in it is stored as
+ * its short label, the same one Sentry gets.
  */
 export const record = internalMutation({
   args: {
@@ -55,7 +57,7 @@ export const record = internalMutation({
     const earlier = lastHour.find((e) => e.operation === args.operation);
     const route = errorRoute(args.message, earlier !== undefined);
     const errorId = await ctx.db.insert("systemErrors", {
-      ...args,
+      ...((await redactDeep(args)) as typeof args),
       resolved: false,
       createdAt: now,
       route,

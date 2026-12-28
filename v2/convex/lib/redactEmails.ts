@@ -8,7 +8,8 @@
  * lowercased address. The same address always gets the same label, so a recurring failure for one recipient still
  * groups and can be told apart from another's, and the label can't be read back into the address.
  *
- * The admin's own error log (systemErrors) and its email keep the address: those stay with the owner.
+ * The admin's own error log (systemErrors) stores the label too since Dec 28 2026: its rows are kept 180 days, longer
+ * than a deleted account. The email about an error keeps the address, and stays with the owner.
  */
 
 const LOCAL_CHAR = /[A-Za-z0-9._%+-]/;

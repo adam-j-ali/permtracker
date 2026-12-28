@@ -43,18 +43,18 @@ export function TeamLoad() {
               <button
                 type="button"
                 onClick={() => void open(r.id)}
-                className="group flex min-h-14 w-full flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="group grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex sm:gap-x-6"
               >
-                <span className="min-w-0 flex-[1_1_12rem] truncate font-semibold group-hover:text-primary-text" data-private={r.id !== null || undefined}>
+                <span className="min-w-0 font-semibold [overflow-wrap:anywhere] sm:flex-[1_1_12rem] group-hover:text-primary-text" data-private={r.id !== null || undefined}>
                   {name}
                 </span>{" "}
-                <span className="flex min-w-0 flex-[2_1_14rem] items-center gap-3">
+                <span className="order-last col-span-2 flex min-w-0 items-center gap-3 sm:order-none sm:flex-[2_1_14rem]">
                   <span aria-hidden="true" className="h-4 min-w-0 flex-1 bg-tint">
                     <span className="block h-full bg-chart-blue" style={{ width: `${(100 * r.open) / most}%` }} />
                   </span>{" "}
                   <span className="shrink-0 tabular-nums">{`${r.open} open`}</span>
                 </span>{" "}
-                <span className="flex shrink-0 items-center gap-4 text-sm tabular-nums sm:min-w-52 sm:justify-end">
+                <span className="flex shrink-0 items-center gap-3 text-sm sm:gap-4 tabular-nums sm:min-w-52 sm:justify-end">
                   {r.late > 0 ? <span className="font-semibold text-destructive">{`${r.late} late`}</span> : null}{" "}
                   {r.thisWeek > 0 ? <span className="font-semibold text-data-warn-ink">{`${r.thisWeek} this week`}</span> : null}{" "}
                   <CaretRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />

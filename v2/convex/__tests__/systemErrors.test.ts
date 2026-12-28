@@ -63,6 +63,19 @@ describe("systemErrors", () => {
       });
     });
 
+    it("stores no one's address: a row outlives a deleted account", async () => {
+      const t = createTestContext();
+      await t.mutation(internal.systemErrors.record, {
+        source: "action",
+        operation: "welcomeEmail.send",
+        message: "Resend refused gone@example.com",
+        extra: "to: gone@example.com",
+      });
+      const [row] = await t.run((ctx) => ctx.db.query("systemErrors").collect());
+      expect(row!.extra).toMatch(/^to: email#[0-9a-f]{6}$/);
+      expect(JSON.stringify(row)).not.toContain("gone@example.com");
+    });
+
     it("records without optional fields", async () => {
       const t = createTestContext();
 

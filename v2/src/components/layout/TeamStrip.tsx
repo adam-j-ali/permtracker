@@ -71,7 +71,7 @@ export function TeamStrip() {
           {place ? (
             <Button type="button" variant="outline" size="sm" className="min-h-11" loading={busy} disabled={busy} onClick={() => void run(() => workOn({ team: !place.working }), "Couldn't switch. Try again.")}>
               <ArrowsLeftRightIcon aria-hidden="true" />
-              {place.working ? "Switch to your own" : "Switch to your team's"}
+              {place.working ? "Switch to yours" : "Switch to the team's"}
             </Button>
           ) : null}
         </div>
