@@ -30,33 +30,43 @@ export function normalizeText(s: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** editDistance's three rows, kept between calls: a search compares thousands of names. */
+let distanceRows = [new Uint16Array(64), new Uint16Array(64), new Uint16Array(64)];
+
 /**
  * Optimal string alignment distance (Damerau-Levenshtein with adjacent swaps),
- * stopping early: anything over `max` comes back as `max + 1`.
+ * stopping early: anything over `max` comes back as `max + 1`. Only cells within
+ * `max` of the diagonal are worked out, since any other already costs more.
  */
 export function editDistance(a: string, b: string, max: number): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const over = max + 1;
+  if (Math.abs(a.length - b.length) > max) return over;
   if (a === b) return 0;
   const n = b.length;
-  let prev2 = new Array<number>(n + 1).fill(0);
-  let prev = Array.from({ length: n + 1 }, (_, j) => j);
-  let cur = new Array<number>(n + 1).fill(0);
+  if (distanceRows[0]!.length <= n) distanceRows = distanceRows.map(() => new Uint16Array(2 * n));
+  let [prev2, prev, cur] = distanceRows as [Uint16Array, Uint16Array, Uint16Array];
+  for (let j = 0; j <= n; j++) prev[j] = Math.min(j, over);
   for (let i = 1; i <= a.length; i++) {
-    cur[0] = i;
-    let rowMin = cur[0];
-    for (let j = 1; j <= n; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+    const from = Math.max(1, i - max);
+    const to = Math.min(n, i + max);
+    // The cells beside the band, read by this row and the next, stand for "too far".
+    cur[from - 1] = from === 1 ? Math.min(i, over) : over;
+    if (to < n) cur[to + 1] = over;
+    let rowMin = cur[from - 1]!;
+    const letter = a.charCodeAt(i - 1);
+    for (let j = from; j <= to; j++) {
+      const other = b.charCodeAt(j - 1);
+      let v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (letter === other ? 0 : 1));
+      if (i > 1 && j > 1 && letter === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === other) {
         v = Math.min(v, prev2[j - 2]! + 1);
       }
       cur[j] = v;
       if (v < rowMin) rowMin = v;
     }
-    if (rowMin > max) return max + 1;
+    if (rowMin > max) return over;
     [prev2, prev, cur] = [prev, cur, prev2];
   }
-  return Math.min(prev[n]!, max + 1);
+  return Math.min(prev[n]!, over);
 }
 
 /** Edits a word of this length may carry and still count: none for 3 letters or fewer. */
