@@ -1,4 +1,4 @@
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { getI485Offices } from "@/lib/db/uscisQuarterly";
 import { rankByBacklog, type RankedOffice } from "@/lib/fieldOfficeRanking";
 import { formatInt } from "@/lib/format";
@@ -15,32 +15,33 @@ export type RankingPart = "quarter" | "national" | "nbc" | "smallest" | "largest
 
 const CELL = "border border-border px-4 py-2";
 
-function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+/** `values`: one raw row a shown row, so a ranking sorts by its columns; left out, the table is read as listed. */
+function Table({ head, rows, values }: { head: string[]; rows: string[][]; values?: (string | number | null)[][] }) {
   return (
-    <ScrollBox label="Table" className="my-6 overscroll-x-none">
-      <table className="w-full border border-border text-sm">
-        <thead className="bg-muted">
-          <tr>
-            {head.map((h) => (
-              <th key={h} className={`${CELL} text-left font-heading font-bold`}>
-                {h}{" "}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={String(r[0])}>
-              {r.map((v, i) => (
-                <td key={head[i]} className={CELL}>
-                  {v}{" "}
-                </td>
-              ))}
-            </tr>
+    <PagedTable
+      label="Table"
+      className="my-6"
+      boxClassName="overscroll-x-none"
+      tableClassName="w-full border border-border text-sm"
+      headClassName="bg-muted"
+      noun="offices"
+      unpaged
+      columns={head.map((h, i) => ({
+        label: h,
+        className: `${CELL} text-left font-heading font-bold`,
+        keys: values?.map((r) => r[i] ?? null),
+        descending: i > 0,
+      }))}
+      rows={rows.map((r) => (
+        <tr key={r[0]}>
+          {r.map((v, i) => (
+            <td key={head[i]} className={CELL}>
+              {v}{" "}
+            </td>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+        </tr>
+      ))}
+    />
   );
 }
 
@@ -49,6 +50,7 @@ const n = (v: number | null | undefined) => (typeof v === "number" ? formatInt(v
 const ratio = (x: RankedOffice) => x.quarters.toFixed(1);
 const rankingRows = (list: RankedOffice[]) =>
   list.map((x) => [x.name, n(x.row.empReceived), n(x.row.empApproved), n(x.row.empPending), ratio(x)]);
+const rankingValues = (list: RankedOffice[]) => list.map((x) => [x.name, x.row.empReceived, x.row.empApproved, x.row.empPending, x.quarters]);
 const RANK_HEAD = ["Office", "Received", "Approved", "Pending", "Quarters of backlog"];
 const list = (names: string[]) => new Intl.ListFormat("en-US").format(names);
 
@@ -104,7 +106,7 @@ export async function FieldOfficeRankingNow({ part }: { part: RankingPart }) {
             {months}.
           </p>
         ) : null}{" "}
-        <Table head={RANK_HEAD} rows={rankingRows(top)} />{" "}
+        <Table head={RANK_HEAD} rows={rankingRows(top)} values={rankingValues(top)} />{" "}
         {busy.length > 0 ? (
           <p className={P}>
             {list(busy.map((x) => x.name))} {busy.length === 1 ? "is the one" : "are the ones"} on this list with 1,000 or more
@@ -125,7 +127,7 @@ export async function FieldOfficeRankingNow({ part }: { part: RankingPart }) {
             {b.name} and {c.name}.
           </p>
         ) : null}{" "}
-        <Table head={RANK_HEAD} rows={rankingRows(top)} />{" "}
+        <Table head={RANK_HEAD} rows={rankingRows(top)} values={rankingValues(top)} />{" "}
         {a ? (
           <p className={P}>
             A ratio of {ratio(a)} says that in this one quarter {a.name} approved {n(a.row.empApproved)} and denied{" "}

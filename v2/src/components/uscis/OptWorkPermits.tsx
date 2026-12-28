@@ -98,8 +98,11 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
               {`FY${last.fy} Q${last.quarter} in numbers `}
               <FoldCaret />
             </summary>{" "}
-          <QuarterTable label={`OPT work permits in FY${last.fy} Q${last.quarter}`} phone="two" head={[`FY${last.fy} Q${last.quarter}`, "Filed", "Approved", "Denied", "Waiting"]}>
-            {OPT_KINDS.map((k) => {
+          <QuarterTable
+            label={`OPT work permits in FY${last.fy} Q${last.quarter}`}
+            phone="two"
+            head={[`FY${last.fy} Q${last.quarter}`, "Filed", "Approved", "Denied", "Waiting"]}
+            rows={OPT_KINDS.map((k) => {
               const c = last.kinds[k.code];
               return (
                 <tr key={k.code} className="border-t border-border">
@@ -121,7 +124,7 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
                 </tr>
               );
             })}
-          </QuarterTable>
+          />
           </details>
         </>
       )}

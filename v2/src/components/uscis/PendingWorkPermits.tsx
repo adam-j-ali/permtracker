@@ -70,8 +70,11 @@ export function PendingWorkPermits({ quarters, search = false }: { quarters: Pen
             </li>
           </ul>{" "}
           <p className="mt-4 text-base font-bold">{`How long they had waited on ${longDate(last.end)}`}</p>{" "}
-          <QuarterTable label={`Pending work permits by days waited on ${longDate(last.end)}`} phone="two" head={["Days waited", ...PENDING_SERIES.map((s) => s.label)]}>
-            {ranges.map((bucket, i) => (
+          <QuarterTable
+            label={`Pending work permits by days waited on ${longDate(last.end)}`}
+            phone="two"
+            head={["Days waited", ...PENDING_SERIES.map((s) => s.label)]}
+            rows={ranges.map((bucket, i) => (
               <tr key={bucket} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">
                   {keepWhole(bucket)}{" "}
@@ -84,7 +87,7 @@ export function PendingWorkPermits({ quarters, search = false }: { quarters: Pen
                 ))}
               </tr>
             ))}
-          </QuarterTable>
+          />
         </>
       )}
       <p className="mt-2 text-sm text-soft">

@@ -30,7 +30,7 @@ import {
   type CategorySeries,
 } from "@/lib/nvcWaitingList";
 import { CsvLink } from "@/components/ui/csv-link";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
@@ -80,30 +80,35 @@ const rowId = (key: string) => `nvc-row-${key}`;
 
 /** Every category's count for every November, the rows the bars open. */
 function YearTable({ rows }: { rows: CategorySeries[] }) {
+  const dates = rows[0]?.points.toReversed() ?? [];
   return (
-    <ScrollBox label="Every category, every November" className="mt-4 border-y-2 border-border">
-      <table className="pin-first w-full text-left text-base">
-        <caption className="sr-only">Applicants waiting at the National Visa Center, every category, every November</caption>
-        <thead className="border-b-2 border-border bg-sage">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-bold">Category{" "}</th>
-            {rows[0]?.points.toReversed().map((p) => (
-              <th key={p.asOf} scope="col" className="px-3 py-2 text-right font-bold">{yearOf(p.asOf)}{" "}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} id={rowId(r.key)} className="scroll-mt-32 border-b border-border last:border-b-0 target:bg-tint">
-              <th scope="row" className="min-w-40 px-3 py-2 font-bold">{keepWhole(r.label)}{" "}</th>
-              {r.points.toReversed().map((p) => (
-                <td key={p.asOf} className="px-3 py-2 text-right tabular-nums">{p.n.toLocaleString("en-US")}{" "}</td>
-              ))}
-            </tr>
+    <PagedTable
+      label="Every category, every November"
+      caption={<caption className="sr-only">Applicants waiting at the National Visa Center, every category, every November</caption>}
+      className="mt-4"
+      boxClassName="border-y-2 border-border"
+      tableClassName="pin-first w-full text-left text-base"
+      headClassName="border-b-2 border-border bg-sage"
+      noun="categories"
+      unpaged
+      columns={[
+        { label: "Category", className: "px-3 py-2 font-bold", keys: rows.map((r) => r.label) },
+        ...dates.map((p, i) => ({
+          label: yearOf(p.asOf),
+          className: "px-3 py-2 text-right font-bold",
+          keys: rows.map((r) => r.points.toReversed()[i]?.n ?? null),
+          descending: true,
+        })),
+      ]}
+      rows={rows.map((r) => (
+        <tr key={r.key} id={rowId(r.key)} className="scroll-mt-32 border-b border-border last:border-b-0 target:bg-tint">
+          <th scope="row" className="min-w-40 px-3 py-2 font-bold">{keepWhole(r.label)}{" "}</th>
+          {r.points.toReversed().map((p) => (
+            <td key={p.asOf} className="px-3 py-2 text-right tabular-nums">{p.n.toLocaleString("en-US")}{" "}</td>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+        </tr>
+      ))}
+    />
   );
 }
 

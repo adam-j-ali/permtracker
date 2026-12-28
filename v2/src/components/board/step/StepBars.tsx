@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { formatInt } from "@/lib/format";
 import type { StepMeasure } from "@/lib/step/schemes";
@@ -193,33 +194,32 @@ export function StepTable({
   const marked = bars.some((b) => b.mark !== null);
   // A phone shows the period and its count in all; each measure and the compared column print under the period.
   const several = measures.length > 1;
+  const columns: PagedColumn[] = [
+    { label: "Period", className: "py-2 pr-3 font-semibold", keys: bars.map((b) => b.key), date: true },
+    ...measures.map((m, i) => ({
+      label: m.label,
+      className: "py-2 pr-3 text-right font-semibold",
+      keys: bars.map((b) => (b.values ? (b.values[i] ?? 0) : null)),
+      descending: true,
+      fold: several,
+    })),
+    ...(several
+      ? [{ label: "In all", className: "whitespace-nowrap py-2 pr-3 text-right font-semibold", keys: bars.map((b) => (b.values ? b.total : null)), descending: true }]
+      : []),
+    ...(marked && markHead
+      ? [{ label: markHead, className: "py-2 text-right font-semibold", keys: bars.map((b) => b.mark), descending: true, fold: true }]
+      : []),
+  ];
   return (
-    <table className="w-full border-collapse text-left text-sm tabular-nums sm:min-w-[32rem]">
-      <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr className="border-b-2 border-foreground">
-          <th scope="col" className="py-2 pr-3 font-semibold">
-            Period{" "}
-          </th>
-          {measures.map((m) => (
-            <th key={m.key} scope="col" className={cn("py-2 pr-3 text-right font-semibold", several && "hidden sm:table-cell")}>
-              {m.label}{" "}
-            </th>
-          ))}
-          {measures.length > 1 ? (
-            <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-semibold">
-              In all{" "}
-            </th>
-          ) : null}
-          {marked && markHead ? (
-            <th scope="col" className="hidden py-2 text-right font-semibold sm:table-cell">
-              {markHead}{" "}
-            </th>
-          ) : null}
-        </tr>
-      </thead>
-      <tbody className="step-rows">
-        {bars.map((b) => (
+    <PagedTable
+      label={caption}
+      caption={<caption className="sr-only">{caption}</caption>}
+      columns={columns}
+      headClassName="border-b-2 border-foreground"
+      tableClassName="w-full border-collapse text-left text-sm tabular-nums sm:min-w-[32rem]"
+      bodyClassName="step-rows"
+      noun="periods"
+      rows={bars.map((b) => (
           <tr key={b.key}>
             <th scope="row">
               {b.label}
@@ -251,8 +251,7 @@ export function StepTable({
               <td className="hidden sm:table-cell">{b.mark === null ? "" : formatInt(b.mark)}{" "}</td>
             ) : null}
           </tr>
-        ))}
-      </tbody>
-    </table>
+      ))}
+    />
   );
 }

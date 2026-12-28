@@ -27,6 +27,7 @@ export function AppealsByQuarter({ quarters, asOf }: { quarters: AppealQuarter[]
   const picked = quarters.find((q) => q.quarter === asked) ?? quarters[Math.max(0, quarters.length - 4)];
   if (!picked) return null;
   const now = quarterCount(picked, held);
+  const listed = [...quarters].reverse().map((q) => ({ q, c: quarterCount(q, held) }));
   return (
     <>
       <div className="flex flex-wrap items-end gap-4">
@@ -52,9 +53,17 @@ export function AppealsByQuarter({ quarters, asOf }: { quarters: AppealQuarter[]
           : `No appeals${WHO[held]} were filed ${quarterMonths(picked.quarter)}.`}
       </p>{" "}
       {/* A table, not columns: a newer appeal has had less time, so columns only ever fell toward today. */}
-      <QuarterTable label="Each quarter's appeals and how many are decided so far" head={["Filed", "Decided", "Appeals"]} bodyId="appeal-quarters">
-        {[...quarters].reverse().map((q) => {
-          const c = quarterCount(q, held);
+      <QuarterTable
+        label="Each quarter's appeals and how many are decided so far"
+        head={["Filed", "Decided", "Appeals"]}
+        bodyId="appeal-quarters"
+        dates
+        keys={[
+          listed.map(({ q }) => q.quarter),
+          listed.map(({ c }) => (c.filed > 0 ? c.decided / c.filed : null)),
+          listed.map(({ c }) => c.filed),
+        ]}
+        rows={listed.map(({ q, c }) => {
           return (
             <tr key={q.quarter} className="border-t border-border">
               <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{quarterMonths(q.quarter)}{" "}</th>
@@ -63,7 +72,7 @@ export function AppealsByQuarter({ quarters, asOf }: { quarters: AppealQuarter[]
             </tr>
           );
         })}
-      </QuarterTable>{" "}
+      />{" "}
       <ListPages listId="appeal-quarters" total={quarters.length} perPage={8} phonePerPage={6} paramKey="quarters" noun="quarters" />
     </>
   );

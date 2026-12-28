@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Fragment, useState, useSyncExternalStore } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { changeText, type BoardBar, type BoardCompare, type BoardGrain, type BoardLens } from "@/lib/boardMonths";
@@ -161,6 +161,101 @@ function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCom
 
 const never = () => () => {};
 
+/** The chart's figures as a table, newest first, sortable on every column. */
+function MonthTable({
+  shown,
+  parts,
+  folds,
+  unit,
+  grain,
+  lens,
+  compare,
+  scheme,
+  againstLabel,
+}: {
+  shown: readonly BoardBar[];
+  parts: MonthBarsScheme["parts"][BoardLens];
+  folds: (key: BarPart) => boolean;
+  unit: string;
+  grain: BoardGrain;
+  lens: BoardLens;
+  compare: BoardCompare;
+  scheme: MonthBarsScheme;
+  againstLabel: string;
+}) {
+  const newestFirst = [...shown].reverse();
+  const grainName = GRAIN_WORD[grain].replace(/^./, (c) => c.toUpperCase());
+  const figure = (read: (b: BoardBar) => number) => newestFirst.map((b) => (b.gap ? null : read(b)));
+  const columns: PagedColumn[] = [
+    { label: grainName, className: "py-2 pr-3", keys: newestFirst.map((b) => b.key), descending: true, date: true },
+    { label: unit, className: "py-2 pr-3 text-right", keys: figure((b) => b.total), descending: true },
+    ...parts.map((k) => ({
+      label: k.text,
+      className: "py-2 pr-3 text-right",
+      keys: figure((b) => b[k.key]),
+      descending: true,
+      fold: folds(k.key),
+    })),
+    {
+      label: againstLabel,
+      className: "py-2 text-right",
+      // The change the column prints, as a share of the period it's set against.
+      keys: newestFirst.map((b) => {
+        const other = againstOf(b, compare);
+        return b.gap || !other?.total ? null : (b.total - other.total) / other.total;
+      }),
+      descending: true,
+      fold: true,
+    },
+  ];
+  return (
+    <PagedTable
+      label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`}
+      className="mt-3"
+      tableClassName="w-full border-collapse text-left text-sm sm:min-w-[36rem]"
+      headClassName="border-b-2 border-foreground"
+      // The cells are styled by `.mbt` (globals.css).
+      bodyClassName="mbt"
+      noun={`${GRAIN_WORD[grain]}s`}
+      columns={columns}
+      rows={newestFirst.map((b) => {
+        const other = againstOf(b, compare);
+        const against = other ? `${changeText(b.total, other.total)} on ${other.label}` : (uncountedText(b) ?? "Not on record");
+        return (
+          <tr key={b.key}>
+            <th scope="row">
+              {b.href ? (
+                <Link href={b.href} className="link inline-flex min-h-11 items-center">
+                  {b.label}
+                </Link>
+              ) : (
+                b.label
+              )}
+              {b.current ? <span className="font-normal text-soft">{lens === "filed" ? " (still taking filings)" : " (so far)"}</span> : null}{" "}
+              <FoldedFigures
+                wrap
+                items={[
+                  ...parts.filter((k) => folds(k.key)).map((k) => ({ key: k.key, label: k.text, value: b.gap ? "" : formatInt(b[k.key]) })),
+                  { key: "against", label: againstLabel, value: against },
+                ]}
+              />
+            </th>
+            <td>{b.gap ? "Not counted" : formatInt(b.total)}{" "}</td>
+            {parts.map((k) => (
+              <td key={k.key} className={folds(k.key) ? "max-sm:hidden" : undefined}>
+                {b.gap ? "" : formatInt(b[k.key])}{" "}
+              </td>
+            ))}
+            <td>
+              {against}{" "}
+            </td>
+          </tr>
+        );
+      })}
+    />
+  );
+}
+
 export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previous" }: MonthBarsProps) {
   const lensOptions = LENS_OPTIONS.filter((o) => !scheme.lenses || scheme.lenses.includes(o.value));
   const grainOptions = GRAIN_OPTIONS.filter((o) => !scheme.grains || scheme.grains.includes(o.value));
@@ -231,59 +326,7 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
               {" "}
               <FoldCaret />
             </summary>{" "}
-            <ScrollBox cue label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`} className="mt-3">
-              <table className="w-full border-collapse text-left text-sm sm:min-w-[36rem]">
-                <thead>
-                  <tr className="border-b-2 border-foreground">
-                    <th scope="col" className="py-2 pr-3">{GRAIN_WORD[grain].replace(/^./, (c) => c.toUpperCase())}{" "}</th>
-                    <th scope="col" className="py-2 pr-3 text-right">{unit}{" "}</th>
-                    {parts.map((k) => (
-                      <th key={k.key} scope="col" className={cn("py-2 pr-3 text-right", folds(k.key) && "hidden sm:table-cell")}>
-                        {k.text}{" "}
-                      </th>
-                    ))}
-                    <th scope="col" className="hidden py-2 text-right sm:table-cell">{againstLabel}{" "}</th>
-                  </tr>
-                </thead>
-                {/* The cells are styled by `.mbt` (globals.css). */}
-                <tbody className="mbt">
-                  {[...shown].reverse().map((b) => {
-                    const other = againstOf(b, compare);
-                    const against = other ? `${changeText(b.total, other.total)} on ${other.label}` : (uncountedText(b) ?? "Not on record");
-                    return (
-                      <tr key={b.key}>
-                        <th scope="row">
-                          {b.href ? (
-                            <Link href={b.href} className="link inline-flex min-h-11 items-center">
-                              {b.label}
-                            </Link>
-                          ) : (
-                            b.label
-                          )}
-                          {b.current ? <span className="font-normal text-soft">{lens === "filed" ? " (still taking filings)" : " (so far)"}</span> : null}{" "}
-                          <FoldedFigures
-                            wrap
-                            items={[
-                              ...parts.filter((k) => folds(k.key)).map((k) => ({ key: k.key, label: k.text, value: b.gap ? "" : formatInt(b[k.key]) })),
-                              { key: "against", label: againstLabel, value: against },
-                            ]}
-                          />
-                        </th>
-                        <td>{b.gap ? "Not counted" : formatInt(b.total)}{" "}</td>
-                        {parts.map((k) => (
-                          <td key={k.key} className={folds(k.key) ? "max-sm:hidden" : undefined}>
-                            {b.gap ? "" : formatInt(b[k.key])}{" "}
-                          </td>
-                        ))}
-                        <td>
-                          {against}{" "}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </ScrollBox>
+            <MonthTable key={`${lens}-${grain}-${compare}`} shown={shown} parts={parts} folds={folds} unit={unit} grain={grain} lens={lens} compare={compare} scheme={scheme} againstLabel={againstLabel} />
           </details>
         </>
       ) : (

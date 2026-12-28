@@ -233,6 +233,7 @@ export function PagedTable({
   phonePerPage,
   tableClassName,
   bodyClassName,
+  bodyId: givenBodyId,
   boxClassName,
   className,
 }: {
@@ -279,11 +280,14 @@ export function PagedTable({
   tableClassName?: string;
   /** The `<tbody>`'s own class (a monospace body, say). */
   bodyClassName?: string;
+  /** The `<tbody>`'s id, for an outside pager (ListPages) on an `unpaged` table; drawn here otherwise. */
+  bodyId?: string;
   boxClassName?: string;
   className?: string;
 }) {
   const top = useRef<HTMLDivElement>(null);
-  const bodyId = `paged-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const ownBodyId = `paged-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const bodyId = givenBodyId ?? ownBodyId;
   const narrowScreen = useNarrowScreen();
   const paged = usePagedRows(rows, {
     wide: perPage,

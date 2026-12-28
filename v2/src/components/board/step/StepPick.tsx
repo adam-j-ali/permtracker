@@ -8,7 +8,6 @@ import { useSecondTap } from "@/components/data/useSecondTap";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { analytics } from "@/lib/analytics";
 import { formatInt, formatDays } from "@/lib/format";
@@ -660,9 +659,9 @@ export function StepPictures(props: StepPickProps) {
                 {" "}
                 <FoldCaret />
               </summary>{" "}
-              <ScrollBox label={`${title}, as a table`} className="mt-2">
+              <div className="mt-2">
                 <StepTable bars={b.bars} measures={scheme.measures} caption={`${title}, ${periodLabel(b.window)}`} markHead={key} />
-              </ScrollBox>
+              </div>
             </details>
           </figure>
         );
