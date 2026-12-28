@@ -515,6 +515,7 @@ export default async function TpsPage() {
         </Fold>
       </FoldList>{" "}
       <ToolPageFooter
+        guide={{ href: "/guides/re-registering-for-tps", label: "Re-registering for TPS" }}
         currentHref={PATH}
         reading={[
           { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's median and backlog, quarter by quarter" },

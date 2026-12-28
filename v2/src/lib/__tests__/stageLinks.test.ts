@@ -169,6 +169,8 @@ describe("guides and posts", () => {
     expect(articleStage("visa-refusal-codes", "green-card")).toBe("consular");
     expect(articleStage("cap-gap-what-it-covers", "work-visas")).toBe("students");
     expect(articleStage("h1b-weighted-lottery-worked-example", "work-visas")).toBe("dol");
+    expect(articleStage("what-a-judges-grant-rate-tells-you", "case-status")).toBe("protected");
+    expect(articleStage("re-registering-for-tps", "case-status")).toBe("protected");
   });
 
   it("every article on a step past PERM ends without the PERM box", () => {

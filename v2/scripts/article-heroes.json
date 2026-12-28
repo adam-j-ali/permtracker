@@ -2423,5 +2423,41 @@
     "credit": "Photo: vv@ldzen / Wikimedia Commons, CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Congratulations!_(4648647787).jpg",
     "alt": "A university commencement in a large arena, with balloons rising over rows of graduates"
+  },
+  "guides/re-registering-for-tps": {
+    "photo": {
+      "file": "re-registering-for-tps.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Szűcs László / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Alarm_clock_on_a_chair_(Unsplash).jpg",
+    "alt": "A black alarm clock with two bells standing on a slatted wooden table outdoors"
+  },
+  "guides/renewing-daca": {
+    "photo": {
+      "file": "renewing-daca.jpg",
+      "focus": [
+        0.6,
+        0.55
+      ]
+    },
+    "credit": "Photo: Suohros / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hourglass_1.jpg",
+    "alt": "A brass hourglass with white sand on a wooden table against a green wall"
+  },
+  "guides/what-a-judges-grant-rate-tells-you": {
+    "photo": {
+      "file": "what-a-judges-grant-rate-tells-you.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: Carol M. Highsmith / Library of Congress, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Courtroom,_Federal_Building_and_U.S._Courthouse,_Providence,_Rhode_Island_LCCN2010718944.tif",
+    "alt": "An empty wood-panelled federal courtroom with a judge's bench, a flag and tall windows"
   }
 }
