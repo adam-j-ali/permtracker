@@ -2,7 +2,7 @@
 title: "Data note: the 1,854 PERM cases on hold, and who holds them"
 description: "The first of a series of short notes on what this site's record shows. September 2026: 1,854 cases at APPLICATION ON HOLD, 1,831 of them one employer's."
 date: "2026-09-08"
-updated: "2026-12-23"
+updated: "2026-12-27"
 author: "PERM Tracker team"
 image: "/images/content/heroes/blog/data-note-application-on-hold-september-2026.webp"
 imageAlt: "The Frances Perkins Building, the Department of Labor's headquarters, seen across the lawn"
@@ -35,11 +35,34 @@ On September 8, 2026, 1,854 cases sat at APPLICATION ON HOLD, and 1,831 of them 
 | Median time since filing, all on-hold cases | 235 days (middle 80% between 211 and 252) |
 | Other employers holding cases | 6, with 23 cases between them, filed January to November 2025 |
 
-Two shapes are worth reading off that table. The Cognizant cases were filed inside nine weeks and are being held together, which is the signature of one decision applied to one batch rather than something happening case by case. The 23 other cases are the opposite. They're a handful of small filers, spread across a year of filing dates, which looks like the ordinary trickle of individual holds.
+Two shapes are worth reading off that table.
+
+<SideBySide
+  sides={[{ name: "Cognizant's 1,831" }, { name: "The other 23" }]}
+  rows={[
+    { what: "Who", cells: ["One employer", "A handful of small filers"] },
+    { what: "When filed", cells: ["Inside nine weeks", "Across a year of filing dates"] },
+    { what: "What it looks like", cells: ["One decision applied to one batch, held together", "The ordinary trickle of individual holds"] }
+  ]}
+  note="As of September 8, 2026."
+/>
 
 ## What moved, and what didn't
 
-This site has watched DOL's status of every pending case daily since August 26, 2026. In the fourteen days to September 8 the event log recorded exactly one case leaving APPLICATION ON HOLD, back to ANALYST REVIEW, on September 8. It also recorded three cases entering the status on August 29 from CERTIFIED. That's an unusual direction, and it's noted here without an explanation. DOL's index showed the transition, and the record has nothing more to say about it.
+This site has watched DOL's status of every pending case daily since August 26, 2026. In the fourteen days to September 8 its event log recorded these moves into and out of the hold.
+
+<EventLine
+  kinds={[
+    { tint: "wait", means: "Cases entered the hold" },
+    { tint: "good", means: "A case left it" }
+  ]}
+  events={[
+    { when: "August 29", tint: "wait", what: "Three cases entered, from CERTIFIED." },
+    { when: "September 8", tint: "good", what: "One case left, back to ANALYST REVIEW." }
+  ]}
+/>
+
+Going from CERTIFIED into a hold is an unusual direction. It's noted here without an explanation, because DOL's index showed the move and the record has nothing more to say about it.
 
 Everything else has stood still. No Cognizant case has left the hold in the observation window, and none has entered it. So the batch was placed on hold before this site began recording transitions. The record can date the filings. It can't date the hold.
 
