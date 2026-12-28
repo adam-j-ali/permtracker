@@ -1380,6 +1380,42 @@ def test_a_decision_takes_the_day_uscis_dates_it():
         check(not done and "NOT ALL DATED" in note, f"a run out of time says so: {note}")
 
 
+def test_the_last_days_moves_follow_the_history_file():
+    """A day's changes come from the history after every load, each once and from the status before it: a card made the
+    day its case was approved is never a second approval, and a first reading is never a change."""
+    import datetime as dt
+
+    import ingest_uscis_sample as m
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.script(m.DDL)
+    m.ensure_events(db)
+    db.script(["CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)"])
+    one, two, three = "IOE0000000001", "IOE0000000002", "IOE0000000003"
+    # The night's load saw only where the second case ended, so its card read as an approval from "waiting".
+    db.pipeline(list(m.case_statements([], [], [{"receipt": two, "on_day": "2026-12-28", "from_grp": "waiting", "to_grp": "approved",
+                                                 "from_status": "Case Was Received", "to_status": "Card Was Produced", "form": "I-485",
+                                                 "from_first": "2026-11-26", "from_last": "2026-12-27"}])) + [{"type": "close"}])
+    rows = [(one, "Case Was Received", "waiting", "", "2026-11-26", "2026-12-27", ""),
+            (one, "Case Approved", "approved", "2026-12-27", "2026-12-28", "2026-12-28", ""),
+            (two, "Case Was Received", "waiting", "", "2026-11-26", "2026-12-27", ""),
+            (two, "Case Approved", "approved", "2026-12-28", "2026-12-28", "2026-12-28", ""),
+            (two, "Card Was Produced", "approved", "2026-12-28", "2026-12-28", "2026-12-28", '"Tampa, FL"'),
+            (three, "Case Approved", "approved", "2026-12-28", "2026-12-28", "2026-12-28", "")]
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "sample-history.csv")
+        with open(path, "w") as f:
+            f.write(",".join(m.HISTORY_FIELDS) + "\n")
+            f.writelines(f"{r},I-485,{st},{g},{usc},{a},{b},{office}\n" for r, st, g, usc, a, b, office in rows)
+        today = dt.date(2026, 12, 28)
+        check(m.sync_moves(db, path, today) == (3, None), "two approvals and the card put right")
+        got = db.conn.execute("SELECT receipt, decided_on FROM uscis_sample_events WHERE to_grp = 'approved' AND from_grp IS NOT 'approved' ORDER BY 1").fetchall()
+        check([tuple(r) for r in got] == [(one, "2026-12-27"), (two, "2026-12-28")], f"each approval once, on USCIS's day: {got}")
+        check(m.sync_moves(db, path, today) == (0, None), "a second run writes nothing")
+    check(m.held_since({"IOE00000": {"2026-11-26": 95, "2026-12-20": 5}, "IOE00001": {"2026-11-26": 10, "2026-12-20": 90}}, "2026-11-28")
+          == {"IOE00001": "2026-12-20"}, "a block first read whole this month has a first day to count from")
+
+
 def test_a_load_dates_its_own_moves():
     """The step after each load dates what it wrote, from the file sent beside it, and counts the days again; what the
     file can't date stays on no day at all, and too many of those fail the run (Dec 25 2026: a night without the history's
@@ -1392,6 +1428,7 @@ def test_a_load_dates_its_own_moves():
     db = SqliteTurso()
     db.script(m.DDL)
     m.ensure_events(db)
+    db.script(["CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)"])
     move = lambda r: {"receipt": r, "on_day": "2026-12-24", "from_grp": "waiting", "to_grp": "approved",  # noqa: E731
                       "from_status": "Case Was Received", "to_status": "Case Was Approved", "form": "I-765",
                       "from_first": "2026-11-26", "from_last": "2026-12-20"}

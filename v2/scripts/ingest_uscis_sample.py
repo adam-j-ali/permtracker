@@ -83,6 +83,11 @@ DECIDED_INDEX = "CREATE INDEX IF NOT EXISTS uscis_sample_events_decided ON uscis
 DECIDED_WINDOW_DAYS = 45
 REFINE_DAYS = 30
 REDATE_BUDGET_S = 20 * 60
+# How many days before today a load's changes are read again from the history file (sync_moves): a file can miss a day.
+MOVES_BACK_DAYS = 2
+# A block's days are counted from the day this share of its cases was being read (held_since).
+HELD_SHARE = 0.95
+HELD_SINCE_KEY = "uscis_block_held_since"
 # This many moves (or 1 in 100) may be missing from the history file before the dating step counts as failed.
 UNDATED_FLOOR = 200
 RECEIPT_LEN = 13
@@ -747,24 +752,113 @@ def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S)
     return f", DECISIONS NOT ALL DATED ({stopped}): their days read late until the next load", False
 
 
+def history_moves(path: str, since: str, first_read: dict[str, dict[str, int]]):
+    """Each change first seen since `since`, as the history file tells it: (the row before it, the row), in the file's
+    order. A case that changed twice between two loads is two changes here, where the cases file shows only the last.
+    Fills `first_read` with how many of each online block's cases were first read on each day ({block: {day: n}}).
+    One pass; only the rows of a recent change are taken apart."""
+    before, day_from = b"", since.encode()
+    with open_plain(path) as f:
+        if tuple(next(f, b"").decode().strip().split(",")) != HISTORY_FIELDS:
+            raise SampleError("sample-history.csv hasn't the columns the site knows")
+        for line in f:
+            # An office can hold a comma, in quotes: that row is taken apart to find its days.
+            quoted = line.rstrip().endswith(b'"')
+            day = next(csv.reader([line.decode()]))[5].encode() if quoted else line.rsplit(b",", 3)[1]
+            if line[:RECEIPT_LEN] != before[:RECEIPT_LEN]:
+                if line[:3] == b"IOE":
+                    days = first_read.setdefault(line[:8].decode(), {})
+                    days[day.decode()] = days.get(day.decode(), 0) + 1
+            elif day >= day_from:
+                was, now = (next(csv.reader([part.decode()])) for part in (before, line))
+                if len(now) != len(HISTORY_FIELDS) or now[3] not in GROUPS or not DAY.match(now[5]):
+                    raise SampleError("sample-history.csv holds a change that isn't a status, a group and a day")
+                yield was, now
+            before = line
+
+
+def held_since(first_read: dict[str, dict[str, int]], after: str) -> dict[str, str]:
+    """The day each block's cases were nearly all being read (HELD_SHARE of them), for blocks where it's later than
+    `after`: an approval before it was mostly never seen as a change, so a count of that day would read too low."""
+    out = {}
+    for block, days in first_read.items():
+        total, got = sum(days.values()), 0
+        for day in sorted(days):
+            got += days[day]
+            if got >= HELD_SHARE * total:
+                if day > after:
+                    out[block] = day
+                break
+    return out
+
+
+def sync_moves(db, path: str, today: dt.date, budget_s: float = REDATE_BUDGET_S) -> tuple[int, str | None]:
+    """The last days' changes brought in line with the history file, after every load and in any hour: one the table
+    lacks is added with its day, and one that names the wrong status before it is put right. The cases table loads at
+    night only, so a day's approvals reached no page until the next morning (Dec 28 2026); and its changes are the last
+    status against the one held, so an approval and its card in one night read as a single change. Keyed writes, a few
+    hundred a request. Returns how many it wrote and why it stopped, if it did."""
+    from lib_db import query_rows, stmt, write_doc
+
+    since = (today - dt.timedelta(days=MOVES_BACK_DAYS)).isoformat()
+    held = {}
+    for i in range(MOVES_BACK_DAYS + 1):
+        day = (today - dt.timedelta(days=i)).isoformat()
+        for receipt, status, was in query_rows(db, "SELECT receipt, to_status, from_status FROM uscis_sample_events "
+                                                   "WHERE on_day = ?", [day]):
+            held[(str(receipt), day, str(status))] = was
+    first_read: dict[str, dict[str, int]] = {}
+    wrote = 0
+
+    def statements():
+        nonlocal wrote
+        for was, (receipt, form, status, grp, usc_on, first, _last, _office) in history_moves(path, since, first_read):
+            key = (receipt, first, status)
+            if held.get(key, "") == was[2]:
+                continue
+            wrote += 1
+            if key in held:
+                yield stmt("UPDATE uscis_sample_events SET from_grp = ?, from_status = ?, from_first = ?, from_last = ? "
+                           "WHERE receipt = ? AND on_day = ? AND to_status = ?", [was[3], was[2], was[5], was[6], *key])
+            else:
+                yield stmt("INSERT OR IGNORE INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, from_status, "
+                           "to_status, form, from_first, from_last, decided_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           [receipt, first, was[3], grp, was[2], status, form or None, was[5], was[6],
+                            decided_day(first, usc_on) or office_day(first)])
+
+    stmts = Drained(statements())
+    stopped = run_guarded(db, stmts, time.time(), per_request=500, budget_s=budget_s)
+    if stmts.done:
+        recent = (today - dt.timedelta(days=REFINE_DAYS)).isoformat()
+        write_doc(db, HELD_SINCE_KEY, {"as_of": today.isoformat(), "blocks": held_since(first_read, recent)})
+    return wrote, None if stmts.done else stopped
+
+
 def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
-    """Date the moves a load has just written, from the history file sent beside its cases, then count the days again.
-    Its own step, in any hour: inside the history's step it waited on that step's 45 minutes of writes and its night
-    window, and a night without them left a day's moves undated (Dec 25 2026). A few small keyed writes a request, and
-    with nothing undated it opens no file. Returns the exit code: 1 when some moves are still undated."""
+    """The last days' changes from the history file sent beside the cases (sync_moves), then a day for each move a load
+    has just written, then the days counted again. Its own step, in any hour: inside the history's step it waited on
+    that step's 45 minutes of writes and its night window, and a night without them left a day's moves undated (Dec 25
+    2026). A few small keyed writes a request. Returns the exit code: 1 when some moves are still undated."""
     from lib_days import today_et
     from lib_db import note_pages_changed, record_run
 
     started, run = time.time(), f"{SCRIPT}:dates"
     ensure_events(db)
     since = (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat()
+    sent = os.path.join(folder, "sample-history.csv")
+    path = sent if os.path.exists(sent) else kept_copy(folder, "sample-history.csv")
+    synced = ""
+    if path:
+        wrote, short = sync_moves(db, path, today_et(), budget_s)
+        if wrote:
+            synced = f"{wrote:,} of the last days' changes put in from the history" + (f", stopped: {short}" if short else "")
+            note_pages_changed(synced)
     undated = undated_moves(db, since, unread_only=True)
     waiting = sum(len(v) for v in undated.values())
     if not waiting:
-        print("every change seen has its day")
-        return 0
-    sent = os.path.join(folder, "sample-history.csv")
-    path = sent if os.path.exists(sent) else kept_copy(folder, "sample-history.csv")
+        # The days are counted again at night: every count they feed stops at the last finished day.
+        print(synced or "every change seen has its day")
+        return 0 if not synced or record_run(db, run, status="ok", rows_written=wrote, note=synced, started_at=started) else 1
     stopped = None
     if path:
         stmts = Drained(redate_statements(rows_of_receipts(path, undated), undated))
@@ -776,7 +870,7 @@ def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
         why = stopped or ("no history file" if not path else "not in the history file")
         note += f", {left:,} STILL UNDATED ({why}): no daily count takes them until a later load dates them"
     cases = kept_copy(folder, "sample-cases.csv")
-    note += f"; {write_day_figures(db, cases, settled_day(cases))}"
+    note += (f"; {synced}" if synced else "") + f"; {write_day_figures(db, cases, settled_day(cases))}"
     print(note)
     note_pages_changed(f"{waiting - left:,} changes dated")
     # A handful can miss the file (a number typed into the lookup since the export); more than that is a broken step.
