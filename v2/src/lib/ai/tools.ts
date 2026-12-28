@@ -145,7 +145,13 @@ export const NavigateInputSchema = z.object({
       '/settings?tab=api-keys',
       '/settings?tab=support',
     ])
-    .describe('The page path to navigate to'),
+    .optional()
+    .describe('A signed-in page of the app. Give this or publicPage'),
+  publicPage: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('A public page of the site by its name, such as "Visa bulletin" or "I-485 processing time". Give this or path'),
   reason: z
     .string()
     .optional()
@@ -160,7 +166,7 @@ export const NavigateInputSchema = z.object({
     })
     .optional()
     .describe('With path "/cases" only: open the list on this filter and order'),
-});
+}).refine((input) => Boolean(input.path) !== Boolean(input.publicPage), { message: 'Give one of path or publicPage' });
 
 export type NavigateInput = z.infer<typeof NavigateInputSchema>;
 
