@@ -305,24 +305,24 @@ export default async function VisaBulletinPage() {
         </Link>
         .
       </p>{" "}
+      {/* One pick for the answer, the chart and the email alert, so nobody signs up for a line they didn't pick. */}
       <PickedLineProvider>
-        {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
-        {/* The same answer in words, for a reader who wants the bulletin and not one line of it. */}
-        {said ? (
-          <MoreText gist="The main cutoffs in words." className="mt-5">
-            <p className="max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{said}</KeepWhole>
-            </p>
-          </MoreText>
-        ) : null}{" "}
-        {pickRows.length > 0 ? (
-          <CutoffsOverTime
-            categories={[...new Set(pickRows.map((r) => r.category))]}
-            served={{ category: SERVED_CATEGORY, lines: servedLines }}
-            newest={last.bulletinMonth}
-          />
-        ) : null}
-      </PickedLineProvider>{" "}
+      {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
+      {/* The same answer in words, for a reader who wants the bulletin and not one line of it. */}
+      {said ? (
+        <MoreText gist="The main cutoffs in words." className="mt-5">
+          <p className="max-w-3xl text-base leading-relaxed">
+            <KeepWhole>{said}</KeepWhole>
+          </p>
+        </MoreText>
+      ) : null}{" "}
+      {pickRows.length > 0 ? (
+        <CutoffsOverTime
+          categories={[...new Set(pickRows.map((r) => r.category))]}
+          served={{ category: SERVED_CATEGORY, lines: servedLines }}
+          newest={last.bulletinMonth}
+        />
+      ) : null}{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>
@@ -576,6 +576,7 @@ export default async function VisaBulletinPage() {
           <BulletinAlertFormFromUrl source="visa-bulletin" channels />
         </SearchParamsBoundary>
       </div>
+      </PickedLineProvider>
 
       <div className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>{" "}

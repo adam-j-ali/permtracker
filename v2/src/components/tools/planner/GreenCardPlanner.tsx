@@ -227,11 +227,8 @@ export function GreenCardPlanner({
           {/* The next step for the reader's own line: the wait the plan is least sure of, by email as it moves. */}
           <div className="mt-14 max-w-2xl">
             <BulletinAlertForm
-              key={`${state.category}|${state.country}`}
               source="green-card-timeline"
-              initialCategory={state.category}
-              initialCountry={state.country}
-              priorityDate={known.permFiled ?? null}
+              line={{ category: state.category, country: state.country, priorityDate: known.permFiled ?? "" }}
             />
           </div>{" "}
           <ChangeFigures

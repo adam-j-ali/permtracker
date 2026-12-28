@@ -23,6 +23,7 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { type BulletinLine, usePickedLine } from "@/components/bulletin/PickedLine";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { FILING_CHART } from "@convex/lib/bulletinChartWords";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
@@ -98,8 +99,9 @@ function Choices({ short, picked, children }: { short: boolean; picked: string; 
 
 export function BulletinAlertForm({
   source,
-  initialCategory = "EB2",
-  initialCountry = "india",
+  line,
+  initialCategory,
+  initialCountry,
   priorityDate = null,
   headingLevel = "h2",
   bare = false,
@@ -131,6 +133,11 @@ export function BulletinAlertForm({
   short?: boolean;
   /** "h3" where the form sits under a section heading of its own (the alerts page). */
   headingLevel?: "h2" | "h3";
+  /**
+   * The line picked elsewhere on the page. The form opens on it and moves with each new pick there, so nobody signs up
+   * for a line they didn't pick; the form's own boxes still change it.
+   */
+  line?: BulletinLine;
   initialCategory?: AlertCategory;
   initialCountry?: Country;
   /**
@@ -151,10 +158,17 @@ export function BulletinAlertForm({
   const extraId = useId();
 
   const [email, setEmail] = useState("");
-  const [category, setCategory] = useState<string>(initialCategory);
-  const [country, setCountry] = useState<string>(initialCountry);
+  const [category, setCategory] = useState<string>(initialCategory ?? line?.category ?? "EB2");
+  const [country, setCountry] = useState<string>(initialCountry ?? line?.country ?? "india");
   const [chart, setChart] = useState<string>("final");
-  const [own, setOwn] = useState(priorityDate ?? "");
+  const [own, setOwn] = useState(priorityDate ?? line?.priorityDate ?? "");
+  const [followed, setFollowed] = useState(line);
+  if (line && (line.category !== followed?.category || line.country !== followed.country || line.priorityDate !== followed.priorityDate)) {
+    setFollowed(line);
+    setCategory(line.category);
+    setCountry(line.country);
+    if (line.priorityDate) setOwn(line.priorityDate);
+  }
   const priorityLabel = BULLETIN_DATE_OPEN ? null : longDate(priorityDate);
   const [news, setNews] = useState(false);
   const [newsletter, setNewsletter] = useState(false);
@@ -338,8 +352,13 @@ export function BulletinAlertForm({
   );
 }
 
+/** The form on the line the page's own boxes hold (PickedLineProvider). */
+export function PickedLineAlertForm({ source, channels }: { source: string; channels?: boolean }) {
+  return <BulletinAlertForm source={source} channels={channels} line={usePickedLine()} />;
+}
+
 /**
- * The form with its choices read from the address: `category`, `country` and
+ * The form with its choices read from the address, over the page's own pick: `category`, `country` and
  * `pd` (a priority date to show beside it). Values outside the form's own
  * lists are ignored. Render it inside a `SearchParamsBoundary`, so the
  * prerendered page holds the form as it looks with no parameters.
@@ -352,6 +371,7 @@ export function BulletinAlertFormFromUrl({ source, channels }: { source: string;
   return (
     <BulletinAlertForm
       source={source}
+      line={usePickedLine()}
       channels={channels}
       initialCategory={isAlertCategory(category) ? category : undefined}
       initialCountry={isCountry(country) ? country : undefined}

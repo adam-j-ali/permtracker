@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId } from "react";
 
+import { usePickedLine } from "@/components/bulletin/PickedLine";
 import { DateInput } from "@/components/forms/DateInput";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
@@ -66,9 +67,10 @@ export function FamilyDateCheck({
   className?: string;
 }) {
   const id = useId();
-  const [category, setCategory] = useState(initialCategory ?? categories[0]?.code ?? "F1");
-  const [country, setCountry] = useState<CountryKey>(initialCountry);
-  const [date, setDate] = useState("");
+  const { category, country, priorityDate: date, setCategory, setCountry, setPriorityDate: setDate } = usePickedLine({
+    category: initialCategory ?? categories[0]?.code ?? "F1",
+    country: initialCountry,
+  });
 
   const typed = DATE_RE.test(date);
   const future = typed && date > today;
