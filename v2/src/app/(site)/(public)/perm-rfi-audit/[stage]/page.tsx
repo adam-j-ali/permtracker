@@ -33,6 +33,7 @@ import { PageSection } from "@/components/data/PageSection";
 import { STAGE_FEED_MAX } from "@/app/api/stage-cases/limits";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { CaseNumberList } from "@/components/rfi/CaseNumberList";
 import { StageCaseBrowser } from "@/components/rfi/StageCaseBrowser";
 import { StageExitBrowser } from "@/components/rfi/StageExitBrowser";
 import { stageEntry } from "@/components/rfi/StageGlossary";
@@ -390,16 +391,10 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                           {" "}
                           <FoldCaret />
                         </summary>{" "}
-                        <p className="mt-3 font-mono text-sm leading-relaxed text-soft">
-                          {history.cases.map((c, i) => (
-                            <Fragment key={c.caseNumber}>
-                              {i > 0 ? ", " : ""}
-                              <Link href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`} className="link">
-                                {c.caseNumber}
-                              </Link>
-                            </Fragment>
-                          ))}
-                        </p>
+                        <CaseNumberList
+                          numbers={history.cases.map((c) => c.caseNumber).join(" ")}
+                          className="mt-3 font-mono text-sm leading-relaxed text-soft"
+                        />
                       </details>
                     </div>
                   ),
