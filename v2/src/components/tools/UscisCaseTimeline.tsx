@@ -9,6 +9,7 @@ import { expectedStage } from "@convex/lib/expectedStage";
 import { longDate } from "@convex/lib/months";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { DateInput } from "@/components/forms/DateInput";
+import { CharLimit } from "@/components/ui/char-limit";
 import { Label } from "@/components/ui/label";
 import { SectionFold } from "@/components/ui/section-fold";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
@@ -51,6 +52,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const OPENS_ON: Record<string, string> = { "I-485": "131A", "I-765": "147-C9", "I-131": "141B-OTH", "I-140": "136A-E21" };
 const SELECT =
   `mt-1.5 block w-full ${FIELD_BOX}`;
+/** What each box of the note holds: a full name, a receipt or reference number, a short paragraph. */
+const NAME_MAX = 120;
+const NUMBER_MAX = 40;
+const EXTRA_MAX = 1000;
 const INPUT =
   "mt-1.5 block min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
@@ -321,11 +326,11 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div>
             <Label htmlFor={ids.name}>Your name</Label>{" "}
-            <input id={ids.name} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} autoComplete="name" />
+            <input id={ids.name} maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} autoComplete="name" />
           </div>{" "}
           <div>
             <Label htmlFor={ids.number}>Receipt number</Label>{" "}
-            <input id={ids.number} value={number} onChange={(e) => setNumber(e.target.value)} className={INPUT} autoComplete="off" spellCheck={false} />
+            <input id={ids.number} maxLength={NUMBER_MAX} value={number} onChange={(e) => setNumber(e.target.value)} className={INPUT} autoComplete="off" spellCheck={false} />
           </div>{" "}
           <div>
             <Label htmlFor={ids.asked} className="leading-snug">The day you asked USCIS (optional)</Label>{" "}
@@ -333,12 +338,14 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
           </div>{" "}
           <div>
             <Label htmlFor={ids.ref} className="leading-snug">USCIS&apos;s reference number (optional)</Label>{" "}
-            <input id={ids.ref} value={reference} onChange={(e) => setReference(e.target.value)} className={INPUT} autoComplete="off" spellCheck={false} />
+            <input id={ids.ref} maxLength={NUMBER_MAX} value={reference} onChange={(e) => setReference(e.target.value)} className={INPUT} autoComplete="off" spellCheck={false} />
           </div>
         </div>{" "}
         <div className="mt-4">
           <Label htmlFor={ids.extra} className="leading-snug">Anything the office should know (optional)</Label>{" "}
-          <textarea id={ids.extra} value={extra} onChange={(e) => setExtra(e.target.value)} rows={3} className={INPUT} />
+          <CharLimit max={EXTRA_MAX}>
+            <textarea id={ids.extra} value={extra} onChange={(e) => setExtra(e.target.value)} rows={3} className={INPUT} />
+          </CharLimit>
         </div>{" "}
         <pre className="mt-5 whitespace-pre-wrap break-words border-2 border-border bg-muted p-4 text-base leading-relaxed" data-testid="congress-note">
           {note}

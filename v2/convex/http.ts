@@ -837,7 +837,7 @@ http.route({
       );
     }
     if (result.receipts.length === 0) {
-      return messagePage("The beta is full right now", `Nothing was confirmed yet.${fullNote}`);
+      return messagePage("The watch list is full right now", `Nothing was confirmed yet.${fullNote}`);
     }
     return messagePage(
       "You're on the list",
