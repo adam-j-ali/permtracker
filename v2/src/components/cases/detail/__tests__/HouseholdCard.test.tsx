@@ -17,6 +17,12 @@ vi.mock("convex/react", async () => {
     }),
   };
 });
+const open = vi.hoisted(() => ({ h4: false }));
+vi.mock("@/hooks/useOpenRoads", async (load) => {
+  const real = await load<typeof import("@/hooks/useOpenRoads")>();
+  return { ...real, useOpenRoads: () => ({ ...real.useOpenRoads(), h4: open.h4 }) };
+});
+vi.mock("@/hooks/useH4StatusOpen", () => ({ useH4StatusOpen: () => open.h4 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { familyFollowsCase } from "@convex/lib/perm/greenCard";
@@ -86,6 +92,19 @@ describe("HouseholdCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add your spouse’s case" }));
     fireEvent.click(screen.getByRole("button", { name: "A case of their own" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "spouse", mainCaseId: "c1", derivative: false }));
+  });
+
+  it("offers the family's H-4 cases beside a green card through a job, only while that kind is open", async () => {
+    view.value = { isMain: true, main: { ...main, name: "A case", receipts: [] }, members: [], candidates: [] };
+    const { rerender } = render(<HouseholdCard caseId={"c1" as never} own worker />);
+    expect(screen.queryByRole("button", { name: /work permit/ })).not.toBeInTheDocument();
+    open.h4 = true;
+    rerender(<HouseholdCard caseId={"c1" as never} own worker follows />);
+    fireEvent.click(screen.getByRole("button", { name: /Add your spouse’s H.4 work permit/ }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "spouse", mainCaseId: "c1", h4: true }));
+    fireEvent.click(screen.getByRole("button", { name: /Add your child’s H.4 status/ }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ whose: "child", mainCaseId: "c1", h4: true, statusOnly: true }));
+    open.h4 = false;
   });
 
   it("sends a case manager to the case form for a spouse's or child's case", () => {

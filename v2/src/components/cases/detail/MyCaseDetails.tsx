@@ -250,7 +250,7 @@ export function MyCaseDetails({
   if (road.ask?.kind === "goal") {
     return (
       <div className="space-y-8">
-        <GoalAsk caseId={caseId} onSkip={() => addSkip("goal")} />{" "}
+        <GoalAsk caseId={caseId} family={!!caseData.householdRole} onSkip={() => addSkip("goal")} />{" "}
         {caseData.ownRoad === true ? <AddToMyRoad /> : null}
       </div>
     );
@@ -635,7 +635,7 @@ function AskCard({
 }
 
 /** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
-function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }) {
+function GoalAsk({ caseId, family, onSkip }: { caseId: Id<"cases">; family: boolean; onSkip: () => void }) {
   const router = useRouter();
   const headingId = useId();
   return (
@@ -647,7 +647,7 @@ function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }
         <KeepWhole>{"It sets your road's steps. Not every case has a wage request or PERM."}</KeepWhole>
       </p>{" "}
       {/* The person's H-1B is its own case, made when its first number is added on the home. */}
-      <GoalPicker caseId={caseId} onPicked={(g) => (g === "h1b" ? pushWithProgress(router, "/cases/new") : undefined)} className="mt-5" />{" "}
+      <GoalPicker caseId={caseId} family={family} onPicked={(g) => (g === "h1b" ? pushWithProgress(router, "/cases/new") : undefined)} className="mt-5" />{" "}
       <button type="button" onClick={onSkip} className="link mt-3 inline-flex min-h-11 items-center text-base">
         Skip for now
       </button>

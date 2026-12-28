@@ -46,13 +46,14 @@ function otherRoadsLine(goals: readonly Goal[]): string {
 /**
  * What a case is for, one tap: it picks the road's kind (myRoad.setGoal), shown as picked only once it's saved. The four
  * green card roads show first, so the question fits a phone's first screen; the others are folded under "Something else",
- * which names them. Asked in setup, and on a case that has no road yet (`caseId`).
+ * which names them. Asked in setup, and on a case that has no road yet (`caseId`). An H-1B is only ever the person's own,
+ * so a family member's case (`family`) doesn't offer it.
  */
-export function GoalPicker({ caseId, onPicked, className }: { caseId?: Id<"cases">; onPicked?: (g: Goal) => void; className?: string }) {
+export function GoalPicker({ caseId, family = false, onPicked, className }: { caseId?: Id<"cases">; family?: boolean; onPicked?: (g: Goal) => void; className?: string }) {
   const setGoal = useMutation(api.myRoad.setGoal);
   const goals = withOpenRoads(GOAL_CHOICES, useOpenRoads(), (c) => c.goal);
   const first = goals.filter((c) => GREEN_CARD_GOALS.has(c.goal));
-  const others = goals.filter((c) => !GREEN_CARD_GOALS.has(c.goal));
+  const others = goals.filter((c) => !GREEN_CARD_GOALS.has(c.goal) && !(family && c.goal === "h1b"));
   const othersId = useId();
   const [showOthers, setShowOthers] = useState(false);
   // The fold's button goes once it opens: focus moves to the first road it held, so a keyboard keeps its place.

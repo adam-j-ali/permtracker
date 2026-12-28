@@ -154,14 +154,14 @@ function AddFamilyCase({ own, mainCaseId, follows }: { own: boolean; mainCaseId:
  * Starts one kind of family case, linked to the main case, and opens it to fill in: an H-1B worker's spouse's work
  * permit, a spouse's or child's H-4 status (`statusOnly`), or a K-1's child, a K-2.
  */
-function AddOneCase({ mainCaseId, whose, label, statusOnly = false }: { mainCaseId: Id<"cases">; whose: HouseholdRole; label: string; statusOnly?: boolean }) {
+function AddOneCase({ mainCaseId, whose, label, h4 = false, statusOnly = false }: { mainCaseId: Id<"cases">; whose: HouseholdRole; label: string; h4?: boolean; statusOnly?: boolean }) {
   const start = useMutation(api.myRoad.start);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const add = async () => {
     setBusy(true);
     try {
-      const { caseId } = await start({ whose, mainCaseId, ...(statusOnly ? { statusOnly } : {}) });
+      const { caseId } = await start({ whose, mainCaseId, ...(h4 ? { h4 } : {}), ...(statusOnly ? { statusOnly } : {}) });
       pushWithProgress(router, `/cases/${caseId}`);
     } catch (e) {
       toast.error(plainError(e, "That case couldn’t be started just now. Try again in a minute."));
@@ -175,6 +175,21 @@ function AddOneCase({ mainCaseId, whose, label, statusOnly = false }: { mainCase
   );
 }
 
+/** The H-4 cases a worker can start for their family: a spouse's work permit, and either's status while that kind is open. */
+function AddH4Cases({ mainCaseId, statusOpen }: { mainCaseId: Id<"cases">; statusOpen: boolean }) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      <AddOneCase mainCaseId={mainCaseId} whose="spouse" h4 label="Add your spouse’s H-4 work permit" />{" "}
+      {statusOpen ? (
+        <>
+          <AddOneCase mainCaseId={mainCaseId} whose="spouse" h4 statusOnly label="Add your spouse’s H-4 status" />{" "}
+          <AddOneCase mainCaseId={mainCaseId} whose="child" h4 statusOnly label="Add your child’s H-4 status" />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The household view on a case's page (convex/households.ts): the main applicant's case and the spouse's and children's
  * cases linked to it, each with its stage and receipt numbers, a way to link another of your cases or unlink one, and,
@@ -182,9 +197,10 @@ function AddOneCase({ mainCaseId, whose, label, statusOnly = false }: { mainCase
  * case is made and linked in one tap. `h1b`: the case is an H-1B, whose family is in H-4 status through it; there a
  * person can start their spouse's work permit case and either's H-4 status, each only while that kind is open. `k1`: the case is a K-1, whose
  * children are K-2s on its petition: only a child's case can be started from it.
+ * `worker`: the case is a green card through a job still under way, whose worker is often on an H-1B: the H-4 cases are offered too.
  * `follows`: false where no spouse or child gets a green card through the case (familyFollowsCase).
  */
-export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, follows = true }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean; k1?: boolean; follows?: boolean }) {
+export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, worker = false, follows = true }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean; k1?: boolean; worker?: boolean; follows?: boolean }) {
   const id = useId();
   const view = useQuery(api.households.forCase, { caseId });
   const link = useMutation(api.households.link);
@@ -340,20 +356,23 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, fo
           // From the main applicant's case, with or without a case to link: a spouse's or child's case is one tap away.
           own && (h1b || k1) ? (
             h1b && h4Open ? (
-              <div className="flex flex-wrap gap-3">
-                <AddOneCase mainCaseId={view.main.caseId} whose="spouse" label="Add your spouse’s H-4 work permit" />{" "}
-                {statusOpen ? (
-                  <>
-                    <AddOneCase mainCaseId={view.main.caseId} whose="spouse" statusOnly label="Add your spouse’s H-4 status" />{" "}
-                    <AddOneCase mainCaseId={view.main.caseId} whose="child" statusOnly label="Add your child’s H-4 status" />
-                  </>
-                ) : null}
-              </div>
+              <AddH4Cases mainCaseId={view.main.caseId} statusOpen={statusOpen} />
             ) : k1 && k1Open ? (
               <AddOneCase mainCaseId={view.main.caseId} whose="child" label="Add your child’s K-2 case" />
             ) : null
           ) : (
-            <AddFamilyCase own={own} mainCaseId={view.main.caseId} follows={follows} />
+            <>
+              <AddFamilyCase own={own} mainCaseId={view.main.caseId} follows={follows} />{" "}
+              {own && worker && h4Open ? (
+                <div className="space-y-3 border-t-2 border-border pt-4">
+                  <h3 className="font-heading text-lg font-bold">{keepWhole("On an H-1B?")}</h3>{" "}
+                  <p className="text-base text-muted-foreground">
+                    {keepWhole("Your spouse and children can have H-4 status through it, and your spouse can usually ask for a work permit once your I-140 is approved.")}
+                  </p>{" "}
+                  <AddH4Cases mainCaseId={view.main.caseId} statusOpen={statusOpen} />
+                </div>
+              ) : null}
+            </>
           )
         )}
       </div>

@@ -168,6 +168,44 @@ describe("the household view", () => {
     vi.unstubAllEnvs();
   });
 
+  it("starts the family's H-4 cases beside a green card case through a job when they're asked for, resting on its approved I-140", async () => {
+    const t = createTestContext();
+    const me = await user(t, "h4job@example.com");
+    for (const name of ["H4_ROAD", "I539_OPEN", "H4_STATUS_OPEN"]) vi.stubEnv(name, "on");
+    const main = await caseFor(t, me, "", { ownRoad: true, caseBasis: "employment", i140ApprovalDate: "2026-12-10" });
+    const start = (args: { whose: "spouse" | "child"; h4?: boolean; statusOnly?: boolean; derivative?: boolean }, mainCaseId = main) =>
+      as(t, me).mutation(api.myRoad.start, { mainCaseId, ...args });
+    const read = async ({ caseId }: { caseId: Id<"cases"> }) => await t.run((ctx) => ctx.db.get("cases", caseId));
+
+    const permit = await read(await start({ whose: "spouse", h4: true }));
+    expect(permit).toMatchObject({ caseBasis: "h4", h4Basis: "i140", householdOf: main, householdRole: "spouse" });
+    expect(permit?.derivative).toBeUndefined();
+    const status = await read(await start({ whose: "child", h4: true, statusOnly: true }));
+    expect(status).toMatchObject({ caseBasis: "h4", h4StatusOnly: true, householdRole: "child" });
+    expect(status?.h4Basis).toBeUndefined();
+    // Asked for as before, the spouse still rides on the petition.
+    expect(await read(await start({ whose: "spouse", derivative: true }))).toMatchObject({ caseBasis: "employment", derivative: true });
+    // Nothing but a job's case or an H-1B has an H-4 beside it.
+    const family = await caseFor(t, me, "", { ownCase: true, caseBasis: "family" });
+    await expect(start({ whose: "spouse", h4: true }, family)).rejects.toThrow(/beside an H-1B or a green card case through a job/);
+    vi.unstubAllEnvs();
+  });
+
+  it("lets a spouse's own case have its kind picked, and never a derivative's", async () => {
+    const t = createTestContext();
+    const me = await user(t, "kind@example.com");
+    const main = await caseFor(t, me, "", { ownRoad: true, caseBasis: "employment" });
+    const own = await as(t, me).mutation(api.myRoad.start, { whose: "spouse", mainCaseId: main });
+    expect(await as(t, me).mutation(api.myRoad.setGoal, { goal: "family", caseId: own.caseId })).toMatchObject({ ok: true });
+    expect(await as(t, me).mutation(api.myRoad.setBasis, { basis: "asylum", caseId: own.caseId })).toMatchObject({ ok: true });
+    expect(await t.run((ctx) => ctx.db.get("cases", own.caseId))).toMatchObject({ caseBasis: "asylum", householdRole: "spouse" });
+    // An H-1B picked there would make the person's own.
+    expect(await as(t, me).mutation(api.myRoad.setGoal, { goal: "h1b", caseId: own.caseId })).toMatchObject({ ok: false });
+    expect((await t.run((ctx) => ctx.db.get("cases", own.caseId)))?.deletedAt).toBeUndefined();
+    const rides = await as(t, me).mutation(api.myRoad.start, { whose: "child", mainCaseId: main, derivative: true });
+    await expect(as(t, me).mutation(api.myRoad.setBasis, { basis: "family", caseId: rides.caseId })).rejects.toThrow(/isn't one of yours/);
+  });
+
   it("starts a spouse's or child's H-4 status beside an H-1B only with its own switch on, and marks it", async () => {
     const t = createTestContext();
     const me = await user(t, "h4status@example.com");

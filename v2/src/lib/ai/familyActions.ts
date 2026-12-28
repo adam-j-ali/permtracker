@@ -13,9 +13,12 @@ import { badId, caseLabel, CONVEX_ID, outcome, type ActionOutcome, type Args, ty
 import { isAnswer, say, theCase } from './reachActions';
 import type { AnswerSuggestedDateInput, StartFamilyCaseInput } from './tools';
 
+/** The two H-4 cases, as the card names them. */
+const H4_CASE = { workPermit: 'H-4 work permit', status: 'H-4 status' } as const;
+
 export function prepareStartFamilyCase(params: StartFamilyCaseInput): Prepared {
   if (params.mainCaseId !== undefined && !CONVEX_ID.test(params.mainCaseId)) return badId('case');
-  if (params.onMyPetition === undefined && params.statusOnly !== true) {
+  if (params.onMyPetition === undefined && params.h4 === undefined) {
     return say(
       `Ask whether the ${params.whose} is on their petition (the same category and priority date) or has a case of their own, then ask for the case again.`,
       { needsInfo: true },
@@ -26,7 +29,7 @@ export function prepareStartFamilyCase(params: StartFamilyCaseInput): Prepared {
     kind: 'plan',
     toolName: 'startFamilyCase',
     args: { ...params },
-    description: `Start a case for your ${who}${params.statusOnly ? ' (H-4 status)' : ''}, linked to yours`,
+    description: `Start a case for your ${who}${params.h4 ? ` (${H4_CASE[params.h4]})` : ''}, linked to yours`,
     changes: [
       `A new case for your ${who} shows beside yours. You fill in its dates and numbers on its page.`,
       'To undo it, delete the new case.',
@@ -41,7 +44,7 @@ export async function runStartFamilyCase(args: Args, token: string): Promise<Act
       whose: args.whose as 'spouse' | 'child',
       ...(args.mainCaseId ? { mainCaseId: args.mainCaseId as Id<'cases'> } : {}),
       derivative: args.onMyPetition === true,
-      ...(args.statusOnly ? { statusOnly: true } : {}),
+      ...(args.h4 ? { h4: true, statusOnly: args.h4 === 'status' } : {}),
     },
     { token },
   );

@@ -527,7 +527,7 @@ export type InviteInput = z.infer<typeof InviteInputSchema>;
 export const StartFamilyCaseInputSchema = z.object({
   whose: z.enum(['spouse', 'child']),
   onMyPetition: z.boolean().optional().describe('True: on your petition, with its category and priority date; false: a case of their own. Ask when unknown'),
-  statusOnly: z.boolean().optional().describe("H-1B only: the spouse's H-4 status alone, with no work permit"),
+  h4: z.enum(['workPermit', 'status']).optional().describe("An H-4 case through the person's H-1B instead: a spouse's work permit, or a spouse's or child's status alone"),
   mainCaseId: z.string().optional().describe("The main applicant's case; left out, the person's own"),
 });
 export type StartFamilyCaseInput = z.infer<typeof StartFamilyCaseInputSchema>;

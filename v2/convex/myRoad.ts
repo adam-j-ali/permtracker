@@ -22,7 +22,9 @@ import { firmRoadsOffered, firmRoadsOpen } from "./lib/firmRoads";
 import { FORM_WORDS, classifyRoadNumber, ownRoadAlsoFiles, ownRoadOfForm } from "./lib/roadNumbers";
 import { ownRoadCandidates, pickOwnRoad, ROAD_KIND_FIXED, roadUnderWay, UNDER_WAY } from "./lib/ownRoad";
 import { HOUSEHOLD_MAX, HOUSEHOLD_OPEN, membersOf, type HouseholdRole } from "./households";
-import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard";
+import { CASE_BASES, caseBasisOf, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard";
+import { isOwnCaseMarked } from "./lib/caseWhose";
+import { isDerivative } from "./lib/derivative";
 import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
@@ -330,9 +332,7 @@ async function startHouseholdCase(
   ctx: MutationCtx,
   userId: Id<"users">,
   role: HouseholdRole,
-  mainCaseId: Id<"cases"> | undefined,
-  derivative = false,
-  statusOnly = false,
+  { mainCaseId, derivative = false, h4 = false, statusOnly = false }: { mainCaseId?: Id<"cases">; derivative?: boolean; h4?: boolean; statusOnly?: boolean },
 ): Promise<Id<"cases">> {
   if (!HOUSEHOLD_OPEN) throw new ConvexError("The household view isn't available yet.");
   const main = mainCaseId ? await ctx.db.get(mainCaseId) : await ownRoad(ctx, userId);
@@ -344,12 +344,18 @@ async function startHouseholdCase(
     throw new ConvexError(`A household holds up to ${HOUSEHOLD_MAX} linked cases.`);
   }
   // An H-1B has no green card petition to ride on. A spouse's case beside it is their H-4 work permit's, while that road
-  // is open, or their H-4 status alone; a child's is only ever the status (lib/h4Status.ts).
+  // is open, or their H-4 status alone; a child's is only ever the status (lib/h4Status.ts). A job's green card case
+  // takes the same H-4 cases when they're asked for (`h4`): the worker on it is often on an H-1B kept nowhere here.
   const besideH1b = caseTypeOf(main) === "h1b";
-  const h4StatusOnly = besideH1b && (statusOnly || role === "child");
+  const asksH4 = h4 || statusOnly;
+  if (asksH4 && !besideH1b && (caseTypeOf(main) !== "green-card" || caseBasisOf(main) !== "employment")) {
+    throw new ConvexError("An H-4 case goes beside an H-1B or a green card case through a job.");
+  }
+  const besideWorker = besideH1b || asksH4;
+  const h4StatusOnly = besideWorker && (statusOnly || role === "child");
   if (h4StatusOnly) {
     if (!h4StatusSwitch()) throw new ConvexError(role === "child" ? "Add your child's case from Your cases, then link it to your H-1B." : H4_STATUS_CLOSED);
-  } else if (besideH1b) {
+  } else if (besideWorker) {
     const closed = closedFor("h4");
     if (closed) throw new ConvexError(closed);
   }
@@ -363,9 +369,10 @@ async function startHouseholdCase(
   await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
   // On the main applicant's petition, the case takes its kind and category (read afresh from the main case too, so a
   // later change there carries over); with a case of their own, a job-based main hands on nothing.
-  const rides = besideK1 || (derivative && !besideH1b);
-  const fields = besideH1b
-    ? { caseBasis: "h4" as const }
+  const rides = besideK1 || (derivative && !besideWorker);
+  const fields = besideWorker
+    ? // The work permit rests on the worker's approved I-140 when their own case holds the approval.
+      { caseBasis: "h4" as const, ...(!h4StatusOnly && main.i140ApprovalDate ? { h4Basis: "i140" } : {}) }
     : rides
     ? {
         ...(main.caseBasis ? { caseBasis: main.caseBasis } : {}),
@@ -402,7 +409,9 @@ export const start = mutation({
     mainCaseId: v.optional(v.id("cases")),
     /** A spouse or child on the main applicant's petition (convex/lib/derivative.ts), not one with a case of their own. */
     derivative: v.optional(v.boolean()),
-    /** Beside an H-1B: a spouse's H-4 status alone, with no work permit (a child's always is). */
+    /** A spouse's or child's H-4 case beside a job's green card case; beside an H-1B it's always one. */
+    h4: v.optional(v.boolean()),
+    /** An H-4 case for a spouse's status alone, with no work permit (a child's always is). */
     statusOnly: v.optional(v.boolean()),
   },
   returns: v.object({ caseId: v.id("cases") }),
@@ -412,7 +421,8 @@ export const start = mutation({
     if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     if (args.whose === "spouse" || args.whose === "child") {
-      return { caseId: await startHouseholdCase(ctx, userId, args.whose, args.mainCaseId, args.derivative === true, args.statusOnly === true) };
+      const { whose, mainCaseId, derivative, h4, statusOnly } = args;
+      return { caseId: await startHouseholdCase(ctx, userId, whose, { mainCaseId, derivative, h4, statusOnly }) };
     }
     if (args.whose === "own") {
       const found = await ownRoad(ctx, userId);
@@ -437,11 +447,23 @@ export const start = mutation({
 });
 
 /**
+ * A case on screen whose kind is the person's to pick: their road, a green card case of their own beside it, or a family
+ * member's with a case of its own. Their H-1B is its own kind, and a derivative's kind is the main applicant's.
+ */
+async function caseToSetKind(ctx: MutationCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases">> {
+  const c = await ctx.db.get(caseId);
+  if (!c || c.userId !== userId || c.deletedAt !== undefined || !isOwnCaseMarked(c) || c.ownVisa === true || isDerivative(c)) {
+    throw new ConvexError("That case isn't one of yours to change.");
+  }
+  return c;
+}
+
+/**
  * The kind of case the road is (a job, family, asylum), picked on the person's own case page. A case's kind is fixed
  * once it's under way (basisChangeRefused); an empty road isn't yet, so its kind may still be picked.
  */
 export const setBasis = mutation({
-  // The case on screen: the road, or a green card case of the person's own beside it. Without one, the road.
+  // The case on screen (caseToSetKind). Without one, the road.
   args: { basis: caseBasisArg, caseId: v.optional(v.id("cases")) },
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
@@ -449,16 +471,7 @@ export const setBasis = mutation({
     const closed = closedFor(args.basis);
     if (closed) return { ok: false, message: closed };
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
-    let road: Doc<"cases">;
-    if (args.caseId) {
-      const c = await ctx.db.get(args.caseId);
-      if (!c || c.userId !== userId || c.deletedAt !== undefined || !(c.ownRoad === true || c.ownCase === true)) {
-        throw new ConvexError("That case isn't one of yours to change.");
-      }
-      road = c;
-    } else {
-      road = await ensureRoad(ctx, userId, "myRoad.setBasis", args.basis);
-    }
+    const road = args.caseId ? await caseToSetKind(ctx, userId, args.caseId) : await ensureRoad(ctx, userId, "myRoad.setBasis", args.basis);
     const underWay = UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0);
     const kind = roadKindOf(road);
     // Stored as picked, an empty road's Employment included (an unset kind reads as a job's but isn't a choice).
@@ -806,13 +819,15 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   k1: { caseBasis: "k1" },
 };
 
+const FAMILY_H1B = "Only your own H-1B can be followed here. Pick another kind for this case.";
+
 /**
  * Sets the road's kind from what the person is working toward, so a self-petition, a family case or an asylum case
  * never shows PERM's steps: only while the road isn't under way (setBasis's rule). An H-1B asks nothing of the road;
  * its numbers make the person's own H-1B when they're added.
  */
 export const setGoal = mutation({
-  // The case on screen: the road, or a green card case of the person's own beside it. Without one, the road.
+  // The case on screen (caseToSetKind). Without one, the road.
   args: { goal: v.union(...GOALS.map((g) => v.literal(g))), caseId: v.optional(v.id("cases")) },
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
@@ -820,15 +835,10 @@ export const setGoal = mutation({
     const closed = args.goal === "h1b" ? null : closedFor(GOAL_ROAD[args.goal].caseBasis);
     if (closed) return { ok: false, message: closed };
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
-    let onScreen: Doc<"cases"> | null = null;
-    if (args.caseId) {
-      const c = await ctx.db.get(args.caseId);
-      if (!c || c.userId !== userId || c.deletedAt !== undefined || !(c.ownRoad === true || c.ownCase === true)) {
-        throw new ConvexError("That case isn't one of yours to change.");
-      }
-      onScreen = c;
-    }
+    const onScreen = args.caseId ? await caseToSetKind(ctx, userId, args.caseId) : null;
     if (args.goal === "h1b") {
+      // The H-1B this makes is the person's own, never a family member's.
+      if (onScreen?.householdRole) return { ok: false, message: FAMILY_H1B };
       // An empty green card case goes: the person's H-1B is its own case, made when its first number is added.
       const road = onScreen ?? (await ownRoad(ctx, userId));
       const empty = road && !UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0) && !road.caseBasis && !road.ebCategory;

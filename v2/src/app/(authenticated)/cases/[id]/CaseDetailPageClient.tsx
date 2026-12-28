@@ -785,7 +785,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 after={
                   <>
                     {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
-                    <HouseholdCard caseId={caseId} own k1={caseBasisOf(caseData) === "k1"} follows={familyFollowsCase(caseData)} />
+                    <HouseholdCard
+                      caseId={caseId}
+                      own
+                      k1={caseBasisOf(caseData) === "k1"}
+                      worker={caseBasisOf(caseData) === "employment" && !caseData.i485ApprovalDate && !caseData.cardReceivedDate}
+                      follows={familyFollowsCase(caseData)}
+                    />
                   </>
                 }
               />
