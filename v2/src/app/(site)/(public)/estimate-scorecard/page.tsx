@@ -29,6 +29,7 @@ import { daysToAnchor } from "@/lib/predictionLedger";
 import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell } from "@/lib/scorecard/score";
 import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs, readWithoutPace } from "@/lib/scorecard/verdict";
 import { printedRangeCheck } from "@/lib/rangeCoverage";
+import { UNGRADED } from "@/lib/scorecard/estimates";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
 import { UscisEstimateGrades } from "@/components/scorecard/UscisEstimateGrades";
 import { EstimateChecksList } from "@/components/scorecard/EstimateChecksList";
@@ -152,29 +153,7 @@ function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
   );
 }
 
-/** Estimates the site shows that this page doesn't grade yet, and why (Batch 4, Nov 25 2026). */
-const UNGRADED: readonly { name: string; href: string; why: string }[] = [
-  {
-    name: "The I-140 queue",
-    href: "/uscis-processing-times/i-140#queue",
-    why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our USCIS sample has recorded only since November 29, 2026.",
-  },
-  {
-    name: "When will USCIS decide my case?",
-    href: "/tools/uscis-case-inquiry",
-    why: "USCIS's own posted time, which it says covers 80% of cases. On December 22, 2026 we set it against cases people reported to us: 84% of 141 EB-2 petitions (I-140) were decided within the time posted when they were filed, and 30% of 61 with a national interest waiver. Decided cases get reported more often, so both shares read high.",
-  },
-  {
-    name: "Your place in the green card line",
-    href: "/tools/i485-queue-position#people-ahead",
-    why: "The people ahead of a priority date and the years at last year's pace. Each is graded only when that date becomes current, which can take years.",
-  },
-  {
-    name: "Green card timeline and planner",
-    href: "/tools/green-card-timeline",
-    why: "Each step's span comes from a published or reported figure. Grading the whole plan needs cases followed all the way to the card.",
-  },
-];
+const UNGRADED_LIST = Object.values(UNGRADED);
 
 export default async function EstimateScorecardPage() {
   const [rows, sweep, sample, backtest, checks, everyCheck, uscisTotals] = await Promise.all([
@@ -576,11 +555,10 @@ export default async function EstimateScorecardPage() {
       <section aria-labelledby="ungraded-h" className="mt-12">
         <h2 id="ungraded-h" className={SECTION_TITLE}>Estimates we don&apos;t grade yet</h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
-          These show on the site but aren&apos;t scored case by case, because the outcome that would grade them
-          hasn&apos;t happened yet or isn&apos;t published.
+          These show on the site but this page doesn&apos;t score them case by case. Each says why.
         </p>{" "}
         <ul id="ungraded-list" className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
-          {UNGRADED.map((u) => (
+          {UNGRADED_LIST.map((u) => (
             <li key={u.href} className="border-2 border-border bg-card p-4">
               <Link href={u.href} className="link font-bold inline-flex min-h-11 items-center sm:min-h-0">
                 {keepWhole(u.name)}
@@ -589,7 +567,7 @@ export default async function EstimateScorecardPage() {
             </li>
           ))}
         </ul>{" "}
-        <ListPages listId="ungraded-list" total={UNGRADED.length} phonePerPage={2} paramKey="ungraded" noun="estimates" />
+        <ListPages listId="ungraded-list" total={UNGRADED_LIST.length} phonePerPage={2} paramKey="ungraded" noun="estimates" />
       </section>
 
       {/* What the case page no longer does, kept on the record and out of the
