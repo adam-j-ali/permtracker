@@ -333,7 +333,7 @@ class PermTracker:
     def calculate_date(self, calculation: str, **dates: object) -> Answer:
         """A filing date or deadline from your own dates, by the site's calculator rules: perm_filing, pwd_validity,
         perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing,
-        work_permit_extension or annual_asylum_fee. dates takes that calculation's parameters, such as
+        work_permit_extension, annual_asylum_fee or cspa_age. dates takes that calculation's parameters, such as
         determined="2026-03-10". A calculated estimate, not legal advice."""
         return self.get("/dates/" + urllib.parse.quote(calculation, safe=""), dates)
 

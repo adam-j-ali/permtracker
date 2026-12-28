@@ -18,7 +18,7 @@ import { McpServer, type AuthInfo, type StandardSchemaWithJSON } from "@modelcon
 import { z } from "zod";
 
 import type { ApiCaller } from "./auth";
-import { calculateDates } from "./dateCalculations";
+import { readDateCalculation } from "./dateReads";
 import { lookupEmployer } from "./employerLookup";
 import {
   readAccuracy,
@@ -195,7 +195,7 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getUscisMonthSoFar: (a) => readUscisMonthSoFar(str(a.form)),
   getUscisDecisions: (a) => readUscisDecisions(str(a.form), str(a.time)),
   getUscisPremium: (a) => readUscisPremium(str(a.form)),
-  calculateDate: async (a) => calculateDates(String(a.calculation ?? ""), (name) => str(a[name]) ?? ""),
+  calculateDate: (a) => readDateCalculation(String(a.calculation ?? ""), (name) => str(a[name]) ?? ""),
   searchGroups: (a) => findGroups(String(a.kind ?? ""), String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
   getGroup: (a) => readGroup(String(a.kind ?? ""), String(a.slug ?? "")),
   getSixYearLimit: (a) => readH1bLimit({ start: str(a.start), daysOutside: str(a.daysOutside), permFiled: str(a.permFiled) }),

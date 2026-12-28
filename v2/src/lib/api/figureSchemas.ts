@@ -1710,5 +1710,9 @@ export const DateAnswerSchema = z
     warnings: z.array(z.string()).describe("Doubts about the dates sent, or something to know. Show them with the dates."),
     rules: z.array(z.string()).describe("The rules the dates rest on."),
     notice: z.string().describe("Show it with the dates: a calculated estimate, not legal advice."),
+    bulletin: z
+      .looseObject({ usedMonth: z.string().nullable().describe("The visa bulletin month, YYYY-MM, that made the visa available. Null when none has."), readThrough: z.string().nullable().describe("The newest bulletin month read.") })
+      .optional()
+      .describe("For cspa_age: the visa bulletins the answer read."),
   })
   .describe("Dates worked out from the dates a person sent.");

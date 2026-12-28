@@ -3,9 +3,10 @@
  * calls the same rule its page at /tools calls (convex/lib/perm and the plain modules beside it), with the page's own
  * citations, so an answer here and the calculator can't disagree. Worked out from the dates sent and never stored.
  */
-import { longDate } from "@convex/lib/months";
 import {
   calculateCapGap,
+  calculateCspa,
+  CSPA_FINAL_ACTION_POLICY_FROM,
   calculatePWDExpiration,
   calculateRFIDueDate,
   greenCardRenewalWindow,
@@ -13,10 +14,13 @@ import {
   n400EarliestFiling,
   RFE_MAX_RESPONSE_DAYS,
   rfeResponseDeadline,
+  type BulletinMonth,
+  type CountryKey,
 } from "@convex/lib/perm";
 import { isValidISODate } from "@convex/lib/perm/dates";
 import { easternDay } from "@convex/lib/time";
 import { annualFeeDue, FEE_PENALTIES_ON_HOLD } from "@/lib/asylumClock";
+import { categoriesIn, LINE_COUNTRIES } from "@/lib/bulletinLineHistory";
 import {
   ANNUAL_ASYLUM_FEE_RULES,
   CAP_GAP_NOTES,
@@ -31,6 +35,7 @@ import {
   USCIS_RFE_RULES,
 } from "@/lib/calculatorRules";
 import { SITE_URL } from "@/lib/constants/site";
+import { cspaDateWarnings, cspaVerdict, long } from "@/lib/cspaWords";
 import { EAD_CATEGORIES, eadExtension, eadVerdictText } from "@/lib/eadExtension";
 import { permDeadlines } from "@/lib/permDeadlines";
 import { softFail } from "@/lib/softRead";
@@ -50,6 +55,16 @@ interface Worked {
   dates: DatedDay[];
   summary: string | null;
   warnings: string[];
+  /** The visa bulletin the answer read, for a calculation that reads them. */
+  bulletin?: { usedMonth: string | null; readThrough: string | null };
+  /** The rules of this answer, when the rule it applies names them itself. */
+  rules?: string[];
+}
+
+/** Every visa bulletin held, both sets, oldest first: what the CSPA age is read from. */
+export interface Bulletins {
+  employment: readonly BulletinMonth[];
+  family: readonly BulletinMonth[];
 }
 
 interface Calculation {
@@ -59,7 +74,7 @@ interface Calculation {
   source: string;
   /** The names this calculation reads; anything else packed into `values` is refused. */
   takes: readonly string[];
-  work: (ask: Asked, today: string) => Worked;
+  work: (ask: Asked, today: string, bulletins: Bulletins | null) => Worked;
 }
 
 const FAILED = "Those dates couldn't be worked out.";
@@ -94,7 +109,17 @@ const asked = (get: DateAsk): Asked => {
 };
 
 const on = (label: string, date: string, detail: string | null = null): DatedDay => ({ label, date, detail });
-const long = (iso: string) => longDate(iso) ?? iso;
+
+/** Whether a calculation reads the visa bulletin archive, so the caller reads it first. */
+export const needsBulletins = (calculation: string) => calculation === "cspa_age";
+
+/** A value that's a real day or the one word that says there's none; anything else is refused, naming it. */
+function dayOr(a: Asked, name: string, what: string, none: string): string | null {
+  const value = a.text(name);
+  if (value.toLowerCase() === none) return null;
+  if (!value) throw new Unreadable(`Send ${name}: ${what}, as YYYY-MM-DD, or ${none}.`);
+  return a.day(name, what);
+}
 
 export const DATE_CALCULATIONS = {
   perm_filing: {
@@ -276,6 +301,64 @@ export const DATE_CALCULATIONS = {
       };
     },
   },
+  cspa_age: {
+    path: "/tools/cspa-age-calculator",
+    rules: [],
+    source: "Worked out from the dates sent and the State Department's visa bulletins, by INA 203(h) and the USCIS Policy Manual",
+    takes: ["birthDate", "category", "country", "priorityDate", "petitionFiled", "petitionApproved", "childFiled", "chart"],
+    work: (a, today, bulletins) => {
+      // The sandbox and any caller without the archive: nothing is assumed about the line.
+      if (!bulletins) throw new Unreadable("The CSPA age reads the visa bulletin archive, which this key can't reach.");
+      const birth = a.day("birthDate", "the child's date of birth");
+      const category = a.text("category").toUpperCase();
+      const lines = [
+        { set: bulletins.employment, categories: categoriesIn(bulletins.employment) },
+        { set: bulletins.family, categories: categoriesIn(bulletins.family) },
+      ];
+      const held = lines.find((l) => l.categories.includes(category));
+      if (!held) throw new Unreadable(`Send category, the line the green card is in: ${lines.flatMap((l) => l.categories).join(", ")}.`);
+      const country = a.text("country").toLowerCase() as CountryKey;
+      if (!LINE_COUNTRIES.includes(country)) throw new Unreadable(`Send country, the one the line is charged to: ${LINE_COUNTRIES.join(", ")} (worldwide is all other countries).`);
+      const priorityDate = a.day("priorityDate", "the priority date on the petition notice");
+      const petitionFiled = a.day("petitionFiled", "the receipt date of the petition the green card rests on (the parent's I-140, or the I-130)");
+      const approved = dayOr(a, "petitionApproved", "that petition's approval date", "pending");
+      if (approved && approved < petitionFiled) throw new Unreadable("The approval date is before the receipt date. Check both.");
+      // With the petition still pending, whether the child has filed changes nothing.
+      const sought = approved ? dayOr(a, "childFiled", "the day the child filed the I-485 or DS-260 or paid the visa fee", "no") : null;
+      let chart = a.text("chart");
+      if (sought && sought < CSPA_FINAL_ACTION_POLICY_FROM) {
+        if (chart !== "finalAction" && chart !== "datesForFiling") {
+          throw new Unreadable(`The child filed before ${long(CSPA_FINAL_ACTION_POLICY_FROM)}, so send chart, the one USCIS named for filing that month: finalAction or datesForFiling.`);
+        }
+      } else chart = "finalAction";
+      const r = calculateCspa({
+        birthDate: birth,
+        petitionFiled,
+        ...(approved ? { petitionApproved: approved } : {}),
+        priorityDate,
+        category,
+        country,
+        bulletins: held.set,
+        ...(sought ? { soughtToAcquire: sought } : {}),
+        chart: chart as "finalAction" | "datesForFiling",
+        today,
+      });
+      const verdict = cspaVerdict(r, priorityDate, sought);
+      const w = r.counted;
+      const qualifiesBy = r.lastQualifyingDay ?? r.lastQualifyingDayIfApprovedToday;
+      return {
+        dates: [
+          on("Child turns 21", r.turns21),
+          ...(w ? [on("Visa counted as available", w.availableFrom)] : qualifiesBy ? [on("A visa must be available by", qualifiesBy, "For the CSPA age to be under 21.")] : []),
+          ...(r.status === "open" && w?.underTwentyOne ? [on("Child must file by", w.seekBy)] : []),
+        ],
+        summary: `${verdict.head}. ${verdict.body}`,
+        warnings: [...cspaDateWarnings({ birth, filed: petitionFiled, pd: priorityDate, sought, today }), ...r.caveats],
+        bulletin: { usedMonth: w ? w.availableFrom.slice(0, 7) : null, readThrough: r.newestBulletin },
+        rules: r.citations,
+      };
+    },
+  },
   annual_asylum_fee: {
     path: "/tools/annual-asylum-fee",
     rules: ANNUAL_ASYLUM_FEE_RULES,
@@ -298,7 +381,7 @@ export const DATE_CALCULATION_NAMES = Object.keys(DATE_CALCULATIONS) as DateCalc
 
 const bad = (message: string): ReadResult<never> => ({ ok: false, status: 400, code: "bad_request", message });
 
-export function calculateDates(calculation: string, get: DateAsk, today = easternDay()): ReadResult<Record<string, unknown>> {
+export function calculateDates(calculation: string, get: DateAsk, today = easternDay(), bulletins: Bulletins | null = null): ReadResult<Record<string, unknown>> {
   if (!Object.hasOwn(DATE_CALCULATIONS, calculation)) return bad(`calculation is one of: ${DATE_CALCULATION_NAMES.join(", ")}.`);
   const c: Calculation = DATE_CALCULATIONS[calculation as DateCalculationName];
   // One parameter may carry them all, which is how the assistant's tool sends them.
@@ -307,7 +390,7 @@ export function calculateDates(calculation: string, get: DateAsk, today = easter
   if (unknown.length) return bad(`${calculation} doesn't take ${unknown.join(", ")}. It takes: ${c.takes.join(", ")}.`);
   let worked: Worked;
   try {
-    worked = c.work(asked((name) => get(name) || packed.get(name) || ""), today);
+    worked = c.work(asked((name) => get(name) || packed.get(name) || ""), today, bulletins);
   } catch (err) {
     if (err instanceof Unreadable) return bad(err.message);
     // Anything else is a fault: recorded, and answered without its own words.
@@ -315,7 +398,7 @@ export function calculateDates(calculation: string, get: DateAsk, today = easter
   }
   return {
     ok: true,
-    data: { calculation, today, ...worked, rules: c.rules, notice: `${DEADLINE_NOTICE} It isn't legal advice.` },
+    data: { calculation, today, rules: c.rules, ...worked, notice: `${DEADLINE_NOTICE} It isn't legal advice.` },
     meta: { source: c.source, asOf: today, url: `${SITE_URL}${c.path}` },
   };
 }

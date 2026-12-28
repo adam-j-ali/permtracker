@@ -17,8 +17,14 @@ import { permDeadlines } from "@/lib/permDeadlines";
 import { calculateDates, DATE_CALCULATION_NAMES, type DatedDay, type DateCalculationName } from "../dateCalculations";
 
 const TODAY = "2026-12-28";
+// Two years of one line: EB2 India is current from January 2016, and F2A is held so the family lines are read too.
+const months = Array.from({ length: 24 }, (_, i) => `${2015 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`);
+const BULLETINS = {
+  employment: months.map((m) => ({ bulletinMonth: m, finalAction: { EB2: { india: m >= "2016-01" ? "C" : "01JAN13" } }, datesForFiling: {} })),
+  family: months.map((m) => ({ bulletinMonth: m, finalAction: { F2A: { india: "C" } }, datesForFiling: {} })),
+};
 const run = (calculation: string, values: Record<string, string>) =>
-  calculateDates(calculation, (name) => values[name] ?? "", TODAY);
+  calculateDates(calculation, (name) => values[name] ?? "", TODAY, BULLETINS);
 const answer = (calculation: string, values: Record<string, string>) => {
   const r = run(calculation, values);
   if (!r.ok) throw new Error(r.message);
@@ -39,7 +45,24 @@ const filing = { determined: "2026-03-10", firstStep: "2026-04-01", lastStep: "2
 const gap = { requestedStart: "2027-10-01", filed: "2027-04-15", optEnds: "2027-06-30" };
 const ead = { cardExpires: "2025-09-30", category: "c9", renewalReceived: "2025-09-10" };
 
+const child = {
+  birthDate: "2000-03-10",
+  category: "EB2",
+  country: "india",
+  priorityDate: "2014-05-01",
+  petitionFiled: "2015-02-01",
+  petitionApproved: "2015-08-01",
+  childFiled: "no",
+};
+
 const CASES: Record<DateCalculationName, Case> = {
+  cspa_age: {
+    normal: child,
+    expected: () => "2016-01-01",
+    // A February 29 birthday turns 21 on February 28.
+    edge: [{ ...child, birthDate: "2000-02-29" }, (a) => expect(first(a)).toBe("2021-02-28")],
+    refused: [{ ...child, childFiled: "" }, "Send childFiled"],
+  },
   perm_filing: {
     normal: filing,
     expected: () =>
@@ -136,6 +159,25 @@ describe("the date calculations behind /v1/dates and calculate_date", () => {
     c.edge[1](answer(name, c.edge[0]));
     const no = run(name, c.refused[0]);
     expect(no.ok ? "" : no.message).toContain(c.refused[1]);
+  });
+
+  it("names whatever the CSPA age turns on that wasn't sent, and assumes none of it", () => {
+    for (const name of Object.keys(child)) {
+      const r = run("cspa_age", { ...child, [name]: "" });
+      expect(r.ok ? "" : r.message, name).toContain(`Send ${name}`);
+    }
+    const former = run("cspa_age", { ...child, childFiled: "2025-01-10" });
+    expect(former.ok ? "" : former.message).toContain("send chart");
+    expect(run("cspa_age", { ...child, childFiled: "2025-01-10", chart: "datesForFiling" }).ok).toBe(true);
+    // A pending petition doesn't turn on whether the child has filed.
+    expect(run("cspa_age", { ...child, petitionApproved: "pending", childFiled: "" }).ok).toBe(true);
+    const early = run("cspa_age", { ...child, petitionApproved: "2015-01-01" });
+    expect(early.ok ? "" : early.message).toContain("before the receipt date");
+  });
+
+  it("says which bulletin month the CSPA answer used", () => {
+    const r = run("cspa_age", child);
+    expect(r).toMatchObject({ ok: true, data: { bulletin: { usedMonth: "2016-01", readThrough: "2016-12" } } });
   });
 
   it("says status only when the OPT had ended before the filing", () => {

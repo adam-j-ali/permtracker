@@ -27,7 +27,9 @@ import "server-only";
 import { rows } from "./client";
 import { unstable_cache } from "next/cache";
 
+import { categoriesIn } from "@/lib/bulletinLineHistory";
 import { getFamilyBulletinSeries, getVisaBulletins } from "./publicData";
+export { categoriesIn };
 import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff } from "@/lib/perm";
 import type { FamilyLinePace } from "@/lib/familyReach";
 import { getFamilyBulletinCheck } from "./bulletinCheck";
@@ -82,37 +84,6 @@ export interface BulletinBoard {
   categories: string[];
   finalAction: BoardCell[];
   datesForFiling: BoardCell[];
-}
-
-/**
- * The categories the archive holds, read from the data rather than declared.
- *
- * The visa bulletin publishes more employment-based rows than this ingest
- * captures (EB-4, EB-5 and the EB-3 other-workers line among them). Listing
- * them from memory in a selector offers a reader an answer the archive cannot
- * give, and the failure is silent: every panel simply stops rendering. Taking
- * the list from the bulletins themselves means the selector can only ever
- * offer what can be answered, and it picks up new rows the day an ingest
- * starts writing them.
- */
-export function categoriesIn(bulletins: readonly BulletinMonth[]): string[] {
-  const seen = new Set<string>();
-  for (const b of bulletins) {
-    for (const key of Object.keys(b.finalAction ?? {})) seen.add(key);
-    for (const key of Object.keys(b.datesForFiling ?? {})) seen.add(key);
-  }
-  // Bulletin order, not alphabetical: EB-1 through EB-5 then the other-worker
-  // lines, which is how the State Department prints them and how a reader
-  // looking for their own row will scan.
-  const ORDER = ["EB1", "EB2", "EB3", "EW3", "EB4", "CRW", "EB5", "EB5R", "EB5HU", "EB5I"];
-  return [...seen].sort((a, z) => {
-    const ia = ORDER.indexOf(a);
-    const iz = ORDER.indexOf(z);
-    if (ia === -1 && iz === -1) return a.localeCompare(z);
-    if (ia === -1) return 1;
-    if (iz === -1) return -1;
-    return ia - iz;
-  });
 }
 
 /**
