@@ -8,6 +8,7 @@ import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { datedByEstimate, type RoadWindow, type WindowStepId } from "@/lib/caseRoadView";
 import type { CaseStepResult } from "@/lib/caseStepEstimate";
+import { postedTimeWords } from "@/lib/caseStepEstimates";
 import { NVC_REACHES } from "@/lib/nvcOwnDay";
 import { daysBetween } from "@convex/lib/time";
 import { monthWindow, type GreenCardHomeData } from "./home";
@@ -74,7 +75,8 @@ export function stepAnswer(
   const what = data.nvc ? NVC_REACHES : step ? stepEnd(step.id, step.name) : "Next";
   const day = (iso: string) => shortDate(iso) ?? iso;
   const stage = expectedStage(w, today);
-  if (w.to < today) return { label: `${what}, was likely by`, figure: day(w.to), note: line, asks: false, stage };
+  // The figure is the day the sentence would say again: what's left to say is whose time it was.
+  if (w.to < today) return { label: `${what}, was likely by`, figure: day(w.to), note: w.datedBy ?? line, asks: false, stage };
   if (w.likely && w.likely > today) {
     // The estimate's line says these same days, so the range is all that's left to print.
     const note = w.from === w.to ? null : w.from > today ? `Between ${windowDays(w).join(" and ")}` : `By ${day(w.to)} at the latest`;
@@ -103,6 +105,9 @@ export function windowAnswer(c: object, w: RoadWindow, stepName: string, today: 
   return { label: a.label!, figure: a.figure, range: a.note?.trim() || null, stage: a.stage };
 }
 
+/** Whose time a window is, when it's USCIS's posted one ("USCIS's posted time (as of Dec 15, 2026)"). */
+export const postedBy = (w: Pick<RoadWindow, "basis" | "postedOn">): string | undefined => (w.basis === "posted" ? postedTimeWords(w.postedOn, (iso) => shortDate(iso) ?? iso) : undefined);
+
 /** A road's window as the bar and the answer read it, counted from the day its wait began. */
 export const stepWindow = (w: RoadWindow, started: string | null): StepWindow => ({
   step: w.step,
@@ -113,6 +118,7 @@ export const stepWindow = (w: RoadWindow, started: string | null): StepWindow =>
   likely: w.likely ?? null,
   opens: w.opens,
   passed: w.passed,
+  datedBy: postedBy(w),
 });
 
 /** What ends a step, by itself: "PERM decision", "Wage determination". */

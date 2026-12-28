@@ -21,6 +21,9 @@ const EXPIRED_RE = /expired/i;
 // ("<!DOCTYPE"), a rate-limit reply ("Too Many Requests"), or Safari's
 // wording for the same parse failure. Sentry 4A, 4D, 4G.
 const BLOCKED_RE = /is not valid JSON|unexpected token|unexpected end of JSON|did not match the expected pattern/i;
+// The front door's own answer when the site can't take the request that moment ('{"error":"busy"}' with a 503,
+// @pt_busy_api in scripts/oracle/nginx/permtracker.conf). Unnamed, it read as a wrong password. Sentry 6M, 7E.
+const BUSY_RE = /^(?:Error: )?busy$/i;
 // Convex masks every error thrown inside a production function as
 // "[Request ID: <hex>] Server Error". Convex Auth's own "Could not verify
 // code" (signIn.js) arrives this way, so at a code step a masked error is a
@@ -57,11 +60,12 @@ export function isExpiredError(message: string): boolean {
 
 /**
  * True when the auth request was answered by something other than the auth
- * proxy (a challenge or rate-limit page), so the reply wasn't JSON. Check it
- * FIRST: "Too Many R..." also matches the rate-limit pattern.
+ * proxy: a challenge or rate-limit page, so the reply wasn't JSON, or the front
+ * door's "busy". Check it FIRST: "Too Many R..." also matches the rate-limit
+ * pattern, and nothing about the person's password was tested.
  */
 export function isBlockedResponseError(message: string): boolean {
-  return BLOCKED_RE.test(message);
+  return BLOCKED_RE.test(message) || BUSY_RE.test(message);
 }
 
 /**
@@ -112,8 +116,9 @@ export function signupRefusal(message: string): "exists" | "masked" | null {
 /** The start of the refused sign-up's sentence; the page links "sign in" and "reset your password" after it. */
 export const SIGNUP_REFUSED_TEXT = "We couldn't create that account. If you already have one,";
 
-/** What to tell the person when the auth reply wasn't JSON. */
+/** What to tell the person when something in front of the auth proxy answered. */
 export function blockedResponseMessage(message: string): string {
+  if (BUSY_RE.test(message)) return "The site is busy for a moment. Try again in about 15 seconds.";
   return /too many r/i.test(message)
     ? "Too many attempts from this network. Wait a minute and try again."
     : "Our security check stopped this request. Reload the page and try again. If it keeps happening, email support@permtracker.app.";

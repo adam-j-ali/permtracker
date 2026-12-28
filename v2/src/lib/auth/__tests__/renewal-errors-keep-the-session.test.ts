@@ -3,9 +3,12 @@
  * a session is renewed says nothing about the session, so it must not end it. Unpatched, one failed request to Convex
  * cleared the sign-in cookies, and one failed renewal left the open app with its connection stopped. And a redirect
  * stays one on the request that renews or clears the cookies: it came back as an empty page (status 200, a Location
- * nobody follows), so a person whose sign-in had ended, or the installed app opening, met a white screen.
+ * nobody follows), so a person whose sign-in had ended, or the installed app opening, met a white screen. And once a
+ * password or a code was right, a refusal of the page clean-up after it no longer reads as a wrong one.
  */
+import { act, renderHook } from "@testing-library/react";
 import { NextRequest } from "next/server";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const convex = vi.hoisted(() => ({ fetchAction: vi.fn() }));
@@ -80,5 +83,33 @@ describe("a redirect on the request that changes the cookies", () => {
     expect(answer.headers.get("location")).toBe(`${SITE}/login?next=%2Fcases%2Fone`);
     expect(answer.headers.get("x-middleware-next")).toBeNull();
     expect(answer.headers.getSetCookie().join()).toContain(cookie);
+  });
+});
+
+describe("a sign-in the server accepted", () => {
+  it("stands when dropping the pages kept from before is refused", async () => {
+    // Arrange: the clean-up's own call for the cookies fails, as it does when the front door answers for the site.
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ tokens: { token: spent, refreshToken: "dummy" } })));
+    jar.cookies = new Map();
+    const { ConvexAuthNextjsServerProvider } = await import("@convex-dev/auth/nextjs/server");
+    const { useAuthActions, useAuthToken } = await import("@convex-dev/auth/react");
+    const provider = (await ConvexAuthNextjsServerProvider({ storageNamespace: "test", children: null })) as ReactElement<{ children: ReactNode }>;
+    const wrapper = ({ children }: { children: ReactNode }) => cloneElement(provider, { children });
+    const { result } = renderHook(() => ({ ...useAuthActions(), token: useAuthToken() }), { wrapper });
+
+    // Act
+    let answer: unknown;
+    await act(async () => {
+      const asked = result.current.signIn("password", { flow: "email-verification", code: "123456" });
+      await vi.advanceTimersByTimeAsync(1500);
+      answer = await asked;
+    });
+
+    // Assert
+    expect(answer).toEqual({ signingIn: true });
+    expect(result.current.token).toBe(spent);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 });

@@ -5,7 +5,7 @@
  * carries its sources and the date it was read.
  */
 
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -233,11 +233,7 @@ export default function H1bLotteryOddsPage() {
             {"Your odds by year: how many H-1B registrations USCIS got and picked, and how wage now weighs the draw."}
           </KeepWhole>
         </p>{" "}
-        <p className="mt-4">
-          <Link href="/tools/h1b-lottery-odds-calculator" className={buttonVariants({ size: "lg" })}>
-            Work out my odds for a job
-          </Link>
-        </p>
+        <NextTool href="/tools/h1b-lottery-odds-calculator">Work out my odds for a job</NextTool>
       </header>
 
       <section className="mt-10 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border" aria-labelledby="latest" data-answer="">
