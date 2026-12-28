@@ -2,7 +2,7 @@
  * PERM by state for the API and the assistant: the figures are the documents' own, profiles of another window are left
  * out, and a withheld employer is never named.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const profile = (state: string, employers: string[]) => ({
   state,
@@ -43,6 +43,10 @@ vi.mock("@/lib/db/publicData", () => ({
 }));
 
 const { findStates, readState } = await import("../stateReads");
+
+beforeEach(() => {
+  held.files = ["a.xlsx"];
+});
 
 describe("PERM by state", () => {
   it("lists the states busiest first with the page's figures and day, and finds one by name or code", async () => {
