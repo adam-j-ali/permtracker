@@ -73,7 +73,7 @@ check(figures({})["forms"] == {}, "so is one the pages show no figure for")
 check(figures(standing(0.5, "2026-03"), None) is None, "no finished day, no document")
 
 cases.clear(), history.clear()
-case(99, "2026-04", W)
+case(4, "2026-04", W)
 case(100, "2026-05", W)
 case(100, "2026-11", W)
 case(100, "2026-12", W)

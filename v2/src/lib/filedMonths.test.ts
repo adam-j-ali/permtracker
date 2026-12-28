@@ -10,7 +10,7 @@ const DOC: FiledMonthsDoc = {
   recent_days: 28,
   forms: {
     "I-130": { recent: spread },
-    "I-129F": { months: [["2026-01", 2_476, 431, 12, 21, 2_012], ["2025-12", 2_824, 1_794, 125, 70, 835], ["2022-10", 99, 90, 0, 0, 9]], recent: { "2025-12": [426, 76], "2026-01": [311, 14], "2025-11": [205, 46], "2025-10": [119, 56] }, dated_within: 2, waits: [["2026-12", 1_269, 363]] },
+    "I-129F": { months: [["2026-01", 2_476, 431, 12, 21, 2_012], ["2025-12", 2_824, 1_794, 125, 70, 835], ["2022-10", 99, 90, 0, 0, 9], ["2022-09", 4, 4, 0, 0, 0]], recent: { "2025-12": [426, 76], "2026-01": [311, 14], "2025-11": [205, 46], "2025-10": [119, 56] }, dated_within: 2, waits: [["2026-12", 1_269, 363]] },
   },
 };
 const group = (share: number, n: number) => ({ count: share * n, estimated: share * n, share, low: share, high: share });
@@ -39,14 +39,14 @@ describe("what became of a filing month", () => {
   });
 
   it("leaves out a month with too few checked, and any other form", () => {
-    expect(k1.months.map((m) => m.month)).toEqual(["2026-01", "2025-12"]);
+    expect(k1.months.map((m) => m.month)).toEqual(["2026-01", "2025-12", "2022-10"]);
     expect(filedRecord(DOC, SAMPLE, "I-485")).toBeNull();
     expect(filedRecord(null, SAMPLE, "I-130")).toBeNull();
   });
 
   it("names the months being decided, or says no single one is", () => {
-    expect(decidingLine(k1)).toBe("In the 4 weeks to December 19, 2026, USCIS approved 1,061 of the I-129Fs we check. The most were filed in December 2025 (40%), January 2026 (29%) and November 2025 (19%).");
-    expect(decidingLine(i130)).toBe("No single month is being decided. In the 4 weeks to December 19, 2026, the 1,010 I-130s we saw approved came from 10 filing months, and the largest, January 2025, was 11% of them.");
+    expect(decidingLine(k1)).toBe("In the 4 weeks to December 19, 2026, USCIS approved 1,061 of the I-129Fs we check. The most were filed in December 2025 (40%), January 2026 (29%) and November 2025 (19%). Each share is give or take up to 3 points.");
+    expect(decidingLine(i130)).toBe("No single month is being decided. In the 4 weeks to December 19, 2026, the 1,010 I-130s we saw approved came from 10 filing months, and the largest, January 2025, was 11% of them, give or take 2.1 points.");
   });
 
   it("speaks to someone past USCIS's median only once the whole month is", () => {

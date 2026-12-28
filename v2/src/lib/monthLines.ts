@@ -7,7 +7,7 @@ import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { daysBetween } from "@convex/lib/time";
-import { meetsFloor } from "@/lib/floors";
+import { marginOf, marginPoints, meetsFloor } from "@/lib/floors";
 
 /** [the month filed, its cases, how many were open at each week's end (null before the month ended)] */
 export type MonthLineRow = [string, number, (number | null)[]];
@@ -26,6 +26,8 @@ export interface FormMonthLines {
 
 /** The filing months a reader picks from; the ones before them are drawn as the year earlier. */
 const PICK_MONTHS = 24;
+/** The month a page opens on has at least this many cases, when one does. */
+const OPENING_CASES = 100;
 /** "A month ago" is four finished weeks back. */
 const MONTH_BACK = 4;
 
@@ -46,7 +48,9 @@ const newestShare = ([, cases, line]: MonthLineRow) => (line.at(-1) ?? 0) / case
 /** The month drawn before anyone picks: the one nearest half decided, where the most is happening. */
 export function openingMonth(lines: FormMonthLines): string {
   const offered = new Set(pickMonths(lines));
-  return lines.rows.filter((r) => offered.has(r[0])).reduce((a, b) => (Math.abs(newestShare(b) - 0.5) <= Math.abs(newestShare(a) - 0.5) ? b : a))[0];
+  const rows = lines.rows.filter((r) => offered.has(r[0]));
+  const held = rows.filter((r) => r[1] >= OPENING_CASES);
+  return (held.length > 0 ? held : rows).reduce((a, b) => (Math.abs(newestShare(b) - 0.5) <= Math.abs(newestShare(a) - 0.5) ? b : a))[0];
 }
 
 export const per100 = (open: number, cases: number) => Math.round((100 * open) / cases);
@@ -82,7 +86,7 @@ export function monthLine(lines: FormMonthLines, month: string): MonthLine | nul
   return {
     month,
     headline: `${of100(open, cases)} filed in ${filed} ${open === cases ? "are all" : "are"} still waiting${moved(lines, row)}.`,
-    basis: `Counted from ${formatInt(cases)} ${withIoeNumbers(`${lines.form}s`)}, as of ${longDate(asOf)}.`,
+    basis: `Counted from ${formatInt(cases)} ${withIoeNumbers(`${lines.form}s`)}, as of ${longDate(asOf)}. The share still open is ${marginOf(Math.ceil(marginPoints(open, cases)!))} in 100.`,
     before: earlier ? { month: earlier[0], line: `Of those filed a year earlier, in ${monthYear(earlier[0])}, it's ${lowerFirst(of100(earlier[2].at(-1) ?? 0, earlier[1]))}.` } : null,
     points: lines.weeks.map((week, i) => ({
       week,

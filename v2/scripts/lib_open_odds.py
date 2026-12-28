@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
-import json
-import os
 from collections import defaultdict
 from collections.abc import Iterable
+
+from lib_floors import SHARE_MIN
 
 SPAN_DAYS = 28
 # The first day every waiting case was being looked at again (the sample's own whole days begin here).
@@ -24,7 +24,6 @@ FORM_FLOOR = 200
 KEY = "uscis_open_odds"
 OPEN = frozenset({"waiting", "rfe"})
 
-MONTH_MIN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "floors.json"), encoding="utf-8"))["floors"]["share"]["min"]
 
 ENDED = frozenset({"approved", "denied", "closed", "withdrawn", "revoked"})
 # Every change seen on one day: a span and the days since are a few dozen indexed reads.
@@ -65,9 +64,9 @@ def count(lines: Iterable[str], left: dict[str, tuple[str, str]], began: dict[st
                 row[1 if what == "approved" else 2] += 1
     shown = sorted(f for f, by in months.items() if sum(r[1] for r in by.values()) >= FORM_FLOOR)
     return {
-        "forms": {f: rows for f in shown if (rows := [[m, *months[f][m]] for m in sorted(months[f]) if months[f][m][0] >= MONTH_MIN])},
+        "forms": {f: rows for f in shown if (rows := [[m, *months[f][m]] for m in sorted(months[f]) if months[f][m][0] >= SHARE_MIN])},
         "statuses": {f: rows for f in shown
-                     if (rows := sorted(([s, *r] for s, r in statuses[f].items() if s and r[0] >= MONTH_MIN), key=lambda r: (-r[1], r[0])))},
+                     if (rows := sorted(([s, *r] for s, r in statuses[f].items() if s and r[0] >= SHARE_MIN), key=lambda r: (-r[1], r[0])))},
     }
 
 

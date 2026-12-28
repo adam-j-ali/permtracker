@@ -11,6 +11,7 @@
 import { z } from "zod";
 
 import { COUNTED_CASES } from "@/lib/uscisMonthPace";
+import { FLOORS } from "@/lib/floors";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -577,7 +578,7 @@ export const UscisDecisionsSchema = z
                 names: z.string().describe("What the letters name. IOE is USCIS's electronic system, which is no office."),
                 approved: count("Decisions that were approvals."),
                 denied: count("Decisions that were denials."),
-                approvedPercent: z.number().nullable().describe("The approved share of the two, in percent. Null under 100 decisions, and for every form together."),
+                approvedPercent: z.number().nullable().describe(`The approved share of the two, in percent. Null under ${FLOORS.share.min} decisions, and for every form together.`),
                 marginPoints: z.number().nullable().describe("Its 95% margin, in percentage points; null as above."),
                 evidence: z
                   .looseObject({
@@ -594,7 +595,7 @@ export const UscisDecisionsSchema = z
           .describe("The most decided first. It isn't a ranking of offices."),
       })
       .nullable()
-      .describe("The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show where the receipt number came from, never which office has it. Null when the form has under 100 decisions or only one set of letters."),
+      .describe(`The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show where the receipt number came from, never which office has it. Null when the form has under ${FLOORS.share.min} decisions or only one set of letters.`),
     dailyMoves: z
       .looseObject({
         from: day("The first finished day counted"),
@@ -645,7 +646,7 @@ export const UscisDecisionsSchema = z
             z
               .looseObject({
                 month: z.string().describe("The month the cases were filed, YYYY-MM."),
-                checked: count("The cases we checked. Months under 100 are left out."),
+                checked: count(`The cases we checked. Months under ${FLOORS.share.min} are left out.`),
                 approvedShare: z.number().describe("The share approved, 0 to 1."),
                 endedAnotherWayShare: z.number().describe("The share denied, withdrawn or closed, 0 to 1."),
                 openShare: z.number().describe("The share still open, 0 to 1."),

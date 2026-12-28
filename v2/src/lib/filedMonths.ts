@@ -12,7 +12,7 @@ import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate, monthDay, monthYear } from "@convex/lib/months";
 import type { FormFigure, GroupFigure, SampleGroup } from "@convex/lib/sampleMonths";
 import { wilsonInterval } from "@convex/lib/wilson";
-import { meetsFloor } from "@/lib/floors";
+import { marginPoints, marginWords, meetsFloor } from "@/lib/floors";
 import { monthProgress, progressShare, SAMPLE_GROUPS, type SampleMonthsDoc } from "@/lib/uscisSample";
 
 /** The address's name for the reader's own filing month; nothing picked is saved or sent. */
@@ -129,9 +129,10 @@ export function decidingLine(r: FiledRecord): string | null {
   if (months[0]![1] / total >= ONE_MONTH) {
     const [a, b, c] = months.slice(0, 3).map(share);
     const top = c ? `${a}, ${b} and ${c}` : b ? `${a} and ${b}` : a;
-    return `${recentWords(r)}, USCIS approved ${formatInt(total)} of the ${r.form}s we check. The most were filed in ${top}.`;
+    const widest = Math.max(...months.slice(0, 3).map(([, n]) => marginPoints(n, total)!));
+    return `${recentWords(r)}, USCIS approved ${formatInt(total)} of the ${r.form}s we check. The most were filed in ${top}. Each share is ${marginWords(widest).replace("give or take ", "give or take up to ")}.`;
   }
-  return `No single month is being decided. ${recentWords(r)}, the ${formatInt(total)} ${r.form}s we saw approved came from ${formatInt(months.length)} filing months, and the largest, ${month(months[0]![0])}, was ${formatShareOf(months[0]![1], total)} of them.`;
+  return `No single month is being decided. ${recentWords(r)}, the ${formatInt(total)} ${r.form}s we saw approved came from ${formatInt(months.length)} filing months, and the largest, ${month(months[0]![0])}, was ${formatShareOf(months[0]![1], total)} of them, ${marginWords(marginPoints(months[0]![1], total)!)}.`;
 }
 
 /** Where one filing month's cases stand, then what became of them lately. */

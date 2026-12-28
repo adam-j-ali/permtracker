@@ -204,6 +204,7 @@ import { CENTER_NUMBERS, withIoeNumbers } from "@convex/lib/receiptWords";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { FLOORS } from "@/lib/floors";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -985,7 +986,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           form={page.form}
           paper={{
             source: `From our large sample of USCIS receipts, ${CENTER_NUMBERS} only, each counted at its newest status.`,
-            how: "The status page shows the day USCIS received an I-129F only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
+            how: `The status page shows the day USCIS received an I-129F only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than ${FLOORS.share.min} cases checked are left out.`,
           }}
         />{" "}
         {yourMonth}

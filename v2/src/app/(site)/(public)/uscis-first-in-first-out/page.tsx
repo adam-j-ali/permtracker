@@ -32,6 +32,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
+import { FLOORS } from "@/lib/floors";
 
 const TITLE = "Is USCIS First In, First Out? Your Real Odds";
 const DESCRIPTION =
@@ -196,7 +197,7 @@ export default async function FirstInFirstOutPage() {
             </KeepWhole>
           </p>{" "}
           <p className="mt-2">
-            It&apos;s a record of what happened, and it can&apos;t say what will happen to one case. A month with fewer than 100 waiting cases isn&apos;t shown.
+            It&apos;s a record of what happened, and it can&apos;t say what will happen to one case. A month with fewer than {FLOORS.share.min} waiting cases isn&apos;t shown.
           </p>
         </CaveatFold>
       ) : null}{" "}

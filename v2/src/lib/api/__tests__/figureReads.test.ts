@@ -786,11 +786,11 @@ describe("the receipt-number sample", () => {
 
   it("gives the decisions by receipt letters, a small set its count and no share, every form its counts alone", async () => {
     getFormDecisions.mockResolvedValue(DECISIONS);
-    const rows = [["IOE", 900, 100], ["SRC", 30, 9]];
+    const rows = [["IOE", 900, 100], ["SRC", 3, 1]];
     getDecisionLetters.mockResolvedValue({ from: "2026-12-01", to: "2026-12-19", forms: { "": rows, [DECISIONS.form]: rows } });
     const r = await readUscisDecisions(DECISIONS.form, "2026-12-05..2026-12-19");
     fits("getUscisDecisions", r);
-    expect(r).toMatchObject({ ok: true, data: { byReceiptLetters: { letters: [{ letters: "IOE", approved: 900, approvedPercent: 90, marginPoints: 2.1 }, { letters: "SRC", names: "Texas Service Center", denied: 9, approvedPercent: null, marginPoints: null, evidence: null }] } } });
+    expect(r).toMatchObject({ ok: true, data: { byReceiptLetters: { letters: [{ letters: "IOE", approved: 900, approvedPercent: 90, marginPoints: 2.1 }, { letters: "SRC", names: "Texas Service Center", denied: 1, approvedPercent: null, marginPoints: null, evidence: null }] } } });
     expect(await readUscisDecisions("all", "2026-12-05..2026-12-19")).toMatchObject({ ok: true, data: { byReceiptLetters: { letters: [{ approvedPercent: null }, {}] } } });
     getDecisionLetters.mockResolvedValue(null);
   });

@@ -10,7 +10,7 @@ import { blockCoverage, blockFormChoices, blockFromInput, numbersFollowDates, re
 /**
  * Under a receipt the sample hasn't read yet: the one true thing already known about its number, what the sample has
  * found in its block. Counts only, the block page's own, so no share and no margin. A block with fewer cases than the
- * share floor says nothing, and so does a failed read.
+ * share floor (lib/floors.ts) says nothing, and so does a failed read.
  */
 export async function QueuedBlockLine({ receipt }: { receipt: string }) {
   const block = blockFromInput(receipt);
