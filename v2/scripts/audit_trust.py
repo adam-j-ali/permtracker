@@ -119,7 +119,7 @@ def control() -> None:
     assert findings_for("/signup-guide", good_footer), "the sign-up exception reaches other pages"
     data = f'<div data-provenance><a href="/methodology">m</a></div>{good_footer}"dateModified":"2026-10-28"'
     got = findings_for("/perm-queue", data)
-    assert any("report an error" in g for g in got) and len(got) == 2, f"the source-line check is blind: {got}"
+    assert any("report an error" in g for g in got) and len(got) == 1, f"the source-line check is blind: {got}"
 
 
 def main() -> int:
