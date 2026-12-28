@@ -333,8 +333,8 @@ export default async function UscisProcessingTimesPage() {
                     <>
                       <KeepWhole>
                         {"The processing-times page publishes one figure per subtype: the time USCIS took to finish " +
-                          "80% of the petitions it decided over the past six months, and it tells you to wait that " +
-                          "long before asking about a case. The quarterly file publishes one median over every I-140 " +
+                          "80% of the petitions it decided over the past six months. It takes a question about a " +
+                          "case only after a later inquiry date. The quarterly file publishes one median over every I-140 " +
                           "decided in the quarter. Both are USCIS's. Only the second says what the typical case took."}
                       </KeepWhole>
                     </>

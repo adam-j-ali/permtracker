@@ -502,7 +502,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
         <>
           <KeepWhole>
             {"USCIS publishes two. The processing-times page gives, per form and subtype, the months within which " +
-              "most recently completed cases finished, and tells you to wait that long before asking about yours. " +
+              "most recently completed cases finished, and a later case inquiry date for asking about yours. " +
               "The quarterly performance data gives the median: the months it took to decide half the cases " +
               "finished that quarter. This page shows the median for every form, dated to its quarter, and the " +
               "processing-times figure beside it for the I-140."}
