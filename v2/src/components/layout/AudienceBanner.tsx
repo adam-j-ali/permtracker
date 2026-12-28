@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
-import { UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { CircleNotchIcon, UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { analytics } from "@/lib/analytics";
@@ -44,6 +44,15 @@ export function showsAudienceBanner(profile: { jobTitle?: string; createdAt?: nu
 }
 
 export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void; onOwnCase: () => void | Promise<void> }) {
+  const [saving, setSaving] = useState(false);
+  const takeOwnCase = async () => {
+    setSaving(true);
+    try {
+      await onOwnCase();
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <section aria-label="Who this app is for" className="relative z-10 border-b-2 border-border bg-card">
       <div className="h-2 border-b-2 border-border" style={TAPE} aria-hidden="true" />
@@ -64,10 +73,16 @@ export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 sm:mt-0 sm:shrink-0">
             <button
               type="button"
-              onClick={onOwnCase}
+              onClick={takeOwnCase}
+              disabled={saving}
+              aria-busy={saving}
               className="inline-flex min-h-11 items-center gap-2 border-2 border-border bg-primary px-3.5 font-heading text-sm font-bold text-black"
             >
-              <UserCheckIcon size={15} weight="bold" aria-hidden="true" />
+              {saving ? (
+                <CircleNotchIcon size={15} weight="bold" aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+              ) : (
+                <UserCheckIcon size={15} weight="bold" aria-hidden="true" />
+              )}
               Yes, my own case
             </button>{" "}
             <Link href="/settings#role" className="link inline-flex min-h-11 items-center text-sm font-semibold">
