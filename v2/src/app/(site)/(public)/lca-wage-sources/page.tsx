@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
+import { buttonVariants } from "@/components/ui/button";
 import { formatInt, formatShare } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -86,6 +87,9 @@ export default async function LcaWageSourcesPage() {
           {keepWhole(answer)}
         </p>{" "}
         {latest ? <AnswerShare line={answer} path="/lca-wage-sources" /> : null}{" "}
+        <Link href="/tools/compare-my-offer" className={buttonVariants({ size: "lg", className: "mt-4" })}>
+          Compare my offer
+        </Link>{" "}
         {latest ? (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             A union contract&apos;s rate applies where one covers the job. Otherwise the employer picks the source, and
