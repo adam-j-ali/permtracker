@@ -16,17 +16,15 @@ import { NextResponse } from "next/server";
 
 import { SITE_URL } from "@/lib/constants/site";
 
-import { CASE_BATCH_MAX, batchEntries, type BatchAsked, type CaseBatch, type CaseBatchEntry } from "./caseBatchShape";
-import { caseAsked, readCases, type ApiMeta } from "./reads";
+import { CASE_BATCH_MAX, batchEntries, type CaseBatch, type CaseBatchEntry } from "./caseBatchShape";
+import { BATCH_SOURCE, askedNumbers } from "./caseList";
+import { readCases, type ApiMeta } from "./reads";
 import { admitKeyed, apiError, readJsonBody, readResponse, settle, type Admitted } from "./route";
 import { SANDBOX_SOURCE, sandboxCase } from "./sandbox";
 import { countToolCall } from "./toolUsage";
 import { chargeCalls, countCall } from "./usage";
 
 const SHAPE = `Send a JSON body like {"caseNumbers": ["G-100-26045-123456"]}, with 1 to ${CASE_BATCH_MAX} case numbers and nothing else.`;
-const SOURCE = "U.S. Department of Labor, FLAG case status (flag.dol.gov) and OFLC disclosure files";
-/** How much of what was sent an entry repeats back: the longest a case number may be. */
-const ASKED_MAX = 40;
 
 /** The numbers a request's body asks for, or null when it isn't one list of 1 to 25 strings alone. */
 function numbersIn(body: Record<string, unknown> | null): string[] | null {
@@ -47,11 +45,7 @@ export async function postCaseBatch(request: Request): Promise<NextResponse> {
   const numbers = new URL(request.url).search ? null : numbersIn(await readJsonBody(request));
   if (!numbers) return apiError(400, "bad_request", SHAPE, { headers: settle(admitted, false) });
 
-  const asked = numbers.map((raw): BatchAsked => {
-    const got = caseAsked(raw);
-    return { asked: raw.slice(0, ASKED_MAX), ...(got.ok ? { ref: got.ref, refusal: null } : { ref: null, refusal: got }) };
-  });
-  const refs = [...new Map(asked.flatMap((a) => (a.ref ? [[a.ref.caseNumber, a.ref] as const] : []))).values()];
+  const { asked, refs } = askedNumbers(numbers);
   const meta = (source: string): ApiMeta => ({ source, asOf: null, url: `${SITE_URL}/perm-case-status` });
   const answer = (entries: CaseBatchEntry[], counted: number, source: string, headers: Record<string, string>) =>
     readResponse({ ok: true, data: { cases: entries, counted } satisfies CaseBatch, meta: meta(source) }, headers);
@@ -88,5 +82,5 @@ export async function postCaseBatch(request: Request): Promise<NextResponse> {
   const unread = [...answers.values()].filter((r) => !r.ok && r.status === 503).length;
   if (unread > 0) countCall(caller.account, caller.keyId, now, -unread);
   countToolCall("v1", admitted.endpoint, ![...answers.values()].some((r) => r.ok));
-  return answer(batchEntries(asked, answers), refs.length - unread, SOURCE, chargedHeaders(admitted, { today: charge.today - unread, month: charge.month - unread }));
+  return answer(batchEntries(asked, answers), refs.length - unread, BATCH_SOURCE, chargedHeaders(admitted, { today: charge.today - unread, month: charge.month - unread }));
 }

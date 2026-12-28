@@ -259,8 +259,10 @@ describe("the assistant tools come from the same registry", () => {
   });
 
   it("offers no tool that changes anything or needs a scope", () => {
+    // Two reads send what they ask for in a body: a list of case numbers, and one receipt number. Neither writes.
+    const bodyReads = ["getCases", "getReceiptStatus"];
     for (const e of TOOL_ENDPOINTS) {
-      expect(e.method ?? "GET", e.id).toBe("GET");
+      expect(e.method ?? "GET", e.id).toBe(bodyReads.includes(e.id) ? "POST" : "GET");
       expect(e.scope, e.id).toBeUndefined();
     }
   });

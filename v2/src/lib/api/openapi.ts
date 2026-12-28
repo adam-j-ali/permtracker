@@ -528,6 +528,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       example: { caseNumbers: BATCH_SAMPLE },
     },
     response: { schema: CaseBatchSchema, schemaName: "CaseBatch", example: batchSample, meta: { source: SANDBOX_SOURCE, asOf: null, url: "https://permtracker.app/perm-case-status" } },
+    tool: { title: "Get a case by its number" },
   },
   {
     id: "findCases",

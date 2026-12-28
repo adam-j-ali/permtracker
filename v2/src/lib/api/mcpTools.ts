@@ -11,6 +11,7 @@
 import { RECORD_SETS } from "@/lib/search/recordSets";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
+import { CASE_BATCH_MAX } from "./caseBatchShape";
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import { receiptLookupOpen } from "./receiptLookupOpen";
 import { READ_WORDS as W } from "./readWords";
@@ -82,8 +83,10 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_case",
     title: "Get a case by its number",
     description:
-      `${W.getCase} One number a call. A pending PERM case adds its queue place. Not for USCIS receipts${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
-    ops: { getCase: {} },
+      `${W.getCase} caseNumber for one, caseNumbers for several. A pending PERM case adds its queue place. Not for USCIS receipts${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
+    ops: { getCase: {}, getCases: {} },
+    pick: (a) => (a.caseNumbers ? "getCases" : "getCase"),
+    words: { caseNumbers: `Up to ${CASE_BATCH_MAX}, comma-separated. Each counts as a call.` },
     example: { caseNumber: "G-100-26045-123456" },
   },
   {

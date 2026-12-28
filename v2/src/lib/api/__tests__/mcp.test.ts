@@ -6,6 +6,7 @@ const authenticate = vi.fn();
 const takeMinute = vi.fn();
 const checkAllowance = vi.fn();
 const countCall = vi.fn();
+const chargeCalls = vi.fn();
 const readQueue = vi.fn();
 const readCase = vi.fn();
 const findCases = vi.fn();
@@ -20,10 +21,15 @@ vi.mock("../usage", () => ({
   takeMinute: (...a: unknown[]) => takeMinute(...a),
   checkAllowance: (...a: unknown[]) => checkAllowance(...a),
   countCall: (...a: unknown[]) => countCall(...a),
+  chargeCalls: (...a: unknown[]) => chargeCalls(...a),
 }));
 const countToolCall = vi.fn();
 vi.mock("../toolUsage", () => ({ countToolCall: (...a: unknown[]) => countToolCall(...a), documentedPath: () => "other" }));
+const readCases = vi.fn();
 vi.mock("../reads", () => ({
+  readCases: (...a: unknown[]) => readCases(...a),
+  caseAsked: (n: string) =>
+    n.startsWith("G-") ? { ok: true, ref: { caseNumber: n, program: "perm" } } : { ok: false, status: 400, code: "bad_request", message: "That isn't a case number." },
   readQueue: (...a: unknown[]) => readQueue(...a),
   readCase: (...a: unknown[]) => readCase(...a),
   findCases: (...a: unknown[]) => findCases(...a),
@@ -109,9 +115,11 @@ beforeEach(() => {
   takeMinute.mockReset().mockReturnValue({ ok: true, remaining: 100, reset: 30 });
   checkAllowance.mockReset().mockResolvedValue({ ok: true, today: 0, month: 0 });
   countCall.mockReset();
+  chargeCalls.mockReset().mockResolvedValue({ ok: true, today: 1, month: 1 });
   countToolCall.mockReset();
   readQueue.mockReset().mockResolvedValue({ ok: true, data: { perm: { asOf: "2026-09-22" } }, meta });
   readCase.mockReset();
+  readCases.mockReset().mockImplementation(async (refs: { caseNumber: string }[]) => new Map(refs.map((r) => [r.caseNumber, { ok: true, data: {}, meta }])));
   logMcpError.mockReset();
   logShapeMiss.mockReset();
   // Every read starts each test clean and answering: a call count left by another test made one of these
@@ -211,6 +219,45 @@ describe("the MCP server at /mcp", () => {
     expect(takeMinute).toHaveBeenCalledWith("KEY00001", API_PLANS.free.perMinute);
   });
 
+  describe("get_case with several numbers", () => {
+    const key = { kind: "key", keyId: "KEY00001", account: "acct_a", plan: API_PLANS.free, accountPlan: "free", paywall: true };
+    const found = { ok: true, data: { caseNumber: "G-1" }, meta };
+    const missing = { ok: false, status: 404, code: "not_found", message: "No record of G-2 yet." };
+    const unread = { ok: false, status: 503, code: "unavailable", message: "Couldn't be read." };
+    const ask = (caseNumbers: string) => rpc("tools/call", { name: "get_case", arguments: { caseNumbers } }, { authorization: "Bearer x" });
+
+    it("charges a key for each distinct number, gives back what couldn't be read and says each one's answer", async () => {
+      authenticate.mockResolvedValue({ ok: true, caller: key });
+      readCases.mockResolvedValue(new Map<string, unknown>([["G-1", found], ["G-2", missing], ["G-3", unread]]));
+      const { body } = await ask("G-1, G-2, G-3, G-1, nonsense");
+      expect(chargeCalls).toHaveBeenCalledExactlyOnceWith("acct_a", "KEY00001", API_PLANS.free, 3);
+      expect(countCall).toHaveBeenCalledExactlyOnceWith("acct_a", "KEY00001", expect.any(Date), -1);
+      const data = body.result.structuredContent.data;
+      expect(data.counted).toBe(2);
+      expect(data.cases.map((c: { error: { code: string } | null }) => c.error?.code ?? null)).toEqual([null, "not_found", "unavailable", null, "bad_request"]);
+    });
+
+    it("reads nothing when the plan has fewer calls left than the numbers asked, and gives all back on a failed read", async () => {
+      authenticate.mockResolvedValue({ ok: true, caller: key });
+      chargeCalls.mockResolvedValueOnce({ ok: false, which: "day", left: 1, retryAfter: 60 });
+      expect((await ask("G-1,G-2")).body.result.isError).toBe(true);
+      expect(readCases).not.toHaveBeenCalled();
+      readCases.mockRejectedValue(new Error("down"));
+      expect((await ask("G-1,G-2")).body.result.isError).toBe(true);
+      expect(countCall).toHaveBeenCalledExactlyOnceWith("acct_a", "KEY00001", expect.any(Date), -2);
+    });
+
+    it("spends one of the shared minute for each number without a key, and refuses more than a batch takes", async () => {
+      readCases.mockResolvedValue(new Map([["G-1", found], ["G-2", missing]]));
+      await rpc("tools/call", { name: "get_case", arguments: { caseNumbers: "G-1 G-2" } });
+      expect(takeMinute).toHaveBeenCalledTimes(2);
+      expect(countCall).toHaveBeenCalledExactlyOnceWith("anonymous", "mcp", expect.any(Date), 2);
+      const over = Array.from({ length: 26 }, (_, i) => `G-${i}`).join(",");
+      const { body } = await rpc("tools/call", { name: "get_case", arguments: { caseNumbers: over } });
+      expect(body.result.content[0].text).toContain("1 to 25 case numbers");
+    });
+  });
+
   it("refuses a sandbox key's tool call, reading and counting nothing", async () => {
     authenticate.mockResolvedValue({
       ok: true,
@@ -300,7 +347,7 @@ describe("the tools are the API's read operations", () => {
       if (tool.pick) expect(Object.keys(tool.ops), tool.name).toContain(tool.pick(tool.example));
     }
     // A live DOL lookup needs a scope a tool call can't hold, so the tool doesn't offer it.
-    expect(Object.keys(tools.find((t) => t.name === "get_case")!.inputSchema.properties ?? {})).toEqual(["caseNumber"]);
+    expect(Object.keys(tools.find((t) => t.name === "get_case")!.inputSchema.properties ?? {})).toEqual(["caseNumber", "caseNumbers"]);
     expect(tools.find((t) => t.name === "get_wages")!.inputSchema.required!.sort()).toEqual(["soc", "source"]);
   });
 
@@ -373,7 +420,8 @@ describe("the tools are the API's read operations", () => {
   it("offers no tool for an operation that changes something or needs a scope", () => {
     const tools = new Set(MCP_TOOLS.map((t) => t.name));
     const answered = new Set(ASSISTANT_TOOLS.flatMap((t) => Object.keys(t.ops)));
-    for (const e of ENDPOINTS.filter((x) => x.method || x.scope)) {
+    // getCases and getReceiptStatus are reads that send what they ask for in a body.
+    for (const e of ENDPOINTS.filter((x) => (x.method || x.scope) && !["getCases", "getReceiptStatus"].includes(x.id))) {
       expect(tools.has(toolName(e.id)), e.id).toBe(false);
       expect(answered.has(e.id), e.id).toBe(false);
     }
@@ -433,6 +481,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "list_record_lists",
       "search_groups",
       "get_group",
+      "get_cases",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

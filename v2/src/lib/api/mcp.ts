@@ -18,6 +18,8 @@ import { McpServer, type AuthInfo, type StandardSchemaWithJSON } from "@modelcon
 import { z } from "zod";
 
 import type { ApiCaller } from "./auth";
+import type { CaseBatch } from "./caseBatchShape";
+import { askedNumbers, caseNumbersIn, readCaseList } from "./caseList";
 import { readDateCalculation } from "./dateReads";
 import { lookupEmployer } from "./employerLookup";
 import {
@@ -57,7 +59,7 @@ import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
 import { countToolCall } from "./toolUsage";
-import { ANONYMOUS_ACCOUNT, checkAllowance, countCall, takeMinute } from "./usage";
+import { ANONYMOUS_ACCOUNT, chargeCalls, checkAllowance, countCall, takeMinute } from "./usage";
 
 /** Tool calls a minute from every caller without a key together, in one copy of the site. */
 export const ANONYMOUS_PER_MINUTE = 300;
@@ -71,13 +73,20 @@ export function callerFromAuthInfo(authInfo: AuthInfo | undefined): ApiCaller {
   return c && c.kind === "key" ? c : { kind: "anonymous" };
 }
 
-/** A refusal message, or null when the call may go ahead. */
-async function admit(caller: ApiCaller): Promise<string | null> {
+/**
+ * A refusal message, or null when the call may go ahead. `numbers` is how many case numbers a many-case call asks for:
+ * a key is charged for each one here, all or none, as /v1/cases/batch charges it, and the shared pool without a key
+ * spends one of its minute for each.
+ */
+async function admit(caller: ApiCaller, numbers?: number): Promise<string | null> {
   if (caller.kind === "anonymous") {
-    const m = takeMinute(`mcp:${ANONYMOUS_ACCOUNT}`, ANONYMOUS_PER_MINUTE);
-    return m.ok
-      ? null
-      : `PERM Tracker is answering many assistants at once. Try again in ${m.reset} seconds, or connect with a free API key for your own limit. Keys: https://permtracker.app/developers`;
+    for (let i = 0; i < Math.max(1, numbers ?? 1); i++) {
+      const m = takeMinute(`mcp:${ANONYMOUS_ACCOUNT}`, ANONYMOUS_PER_MINUTE);
+      if (!m.ok) {
+        return `PERM Tracker is answering many assistants at once. Try again in ${m.reset} seconds, or connect with a free API key for your own limit. Keys: https://permtracker.app/developers`;
+      }
+    }
+    return null;
   }
   if (caller.sandbox) {
     return "Sandbox keys (pt_test_) answer the /v1 API's sample data only. Connect without a key, or with a live key, for real records.";
@@ -85,7 +94,8 @@ async function admit(caller: ApiCaller): Promise<string | null> {
   const plan = caller.plan;
   const m = takeMinute(caller.keyId, plan.perMinute);
   if (!m.ok) return `Your ${plan.label} plan allows ${plan.perMinute} calls a minute. Try again in ${m.reset} seconds.`;
-  const a = await checkAllowance(caller.account, plan);
+  if (numbers === 0) return null;
+  const a = numbers ? await chargeCalls(caller.account, caller.keyId, plan, numbers) : await checkAllowance(caller.account, plan);
   if (!a.ok) {
     return a.which === "day"
       ? `Your ${plan.label} plan's ${plan.perDay} calls today are used. They reset at midnight UTC.`
@@ -99,20 +109,29 @@ const NEEDS_KEY =
   "This needs a free key. Make one in Settings, under API keys, and connect with it in the Authorization header: https://permtracker.app/settings";
 
 /** Run a read under the caller's limits and turn its answer into tool output. */
-async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>): Promise<ToolResult> {
+async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>, numbers?: number): Promise<ToolResult> {
   if (e.keyOnly && caller.kind === "anonymous") return text(NEEDS_KEY, true);
-  const refused = await admit(caller);
+  const refused = await admit(caller, numbers);
   if (refused) return text(refused, true);
   let r: ReadResult<unknown>;
   try {
     r = await read();
   } catch (err) {
     console.error("[mcp] read failed", err instanceof Error ? err.message : err);
+    // A many-case call was charged before the read, so a read that failed gives it back.
+    if (caller.kind === "key" && numbers) countCall(caller.account, caller.keyId, new Date(), -numbers);
     return text("Something went wrong reading PERM Tracker's records. Try again shortly.", true);
   }
   if (r.ok || r.status === 404) {
-    if (caller.kind === "key") countCall(caller.account, caller.keyId);
-    else countCall(ANONYMOUS_ACCOUNT, "mcp");
+    if (numbers === undefined) {
+      if (caller.kind === "key") countCall(caller.account, caller.keyId);
+      else countCall(ANONYMOUS_ACCOUNT, "mcp");
+    } else if (r.ok) {
+      // A key was charged when the call was let in; a number our records couldn't be read for is given back.
+      const { counted } = r.data as CaseBatch;
+      if (caller.kind === "anonymous") countCall(ANONYMOUS_ACCOUNT, "mcp", new Date(), counted);
+      else if (numbers > counted) countCall(caller.account, caller.keyId, new Date(), counted - numbers);
+    }
     countToolCall("mcp", tool, !r.ok);
   }
   if (!r.ok) {
@@ -146,6 +165,7 @@ const str = (v: string | number | undefined): string | null => (v === undefined 
  */
 const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadResult<unknown>>> = {
   getCase: (a) => readCase(String(a.caseNumber ?? "")),
+  getCases: (a) => readCaseList(a.caseNumbers),
   findCases: (a) =>
     findCases({
       employer: str(a.employer),
@@ -317,7 +337,8 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         // A tool that answers several operations can't mark what only one of them needs, so the call is told.
         const missing = (e.params ?? []).filter((p) => p.required && !p.apiOnly && !str(args[p.name])).map((p) => p.name);
         if (missing.length > 0) return text(`This call needs ${missing.join(" and ")} too.`, true);
-        return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller));
+        const numbers = id === "getCases" ? askedNumbers(caseNumbersIn(args.caseNumbers)).refs.length : undefined;
+        return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller), numbers);
       },
     );
   }
