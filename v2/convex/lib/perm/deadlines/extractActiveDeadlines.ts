@@ -14,9 +14,9 @@ import type {
   DeadlineType,
   ExtractedDeadline,
 } from "./types";
-import { ALL_DEADLINE_TYPES, DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL } from "./types";
+import { ALL_DEADLINE_TYPES, DEADLINE_LABELS, adDeadlineLabel } from "./types";
 import { getReadyToFileDate } from "../dates/filingWindow";
-import { secondAdInJournal } from "../recruitment/journalAd";
+import { otherAdName, type Ad } from "../recruitment/adChoices";
 import { auditAnswerDue, auditAnswerLapsed, auditAsOne } from "./auditAnswer";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./buildDeadlineInput";
 import {
@@ -334,14 +334,16 @@ function extractPerStepDeadlines(
         log.error('Failed to extract per-step deadline', { type, error: "not a real YYYY-MM-DD day" });
         continue;
       }
-      const journalAd = type === "second_sunday_ad_deadline" && secondAdInJournal(caseData);
+      const ad: Ad | undefined =
+        type === "first_sunday_ad_deadline" ? "first" : type === "second_sunday_ad_deadline" ? "second" : undefined;
+      const adName = ad && otherAdName(ad, caseData);
       deadlines.push({
         type,
-        label: journalAd ? JOURNAL_AD_DEADLINE_LABEL : DEADLINE_LABELS[type],
+        label: adName ? adDeadlineLabel(adName) : DEADLINE_LABELS[type],
         date,
         daysUntil,
         timezoneRule: DEADLINE_TIMEZONE_RULES[type],
-        ...(journalAd ? { journalAd } : {}),
+        ...(adName ? { adName } : {}),
       });
     } catch (error) {
       log.error('Failed to extract per-step deadline', {

@@ -63,7 +63,7 @@ import { formatCaseStatus, formatProgressStatus } from '@convex/lib/notification
 import { caseTypeOf, CASE_TYPE_LABELS, fieldsOutsideKind, WORK_VISA_DATE_FIELDS, WORK_VISA_FIELD_LABELS, workVisaFieldLabel, type CaseType } from '@convex/lib/perm/workVisa';
 import { DOCUMENT_CATEGORY_LABELS } from '@convex/lib/documents';
 import { ROAD_KIND_FIXED, roadUnderWay } from '@convex/lib/ownRoad';
-import { caseRecruitmentSteps, recruitmentStep } from '@convex/lib/perm/recruitment/steps';
+import { caseRecruitmentSteps, recruitmentStep, stepAsOnCase } from '@convex/lib/perm/recruitment/steps';
 import { numbersIn } from '@/lib/cases/caseNumbersIn';
 import { readDolRecord } from '@/lib/db/dolRecord';
 import { dolCarriedFields, workVisaCaseFor } from '@/lib/dolCarried';
@@ -218,6 +218,7 @@ export const FIELD_LABELS: Record<string, string> = {
   sundayAdNewspaper: 'Sunday ad newspaper',
   sundayAdSecondInJournal: 'Second ad in a professional journal',
   sundayAdJournalName: 'Professional journal',
+  noSundayPaper: 'No Sunday newspaper in the area',
   noticeOfFilingStartDate: 'Notice of filing start',
   noticeOfFilingEndDate: 'Notice of filing end',
   recruitmentApplicantsCount: 'Applicants',
@@ -392,6 +393,7 @@ const SCALAR_UPDATE_FIELDS = [
   'sundayAdNewspaper',
   'sundayAdSecondInJournal',
   'sundayAdJournalName',
+  'noSundayPaper',
   'noticeOfFilingStartDate',
   'noticeOfFilingEndDate',
   'recruitmentApplicantsCount',
@@ -873,7 +875,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     'priorityLevel', 'isProfessionalOccupation', 'isFavorite', 'calendarSyncEnabled',
     'pwdFilingDate', 'pwdDeterminationDate', 'pwdExpirationDate', 'pwdCaseNumber', 'pwdWageLevel', 'pwdWageAmount',
     'jobOrderStartDate', 'jobOrderEndDate', 'sundayAdFirstDate', 'sundayAdSecondDate', 'sundayAdNewspaper',
-    'sundayAdSecondInJournal', 'sundayAdJournalName',
+    'sundayAdSecondInJournal', 'sundayAdJournalName', 'noSundayPaper',
     'noticeOfFilingStartDate', 'noticeOfFilingEndDate',
     'eta9089FilingDate', 'eta9089CertificationDate', 'eta9089CaseNumber',
     'i140FilingDate', 'i140ReceiptNumber', 'i140Category', 'i140PremiumProcessing', 'i140I907ReceivedDate', 'retainedPriorityDate',
@@ -1457,7 +1459,7 @@ async function prepareLabelDocument(params: LabelDocumentInput, token: string): 
       toolName: 'labelDocument',
       args: { caseId: c._id, documentId: doc.id, step },
       description: `File ${doc.name} on ${caseLabel(c)}`,
-      changes: [step === null ? 'Proves: no recruitment step' : `Proves: ${recruitmentStep(step)!.label}`],
+      changes: [step === null ? 'Proves: no recruitment step' : `Proves: ${stepAsOnCase(recruitmentStep(step)!, c).label}`],
       caseId: c._id,
       caseUpdatedAt: c.updatedAt,
     };

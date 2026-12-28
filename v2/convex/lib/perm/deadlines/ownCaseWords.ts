@@ -5,7 +5,8 @@
  * phone's push all read them.
  */
 import { FILING_WINDOW_WAIT_DAYS, JOB_ORDER_MIN_DAYS, NOTICE_MIN_BUSINESS_DAYS } from "../constants";
-import { JOURNAL_AD_DEADLINE_LABEL, type DeadlineType } from "./types";
+import { JOURNAL_AD_NAME, shortAdName } from "../recruitment/adChoices";
+import type { DeadlineType } from "./types";
 
 export const OWN_CASE_DEADLINE_LABELS = {
   pwd_expiration: "Last day the wage determination is valid",
@@ -23,9 +24,9 @@ export const OWN_CASE_DEADLINE_LABELS = {
   balca_request_due: "Last day to ask BALCA to review the denial",
 } as const satisfies Partial<Record<DeadlineType, string>>;
 
-/** A deadline's words on the waiting side, from its kind and the label it carries (a journal ad's is its own). */
-export function ownCaseDeadlineLabel(type: string, label: string): string {
-  if (label === JOURNAL_AD_DEADLINE_LABEL) return "Last day for the journal ad";
+/** A deadline's words on the waiting side, from its kind, the label it carries and the ad's name where that changed. */
+export function ownCaseDeadlineLabel(type: string, label: string, adName?: string): string {
+  if (adName) return `Last day for the ${shortAdName(adName).toLowerCase()}`;
   return (OWN_CASE_DEADLINE_LABELS as Partial<Record<string, string>>)[type] ?? label;
 }
 
@@ -53,6 +54,15 @@ const OWN_CASE_REMINDERS: Record<keyof typeof OWN_CASE_DEADLINE_LABELS, Reminder
 
 const JOURNAL_AD_REMINDER: ReminderWords = { step: "run the journal ad", what: "An ad in a professional journal is taking the place of the second Sunday ad." };
 
+/** The reminder's words for an ad the case's choices renamed: a journal's, or a paper with no Sunday edition. */
+function adReminder(adName: string): ReminderWords {
+  if (adName === JOURNAL_AD_NAME) return JOURNAL_AD_REMINDER;
+  return {
+    step: `run the ${adName.toLowerCase()}`,
+    what: "The area has no Sunday newspaper, so the ad runs in the edition with the widest circulation there.",
+  };
+}
+
 export interface OwnCaseReminder {
   /** The notification's title and the email's subject. */
   title: string;
@@ -63,8 +73,8 @@ export interface OwnCaseReminder {
 }
 
 /** The reminder for one of those days, `daysUntil` it (below zero once it has passed), or null for a kind not here. */
-export function ownCaseReminder(type: string | undefined, daysUntil: number, journalAd = false): OwnCaseReminder | null {
-  const words = journalAd ? JOURNAL_AD_REMINDER : (OWN_CASE_REMINDERS as Partial<Record<string, ReminderWords>>)[type ?? ""];
+export function ownCaseReminder(type: string | undefined, daysUntil: number, adName?: string): OwnCaseReminder | null {
+  const words = adName ? adReminder(adName) : (OWN_CASE_REMINDERS as Partial<Record<string, ReminderWords>>)[type ?? ""];
   if (!words) return null;
   if (type === "filing_window_opens") {
     const can = `your employer can ${words.step}`;

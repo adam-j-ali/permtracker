@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useId, useMemo, useState } from "react";
-import { pickGreenCardFields, secondAdInJournal } from "@/lib/perm";
+import { pickGreenCardFields, AD_OF_FIELD, dayMustBeSunday, otherAdName } from "@/lib/perm";
 import { useMutation } from "convex/react";
 import { ArrowSquareOutIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
@@ -124,6 +124,7 @@ function convertToCaseFormData(caseData: NextUpCaseData): CaseFormData {
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
     sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
     sundayAdSecondInJournal: caseData.sundayAdSecondInJournal || undefined,
+    noSundayPaper: caseData.noSundayPaper || undefined,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate || undefined,
     noticeOfFilingEndDate: caseData.noticeOfFilingEndDate || undefined,
     eta9089FilingDate: caseData.eta9089FilingDate || undefined,
@@ -451,13 +452,15 @@ export function QuickEditFields({
           const fieldError = fieldErrors[field.name];
           // A case known by its number is filed, so asking for the filing date first would read as if it weren't
           const hint = field.name === "eta9089CertificationDate" && !formData.eta9089FilingDate && !formData.eta9089AuditDate && eta9089Filed(caseData) ? undefined : constraint?.hint;
-          // The case form is where a professional journal ad is chosen; here its date is named for what it is
-          const journalAd = field.name === "sundayAdSecondDate" && secondAdInJournal(formData);
+          // The case form is where the ads' choices are made; here each date is named for what it is
+          const ad = AD_OF_FIELD[field.name];
+          const adName = ad && otherAdName(ad, formData);
+          const sundayOnly = dayMustBeSunday(field.name, formData);
 
           return (
             <div key={field.name} className="space-y-1">
               <label htmlFor={`${formId}-${field.name}`} className="text-sm font-medium text-muted-foreground">
-                {journalAd ? "Professional journal ad" : keepWhole(field.label.replace("I-140", petitionFormOf(caseData)))}
+                {adName ?? keepWhole(field.label.replace("I-140", petitionFormOf(caseData)))}
               </label>
               <DateInput
                 id={`${formId}-${field.name}`}
@@ -469,8 +472,8 @@ export function QuickEditFields({
                 error={!!fieldError}
                 minDate={constraint?.min}
                 maxDate={constraint?.max}
-                sundayOnly={field.sundayOnly && !journalAd}
-                placeholder={journalAd ? "Select the date" : field.placeholder}
+                sundayOnly={sundayOnly}
+                placeholder={ad && !sundayOnly ? "Select the date" : field.placeholder}
                 className="w-full"
               />
               {fieldError ? (

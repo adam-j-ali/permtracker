@@ -167,6 +167,7 @@ Form Sections:
 - First Sunday Ad: Must be a Sunday
 - Second Sunday Ad: Must be Sunday, at least 7 days after first
 - Professional journal ad: a professional occupation can tick a box to use a journal ad, on any day, in place of the second Sunday ad
+- No Sunday newspaper: a case marked "The area has no Sunday newspaper" (a rural area, 20 CFR 656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B)) takes both ads on any day in the widest-read edition, the second after the first
 - Additional Methods (if professional): Select 3 different methods with dates
 
 4. ETA 9089 Section
@@ -1681,6 +1682,7 @@ Track: Enter dates as each method completes:
 - First Sunday Ad: Must be Sunday
 - Second Sunday Ad: Must be Sunday, 7+ days after first
 - Professional journal ad: a professional occupation can tick a box to use a journal ad, on any day, in place of the second Sunday ad
+- No Sunday newspaper: a case marked "The area has no Sunday newspaper" (a rural area, 20 CFR 656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B)) takes both ads on any day in the widest-read edition, the second after the first
 - Additional Methods (if professional): 3 different methods with dates
 
 Wait: 30-day waiting period after last recruitment step

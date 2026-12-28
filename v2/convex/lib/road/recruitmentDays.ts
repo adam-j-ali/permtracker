@@ -4,7 +4,7 @@
  * road (./caseRoadView.ts), the timeline, the calendar, the home and the Monday email say the same ones.
  */
 import { eta9089Filed, type FiledInput } from "../perm/filed";
-import { secondAdInJournal } from "../perm/recruitment/journalAd";
+import { AD_OF_FIELD, otherAdName, shortAdName, type AdChoices } from "../perm/recruitment/adChoices";
 import { getFirstRecruitmentStepForPwd, methodFirstDay } from "../perm/dates/pwdValidity";
 import { OWN_CASE_DEADLINE_LABELS } from "../perm/deadlines/ownCaseWords";
 import { recruitmentDaysOf, recruitmentStanding } from "../perm/recruitment/standing";
@@ -20,8 +20,10 @@ export const RECRUITMENT_DAY_LABELS = {
   noticeOfFilingEndDate: "Last day of the notice of filing",
 } as const;
 
-export function recruitmentDayLabel(field: keyof typeof RECRUITMENT_DAY_LABELS, c: Parameters<typeof secondAdInJournal>[0]): string {
-  return field === "sundayAdSecondDate" && secondAdInJournal(c) ? "Journal ad" : RECRUITMENT_DAY_LABELS[field];
+export function recruitmentDayLabel(field: keyof typeof RECRUITMENT_DAY_LABELS, c: AdChoices): string {
+  const ad = AD_OF_FIELD[field];
+  const name = ad && otherAdName(ad, c);
+  return name ? shortAdName(name) : RECRUITMENT_DAY_LABELS[field];
 }
 
 /** The day recruitment began, as DOL's form counts it: it lists every step's days except the notice's. */

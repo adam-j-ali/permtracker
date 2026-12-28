@@ -135,6 +135,8 @@ The job order must include all required job information matching the ETA 9089 ap
 
 The one exception is a professional journal ad. Under 20 CFR 656.17(e)(1)(i)(B)(4), if the job is a professional occupation that requires experience and an advanced degree, and a professional journal normally would be used to advertise it, the employer may place an ad in that journal in lieu of one of the Sunday ads. It can run on any day, and it still counts toward the 30 to 180 days before filing. On the case form, mark the case as a professional occupation, then tick the box under the Sunday ads.
 
+The other exception is a rural area with no Sunday newspaper. Under 20 CFR 656.17(e)(1)(i)(B)(2), and (e)(2)(ii)(B) for jobs that aren't professional, the employer may use the edition with the widest circulation in the area of intended employment. Then neither ad has to be on a Sunday, the second still runs after the first. The first ad's last day then leaves only one day for the second: day 149 after recruitment began, or 31 days before the wage determination expires. Tick "The area has no Sunday newspaper" under the ads, only when that is true of the job's area.
+
 First Sunday Ad Rules:
 - Must be published on a Sunday
 - Deadline: The last Sunday on or before 143 days after first recruitment (also on or before 37 days before PWD expiration, whichever comes first, while the PWD still limits the case)
@@ -512,6 +514,7 @@ Recruitment Stage Validation:
 7. Job Order end: Auto-calculated as start + 30 days (can extend, not shorten)
 8. First Sunday ad: Must be on Sunday, before deadline
 9. Second Sunday ad: Must be on Sunday, at least 7 days after first
+   (with no Sunday newspaper marked on the case, neither ad needs a Sunday and the second is any day after the first)
 
 ETA 9089 Stage Validation:
 10. Filing date: Must be 30+ days after last recruitment and within the 180-day deadline; before the PWD expiration only if recruitment began before the determination date

@@ -13,6 +13,7 @@
  */
 
 import { lowerFirst } from "../../format";
+import { adWords, type AdChoices } from "./adChoices";
 
 export type RecruitmentStepKey =
   | "job_order"
@@ -172,6 +173,12 @@ export interface CaseRecruitmentFields {
   sundayAdSecondDate?: string | null;
   noticeOfFilingStartDate?: string | null;
   additionalRecruitmentMethods?: ReadonlyArray<{ method: string }> | null;
+  noSundayPaper?: boolean | null;
+}
+
+/** A step under its name on this case: an ad isn't a Sunday one where the area has no Sunday paper. */
+export function stepAsOnCase(step: RecruitmentStep, c: AdChoices): RecruitmentStep {
+  return { ...step, label: adWords(step.label, c) };
 }
 
 /**
@@ -185,7 +192,7 @@ export function caseRecruitmentSteps(c: CaseRecruitmentFields): RecruitmentStep[
   if (c.sundayAdSecondDate) entered.add("sunday_ad_2");
   if (c.noticeOfFilingStartDate) entered.add("notice_of_filing");
   for (const m of c.additionalRecruitmentMethods ?? []) if (BY_KEY.has(m.method)) entered.add(m.method);
-  return RECRUITMENT_STEPS.filter((s) => entered.has(s.key));
+  return RECRUITMENT_STEPS.filter((s) => entered.has(s.key)).map((s) => stepAsOnCase(s, c));
 }
 
 /** Of these steps, the ones no document proves, leaving out the job order, whose dates are its proof. */

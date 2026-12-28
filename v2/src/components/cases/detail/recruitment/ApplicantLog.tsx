@@ -171,7 +171,7 @@ export function ApplicantLog({
                     <td className="p-2 font-semibold" data-private>{`${a.ref} `}</td>
                     <td className="p-2">
                       {`${a.appliedOn ? fmtISOShort(a.appliedOn) : "-"} `}
-                      {a.source ? <span className="block text-sm text-muted-foreground">{`${recruitmentStep(a.source)?.label ?? a.source} `}</span> : null}
+                      {a.source ? <span className="block text-sm text-muted-foreground">{`${steps.find((s) => s.key === a.source)?.label ?? recruitmentStep(a.source)?.label ?? a.source} `}</span> : null}
                     </td>
                     <td className="p-2">
                       {`${a.contactedOn ? fmtISOShort(a.contactedOn) : "-"} `}

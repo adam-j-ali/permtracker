@@ -111,8 +111,9 @@ export const casesTable = defineTable({
   sundayAdFirstDate: v.optional(v.string()),
   sundayAdSecondDate: v.optional(v.string()),
   sundayAdNewspaper: v.optional(v.string()),
-  // The second ad ran in a professional journal, the person's own choice (lib/perm/recruitment/journalAd.ts)
+  // The second ad ran in a professional journal, the person's own choice (lib/perm/recruitment/adChoices.ts)
   sundayAdSecondInJournal: v.optional(v.boolean()),
+  noSundayPaper: v.optional(v.boolean()),
   sundayAdJournalName: v.optional(v.string()),
 
   // Recruitment - Additional Methods

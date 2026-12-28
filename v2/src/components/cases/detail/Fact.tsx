@@ -23,7 +23,7 @@ import { planFactEdit, type FactField, type FactValue } from "@/lib/cases/factEd
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { getAllDateConstraints } from "@/lib/forms/date-constraints";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
-import { secondAdInJournal } from "@/lib/perm";
+import { dayMustBeSunday } from "@/lib/perm";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -127,7 +127,7 @@ export function FactEditor({ caseData, field, label, kind = "date", onDone }: Fa
               onClear={() => type("")}
               minDate={constraint?.min}
               maxDate={constraint?.max}
-              sundayOnly={field === "sundayAdFirstDate" || (field === "sundayAdSecondDate" && !secondAdInJournal(values))}
+              sundayOnly={dayMustBeSunday(field, values)}
               error={!!says}
               aria-describedby={described}
               disabled={busy}

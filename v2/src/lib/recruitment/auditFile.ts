@@ -178,7 +178,8 @@ export async function buildAuditFile(input: AuditInput): Promise<Uint8Array> {
   log.text("Applicant log", { size: 16, bold: true, gap: 10 });
   if (!input.applicants.length) log.text("No applicants are in the log.", { soft: true });
   for (const a of input.applicants) {
-    const step = a.source ? recruitmentStep(a.source) : undefined;
+    // The report's own step carries its name on this case (an ad isn't a Sunday one with no Sunday paper).
+    const step = a.source ? (input.report.steps.find((s) => s.key === a.source) ?? recruitmentStep(a.source)) : undefined;
     const source = step ? stepInSentence(step) : null;
     log.text(a.ref, { bold: true, gap: 2 });
     log.text(

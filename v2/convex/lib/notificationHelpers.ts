@@ -131,8 +131,8 @@ export interface NotificationContext {
   requestNotice?: string;
   /** A to-do's own words (deadlineType "todo"). */
   todo?: string;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   /** A passport's or an I-94's earlier reminder (perm/deadlines/personalDocDeadlines.ts earlyReminderDue). */
   early?: boolean;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
@@ -423,9 +423,9 @@ export function buildUserNotificationPrefs(
 // ============================================================================
 
 /** The waiting person's own reminder for this day (perm/deadlines/ownCaseWords.ts), or null where the usual words go. */
-function ownReminderOf({ ownWords, deadlineType, daysUntilDeadline: daysUntil, journalAd }: NotificationContext) {
+function ownReminderOf({ ownWords, deadlineType, daysUntilDeadline: daysUntil, adName }: NotificationContext) {
   if (!ownWords || daysUntil === undefined) return null;
-  const own = ownCaseReminder(deadlineType, daysUntil, journalAd);
+  const own = ownCaseReminder(deadlineType, daysUntil, adName);
   return own && { ...own, daysUntil };
 }
 
@@ -469,7 +469,7 @@ export function generateNotificationTitle(
       if (context.daysUntilDeadline === undefined) {
         return context.deadlineType ? `${formatDeadlineType(context.deadlineType)} reminder` : "Deadline reminder";
       }
-      return deadlineTitle(context.deadlineType, context.daysUntilDeadline, context.journalAd);
+      return deadlineTitle(context.deadlineType, context.daysUntilDeadline, context.adName);
     }
 
     case "status_change": {
@@ -551,7 +551,7 @@ export function generateNotificationMessage(
       if (isNvcDayType(context.deadlineType)) return `For ${caseLabel}, ${NVC_DAY_NEWS[context.deadlineType]}. ${NVC_DAY_NOTES[context.deadlineType]}`;
       if (isCaseNoticeType(context.deadlineType)) return `For ${caseLabel}, ${CASE_NOTICE_WORDS[context.deadlineType].news}. ${CASE_NOTICE_WORDS[context.deadlineType].note}`;
       const phrase = context.deadlineType ? DEADLINE_PHRASES[context.deadlineType] : undefined;
-      const about = subjectOf(context.journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "Deadline", caseLabel, context.whose);
+      const about = subjectOf(context.adName ?? phrase?.noun ?? "Deadline", caseLabel, context.whose);
       const verb = VERBS[phrase?.verb ?? "due"];
       const days = context.daysUntilDeadline;
       // The I-94's and the visa stamp's line, after the sentence (deadlineReminderNote).
@@ -801,9 +801,6 @@ const DEADLINE_PHRASES: Record<Exclude<DeadlineNotificationType, CaseNoticeType>
   stem_evaluation_due: { noun: "STEM OPT self-evaluation", verb: "due" },
 };
 
-/** The second ad's deadline when that ad is a professional journal's (perm/recruitment/journalAd.ts). */
-const JOURNAL_AD_NOUN = "Professional journal ad";
-
 /**
  * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
  * I-94 (the stay itself), the visa stamp (not the stay), an I-751 case's two days (what to file by when),
@@ -845,14 +842,14 @@ const VERBS = {
 export function deadlineTitle(
   deadlineType: DeadlineNotificationType | undefined,
   daysUntil: number,
-  journalAd?: boolean
+  adName?: string
 ): string {
   // Something to do today, never a deadline with a day.
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_LABEL;
   if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
   if (isCaseNoticeType(deadlineType)) return CASE_NOTICE_WORDS[deadlineType].label;
   const phrase = deadlineType ? DEADLINE_PHRASES[deadlineType] : undefined;
-  const noun = journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "Deadline";
+  const noun = adName ?? phrase?.noun ?? "Deadline";
   const verb = VERBS[phrase?.verb ?? "due"];
   if (daysUntil < 0) return `${noun} ${verb.missed}`;
   if (daysUntil === 0) return `${noun} ${verb.title} today`;

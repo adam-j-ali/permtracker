@@ -98,6 +98,7 @@ export const getDeadlines = query({
             positionTitle: caseDoc.positionTitle,
             type: mapDeadlineType(extracted.type, extracted.daysUntil),
             label: extracted.label,
+            ...(extracted.adName ? { adName: extracted.adName } : {}),
             dueDate: extracted.date,
             daysUntil: extracted.daysUntil,
             caseStatus: caseDoc.caseStatus as CaseStatus,

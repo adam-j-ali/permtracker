@@ -130,7 +130,7 @@ function createEventInput(
   eventType: CalendarEventType,
   date: string,
   entryId?: string,
-  journalAd?: boolean,
+  adName?: string,
   requestNotice?: RequestNotice,
   ownCase?: boolean
 ): CalendarEventInput {
@@ -144,7 +144,7 @@ function createEventInput(
     caseNumber: caseData.caseNumber,
     internalCaseNumber: caseData.internalCaseNumber,
     entryId,
-    ...(journalAd ? { journalAd } : {}),
+    ...(adName ? { adName } : {}),
     ...(requestNotice ? { requestNotice } : {}),
     ...(petitionFormOf(caseData) !== "I-140" ? { petitionForm: petitionFormOf(caseData) } : {}),
     ...(ownCase ? { ownCase } : {}),
@@ -219,7 +219,7 @@ export function extractCalendarEvents(
     eventType: CalendarEventType,
     date: string | undefined,
     entryId?: string,
-    journalAd?: boolean,
+    adName?: string,
     requestNotice?: RequestNotice
   ): boolean => {
     // Check preference
@@ -237,7 +237,7 @@ export function extractCalendarEvents(
     }
 
     // Add the event
-    events.push(createEventInput(caseData, eventType, date, entryId, journalAd, requestNotice, preferences.ownCase));
+    events.push(createEventInput(caseData, eventType, date, entryId, adName, requestNotice, preferences.ownCase));
     return true;
   };
 
@@ -267,7 +267,7 @@ export function extractCalendarEvents(
     if (isK1DeadlineType(d.type) || added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" || d.type === "rfe_due" ? d.entryId : undefined;
-    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, d.journalAd, d.requestNotice);
+    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, d.adName, d.requestNotice);
   }
 
   // The green card's appointments, while the step they belong to is open.

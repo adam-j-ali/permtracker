@@ -9,7 +9,7 @@
 import { differenceInDays, parseISO, format } from "date-fns";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { daysBetween, easternDay } from "@convex/lib/time";
-import { cantFileLine, getLastRecruitmentDate, getReadyToFileDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
+import { cantFileLine, getLastRecruitmentDate, getReadyToFileDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, adName } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -106,6 +106,7 @@ export interface RecruitmentCaseData {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
 
   // Additional recruitment methods
   additionalRecruitmentMethods?: Array<{
@@ -264,8 +265,8 @@ export function calculateRecruitmentStatus(
     const stepChecks = [
       { condition: !mandatorySteps.noticeOfFiling.complete, label: "Notice of filing" },
       { condition: !mandatorySteps.jobOrder.complete, label: "Job order" },
-      { condition: !mandatorySteps.sundayAdFirst.complete, label: "First Sunday ad" },
-      { condition: !mandatorySteps.sundayAdSecond.complete, label: secondAdInJournal(data) ? "Professional journal ad" : "Second Sunday ad" },
+      { condition: !mandatorySteps.sundayAdFirst.complete, label: adName("first", data) },
+      { condition: !mandatorySteps.sundayAdSecond.complete, label: adName("second", data) },
     ];
 
     stepChecks.forEach(({ condition, label }) => {
