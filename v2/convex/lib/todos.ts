@@ -3,6 +3,7 @@
  * one. Every list, the reminder emails and the calendar address read this one rule (docs: the notes are the case's
  * `notes`, there's no second kind of to-do and no table).
  */
+import { outsideTodoWords } from "./calendarNames";
 import { isValidISODate } from "./perm/dates/dateUtils";
 
 /** The to-do's name in every list's `type`, never one of the central deadline types. */
@@ -19,6 +20,8 @@ export interface TodoNote {
 }
 
 export interface TodoCase {
+  caseBasis?: unknown;
+  courtHearings?: readonly unknown[];
   caseStatus?: string;
   deletedAt?: number;
   notes?: readonly TodoNote[];
@@ -40,7 +43,7 @@ export function todoWords(content: string): string {
 }
 
 /** What a list, an email and a calendar call one: marked as the person's own, so nobody takes it for a legal deadline. */
-export const todoLabel = (words: string): string => `Your to-do: ${words}`;
+export const todoLabel = (words: string): string => (words ? `Your to-do: ${words}` : "Your to-do");
 
 /** A case's to-dos, ticked ones too: none for a closed or deleted case. */
 export function todosOf(c: TodoCase): Todo[] {
@@ -53,12 +56,18 @@ export function todosOf(c: TodoCase): Todo[] {
 /** The ones still to be done, which lists, reminders and calendars show. */
 export const openTodosOf = (c: TodoCase): Todo[] => todosOf(c).filter((t) => !t.done);
 
-/** Open to-dos on one day, as one line ("Call the employer and send the letter"), for a reminder that names a day once. */
+/**
+ * Open to-dos on one day, as one line ("Call the employer; send the letter"), for a reminder that names a day once.
+ * It leaves the app, so each one's words go through outsideTodoWords.
+ */
 export function todosByDay(c: TodoCase): { day: string; words: string }[] {
   const days = new Map<string, string[]>();
-  for (const t of openTodosOf(c)) days.set(t.day, [...(days.get(t.day) ?? []), t.words]);
-  return [...days].map(([day, words]) => ({ day, words: words.join("; ") }));
+  for (const t of openTodosOf(c)) days.set(t.day, [...(days.get(t.day) ?? []), outsideTodoWords(c, t.words)]);
+  return [...days].map(([day, words]) => ({ day, words: words.filter(Boolean).join("; ") }));
 }
+
+/** Whether a line a page prints is a to-do's (todoLabel), which the screen-sharing mask blurs. */
+export const isTodoLabel = (line: string): boolean => line.startsWith(todoLabel(""));
 
 /**
  * Whether a to-do leaves the app in an email, a push or a calendar address: off until the Privacy Policy names it

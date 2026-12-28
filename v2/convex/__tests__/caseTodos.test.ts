@@ -10,7 +10,6 @@ import { api, internal } from "../_generated/api";
 import { clientCaseView } from "../lib/clientCaseLinks";
 import { openTodosOf } from "../lib/todos";
 import { copiesByCase } from "../lib/reminderRecipients";
-import { tokenFromPath } from "../calendarFeeds";
 
 setupSchedulerTests();
 const TODAY = "2027-03-01";
@@ -102,13 +101,28 @@ describe("a to-do outside the app", () => {
     const made = await me.action(api.calendarFeeds.create, { caseId });
     if (!made.ok) throw new Error(made.message);
     const read = async () => (await (await t.fetch(new URL(made.url).pathname, { method: "GET" })).text()).split(WORDS).length - 1;
-    expect(tokenFromPath(new URL(made.url).pathname)).toBeTruthy();
+    // Without the opt-in, an address carries none.
+    expect(await read()).toBe(0);
+    await me.mutation(api.users.updateUserProfile, { calendarSyncTodos: true });
     expect(await read()).toBe(1);
     await me.mutation(api.users.updateUserProfile, { calendarSyncTodos: false });
     expect(await read()).toBe(0);
     await me.mutation(api.users.updateUserProfile, { calendarSyncTodos: true });
     await me.mutation(api.todos.setDone, { caseId, noteId: "note_1", done: true });
     expect(await read()).toBe(0);
+  });
+
+  it("says only \"Your to-do\" outside the app on a private case", async () => {
+    const { t, me, caseId } = await setUp();
+    await me.mutation(api.users.updateUserProfile, { calendarSyncTodos: true });
+    await t.run((ctx) => ctx.db.patch(caseId, { caseBasis: "asylum" }));
+    const made = await me.action(api.calendarFeeds.create, { caseId });
+    if (!made.ok) throw new Error(made.message);
+    const ics = await (await t.fetch(new URL(made.url).pathname, { method: "GET" })).text();
+    expect(ics).toContain("SUMMARY:Your to-do\r\n");
+    expect(ics).not.toContain(WORDS);
+    expect((await inSummary(t, me.userId)).map((d) => d.todo)).toEqual([""]);
+    expect((await reminded(t)).map((r) => r.todo)).toEqual([""]);
   });
 
   it("can't be ticked by another account", async () => {

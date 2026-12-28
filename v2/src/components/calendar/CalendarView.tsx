@@ -26,6 +26,7 @@ import {
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import { format } from "date-fns";
 
+import { TODO_TYPE, todoLabel } from "@convex/lib/todos";
 import { localizer } from "@/lib/calendar/localizer";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { dayCounts } from "@/lib/calendar/dayCounts";
@@ -213,7 +214,7 @@ export function CalendarView({
       components={components}
       formats={FORMATS}
       selectable={false}
-      tooltipAccessor={(event) => eventSentence(masked ? splitEventTitle(event).what : event.title, event)}
+      tooltipAccessor={(event) => eventSentence(masked ? (event.deadlineType === TODO_TYPE ? todoLabel("") : splitEventTitle(event).what) : event.title, event)}
       style={{ minHeight: onPhone || currentView !== "month" ? undefined : 700 }}
     />
   );

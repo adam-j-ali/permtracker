@@ -254,7 +254,7 @@ export default defineSchema({
     calendarSyncN400: v.optional(v.boolean()),
     // An OPT case's days, their own switch: absent means on (lib/optRoad.ts optRemindersOpen)
     calendarSyncOpt: v.optional(v.boolean()),
-    // The person's own to-dos on a case's private calendar address: absent means on.
+    // The person's own to-dos on a case's private calendar address: absent means off.
     calendarSyncTodos: v.optional(v.boolean()),
 
     // Google OAuth

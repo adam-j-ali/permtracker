@@ -78,12 +78,17 @@ export function CalendarAddressesSection() {
       </p>{" "}
       {todosOpen && profile ? (
         <div className="flex min-h-11 items-center justify-between gap-4">
-          <Label htmlFor="calendar-todos" className="text-sm font-medium text-foreground">
-            Put my to-dos on calendar addresses
-          </Label>{" "}
+          <div>
+            <Label htmlFor="calendar-todos" className="text-sm font-medium text-foreground">
+              Put my to-dos on calendar addresses
+            </Label>{" "}
+            <p className="text-sm text-muted-foreground">
+              Each to-do&apos;s words and day go on the address. On a case that&apos;s private or has a court date, it says only &ldquo;Your to-do&rdquo;.
+            </p>
+          </div>{" "}
           <Switch
             id="calendar-todos"
-            checked={profile.calendarSyncTodos !== false}
+            checked={profile.calendarSyncTodos === true}
             onCheckedChange={(on) => void updateProfile({ calendarSyncTodos: on }).catch((error: unknown) => handleOperationError(error, { userMessage: "Couldn’t save that. Try again." }))}
           />
         </div>

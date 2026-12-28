@@ -89,7 +89,7 @@ function Rows({ dates, nameOf, className }: { dates: readonly DeadlineItem[]; na
               <span className={cn("font-heading text-lg font-bold @xl:col-start-1 @xl:row-start-1", late && "text-destructive-text")}>{formatDeadlineDate(d.dueDate)}</span>{" "}
               {/* On a phone how far it is sits beside the date, and what it is runs the width under both. */}
               <span className="col-span-2 row-start-2 min-w-0 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
-                <span className="block text-base font-semibold">
+                <span className="block text-base font-semibold" data-private={d.noteId ? true : undefined}>
                   <KeepWhole>{d.label}</KeepWhole>
                 </span>{" "}
                 <span className="block text-base text-muted-foreground" data-private={own && !own.named ? undefined : true}>

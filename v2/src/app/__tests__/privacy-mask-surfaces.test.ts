@@ -92,7 +92,24 @@ const SURFACES: Record<string, string> = {
   "components/chat/InChatConfirmationCard.tsx": "an action's arguments",
 };
 
+/** Where a to-do's own words are printed beside lines that aren't private, and the mark they carry there. */
+const TODO_WORDS: Record<string, RegExp> = {
+  "components/dashboard/DeadlineItem.tsx": /data-private=\{deadline\.noteId/,
+  "components/dashboard/DeadlinesPrintSheet.tsx": /data-private=\{d\.noteId/,
+  "components/greenCard/YourDates.tsx": /data-private=\{d\.noteId/,
+  "components/calendar/CalendarEvent.tsx": /ownWords \? <span data-private>\{title\}[\s\S]*ownWords=\{event\.deadlineType === TODO_TYPE\}|data-private=\{event\.deadlineType === TODO_TYPE/,
+  "components/calendar/CalendarMobileList.tsx": /TODO_TYPE \? <span data-private>/,
+  "components/calendar/CalendarView.tsx": /TODO_TYPE \? todoLabel\(""\)/,
+  "components/calendar/NextDue.tsx": /ownWords=\{e\.deadlineType === TODO_TYPE\}/,
+  "components/calendar/MyCalendar.tsx": /data-private=\{isTodoLabel\(words\)/,
+  "components/todos/CaseTodos.tsx": /data-private/,
+};
+
 describe("the privacy mask's surfaces", () => {
+  it.each(Object.entries(TODO_WORDS))("%s marks a to-do's words", (file, mark) => {
+    expect(read(file)).toMatch(mark);
+  });
+
   it.each(Object.entries(SURFACES))("%s marks %s", (file, _why) => {
     expect(read(file)).toMatch(/data-private|"data-private"|isPrivate|currentIsPrivate|usePrivacyMaskOn/);
   });

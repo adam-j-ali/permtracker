@@ -45,6 +45,14 @@ export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiar
   };
 }
 
+/**
+ * A to-do's words as they may leave the app (an email, a push, a calendar address): none ("") on an asylum, TPS or
+ * DACA case, on one with a court hearing, or when they hold a telling word. What's sent then says only "Your to-do".
+ */
+export function outsideTodoWords(c: Pick<NamedCase, "caseBasis" | "courtHearings">, words: string): string {
+  return PRIVATE_BASES.has(c.caseBasis) || (c.courtHearings?.length ?? 0) > 0 || TELLING.test(words) ? "" : words;
+}
+
 export function calendarCaseNamesOpen(): boolean {
   return process.env.CALENDAR_CASE_NAMES_OPEN === "on";
 }

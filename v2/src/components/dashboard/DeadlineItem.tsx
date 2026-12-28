@@ -20,7 +20,7 @@ export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType 
       href={`/cases/${deadline.caseId}`}
       title={caseTitle(c, deadline.ownTitle)}
       sub={hasWho(c) ? <CaseWho c={c} /> : null}
-      detail={<span className="block text-foreground">{keepWhole(deadline.label)}</span>}
+      detail={<span className="block text-foreground" data-private={deadline.noteId ? true : undefined}>{keepWhole(deadline.label)}</span>}
       aside={countdownWords(deadline.daysUntil)}
       asideClassName={overdue ? "text-destructive" : undefined}
       asideDetail={formatDeadlineDate(deadline.dueDate)}

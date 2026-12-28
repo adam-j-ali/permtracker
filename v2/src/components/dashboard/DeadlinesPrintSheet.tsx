@@ -30,7 +30,7 @@ export function DeadlinesPrintSheet({ items, printedOn }: { items: readonly Dead
                   <span className="block font-semibold">{name}</span>{" "}
                   {who ? <span className="block text-xs">{who}</span> : null}
                 </td>
-                <td className="py-1.5">{keepWhole(d.label)}</td>
+                <td className="py-1.5" data-private={d.noteId ? true : undefined}>{keepWhole(d.label)}</td>
               </tr>
             );
           })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { isTodoLabel } from "@convex/lib/todos";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
@@ -124,7 +125,7 @@ function DayCard({ d, first, today }: { d: CalendarDayGroup; first: boolean; tod
       <p className="font-mono text-sm font-bold text-muted-foreground">{when}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(d.date)}</p>{" "}
       {d.all.map((words) => (
-        <p key={words} className="mt-1 text-base font-semibold">
+        <p key={words} className="mt-1 text-base font-semibold" data-private={isTodoLabel(words) ? true : undefined}>
           <KeepWhole>{words}</KeepWhole>{" "}
         </p>
       ))}{" "}
