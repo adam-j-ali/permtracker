@@ -57,11 +57,14 @@ function MonthFollow({
   source,
   className,
   words,
+  pageMonth = null,
 }: {
   forms: readonly MonthFollowChoice[];
   source: string;
   className?: string;
   words?: MonthFollowWords;
+  /** The filing month the page is marked at, carried in like one picked on it. */
+  pageMonth?: string | null;
 }) {
   const { observe, onFocusCapture } = useAlertFormTelemetry("month", source);
   const formId = useId();
@@ -74,7 +77,7 @@ function MonthFollow({
   const [message, setMessage] = useState("");
   const [queued, setQueued] = useState(false);
 
-  const asked = useUrlSearchParams().get(FILED_PARAM);
+  const asked = useUrlSearchParams().get(FILED_PARAM) ?? pageMonth;
   const [followed, setFollowed] = useState<string | null>(null);
   /** The reader picked a month in the page's own boxes, so the form names it and asks only for the email. */
   const [carried, setCarried] = useState(false);

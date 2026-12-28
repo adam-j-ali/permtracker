@@ -35,6 +35,15 @@ describe("MonthFollowForm", () => {
     expect(JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body)).month).toBe("2025-03");
   });
 
+  it("sends the month its page is marked at", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ok: true, message: "Check your inbox." }));
+    const { container } = render(<MonthFollowForm forms={FORMS} source="uscis-form-page" pageMonth="2025-04" />);
+    expect(container.textContent).toContain("Your I-485, filed in April 2025");
+    await send(container);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body)).month).toBe("2025-04");
+  });
+
   it("chooses no month the reader didn't, nor one that can't be followed", async () => {
     address.current = "filed=2020-01";
     const fetchMock = vi.spyOn(globalThis, "fetch");
