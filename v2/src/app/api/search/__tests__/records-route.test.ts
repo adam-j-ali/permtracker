@@ -64,6 +64,8 @@ afterAll(() => {
 });
 
 const get = (qs: string) => new Request(`https://permtracker.app/api/search?${qs}`, { headers: { "x-real-ip": "203.0.113.9" } });
+/** The made-up withheld name as a statement would look for it. */
+const SOUGHT = /%(jane|example)/;
 type Body = { rows: { values: Record<string, unknown>; href?: string }[]; groups: number; refused: string[]; query: string };
 
 describe("GET /api/search, a list of records", () => {
@@ -119,7 +121,7 @@ describe("GET /api/search, a list of records", () => {
     expect((await GET(get("view=records&programs=perm"))).status).toBe(400);
   });
 
-  it("finds nothing by a withheld employer's name, in the box, a name field or as a page, and reads nothing for it", async () => {
+  it("finds nothing by a withheld employer's name, in the box, a name field or as a page, and never asks the database for it", async () => {
     const asks = [
       "view=records&programs=perm-employers&perm-employers.name=Jane Q Example",
       "view=records&programs=perm-employers&q=jane q example",
@@ -137,8 +139,8 @@ describe("GET /api/search, a list of records", () => {
       expect(r.status, qs).toBe(200);
       if (qs.includes("format=csv")) expect((await r.text()).trim().split("\n"), qs).toHaveLength(1);
       else expect(((await r.json()) as Body).groups, qs).toBe(0);
-      // Answered before any read: the database never sees the name.
-      expect(vi.mocked(rows), qs).not.toHaveBeenCalled();
+      // Read as a name nobody has: what was typed is never looked for (the exclusions carry the server's own list).
+      expect(JSON.stringify(vi.mocked(rows).mock.calls).toLowerCase(), qs).not.toMatch(SOUGHT);
     }
     // Words that match no withheld entity still read.
     expect(((await (await GET(get("view=records&programs=perm-employers&q=acme"))).json()) as Body).groups).toBe(2);
@@ -231,7 +233,7 @@ describe("GET /api/search, a list of records", () => {
     const { rows } = await import("@/lib/db/client");
     vi.mocked(rows).mockClear();
     expect(((await (await GET(get("view=records&programs=opt-employers&q=jane q example"))).json()) as Body).groups).toBe(0);
-    expect(vi.mocked(rows)).not.toHaveBeenCalled();
+    expect(JSON.stringify(vi.mocked(rows).mock.calls).toLowerCase()).not.toMatch(SOUGHT);
   });
 
   it("leaves a withheld school out of the certified schools, by its school or its campus, rows and count alike", async () => {
@@ -357,5 +359,31 @@ describe("GET /api/search, a list of records", () => {
     missing.column = null;
     expect(lists.some((l) => l.key === "cap-exempt" && l.n === null)).toBe(true);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+});
+
+describe("a removed name and a name nobody has", () => {
+  beforeEach(() => {
+    resetListPagingForTests();
+    resetRecordCachesForTests();
+    clearSearchAnswers();
+  });
+
+  // The address echoes the words asked, so it's the one part left out.
+  const answer = async (view: string, typed: string) => {
+    const res = await GET(get(`programs=warn-notices&q=${encodeURIComponent(typed)}${view}`) as never);
+    const body = (await res.json()) as Record<string, unknown>;
+    delete body.query;
+    return { status: res.status, body };
+  };
+
+  it.each([
+    ["bars by month", "&view=record-series&grain=month"],
+    ["bars by day", "&view=record-series&grain=day"],
+    ["a comparison", "&view=record-compare&preset=last-year&grain=month"],
+    ["a comparison to date", "&view=record-compare&preset=fy-to-date&grain=month"],
+    ["the list", "&view=records"],
+  ])("answer alike for %s", async (_, view) => {
+    expect(await answer(view, "Jane Q Example")).toEqual(await answer(view, "Nobody R Nobody"));
   });
 });

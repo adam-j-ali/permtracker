@@ -11,8 +11,10 @@ import { batchParam } from "@/lib/search/numbers";
 import { ComparePanel } from "./ComparePanel";
 import { CourtCases, CourtViews } from "./CourtCases";
 import { CourtDecisions } from "./CourtDecisions";
+import { CourtPeriods } from "./CourtPeriods";
 import { CourtNameMatches } from "./CourtNameMatches";
 import { RecordNameMatches } from "./RecordNameMatches";
+import { RecordPeriods } from "./RecordPeriods";
 import { RecordRows } from "./RecordRows";
 import { FilterChips } from "./FilterChips";
 import { FilterPanel } from "./FilterPanel";
@@ -46,12 +48,14 @@ import {
 } from "@/lib/search/address";
 import { presetQuery, scopeMissing, withScope, type SearchPreset } from "@/lib/search/presets";
 import { MERGED_PAGE_MAX } from "@/lib/search/engine";
-import { sortsFor, tablesFor } from "@/lib/search/plan";
+import { finestOfSearch, sortsFor, tablesFor } from "@/lib/search/plan";
 import { picksCases, PICK_FIRST } from "@/lib/search/courtCases";
 import { EMPTY_COURT, type NameDim } from "@/lib/search/courts";
 import { pageRecords, recordSet } from "@/lib/search/records";
 import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
-import type { Period } from "@/lib/search/periods";
+import { DEFAULT_WINDOW_DAYS, type Period } from "@/lib/search/periods";
+import { MONTH_PRESETS, PRESETS } from "@/lib/search/compare";
+import { grainFor, grainsFor } from "@/lib/search/recordTime";
 import { tooBroadWords } from "@/lib/search/tooBroad";
 import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { FoldCaret } from "@/components/data/Fold";
@@ -76,11 +80,10 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  */
 
 /** The bars a day or week view draws when the search names no range for its date: a screen's worth, never 1,000. */
-const WINDOW_DAYS: Partial<Record<SearchView["grain"], number>> = { day: 90, week: 730 };
 
 /** The search the bars read: a day or week view without its own range gets the last few months or two years. */
 function seriesQuery(q: SearchQuery, view: SearchView, today: string): { query: SearchQuery; note?: string } {
-  const days = WINDOW_DAYS[view.grain];
+  const days = DEFAULT_WINDOW_DAYS[view.grain];
   const [from, to] = view.lens === "filed" ? [q.filedFrom, q.filedTo] : [q.decidedFrom, q.decidedTo];
   if (!days || from || to) return { query: q };
   const start = dayFromNumber(dayNumber(today) - days + 1);
@@ -98,6 +101,20 @@ function seriesQuery(q: SearchQuery, view: SearchView, today: string): { query: 
 export function withTyped(q: SearchQuery, line: string): SearchQuery {
   const listed = batchParam(line);
   return listed ? { ...q, text: null, numbers: listed.split(","), page: 1 } : { ...q, text: line || null, page: 1 };
+}
+
+const MODE_OPTIONS: { value: SearchView["mode"]; label: string }[] = [
+  { value: "list", label: "List" },
+  { value: "period", label: "Bars by period" },
+];
+
+/** List or bars, for a part of the search that has no DOL cases' switch above it. */
+function ModeSwitch({ view, onView }: { view: SearchView; onView: (next: SearchView) => void }) {
+  return (
+    <div className="mb-6 border-b-2 border-foreground pb-4">
+      <ChoiceRow<SearchView["mode"]> label="Show as" options={MODE_OPTIONS} value={view.mode} onChange={(mode) => onView({ ...view, mode })} />
+    </div>
+  );
 }
 
 export function MasterSearch({
@@ -188,19 +205,27 @@ export function MasterSearch({
   const listAsked = live && dol && view.mode === "list" && !(seeded && seeded.per === per);
   const list = usePublicQuery<ListAnswer>(listAsked ? apiUrl("list", asked, {}, carried) : "skip");
   const counts = useFacets(query, carried, live && dol, seeded?.facets);
-  const series = useMemo(() => (today ? seriesQuery(query, view, today) : null), [query, view, today]);
+  // Dates that go no finer than a month (a receipt's filing) count by month or more.
+  const tables = useMemo(() => tablesFor(query), [query]);
+  const finest = finestOfSearch(tables, view.lens);
+  const grain = grainFor(finest, view.grain);
+  const receipts = !tables.includes("uscis_search") ? null : tables.length === 1 ? ("only" as const) : ("some" as const);
+  const series = today ? seriesQuery(query, { ...view, grain }, today) : null;
   const bars = usePublicQuery<SeriesAnswer>(
-    live && dol && view.mode === "period" && series ? apiUrl("series", series.query, { grain: view.grain, lens: view.lens }, carried) : "skip",
+    live && dol && view.mode === "period" && series ? apiUrl("series", series.query, { grain, lens: view.lens }, carried) : "skip",
   );
   // The court cases one by one, once something narrows them: until then the counts stay, with what to pick.
   const caseKind = courts ? query.court.cases.kind : null;
-  const casesAsked = live && caseKind !== null && (picksCases(query.court) || !!query.text);
+  // The bars read their own counts, so neither the decisions nor the cases are read behind them.
+  const casesAsked = live && view.mode === "list" && caseKind !== null && (picksCases(query.court) || !!query.text);
   const caseAnswer = usePublicQuery<CourtCasesWire>(casesAsked ? apiUrl("court-cases", asked) : "skip");
   const casesListed = casesAsked && !caseAnswer.data?.needs;
-  const courtAnswer = usePublicQuery<CourtWire>(live && courts && !casesListed ? apiUrl("courts", asked) : "skip");
+  const courtAnswer = usePublicQuery<CourtWire>(live && view.mode === "list" && courts && !casesListed ? apiUrl("courts", asked) : "skip");
   const courtShown = courtAnswer.data ?? courtAnswer.previous;
   const casesShown = caseAnswer.data ?? caseAnswer.previous;
-  const recordAnswer = usePublicQuery<RecordWire>(live && recordList ? apiUrl("records", asked) : "skip");
+  // A list with dates shows as bars too, when the search does; its own rows are read only for the list.
+  const recordBars = view.mode === "period" && !!recordList?.time;
+  const recordAnswer = usePublicQuery<RecordWire>(live && recordList && !recordBars ? apiUrl("records", asked) : "skip");
   // A picked page's name, kept as it's picked from a name under the box (the chip says it, not its slug), or read off a
   // row of its own on the page.
   const [pageNames, setPageNames] = useState<Record<string, string>>({});
@@ -281,7 +306,6 @@ export function MasterSearch({
     ]),
   ];
   const searched = chipsOf(query, {}).length > 0;
-  const tables = tablesFor(query);
   const merged = tables.length > 1;
   // A search listing the USCIS receipts our sample checked is kept out of search engines (the Privacy Policy's "Our
   // sample of USCIS cases"), here as on the server's answer (next.config.ts and /api/search). So is a list of court cases.
@@ -506,15 +530,7 @@ export function MasterSearch({
           {dol ? (
           <>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-foreground pb-4">
-            <ChoiceRow<SearchView["mode"]>
-              label="Show as"
-              options={[
-                { value: "list", label: "List" },
-                { value: "period", label: "Bars by period" },
-              ]}
-              value={view.mode}
-              onChange={(mode) => show(query, { ...view, mode })}
-            />{" "}
+            <ChoiceRow<SearchView["mode"]> label="Show as" options={MODE_OPTIONS} value={view.mode} onChange={(mode) => show(query, { ...view, mode })} />{" "}
             <div className="flex min-w-0 max-w-full flex-wrap items-end gap-3">
               {view.mode === "list" ? (
                 <label className="block min-w-0 max-w-full text-sm font-semibold">
@@ -616,6 +632,9 @@ export function MasterSearch({
           ) : (
             <div className="mt-6">
               <PeriodView
+                grain={grain}
+                grains={grainsFor(finest)}
+                receipts={receipts}
                 programs={query.programs}
                 points={bars.data?.points}
                 failed={bars.failed}
@@ -628,7 +647,7 @@ export function MasterSearch({
                 note={series?.note}
                 marked={marked}
               />{" "}
-              <ComparePanel programs={query.programs} view={view} onView={(v) => show(query, v)} points={bars.data?.points} answer={compare.data} failed={compare.failed} />
+              <ComparePanel presets={finest === "month" ? MONTH_PRESETS : PRESETS} programs={query.programs} view={view} onView={(v) => show(query, v)} points={bars.data?.points} answer={compare.data} failed={compare.failed} />
             </div>
           )}
           </>
@@ -637,7 +656,15 @@ export function MasterSearch({
               both are. */}
           {courts ? (
             <div className={cn(dol ? "mt-12 border-t-2 border-foreground pt-8" : "mt-6")}>
-              {caseKind && casesListed ? (
+              {!dol ? <ModeSwitch view={view} onView={(v) => show(query, v)} /> : null}{" "}
+              {view.mode === "period" ? (
+                <CourtPeriods
+                  query={query}
+                  view={view}
+                  onChange={show}
+                  heading={dol ? <p className="mt-1 text-base text-soft">Beside the DOL cases above.</p> : undefined}
+                />
+              ) : caseKind && casesListed ? (
                 <CourtCases
                   kind={caseKind}
                   query={query}
@@ -679,6 +706,16 @@ export function MasterSearch({
           {/* A list of records: in the list's place when it's picked alone, after the cases and decisions otherwise. */}
           {recordList ? (
             <div className={cn(dol || courts ? "mt-12 border-t-2 border-foreground pt-8" : "mt-6")}>
+              {recordList.time && !dol && !courts ? <ModeSwitch view={view} onView={(v) => show(query, v)} /> : null}{" "}
+              {recordBars ? (
+                <RecordPeriods
+                  set={recordList}
+                  query={query}
+                  view={view}
+                  onChange={show}
+                  heading={dol || courts ? <p className="mt-1 text-base text-soft">{`Beside the ${dol ? "DOL cases" : "court decisions"} above.`}</p> : undefined}
+                />
+              ) : (
               <RecordRows
                 set={recordList}
                 query={query}
@@ -691,6 +728,7 @@ export function MasterSearch({
                 heading={dol || courts ? <p className="mt-1 text-base text-soft">{`Beside the ${dol ? "DOL cases" : "court decisions"} above.`}</p> : undefined}
                 scrollTo={listScroll}
               />
+              )}
             </div>
           ) : null}{" "}
           {/* The next step after an answer: keep it (a link that reopens exactly this search) and, for one employer,

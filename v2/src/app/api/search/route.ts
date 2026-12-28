@@ -3,15 +3,16 @@ import { NextResponse } from "next/server";
 import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
-import { PRESETS, type Preset } from "@/lib/search/compare";
+import { MONTH_PRESETS, PRESETS, type Preset } from "@/lib/search/compare";
 import { keptCounts, keptList } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { readLcaPay } from "@/lib/db/lcaCases";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import type { LcaPay } from "@/lib/lcaPay";
-import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
+import { GRAINS, periodOf, shiftPeriod, type Grain } from "@/lib/search/periods";
+import { grainFor } from "@/lib/search/recordTime";
+import { FACET_FIELDS, finestOfSearch, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
@@ -27,7 +28,7 @@ import { caseCsv, PICK_FIRST } from "@/lib/search/courtCases";
 import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
-import { HIDDEN, listsHolding, readRecords, recordsMissing } from "@/lib/db/records";
+import { HIDDEN, listsHolding, NoTimeView, readRecordCompare, readRecordSeries, readRecords, recordsMissing } from "@/lib/db/records";
 import { letterIndexBuilt, withheldForBuiltIndexes } from "@/lib/search/withheldReady";
 import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
 import { SITE_URL } from "@/lib/constants/site";
@@ -57,7 +58,9 @@ import { softFail } from "@/lib/softRead";
  * LISTS OF RECORDS (Dec 14 2026), employers and law firms as rows, are programs of the same search too
  * (`programs=perm-employers`, one list at a time, src/lib/search/recordSets.ts): `view=records` answers one page of the
  * list's rows, or its counts grouped as the address asks, with the count, the totals and each row's page;
- * `format=csv` the same view as a file of at most CSV_ROW_CAP rows. A list picked alone asks no DOL view.
+ * `format=csv` the same view as a file of at most CSV_ROW_CAP rows. A list picked alone asks no DOL view. A list with
+ * dates also answers `view=record-series` (its rows and figures by period, `grain`) and `view=record-compare` (two
+ * periods, as `view=compare` takes them), by the date `<set>.on` names (src/lib/search/recordTime.ts).
  * `view=record-lists` names the lists holding one employer's or law firm's page (`family`, `slug`), with each count.
  *
  * GUARDED LIKE EVERY DATA ROUTE: a page at a time (at most 100 rows), each counted against the reader's address with
@@ -240,6 +243,27 @@ async function recordsView(request: Request, p: URLSearchParams, query: SearchQu
   );
 }
 
+/** A list's bars by period, or two of its periods side by side. */
+async function recordTimeView(request: Request, p: URLSearchParams, query: SearchQuery, refused: string[], comparing: boolean): Promise<NextResponse> {
+  const set = recordSet(query.records.set);
+  if (!set) return bad("Pick a list of records to count by period (programs=<list>)");
+  const grain = (p.get("grain") ?? "month") as Grain;
+  if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
+  const taken = takeListPage("caseSearch", request, 0, 1);
+  if (!taken.ok) return listPagingRefusal(taken.retryAfter);
+  if (!comparing) {
+    const series = await sourced(set.label, readRecordSeries(query.records, query.text, grain));
+    return NextResponse.json({ ...series, refused: [...refused, ...series.refused], query: searchToParams(query).toString() }, { headers: CACHE });
+  }
+  const preset = (p.get("preset") ?? "previous") as Preset;
+  if (!(PRESETS as readonly string[]).includes(preset)) return bad(`"${preset}" isn't a comparison: ${PRESETS.join(", ")}`);
+  const focusRaw = p.get("focus");
+  const focus = focusRaw ? dayBound(focusRaw, false) : null;
+  if (focusRaw && !focus) return bad(`"${focusRaw.slice(0, 40)}" isn't a day, a month or a year to compare`);
+  const answer = await sourced(set.label, readRecordCompare(query.records, query.text, { preset, grain, focus }));
+  return NextResponse.json({ ...answer, refused: [...refused, ...answer.refused], query: searchToParams(query).toString() }, { headers: CACHE });
+}
+
 /** The lists of records holding one employer's or law firm's page, with how many rows each: what a name opens. */
 async function recordListsView(request: Request, p: URLSearchParams): Promise<NextResponse> {
   const family = p.get("family");
@@ -288,6 +312,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (view === "court-cases") return await courtCasesView(request, p, query, refused);
     if (view === "court-names") return await courtNamesView(query);
     if (view === "records") return await recordsView(request, p, query, refused);
+    if (view === "record-series" || view === "record-compare") return await recordTimeView(request, p, query, refused, view === "record-compare");
     // The courts or a list of records picked alone ask no DOL view: view=courts and view=records read them.
     if (!dolAsked(query) && view !== "compare") {
       const note = query.records.set
@@ -349,7 +374,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       const lens = (p.get("lens") ?? "filed") as Lens;
       if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
       if (lens !== "filed" && lens !== "decided") return bad(`"${lens}" isn't a date to count by: filed or decided`);
-      const [points, updatedAt] = await Promise.all([seriesOf(query, grain, lens, read, easternDay()), indexUpdatedAt()]);
+      const [points, updatedAt] = await Promise.all([seriesOf(query, grainFor(finestOfSearch(tables, lens), grain), lens, read, easternDay()), indexUpdatedAt()]);
       return NextResponse.json(
         { points, updatedAt, refused, query: searchToParams(query).toString() },
         { headers: { ...CACHE, ...robotsFor(query) } },
@@ -374,8 +399,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       const focusRaw = p.get("focus");
       const focus = focusRaw ? dayBound(focusRaw, false) : null;
       if (focusRaw && !focus) return bad(`"${focusRaw.slice(0, 40)}" isn't a day, a month or a year to compare`);
+      // Dates printed by month (a receipt's) compare only whole months: the newest is the last one that's over.
+      const finest = finestOfSearch(tables, preset === "cohort" ? "filed" : lens);
+      if (finest === "month" && !MONTH_PRESETS.includes(preset)) return bad("USCIS receipts are dated by month, so they can't be compared over the last 30 days");
+      const today = finest === "month" ? shiftPeriod(periodOf(easternDay(), "month"), -1).end : easternDay();
       const [answer, updatedAt] = await Promise.all([
-        compareOf(query, { preset, grain, lens, focus }, read, easternDay()),
+        compareOf(query, { preset, grain: grainFor(finest, grain), lens, focus }, read, today),
         indexUpdatedAt(),
       ]);
       return NextResponse.json(
@@ -383,9 +412,10 @@ export async function GET(request: Request): Promise<NextResponse> {
         { headers: { ...CACHE, ...robotsFor(query) } },
       );
     }
-    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, covers, courts, court-cases, court-names or records`);
+    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, covers, courts, court-cases, court-names, records, record-series or record-compare`);
   } catch (err) {
-    if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
+    if (err instanceof NoTimeView) return bad(err.message);
+    if (err instanceof Error && /periods: pick a longer period|hasn't started|comparison these dates|holds no dates/.test(err.message)) return bad(err.message);
     if (err instanceof CaseFileMissing) {
       return NextResponse.json(
         { error: "The immigration court cases are being added: they'll be here once EOIR's file is next loaded. Their counts are here now." },

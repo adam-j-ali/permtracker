@@ -3,6 +3,7 @@ import "server-only";
 import { postSlug } from "@convex/lib/consularReport";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
+import { periodOf, type Grain } from "@/lib/search/periods";
 import { isWithheldQuery, nocase, parseWithheldEnv } from "@/lib/privacy/withheld";
 import {
   fieldOf,
@@ -12,7 +13,6 @@ import {
   recordSet,
   RECORD_SET_KEYS,
   setsForPage,
-  sortOf,
   sourceOf,
   type Hidden,
   type RecordAnswer,
@@ -21,6 +21,8 @@ import {
   type RecordSet,
   type RowPage,
 } from "@/lib/search/records";
+import { recordCompare, recordSeries, timeDateOf, type CompareRequest, type Held, type RecordCompare, type RecordSeries } from "@/lib/search/recordTime";
+import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
@@ -52,22 +54,25 @@ const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs
 const figures = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS });
 const readerOf = (set: RecordSet) => (set.family ? answers.read : figures.read);
 
+/** Words nothing is called: each as long as the one it stands for and more, so a read with them costs what any unknown name's does. */
+const nobody = (v: string) => v.replace(/[a-z0-9]+/gi, (word) => `${"q".repeat(word.length)}zqx`);
+
 /**
- * The search asks by a withheld entity's real name or slug: the box's words, a name field's letters, or a page. It
- * then answers "no match", never the next-closest rows, as the name suggestions and the case search do.
+ * The search asks by a withheld entity's real name or slug: the box's words, a name field's letters, or a page. It is
+ * then read as a name nobody has, so the answer, its dates, its notes and the time it takes are an unknown name's, the
+ * database never sees the name, and nothing says a removal happened. Any other search comes back as it was.
  */
-export function withheldAsked(set: RecordSet, ask: RecordAsk, text: string | null): boolean {
-  // A field naming the other kind (a firm's employers) is asked of that kind's list.
-  for (const f of set.fields) {
-    if (f.kind === "text" && f.names && (ask.filters[f.key] ?? []).some((v) => isWithheldQuery(f.names!, v))) return true;
-  }
-  if (!set.family) return false;
-  const kind = set.family === "firm" ? "attorney" : "employer";
-  const asked = [
-    text,
-    ...set.fields.filter((f) => (f.kind === "text" && f.words) || f.kind === "page").flatMap((f) => ask.filters[f.key] ?? []),
-  ];
-  return asked.some((v) => !!v && isWithheldQuery(kind, v));
+export function asNobody(set: RecordSet, ask: RecordAsk, text: string | null): { ask: RecordAsk; text: string | null } {
+  const own = set.family === "firm" ? "attorney" : "employer";
+  const filters = Object.fromEntries(
+    Object.entries(ask.filters).map(([key, values]) => {
+      const f = fieldOf(set, key);
+      // A field naming the other kind (a firm's employers) is asked of that kind's list.
+      const kind = f?.kind === "text" && f.names ? f.names : set.family && f && ((f.kind === "text" && f.words) || f.kind === "page") ? own : null;
+      return [key, kind ? values.map((v) => (isWithheldQuery(kind, v) ? nobody(v) : v)) : values];
+    }),
+  );
+  return { ask: { ...ask, filters }, text: set.family && text && isWithheldQuery(own, text) ? nobody(text) : text };
 }
 
 /**
@@ -149,16 +154,11 @@ async function linked(set: RecordSet, answer: RecordAnswer): Promise<RecordAnswe
   };
 }
 
-/** An answer with nothing in it, read from nothing. */
-function noMatch(set: RecordSet, ask: RecordAsk, page: number, per: number): RecordAnswer {
-  return { set: set.key, group: [...ask.group], sort: sortOf(set, ask), page, per, refused: [], rows: [], groups: 0, total: { n: 0, sums: {} } };
-}
-
 /** One page of a search's set, with its count, totals and each row's page. */
-export async function readRecords(ask: RecordAsk, text: string | null, page: number, per: number): Promise<RecordAnswer> {
-  const set = recordSet(ask.set);
-  if (!set) throw new Error(`No set is called "${ask.set}"`);
-  if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
+export async function readRecords(typed: RecordAsk, typedText: string | null, page: number, per: number): Promise<RecordAnswer> {
+  const set = recordSet(typed.set);
+  if (!set) throw new Error(`No set is called "${typed.set}"`);
+  const { ask, text } = asNobody(set, typed, typedText);
   if (set.index && !(await indexExists(set.index))) throw new NotBuiltYet(set);
   try {
     const newest = await newestOf(set);
@@ -168,6 +168,63 @@ export async function readRecords(ask: RecordAsk, text: string | null, page: num
     const m = e instanceof Error ? /no such column: ([\w.]+)/.exec(e.message) : null;
     if (m && set.pending?.includes(m[1]!.split(".").pop()!)) throw new NotBuiltYet(set);
     throw e;
+  }
+}
+
+/**
+ * The first day and the newest day a list's rows reach by the date counted by, no later than today: a bar or a
+ * comparison ends where the data does, and says so. Each is one MIN or MAX of the bare column, which an index leading
+ * with it answers without walking the table.
+ */
+async function heldOf(set: RecordSet, ask: RecordAsk): Promise<Held> {
+  const { field, finest } = timeDateOf(set, ask)!;
+  const col = field.sql.startsWith("+") ? field.sql.slice(1) : field.sql;
+  const today = easternDay();
+  // Today as the column writes a day: a fiscal year, a month, or the day.
+  const now = finest === "fy" ? Number(periodOf(today, "fy").end.slice(0, 4)) : field.stored === "month" ? today.slice(0, 7) : today;
+  const from = `FROM ${sourceOf(set)} WHERE ${set.base ? `${set.base} AND ` : ""}${col} <> ''`;
+  const read = readerOf(set);
+  const [low, high] = await Promise.all([
+    read(`SELECT MIN(${col}) AS v ${from}`, []),
+    read(`SELECT MAX(${col}) AS v ${from} AND ${col} <= ?`, [now]),
+  ]);
+  const day = (v: unknown, end: boolean): string | null => {
+    if (v === null || v === undefined || v === "") return null;
+    if (finest === "fy") return periodOf(`${Number(v)}-09-30`, "fy")[end ? "end" : "start"];
+    const text = String(v);
+    // A month printed alone, or a month's data: its first day, or its last.
+    return finest === "month" || text.length === 7 ? periodOf(`${text.slice(0, 7)}-01`, "month")[end ? "end" : "start"] : text.slice(0, 10);
+  };
+  const asOf = day(high[0]?.v, true);
+  return { since: day(low[0]?.v, false), asOf: asOf && asOf > today ? today : asOf };
+}
+
+/** A list with its dates: none for one without a time view, or one still being added. */
+async function timeReadable(ask: RecordAsk): Promise<RecordSet> {
+  const set = recordSet(ask.set);
+  if (!set?.time) throw new NoTimeView();
+  if (set.index && !(await indexExists(set.index))) throw new NotBuiltYet(set);
+  return set;
+}
+
+/** A list's bars by period. */
+export async function readRecordSeries(typed: RecordAsk, typedText: string | null, grain: Grain): Promise<RecordSeries> {
+  const set = await timeReadable(typed);
+  const { ask, text } = asNobody(set, typed, typedText);
+  return recordSeries(ask, text, grain, await heldOf(set, ask), readerOf(set), HIDDEN);
+}
+
+/** Two periods of a list and the change between them. */
+export async function readRecordCompare(typed: RecordAsk, typedText: string | null, request: CompareRequest): Promise<RecordCompare> {
+  const set = await timeReadable(typed);
+  const { ask, text } = asNobody(set, typed, typedText);
+  return recordCompare(ask, text, request, await heldOf(set, ask), readerOf(set), HIDDEN);
+}
+
+/** A list that has no time view to read. */
+export class NoTimeView extends Error {
+  constructor() {
+    super("This list has no dates to count by");
   }
 }
 
@@ -194,8 +251,7 @@ export async function listsHolding(family: "employer" | "firm", slug: string): P
 
 /** A page's rows in one list, as its button opens it; 0 for a withheld name and for a list still being added. */
 async function rowsHeld(set: RecordSet, slug: string): Promise<number> {
-  const ask = pageRecords(set.key, slug);
-  if (withheldAsked(set, ask, null)) return 0;
+  const { ask } = asNobody(set, pageRecords(set.key, slug), null);
   if (set.index && !(await indexExists(set.index))) return 0;
   const plan = planRecords(ask, null, 1, 1, await newestOf(set), HIDDEN);
   if (plan.empty) return 0;
