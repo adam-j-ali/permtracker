@@ -100,6 +100,8 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   const phoneFolded = (p: FigurePoint) => series.slice(share ? 1 : 2).map((s) => ({ key: s.key, label: s.label, value: counted(p, s.key) }));
   const lined = picked.filter((p) => (p.cells[shown.key]?.value ?? null) !== null);
   const dropped = picked.length - lined.length;
+  // The table reads newest first where the points are months.
+  const listed = timed ? [...picked].reverse() : picked;
 
   return (
     <div>
@@ -169,8 +171,18 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
           {kind === "line" && !onShare && dropped > 0 ? (
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>
           ) : null}{" "}
-          <QuarterTable phone="two" label={label} head={[periodName, ...(share ? [SHARE.label] : []), ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
-            {(timed ? [...picked].reverse() : picked).map((p) => (
+          <QuarterTable
+            phone="two"
+            label={label}
+            head={[periodName, ...(share ? [SHARE.label] : []), ...series.map((s) => s.label)]}
+            bodyId={tablePages?.id}
+            dates={timed}
+            keys={[
+              listed.map((p) => p.month ?? p.label),
+              ...(share ? [listed.map(shareApproved)] : []),
+              ...series.map((s) => listed.map((p) => p.cells[s.key]?.value ?? null)),
+            ]}
+            rows={listed.map((p) => (
               <tr key={p.key} className="border-t border-border">
                 <th scope="row" className={`px-2 sm:px-3 py-2 font-semibold ${p.label.length > 12 ? "sm:min-w-40" : ""}`}>
                   {keepWhole(p.label)}{" "}
@@ -184,7 +196,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
                 ))}
               </tr>
             ))}
-          </QuarterTable>{" "}
+          />{" "}
           {tablePages ? (
             <ListPages listId={tablePages.id} total={picked.length} phonePerPage={tablePages.phonePerPage} paramKey={tablePages.id} noun={tablePages.noun} />
           ) : null}{" "}

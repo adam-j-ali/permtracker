@@ -27,7 +27,7 @@ import { searchOn } from "@/lib/search/switch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { CaveatFold } from "@/components/ui/note";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -418,33 +418,35 @@ export default async function UscisRfeRatesPage() {
             })}
           </ul>{" "}
           <FinePrint summary="Every visa and year as a table" className="mt-4">
-            <ScrollBox cue label="RFE share by visa and fiscal year">
-              <table className="pin-first min-w-[900px] w-full text-sm">
-                <thead>
-                  <tr className="border-b-2 border-border text-left">
-                    <th className="py-1.5 pr-3 font-bold">Visa{" "}</th>
-                    {fys.map((fy) => (
-                      <th key={fy} className="px-1.5 py-1.5 text-right font-bold">{`FY${String(fy).slice(2)}`}{" "}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visas.map((v) => (
-                    <tr key={v.key} className="border-b border-border/60">
-                      <td className="py-1.5 pr-3 font-bold">{keepWhole(v.label)}{" "}</td>
-                      {fys.map((fy) => {
-                        const yr = v.years.find((x) => x.fy === fy);
-                        return (
-                          <td key={fy} className="px-1.5 py-1.5 text-right font-mono tabular-nums">
-                            {yr ? pct(yr.rfeShare) : ""}{" "}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollBox>{" "}
+            <PagedTable
+              label="RFE share by visa and fiscal year"
+              tableClassName="pin-first min-w-[900px] w-full text-sm"
+              headClassName="border-b-2 border-border text-left"
+              noun="visas"
+              unpaged
+              columns={[
+                { label: "Visa", className: "py-1.5 pr-3 font-bold", keys: visas.map((v) => v.label) },
+                ...fys.map((fy) => ({
+                  label: `FY${String(fy).slice(2)}`,
+                  className: "px-1.5 py-1.5 text-right font-bold",
+                  keys: visas.map((v) => v.years.find((x) => x.fy === fy)?.rfeShare ?? null),
+                  descending: true,
+                })),
+              ]}
+              rows={visas.map((v) => (
+                <tr key={v.key} className="border-b border-border/60">
+                  <td className="py-1.5 pr-3 font-bold">{keepWhole(v.label)}{" "}</td>
+                  {fys.map((fy) => {
+                    const yr = v.years.find((x) => x.fy === fy);
+                    return (
+                      <td key={fy} className="px-1.5 py-1.5 text-right font-mono tabular-nums">
+                        {yr ? pct(yr.rfeShare) : ""}{" "}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            />{" "}
             <p className="mt-2">
               FY{fys[fys.length - 1]} runs to {monthLabel(h1b.last.fy, h1b.last.month)}. A blank cell is a year USCIS&apos;s files
               don&apos;t carry for that visa.

@@ -17,6 +17,7 @@ const CELL = "px-2 sm:px-3 py-2 text-right tabular-nums";
 export function PremiumRequests({ quarters, search = false }: { quarters: PremiumQuarter[]; search?: boolean }) {
   const { first, newest, pick, set, picked } = useQuarterPick(quarters);
   const forms = [...new Set(quarters.flatMap((q) => q.forms.map(([f]) => f)))].sort();
+  const newestFirst = [...picked].reverse();
   return (
     <div>
       <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
@@ -76,8 +77,19 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
           </ul>{" "}
           <ListPages listId="premium-quarters" total={picked.length} perPage={picked.length} phonePerPage={6} paramKey="quarters" noun="quarters" />{" "}
           <div className="max-sm:hidden">
-          <QuarterTable label="Premium requests by form, each quarter" phone="total" head={["Quarter", "With petition", "Added later", ...forms, "All"]}>
-            {[...picked].reverse().map((q) => (
+          <QuarterTable
+            label="Premium requests by form, each quarter"
+            phone="total"
+            head={["Quarter", "With petition", "Added later", ...forms, "All"]}
+            dates
+            keys={[
+              newestFirst.map((q) => q.month),
+              newestFirst.map((q) => q.concurrent),
+              newestFirst.map((q) => q.upgrade),
+              ...forms.map((f) => newestFirst.map((q) => q.forms.find(([name]) => name === f)?.[1] ?? null)),
+              newestFirst.map((q) => q.total),
+            ]}
+            rows={newestFirst.map((q) => (
               <tr key={q.month} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">
                   {`FY${q.fy} Q${q.quarter}`}{" "}
@@ -106,7 +118,7 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
                 <td className={`${CELL} font-bold`}>{formatInt(q.total)}{" "}</td>
               </tr>
             ))}
-          </QuarterTable>
+          />
           </div>
         </>
       )}

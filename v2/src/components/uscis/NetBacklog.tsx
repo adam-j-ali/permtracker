@@ -32,6 +32,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
         .sort((a, b) => b.value! - a.value!)
     : [];
   const counted = picked.filter((q) => q.total !== null);
+  const newestFirst = [...picked].reverse();
   const ends = counted.length > 1 ? ([counted[0]!, counted[counted.length - 1]!] as const) : null;
   return (
     <div>
@@ -66,15 +67,19 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
             line={`Newest, FY${last.fy} Q${last.quarter}: ${shown(last.total)} in the net backlog, ${shown(last.frontlog)} not yet opened.`}
             shutOn="both"
           >
-          <QuarterTable label="Net backlog and applications not yet opened, each quarter" head={["Quarter", "Net backlog", "Not yet opened"]}>
-            {[...picked].reverse().map((q) => (
+          <QuarterTable
+            label="Net backlog and applications not yet opened, each quarter"
+            head={["Quarter", "Net backlog", "Not yet opened"]}
+            dates
+            keys={[newestFirst.map((q) => q.month), newestFirst.map((q) => q.total), newestFirst.map((q) => q.frontlog)]}
+            rows={newestFirst.map((q) => (
               <tr key={q.month} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold whitespace-nowrap">{`FY${q.fy} Q${q.quarter}`}{" "}</th>
                 <td className={CELL}>{shown(q.total)}{" "}</td>
                 <td className={CELL}>{shown(q.frontlog)}{" "}</td>
               </tr>
             ))}
-          </QuarterTable>
+          />
           </PhonePart>{" "}
           <details className="group/fold mt-4">
             <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 gap-1.5">
@@ -82,8 +87,13 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
               {" "}
               <FoldCaret />
             </summary>{" "}
-            <QuarterTable phone="total" textColumns={2} label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
-              {byForm.map((r) => (
+            <QuarterTable
+              phone="total"
+              textColumns={2}
+              label={`Net backlog by form on ${longDate(last.end)}`}
+              head={["Form", "Line", "Net backlog"]}
+              keys={[byForm.map((r) => r.form), byForm.map((r) => r.title), byForm.map((r) => r.value)]}
+              rows={byForm.map((r) => (
                 <tr key={`${r.form}|${r.title}`} className="border-t border-border">
                   <th scope="row" className="px-2 sm:px-3 py-2 font-semibold sm:whitespace-nowrap">
                     {pages[r.form] ? (
@@ -99,7 +109,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
                   <td className={CELL}>{shown(r.value)}{" "}</td>
                 </tr>
               ))}
-            </QuarterTable>
+            />
           </details>
         </>
       )}
