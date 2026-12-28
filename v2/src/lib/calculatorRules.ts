@@ -51,7 +51,7 @@ export const USCIS_RFE_RULES = [
 
 export const PERM_FILING_RULES = [
   "20 CFR 656.40(c): a wage determination is valid for 90 days to one year, and recruitment begins, or the application is filed, inside it.",
-  "20 CFR 656.17(e): the recruitment steps run at least 30 and no more than 180 days before filing.",
+  "20 CFR 656.17(e): the recruitment steps run at least 30 and no more than 180 days before filing. One of a professional job's extra steps may fall inside the 30 days, and the others count from the day each began.",
   "20 CFR 656.10(d): the notice of filing stays posted for 10 consecutive business days.",
 ];
 
