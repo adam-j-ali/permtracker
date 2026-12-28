@@ -62,7 +62,7 @@ export function weekApproved(days: readonly ApprovalDay[]): string | null {
 }
 
 /**
- * The block page's first sentence: "USCIS approved 61 cases in block IOE09380 in the 7 days to December 28, 2026, 18 of
+ * The block page's first sentence: "USCIS approved at least 61 cases in block IOE09380 in the 7 days to December 28, 2026, 18 of
  * them I-485s." The form named is the one with the most of them; every form together only when that's all there is.
  */
 export function weekAnswer(packed: ApprovalDays | null, block: string): string | null {
@@ -74,7 +74,10 @@ export function weekAnswer(packed: ApprovalDays | null, block: string): string |
     .filter((k) => k !== ALL_FORMS)
     .map((k) => [k, count(k)] as const)
     .reduce((a, b) => (b[1] > a[1] ? b : a), ["", 0]);
-  const said = `USCIS approved ${total ? formatInt(total) : "no"} ${total === 1 ? "case" : "cases"} in block ${block} in the ${APPROVAL_DAYS} days to ${longDate(week.asOf)}`;
+  const span = `in block ${block} in the ${APPROVAL_DAYS} days to ${longDate(week.asOf)}`;
+  if (!total) return `No approvals seen yet ${span}.`;
+  // "At least": the newest days grow as more of the block's cases are read again.
+  const said = `USCIS approved at least ${formatInt(total)} ${total === 1 ? "case" : "cases"} ${span}`;
   return most > 0 && most < total ? `${said}, ${formatInt(most)} of them ${form}${most === 1 ? "" : "s"}.` : `${said}.`;
 }
 

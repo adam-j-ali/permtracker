@@ -57,7 +57,7 @@ describe("share pictures carry the share line's figures", () => {
     const i485 = choices.find((c) => c.key === "I-485")!;
     const own = formDays(days, "I-485");
     const line = blockShareLine("IOE09251", "2026-12-20", i485.mix, coverage, i485, datedApprovals(own));
-    expect(line).toContain("Approved: 8 so far on Sun, Dec 20, 31 on Sat, Dec 19, 44 on Fri, Dec 18. permtracker.app/");
+    expect(line).toContain("Approved so far: 8 on Sun, Dec 20, 31 on Sat, Dec 19, 44 on Fri, Dec 18. permtracker.app/");
     const words = pictureWords(layoutBlockPicture("IOE09251", "2026-12-20", [i485], coverage, "block", days));
     expect(figures(words)).toEqual(figures(`${line} ${columnsInWords(own)}`));
 
