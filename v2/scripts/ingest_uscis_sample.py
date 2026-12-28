@@ -1295,19 +1295,19 @@ def write_month_so_far(db, cases_path: str | None, today: dt.date, settled: dt.d
 
 LETTERS_KEY = "uscis_decision_letters"
 LETTERS_DAYS = 28
-LETTERS_FORM_FLOOR = 100  # a form with fewer decisions than a share takes has no table (scripts/data/floors.json "share")
 
 
 def decision_letters(by_day: dict[str, list[tuple[str, str, str]]]) -> dict[str, list[list]]:
     """{form: [[the receipt's three letters, approved, denied], the most decided first]}, "" for every form. A case
     decided twice counts once, by its newest decision."""
+    from lib_floors import SHARE_MIN
     newest = {receipt: (form, grp) for day in sorted(by_day) for receipt, form, grp in by_day[day]}
     counts: dict[str, dict[str, list[int]]] = {}
     for receipt, (form, grp) in newest.items():
         for key in {"", form}:
             counts.setdefault(key, {}).setdefault(receipt[:3], [0, 0])[grp == "denied"] += 1
     return {form: sorted(([k, *n] for k, n in by.items()), key=lambda r: (-r[1] - r[2], r[0]))
-            for form, by in sorted(counts.items()) if not form or sum(map(sum, by.values())) >= LETTERS_FORM_FLOOR}
+            for form, by in sorted(counts.items()) if not form or sum(map(sum, by.values())) >= SHARE_MIN}
 
 
 def write_decision_letters(db, settled: dt.date | None, dry_run: bool = False) -> int:

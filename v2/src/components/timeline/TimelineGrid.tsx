@@ -106,6 +106,8 @@ interface TimelineGridProps {
   onRowClick?: (caseId: string) => void;
   /** The window's first month when the page fitted it to the cases' dates (openingWindow); otherwise timelineStart. */
   start?: Date | null;
+  /** Whether case `i` is on the page shown. The others stay in the grid, unseen on screen, so a print holds every case. */
+  onPage?: (i: number) => boolean;
 }
 
 // ============================================================================
@@ -119,6 +121,7 @@ export function TimelineGrid({
   onCaseNameClick,
   onRowClick,
   start: fitted = null,
+  onPage,
 }: TimelineGridProps) {
   // The window: centered on today, unless that leaves every case's dates outside it (src/lib/timeline/fitWindow.ts).
   const dates = useMemo(() => cases.flatMap(caseDates), [cases]);
@@ -209,8 +212,8 @@ export function TimelineGrid({
           </div>
 
           <div role="rowgroup" className="relative">
-            {cases.map((caseData) => (
-              <div key={caseData.id}>
+            {cases.map((caseData, i) => (
+              <div key={caseData.id} className={onPage && !onPage(i) ? "hidden print:block" : undefined}>
                 <TimelineRow
                   caseData={caseData}
                   startDate={startDate}

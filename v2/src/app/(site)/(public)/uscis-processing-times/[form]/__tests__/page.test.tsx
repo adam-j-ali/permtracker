@@ -152,7 +152,7 @@ describe("what happened to a filing month", () => {
     });
     getFiledMonths.mockResolvedValue(filed);
     const said = await page("i-130");
-    expect(said).toContain("No single month is being decided. In the 4 weeks to November 14, 2026, the 820 I-130s we saw approved came from 8 filing months, and the largest, August 2026, was 15% of them.");
+    expect(said).toContain("No single month is being decided. In the 4 weeks to November 14, 2026, the 820 I-130s we saw approved came from 8 filing months, and the largest, August 2026, was 15% of them, give or take");
     expect(said).toContain("We don't predict your approval date");
     getFiledMonths.mockResolvedValue(null);
   });

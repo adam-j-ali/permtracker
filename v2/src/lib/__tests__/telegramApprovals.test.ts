@@ -62,7 +62,7 @@ describe("what the bot says USCIS is approving", () => {
       forms: { "I-130": { recent: {} }, "I-129F": { months: [["2025-12", 2_824, 1_794, 125, 70, 835]], recent: { "2025-12": [426, 76] }, dated_within: 2, waits: [["2026-12", 1_269, 363]] } },
     };
     const now = await answer("I-129F", { filed });
-    expect(now.lines[0]).toBe("In the 4 weeks to December 19, 2026, USCIS approved 426 of the I-129Fs we check. The most were filed in December 2025 (100%).");
+    expect(now.lines[0]).toBe("In the 4 weeks to December 19, 2026, USCIS approved 426 of the I-129Fs we check. The most were filed in December 2025 (100%). Each share is give or take up to 0.9 points.");
     expect(now.lines[1]).toBe("The I-129Fs approved in December 2026 (to Dec 19) had waited a median of 363 days, over 1,269 approvals.");
     expect(now.link!.path).toBe("/uscis-processing-times/i-129f#your-month");
     expect((await answer("I-129F filed in December 2025", { filed })).lines[0]).toContain("1,794 (64%) were approved");

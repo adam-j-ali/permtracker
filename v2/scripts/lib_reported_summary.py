@@ -33,6 +33,10 @@ WIDE_DAYS = 365
 HEARD_DAYS = 365     # who's waiting: heard from within a year
 MAX_DAYS = 3650      # a span past ten years is a typo
 MONTHS = 12          # the line by month
+# The time frames a reader can pick on a figure the build stores ready-made (the figures that count timelines the search
+# doesn't list can't be counted from a reader's own two days): the months, and any time. LAST_DAYS in src/lib/timeFrame.ts.
+FRAME_DAYS = {"1": 31, "2": 62, "3": 92, "6": 183, "12": WIDE_DAYS, "all": None}
+STANDING_FRAME = "12"  # the frame the stored figure itself covers
 OFFICE_FLOOR = FLOOR  # an office or a consulate gets its own summary from this many cases (each step keeps its own floor)
 
 # Every step people report, in the order a case goes, each in its group (the page that shows it). This module is the
@@ -834,6 +838,7 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment", quie
             "side": [f for s in SIDE_STEPS if (f := figure(s))["median"] is not None or s not in QUIET_SIDE],
             "waiting": waiting(own, today, hidden), "i140": i140_figures(own, today, hidden),
             "interviews": interview_share(own, today, hidden),
+            "interviewFrames": other_frames(lambda days: interview_share(own, today, hidden, days)),
             **({"i130Months": i130_months(own, today, hidden)} if family else {})}
 
 
@@ -921,7 +926,8 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False, qu
     for code, (group, more, n) in joined(own(cases), own(quiet)).items():
         figure = lambda s: step_figure(group, s, today, more)  # noqa: E731,B023
         out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today),
-                     "interviews": interview_share(group, today, more)}
+                     "interviews": interview_share(group, today, more),
+                     "interviewFrames": other_frames(lambda days: interview_share(group, today, more, days))}
         if not family:
             out[code]["i140Steps"] = [figure(s) for s in CENTER_STEPS]
     return out
@@ -938,8 +944,9 @@ def center_summaries(cases: list[dict], today: dt.date, quiet: list[dict] = ()) 
 
 
 def place_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
-    """Each office's and service center's finished cases step by step, for a reader's own time frame there
-    ("placedays:office:<code>", "placedays:center:<code>"), from the cases listed in public alone, as step_days."""
+    """Each office's, service center's and consulate's finished cases step by step, for a reader's own time frame there
+    ("placedays:office:<code>", "placedays:center:<code>", "placedays:post:<slug>"), from the cases listed in public
+    alone, as step_days. A consulate's are those that name it themselves ("post"), never a timeline author's pick."""
     own = [c for c in cases if case_basis(c) == "employment"]
     groups: dict[str, tuple[list[dict], list]] = {}
     office_steps = [s for s in STEPS if s["id"] in OFFICE_STEPS] + list(CENTER_STEPS)
@@ -947,6 +954,10 @@ def place_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
         for c in own:
             if c.get(field) and (field == "office" or c[field] in CENTERS):
                 groups.setdefault(f"{kind}:{c[field]}", ([], steps))[0].append(c)
+    post_steps = [s for s in STEPS if s["id"] in POST_STEPS]
+    for c in green_card_cases(cases):  # a consulate's steps count every visa, as its own summary does
+        if c.get("post"):
+            groups.setdefault(f"post:{c['post']}", ([], post_steps))[0].append(c)
     out = {}
     for key, (group, steps) in groups.items():
         rows = {s["id"]: sorted([(e - DAYS_FROM).days, d] for e, d in spans(group, s) if DAYS_FROM <= e <= today)
@@ -1842,11 +1853,16 @@ def held_status(c: dict) -> str | None:
     return c.get("held_status") or next((k for k, words in HELD_WORDS if re.match(rf"{words}\b", said)), None)
 
 
-def group_wait(step_id: str, shown: list[dict], more: list[dict], today: dt.date) -> dict:
-    """How long one group's step took over the last year: {"n", "median", "p25", "p75"}, each None under FLOOR people. `more`,
+def other_frames(figure) -> dict:
+    """`figure(days)` for every frame a reader can pick besides the standing one, by its key ({"3": ..., "all": ...})."""
+    return {key: figure(days) for key, days in FRAME_DAYS.items() if key != STANDING_FRAME}
+
+
+def group_wait(step_id: str, shown: list[dict], more: list[dict], today: dt.date, days: int | None = WIDE_DAYS) -> dict:
+    """How long one group's step took over the last `days` days (None for any time): {"n", "median", "p25", "p75"}, each None under FLOOR people. `more`,
     the people our lists don't show, join by fives."""
     step = next(s for s in STEPS + SIDE_STEPS if s["id"] == step_id)
-    recent = lambda rows: sorted((e, d) for e, d in spans(rows, step) if 0 <= (today - e).days < WIDE_DAYS)  # noqa: E731
+    recent = lambda rows: sorted((e, d) for e, d in spans(rows, step) if 0 <= (today - e).days and (days is None or (today - e).days < days))  # noqa: E731
     took = [d for _, d in recent(shown)] + [d for _, d in fives(recent(more))]
     if len(took) < FLOOR:
         return {"n": None, "median": None, "p25": None, "p75": None}
@@ -1858,7 +1874,7 @@ TPS_COUNTRY_FLOOR = 20  # people before a country's TPS wait shows
 MONTH_DAYS = 30
 
 
-def tps_country_view(quiet: list[dict], today: dt.date) -> list[dict]:
+def tps_country_view(quiet: list[dict], today: dt.date, days: int | None = WIDE_DAYS) -> list[dict]:
     """TPS on Form I-821, filed to approved, by the country it's for, as the people who shared a TPS timeline here gave it
     (`tps_country`, which no listed case carries). The largest group first.
 
@@ -1868,12 +1884,12 @@ def tps_country_view(quiet: list[dict], today: dt.date) -> list[dict]:
     for c in quiet:
         if c.get("tps_country"):
             by.setdefault(c["tps_country"], []).append(c)
-    waits = {code: group_wait("i821", [], rows, today) for code, rows in by.items()}
+    waits = {code: group_wait("i821", [], rows, today, days) for code, rows in by.items()}
     shown = [{"id": code, "n": w["n"], "months": round(w["median"] / MONTH_DAYS)} for code, w in waits.items() if (w["n"] or 0) >= TPS_COUNTRY_FLOOR]
     return sorted(shown, key=lambda c: (-c["n"], c["id"]))
 
 
-def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict]) -> list[dict]:
+def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict], days: int | None = WIDE_DAYS) -> list[dict]:
     """Employment-based cases by the status held while they waited: the days from the I-485's filing to its approval over
     the last year, and how many of the people who shared a timeline here and have an I-140 or an I-485 decided had a
     request for evidence (the form asks; a public sheet mostly doesn't say, so its rows are in no such count). Each only
@@ -1881,7 +1897,7 @@ def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict]) -> li
     out = []
     for status in HELD_STATUSES:
         shown, more = ([c for c in rows if case_basis(c) == "employment" and held_status(c) == status] for rows in (cases, quiet))
-        wait = group_wait("i485-gc", shown, more, today)
+        wait = group_wait("i485-gc", shown, more, today, days)
         decided = lambda c: min((c[f"{x}_decided"] for x in ("i140", "i485") if c.get(f"{x}_decided") and c.get(f"{x}_decision") in ("approved", "denied")), default=None)  # noqa: E731
         asked = fives(sorted((c for c in more if c.get("held_rfe") and decided(c)), key=lambda c: (decided(c), c["held_rfe"])))
         if wait["n"] is None and not asked:
@@ -1918,8 +1934,8 @@ def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
 INTERVIEWS_ONLY = frozenset({"eb-interview-list"})
 
 
-def interview_share(cases: list[dict], today: dt.date, quiet: list[dict]) -> dict | None:
-    """Of the I-485s approved in the last WIDE_DAYS whose report says how the interview went, how many USCIS approved without
+def interview_share(cases: list[dict], today: dt.date, quiet: list[dict], days: int | None = WIDE_DAYS) -> dict | None:
+    """Of the I-485s approved in the last `days` days (None for any time) whose report says how the interview went, how many USCIS approved without
     one: None until FLOOR people say. `quiet` join each answer by fives, so neither count, nor the one less the other, singles
     one out. Never drawn by year: most reports of the older approvals come from a survey that asked only for the interview's day."""
     def waived(c: dict) -> bool | None:
@@ -1927,7 +1943,7 @@ def interview_share(cases: list[dict], today: dt.date, quiet: list[dict]) -> dic
         both answers. One set for after the approval was never held."""
         decided, met = c.get("i485_decided"), c.get("interview")
         approved_on = _when(decided)[0] if _approved(c, "i485_decided") else None
-        if not approved_on or not 0 <= (today - approved_on).days < WIDE_DAYS or INTERVIEWS_ONLY.issuperset(c.get("sources") or ("unknown",)):
+        if not approved_on or not 0 <= (today - approved_on).days or (days is not None and (today - approved_on).days >= days) or INTERVIEWS_ONLY.issuperset(c.get("sources") or ("unknown",)):
             return None
         if met:
             size = min(len(met), len(decided))  # a month and a day compare as months
@@ -1958,9 +1974,12 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     # Both forms and both kinds of case, as the page's section on requests for evidence covers them.
     out["all"]["noids"] = noid_outcomes(listed, quiet)
     out["all"]["heldStatuses"] = held_status_view(listed, today, quiet)
+    out["all"]["heldStatusFrames"] = other_frames(lambda days: held_status_view(listed, today, quiet, days))
     # Only once a country has a figure, so the summary holds nothing of it while no TPS timeline can be shared.
-    if countries := tps_country_view(quiet, today):
-        out["all"]["tpsCountries"] = countries
+    countries = tps_country_view(quiet, today)
+    frames = other_frames(lambda days: tps_country_view(quiet, today, days))
+    if countries or any(frames.values()):
+        out["all"]["tpsCountries"], out["all"]["tpsCountryFrames"] = countries, frames
     out.update({f"office:{k}": v for k, v in office_summaries(listed, today, quiet=quiet).items()})
     out["centers"] = center_summaries(listed, today, quiet)
     out[STEP_PLACES_KEY] = step_places(listed, today, quiet)

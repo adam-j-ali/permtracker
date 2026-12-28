@@ -9,7 +9,7 @@
 import { daysBetween } from "@convex/lib/time";
 import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
-import { meetsFloor } from "@/lib/floors";
+import { marginPoints, marginWords, meetsFloor } from "@/lib/floors";
 
 /** [the month filed or the status shown, waiting when the span began, approved in it, ended another way] */
 type OddsRow = [string, number, number, number];
@@ -85,11 +85,12 @@ export interface FormOdds {
 }
 
 const RUN = 3;
-/** A run needs this many waiting cases before it can be called the best one. */
+/** A run needs this many waiting cases before it can be called the best one, each of its months this many. */
 const RUN_MIN = 1000;
+const RANKED_MONTH_MIN = 100;
 
 function runs(rows: readonly OddsMonth[]): OddsRun[] {
-  const by = new Map(rows.map((r) => [r.month, r]));
+  const by = new Map(rows.filter((r) => r.waiting >= RANKED_MONTH_MIN).map((r) => [r.month, r]));
   return rows.flatMap((r) => {
     const three = Array.from({ length: RUN }, (_, i) => by.get(shiftMonth(r.month, i))).filter((x) => x !== undefined);
     if (three.length < RUN) return [];
@@ -152,8 +153,9 @@ export function oddsHeadline(doc: Pick<OpenOddsDoc, "from" | "to">, m: OddsMonth
 /** One filing month in full. */
 export function oddsLine(doc: Pick<OpenOddsDoc, "from" | "to">, form: string, m: OddsMonth): string {
   const got = m.approved === 0 ? "none were approved" : `${formatInt(m.approved)} (${formatShareOf(m.approved, m.waiting)}) were approved`;
+  const points = marginPoints(m.approved, m.waiting);
   const ended = m.ended > 0 ? `, and ${formatInt(m.ended)} ended another way, such as a denial` : "";
-  return `We check ${formatInt(m.waiting)} ${form}s filed in ${month(m.month)} that were still waiting on ${day(doc.from)}. By ${day(doc.to)}, ${got}${ended}.`;
+  return `We check ${formatInt(m.waiting)} ${form}s filed in ${month(m.month)} that were still waiting on ${day(doc.from)}. By ${day(doc.to)}, ${got}${ended}.${points === null ? "" : ` The share is ${marginWords(points)}.`}`;
 }
 
 /** A run's months: "June to August 2026", or "November 2025 to January 2026". */

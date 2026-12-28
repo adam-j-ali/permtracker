@@ -7,7 +7,7 @@ import { caseNameOf, heldCases, type WhoseRow } from "@/lib/myCase/whose";
 import { rowNameParts } from "@convex/lib/caseWhose";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, ChartBarHorizontalIcon, ListChecksIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -18,6 +18,7 @@ import { useKeptWhileLoading } from "@/hooks/useKeptWhileLoading";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyScreen } from "@/components/ui/empty-screen";
+import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { TimelineGrid } from "@/components/timeline/TimelineGrid";
 import { caseDates, openingWindow } from "@/lib/timeline/fitWindow";
 import { TimelineControls } from "@/components/timeline/TimelineControls";
@@ -296,6 +297,11 @@ function CaseManagerTimeline() {
     return cases;
   }, [cases, filteredCaseId]);
 
+  // A short page of rows; the window, the zoom and the today line are fitted to every chosen case, so they hold
+  // across pages.
+  const paged = usePagedRows(displayedCases);
+  const gridTop = useRef<HTMLDivElement>(null);
+
   // Handle clicking on case name (navigate to detail)
   const handleCaseNameClick = useCallback(
     (caseId: string) => {
@@ -462,7 +468,8 @@ function CaseManagerTimeline() {
           scrolling past every case. */}
       <TimelineLegendCompact className="mb-3" stages={legendStages} />
       <div
-        className={refreshing ? "flex-1 min-h-[160px] opacity-60 transition-opacity" : "flex-1 min-h-[160px]"}
+        ref={gridTop}
+        className={cn("flex-1 min-h-[160px] scroll-mt-24", refreshing && "opacity-60 transition-opacity")}
         data-scroll-target="timeline"
         aria-busy={refreshing}
       >
@@ -473,9 +480,20 @@ function CaseManagerTimeline() {
           rowHeight={rowHeight}
           onCaseNameClick={handleCaseNameClick}
           onRowClick={handleRowClick}
+          onPage={paged.on}
         />
       </div>
-
+      <Pagination
+        page={paged.page}
+        pageCount={paged.pageCount}
+        onPage={paged.setPage}
+        total={displayedCases.length}
+        perPage={paged.perPage}
+        per={paged.per}
+        noun="cases"
+        scrollTo={gridTop}
+        className="mt-4 print:hidden"
+      />
 
       {/* Case Selection Modal */}
       <CaseSelectionModal

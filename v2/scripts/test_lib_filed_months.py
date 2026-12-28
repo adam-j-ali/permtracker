@@ -46,7 +46,7 @@ k1 = doc["forms"]["I-129F"]
 check(k1["months"] == [["2025-12", 117, 52, 3, 2, 60]], f"a month's cases by where they stand; a rejected one was never taken in, one State sent back was approved: {k1['months']}")
 check(k1["recent"] == {"2025-12": [40, 3]}, f"decided in the 28 days to the finished day; a day sent to State isn't an approval's: {k1['recent']}")
 check(k1["waits"] == [["2026-12", 40, 356]], f"waits from July 2026, on the approval's own day, from the days around it: {k1['waits']}")
-check(got(waiting[:50])[1]["forms"]["I-129F"]["months"] == [], "under 100 cases: no month")
+check(got(waiting[:4])[1]["forms"]["I-129F"]["months"] == [], "under five cases: no month")
 check(got([case("I-129F", rec("2026-12-02")) for _ in range(120)])[1]["forms"]["I-129F"]["months"] == [], "the month still filling is left out")
 edge = [case("I-129F", rec("2025-12-10"), (OK, "approved", d)) for d in ("2026-11-21", "2026-11-22", "2026-12-19", "2026-12-20")]
 check(got(waiting + edge)[1]["forms"]["I-129F"]["recent"] == {"2025-12": [2, 0]}, "28 days, the first and the last counted")

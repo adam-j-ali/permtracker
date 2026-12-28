@@ -37,7 +37,7 @@ check(official_quarters([("I-485", 2026, 1, 10, 5.0), ("I-485", 2026, 1, 20, 9.0
       == {"I-485": {(2026, 1): (30, None)}, "I-140": {(2026, 1): (7, 4.9)}}, "a form in two lines adds its approvals and has no median")
 
 # The whole read.
-m.MIN_WEEK, m.MIN_WEEKS = 3, 4
+m.MIN_WEEK, m.MIN_WEEKS, m.SHARE_MIN = 3, 4, 3
 APPROVED, WAIT = "approved", "waiting"
 serial = 0
 

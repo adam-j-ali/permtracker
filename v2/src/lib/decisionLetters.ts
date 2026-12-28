@@ -11,7 +11,7 @@ import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import { marginWords, sampleShare, type SampleShare } from "@/lib/floors";
-import { rfeMargin, WAIT_MARGIN_MAX, type LetterRfe, type SampleRfeDoc } from "@/lib/rfeSample";
+import { rfeMargin, type LetterRfe, type SampleRfeDoc } from "@/lib/rfeSample";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 
 export interface DecisionLettersDoc {
@@ -66,7 +66,7 @@ export function decisionLetters(doc: DecisionLettersDoc | null, rfe: SampleRfeDo
         decided,
         // Over every form the share would only say which forms the letters carry.
         share: form ? sampleShare(approved, decided, "decisions") : null,
-        evidence: asked && margin <= asked.share * WAIT_MARGIN_MAX ? { ...asked, margin } : null,
+        evidence: asked ? { ...asked, margin } : null,
       };
     }),
   };
@@ -83,7 +83,7 @@ export function lettersLine(row: LettersRow): string {
   const { share, evidence } = row;
   const said = [`${formatInt(row.approved)} approved, ${formatInt(row.denied)} denied.`];
   if (share) said.push(share.shown ? `${formatShareOf(row.approved, row.decided)} approved, ${marginWords(share.margin)}.` : share.words);
-  if (evidence) said.push(`${formatShareOf(evidence.asked, evidence.cases)} of the open cases we've followed were asked for evidence, ${marginWords(evidence.margin)}.`);
+  if (evidence) said.push(`${formatShareOf(evidence.asked, evidence.cases)} of the ${formatInt(evidence.cases)} open cases we've followed were asked for evidence, ${marginWords(evidence.margin)}.`);
   return said.join(" ");
 }
 

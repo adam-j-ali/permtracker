@@ -15,8 +15,8 @@ const RFE: SampleRfeDoc = { as_of: "2026-12-24", forms: [], letters: { "I-140": 
 it("gives each set its count, a share only from enough decisions, and an evidence share only when it says something", () => {
   const rows = decisionLetters(DOC, RFE, "I-140")!.rows;
   expect(rows.map(lettersLine)).toEqual([
-    "900 approved, 100 denied. 90% approved, give or take 2.1 points. 9.1% of the open cases we've followed were asked for evidence, give or take 1.2 points.",
-    `6 approved, 33 denied. ${tooFewWords("share", 39, "decisions")}`,
+    "900 approved, 100 denied. 90% approved, give or take 2.1 points. 9.1% of the 1,000 open cases we've followed were asked for evidence, give or take 1.2 points.",
+    "6 approved, 33 denied. 15% approved, give or take 14.4 points. 3.4% of the 1,000 open cases we've followed were asked for evidence, give or take 4.1 points.",
     `3 approved, 0 denied. ${tooFewWords("share", 3, "decisions")}`,
   ]);
   expect(rows.map((r) => r.name)).toEqual(["USCIS's electronic system", "Nebraska Service Center", "Not on USCIS's list of receipt letters"]);

@@ -6,6 +6,8 @@ import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 import { RuleCard } from "@/components/policy/RulePipeline";
 import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { StepFigures } from "@/components/community/StepFigures";
+import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
+import { stepNames } from "@/lib/stepTimes";
 import { FactRows } from "@/components/data/FactRows";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -184,7 +186,11 @@ export default async function H4VisaPage() {
 
       {reports.length > 0 ? (
         <PageSection id="reported" title="What people reported" lede={`Days from filing to approval in cases people posted publicly or shared here. Self-reported, beside USCIS's figures and never in place of them.`}>
-          <StepFigures steps={reports} allHref="/green-card-timelines" />{" "}
+          <StepFrame today={summary!.today}>
+            <FramedSteps steps={stepNames(reports)} from={{ basis: "employment" }} allHref="/green-card-timelines">
+              <StepFigures steps={reports} allHref="/green-card-timelines" />
+            </FramedSteps>
+          </StepFrame>{" "}
           <ReportedStepRows rows={newestSteps} name="H-4" />
         </PageSection>
       ) : null}{" "}
