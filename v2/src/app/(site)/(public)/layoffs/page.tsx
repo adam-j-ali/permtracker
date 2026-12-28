@@ -102,7 +102,8 @@ export default async function LayoffsPage() {
           <Link href="/tools/job-change-check" className={buttonVariants({ size: "lg" })}>
             What a layoff does to my green card
           </Link>
-        </p>      </header>
+        </p>
+      </header>
 
       <section className="mt-8" data-answer="" aria-label="The notices held">
         <FigureRow>
