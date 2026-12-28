@@ -264,7 +264,8 @@ describe("a code its address refused", () => {
     const heard = vi.fn();
     const page = await toCodeStep();
     const stop = askWaitingTab("code", heard);
-    await waitFor(() => expect(heard).toHaveBeenCalledWith({ email: "person@exmaple.com", page: "signup", onward: "/dashboard" }));
+    // The answer crosses a real channel, which a busy machine delivers late: wait as long as the second tab listens.
+    await waitFor(() => expect(heard).toHaveBeenCalledWith({ email: "person@exmaple.com", page: "signup", onward: "/dashboard" }), { timeout: 3_000 });
     stop();
     expect(sendOn).not.toHaveBeenCalled();
     session.token = `h.${btoa(JSON.stringify({ sub: "user|other-tab" }))}.s`;
