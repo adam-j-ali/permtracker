@@ -14,6 +14,7 @@ import { pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
 import { easternDay } from "@/lib/time";
 import { expectedStage, pwdExpected } from "@convex/lib/expectedStage";
 import { longDate, weekdayName } from "@convex/lib/months";
+import { useShareFilingMonth } from "@/components/queue/PickedFilingMonth";
 
 /** This estimate is the wage request's, so its finder looks through wage requests alone. */
 const WAGE_REQUESTS = ["pwd"] as const;
@@ -49,6 +50,7 @@ export function PwdDateEstimate({
   // the first render could differ between the server and the reader.
   const today = ok ? easternDay() : "";
   const future = ok && filed > today;
+  useShareFilingMonth(ok && !future ? filed.slice(0, 7) : null);
   const est = ok && !future ? estimatePwdDay({ filingDate: filed, today, queue: data.queue, measuredRange: data.measuredRange }) : null;
   const dated = est && est.kind === "estimate" ? est : null;
   const expected = dated && pwdExpected(dated);

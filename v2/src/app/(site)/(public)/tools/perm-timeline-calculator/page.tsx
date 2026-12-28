@@ -9,6 +9,7 @@ import { PermTimelineEstimator } from "@/components/tools/PermTimelineEstimator"
 import { getDailyDecisions, getQueueAhead } from "@/lib/db/publicData";
 import { businessDayPace } from "@/lib/dolPace";
 import { daysBetween } from "@/lib/time";
+import { PickedFilingMonthProvider } from "@/components/queue/PickedFilingMonth";
 import { QueueAlert } from "@/components/queue/QueueAlert";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
@@ -140,39 +141,41 @@ export default async function PermTimelineCalculatorPage() {
         </p>
       </header>
 
-      <section data-embed="perm-timeline" className="mt-10">
-        <PermTimelineEstimator
-          frontier={data ? data.frontier : null}
-          cohorts={data ? data.cohorts : []}
-          frontierAdvance={data ? data.frontierAdvance : null}
-          frontierHistory={data ? data.frontierHistory : []}
-          disclosure={data ? data.disclosure : null}
-          today={today}
-          pace={pace}
-          decisionPace={decisionPace ? decisionPace.pace : null}
-          sweepAgeDays={
-            sweep ? daysBetween(sweep.finishedOn, today) : null
-          }
-          months={queue ? queue.months : []}
-          byDay={byDay}
-          stragglers={stragglers}
-          rangeCoverage={rangeCoverage}
-          activeRange={queue ? queue.activeRange : null}
-          // Whose counts they are and their day, never the stored address they came from.
-          queueSource={
-            queue
-              ? [publicSource("perm-case-status", queue.source), sweep ? `as of ${longDate(sweep.finishedOn)}` : null].filter(Boolean).join(", ")
-              : null
-          }
-          alertAnchor="queue-alert"
-        />
-      </section>
+      <PickedFilingMonthProvider>
+        <section data-embed="perm-timeline" className="mt-10">
+          <PermTimelineEstimator
+            frontier={data ? data.frontier : null}
+            cohorts={data ? data.cohorts : []}
+            frontierAdvance={data ? data.frontierAdvance : null}
+            frontierHistory={data ? data.frontierHistory : []}
+            disclosure={data ? data.disclosure : null}
+            today={today}
+            pace={pace}
+            decisionPace={decisionPace ? decisionPace.pace : null}
+            sweepAgeDays={
+              sweep ? daysBetween(sweep.finishedOn, today) : null
+            }
+            months={queue ? queue.months : []}
+            byDay={byDay}
+            stragglers={stragglers}
+            rangeCoverage={rangeCoverage}
+            activeRange={queue ? queue.activeRange : null}
+            // Whose counts they are and their day, never the stored address they came from.
+            queueSource={
+              queue
+                ? [publicSource("perm-case-status", queue.source), sweep ? `as of ${longDate(sweep.finishedOn)}` : null].filter(Boolean).join(", ")
+                : null
+            }
+            alertAnchor="queue-alert"
+          />
+        </section>
 
-      {/* The one thing here that genuinely needs an email, offered after the
-          answer rather than in front of it. */}
-      <section id="queue-alert" className="mt-10">
-        <QueueAlert source="perm-timeline-calculator" />
-      </section>
+        {/* The one thing here that genuinely needs an email, offered after the
+            answer rather than in front of it. */}
+        <section id="queue-alert" className="mt-10">
+          <QueueAlert source="perm-timeline-calculator" />
+        </section>
+      </PickedFilingMonthProvider>
 
       <StepBothSources gate here="/tools/perm-timeline-calculator" groups={["perm"]} />{" "}
       <section className="mt-12">

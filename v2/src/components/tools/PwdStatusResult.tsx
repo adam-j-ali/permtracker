@@ -635,7 +635,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           tag says which page asked. */}
       {pending && (!notPerm || h1bJob) ? (
         <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
-          <QueueAlert source="pwd-status" queue={h1bJob ? "h1b-oews" : "pwd-oews"} allowPwdChoice bare />
+          <QueueAlert source="pwd-status" defaultMonth={filedDay?.slice(0, 7)} queue={h1bJob ? "h1b-oews" : "pwd-oews"} allowPwdChoice bare />
         </PageSection>
       ) : null}
 

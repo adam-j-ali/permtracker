@@ -9,6 +9,9 @@
  * first and answered at once (MonthAnswer), and the email that tells you when
  * it's reached is offered under the answer.
  *
+ * A month the page already knows (its own page's, a looked-up case's, one picked in the page's calculator) is named in
+ * one line over the email, with the boxes folded under it; a month nobody picked stays open.
+ *
  * Pages render `QueueAlert`, which reads where each queue is and passes it in.
  * The role is optional because it is the only segmentation that would change
  * what gets built next.
@@ -25,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { isQueued, replyHeading } from "@/lib/alertReply";
 import { AlertDone, AlertSend, OptInBox } from "@/components/alerts/AlertParts";
 import { MonthAnswer } from "@/components/alerts/MonthAnswer";
+import { Choices } from "@/components/alerts/Choices";
+import { usePickedFilingMonth } from "@/components/queue/PickedFilingMonth";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
@@ -33,6 +38,16 @@ import { QueuePushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { QueueTelegramAlert } from "@/components/tools/TelegramAlert";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import type { QueueMonths } from "@/lib/queueMonths";
+
+/** The prevailing wage queues a request can wait in, as a reader names theirs. */
+const WAGE_QUEUES: readonly { value: DolQueue; label: string }[] = [
+  { value: "pwd-oews", label: "PERM job, OEWS (the standard survey)" },
+  { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
+  { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
+  { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
+  { value: "h2b-oews", label: "H-2B job" },
+  { value: "cw1-oews", label: "CW-1 job" },
+];
 
 /**
  * Filing months a live PERM case could plausibly carry: `newest` back to 2020.
@@ -117,7 +132,10 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
   const queueId = useId();
 
   const [email, setEmail] = useState("");
-  const [filingMonth, setFilingMonth] = useState(defaultMonth ?? "");
+  const inPage = usePickedFilingMonth();
+  const [filingMonth, setFilingMonth] = useState("");
+  /** The month the page already knew, which the line over the email names; "" while the reader has to pick one. */
+  const [carried, setCarried] = useState("");
   const [role, setRole] = useState("");
   const [news, setNews] = useState(false);
   const [selectedQueue, setSelectedQueue] = useState(queue);
@@ -127,6 +145,11 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
 
   const now = at[selectedQueue];
   const options = filingMonthOptions(newestMonth, now?.month);
+  const known = inPage ?? defaultMonth ?? "";
+  if (known !== carried && options.some((o) => o.value === known)) {
+    setCarried(known);
+    setFilingMonth(known);
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -191,42 +214,44 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
           "analyst review" is the wrong queue, the PERM stage. */}
       <p className={cn("max-w-2xl text-base leading-relaxed text-soft", !bare && "mt-2")}>{what}</p>{" "}
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        {allowPwdChoice ? (
+      <Choices
+        shutOn={carried ? "both" : null}
+        picked={[
+          `Filed ${options.find((o) => o.value === filingMonth)?.label ?? ""}`,
+          ...(allowPwdChoice ? [WAGE_QUEUES.find((q) => q.value === selectedQueue)?.label ?? ""] : []),
+        ].join(", ")}
+        change={allowPwdChoice ? "Change the month or queue" : "Change the month"}
+      >
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+          {allowPwdChoice ? (
+            <div>
+              <Label htmlFor={queueId}>Which prevailing wage queue</Label>{" "}
+              <SelectInput
+                id={queueId}
+                value={selectedQueue}
+                onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
+                options={[...WAGE_QUEUES]}
+                className="mt-2 h-12"
+              />
+            </div>
+          ) : null}{" "}
           <div>
-            <Label htmlFor={queueId}>Which prevailing wage queue</Label>{" "}
+            <Label htmlFor={monthId}>Month your {selectedQueue === "perm" ? "case" : "request"} was filed</Label>{" "}
             <SelectInput
-              id={queueId}
-              value={selectedQueue}
-              onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
-              options={[
-                { value: "pwd-oews", label: "PERM job, OEWS (the standard survey)" },
-                { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
-                { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
-                { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
-                { value: "h2b-oews", label: "H-2B job" },
-                { value: "cw1-oews", label: "CW-1 job" },
-              ]}
+              id={monthId}
+              required
+              value={filingMonth}
+              onChange={(e) => setFilingMonth(e.target.value)}
+              placeholder="Select a month"
+              options={options}
               className="mt-2 h-12"
             />
           </div>
-        ) : null}{" "}
-        <div>
-          <Label htmlFor={monthId}>Month your {selectedQueue === "perm" ? "case" : "request"} was filed</Label>{" "}
-          <SelectInput
-            id={monthId}
-            required
-            value={filingMonth}
-            onChange={(e) => setFilingMonth(e.target.value)}
-            placeholder="Select a month"
-            options={options}
-            className="mt-2 h-12"
-          />
         </div>
-      </div>{" "}
+      </Choices>{" "}
       {/* A page that starts the form on its own month has answered for it already. */}
       <MonthAnswer
-        mine={filingMonth === defaultMonth ? "" : filingMonth}
+        mine={filingMonth === carried ? "" : filingMonth}
         at={now?.month ?? null}
         standing={now?.standing ?? null}
         link={now ? monthLink(selectedQueue, filingMonth, now.month, newestMonth) : null}
