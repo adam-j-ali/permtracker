@@ -42,6 +42,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_db import Database, read_doc, record_run, restamp_note, stamp_freshness, write_doc  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
+from lib_gov_data import quarter_end  # noqa: E402
 
 DOC_KEY = "visa_annual_limits"
 DATASET = "visa-annual-limits"
@@ -350,8 +351,9 @@ def main() -> int:
     doc["updated"] = today_et().isoformat()
     write_doc(db, DOC_KEY, json.dumps(doc))
     newest = max(int(k) for k in doc.get("limits", {}))
-    # A fiscal year's sheet can come months into it (FY2027's wasn't up on Dec 21 2026): a year and about four months.
-    stamp_freshness(db, DATASET, as_of=f"{newest - 1}-10-01", source=STATS_PAGE, cadence="Yearly", max_age_days=500, note=f"limits FY{sorted(doc.get('limits', {}))}; Table V FY{sorted(doc.get('table_v', {}))}")
+    # The limits run to the fiscal year's last day. A year's sheet can come months into the next one (FY2027's wasn't up
+    # on Dec 21 2026), so a row is stale about four months after its year ends.
+    stamp_freshness(db, DATASET, as_of=quarter_end(newest, 4), source=STATS_PAGE, cadence="Yearly", max_age_days=136, note=f"limits FY{sorted(doc.get('limits', {}))}; Table V FY{sorted(doc.get('table_v', {}))}")
     record_run(db, "ingest_visa_limits.py", status="ok", rows_written=1, note=f"limits {sorted(doc.get('limits', {}))} table_v {sorted(doc.get('table_v', {}))}", started_at=started)
     log(f"wrote perm_docs['{DOC_KEY}']: limits {sorted(doc.get('limits', {}))}, Table V {sorted(doc.get('table_v', {}))}")
     return 0

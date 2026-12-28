@@ -182,9 +182,13 @@ function stamped(r: DatasetFreshness): { "data-dataset": string; "data-as-of": s
   return { "data-dataset": r.dataset, "data-as-of": r.asOf ?? "" };
 }
 
-/** The newest date any of the page's datasets runs to, as the lines print it. */
+/**
+ * The newest date any of the page's datasets runs to, as the lines print it. A day still ahead (the end of a wage
+ * year or a fiscal year in force) isn't how far the page's data runs, so it's left out.
+ */
 function latest(rows: DatasetFreshness[]): string | null {
-  const dates = rows.map((r) => r.asOf).filter((d): d is string => !!d && /^\d{4}-\d{2}/.test(d));
+  const today = easternDay();
+  const dates = rows.map((r) => r.asOf).filter((d): d is string => !!d && /^\d{4}-\d{2}/.test(d) && !(d.length === 10 && d > today));
   if (dates.length === 0) return null;
   return fmt(dates.reduce((a, b) => (a > b ? a : b)));
 }

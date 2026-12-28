@@ -9,14 +9,13 @@ score_official_figures.py writes the rows to `figure_scores`; the morning report
 
 from __future__ import annotations
 
-import calendar
 import datetime as dt
 import math
 import re
 import statistics
 from dataclasses import dataclass
 
-from lib_days import days_between
+from lib_days import days_between, month_end
 from lib_wilson import wilson_interval
 
 # Pending counts agree inside 1% of DOL's: DOL rounds, and our census and DOL's cutoff are hours apart.
@@ -198,11 +197,6 @@ def pwd_pending_scores(reading: dict, ours_by_month: dict[str, int], *, source: 
                               theirs_all, max(round(theirs_all * PENDING_TOLERANCE_SHARE), PWD_MONTH_TOLERANCE_FLOOR),
                               ours_source, source, read_on, note))
     return scores, []
-
-
-def month_end(month: str) -> str:
-    """'2026-09' as its last day, '2026-09-30'."""
-    return f"{month}-{calendar.monthrange(int(month[:4]), int(month[5:7]))[1]:02d}"
 
 
 def _estimated(form_row: dict) -> float:

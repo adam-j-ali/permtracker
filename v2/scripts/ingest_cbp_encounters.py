@@ -32,10 +32,9 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib_days import today_et  # noqa: E402
+from lib_days import month_end, today_et  # noqa: E402
 from lib_db import Database, record_run, stamp_freshness, write_doc  # noqa: E402
 from lib_gov_data import fetch, robots_allowed  # noqa: E402
-from lib_month_lines import month_end  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 
 SCRIPT = "ingest_cbp_encounters.py"
