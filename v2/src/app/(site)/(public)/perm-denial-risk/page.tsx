@@ -514,7 +514,7 @@ export default async function PermDenialRiskPage() {
               how much of the denial pile it accounts for, and the two answers
               point in opposite directions. */}
           {flagShare !== null && topWageByShare && topWageShare !== null && topWageReach !== null ? (
-            <section id="where" className="mt-12">
+            <section id="where" className="@container mt-12">
               <h2 className={SECTION_TITLE}>
                 Where the denials are
               </h2>{" "}
@@ -524,7 +524,8 @@ export default async function PermDenialRiskPage() {
                 The {topWageByShare.bucket.toLowerCase()} band carries a middling rate
                 and <strong>{topWageShare.toFixed(0)}% of them</strong>.
               </p>
-              <div className="mt-8 grid [&>*]:min-w-0 grid-cols-1 gap-8 lg:grid-cols-2">
+              {/* Side by side only where each table's five columns fit: the last, its share of denials, is the point. */}
+              <div className="mt-8 grid [&>*]:min-w-0 grid-cols-1 gap-8 @6xl:grid-cols-2">
                 <div>
                   <h3 className="font-heading text-lg font-bold">
                     Which wage bands hold the denials

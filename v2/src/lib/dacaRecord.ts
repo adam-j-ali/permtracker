@@ -10,7 +10,7 @@ import { formatInt, formatShareOf } from "@convex/lib/format";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate, monthYear } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-import { FLOORS } from "@/lib/floors";
+import { FLOORS, marginPoints, marginWords } from "@/lib/floors";
 
 /** [the week's Monday, filed, approved, ended another way, median days of the approved, approved within each step] */
 export type FiledWeek = [string, number, number, number, number | null, number[]];
@@ -88,7 +88,7 @@ function rowLines(r: FilingRecord, [first, filed, approved, ended, median]: File
   const waiting = filed - approved - ended;
   const stillWaited = waiting > 0 ? ` The ones still waiting had waited ${formatInt(daysBetween(last, r.to))} to ${formatInt(daysBetween(first, r.to))} days.` : "";
   return [
-    `We checked ${formatInt(filed)} requests USCIS received in ${when}. By ${day(r.to)}, ${formatInt(approved)} (${formatShareOf(approved, filed)}) were approved and ${formatInt(waiting)} (${formatShareOf(waiting, filed)}) were still waiting.`,
+    `We checked ${formatInt(filed)} requests USCIS received in ${when}. By ${day(r.to)}, ${formatInt(approved)} (${formatShareOf(approved, filed)}) were approved and ${formatInt(waiting)} (${formatShareOf(waiting, filed)}) were still waiting. The approved share is ${marginWords(marginPoints(approved, filed)!)}.`,
     ...(median !== null ? [`Half of the approved ones took ${formatInt(median)} days or less.${stillWaited}`] : []),
   ];
 }

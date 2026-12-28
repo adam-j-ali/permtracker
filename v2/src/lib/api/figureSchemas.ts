@@ -396,7 +396,7 @@ export const UscisRfeRatesSchema = z
     visa: z.string().nullable().describe("The visa asked for, by its key, or null for every visa."),
     visas: z
       .array(z.looseObject({ key: z.string().describe("The key to ask by, e.g. h1b."), label: z.string().describe("The visa in words.") }).describe("One visa USCIS counts apart."))
-      .describe("Every visa the files count apart. L-1A and L-1B together (l1) is a line of its own beside each."),
+      .describe("Every visa the files count apart. L-1A and L-1B together (l1) covers only the years USCIS printed them as one table."),
     quarter: z.string().nullable().describe("The newest quarter held, as USCIS counts fiscal years, e.g. FY2026 Q3."),
     years: z
       .array(

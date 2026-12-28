@@ -74,11 +74,13 @@ def main() -> int:
     check(f"and records it as the prevailing wage too (got {d.get('pwWage')})", d.get("pwWage") == 70000.0)
 
     pw = ["pw_number", "pw_wage", "pw_level", "pw_determined", "pw_expires"]
-    check(f"the five are stored columns, filled into existing rows by the narrow update (got {h.EXTRA[-5:]})",
-          h.EXTRA[-5:] == pw and h.COLUMNS[-5:] == pw)
+    check("the five are stored columns, filled into existing rows by the narrow update",
+          set(pw) <= set(h.EXTRA) and set(pw) <= set(h.COLUMNS))
     t = h.row_tuple({**a, "employerName": "ACME INC", "attorneyName": ""}, {}, {})
-    check(f"the row's tuple carries them last, in that order (got {t[-5:]})",
-          t[-5:] == ("P10014343361482", 65520.0, "Level III", "2015-01-29", "2015-06-30"))
+    check(f"the row's tuple holds one value a column ({len(t)} of {len(h.COLUMNS)})", len(t) == len(h.COLUMNS))
+    held = dict(zip(h.COLUMNS, t))
+    check(f"and carries each of the five in its own column (got {[held[c] for c in pw]})",
+          [held[c] for c in pw] == ["P10014343361482", 65520.0, "Level III", "2015-01-29", "2015-06-30"])
     added: dict[str, str] = {}
 
     class Stub:

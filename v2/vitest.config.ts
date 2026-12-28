@@ -46,6 +46,10 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // Listing a relative's case in the chat, the Convex client mocked (Dec 28 2026).
+  "src/lib/ai/__tests__/familyActions.test.ts",
+  // The records search with a source's switch set either way (Dec 28 2026).
+  "src/lib/search/__tests__/records.test.ts",
   // The open jobs at employers that have filed PERM, the database client mocked (Dec 26 2026).
   "src/lib/db/__tests__/openJobs.test.ts",
   // The seasonal jobs still open at an employer, the database client mocked (Dec 26 2026).
