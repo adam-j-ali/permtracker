@@ -127,7 +127,7 @@ export const subscribe = internalMutation({
       // A browser that stopped and came back: reopen its own row with a fresh
       // baseline, so it is seeded again rather than told about the interval.
       // The PERMs it was told may follow a wage request stay told: nothing is told twice.
-      await ctx.db.patch(existing._id, { closedAt: undefined, lastSeenStatus: undefined, decidedAt: undefined, subscription: a.subscription, failures: 0, createdAt: Date.now() });
+      await ctx.db.patch(existing._id, { closedAt: undefined, lastSeenStatus: undefined, decidedAt: undefined, lastToldAt: undefined, subscription: a.subscription, failures: 0, createdAt: Date.now() });
       return { ok: true, message: subscribedReply(ref.caseNumber) };
     }
     await ctx.db.insert("caseStatusPushAlerts", {
@@ -171,6 +171,7 @@ const activeRow = v.object({
   subscription: v.string(),
   lastSeenStatus: v.optional(v.string()),
   decidedAt: v.optional(v.number()),
+  lastToldAt: v.optional(v.number()),
   failures: v.number(),
 });
 
@@ -194,6 +195,7 @@ export const activeRows = internalQuery({
         subscription: r.subscription,
         lastSeenStatus: r.lastSeenStatus,
         decidedAt: r.decidedAt,
+        lastToldAt: r.lastToldAt,
         failures: r.failures,
       })),
       cursor: page.continueCursor,
@@ -277,6 +279,7 @@ export const markSeen = internalMutation({
     await ctx.db.patch(a.id, {
       lastSeenStatus: a.status,
       lastCheckedAt: now,
+      lastToldAt: now,
       failures: 0,
       ...(ends ? { closedAt: now, decidedAt: undefined } : { decidedAt: a.isFinal ? now : undefined }),
     });

@@ -17,6 +17,9 @@ import { formatDays } from "./format";
 import { k1MarriageDeadline, type K1MarriageResult } from "./perm/calculators/k1Marriage";
 import { isValidISODate } from "./perm/dates";
 
+/** What the day to marry by is called wherever it's listed. */
+export const K1_MARRY_LABEL = "Marry by";
+
 /** The guide's part with the public calculator for this day, linked wherever the road says it. */
 export const K1_MARRY_PAGE = "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1";
 
@@ -44,7 +47,7 @@ export function k1MarryBy(c: K1Facts): string | null {
 /** Beside the road's wedding step until the wedding is in: the day to marry by. */
 export function k1MarryEvents(c: K1Facts): { label: string; date: string }[] {
   const by = k1MarryBy(c);
-  return by ? [{ label: "Marry by", date: by }] : [];
+  return by ? [{ label: K1_MARRY_LABEL, date: by }] : [];
 }
 
 /**

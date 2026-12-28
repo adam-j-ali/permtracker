@@ -2372,6 +2372,8 @@ export default defineSchema({
      */
     closedAt: v.optional(v.number()),
     failures: v.number(),
+    /** When the last status notification about it went: the wait before the next (convex/lib/caseWatchRules.ts). */
+    lastToldAt: v.optional(v.number()),
   })
     .index("by_closed", ["closedAt"])
     .index("by_endpoint", ["endpointHash"])

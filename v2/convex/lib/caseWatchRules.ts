@@ -17,6 +17,19 @@ import { MS_PER_HOUR } from "./time";
 import { awaitsNextStep, looksForNext } from "../../src/lib/stepAfter";
 import { MATCH_CHANNELS_ON } from "../../src/lib/alertChannels";
 
+/**
+ * The shortest gap between two status messages to one follow of a DOL case, on every channel. A status change is rare
+ * and each one matters, so this is a safety valve against upstream churn rather than a throttle on real news: a source
+ * flapping a case between two statuses costs four messages a day, not one a sweep. A move held by it isn't recorded as
+ * told, so a later sweep tells the newest status if it still differs from the last one told.
+ */
+export const ALERT_COOLDOWN_MS = 6 * MS_PER_HOUR;
+
+/** Whether a follow was told too recently to be told again (ALERT_COOLDOWN_MS). Never told is never held. */
+export function heldByCooldown(lastToldAt: number | undefined, now: number): boolean {
+  return lastToldAt !== undefined && now - lastToldAt < ALERT_COOLDOWN_MS;
+}
+
 /** How long a decided case stays watched. A year with nothing moved ends the watch. */
 export const WATCH_AFTER_DECISION_MS = 365 * 24 * MS_PER_HOUR;
 

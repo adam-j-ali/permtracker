@@ -16,6 +16,8 @@ import type { DolReviewDayField } from "@convex/lib/dolReviewSteps";
 import type { I539DateField } from "@convex/lib/i539";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
+import type { K1InputField } from "@convex/lib/perm/deadlines/k1Deadlines";
+import { K1_MARRY_LABEL } from "@convex/lib/k1Road";
 import type { OptInputField } from "@convex/lib/perm/deadlines/optDeadlines";
 import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
 import type { PremiumFormDates } from "@convex/lib/perm/calculators/casePremium";
@@ -175,6 +177,8 @@ export type DeadlineType =
   // An I-751 case's 90 days to file and its conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
   | "i751WindowOpens"
   | "conditionalCardEnds"
+  // A K-1 case's day to marry by (convex/lib/perm/deadlines/k1Deadlines.ts)
+  | "marryBy"
   // A naturalization case's first day to file the N-400 (convex/lib/perm/deadlines/n400Deadlines.ts)
   | "n400FilingOpens"
   // An OPT case's days (convex/lib/perm/deadlines/optDeadlines.ts)
@@ -299,6 +303,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   i539RfeDue: "I-539 answer due",
   i751WindowOpens: "I-751 filing window opens",
   conditionalCardEnds: "Conditional green card ends",
+  marryBy: K1_MARRY_LABEL,
   n400FilingOpens: "N-400 filing opens",
   optEnds: "OPT ends",
   optUnemploymentLimit: "Unemployment limit",
@@ -531,6 +536,7 @@ export interface CalendarCaseData
     Partial<Record<I539DateField, string | null>>,
     // An I-751 case's receipt, filing day and conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string | null>>,
+    Partial<Record<K1InputField, string | null>>,
     // What a naturalization case's first day to file is counted from (convex/lib/perm/deadlines/n400Deadlines.ts)
     N400LooseDates,
     // What an OPT case's days are drawn from (convex/lib/perm/deadlines/optDeadlines.ts)

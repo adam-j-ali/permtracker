@@ -554,6 +554,28 @@ describe("a DOL case's messages", () => {
     expect(sent()).toHaveLength(1);
   });
 
+  it("wait six hours between two messages about one case, then tell the newest status", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-01T00:00:00Z"), shouldAdvanceTime: true });
+    const t = createTestContext();
+    await followCase(t);
+    const at = async (hours: number, status: string) => {
+      vi.setSystemTime(new Date(Date.UTC(2026, 11, 1) + hours * 3_600_000));
+      query.mockResolvedValue([[{ case_number: CASE, current_status: status, is_final: 0 }]]);
+      await t.action(internal.telegramSend.sweepCases, {});
+    };
+    await at(0, "ANALYST REVIEW");
+    await at(0.5, "RFI ISSUED");
+    await at(2, "ANALYST REVIEW");
+    expect(sent()).toHaveLength(1);
+
+    await at(2.5, "ON HOLD");
+    expect(sent()).toHaveLength(1);
+    await at(7, "ON HOLD");
+    expect(sent()).toHaveLength(2);
+    expect(sent()[1]!.text).toContain("Was: RFI ISSUED\nNow: ON HOLD");
+    vi.useRealTimers();
+  });
+
   it("end a follow a year-long watch kept open after its decision, at the next sweep, without a message", async () => {
     const t = createTestContext();
     await followCase(t);

@@ -387,6 +387,7 @@ import type * as lib_perm_deadlines_dolReviewDeadlines from "../lib/perm/deadlin
 import type * as lib_perm_deadlines_extractActiveDeadlines from "../lib/perm/deadlines/extractActiveDeadlines.js";
 import type * as lib_perm_deadlines_i140LastDay from "../lib/perm/deadlines/i140LastDay.js";
 import type * as lib_perm_deadlines_i751Deadlines from "../lib/perm/deadlines/i751Deadlines.js";
+import type * as lib_perm_deadlines_k1Deadlines from "../lib/perm/deadlines/k1Deadlines.js";
 import type * as lib_perm_deadlines_index from "../lib/perm/deadlines/index.js";
 import type * as lib_perm_deadlines_isDeadlineActive from "../lib/perm/deadlines/isDeadlineActive.js";
 import type * as lib_perm_deadlines_n400Deadlines from "../lib/perm/deadlines/n400Deadlines.js";
@@ -1057,6 +1058,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/deadlines/extractActiveDeadlines": typeof lib_perm_deadlines_extractActiveDeadlines;
   "lib/perm/deadlines/i140LastDay": typeof lib_perm_deadlines_i140LastDay;
   "lib/perm/deadlines/i751Deadlines": typeof lib_perm_deadlines_i751Deadlines;
+  "lib/perm/deadlines/k1Deadlines": typeof lib_perm_deadlines_k1Deadlines;
   "lib/perm/deadlines/index": typeof lib_perm_deadlines_index;
   "lib/perm/deadlines/isDeadlineActive": typeof lib_perm_deadlines_isDeadlineActive;
   "lib/perm/deadlines/n400Deadlines": typeof lib_perm_deadlines_n400Deadlines;

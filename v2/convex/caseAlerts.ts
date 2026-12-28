@@ -245,7 +245,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { formatInt } from "./lib/format";
 import { scaled } from "./lib/emailAllowance";
 import { MS_PER_HOUR, MS_PER_MINUTE, easternDay } from "./lib/time";
-import { WATCH_AFTER_DECISION_MS, isLapse } from "./lib/caseWatchRules";
+import { heldByCooldown, WATCH_AFTER_DECISION_MS, isLapse } from "./lib/caseWatchRules";
 import { isPlausibleEmail } from "./lib/emailShape";
 import {
   alsoLinksFor,
@@ -284,15 +284,6 @@ const alertBatchLimit = () => scaled(18);
  */
 const alertGlobalBudget = () => windowFor("caseAlert");
 
-/**
- * Minimum gap between ALERTS to one subscription.
- *
- * A status change is rare and each one matters, so this is a safety valve
- * against upstream churn rather than a throttle on real news: if the mirror
- * ever flaps a case between two statuses, six hours caps the damage at four
- * emails a day instead of one per sweep.
- */
-const ALERT_COOLDOWN_MS = 6 * MS_PER_HOUR;
 /** A send claim older than this is a sweep that died mid-send: recorded if its alert went, free again if not. */
 export const ALERT_SEND_CLAIM_MS = 15 * MS_PER_MINUTE;
 
@@ -2041,12 +2032,7 @@ export const sweepCaseChanges = internalAction({
 
       // Safety valve against upstream churn. A real status change is rare, so
       // this only ever bites when the mirror is flapping.
-      if (
-        sub.lastAlertSentAt !== undefined &&
-        now - sub.lastAlertSentAt < ALERT_COOLDOWN_MS
-      ) {
-        continue;
-      }
+      if (heldByCooldown(sub.lastAlertSentAt, now)) continue;
 
       changed.push({
         sub,

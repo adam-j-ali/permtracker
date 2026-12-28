@@ -138,6 +138,38 @@ describe("the case push sweep", () => {
   });
 });
 
+describe("a case that goes back and forth", () => {
+  const HOUR = 3_600_000;
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** One sweep with DOL saying `status`, `hours` after the start. */
+  async function at(t: T, hours: number, status: string) {
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 1) + hours * HOUR));
+    query.mockResolvedValue([[{ case_number: CASE, current_status: status, is_final: 0 }]]);
+    await t.action(internal.casePushAlertsSweep.sweep, {});
+  }
+  const told = () => sendNotification.mock.calls.map((c) => String(c[1]));
+
+  it("sends one notification for a move and its return inside the wait, then the newest after it", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-01T00:00:00Z") });
+    const t = createTestContext();
+    await caseRow(t);
+    await at(t, 0, "RFI ISSUED");
+    await at(t, 1, "ANALYST REVIEW");
+    await at(t, 5, "RFI ISSUED");
+    expect(told()).toHaveLength(1);
+
+    // Held, not lost: two hours on, a third status waits, then goes once the wait is over.
+    await at(t, 5.5, "ON HOLD");
+    expect(told()).toHaveLength(1);
+    await at(t, 6.1, "ON HOLD");
+    expect(told()).toHaveLength(2);
+    expect(told()[1]).toContain("ON HOLD");
+  });
+});
+
 describe("a case's browser notifications after DOL decides", () => {
   const status = (current_status: string, is_final: 0 | 1) => query.mockResolvedValue([[{ case_number: CASE, current_status, is_final }]]);
   const row = (t: T, id: Awaited<ReturnType<typeof caseRow>>) => t.run(async (ctx) => ctx.db.get(id));

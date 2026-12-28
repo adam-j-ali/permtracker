@@ -26,6 +26,7 @@ import { pwdRfiFieldsOf } from "./pwdRfi";
 import { renewalFieldsOf } from "./renewalDeadlines";
 import { personalDocFieldsOf } from "./personalDocDeadlines";
 import { i751FieldsOf } from "./i751Deadlines";
+import { k1FieldsOf } from "./k1Deadlines";
 import { n400FieldsOf } from "./n400Deadlines";
 import { optFieldsOf } from "./optDeadlines";
 import { dolRequestsLeft, requestsLeft } from "../openRequests";
@@ -133,6 +134,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...personalDocFieldsOf(c),
     // An I-751 case's receipt, filing day and conditional card's end (i751Deadlines.ts).
     ...i751FieldsOf(c),
+    // A K-1 case's day of entry and wedding (k1Deadlines.ts); nothing for any other case.
+    ...k1FieldsOf(c),
     // What a naturalization case's first day to file is counted from (n400Deadlines.ts); nothing for any other case.
     ...n400FieldsOf(c),
     // What an OPT case's days are drawn from (optDeadlines.ts); nothing for any other case.

@@ -42,6 +42,7 @@ import {
   renewalDeadlineDate,
 } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personalDocDeadlines";
+import { K1_DEADLINE_TYPES, k1DeadlineDate } from "./k1Deadlines";
 import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
 import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
 import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
@@ -171,6 +172,12 @@ export function extractActiveDeadlines(
   for (const type of I751_DEADLINE_TYPES) {
     const deadline = extractSingleDeadline(type, i751DeadlineDate(type, caseData), caseData, resolveToday(type));
     if (deadline && I751_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
+    if (deadline) deadlines.push(deadline);
+  }
+
+  // A K-1 case's day to marry by (k1Deadlines.ts), until the wedding is in.
+  for (const type of K1_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, k1DeadlineDate(caseData), caseData, resolveToday(type));
     if (deadline) deadlines.push(deadline);
   }
 
@@ -369,7 +376,7 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...DOL_REVIEW_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].filter(
+  return [...ALL_DEADLINE_TYPES, ...DOL_REVIEW_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...K1_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].filter(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }
@@ -497,6 +504,8 @@ export function shouldRemindForDeadline(
     case "i751_window_opens":
     case "conditional_card_ends":
       return !!i751DeadlineDate(deadlineType, caseData);
+    case "k1_marry_by":
+      return !!k1DeadlineDate(caseData);
     case "n400_filing_opens":
       return !!n400DeadlineDate(deadlineType, caseData);
     case "opt_ends":

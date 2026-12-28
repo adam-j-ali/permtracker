@@ -14,7 +14,7 @@ import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCase
 import { v } from "convex/values";
 import { casePush } from "./lib/casePushWords";
 import { parseSubscription } from "./casePushAlerts";
-import { CASE_LIFETIME, caseWatchStep } from "./lib/caseWatchRules";
+import { CASE_LIFETIME, caseWatchStep, heldByCooldown } from "./lib/caseWatchRules";
 import { PUSH_SEND_CAP } from "./lib/alertBudgets";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
@@ -125,6 +125,7 @@ export const sweep = internalAction({
       // "tell": the row holds a status (a row without one was seeded above).
       const previous = r.lastSeenStatus;
       if (previous === undefined) continue;
+      if (heldByCooldown(r.lastToldAt, Date.now())) continue;
       if (out.sent >= SEND_CAP) {
         held = 1;
         break;

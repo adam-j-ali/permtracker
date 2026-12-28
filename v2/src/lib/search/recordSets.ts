@@ -26,6 +26,7 @@ import { H1B_KINDS } from "@/lib/uscisH1b";
 import { H2A_FIRST_FY } from "@/lib/uscisH2a";
 import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
+import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
@@ -1429,6 +1430,43 @@ const PREMIUM: RecordSet = {
   lead: ["business_days", "fee", "met_share"],
   source:
     "The periods are 8 CFR 106.4's and the fees USCIS's fee schedule's. The rest is our large sample of USCIS receipts: a request for evidence counts as acting in time, and USCIS's page can't tell a 45-day I-140 apart, so that row has no share. Both I-129 rows show every premium I-129 together.",
+};
+
+/**
+ * How far USCIS has got with each form, a row a filing month that has ended (perm_docs 'uscis_sample_months', the
+ * document /uscis-receipt-blocks reads): the receipts checked, and those decided, which are all but the ones still
+ * waiting or asked for more evidence, as the reached rule counts them (convex/lib/sampleMonths.ts).
+ */
+const RECEIPT_MONTHS_FROM =
+  "(SELECT m.key AS month, f.key AS form, json_extract(f.value, '$.counted') AS counted, " +
+  "ROUND(100.0 * (1 - IFNULL(json_extract(f.value, '$.groups.waiting.share'), 0) - IFNULL(json_extract(f.value, '$.groups.rfe.share'), 0)), 1) AS decided, " +
+  "json_extract(d.json, '$.as_of') AS as_of " +
+  "FROM perm_docs AS d, json_each(d.json, '$.by_month') AS m, json_each(m.value) AS f " +
+  "WHERE d.key = 'uscis_sample_months' AND m.key < substr(json_extract(d.json, '$.as_of'), 1, 7) " +
+  `AND f.key IN (${BOARD_FORMS.map((b) => literal(b.form)).join(", ")}) AND json_extract(f.value, '$.counted') > 0) AS receipt_months`;
+
+const RECEIPT_MONTHS: RecordSet = {
+  key: "uscis-receipt-months",
+  label: "Which filing month USCIS has reached",
+  one: "form and month",
+  many: "forms and months",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: RECEIPT_MONTHS_FROM,
+  fields: [
+    { key: "form", label: "Form", kind: "choice", sql: "form", choices: Object.fromEntries(BOARD_FORMS.map((b) => [b.form, b.form])) },
+    { key: "month", label: "Filed in", kind: "date", sql: "month", grain: "month", stored: "month" },
+    count("counted", "Receipts checked", { bands: [0, 30, 100, 1000] }),
+    { key: "decided", label: "Share decided", kind: "number", sql: "decided", unit: "percent" },
+    { key: "as_of", label: "Read on", kind: "date", sql: "as_of" },
+  ],
+  title: "form",
+  rowLink: { path: "/uscis-receipt-blocks" },
+  tie: ["month", "form"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "decided", "counted"],
+  source:
+    "From our sample of USCIS receipts, the figures on /uscis-receipt-blocks. Decided means no longer waiting on USCIS or on an evidence request. The month USCIS has reached for a form is the newest one at least half decided, with 30 receipts or more. A month where only some numbers were checked carries a margin, which each form's month page shows.",
 };
 
 /** The I-765 by eligibility category and kind of filing, each quarter from FY2025 (`uscis_i765_categories`). */
@@ -3433,6 +3471,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   FAMILY_AWAITING,
   I129_RFE,
   PREMIUM,
+  RECEIPT_MONTHS,
   I765_CATEGORIES,
   TPS_APPLICATIONS,
   HUMANITARIAN_PETITIONS,

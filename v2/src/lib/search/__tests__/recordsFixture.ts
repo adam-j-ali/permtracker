@@ -631,6 +631,9 @@ function makeUscisFigures(db: DatabaseSync): void {
     INSERT INTO perm_docs VALUES ('uscis_sample_premium', '{"floor":100,"forms":[
       {"form":"I-140","periods":[{"days":15,"watched":200,"acted":190}],"decided_in":{"days":7}},
       {"form":"I-765","periods":[{"days":30,"watched":99,"acted":99}],"decided_in":{"days":null}}]}', 0);
+    INSERT INTO perm_docs VALUES ('uscis_sample_months', '{"as_of":"2026-12-20","groups":[],"by_month":{
+      "2026-10":{"I-485":{"counted":200,"groups":{"waiting":{"share":0.4},"rfe":{"share":0.05}}},"_whole":1},
+      "2026-12":{"I-485":{"counted":9,"groups":{"waiting":{"share":1}}}}}}', 0);
     INSERT INTO perm_docs VALUES ('nvc_timeframes', '{"readings":[
       {"asOf":"2026-10-26","createdThrough":"2026-10-17","reviewedThrough":"2026-08-18","creationLagDays":9,"reviewLagDays":69},
       {"asOf":"2026-10-19","createdThrough":"2026-10-10","reviewedThrough":"2026-08-11","creationLagDays":9,"reviewLagDays":69}]}', 0);

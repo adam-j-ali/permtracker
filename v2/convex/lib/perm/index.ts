@@ -621,6 +621,15 @@ export {
   i751DeadlineDate,
   type I751DeadlineType,
 } from './deadlines/i751Deadlines';
+// A K-1 case's day to marry by: the central list's kind (k1Road.ts is the rule)
+export {
+  K1_DEADLINE_TYPES,
+  K1_DEADLINE_LABELS,
+  K1_DEADLINE_NOTES,
+  isK1DeadlineType,
+  k1DeadlineDate,
+  type K1DeadlineType,
+} from './deadlines/k1Deadlines';
 
 // A naturalization case's first day to file the N-400: the central list's kind, behind N400_ROAD
 export {

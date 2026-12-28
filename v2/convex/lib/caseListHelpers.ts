@@ -5,6 +5,7 @@
  * All functions are testable without database dependencies.
  */
 
+import { K1_MARRY_LABEL } from "./k1Road";
 import { eta9089Filed } from "./perm/filed";
 import { filingInHand } from "./filingInHand";
 import { FUZZY_MATCH_MIN, everyWordScore } from "./fuzzy";
@@ -178,6 +179,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     i539_rfe_due: "I-539 answer due",
     i751_window_opens: "I-751 window opens",
     conditional_card_ends: "Conditional card ends",
+    k1_marry_by: K1_MARRY_LABEL,
     n400_filing_opens: "N-400 filing opens",
     opt_ends: "OPT ends",
     opt_unemployment_limit: "Unemployment limit",
