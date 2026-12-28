@@ -143,7 +143,7 @@ export async function GET() {
     "## Key facts",
     "",
     `- Name: PERM Tracker, at ${BASE_URL}. Not affiliated with other sites of similar names.`,
-    `- Run by: PERM Tracker. The person named on the site is ${SABRINA.name}, an ${SABRINA.jobTitle.toLowerCase()}.`,
+    `- Run by: PERM Tracker. The person named on the site is ${SABRINA.name}, an ${SABRINA.jobTitle.toLowerCase()} admitted in D.C.`,
     `- Online since: ${monthYear(LIVE_SINCE)}.`,
     "- Cost: free. A case lookup, the calculators and the data pages need no account. The case app needs a free one: a person's own road from PERM to the green card with alerts (family-based and asylum cases included), or every PERM deadline and each case's USCIS receipts for the cases a firm manages.",
     `- Source of every case status: the Department of Labor's own case status, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the last one our large sample of USCIS receipts saw, with the day it was read.`,

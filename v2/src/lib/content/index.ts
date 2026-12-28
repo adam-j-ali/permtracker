@@ -12,6 +12,7 @@ import readingTime from "reading-time";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { CONTENT_TYPE_CONFIG } from "./types";
 import type { ContentType, Post, PostMeta, PostSummary } from "./types";
+import { reviewFingerprint, standingReview } from "./review";
 import { captureError } from "@/lib/sentry";
 import { easternDay } from "@convex/lib/time";
 
@@ -98,6 +99,16 @@ export function getPostBySlug(type: ContentType, slug: string): Post | null {
     href: data.href as string | undefined,
     action: data.action as string | undefined,
   };
+
+  if (data.reviewed !== undefined) {
+    meta.reviewed = standingReview({
+      reviewed: data.reviewed,
+      reviewedText: data.reviewedText,
+      changed: meta.updated ?? meta.date,
+      fingerprint: reviewFingerprint(meta.title, meta.description, content),
+    });
+    if (!meta.reviewed) console.warn(`[content] ${type}/${slug}.mdx changed since its review; the review line is off`);
+  }
 
   return { slug, type, meta, content };
 }

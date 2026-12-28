@@ -9,6 +9,7 @@ import { KNOWN_PERSON_AUTHORS } from "@/lib/constants/externalLinks";
 import { SCHEMA_IDS } from "@/lib/structuredData";
 import type { PostMeta, ContentType, PostSummary } from "./types";
 import { SITE_URL } from "@/lib/constants/site";
+import { SABRINA } from "@/lib/constants/about";
 
 const BASE_URL = SITE_URL;
 
@@ -93,6 +94,11 @@ export function generateArticleSchema(
     mainEntityOfPage: {
       "@type": "WebPage" as const,
       "@id": `${BASE_URL}/${type}/${slug}`,
+      // schema.org puts a review on the WebPage, not on the Article. The person is the Organization's founder
+      // node, which every page carries.
+      ...(meta.reviewed
+        ? { reviewedBy: { "@id": SCHEMA_IDS.person(BASE_URL, SABRINA.name) }, lastReviewed: meta.reviewed }
+        : {}),
     },
     keywords: meta.tags.join(", "),
     // The summary and the body's first paragraph. "first h2 + p" matched

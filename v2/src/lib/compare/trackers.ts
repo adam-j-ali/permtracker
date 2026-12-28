@@ -156,7 +156,7 @@ export const PERM_TRACKER: Tracker = {
   slug: "permtracker",
   name: "PERM Tracker",
   url: OURS,
-  operator: `immigration attorney ${SABRINA.name}, based in Florida`,
+  operator: `${SABRINA.name}, an immigration attorney admitted in D.C.; the company is in Florida`,
   price: "Free",
   group: "perm",
   checkedOn: "2026-12-14",
