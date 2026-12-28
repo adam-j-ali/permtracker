@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { PasteResults, pasteHeading } from "@/components/cases/PasteResults";
 import { usePasteSave } from "@/components/cases/usePasteSave";
@@ -23,6 +23,25 @@ export default function AccountPasteDialog({ onClose }: { onClose: () => void })
   const save = usePasteSave();
   const { rows, said, busy } = save;
   const canSave = reading.reads.length > 0;
+  /** Save pressed with nothing read yet: the button is always there, so pressing it says what's missing. */
+  const [early, setEarly] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const unread = reading.problems.length > 0;
+  // Something read that names no receipt says so at once: it shows on the page, and nothing else says why it can't be saved.
+  const why = canSave
+    ? null
+    : reading.found.length > 0
+      ? "This doesn't name a receipt number, so there's no telling which case to save it to. Paste the Case updates page, which does."
+      : early
+        ? unread
+          ? "Nothing in it could be read, so there's nothing to save yet. The note above says why."
+          : "Paste what your USCIS account shows, or choose a file, then press Save."
+        : null;
+  const press = () => {
+    if (canSave) return void save.saveAllOf(reading.reads);
+    setEarly(true);
+    if (unread) box.current?.querySelector("[role=status]")?.scrollIntoView({ block: "center" });
+  };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -56,27 +75,32 @@ export default function AccountPasteDialog({ onClose }: { onClose: () => void })
           </>
         ) : (
           <>
-            <AccountInput
-              sources={sources}
-              onSources={setSources}
-              problems={reading.problems}
-              rows={4}
-              hint={
-                <a href="/uscis-account-reader#get" target="_blank" rel="noopener" className="link inline-flex min-h-11 items-center text-base">
-                  How to get it from your USCIS account<span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              }
-            />{" "}
+            <div ref={box}>
+              <AccountInput
+                sources={sources}
+                onSources={setSources}
+                problems={reading.problems}
+                rows={4}
+                hint={
+                  <a href="/uscis-account-reader#get" target="_blank" rel="noopener" className="link inline-flex min-h-11 items-center text-base">
+                    How to get it from your USCIS account<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                }
+              />
+            </div>{" "}
             <div aria-live="polite">
               {reading.found.length > 0 ? <AccountFindings found={reading.found} today={today} /> : null}
             </div>{" "}
-            {canSave ? (
-              <div className="sticky -bottom-6 -mx-6 -mb-6 border-t-2 border-border bg-card px-6 py-4">
-                <Button loading={busy} loadingText="Saving..." onClick={() => void save.saveAllOf(reading.reads)}>
-                  {reading.reads.length === 1 ? "Save to my case" : `Save all ${reading.reads.length}`}
-                </Button>
-              </div>
-            ) : null}
+            <div className="sticky -bottom-6 -mx-6 -mb-6 border-t-2 border-border bg-card px-6 py-4">
+              {why ? (
+                <p role="alert" className="mb-3 text-base">
+                  {why}
+                </p>
+              ) : null}{" "}
+              <Button loading={busy} loadingText="Saving..." onClick={press}>
+                {reading.reads.length > 1 ? `Save all ${reading.reads.length}` : "Save to my case"}
+              </Button>
+            </div>
           </>
         )}
       </DialogContent>
