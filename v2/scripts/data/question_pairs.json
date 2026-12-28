@@ -288,6 +288,24 @@
       "b": "/perm-wages",
       "verdict": "distinct",
       "reason": "The guide is about where filings come from; the page is about pay."
+    },
+    {
+      "a": "/guides/find-perm-employers-near-you",
+      "b": "/guides/where-perm-jobs-are",
+      "verdict": "distinct",
+      "reason": "One is how to search for an employer in a place and what to ask it; the other is the counts, which places and fields have the most."
+    },
+    {
+      "a": "/guides/h1b-wage-violations-what-a-worker-can-do",
+      "b": "/guides/what-a-wage-violation-finding-means",
+      "verdict": "distinct",
+      "reason": "One is what an underpaid worker does and by when; the other is how to read DOL's finding about an employer."
+    },
+    {
+      "a": "/guides/three-counts-of-the-green-card-line",
+      "b": "/guides/why-there-is-a-green-card-waiting-line",
+      "verdict": "distinct",
+      "reason": "One is how many people are waiting and what each count misses; the other is the law that makes a line at all."
     }
   ]
 }

@@ -178,6 +178,7 @@ export default async function WageViolationsPage() {
       <GuidesFor page="/wage-violations" />{" "}
       <DataProvenance datasets={["whd-cases"]} className="mt-6" />{" "}
       <ToolPageFooter
+        guide={{ href: "/guides/h1b-wage-violations-what-a-worker-can-do", label: "What an H-1B wage violation means for you" }}
         currentHref="/wage-violations"
         reading={[
           { href: "/debarments", label: "Debarments", note: "who DOL has barred from filing" },

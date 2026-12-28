@@ -141,6 +141,16 @@
     "how-often-uscis-asks-for-more-evidence": "/uscis-rfe-rates",
     "what-dol-decides-in-a-day": "/perm-decision-activity",
     "where-perm-jobs-are": "/perm-by-state",
-    "what-a-wage-violation-finding-means": "/wage-violations"
+    "what-a-wage-violation-finding-means": "/wage-violations",
+    "will-my-child-age-out": "/tools/cspa-age-calculator",
+    "i-751-after-divorce-or-without-your-spouse": "/tools/i751-filing-window",
+    "renewing-a-green-card": "/tools/green-card-renewal",
+    "visa-refusal-codes": "/visa-refusals",
+    "why-there-is-a-green-card-waiting-line": "/nvc-waiting-list",
+    "find-perm-employers-near-you": "/perm-by-state",
+    "h1b-wage-violations-what-a-worker-can-do": "/wage-violations",
+    "re-registering-for-tps": "/tps",
+    "h1b-weighted-lottery-worked-example": "/tools/h1b-lottery-odds-calculator",
+    "cap-gap-what-it-covers": "/tools/cap-gap-calculator"
   }
 }

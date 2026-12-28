@@ -359,6 +359,7 @@ export default async function NvcWaitingListPage() {
       <DataProvenance datasets={["nvc-waiting-list", "nvc-timeframes"]} />
 
       <ToolPageFooter
+        guide={{ href: "/guides/why-there-is-a-green-card-waiting-line", label: "Why there's a green card waiting line" }}
         currentHref={PATH}
         reading={[
           { href: "/nvc-processing-times", label: "NVC processing times", note: "the day the National Visa Center has reached, every week" },

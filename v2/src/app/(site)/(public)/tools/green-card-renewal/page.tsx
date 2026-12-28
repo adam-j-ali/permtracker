@@ -57,7 +57,7 @@ const FAQS = [
   },
   {
     q: "Do I renew if I've applied for citizenship?",
-    a: "USCIS says that a permanent resident must have a valid, unexpired green card or equivalent documentation at all times, and that applying for naturalization does not change this requirement.",
+    a: "USCIS says that a permanent resident must have a valid, unexpired green card or equivalent documentation at all times, and that applying for naturalization does not change this requirement. A properly filed N-400 does help: since December 12, 2022, its receipt notice extends the card for 2 years past the date on it (USCIS, read December 28, 2026).",
   },
   {
     q: "Is this legal advice?",
@@ -102,6 +102,7 @@ export default function GreenCardRenewalPage() {
         </p>
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/renewing-a-green-card", label: "Renewing a green card" }}
         currentHref="/tools/green-card-renewal"
         reading={[
           { href: "/uscis-processing-times/i-90", label: "I-90 processing times", note: "how long USCIS takes once it's filed" },

@@ -395,6 +395,7 @@ export default async function VisaRefusalsPage() {
       <ToolPageFooter
         currentHref={PATH}
         reading={[
+          { href: "/guides/visa-refusal-codes", label: "What each refusal code means", note: "which can be overcome, and how long a bar lasts" },
           { href: "/consular-posts", label: "Every consulate", note: "where each post stands, and the visas it issued" },
           { href: "/guides/immigrant-visa-interview-pause", label: "The interview pause, explained", note: "the public charge training behind it" },
           { href: "/ceac-visa-status", label: "CEAC visa status", note: "why State's page says refused while a case is still open" },
