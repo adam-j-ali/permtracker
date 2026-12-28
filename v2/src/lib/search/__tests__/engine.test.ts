@@ -159,6 +159,21 @@ describe("searchCases across the two databases", () => {
     expect(seen.some((s) => s.includes("g.filed"))).toBe(false);
   });
 
+  it("counts a range of one date from the daily counts, the same as counting its cases", () => {
+    const ranges: Partial<SearchQuery>[] = [
+      { filedFrom: "2026-02-01" },
+      { filedFrom: "2026-01-15", filedTo: "2026-05-10", programs: ["perm"] },
+      { decidedTo: "2026-10-01", groups: ["approved", "denied"] },
+    ];
+    for (const range of ranges) {
+      const plan = planList(q({ ...range, per: 100 }), "case_search");
+      const counted = main.prepare(plan.countSql).get(...plan.countArgs) as { n: number };
+      expect(plan.countSql).toContain("case_search_daily");
+      expect(counted.n, JSON.stringify(range)).toBe(main.prepare(plan.sql).all(...plan.args).length);
+      expect(counted.n, JSON.stringify(range)).toBeGreaterThan(0);
+    }
+  });
+
   it("lists a first letter's few cases by their own filing days, page for page as the walk lists them", async () => {
     const none = { case_search: new Set<string>(), lca_search: new Set<string>() };
     for (const over of [{ letters: ["A"] }, { letters: ["A", "B"], groups: ["approved" as const] }, { letters: ["G", "#"], programs: ["perm" as const] }]) {
