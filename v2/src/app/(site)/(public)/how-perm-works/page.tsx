@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
+import { NextTool } from "@/components/tools/NextTool";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { JourneyNow } from "@/components/content/JourneyNow";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -133,6 +134,7 @@ export default async function HowPermWorksPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
           <KeepWhole>{"An employer asks the Labor Department what the job must pay, advertises it, then files the PERM and I-140. When it's your turn, you file."}</KeepWhole>
         </p>{" "}
+        <NextTool href="/perm-case-status">Check where my case is</NextTool>{" "}
         <p className="mt-3 text-base">
           <Link href={GUIDE} className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"The rules and every date, in the PERM guide"}</KeepWhole>
