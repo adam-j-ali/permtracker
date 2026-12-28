@@ -68,7 +68,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
     <figure className={cn("m-0", className)}>
       <div
         role="img"
-        aria-label={`A sample case on PERM Tracker. An email says DOL is now deciding April 2026, the case's filing month. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${s.nowLine ?? ""} Next, the I-140, likely ${next?.window ?? ""}. ${decided}% of PERM cases filed in April 2026 are decided, and ${ahead} cases are ahead of this one.`}
+        aria-label={`A sample case on PERM Tracker. An email says DOL is now deciding April 2026, the case's filing month. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${s.nowLine ?? ""} Next, the I-140, likely ${next?.window ?? ""}. In this made-up case, ${decided}% of the cases filed in its month are decided and ${ahead} are ahead of it.`}
         className="flex flex-col"
       >
         <div aria-hidden="true" className="contents">
@@ -105,7 +105,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
           {/* People like you, and the line ahead. */}
           <div className="relative z-20 -mt-5 ml-3 flex flex-col gap-3 min-[360px]:flex-row sm:ml-6">
             <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
-              <span className="block text-sm font-semibold">Filed in April 2026, like you</span>{" "}
+              <span className="block text-sm font-semibold">This case&apos;s month</span>{" "}
               <div className="mt-3 flex items-center gap-4">
                 <svg viewBox="0 0 200 200" className="size-20 shrink-0 sm:size-24">
                   <path d={slice(0, decided / 100)} fill="#8FD694" stroke="#141414" strokeWidth={4} strokeLinejoin="round" />

@@ -18,6 +18,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { EntityExplorer } from "@/components/tools/EntityExplorer";
 import { fetchEntitySeed } from "@/lib/entitySeed";
 import { BrowseTeaser } from "@/components/entities/BrowseBody";
+import { NEWER_FROM_FY } from "@/lib/employerPrograms";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PendingLeaderboard } from "@/components/entities/PendingLeaderboard";
 import { WaitLeaders } from "@/components/entities/WaitLeaders";
@@ -209,7 +210,7 @@ export default async function PermEmployersPage() {
           <Chapter
             id="busiest"
             title="The busiest sponsors"
-            dek="By everything filed in the published window, and by what's sitting in DOL's queue today. Two different lists, on purpose."
+            dek={`By filings decided since FY${NEWER_FROM_FY.perm} in DOL's files, and by what's sitting in DOL's queue today. Two different lists, on purpose.`}
           >
           <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-2">
           {/* The drawing first: the busiest as a volume ladder. */}
