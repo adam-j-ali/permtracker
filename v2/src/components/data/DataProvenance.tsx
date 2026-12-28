@@ -182,13 +182,15 @@ function stamped(r: DatasetFreshness): { "data-dataset": string; "data-as-of": s
   return { "data-dataset": r.dataset, "data-as-of": r.asOf ?? "" };
 }
 
+/** The end of a wage year or a fiscal year in force: how long the figures apply, a day the data itself can't have reached. */
+const isAhead = (day: string) => day.length === 10 && day > easternDay();
+
 /**
  * The newest date any of the page's datasets runs to, as the lines print it. A day still ahead (the end of a wage
  * year or a fiscal year in force) isn't how far the page's data runs, so it's left out.
  */
 function latest(rows: DatasetFreshness[]): string | null {
-  const today = easternDay();
-  const dates = rows.map((r) => r.asOf).filter((d): d is string => !!d && /^\d{4}-\d{2}/.test(d) && !(d.length === 10 && d > today));
+  const dates = rows.map((r) => r.asOf).filter((d): d is string => !!d && /^\d{4}-\d{2}/.test(d) && !isAhead(d));
   if (dates.length === 0) return null;
   return fmt(dates.reduce((a, b) => (a > b ? a : b)));
 }
@@ -275,7 +277,7 @@ export function sourceDate(r: DatasetFreshness): string | null {
  */
 function when(r: DatasetFreshness, through = "through"): string {
   const checked = isNewsFeed(r.dataset) && r.fetchedAt > 0 ? easternDay(r.fetchedAt) : null;
-  if (!checked) return r.asOf ? ` ${through} ${fmt(r.asOf)}` : "";
+  if (!checked) return r.asOf ? ` ${isAhead(r.asOf) ? "in force through" : through} ${fmt(r.asOf)}` : "";
   const newest = r.asOf && r.asOf.slice(0, 10) !== checked ? `, newest ${fmt(r.asOf.slice(0, 10))}` : "";
   return ` checked ${fmt(checked)}${newest}`;
 }
