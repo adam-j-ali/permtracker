@@ -139,8 +139,8 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       q: "Do approval rates differ much between firms?",
       a: (
         <>
-          Less than the rankings suggest: across the whole list they cluster
-          above 99% in the FY2024-FY2026 window. One caution stated on every
+          Less than the rankings suggest: the busiest firms are all close to
+          99% in the FY2024-FY2026 window. One caution stated on every
           firm page: DOL prints a single practice under several spellings, so
           a big firm&apos;s true total can span more than one row.
         </>
