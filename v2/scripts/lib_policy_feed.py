@@ -354,12 +354,12 @@ def record_quiet_run(db: Database, script: str, *, written: int, note: str = "",
     """`record_run` for a frequent job: an ok run with nothing written is
     skipped when the script's newest ok row is under QUIET_RUN_HOURS old.
     Returns True when a row was written or deliberately skipped."""
-    from lib_db import record_run  # late: keeps this module importable by the page tests
+    from lib_db import last_ok_ms, record_run  # late: keeps this module importable by the page tests
     now = now_ms if now_ms is not None else int(time.time() * 1000)
     if written == 0:
         try:
-            newest = db.scalar("SELECT MAX(finished_at) FROM ingest_runs WHERE script = ? AND status = 'ok'", [script])
-            if newest is not None and now - int(newest) < QUIET_RUN_HOURS * 3600 * 1000:
+            newest = last_ok_ms(db, script)
+            if newest is not None and now - newest < QUIET_RUN_HOURS * 3600 * 1000:
                 return True
         except Exception:  # noqa: BLE001 - its last run unread: record this one
             pass

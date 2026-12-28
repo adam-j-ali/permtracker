@@ -968,6 +968,12 @@ def nothing_read(db: "Database", script: str, count: int, what: str, *, started_
     return True
 
 
+def last_ok_ms(db: "Database", script: str) -> int | None:
+    """When a script last ended well, in epoch milliseconds; None for one that never has."""
+    newest = db.scalar("SELECT MAX(finished_at) FROM ingest_runs WHERE script = ? AND status = 'ok'", [script])
+    return int(newest) if newest is not None else None
+
+
 def record_run(
     db: "Database",
     script: str,

@@ -72,7 +72,7 @@ from entity_identity import program_key, spacing_aliases, typo_aliases  # noqa: 
 from lib_address_names import (  # noqa: E402
     StoredNames, address_rows, fix_cases, holds_address, remove_address_pages, stop_if_many)
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
-from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, nothing_read, record_run, rows_of, slug_window  # noqa: E402
+from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, last_ok_ms, nothing_read, record_run, rows_of, slug_window  # noqa: E402
 from lib_kept_reads import kept_rows  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 
@@ -758,6 +758,8 @@ def main() -> int:
     ap.add_argument("--max-writes", type=int, metavar="ROWS",
                     help="write and remove at most this many rows across the three tables, then stop; the next run "
                          "writes what's left. For a first build bigger than the sweep's time (the dry run says).")
+    ap.add_argument("--unless-newer-than", type=float, metavar="HOURS",
+                    help="do nothing when the last good build ended less than this many hours ago")
     ap.add_argument("--remove-address-pages", action="store_true",
                     help="only count, by table, the stored pages and list lines whose name is an email address; with "
                          "--yes, delete them. Run by a person, never by a sweep, a timer or a release")
@@ -770,6 +772,11 @@ def main() -> int:
     WRITE_PAUSE_S = max(0.0, args.pause)
     started = time.time()
     db = Database()
+    if args.unless_newer_than is not None and (last := last_ok_ms(db, "build_employer_map.py")) is not None:
+        hours = (started - last / 1000) / 3600
+        if hours < args.unless_newer_than:
+            log(f"the employer map was built {hours:.1f} hours ago; it stands")
+            return 0
     stored = StoredNames(db)
     slugs = read_sources(db, stored)
     pages = read_pages(db)

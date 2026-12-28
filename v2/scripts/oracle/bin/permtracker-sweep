@@ -89,13 +89,17 @@ tell_indexnow(){
     || fail "indexnow_submit.py $1" "the IndexNow step stopped before it finished; the pages themselves are fine"
 }
 
-builders(){  # what every pass rebuilds from the tables: the live remainder, the employer map, the sponsor
-  # index, the LCA cities and the wage sources, in the workflow's order: each reads the one before.
+# A pass by day keeps an employer map newer than this many hours. Each build counts every filing of 440,000 employers to
+# move a few dozen rows (0 to 213 a run on Dec 28 2026), and the one beside the late morning's readers took 15 minutes.
+MAP_HOURS_BY_DAY=8
+
+builders(){  # builders [map options]: what every pass rebuilds from the tables: the live remainder, the employer
+  # map, the sponsor index, the LCA cities and the wage sources, in the workflow's order: each reads the one before.
   timeout 15m nice -n 10 python3 scripts/build_entity_detail.py --live-recent-only || failed+=("build_entity_detail.py")
   # An hour. The map reads every LCA row for its names, about six minutes on a quiet disk. Right after a release
   # the old build's page cache (about 40 GB) is being deleted beside it, and on Nov 12 2026 that one read took 21
   # minutes: the step ran out of 30, and the rebuild after the deploy ended red for a map the next sweep rebuilt.
-  timeout 60m nice -n 10 python3 scripts/build_employer_map.py || failed+=("build_employer_map.py")
+  timeout 60m nice -n 10 python3 scripts/build_employer_map.py "$@" || failed+=("build_employer_map.py")
   timeout 10m nice -n 10 python3 scripts/build_sponsor_index.py || failed+=("build_sponsor_index.py")
   timeout 10m nice -n 10 python3 scripts/build_lca_cities.py || failed+=("build_lca_cities.py")
   timeout 10m nice -n 10 python3 scripts/build_wage_sources.py || failed+=("build_wage_sources.py")
@@ -126,8 +130,10 @@ case_status(){  # case_status <full|pending>
   # them. The builders' reads (the employer map alone groups every program's filings) would only load the live site.
   if [ "$code" -eq 3 ]; then
     echo "DOL answered none of this pass's requests; the builders wait for the next pass"
-  else
+  elif [ "$mode" = full ]; then
     builders
+  else
+    builders --unless-newer-than "$MAP_HOURS_BY_DAY"
   fi
   if [ "$mode" = full ]; then
     timeout 25m nice -n 10 python3 scripts/sweep_serial_gaps.py --window 90 --cap 600 || fail sweep_serial_gaps.py "gap sweep"
