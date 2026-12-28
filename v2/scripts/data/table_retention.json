@@ -1033,6 +1033,7 @@
   "server_health": "site: the server's own health report, aged by the off-server watch (watch.quiet)",
   "sevp_top_employers": "dataset:sevp-top-employers",
   "stage_cohorts": "dataset:stage-cohorts",
+  "uscis_block_whole_from": "dataset:uscis-sample",
   "uscis_decision_days:": "dataset:uscis-sample",
   "uscis_decision_letters": "run:ingest_uscis_sample.py:history:4",
   "uscis_open_odds": "run:ingest_uscis_sample.py:history:4",
