@@ -80,7 +80,7 @@ export function PwdDays() {
       <SectionDateField
         field="pwdExpirationDate"
         label={words.expires}
-        hint="Auto-calculated based on determination date"
+        hint="Fills in from the determination date"
         ownHint="The last day this wage holds, worked out from the day DOL set it."
         warning={side === "own" ? validityWarning(formData) : undefined}
         workedOut={side === "firm"}

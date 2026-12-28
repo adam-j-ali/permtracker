@@ -52,7 +52,7 @@ describe("getRecruitmentFieldDeadline", () => {
       const expected = formatDate(addDays(new Date(firstRecruitment + "T00:00:00"), 120));
       expect(result.maxDate).toBe(expected);
       expect(result.limitingFactor).toBe('recruitment');
-      expect(result.hint).toContain("must be posted 30 days before recruitment deadline");
+      expect(result.hint).toContain("must be posted 30 days before the recruitment deadline");
     });
 
     it("before recruitment begins, the step that begins it must start by the PWD expiry", () => {
@@ -70,7 +70,7 @@ describe("getRecruitmentFieldDeadline", () => {
       const expected = formatDate(subDays(new Date(pwdExpiration + "T00:00:00"), 60));
       expect(result.maxDate).toBe(expected);
       expect(result.limitingFactor).toBe('pwd');
-      expect(result.hint).toContain("before PWD expires");
+      expect(result.hint).toContain("before the PWD expires");
     });
   });
 
@@ -359,8 +359,17 @@ describe("getProfessionalDateConstraints", () => {
 
       const expected30Before = formatDate(subDays(new Date(pwdExpiration + "T00:00:00"), 30));
       expect(constraints.additionalRecruitmentStartDate.max).toBe(expected30Before);
-      // New hint format: "After {pwdDetermination}. By {maxDate} (X days before PWD exp)"
-      expect(constraints.additionalRecruitmentStartDate.hint).toContain("30 days before PWD exp");
+      expect(constraints.additionalRecruitmentStartDate.hint).toContain("30 days before the PWD exp");
+    });
+
+    it("says no day is left when the last day came before the first, never two days that cross", () => {
+      const { hint } = getProfessionalDateConstraints({
+        pwdDeterminationDate: "2024-02-05",
+        jobOrderStartDate: "2024-02-01",
+        pwdExpirationDate: "2024-05-01",
+        additionalRecruitmentStartDate: "2024-04-20",
+      }).additionalRecruitmentEndDate;
+      expect(hint).toBe("No day is left for this one. It had to be by Apr 1, 2024, 30 days before the PWD expires");
     });
 
     it("end date must be after start date (strictly, not same day)", () => {
@@ -372,7 +381,6 @@ describe("getProfessionalDateConstraints", () => {
       // Min is day AFTER start (not same day)
       const expectedMin = formatDate(addDays(new Date(startDate + "T00:00:00"), 1));
       expect(constraints.additionalRecruitmentEndDate.min).toBe(expectedMin);
-      // New hint format: "After {startDate}"
       expect(constraints.additionalRecruitmentEndDate.hint).toContain("After Mar 15, 2024");
     });
   });

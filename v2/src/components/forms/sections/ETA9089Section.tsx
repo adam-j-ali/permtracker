@@ -106,7 +106,7 @@ export function ETA9089Section({ reviewOpen = false }: { /** Whether a case may 
         <SectionDateField
           field="eta9089ExpirationDate"
           label="Expiration date"
-          hint="Auto-calculated: certification + 179 days, the date DOL prints."
+          hint="Fills in: 179 days after certification, the date DOL prints."
           ownHint="Worked out from the day it was certified."
           workedOut
         />
