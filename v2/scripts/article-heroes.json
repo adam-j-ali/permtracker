@@ -2324,5 +2324,10 @@
     "drawing": "date",
     "credit": "Drawing: PERM Tracker",
     "alt": "A ruler with a green flag planted partway along it"
+  },
+  "changelog/what-each-asylum-status-means": {
+    "drawing": "folder",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open folder with a page inside"
   }
 }
