@@ -2381,12 +2381,13 @@
       "file": "renewing-a-green-card.jpg",
       "focus": [
         0.5,
-        0.45
-      ]
+        0.5
+      ],
+      "fit": "contain"
     },
-    "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Bank_cards_in_a_leather_wallet_beside_a_wristwatch_on_a_brown_surface.jpg",
-    "alt": "Two plastic cards in a leather wallet beside a wristwatch"
+    "credit": "Image: U.S. Citizenship and Immigration Services",
+    "source": "https://www.uscis.gov/sites/default/files/document/guides/GreenCard_Comparison_EN.PDF.pdf",
+    "alt": "USCIS's specimen Permanent Resident Card, front side, marked specimen, showing the card expiry date"
   },
   "guides/visa-refusal-codes": {
     "photo": {
