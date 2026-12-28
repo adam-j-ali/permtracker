@@ -22,6 +22,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
 import { YourAccountBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
+import { AsksForYou } from "@/components/cases/shared/ClientAsks";
 import { SuggestADate } from "@/components/cases/shared/SuggestedDates";
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
 import { RoadNow } from "@/components/cases/detail/RoadNow";
@@ -338,6 +339,8 @@ function SharedCase({ shared }: { shared: Shared }) {
           <Badge className="font-normal">Read-only</Badge>
         </div>
       </header>
+
+      <AsksForYou linkId={shared.linkId} sharedBy={shared.sharedBy} />
 
       <RoadNow
         title="Your road to the green card"

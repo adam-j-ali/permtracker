@@ -1,6 +1,7 @@
 "use client";
 
 import { isTodoLabel } from "@convex/lib/todos";
+import { isAskLabel } from "@convex/lib/clientAsks";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
@@ -13,7 +14,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
 import { caseRoadView, stepOfWindow, type RoadWindow } from "@/lib/caseRoadView";
 import { printedDay } from "@/lib/greenCard/answer";
-import { accountCalendar, byDay, type AccountCase, type CalendarCase, type CalendarDayGroup, type SharedCalendarCase } from "@/lib/myCase/accountCalendar";
+import { accountCalendar, byDay, type AccountCase, type CalendarCase, type CalendarDayGroup, type AskedCase, type SharedCalendarCase } from "@/lib/myCase/accountCalendar";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ const ESTIMATES_SHOWN = 3;
 const PAST_SHOWN = 8;
 
 const NONE_SHARED: readonly SharedCalendarCase[] = [];
+const NONE_ASKED: readonly AskedCase[] = [];
 
 interface CaseWindow {
   /** The cases it's for: a spouse's I-485 filed with the person's own reads the same days, so they share a card. */
@@ -119,13 +121,15 @@ function EstimateCard({ cases, w, step, first, today }: CaseWindow & { first: bo
 
 function DayCard({ d, first, today }: { d: CalendarDayGroup; first: boolean; today: string }) {
   const n = daysBetween(today, d.date);
-  const when = n === 0 ? (d.due ? "Due today" : "Today") : n < 0 ? `${dayCount(-n)} late` : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
+  // A firm's ask is "by" its day, so it's never worded as due or late.
+  const late = d.ask ? "ago" : "late";
+  const when = n === 0 ? (d.due ? "Due today" : "Today") : n < 0 ? `${dayCount(-n)} ${late}` : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
   return (
-    <DatedCard className={d.due ? "object object-todo" : first ? "object object-mine" : undefined}>
+    <DatedCard className={d.due || d.ask ? "object object-todo" : first ? "object object-mine" : undefined}>
       <p className="font-mono text-sm font-bold text-muted-foreground">{when}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(d.date)}</p>{" "}
       {d.all.map((words) => (
-        <p key={words} className="mt-1 text-base font-semibold" data-private={isTodoLabel(words) ? true : undefined}>
+        <p key={words} className="mt-1 text-base font-semibold" data-private={isTodoLabel(words) || isAskLabel(words) ? true : undefined}>
           <KeepWhole>{words}</KeepWhole>{" "}
         </p>
       ))}{" "}
@@ -153,6 +157,7 @@ export function MyCalendar({
   cases,
   calendarRows = [],
   shared = NONE_SHARED,
+  asked = NONE_ASKED,
   today,
   onShowAll,
   sync = null,
@@ -162,15 +167,17 @@ export function MyCalendar({
   calendarRows?: readonly CalendarQueryRow[];
   /** The cases a firm shares with the account (api.clientCaseLinks.sharedDates). */
   shared?: readonly SharedCalendarCase[];
+  /** What a firm asks for on those cases (api.clientAsks.mine). */
+  asked?: readonly AskedCase[];
   today: string;
   onShowAll: () => void;
   /** The way to Google Calendar, or that it's on (GoogleSyncLink). */
   sync?: ReactNode;
 }): ReactNode {
   const { shown, ahead, past } = useMemo(() => {
-    const got = accountCalendar(cases, calendarRows, today, shared);
+    const got = accountCalendar(cases, calendarRows, today, shared, asked);
     return { shown: got.cases, ahead: byDay(got.ahead), past: byDay(got.past) };
-  }, [cases, calendarRows, today, shared]);
+  }, [cases, calendarRows, today, shared, asked]);
   const withVisa = useVisaCurrent(useMemo(() => shown.map((c) => c.row), [shown]));
   const [read, onRead] = useWindowsByCase();
   const [allPast, setAllPast] = useState(false);

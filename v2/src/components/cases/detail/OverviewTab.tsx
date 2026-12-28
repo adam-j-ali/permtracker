@@ -31,6 +31,7 @@ import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
+import { AskYourClient } from "@/components/cases/shared/ClientAsks";
 import { DatesYourClientSuggested } from "@/components/cases/shared/SuggestedDates";
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
 import { isOwnCaseMarked } from "@convex/lib/caseWhose";
@@ -389,6 +390,9 @@ export function OverviewTab({
           </div>
         </PhonePart>
       ) : null}
+
+      {/* What the firm asks its client for: a colleague may ask too, and nothing is drawn until a client accepted. */}
+      {caseData.isSample === true || isOwnCaseMarked(caseData) ? null : <AskYourClient caseId={caseId} />}
 
       {/* DOL decision card, at the foot of the Overview (the owner's call, Oct 30 2026). Only a PERM has a DOL step. */}
       {road !== "perm" ? null : <CaseEstimateSection caseData={caseData} />}

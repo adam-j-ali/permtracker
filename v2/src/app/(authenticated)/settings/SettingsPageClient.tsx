@@ -112,6 +112,7 @@ export function SettingsPageClient() {
   const visaStatusOpen = useQuery(api.visaStatus.isOpen, {}) ?? false;
   const nvcNoticeOpen = useQuery(api.nvcDayNotices.isOpen, {}) ?? false;
   const clientDatesOpen = useQuery(api.suggestedDates.isOpen, {}) ?? false;
+  const clientAsksShown = useQuery(api.clientAsks.settingShown, {}) ?? false;
 
   // The team tab: for the managing side while colleagues are open, and for anyone who's on a team, to leave it.
   const team = useQuery(api.team.mine, {});
@@ -176,6 +177,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderNvc: profile?.emailDeadlineReminderNvc,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailClientDates: profile?.emailClientDates,
+              emailClientAsks: profile?.emailClientAsks,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,
               pushNotificationsEnabled: profile?.pushNotificationsEnabled,
@@ -188,6 +190,7 @@ export function SettingsPageClient() {
             visaStatusOpen={visaStatusOpen}
             nvcNoticeOpen={nvcNoticeOpen}
             clientDatesOpen={clientDatesOpen}
+            clientAsksShown={clientAsksShown}
           />
         );
       case "quiet-hours":

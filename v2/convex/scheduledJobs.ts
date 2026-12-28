@@ -886,11 +886,16 @@ export const sendWeeklyDigest = internalAction({
                 return [];
               })
           : [];
-        const changed = weekHadChange(rawCaseUpdates, rawDeadlines) || sharedRows.some((r) => r.moves.length > 0);
+        // What a firm asks them for on a shared case. A waiting ask counts as something to say.
+        const asks = await ctx.runQuery(internal.clientAsks.mondayLines, { userId }).catch((error: unknown) => {
+          log.warn("Weekly digest: what a firm asked for failed, left out", { error: error instanceof Error ? error.message : String(error) });
+          return [];
+        });
+        const changed = weekHadChange(rawCaseUpdates, rawDeadlines) || sharedRows.some((r) => r.moves.length > 0) || asks.length > 0;
         const worthSending = summaryWorthSending({
           savingEmail: savingEmail(),
           changed,
-          totalActiveCases: totalActiveCases + sharedRows.length,
+          totalActiveCases: totalActiveCases + Math.max(sharedRows.length, asks.length > 0 ? 1 : 0),
         });
         if (!worthSending) {
           skipped++;
@@ -899,7 +904,7 @@ export const sendWeeklyDigest = internalAction({
 
         // Someone waiting on their own green card gets their roads first (convex/lib/digestRoads.ts); a case
         // manager's summary, or a waiting account with no green card road, goes exactly as before.
-        let content: DigestContent = digestContent;
+        let content: DigestContent = asks.length > 0 ? { ...digestContent, asks } : digestContent;
         const onRoads = new Set<string>();
         const told: (EmailedEstimate & { caseId: Id<"cases"> })[] = [];
         // Each row with its employer's week and when its pending step is likely decided, as the email prints it.
@@ -966,7 +971,7 @@ export const sendWeeklyDigest = internalAction({
           // A shared case leads the email with their roads, or on its own when they keep no case at all; under a summary
           // of cases that are no road, it has a part of its own.
           const leading = roadRows.length > 0 || totalActiveCases === 0 ? [...roadRows, ...sharedRows] : [];
-          if (leading.length > 0) content = { ...digestContent, roads: await toRoads(leading) };
+          if (leading.length > 0) content = { ...content, roads: await toRoads(leading) };
         }
         if (!content.roads && sharedRows.length > 0) content = { ...content, shared: await toRoads(sharedRows) };
 
@@ -1006,7 +1011,7 @@ export const sendWeeklyDigest = internalAction({
           to: email,
           digestContent: content,
           ...(content.employers ? { employersFor: userId } : {}),
-          ...(sharedRows.length > 0 ? { sharedFor: userId } : {}),
+          ...(sharedRows.length > 0 || asks.length > 0 ? { sharedFor: userId } : {}),
           ...(fold ? { fold } : {}),
           ...(profile.mondayRemindersJob ? { remindersJob: profile.mondayRemindersJob } : {}),
         });

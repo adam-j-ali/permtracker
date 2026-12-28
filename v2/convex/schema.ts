@@ -208,6 +208,8 @@ export default defineSchema({
     emailStatusUpdates: v.boolean(),
     /** A client suggests a date for a case the firm shares (suggestedDates.ts): absent means on. */
     emailClientDates: v.optional(v.boolean()),
+    /** A law firm asks for something on a case it shares (clientAsks.ts): absent means on. */
+    emailClientAsks: v.optional(v.boolean()),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
     // This Monday's own reminder email, waiting to go only if the weekly summary doesn't carry its reminders
@@ -650,12 +652,19 @@ export default defineSchema({
     suggestedDates: v.optional(v.array(v.object({ field: suggestedDateFieldValidator, date: v.string(), at: v.number(), refusedAt: v.optional(v.number()) }))),
     /** The Eastern day the firm was last emailed about them: once a day at most. */
     suggestionMailOn: v.optional(v.string()),
+    /** What the firm asked the client for (convex/clientAsks.ts). Ticked ones go after ASK_DONE_KEEP_DAYS. */
+    asks: v.optional(v.array(v.object({ id: v.string(), words: v.string(), day: v.string(), askedAt: v.number(), doneAt: v.optional(v.number()) }))),
+    /** The Eastern day the client was last emailed that something was asked: once a day at most. */
+    askMailOn: v.optional(v.string()),
+    /** When the first ticked ask is due to be deleted; absent while none is ticked. */
+    askPurgeAt: v.optional(v.number()),
   })
     .index("by_caseId", ["caseId"])
     .index("by_ownerId", ["ownerId"])
     .index("by_clientId", ["clientId"])
     .index("by_tokenHash", ["tokenHash"])
-    .index("by_status_and_expiresAt", ["status", "expiresAt"]),
+    .index("by_status_and_expiresAt", ["status", "expiresAt"])
+    .index("by_askPurgeAt", ["askPurgeAt"]),
 
   /**
    * A colleague on a firm's team: someone the account holder invited to work on the account's cases with their own
