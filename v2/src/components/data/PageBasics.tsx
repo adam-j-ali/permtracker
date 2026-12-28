@@ -591,7 +591,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (f) => (
         <>
           {keepWhole(f.empPending && f.quarter
-            ? `USCIS's quarterly data for ${f.quarter} puts employment-based I-485 applications pending at ${f.empPending} across every office and service center${f.famPending ? `, with ${f.famPending} family-based` : ""}.`
+            ? `USCIS's quarterly data for ${f.quarter} puts employment-based I-485 applications pending at ${f.empPending} across every office and service center${f.famPending ? `, with ${f.famPending} family-based` : ""}. USCIS also reports a monthly pending count to Congress, a separate report with a later date, so the two don't match.`
             : "USCIS publishes the count every quarter, and the newest is at the top of this page.")}{" "}
           Your place inside that pile by
           priority date is on{" "}
