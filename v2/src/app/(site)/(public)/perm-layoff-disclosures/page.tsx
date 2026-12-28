@@ -85,7 +85,7 @@ function faqs(doc: LayoffDoc | null) {
     },
     {
       q: "Can an employer that laid people off still file PERM?",
-      a: "Yes, if it had a layoff in the six months before filing, in the job's occupation or a related one and in the area of intended employment. Then it must have notified and considered the laid-off U.S. workers who could do the job, and kept the record (20 CFR 656.17(k)). A layoff is any involuntary separation without cause, one person included.",
+      a: "Yes. If it had a layoff in the six months before filing, in the job's occupation or a related one and in the area of intended employment, it must have notified and considered the laid-off U.S. workers who could do the job, and kept the record (20 CFR 656.17(k)). A layoff is any involuntary separation without cause, one person included.",
     },
     {
       q: "Is this the same as a WARN notice?",
