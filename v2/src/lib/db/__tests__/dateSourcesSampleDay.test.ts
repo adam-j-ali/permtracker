@@ -7,8 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 const one = vi.fn();
-const rows = vi.fn();
-vi.mock("../client", () => ({ one: (...a: unknown[]) => one(...a), rows: (...a: unknown[]) => rows(...a) }));
+vi.mock("../client", () => ({ one: (...a: unknown[]) => one(...a) }));
 vi.mock("../publicData", () => ({ getFreshness: async () => ({}) }));
 const checkTimes = vi.fn();
 vi.mock("../sweepCoverage", () => ({ getSweepCoverage: async () => null, getCheckTimes: () => checkTimes() }));
@@ -17,9 +16,8 @@ vi.mock("@/lib/content", () => ({ latestPostDate: () => null }));
 beforeEach(() => {
   vi.resetModules();
   one.mockReset();
-  rows.mockReset().mockResolvedValue([]);
   checkTimes.mockReset().mockResolvedValue(null);
-  one.mockImplementation(async (sql: string) => (sql.includes("'uscis_sample'") ? { d: "2026-11-30" } : null));
+  one.mockResolvedValue({ sampleDay: "2026-11-30" });
 });
 
 describe("the USCIS sample's day", () => {
@@ -36,10 +34,12 @@ describe("the USCIS sample's day", () => {
 describe("when each source was last read, for the Live tag", () => {
   it("is each source's own finish time, as a number, though libSQL answers in strings", async () => {
     const at = Date.parse("2026-12-24T19:47:00-05:00");
-    one.mockImplementation(async (sql: string) =>
-      sql.includes("'uscis_sample'") ? { d: "2026-12-24", at: String(at) } : sql.includes("reported_summary") ? { at: String(at - 1) } : null,
-    );
-    rows.mockResolvedValue([{ program: "pwd", at: String(at - 2) }, { program: "lca", at: null }]);
+    one.mockResolvedValue({
+      sampleDay: "2026-12-24",
+      sampleAt: String(at),
+      reported: String(at - 1),
+      programs: JSON.stringify({ pwd: String(at - 2), lca: null }),
+    });
     checkTimes.mockResolvedValue({ newest: at - 3 });
     const { getDateSources } = await import("../dateSources");
     const s = await getDateSources();
@@ -49,9 +49,19 @@ describe("when each source was last read, for the Live tag", () => {
 
   it("is missing, never an old time, for a source that couldn't be read", async () => {
     one.mockRejectedValue(new Error("down"));
-    rows.mockRejectedValue(new Error("down"));
     checkTimes.mockRejectedValue(new Error("down"));
     const { getDateSources } = await import("../dateSources");
     expect((await getDateSources()).readAt).toEqual({ perm: null, uscis: null, reported: null });
+    // A database that is refusing is asked once, never again source by source.
+    expect(one).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves out one source alone when only its table is at fault", async () => {
+    one.mockImplementation(async (sql: string) => {
+      if (sql.includes("reported_summary")) throw new Error("SQLITE_ERROR: no such table: reported_summary");
+      return sql.includes("$.as_of") ? { v: "2026-12-24" } : sql.includes("processing_times") ? { v: "2026-12-22" } : null;
+    });
+    const { getDateSources } = await import("../dateSources");
+    expect(await getDateSources()).toMatchObject({ dol: "2026-12-22", uscisSample: "2026-12-24", reported: null, bulletin: null });
   });
 });
