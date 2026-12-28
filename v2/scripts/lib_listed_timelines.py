@@ -26,3 +26,7 @@ def write(db, columns: list[list[str]], rows: list[dict]) -> int:
     reqs = [stmt(f"DELETE FROM {TABLE}")] + [stmt(sql, [r.get(n) for n in names]) for r in rows]  # nosemgrep
     run_stmts(db, reqs, per_request=len(reqs), one_commit=True)
     return len(rows)
+
+
+def drop(db) -> None:
+    db.execute(f"DROP TABLE IF EXISTS {TABLE}")  # nosemgrep: a constant table name

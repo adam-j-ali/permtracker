@@ -94,10 +94,10 @@ describe("the listed timelines the search holds", () => {
     expect(await listed(t)).toHaveLength(BOARD_OPENS_AT);
   });
 
-  it("sends no rows while the search is closed", async () => {
+  it("sends no list at all while the search is closed", async () => {
     const { t } = await listedOpen();
     open.LISTED_SEARCH_OPEN = false;
-    expect(await listed(t)).toEqual([]);
+    expect(await listed(t)).toBeUndefined();
     open.LISTED_SEARCH_OPEN = true;
   });
 });
