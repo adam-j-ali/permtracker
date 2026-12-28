@@ -174,7 +174,7 @@ describe("the MCP server at /mcp", () => {
 
   it("answers the figure tools through the same reads as their /v1 endpoints", async () => {
     await rpc("tools/call", { name: "get_receipt_block", arguments: { block: "IOE09366" } });
-    expect(figures.readReceiptBlock).toHaveBeenCalledExactlyOnceWith("IOE09366");
+    expect(figures.readReceiptBlock).toHaveBeenCalledExactlyOnceWith("IOE09366", null);
     await rpc("tools/call", { name: "get_receipt_blocks", arguments: {} });
     expect(figures.readReceiptBlocks).toHaveBeenCalledExactlyOnceWith(null, null);
     await rpc("tools/call", { name: "get_receipt_months", arguments: { form: "I-765" } });
@@ -366,7 +366,7 @@ describe("the tools are the API's read operations", () => {
       ["get_wages", { source: "lca", soc: "15-1252" }, figures.readLcaWages, [{ soc: "15-1252", state: null, fiscalYear: null }]],
       ["get_receipt_sample", { by: "month" }, figures.readReceiptMonths, [null]],
       ["get_receipt_sample", {}, figures.readReceiptBlocks, [null, null]],
-      ["get_receipt_sample", { block: "EAC359021" }, figures.readReceiptBlock, ["EAC359021"]],
+      ["get_receipt_sample", { block: "EAC359021" }, figures.readReceiptBlock, ["EAC359021", null]],
       ["get_uscis_figures", { about: "step_times", form: "I-485", office: "NBC" }, figures.readStepTimes, [{ form: "I-485", office: "NBC" }]],
       ["get_uscis_figures", { about: "i130" }, figures.readUscisI130, []],
       ["get_uscis_figures", { about: "asylum" }, figures.readUscisAsylum, []],

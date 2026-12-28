@@ -109,6 +109,15 @@ export const getBlockMoves = cache(async (block: string, limit = 8): Promise<Blo
   return got.map((r) => ({ on_day: String(r.on_day), form: r.form, to_grp: String(r.to_grp), n: Number(r.n) }));
 });
 
+/**
+ * The first day a block's approvals can be counted ('uscis_block_held_since', ingest_uscis_sample.sync_moves): the day
+ * nearly all its cases were being read, for a block where that was recent. Null when every day counts.
+ */
+export const getBlockHeldSince = cache(async (block: string): Promise<string | null> => {
+  const d = await doc<{ blocks?: Record<string, string> }>("uscis_block_held_since");
+  return d?.blocks?.[block] ?? null;
+});
+
 export interface BlockApprovalDay {
   day: string;
   n: number;

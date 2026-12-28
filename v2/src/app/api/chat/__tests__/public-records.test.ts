@@ -161,7 +161,7 @@ describe("the chat's public-record tools", () => {
     figures.readReceiptBlock.mockResolvedValue({ ok: true, data: { block: "IOE09366", forms: [] }, meta: { source: "PERM Tracker's sample", asOf: "2026-11-25", url: "https://permtracker.app/uscis-receipt-blocks/IOE09366" } });
     const model = new MockLanguageModelV4({ doGenerate: [call("receiptSample", { block: "IOE09366" }), say("Done.")] });
     await generateText({ model, tools: createTools("token"), prompt: "How is IOE09366 moving?", stopWhen: stepCountIs(4) });
-    expect(figures.readReceiptBlock).toHaveBeenCalledWith("IOE09366");
+    expect(figures.readReceiptBlock).toHaveBeenCalledWith("IOE09366", undefined);
     expect(JSON.stringify(model.doGenerateCalls[1]!.prompt)).toContain("uscis-receipt-blocks/IOE09366");
   });
 

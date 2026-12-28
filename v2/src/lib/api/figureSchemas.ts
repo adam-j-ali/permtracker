@@ -156,6 +156,10 @@ export const ReceiptBlockSchema = z
       .describe("IOE blocks the estimate holds I-485s in: the employment-based I-485s apart from the rest, inferred from the receipt numbers. Null otherwise."),
     before: z.string().nullable().describe("The nearest earlier block where the sample holds cases, or null."),
     after: z.string().nullable().describe("The nearest later block where the sample holds cases, or null."),
+    approvalsByDay: z
+      .array(z.looseObject({ day: day("The day USCIS approved them"), cases: count("Cases that moved into approved that day, each case once.") }).describe("One day's approvals."))
+      .nullable()
+      .describe("Approvals on each of the 28 days through asOf, newest first, zeros included, for the form asked or every form. Fewer days where our checks reached the block recently. Null when they couldn't be read."),
     recentMoves: z
       .array(
         z

@@ -27,7 +27,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest_uscis_sample import block_of, block_size, is_block  # noqa: E402
+from ingest_uscis_sample import HELD_SINCE_KEY, block_of, block_size, is_block  # noqa: E402
 
 FORM = re.compile(r"^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$")
 EVERY = 0.9995  # the site's own rule (blockCoverage in src/lib/uscisSample.ts)
@@ -55,11 +55,13 @@ def approval_days(as_of: str, by_day: dict[str, int]) -> list[list]:
     return [[d, by_day.get(d, 0)] for d in days]
 
 
-def add_approval_days(body: dict, approvals: dict) -> None:
+def add_approval_days(body: dict, approvals: dict, held_since: dict | None = None) -> None:
     """The approvals by day of each block whose every number is checked, from `approvals` ({block: {form: {day: n}}},
-    read_approvals)."""
+    read_approvals). A block whose cases weren't nearly all being read for every one of those days (`held_since`,
+    {block: day}) has none: its earlier days would count too low."""
+    first = (date.fromisoformat(body["asOf"]) - timedelta(days=APPROVAL_DAYS - 1)).isoformat()
     for b in body["blocks"]:
-        if not b["every"]:
+        if not b["every"] or (held_since or {}).get(b["block"], "") > first:
             continue
         forms = approvals.get(b["block"]) or {}
         total: dict[str, int] = {}
@@ -178,14 +180,20 @@ def approvals_by_block(rows: list) -> dict:
     return out
 
 
+def read_held_since() -> dict:
+    """{block: day} for the blocks whose days can be counted only from a recent day (ingest_uscis_sample.sync_moves)."""
+    from lib_db import Database, read_doc
+    return (read_doc(Database(), HELD_SINCE_KEY) or {}).get("blocks") or {}
+
+
 def with_approval_days(body: dict) -> bool:
     """`body` with its approvals by day; False, and the days left out, when they can't be read."""
     try:
-        approvals = read_approvals(body["asOf"])
+        approvals, held = read_approvals(body["asOf"]), read_held_since()
     except Exception as exc:  # noqa: BLE001 - the blocks still go without their days; the run ends red
         print(f"the approvals by day couldn't be read, so they're left out this time: {exc}"[:300])
         return False
-    add_approval_days(body, approvals)
+    add_approval_days(body, approvals, held)
     return True
 
 

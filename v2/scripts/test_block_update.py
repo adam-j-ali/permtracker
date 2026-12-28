@@ -10,6 +10,7 @@ import block_update as bu  # noqa: E402
 # The runs below have no database: the approvals by day read as none, and the one test of the read calls the real one.
 REAL_READ_APPROVALS = bu.read_approvals
 bu.read_approvals = lambda as_of: {}
+bu.read_held_since = lambda: {}
 
 
 def g(**counts):
@@ -107,6 +108,10 @@ def test_checked_blocks_carry_their_approvals_by_day():
     assert full["days"][:2] == [["2026-11-26", 1], ["2026-11-25", 3]] and len(full["days"]) == bu.APPROVAL_DAYS
     assert full["byForm"]["I-765"]["days"][1] == ["2026-11-25", 3]
     assert full["byForm"]["I-765"]["days"][-1] == ["2026-11-20", 0]
+    # A block read whole only part of the way through those days says nothing: its early days would count too low.
+    late = bu.block_body(FIGURES)
+    bu.add_approval_days(late, {}, {"IOE09366": "2026-11-21"})
+    assert "days" not in late["blocks"][0]
     # A block not yet checked whole says nothing by day.
     assert "days" not in partial and "days" not in partial["byForm"]["I-485"]
 
