@@ -7,7 +7,7 @@
  *
  * Pure, so the projection is tested on its own and the query only reads rows.
  */
-import { getReadyToFileDate } from "../dates/filingWindow";
+import { getReadyToFileDate, type MethodDateFields } from "../dates/filingWindow";
 import { isISODateString } from "../types";
 import type { ApplicantEntry, ApplicantOutcome, ContactMethod } from "./applicantReport";
 import { RECRUITMENT_STEPS, recruitmentStep, stepAsOnCase, type CaseRecruitmentFields, type RecruitmentStepKey } from "./steps";
@@ -50,13 +50,8 @@ export interface SharedCaseFields extends CaseRecruitmentFields {
   positionTitle: string;
   jobOrderEndDate?: string | null;
   noticeOfFilingEndDate?: string | null;
-  additionalRecruitmentMethods?: ReadonlyArray<{
-    method: string;
-    date?: string | null;
-    startDate?: string | null;
-    endDate?: string | null;
-    subEntries?: ReadonlyArray<{ date: string }> | null;
-  }> | null;
+  isProfessionalOccupation?: boolean | null;
+  additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields & { method: string }> | null;
   filingWindowOpens?: string | null;
   filingWindowCloses?: string | null;
 }
