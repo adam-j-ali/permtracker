@@ -73,9 +73,10 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
       {around.length > 0 ? (
         <div className="mt-4">
           <AroundMap key={receipt} receipt={receipt} pack={packAround(receipt, around, moves, { from, to })} ownForm={form} />{" "}
-          <details className="group/fold mt-3 border-t border-border">
+          {/* Open from the start: readers walked the map's numbers one press at a time to see what this list shows at once. */}
+          <details open className="group/fold mt-3 border-t border-border">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2">
-              <h3 className="font-heading text-lg font-bold">The nearest to yours</h3> <FoldCaret />
+              <h3 className="font-heading text-lg font-bold">The numbers nearest yours, in a list</h3> <FoldCaret />
             </summary>{" "}
             <SampleCaseTable
               rows={[...before, ...after]}
