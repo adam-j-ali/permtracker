@@ -18,7 +18,7 @@ import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { receiptAdvice } from "@/lib/uscis/receiptAdvice";
 import { receiptDoubt } from "@/lib/uscis/receipt";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
-import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, isOpenGroup, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { OWN_MEANING } from "@/lib/uscisStatusPages";
 
@@ -30,6 +30,9 @@ import { OWN_MEANING } from "@/lib/uscisStatusPages";
  */
 // The forms of a green card case past PERM, whose readers ask how far people with their priority date have got.
 const GREEN_CARD_FORMS = new Set(["I-140", "I-485", "I-485J", "I-765", "I-131"]);
+// A case that ended without an approval has no place in that line, and an approved I-485 has reached its end.
+const ahead = (seen: ReceiptLastStatus): boolean =>
+  !!seen.form && GREEN_CARD_FORMS.has(seen.form) && (isOpenGroup(seen.grp) || (seen.grp === "approved" && seen.form !== "I-485"));
 
 export function ReceiptStatusCard({
   receipt,
@@ -154,7 +157,7 @@ export function ReceiptStatusCard({
         >
           What this status means
         </Link>{" "}
-        {seen.form && GREEN_CARD_FORMS.has(seen.form) ? (
+        {ahead(seen) ? (
           <Link
             href={pdHref()}
             className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"

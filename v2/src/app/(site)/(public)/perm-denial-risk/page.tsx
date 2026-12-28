@@ -386,14 +386,14 @@ export default async function PermDenialRiskPage() {
       <JsonLdScript schema={datasetSchema} />
       <JsonLdScript schema={faqSchema} />
 
-      <header className="max-w-2xl">
+      <header>
         <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM denial rates, and what gets denied
         </h1>{" "}
         {/* The answer first: the sentence a search result or an AI answer quotes. */}
         {approval ? (
-          <p className="mt-4 text-lg leading-relaxed text-foreground" data-answer="">
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground" data-answer="">
             {`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}.`}
           </p>
         ) : null}{" "}
@@ -406,11 +406,11 @@ export default async function PermDenialRiskPage() {
         {/* A phone keeps the fuller figures one tap away, so the finding's panel is on the first screen. */}
         <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">The figures behind that</span>}>
           {approval ? (
-            <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               {approval.files}
             </p>
           ) : null}{" "}
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             {approval?.recent ? `${approval.recent} ` : ""}
             Below, the rates DOL&apos;s own files record: by what the form asks, by job,
             and by worksite.

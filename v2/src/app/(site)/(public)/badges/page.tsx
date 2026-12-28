@@ -79,10 +79,10 @@ export default async function BadgesPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <header className="max-w-2xl">
+      <header>
         <PagePicture name="certificate" />{" "}
         <h1 className={PAGE_TITLE}>Badges</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {rows.length} live federal figures you can paste anywhere. Each updates itself and names its source
           and date.
         </p>

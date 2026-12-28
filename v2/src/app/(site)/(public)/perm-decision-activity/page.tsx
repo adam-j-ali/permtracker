@@ -42,10 +42,10 @@ export default function DecisionActivityPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <header className="max-w-2xl">
+      <header>
         <PagePicture name="bars" />{" "}
         <h1 className={PAGE_TITLE}>PERM decisions over time</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every case DOL moved on any day, and every PERM decision since 2007, counted by week.
         </p>{" "}
         <p className="mt-3 text-base">

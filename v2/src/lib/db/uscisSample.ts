@@ -12,7 +12,7 @@ import type { NextStatusesDoc } from "@/lib/uscisNext";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import type { PremiumSpeedDoc } from "@/lib/premiumSpeed";
 import type { SampleRfeDoc } from "@/lib/rfeSample";
-import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
+import { OPEN_GROUPS, type BlockFigures, type SampleBlocksDoc, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
 import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseRow, type SliceFigures } from "@/lib/receiptSliceFigures";
 
@@ -375,9 +375,6 @@ export interface BlockPlace {
   /** Of those, still waiting or answering an evidence request. */
   open: number;
 }
-
-/** The statuses that leave a case still open, ahead of a later number. */
-const OPEN_GROUPS = ["waiting", "rfe"] as const;
 
 /** Where a number falls in its block, read in one pass over the numbers before it (the receipt index's range). */
 export async function blockPlace(receipt: string, form?: string | null): Promise<BlockPlace> {

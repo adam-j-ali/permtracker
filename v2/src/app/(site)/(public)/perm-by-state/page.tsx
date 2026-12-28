@@ -122,12 +122,12 @@ export default async function PermByStatePage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={datasetSchema} />
 
-      <header className="max-w-2xl">
+      <header>
         <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM filings, state by state
         </h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {answer ?? "Every certified, denied and withdrawn case, at its worksite state. Pick a state to read it."}
         </p>{" "}
         {answer ? <AnswerShare line={answer} path="/perm-by-state" /> : null}

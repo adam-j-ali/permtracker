@@ -9,10 +9,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const { ReceiptStatusCard } = await import("../ReceiptStatusCard");
 const URL = "https://egov.uscis.gov/casestatus/landing.do";
+const YOUR_DATE = "How far people with your priority date have got";
 
 describe("ReceiptStatusCard", () => {
   it("shows the sample's last status first: the group as a badge, USCIS's words, the form and both days", () => {
-    const { container, getByRole } = render(
+    const { container, getByRole, queryByRole } = render(
       <ReceiptStatusCard
         receipt="IOE0000000012"
         uscisUrl={URL}
@@ -33,9 +34,23 @@ describe("ReceiptStatusCard", () => {
     expect(out.getAttribute("target")).toBe("_blank");
     expect(getByRole("link", { name: "What this status means" }).getAttribute("href")).toBe("/uscis-case-statuses/case-was-approved");
     expect(text).toContain("What to do: Watch the mail for the approval notice");
-    expect(getByRole("link", { name: "How far people with your priority date have got" }).getAttribute("href")).toBe(
-      "/green-card-timelines#your-date",
+    // An approved I-485 has reached the end of that line.
+    expect(queryByRole("link", { name: YOUR_DATE })).toBeNull();
+  });
+
+  it.each([
+    ["I-140", "approved", true],
+    ["I-485", "waiting", true],
+    ["I-485", "denied", false],
+  ])("sends an %s that's %s to the people with its priority date: %s", (form, grp, shown) => {
+    const { queryByRole } = render(
+      <ReceiptStatusCard
+        receipt="IOE0000000012"
+        uscisUrl={URL}
+        seen={{ form, grp, status: "Case Was Received", checked_on: "2026-11-24", since_on: "2026-11-20" }}
+      />,
     );
+    expect(queryByRole("link", { name: YOUR_DATE })?.getAttribute("href") ?? null).toBe(shown ? "/green-card-timelines#your-date" : null);
   });
 
   it("says an I-485J's decision shows on the I-485's receipt, and says nothing of the kind for an I-485", () => {

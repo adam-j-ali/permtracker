@@ -384,6 +384,10 @@ export const SAMPLE_GROUP_TINT: Record<string, CaseStatusTint> = {
   other: "flat",
 };
 
+/** The sample's groups that are still open: any other has its decision, or left the line. */
+export const OPEN_GROUPS = ["waiting", "rfe"] as const;
+export const isOpenGroup = (grp: string): boolean => (OPEN_GROUPS as readonly string[]).includes(grp);
+
 /** How many of `rows` sit in each group, the groups in the order SAMPLE_GROUP_WORD names them, empty ones left out. */
 export function groupCounts(rows: readonly { grp: string }[]): { grp: string; n: number }[] {
   const n = new Map<string, number>();

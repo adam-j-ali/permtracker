@@ -33,7 +33,7 @@ import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
 import { softFail } from "@/lib/softRead";
 import { receiptRoad } from "@/lib/uscisSteps";
-import { QUEUED_READ_MINUTES, RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
+import { isOpenGroup, QUEUED_READ_MINUTES, RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TypedReceiptBeacon } from "@/components/uscis/TypedReceiptBeacon";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
 import { ReceiptTelegramAlert } from "@/components/tools/TelegramAlert";
@@ -334,7 +334,7 @@ export default async function UscisCaseStatusPage({
         />
       ) : null}
       {/* How the people who filed with it did, while it waits; then the box to be told; then what usually comes next. */}
-      {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? <OddsLikeYours form={seen.form} month={seen.month} /> : null}{" "}
+      {seen?.form && seen.month && isOpenGroup(seen.grp) ? <OddsLikeYours form={seen.form} month={seen.month} /> : null}{" "}
       {/* One optional question, then the lookup's box. */}
       {watchable ? <LookupQuestion source="uscis-receipt" className="mt-10" /> : null}{" "}
       {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the
@@ -365,7 +365,7 @@ export default async function UscisCaseStatusPage({
       {receipt ? <RememberReceipt receipt={receipt} /> : null}
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
       {/* Only while it's undecided: a decided case has nobody filed before it to wait on. */}
-      {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? (
+      {seen?.form && seen.month && isOpenGroup(seen.grp) ? (
         <FiledBeforeYours form={seen.form} month={seen.month} />
       ) : null}
       {seen?.form === "I-130" && seen.month ? (

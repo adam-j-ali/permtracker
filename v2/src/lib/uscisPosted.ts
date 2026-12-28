@@ -11,6 +11,7 @@ import { formatAsOf } from "./dolFormat";
 import { monthYear, shiftMonth } from "../../convex/lib/months";
 import { daysBetween } from "../../convex/lib/time";
 import { PETITION_KINDS } from "../../convex/lib/petitionKind";
+import { isOpenGroup } from "./uscisSample";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category, type I140Subtype } from "./processing-times/i140ProcessingTimes";
 
 export interface PostedRow {
@@ -401,9 +402,6 @@ export interface OwnPostedTime {
   late: boolean;
 }
 
-/** The sample's groups that are still open: a decided case has no wait left to estimate. */
-const OPEN_GROUPS: ReadonlySet<string> = new Set(["waiting", "rfe"]);
-
 /**
  * The posted time a person can read for one open case, for a form USCIS posts under a single category (the I-129F, the
  * I-751, the N-400): a form with several would need the case's own category, so it gets none. Null once USCIS's posting
@@ -415,7 +413,7 @@ export function ownPostedTime(
   today: string,
   c: { form: string; grp: string; month?: string | null },
 ): OwnPostedTime | null {
-  if (!doc || !isCurrent(doc, today) || !OPEN_GROUPS.has(c.grp)) return null;
+  if (!doc || !isCurrent(doc, today) || !isOpenGroup(c.grp)) return null;
   const categories = postedByCategory(doc, c.form);
   const only = categories.length === 1 ? categories[0]! : null;
   if (!only || only.min === null || only.max === null) return null;

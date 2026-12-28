@@ -101,10 +101,10 @@ const INCIDENT_FACTS = [
 export default function SecurityPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <header className="max-w-2xl">
+      <header>
         <PagePicture name="shield" />{" "}
         <h1 className={PAGE_TITLE}>Security</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           How permtracker.app is run, how to report a problem, and every security incident on the record.
         </p>
       </header>{" "}
