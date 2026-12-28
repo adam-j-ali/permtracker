@@ -50,7 +50,8 @@ AD_TYPE_MAX = 40
 
 def _text(v, n: int) -> str | None:
     s = " ".join(str(v or "").split())[:n]
-    return None if s.upper() in ("", "N/A", "NA", "NONE", "NULL", "-") else s
+    # A cell of marks alone ("-", or the "?" DOL's FY2023 file prints for some newspaper names) says nothing.
+    return None if s.upper() in ("N/A", "NA", "NONE", "NULL") or not re.search(r"[^\W_]", s) else s
 
 
 def _flag(v) -> str | None:
