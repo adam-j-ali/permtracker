@@ -2420,5 +2420,17 @@
     "credit": "Photo: iBjorn / Wikimedia Commons, CC BY-SA 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Filing_System_-_Flickr_-_iBjorn.jpg",
     "alt": "A green crate of labeled paper file folders in front of a wooden box"
+  },
+  "guides/what-dol-decides-in-a-day": {
+    "photo": {
+      "file": "clock.jpg",
+      "focus": [
+        0.35,
+        0.18
+      ]
+    },
+    "credit": "Photo: Mattsjc / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Station_clock_by_track_at_Centennial_Station_(Olympia-Lacey_Washington_Amtrak_stop).jpg",
+    "alt": "A green station clock on a post beside a fenced rail platform under a cloudy sky"
   }
 }

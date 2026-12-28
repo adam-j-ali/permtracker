@@ -270,6 +270,18 @@
       "b": "/uscis-receipt-blocks",
       "verdict": "distinct",
       "reason": "The guide explains how to read a block's figures; the page shows which block USCIS has reached."
+    },
+    {
+      "a": "/guides/h2a-case-status-and-timing",
+      "b": "/guides/what-dol-decides-in-a-day",
+      "verdict": "distinct",
+      "reason": "One is about H-2A farm worker cases, the other the daily PERM decision count."
+    },
+    {
+      "a": "/guides/h2b-and-cw1-case-status-and-timing",
+      "b": "/guides/what-dol-decides-in-a-day",
+      "verdict": "distinct",
+      "reason": "One is about H-2B and CW-1 cases, the other the daily PERM decision count."
     }
   ]
 }
