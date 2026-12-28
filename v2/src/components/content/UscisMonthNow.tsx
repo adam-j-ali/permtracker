@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { searchRows } from "@/lib/search/rowsHref";
@@ -60,24 +60,33 @@ function Headline({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
   );
 }
 
+/** The figure columns after the form's name, in the cells' order. */
+const MONTH_FIGURES = [
+  ["Received", "received"],
+  ["Decided", "decided"],
+  ["Approved", "approved"],
+  ["Denied of decided", "deniedShare"],
+  ["Waiting at month\u2019s end", "pending"],
+  ["Waiting a year before", "pendingYearAgo"],
+] as const;
+const MONTH_HEAD = "px-3 py-3 text-sm font-bold";
+
 function Table({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
   return (
-    <ScrollBox cue label={`Every form USCIS reported for ${monthWords(month)}`} className="not-prose my-6 border-t-2 border-[var(--object-border)]">
-      <table className="w-full min-w-[800px] border-collapse text-left text-base">
-        <caption className="sr-only">{`Each form's receipts, decisions, denials and cases waiting in ${monthWords(month)}, from USCIS's monthly report to Congress`}</caption>
-        <thead className="dark border-b border-black bg-[#141414] text-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-3 text-sm font-bold">Form{" "}</th>
-            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Received{" "}</th>
-            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Decided{" "}</th>
-            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Approved{" "}</th>
-            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied of decided{" "}</th>
-            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Waiting at month&apos;s end{" "}</th>
-            <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Waiting a year before{" "}</th>
-          </tr>
-        </thead>
-        <tbody className="bg-card">
-          {rows.map((r) => (
+    <PagedTable
+      label={`Every form USCIS reported for ${monthWords(month)}`}
+      className="not-prose my-6"
+      boxClassName="border-t-2 border-[var(--object-border)]"
+      tableClassName="w-full min-w-[800px] border-collapse text-left text-base"
+      caption={<caption className="sr-only">{`Each form's receipts, decisions, denials and cases waiting in ${monthWords(month)}, from USCIS's monthly report to Congress`}</caption>}
+      headClassName="dark border-b border-black bg-[#141414] text-foreground"
+      bodyClassName="bg-card"
+      noun="forms"
+      columns={[
+        { label: "Form", className: MONTH_HEAD, keys: rows.map((r) => r.name) },
+        ...MONTH_FIGURES.map(([label, key]) => ({ label, className: `${MONTH_HEAD} text-right`, keys: rows.map((r) => r[key]), descending: true })),
+      ]}
+      rows={rows.map((r) => (
             <tr key={r.name} className="border-t-2 border-border/30">
               <th scope="row" className="px-3 py-3 font-semibold">
                 <KeepWhole>{r.name}</KeepWhole>{" "}
@@ -90,9 +99,7 @@ function Table({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
               <td className="px-3 py-3 text-right tabular-nums">{count(r.pendingYearAgo)}{" "}</td>
             </tr>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+    />
   );
 }
 

@@ -34,8 +34,11 @@ import { evenTickIndices, tickAnchor } from "@/components/tools/chartTicks";
 import { DataView, ScopeSelect } from "@/components/tools/DataView";
 import { formatMonth, formatMonthShort } from "@/lib/dolFormat";
 import { cn } from "@/lib/utils";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
+
+/** A header cell of this table. */
+const FRONTIER_HEAD = "px-3 py-2 text-sm font-bold";
 
 export interface FrontierPoint {
   decisionMonth: string;
@@ -300,31 +303,22 @@ function FrontierTable({
   advance: Map<string, number | null>;
   filingMonth: string;
 }) {
+  const newestFirst = [...rows].reverse();
   return (
-    <ScrollBox cue label="The filing month DOL was deciding, by month">
-      <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
-        <caption className="sr-only">
-          The filing month DOL was deciding in each month of determinations,
-          with the number of decisions behind each figure
-        </caption>
-        <thead className="dark border-b border-black bg-[#141414] text-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 text-sm font-bold">
-              Decisions in
-            {" "}</th>
-            <th scope="col" className="px-3 py-2 text-sm font-bold">
-              Median filing month
-            {" "}</th>
-            <th scope="col" className="px-3 py-2 text-right text-sm font-bold">
-              Advanced
-            {" "}</th>
-            <th scope="col" className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell">
-              Decisions{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-card">
-          {[...rows].reverse().map((p) => {
+    <PagedTable
+      label="The filing month DOL was deciding, by month"
+      tableClassName="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm"
+      caption={<caption className="sr-only">The filing month DOL was deciding in each month of determinations, with the number of decisions behind each figure</caption>}
+      headClassName="dark border-b border-black bg-[#141414] text-foreground"
+      bodyClassName="bg-card"
+      noun="months"
+      columns={[
+        { label: "Decisions in", className: FRONTIER_HEAD, keys: newestFirst.map((p) => p.decisionMonth), date: true, descending: true },
+        { label: "Median filing month", className: FRONTIER_HEAD, keys: newestFirst.map((p) => p.medianFilingMonth), date: true, descending: true },
+        { label: "Advanced", className: `${FRONTIER_HEAD} text-right`, keys: newestFirst.map((p) => advance.get(p.decisionMonth) ?? null), descending: true },
+        { label: "Decisions", className: `${FRONTIER_HEAD} text-right`, keys: newestFirst.map((p) => p.decisions), descending: true, fold: true },
+      ]}
+      rows={newestFirst.map((p) => {
             const a = advance.get(p.decisionMonth) ?? null;
             const isTarget = p.medianFilingMonth === filingMonth;
             return (
@@ -356,9 +350,7 @@ function FrontierTable({
               </tr>
             );
           })}
-        </tbody>
-      </table>
-    </ScrollBox>
+    />
   );
 }
 

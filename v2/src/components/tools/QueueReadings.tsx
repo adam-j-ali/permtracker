@@ -1,12 +1,15 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatAsOf, formatMonth, formatMonthShort } from "@/lib/dolFormat";
 import { dayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { monthIndex } from "@convex/lib/months";
 import { DataView } from "./DataView";
+
+/** A header cell of this table. */
+const READING_HEAD = "px-3 py-2 text-sm font-bold";
 
 /**
  * Where DOL's PERM queue stood each time DOL said so: a line through its own readings, the filing month it was deciding
@@ -162,36 +165,38 @@ export function QueueMonthsTable({ points, kind }: { points: readonly QueueReadi
   const sorted = [...points].sort((a, b) => a.asOf.localeCompare(b.asOf));
   if (sorted.length < 2) return null;
   const readings = kind === "readings";
+  const newestFirst = sorted
+    .map((p, i) => {
+      const before = sorted[i - 1];
+      return {
+        ...p,
+        moved: before ? monthIndex(p.frontierMonth) - monthIndex(before.frontierMonth) : null,
+        days: before ? dayNumber(p.asOf) - dayNumber(before.asOf) : null,
+      };
+    })
+    .reverse();
   return (
-    <ScrollBox cue label={copy.caption}>
-      <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[560px]">
-        <caption className="sr-only">{copy.caption}</caption>
-        <thead className="dark border-b border-black bg-[#141414] text-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 text-sm font-bold">{copy.date} </th>
-            <th scope="col" className="px-3 py-2 text-sm font-bold">{copy.month} </th>
-            <th scope="col" className="px-3 py-2 text-right text-sm font-bold">Moved </th>
-            {/* Days between calendar months are always 28 to 31 and say nothing. */}
-            {readings ? <th scope="col" className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell">Days since last </th> : null}
-          </tr>
-        </thead>
-        <tbody className="bg-card">
-          {sorted
-            .map((p, i) => {
-              const before = sorted[i - 1];
-              const moved = before ? monthIndex(p.frontierMonth) - monthIndex(before.frontierMonth) : null;
-              return (
-                <tr key={p.asOf} className="border-t border-border/40">
-                  <td className="px-3 py-2.5 tabular-nums">{readings ? (formatAsOf(p.asOf) ?? p.asOf) : (formatMonth(p.asOf.slice(0, 7)) ?? p.asOf)} </td>
-                  <td className="px-3 py-2.5 font-bold">{formatMonth(p.frontierMonth) ?? p.frontierMonth} </td>
-                  <td className="cell-r">{moved === null ? "first" : moved === 0 ? "no change" : `${moved > 0 ? "+" : ""}${plural(moved, "month")}`} </td>
-                  {readings ? <td className="hidden cell-r text-muted-foreground sm:table-cell">{before ? dayNumber(p.asOf) - dayNumber(before.asOf) : ""} </td> : null}
-                </tr>
-              );
-            })
-            .reverse()}
-        </tbody>
-      </table>
-    </ScrollBox>
+    <PagedTable
+      label={copy.caption}
+      tableClassName="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[560px]"
+      caption={<caption className="sr-only">{copy.caption}</caption>}
+      headClassName="dark border-b border-black bg-[#141414] text-foreground"
+      bodyClassName="bg-card"
+      noun="months"
+      columns={[
+        { label: copy.date, className: READING_HEAD, keys: newestFirst.map((p) => p.asOf), date: true, descending: true },
+        { label: copy.month, className: READING_HEAD, keys: newestFirst.map((p) => p.frontierMonth), date: true, descending: true },
+        { label: "Moved", className: `${READING_HEAD} text-right`, keys: newestFirst.map((p) => p.moved), descending: true },
+        ...(readings ? [{ label: "Days since last", className: `${READING_HEAD} text-right`, keys: newestFirst.map((p) => p.days), descending: true, fold: true }] : []),
+      ]}
+      rows={newestFirst.map((p) => (
+        <tr key={p.asOf} className="border-t border-border/40">
+          <td className="px-3 py-2.5 tabular-nums">{readings ? (formatAsOf(p.asOf) ?? p.asOf) : (formatMonth(p.asOf.slice(0, 7)) ?? p.asOf)} </td>
+          <td className="px-3 py-2.5 font-bold">{formatMonth(p.frontierMonth) ?? p.frontierMonth} </td>
+          <td className="cell-r">{p.moved === null ? "first" : p.moved === 0 ? "no change" : `${p.moved > 0 ? "+" : ""}${plural(p.moved, "month")}`} </td>
+          {readings ? <td className="hidden cell-r text-muted-foreground sm:table-cell">{p.days} </td> : null}
+        </tr>
+      ))}
+    />
   );
 }

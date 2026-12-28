@@ -6,7 +6,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { LongNote } from "@/components/data/MoreText";
 import { formatInt } from "@/lib/format";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { FoldCaret } from "@/components/data/Fold";
 
 /**
@@ -152,18 +152,19 @@ export function YearBars({
       {note ? <LongNote note={note} className="mt-4 border-t border-border/40 pt-3" /> : null}{" "}
       <details className="group/fold mt-3 text-sm">
         <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold gap-1.5">Every year as a table{" "}<FoldCaret /></summary>
-        <ScrollBox label="Every year as a table" className="mt-3">
-          <table className="w-full sm:min-w-[360px] border-collapse text-left tabular-nums">
-            <thead>
-              <tr className="border-b-2 border-border">
-                <th className="py-1.5 pr-4 font-bold">Fiscal year{" "}</th>
-                <th className="py-1.5 pr-4 text-right font-bold">Certified{" "}</th>
-                <th className="py-1.5 pr-4 text-right font-bold">Denied{" "}</th>
-                <th className="py-1.5 text-right font-bold max-[359px]:hidden">Withdrawn{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {series.map((y) => (
+        <PagedTable
+          label="Every year as a table"
+          className="mt-3"
+          tableClassName="w-full sm:min-w-[360px] border-collapse text-left tabular-nums"
+          headClassName="border-b-2 border-border"
+          noun="fiscal years"
+          columns={[
+            { label: "Fiscal year", className: "py-1.5 pr-4 font-bold", keys: series.map((y) => y.fy) },
+            { label: "Certified", className: "py-1.5 pr-4 text-right font-bold", keys: series.map((y) => y.certified), descending: true },
+            { label: "Denied", className: "py-1.5 pr-4 text-right font-bold", keys: series.map((y) => y.denied), descending: true },
+            { label: "Withdrawn", className: "py-1.5 text-right font-bold max-[359px]:hidden", keys: series.map((y) => y.withdrawn), descending: true },
+          ]}
+          rows={series.map((y) => (
                 <tr key={y.fy} className="border-b border-border/30">
                   <td className="py-1 pr-4">
                     FY{y.fy}
@@ -174,9 +175,7 @@ export function YearBars({
                   <td className="py-1 text-right max-[359px]:hidden">{formatInt(y.withdrawn)}{" "}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+        />
       </details>
     </div>
   );
