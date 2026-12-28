@@ -71,6 +71,7 @@ import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
+import { LISTED_SEARCH_TEXT_LIVE } from "@convex/lib/listedSearchText";
 import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -949,7 +950,7 @@ export function Contacts({ uid, form, set }: { uid: string; form: TimelineInput;
 /**
  * What a listed row says beyond its steps, for what this form holds, said on the screen the person saves from: someone who
  * opens a saved timeline on its answers may never see the question that says it. A save tells the server the National Visa
- * Center's days, or an I-751's office, may join the row only while this line is in view (`data-row-says`, read by timelineClient's `rowSaid`).
+ * Center's days, or an I-751's office, may join the row, and that the search may hold it, only while each line is in view (`data-row-says`, read by timelineClient's `rowSaid`).
  */
 export function RowSays({ form }: { form: TimelineInput }) {
   const rfe = [form.rfeIssuedOn, form.rfeRespondedOn, ...((form.moreRfes ?? []) as RfeRow[]).flatMap((e) => [e.issuedOn, e.respondedOn])].some(Boolean);
@@ -994,7 +995,8 @@ export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput
         <span>
           <b className="font-semibold">Show my timeline in the public lists.</b> {formName
             ? "A row is how many days after filing each step came, never the dates."
-            : "A case number or an employer never shows there. A row is the month you filed and how many days each step took."}
+            : "A case number or an employer never shows there. A row is the month you filed and how many days each step took."}{" "}
+          {LISTED_SEARCH_TEXT_LIVE && !formName ? <span data-row-says="search">It can be found in our search too.</span> : null}
         </span>
       </label>{" "}
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

@@ -92,6 +92,7 @@ import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { HOLD_REASONS } from "./lib/holdReasons";
 import { SITE_URL } from "./lib/links";
+import { LISTED_SEARCH_TEXT_LIVE } from "./lib/listedSearchText";
 import { createLogger } from "./lib/logging";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
@@ -376,6 +377,8 @@ export const save = internalMutation({
     nvcOnRow: v.optional(v.boolean()),
     /** The form that saved says a listed I-751's or N-400's row can name its office (lib tellsFormOffice). */
     officeOnRow: v.optional(v.boolean()),
+    /** The form that saved says a listed timeline can be found in the site's search. */
+    inSearch: v.optional(v.boolean()),
   },
   returns: saveResult,
   handler: async (ctx, a) => {
@@ -433,6 +436,7 @@ export const save = internalMutation({
     // Written by every save, so one from a page opened before the sentence leaves the steps off the row again.
     patch.nvcOnRow = a.nvcOnRow === true && tellsNvcRow(fields, NVC_ROW_OPEN) ? true : undefined;
     patch.officeOnRow = a.officeOnRow === true && tellsFormOffice(fields) ? true : undefined;
+    patch.inSearch = a.inSearch === true && LISTED_SEARCH_TEXT_LIVE && fields.public && !apart ? true : undefined;
     // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
     // A timeline apart from the green card ones holds no account update, so it holds no yes to saving them either.
     if (apart) patch.readerConsent = undefined;
@@ -699,6 +703,49 @@ const boardRowV = v.object({
 });
 
 /**
+ * The public list, read one way by the board and by the search: who is in it, whether it's open, and its rows, which
+ * name an office, a service center or a consulate only once enough of the list does.
+ */
+async function publicList(ctx: QueryCtx) {
+  // NEWEST first. `take` in creation order keeps the OLDEST 5,000, so past
+  // that every new timeline would vanish from the counts and the board.
+  // Past the cap the page says the
+  // figures cover the newest SCAN_CAP.
+  const scanned = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
+  const all = scanned.filter(showsGreenCard);
+  const shared = all.filter(listed);
+  const ready = shared.filter(listable);
+  // A list opens by the people in it, never its rows: one person may share several cases.
+  const open = peopleIn(ready) >= BOARD_OPENS_AT;
+  const readyAt = byPlace(ready, (r) => r.fieldOffice);
+  const officeOpen = (code: string | undefined) => code !== undefined && peopleIn(readyAt.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
+  // A center is named on a row by the office's rule: once enough listed timelines name it.
+  const perCenter = byPlace(ready, (r) => r.i485Center);
+  const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
+  // And a consulate once CONSULATE_NAMED_AT people's timelines on this list name it, as the Privacy Policy promises.
+  const perConsulate = byPlace(ready, (r) => (CONSULATE_OPEN && r.route === "consular" ? r.consulate : undefined));
+  const consulateNamed = (slug: string | undefined) => slug !== undefined && peopleIn(perConsulate.get(slug) ?? []) >= CONSULATE_NAMED_AT;
+  const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
+  const rowsOf = (list: typeof onList) =>
+    inListOrder(list.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), rfeDaysOpen(), NVC_ROW_OPEN, NOID_OPEN, consulateNamed(r.consulate))));
+  return { scanned, all, shared, open, officeOpen, onList, rowsOf };
+}
+
+/**
+ * The public list's rows for the master search: only timelines whose authors were told it holds them, and none until
+ * BOARD_OPENS_AT people's are there, the list's own rule.
+ */
+export const listedForSearch = internalQuery({
+  args: {},
+  returns: v.array(boardRowV),
+  handler: async (ctx) => {
+    const { onList, rowsOf } = await publicList(ctx);
+    const told = onList.filter((r) => r.inSearch === true);
+    return peopleIn(told) >= BOARD_OPENS_AT ? rowsOf(told) : [];
+  },
+});
+
+/**
  * The public board. PUBLIC on purpose: it returns only what the page prints.
  * No case number, no employer, no exact PERM date, no hash leaves this query.
  * Only approved timelines count. Medians use every one of them (the form says
@@ -771,28 +818,10 @@ export const board = query({
     recent: v.union(v.null(), recentV),
   }),
   handler: async (ctx) => {
-    // NEWEST first. `take` in creation order keeps the OLDEST 5,000, so past
-    // that every new timeline would vanish from the counts and the board.
-    // Past the cap the page says the
-    // figures cover the newest SCAN_CAP.
-    const scanned = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
-    const all = scanned.filter(showsGreenCard);
+    const { scanned, all, shared, open, officeOpen, onList, rowsOf } = await publicList(ctx);
     const records = all.map(asRecord);
-    const shared = all.filter(listed);
-    const ready = shared.filter(listable);
-    // A list opens by the people in it, never its rows: one person may share several cases.
-    const open = peopleIn(ready) >= BOARD_OPENS_AT;
     const perOffice = byPlace(shared, (r) => r.fieldOffice);
-    const readyAt = byPlace(ready, (r) => r.fieldOffice);
-    const officeOpen = (code: string | undefined) => code !== undefined && peopleIn(readyAt.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
-    // A center is named on a row by the office's rule: once enough listed timelines name it.
-    const perCenter = byPlace(ready, (r) => r.i485Center);
-    const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
-    // And a consulate once CONSULATE_NAMED_AT people's timelines on this list name it, as the Privacy Policy promises.
-    const perConsulate = byPlace(ready, (r) => (CONSULATE_OPEN && r.route === "consular" ? r.consulate : undefined));
-    const consulateNamed = (slug: string | undefined) => slug !== undefined && peopleIn(perConsulate.get(slug) ?? []) >= CONSULATE_NAMED_AT;
-    const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
-    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), rfeDaysOpen(), NVC_ROW_OPEN, NOID_OPEN, consulateNamed(r.consulate))));
+    const rows = rowsOf(onList);
     // What the counts read (countApart): the rows above one by one, every other timeline by fives.
     const said = onList.map((r) => asListed(asRecord(r)));
     const rest = all.filter((r) => !onList.includes(r)).map(asRecord);
