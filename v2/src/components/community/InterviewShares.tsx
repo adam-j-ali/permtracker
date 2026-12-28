@@ -38,7 +38,7 @@ export function InterviewShares({ groups, at, className }: { groups: readonly In
   });
   return (
     <div className={className}>
-      <SpanBoxes value={frame.time} onChange={frame.setTime} />{" "}
+      {held.some((g) => g.frames) ? <SpanBoxes value={frame.time} onChange={frame.setTime} /> : null}{" "}
       {known.length === 0 ? <p className="mt-4 text-base text-muted-foreground">{"Too few reports in that time for a figure."}</p> : null}{" "}
       {known.map(({ share, line }) => (
         <Fragment key={line}>

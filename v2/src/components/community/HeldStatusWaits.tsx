@@ -41,9 +41,12 @@ export function HeldStatusWaits({ rows, frames, shareHref = "#share" }: { rows: 
               {`Employment-based I-485s approved ${timeFrameWords(frame.time)}, from filing to the green card, by the status people say they held while they waited. The groups differ in category, country and office too, so a gap isn't the status's doing alone.`}
             </KeepWhole>
           </p>{" "}
-          <div className="mt-3">
-            <SpanBoxes value={frame.time} onChange={frame.setTime} />
-          </div>{" "}
+          {/* A build older than the frames stores the standing figure alone, so there's nothing to pick. */}
+          {frames ? (
+            <div className="mt-3">
+              <SpanBoxes value={frame.time} onChange={frame.setTime} />
+            </div>
+          ) : null}{" "}
           {waits.length === 0 ? <p className="mt-4 text-base text-muted-foreground">{"Too few reports in that time for a figure."}</p> : null}{" "}
           <div className="mt-5 max-w-3xl">
             {waits.length > 0 ? <BarRows

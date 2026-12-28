@@ -31,9 +31,11 @@ export function TpsCountryWaits({ rows, frames }: { rows: ReportedSummary["tpsCo
           {`Half of the I-821s approved ${timeFrameWords(frame.time)} took this long or less from filing, to the nearest month, by the country the TPS is for. First applications and re-registrations are together.`}
         </KeepWhole>
       </p>{" "}
-      <div className="mt-3">
-        <SpanBoxes value={frame.time} onChange={frame.setTime} />
-      </div>{" "}
+      {frames ? (
+        <div className="mt-3">
+          <SpanBoxes value={frame.time} onChange={frame.setTime} />
+        </div>
+      ) : null}{" "}
       <div className="mt-4">
         {known.length === 0 ? <p className="text-base text-muted-foreground">{"Too few reports in that time for a figure."}</p> : <BarRows
           inline
