@@ -49,6 +49,12 @@ describe("QueueAlertForm", () => {
     expect(await sentMonth(container)).toBe("2024-07");
   });
 
+  it("leaves a wage queue nobody picked open beside the folded month", () => {
+    const { container } = render(<QueueAlertForm source="test" newestMonth="2026-11" at={{}} queue="pwd-oews" allowPwdChoice defaultMonth="2025-03" />);
+    expect(screen.getByLabelText("Which prevailing wage queue").closest("details")).toBeNull();
+    expect(container.querySelector("details")!.textContent).toContain("Filed March 2025");
+  });
+
   it("starts on no month when nobody picked one, or the page's can't be listed", () => {
     render(<QueueAlertForm source="test" newestMonth="2026-11" at={{}} defaultMonth="2018-01" />);
     expect((screen.getByLabelText(/Month your case was filed/) as HTMLSelectElement).value).toBe("");

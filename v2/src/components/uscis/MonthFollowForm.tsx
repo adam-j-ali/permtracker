@@ -83,7 +83,8 @@ function MonthFollow({
   const picked = forms.find((c) => c.form === form) ?? forms[0];
   if (asked !== followed) {
     setFollowed(asked);
-    if (asked && picked?.months.includes(asked)) {
+    // Only where one form is offered: a form the reader never chose is never folded away.
+    if (forms.length === 1 && asked && picked?.months.includes(asked)) {
       setMonth(asked);
       setCarried(true);
     }
@@ -140,8 +141,8 @@ function MonthFollow({
       </p>{" "}
       <Choices
         shutOn={carried ? "both" : null}
-        picked={`${forms.length > 1 ? `${picked.name}, filed` : `Your ${picked.form}, filed`}${month ? ` in ${monthYear(month)}` : ""}`}
-        change={forms.length > 1 ? "Change the form or month" : "Change the month"}
+        picked={`Your ${picked.form}, filed in ${monthYear(month) ?? ""}`}
+        change="Change the month"
       >
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           {forms.length > 1 ? (

@@ -10,7 +10,7 @@
  * it's reached is offered under the answer.
  *
  * A month the page already knows (its own page's, a looked-up case's, one picked in the page's calculator) is named in
- * one line over the email, with the boxes folded under it; a month nobody picked stays open.
+ * one line over the email, with the month box folded under it; a month nobody picked stays open.
  *
  * Pages render `QueueAlert`, which reads where each queue is and passes it in.
  * The role is optional because it is the only segmentation that would change
@@ -214,27 +214,25 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
           "analyst review" is the wrong queue, the PERM stage. */}
       <p className={cn("max-w-2xl text-base leading-relaxed text-soft", !bare && "mt-2")}>{what}</p>{" "}
 
-      <Choices
-        shutOn={carried ? "both" : null}
-        picked={[
-          `Filed ${options.find((o) => o.value === filingMonth)?.label ?? ""}`,
-          ...(allowPwdChoice ? [WAGE_QUEUES.find((q) => q.value === selectedQueue)?.label ?? ""] : []),
-        ].join(", ")}
-        change={allowPwdChoice ? "Change the month or queue" : "Change the month"}
-      >
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-          {allowPwdChoice ? (
-            <div>
-              <Label htmlFor={queueId}>Which prevailing wage queue</Label>{" "}
-              <SelectInput
-                id={queueId}
-                value={selectedQueue}
-                onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
-                options={[...WAGE_QUEUES]}
-                className="mt-2 h-12"
-              />
-            </div>
-          ) : null}{" "}
+      {/* The wage queue is never folded away: the one it starts on is a guess about which survey the employer used. */}
+      <div className="mt-5 grid grid-cols-1 items-start gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        {allowPwdChoice ? (
+          <div>
+            <Label htmlFor={queueId}>Which prevailing wage queue</Label>{" "}
+            <SelectInput
+              id={queueId}
+              value={selectedQueue}
+              onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
+              options={[...WAGE_QUEUES]}
+              className="mt-2 h-12"
+            />
+          </div>
+        ) : null}{" "}
+        <Choices
+          shutOn={carried ? "both" : null}
+          picked={`Filed ${options.find((o) => o.value === filingMonth)?.label ?? ""}`}
+          change="Change the month"
+        >
           <div>
             <Label htmlFor={monthId}>Month your {selectedQueue === "perm" ? "case" : "request"} was filed</Label>{" "}
             <SelectInput
@@ -247,8 +245,8 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
               className="mt-2 h-12"
             />
           </div>
-        </div>
-      </Choices>{" "}
+        </Choices>
+      </div>{" "}
       {/* A page that starts the form on its own month has answered for it already. */}
       <MonthAnswer
         mine={filingMonth === carried ? "" : filingMonth}
