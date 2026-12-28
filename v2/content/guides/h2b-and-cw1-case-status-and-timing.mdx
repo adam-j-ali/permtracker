@@ -2,7 +2,7 @@
 title: "H-2B and CW-1 case status: what it means and when DOL decides"
 description: "What an H-400, C-500, P-400 or P-500 status means, when DOL usually decides, and the two places DOL's live status says less than its own files."
 date: "2026-10-07"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/h2b-and-cw1-case-status-and-timing.webp"
 imageAlt: "The first page of Form ETA-9142B, the H-2B Application for Temporary Employment Certification"
@@ -40,7 +40,18 @@ Unlike H-2A, no rule fixes the decision before the work starts, and the files sh
   aspectRatio={1600 / 759}
 />
 
-How well that held, tested on later decisions: H-2B's middle half caught 43% of 15,225 (half is the aim), and CW-1's caught 58% of 1,126. Every method missed the January 2026 filing surge by 28 to 40 days, so treat a January date as the roughest.
+<BarsFigure
+  label="How often the middle half caught the real decision day"
+  max={100}
+  bars={[
+    { label: "H-2B", sub: "15,225 later decisions", value: 43, text: "43%", tone: "blue" },
+    { label: "CW-1", sub: "1,126 later decisions", value: 58, text: "58%", tone: "blue" },
+    { label: "The aim", value: 50, text: "50%", tone: "green" }
+  ]}
+  counted="Tested on decisions made after the ranges were worked out."
+/>
+
+Every method missed the January 2026 filing surge by 28 to 40 days, so treat a January date as the roughest.
 
 ## Two things DOL's live status doesn't say
 
