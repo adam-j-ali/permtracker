@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
 import { buildDeadlineInput, caseRoadOf, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
+import { isRecordedMilestone } from "@/lib/calendar/event-mapper";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
 import { daysBetween, easternDay } from "@convex/lib/time";
@@ -99,11 +100,9 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
   const petitionLeads = road !== "perm" || (!caseData.pwdExpirationDate && etaFiledDays === null && petitionFiledDays !== null);
   const daysInProcess = Math.max(0, daysBetween(startDate ?? easternDay(new Date(caseData.createdAt)), todayStr));
 
-  // Milestones completed vs total
-  const allMilestones = extractMilestones(caseData);
-  const completedMilestones = allMilestones.filter(
-    (m) => m.date && m.date <= todayStr && !m.isCalculated
-  ).length;
+  // What has happened on the case: never an expiry or a due day that went by. There's no total to put beside it, as the
+  // dates a case holds aren't all the ones its road has.
+  const reached = extractMilestones(caseData).filter((m) => m.date <= todayStr && isRecordedMilestone(m)).length;
 
   // Deadlines due within 30 days, from the same central list as the next-up box
   // above (which already shows the single nearest one).
@@ -140,7 +139,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
           label="In process"
           sub={startDate ? startWords : "days since added"}
         />
-        <CountUpStat target={completedMilestones} color="var(--primary-text)" label="Milestones" sub={`of ${allMilestones.length} done`} />
+        <CountUpStat target={reached} color="var(--primary-text)" label="Milestones" sub="reached so far" />
         <CountUpStat
           target={due}
           color={late > 0 ? "var(--destructive-text)" : due > 0 ? "var(--data-warn-ink)" : undefined}

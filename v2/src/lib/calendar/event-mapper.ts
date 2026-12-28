@@ -272,7 +272,7 @@ function laterDecisionStage(field: LaterDecisionField, c: CalendarCaseData): Cal
 }
 
 /** A milestone that records a date that happened, not a deadline. */
-function isRecordedMilestone(milestone: Milestone): boolean {
+export function isRecordedMilestone(milestone: Milestone): boolean {
   if (milestone.isCalculated) return false;
   if (milestone.field.startsWith("rfiDeadline_") || milestone.field.startsWith("rfeDeadline_")) return false;
   if (milestone.field.startsWith("additionalMethod_")) return true;

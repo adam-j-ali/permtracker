@@ -10,8 +10,8 @@ import { caseTypeOf, WORK_VISA_DATE_FIELDS, workVisaFieldLabel, type CaseType, t
 const HAPPENED = /(Filing|Certification|Approval|Denial|JobOrder|Application|Deficiency|DeficiencyResponse|ReviewRequest)Date$/;
 const WORK_VISA_STEPS: readonly WorkVisaDateField[] = WORK_VISA_DATE_FIELDS.filter((f) => HAPPENED.test(f));
 
-/** A road's event that's a day to watch: nothing happened on it. */
-const A_DAY_TO_WATCH = /\b(expires?|ends?|due|opens?|by)\b/i;
+/** A road's event that's a day to watch ("Last day to file the PERM"): nothing happened on it. */
+const A_DAY_TO_WATCH = /\b(expires?|ends?|due|opens?|by|day to)\b/i;
 
 export function lastStepOf(c: object, today: string): RoadEvent | null {
   const row = c as RoadCase & { caseType?: CaseType | null };
