@@ -1,7 +1,6 @@
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ListPages } from "@/components/ui/list-pages";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { telHref, webexText, type HearingCourt, type HearingLinksDoc } from "@/lib/eoirHearingLinks";
 import { longDate } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -49,31 +48,26 @@ export function HearingLinks({
         in person by default. If you aren&apos;t sure, call the court. Recording or photographing any part of a hearing
         is prohibited.
       </p>{" "}
-      {courts.map((court, i) => {
-        const listId = `hearing-rooms-${i + 1}`;
+      {courts.map((court) => {
         return (
           <div key={court.name} className="mt-6">
             {" "}
             {courts.length > 1 ? (
               <h3 className="font-heading text-lg font-bold">{court.name}</h3>
             ) : null}{" "}
-            <ScrollBox cue label={`Webex rooms and phone access codes, ${court.name}`} className="mt-3">
-              <table className="w-full sm:min-w-[40rem] border-collapse text-left text-base">
-                <thead>
-                  <tr className="border-b-2 border-foreground">
-                    <th scope="col" className="py-2 pr-4 font-semibold">
-                      Judge{" "}
-                    </th>
-                    <th scope="col" className="py-2 pr-4 font-semibold">
-                      Video hearing room{" "}
-                    </th>
-                    <th scope="col" className="py-2 font-semibold max-sm:hidden">
-                      Phone access code{" "}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody id={listId}>
-                  {court.judges.map((j) => (
+            <PagedTable
+              label={`Webex rooms and phone access codes, ${court.name}`}
+              className="mt-3"
+              tableClassName="w-full sm:min-w-[40rem] border-collapse text-left text-base"
+              headClassName="border-b-2 border-foreground"
+              noun="judges"
+              phonePerPage={10}
+              columns={[
+                { label: "Judge", className: "py-2 pr-4 font-semibold", keys: court.judges.map((j) => j.name) },
+                { label: "Video hearing room", className: "py-2 pr-4 font-semibold" },
+                { label: "Phone access code", className: "py-2 font-semibold", keys: court.judges.map((j) => j.access_code), fold: true },
+              ]}
+              rows={court.judges.map((j) => (
                     <tr key={`${j.name}-${j.link ?? j.access_code ?? ""}`} className="border-b border-border align-top">
                       <td className="py-2 pr-4">
                         <span className="font-semibold">{j.name}</span>{" "}
@@ -95,17 +89,7 @@ export function HearingLinks({
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </ScrollBox>{" "}
-            <ListPages
-              listId={listId}
-              total={court.judges.length}
-              perPage={25}
-              phonePerPage={10}
-              paramKey={`hearing-${i + 1}`}
-              noun="judges"
-            />
+            />{" "}
           </div>
         );
       })}{" "}

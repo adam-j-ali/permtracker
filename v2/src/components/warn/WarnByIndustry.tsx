@@ -1,8 +1,7 @@
 "use client";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
-import { ListPages } from "@/components/ui/list-pages";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatAsOf } from "@/lib/dolFormat";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { addSectorMonths, type WarnSectorMonths, type WarnSectorTotals } from "@/lib/warnIndustry";
@@ -49,27 +48,27 @@ export function WarnByIndustry({
           <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every month held" label="Pick the months of the notices by industry" />
         </div>
       ) : null}{" "}
-      <ScrollBox label="Layoff notices by industry" className="mt-4">
-        <table className="w-full border-t-2 border-border text-left text-base">
-          <thead>
-            <tr className="border-b-2 border-border">
-              <th scope="col" className="py-2 pr-3 font-bold">Industry (NAICS sector){" "}</th>
-              <th scope="col" className="px-3 py-2 text-right font-bold">Notices{" "}</th>
-              <th scope="col" className="py-2 pl-3 text-right font-bold">Workers{" "}</th>
-            </tr>
-          </thead>
-          <tbody id="warn-sectors">
-            {totals.sectors.map((s) => (
+      <PagedTable
+        label="Layoff notices by industry"
+        className="mt-4"
+        tableClassName="w-full border-t-2 border-border text-left text-base"
+        headClassName="border-b-2 border-border"
+        noun="industries"
+        perPage={totals.sectors.length}
+        phonePerPage={8}
+        columns={[
+          { label: "Industry (NAICS sector)", className: "py-2 pr-3 font-bold", keys: totals.sectors.map((s) => s.name) },
+          { label: "Notices", className: "px-3 py-2 text-right font-bold", keys: totals.sectors.map((s) => s.notices), descending: true },
+          { label: "Workers", className: "py-2 pl-3 text-right font-bold", keys: totals.sectors.map((s) => s.workers), descending: true },
+        ]}
+        rows={totals.sectors.map((s) => (
               <tr key={s.name} className="border-b border-border">
                 <th scope="row" className="py-2 pr-3 font-medium">{s.name}{" "}</th>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{formatInt(s.notices)}{" "}</td>
                 <td className="py-2 pl-3 text-right font-mono tabular-nums">{formatInt(s.workers)}{" "}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>{" "}
-      <ListPages listId="warn-sectors" total={totals.sectors.length} phonePerPage={8} paramKey="industries" noun="industries" />
+      />{" "}
     </section>
   );
 }

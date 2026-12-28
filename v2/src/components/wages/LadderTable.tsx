@@ -1,9 +1,11 @@
 import { RUNGS, RUNG_LABEL, isComplete, type Ladder } from "@/lib/wageLadder";
 import { formatDollars } from "@/lib/format";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { cn } from "@/lib/utils";
+
+const HEAD_NUMBER = "px-3 py-2 text-right text-sm font-bold max-sm:px-2";
 
 /**
  * The same ladders as exact figures.
@@ -39,32 +41,25 @@ export function LadderTable({
   const rows = ladders.filter(isComplete);
   if (rows.length === 0) return null;
   return (
-    <ScrollBox cue label={`Offered wage percentiles by ${subjectLabel.toLowerCase()}`} className="-mx-1 px-1">
-      <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[640px]">
-        <caption className="sr-only">
-          {`Offered wage percentiles by ${subjectLabel.toLowerCase()}, with the number of ${unit} behind each row.`}
-        </caption>
-        <thead>
-          <tr className="border-b-2 border-border bg-sage">
-            <th scope="col" className="px-3 py-2 text-sm font-bold max-sm:px-2">
-              {subjectLabel}{" "}
-            </th>
-            <th scope="col" className="px-3 py-2 text-right text-sm font-bold max-sm:px-2">
-              Cases{" "}
-            </th>
-            {RUNGS.map((r) => (
-              <th
-                key={r}
-                scope="col"
-                className={cn("px-3 py-2 text-right text-sm font-bold max-sm:px-2", r !== "p50" && "hidden sm:table-cell")}
-              >
-                {RUNG_LABEL[r]}{" "}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((l) => (
+    <PagedTable
+      label={`Offered wage percentiles by ${subjectLabel.toLowerCase()}`}
+      boxClassName="-mx-1 px-1"
+      tableClassName="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[640px]"
+      caption={<caption className="sr-only">{`Offered wage percentiles by ${subjectLabel.toLowerCase()}, with the number of ${unit} behind each row.`}</caption>}
+      headClassName="border-b-2 border-border bg-sage"
+      noun="rows"
+      columns={[
+        { label: subjectLabel, className: "px-3 py-2 text-sm font-bold max-sm:px-2", keys: rows.map((l) => l.label) },
+        { label: "Cases", className: HEAD_NUMBER, keys: rows.map((l) => l.count), descending: true },
+        ...RUNGS.map((r) => ({
+          label: RUNG_LABEL[r],
+          className: HEAD_NUMBER,
+          keys: rows.map((l) => l[r] as number),
+          descending: true,
+          fold: r !== "p50",
+        })),
+      ]}
+      rows={rows.map((l) => (
             <tr key={l.key} className="border-b border-border last:border-b-0">
               <th scope="row" className="px-3 py-2 text-left font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                 {keepWhole(l.label)}{" "}
@@ -85,8 +80,6 @@ export function LadderTable({
               ))}
             </tr>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+    />
   );
 }
