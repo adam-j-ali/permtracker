@@ -6,8 +6,8 @@ no page, search, download or API lists one, and nothing joins the green card cas
 is made apart from the one on their other posts.
 
 `records` runs where the posts are read, `scripts/ingest_community_posts.py load-asylum` stores what it gives, and
-scripts/build_reported_cases.py hands `joined` to the totals. OPEN stays off until the live /privacy carries the sentence:
-while it's off nothing is stored and nothing stored counts.
+scripts/build_reported_cases.py hands `joined` to the totals. OPEN is the switch the policy's sentence stands behind: with
+it off nothing is stored and nothing stored counts.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 import lib_post_dates as post_dates
 import lib_reported_summary as summary
 
-OPEN = False
+OPEN = True
 
 TABLE = "community_asylum_posts"
 DAYS = ("filed", "fingerprints", "interview", "decided")
