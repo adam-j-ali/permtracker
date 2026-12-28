@@ -9,6 +9,7 @@ import { createAuthenticatedContext, createTestContext, finishScheduledFunctions
 import { api, internal } from "../_generated/api";
 import { clientCaseView } from "../lib/clientCaseLinks";
 import { openTodosOf } from "../lib/todos";
+import { copiesByCase } from "../lib/reminderRecipients";
 import { tokenFromPath } from "../calendarFeeds";
 
 setupSchedulerTests();
@@ -63,6 +64,13 @@ describe("a to-do outside the app", () => {
     expect(await reminded(t)).toEqual([]);
     const board = await me.query(api.dashboard.getDeadlines, {});
     expect(board.thisWeek.filter((d) => d.type === "todo").map((d) => d.label)).toEqual([`Your to-do: ${WORDS}`]);
+  });
+
+  it("is never copied to a second person on the case's reminders", async () => {
+    const { t } = await setUp();
+    const mine = await reminded(t);
+    expect(mine).toHaveLength(1);
+    expect(copiesByCase(mine).size).toBe(0);
   });
 
   it("goes in the Monday email once, and stops when ticked, switched off or before the switch is on", async () => {
