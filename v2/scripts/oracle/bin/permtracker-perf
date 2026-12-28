@@ -350,18 +350,25 @@ def db_delta(now: dict[str, dict], prev: dict[str, dict] | None) -> tuple[list[d
 
 # The words before the line each copy of the site writes once an hour for each database file
 # (src/lib/db/readTally.ts READS_LINE; test_perf.py holds the two equal).
+#: The site's copies, as systemd names them (scripts/oracle/README.md): two slots of two.
+COPIES = ("blue", "blue2", "green", "green2")
 READS_LINE = "[db] reads by statement "
 READS_TOP = 8
 
 
 def site_read_lines(since: float) -> list[str]:
-    """The copies' lines since `since`, from their journal."""
-    out = subprocess.run(["journalctl", "-u", "permtracker-web@*", f"--since=@{int(since)}", "-o", "cat", "--no-pager",
-                          "-g", "^" + re.escape(READS_LINE)], capture_output=True, text=True, timeout=120)
+    """The copies' lines since `since`, from their journal.
+
+    The copies are named one by one and the lines picked out here: a glob, or journalctl's own search (-g), reads far
+    more of the journal than the hour asked for (0.09 s this way, 5 to 13 s the other, past its two minutes when busy).
+    """
+    units = [arg for copy in COPIES for arg in ("-u", f"permtracker-web@{copy}")]
+    out = subprocess.run(["journalctl", *units, f"--since=@{int(since)}", "-o", "cat", "--no-pager"],
+                         capture_output=True, text=True, timeout=120)
     # journalctl answers 1 when no line matches, which a copy started within the hour makes ordinary.
     if out.returncode not in (0, 1):
         raise RuntimeError(f"journalctl exit {out.returncode}: {out.stderr.strip()[:200]}")
-    return out.stdout.splitlines()
+    return [line for line in out.stdout.splitlines() if line.startswith(READS_LINE)]
 
 
 def site_reads(lines: list[str]) -> dict[str, dict]:

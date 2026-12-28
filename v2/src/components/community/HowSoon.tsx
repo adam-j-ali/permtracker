@@ -9,7 +9,7 @@ import { RequestFailed } from "@/components/tools/RequestFailed";
 import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { formatDays, formatInt } from "@/lib/format";
+import { formatInt } from "@/lib/format";
 import { withinRows, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
 import { BASIS_LABEL, parseStepAsk, STEP_CATEGORIES, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
