@@ -126,6 +126,19 @@ for path, stale, name, said in [
     check(f"{name}: a page on an older day is named", got == {name: [f"{path} says {said}"]}, got)
 got = behind_on({**SITE, "/policy-changes": SITE["/policy-changes"].replace("Dec 18", "Dec 9")}.get)
 check("the policy page's older newest notice is named", got == {"the policy page": ["/policy-changes says Dec 9 2026, not Dec 18 2026"]}, got)
+
+
+class Front:
+    """The front door's answers: a page as HTML, an open-data file as JSON."""
+
+    def get(self, path: str) -> dict:
+        body, kind = ("{}", "application/json") if path.endswith(".json") else ("<p>hi</p>", "text/html")
+        return {"status": 200, "headers": {"content-type": kind}, "body": body.encode(), "ms": 1, "error": None}
+
+
+got = [cs.page_html(Front(), p) for p in ("/today", "/open-data/dol-processing-times.json")]
+check("a page and an open-data file are both read", got == ["<p>hi</p>", "{}"], got)
+
 got = behind_on({**SITE, "/open-data/dol-processing-times.json": '{"readings":[{"permAsOf":"2026-10-31"}]}'}.get)
 check("the open-data file short of the newest reading is named", got == {"DOL's posted times": ["/open-data/dol-processing-times.json ends at 2026-10-31, not 2026-11-30"]}, got)
 reads = iter(["<p>Notices held, to December 1, 2026</p>"])

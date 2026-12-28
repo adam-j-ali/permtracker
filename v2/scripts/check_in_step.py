@@ -98,7 +98,10 @@ def pages_behind(read, moves: list[tuple[str, str, str]]) -> list[str]:
 
 
 def page_html(up: Upstream, path: str) -> str:
-    """A page's HTML as the site's own front door serves it, or "" when it couldn't be read."""
+    """A page's HTML, or an open-data file's text, as the site's own front door serves it; "" when it couldn't be read."""
+    if path.endswith(".json"):  # fetch_page keeps the body of an HTML answer alone
+        got = up.get(path)
+        return got["body"].decode("utf-8", errors="replace") if got["status"] == 200 else ""
     return fetch_page(up, path).get("html") or ""
 
 
