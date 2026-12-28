@@ -1,4 +1,4 @@
-import { longWait, stepWindow, type LongWait } from "@/lib/greenCard/answer";
+import { longWait, postedBy, stepWindow, type LongWait } from "@/lib/greenCard/answer";
 import { IMMEDIATE_RELATIVE_LINE } from "@/lib/greenCard/bulletinWhen";
 import { immediateRelative, roadEstimateLines, roadEstimateWindow, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
@@ -405,7 +405,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     if (w) nowWindow = stepWindow(w, started);
     else {
       const posted = roadStepWindow(stepFigures, main as EstimateCaseDates, nowId, today);
-      if (posted) nowWindow = { step: nowId, started, from: posted.from, to: posted.to, likely: null, opens: posted.opens };
+      if (posted) nowWindow = { step: nowId, started, from: posted.from, to: posted.to, likely: null, opens: posted.opens, datedBy: postedBy(posted) };
     }
   }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
