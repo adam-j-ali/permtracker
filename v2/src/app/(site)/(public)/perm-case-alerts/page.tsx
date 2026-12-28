@@ -14,7 +14,6 @@ import Link from "next/link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { cn } from "@/lib/utils";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
@@ -116,16 +115,10 @@ const KINDS = [
   { id: "digest", icon: NewspaperIcon, title: "Weekly digest", note: "one email on Tuesdays" },
 ] as const;
 
-/** Every sign-up's button is drawn plain until its part of the page is the one picked (`:target`). */
-const PLAIN_UNLESS_PICKED =
-  "[&_section:not(#case):not(:target)_[type=submit]]:bg-card [&_section:not(#case):not(:target)_[type=submit]]:text-foreground " +
-  "[&_#list:not(:target)_[type=submit]]:bg-card [&_#list:not(:target)_[type=submit]]:text-foreground";
-
 export default function Page() {
   const faqSchema = getFAQPageSchema(FAQS);
   return (
-    // One lime button a view: the case number is the page's action; the other sign-ups turn lime when the reader picks them.
-    <div className={cn("mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12", PLAIN_UNLESS_PICKED)}>
+    <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
         <PagePicture name="bell" />{" "}

@@ -20,7 +20,7 @@ export function RemindDate({ date, label }: { date: string; label: string }) {
   }
   return (
     <div data-embed-hide className="mt-4 print:hidden">
-      <Button type="button" onClick={add} className="w-full sm:w-auto">
+      <Button type="button" onClick={add} className="h-auto min-h-11 w-full whitespace-normal py-2 text-center sm:w-auto">
         <CalendarPlusIcon aria-hidden="true" />
         Add {formatAsOf(date)} to my calendar
       </Button>{" "}
