@@ -29,8 +29,8 @@ export function StepAnswer({
   const whose = h.kind === "official" ? "the agency's figure" : "our count";
   return (
     // Laid out by its own width, not the screen's: in a half-width cell the line beside the figure broke the figure in two.
-    <div className="object mt-6 max-w-xl @container">
-      <div className="grid grid-cols-1 gap-4 p-5 [&>*]:min-w-0 @lg:grid-cols-[minmax(0,1fr)_11rem] @lg:items-end @lg:p-6">
+    <div className="object mt-6 flex max-w-xl flex-col @container">
+      <div className="grid grow grid-cols-1 grid-rows-[auto_1fr] gap-4 p-5 [&>*]:min-w-0 @lg:grid-cols-[minmax(0,1fr)_11rem] @lg:grid-rows-none @lg:items-end @lg:p-6">
       <div>
         <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{answer.value}</p>{" "}
         <p className="mt-2 text-base leading-snug">
@@ -46,9 +46,14 @@ export function StepAnswer({
         ) : null}
       </div>{" "}
       {answer.trend && moved ? (
-        <div>
-          <Sparkline points={answer.trend.points} label={answer.label} tips={answer.trend.tips} tone={moved.tone} className="h-12" />{" "}
-          <TrendChip trend={{ text: moved.text, dir: moved.dir, tone: moved.tone }} className="mt-2" />
+        // Beside a taller neighbour the card stretches, and the line takes the room.
+        <div className="flex flex-col">
+          <div className="relative min-h-12 grow">
+            <div className="absolute inset-0 [&>.chart-tips]:h-full">
+              <Sparkline points={answer.trend.points} label={answer.label} tips={answer.trend.tips} tone={moved.tone} className="h-full" />
+            </div>
+          </div>{" "}
+          <TrendChip trend={{ text: moved.text, dir: moved.dir, tone: moved.tone }} className="mt-2 self-start" />
         </div>
       ) : null}
       </div>
