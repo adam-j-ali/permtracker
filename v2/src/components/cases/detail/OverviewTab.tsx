@@ -33,7 +33,7 @@ import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { DatesYourClientSuggested } from "@/components/cases/shared/SuggestedDates";
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
-import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
+import { isOwnCaseMarked } from "@convex/lib/caseWhose";
 import { i140Filed } from "@convex/lib/perm/filed";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";

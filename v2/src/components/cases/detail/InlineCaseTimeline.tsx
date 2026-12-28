@@ -383,6 +383,7 @@ export function InlineCaseTimeline({
                         <TimelineRangeBar
                           key={`${rangeBar.field}-${rangeBar.startDate}`}
                           rangeBar={rangeBar}
+                          solid={rangeBar === row.span}
                           startPosition={calculatePosition(rangeBar.startDate, windowStartMs, windowDurationMs)}
                           endPosition={calculatePosition(rangeBar.endDate, windowStartMs, windowDurationMs)}
                           // The first band through the markers; the rest in slots.

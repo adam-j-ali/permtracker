@@ -44,6 +44,9 @@ export interface TimelineRangeBarProps {
    */
   centerY?: number;
 
+  /** A step itself, from its filing to its decision: a full band, over the light ones that say how long something is valid. */
+  solid?: boolean;
+
   /**
    * Additional CSS classes
    */
@@ -74,6 +77,7 @@ export function TimelineRangeBar({
   startPosition,
   endPosition,
   centerY,
+  solid = false,
   className,
 }: TimelineRangeBarProps) {
   const [isHovered, setIsHovered] = React.useState(false);
@@ -111,7 +115,7 @@ export function TimelineRangeBar({
         className="absolute inset-0 border"
         style={{
           borderColor: rangeBar.color,
-          backgroundColor: `color-mix(in srgb, ${rangeBar.color} 30%, transparent)`,
+          backgroundColor: solid ? `color-mix(in srgb, ${rangeBar.color} 65%, var(--card))` : `color-mix(in srgb, ${rangeBar.color} 30%, transparent)`,
         }}
       />
 

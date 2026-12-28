@@ -23,7 +23,7 @@ import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib
 import { caseTitle, personThenJob } from "./lib/caseLabel";
 import { filterBySearch, type SearchableCase } from "./lib/caseListHelpers";
 import { CASE_RECEIPT_FIELDS } from "./lib/caseReceipts";
-import { caseNameOf, heldCases, isOwnRow, manyCases, rowNameParts } from "./lib/caseWhose";
+import { caseNameOf, heldCases, isOwnCaseMarked, manyCases, rowNameParts } from "./lib/caseWhose";
 import { dolNumberKey } from "./lib/dolCaseNumber";
 import { roadNameOf } from "./lib/road/caseRoadView";
 import { accountNumbersOf, type AccountNumber } from "./lib/roadNumbers";
@@ -115,7 +115,7 @@ const sameNumber = (a: string, b: string): boolean => numberKey(a) === numberKey
 
 /** The person's own case by the home's name for it ("Your H-1B"); null for an office's. */
 const ownName = (c: Doc<"cases">, cases: readonly Doc<"cases">[]): string | null =>
-  isOwnRow(c) || c.ownVisa === true ? caseNameOf(c, cases).title : null;
+  isOwnCaseMarked(c) ? caseNameOf(c, cases).title : null;
 
 const entryOf = (n: AccountNumber, c: Doc<"cases"> | null, cases: readonly Doc<"cases">[]): Entry => ({
   n,

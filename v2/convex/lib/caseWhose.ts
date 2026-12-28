@@ -105,8 +105,10 @@ export interface ListedRow extends WhoseRow {
   caseNumber?: string | null;
 }
 
-/** Whether the case is the person's own or their family's, by the marks it was saved with. */
-export const isOwnRow = (c: ListedRow): boolean => !!(c.householdRole || c.ownRoad === true || c.ownCase === true);
+/** Whether a case is the account holder's own or their household's, by the marks it was saved with, never one kept for a client. */
+export function isOwnCaseMarked(c: { ownRoad?: unknown; ownCase?: unknown; ownVisa?: unknown; householdRole?: unknown }): boolean {
+  return c.ownRoad === true || c.ownCase === true || c.ownVisa === true || !!c.householdRole;
+}
 
 /**
  * What a list that heads a row with its employer calls a case that has none: the name the case's own pages give it.
@@ -115,21 +117,28 @@ export const isOwnRow = (c: ListedRow): boolean => !!(c.householdRole || c.ownRo
  */
 export function unnamedRowName(c: ListedRow, cases: readonly ListedRow[]): string | null {
   if (roadNameOf(c, "") || c.employerName) return null;
-  if (!isOwnRow(c) && (c.beneficiaryIdentifier || c.caseNumber)) return null;
+  if (!isOwnCaseMarked(c) && (c.beneficiaryIdentifier || c.caseNumber)) return null;
   return caseNameOf(c, cases).title;
+}
+
+/** Whether another of the person's own cases is at the same employer, whose name then can't tell the two apart. */
+function sharesEmployer(c: ListedRow, cases: readonly ListedRow[]): boolean {
+  const own = (x: ListedRow) => isOwnCaseMarked(x) && !x.householdRole;
+  return own(c) && !!c.employerName && cases.some((x) => x !== c && own(x) && x.employerName === c.employerName);
 }
 
 /**
  * The parts a list that heads its rows with caseTitle needs to name one, the timeline and its picker: a family member's
- * case by whose it is, the name given to it, or the name its own pages give it. A client's case carries its person too, who
- * tells two at one employer apart, and with no employer its number, the next thing caseTitle reads.
+ * case by whose it is, the name given to it, or the name its own pages give it, which also tells two of the person's own
+ * at one employer apart. A client's case carries its person for that, and with no employer its number, the next thing
+ * caseTitle reads.
  */
 export function rowNameParts(c: ListedRow, cases: readonly ListedRow[]): { roadName?: string; beneficiaryIdentifier?: string; caseNumber?: string } {
   if (c.householdRole) return { roadName: whoseCaseTitle(c) ?? "" };
-  const person = !isOwnRow(c) && c.beneficiaryIdentifier ? { beneficiaryIdentifier: c.beneficiaryIdentifier } : {};
+  const person = !isOwnCaseMarked(c) && c.beneficiaryIdentifier ? { beneficiaryIdentifier: c.beneficiaryIdentifier } : {};
   const given = givenNameOf(c);
   if (given.roadName) return { ...given, ...person };
-  const name = unnamedRowName(c, cases);
+  const name = sharesEmployer(c, cases) ? caseNameOf(c, cases).title : unnamedRowName(c, cases);
   if (name) return { roadName: name };
   if (c.employerName) return person;
   return { ...person, ...(c.caseNumber ? { caseNumber: c.caseNumber } : {}) };
@@ -140,5 +149,5 @@ export function rowNameParts(c: ListedRow, cases: readonly ListedRow[]): { roadN
  * page and the recent changes, on a managing account too. Null for every other case, which has something to go by.
  */
 export function ownTitleAlone(c: ListedRow): string | null {
-  return isOwnRow(c) && !c.employerName ? caseNameAlone(c).title : null;
+  return isOwnCaseMarked(c) && !c.employerName ? caseNameAlone(c).title : null;
 }

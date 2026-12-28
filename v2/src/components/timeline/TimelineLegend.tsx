@@ -88,6 +88,9 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
         {/* What the two other shapes mean: a band is a date range, a dashed
             marker a date computed from the others (not entered). */}
         <div className="flex items-center gap-2 min-h-[36px]">
+          <StepSwatch />
+        </div>
+        <div className="flex items-center gap-2 min-h-[36px]">
           <div
             className="h-3 w-6 shrink-0 border-muted-foreground bg-muted-foreground/25 border"
             aria-hidden="true"
@@ -104,6 +107,16 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
         </div>
       </div>
     </div>
+  );
+}
+
+/** The full band a step is drawn with (TimelineRangeBar's `solid`), and what it says. */
+function StepSwatch() {
+  return (
+    <>
+      <span className="h-3 w-6 shrink-0 border border-muted-foreground bg-muted-foreground/65" aria-hidden="true" />{" "}
+      <span className="min-w-0 text-sm font-semibold leading-tight text-foreground sm:whitespace-nowrap">Filed to decided</span>
+    </>
   );
 }
 
@@ -129,8 +142,11 @@ export function TimelineLegendCompact({
   stages = PERM_STAGES,
   mark = (
     <>
-      <GroupSwatch />
-      <span className="text-sm font-semibold text-foreground">Dates close together</span>
+      <StepSwatch />
+      <span className="ml-2.5 flex items-center gap-1.5">
+        <GroupSwatch />{" "}
+        <span className="text-sm font-semibold text-foreground">Dates close together</span>
+      </span>
     </>
   ),
 }: {
