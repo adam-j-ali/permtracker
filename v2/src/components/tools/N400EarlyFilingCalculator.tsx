@@ -5,6 +5,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { N400_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { N400TripsCheck } from "@/components/tools/N400TripsCheck";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -139,12 +140,7 @@ export function N400EarlyFilingCalculator() {
       {r ? <N400TripsCheck path={path} filingOn={canFileNow ? today : r.earliest} /> : null}{" "}
       <div className="mt-4">
         <RuleNotes
-          items={[
-            "INA 334(a): an application may be filed up to 3 months before the applicant first meets the continuous residence requirement. 8 CFR 334.2(b) says 90 days, and USCIS counts 90 calendar days.",
-            "USCIS Policy Manual, Volume 12, Part D, Chapter 6, Section D (current as of November 20, 2026): residence first complete on June 10, 2010 means the earliest filing day is March 12, 2010. The person isn't eligible until the full period is complete.",
-            "Policy Manual, Volume 12, Part G, Chapter 3: on the three-year rule, the early filing covers the residence only. The three years of marital union, with a spouse who was a citizen throughout, must be complete when you file.",
-            "Physical presence is counted separately: at least 30 months (913 days) of the five years, or 18 months (548 days) of the three, in the United States. So is living 3 months in your state or USCIS district, which may fall inside the 90 days (8 CFR 334.2(b)).",
-          ]}
+          items={N400_RULES}
         />
       </div>
     </div>

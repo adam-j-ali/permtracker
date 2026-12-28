@@ -5,6 +5,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { USCIS_RFE_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -141,12 +142,7 @@ export function UscisRfeDeadlineCalculator() {
       ) : null}{" "}
       <div className="mt-4">
         <RuleNotes
-          items={[
-            `8 CFR 103.2(b)(8)(iv): the notice states the deadline. A request for evidence gives at most twelve weeks, a notice of intent to deny at most ${NOID_MAX_RESPONSE_DAYS} days, and no more time may be granted.`,
-            `8 CFR 103.8(b): when a notice is served by mail, ${USCIS_MAIL_DAYS} days are added, and service is complete on mailing. The USCIS Policy Manual (Volume 1, Part E, Chapter 6, Section F, current as of November 20, 2026) puts the longest at 87 days from the day USCIS mailed it.`,
-            "8 CFR 1.2, Day: a period whose last day is a Saturday, Sunday or federal holiday runs to the end of the next day that's none of them. The Policy Manual applies it to a mailed response.",
-            "Policy Manual tables: 30 days for the I-539 and the I-601A, and 84 for every other form. A naturalization applicant generally gets 30 (33 if mailed). 8 CFR 103.2(b)(13)(i): with no response by the date, the case may be denied.",
-          ]}
+          items={USCIS_RFE_RULES}
         />
       </div>
     </div>

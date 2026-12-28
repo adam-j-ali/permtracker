@@ -282,7 +282,7 @@ export default function DevelopersPage() {
           Get a free key
         </Link>{" "}
         <p className="mt-3 text-base text-soft">
-          For Claude or Cursor, use the{" "}
+          For Claude, ChatGPT or Cursor, use the{" "}
           <Link href="/developers/mcp" className="link inline-block py-2.5">
             Immigration MCP server
           </Link>

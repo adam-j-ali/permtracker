@@ -5,6 +5,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { I751_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
@@ -81,12 +82,7 @@ export function I751WindowCalculator() {
       ) : null}{" "}
       <div className="mt-4">
         <RuleNotes
-          items={[
-            `8 CFR 216.4(a)(1): the joint petition is filed within the ${I751_FILING_WINDOW_DAYS}-day period immediately before the second anniversary of the day conditional residence began. That anniversary is the date under "Card expires."`,
-            "USCIS, When to File Your Petition to Remove Conditions: its own calculator gives April 1, 2023 as the first day for a card that expires June 30, 2023. So the 90 days end the day before the card's date.",
-            "8 CFR 216.4(a)(6): not filing in the window ends the conditional status. A late petition is taken only when the petitioner shows good cause in writing. 8 CFR 103.2(a)(7)(i): a petition is filed on the day USCIS receives it.",
-            "USCIS, Removing Conditions on Permanent Residence Based on Marriage: a request to waive the joint filing can be made before or after the 90 days, and a child who got status more than 90 days after the parent files a separate I-751.",
-          ]}
+          items={I751_RULES}
         />
       </div>
     </div>

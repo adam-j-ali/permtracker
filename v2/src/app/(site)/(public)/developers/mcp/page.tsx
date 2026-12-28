@@ -30,7 +30,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 
 const TITLE = "Immigration MCP Server for Claude and Cursor";
 const DESCRIPTION =
-  "An MCP server for US immigration data: PERM, prevailing wage, H-1B, USCIS and visa bulletin records as tools for Claude and Cursor. No key needed.";
+  "An MCP server for US immigration data: PERM, prevailing wage, H-1B, USCIS and visa bulletin records as tools for Claude, ChatGPT and Cursor. No key needed.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -43,6 +43,59 @@ export const metadata: Metadata = withSocialCard(
 
 export const dynamic = "force-static";
 
+/** How each app connects, in the words of that app's own current instructions (linked under each). */
+const connectGuides = (receiptNote: string) => [
+  {
+    name: "Claude",
+    where: "On the web or the desktop app. Once added, it works in the phone app too. The free plan allows one added connector.",
+    steps: [
+      "Open claude.ai/customize/connectors.",
+      "Choose Add, then Add custom connector.",
+      "Type PERM Tracker as the name and paste the address below. Choose Continue if you see it.",
+      "Leave sign-in off (No sign-in), choose Add, then Connect if it asks.",
+      "In a chat, turn PERM Tracker on and ask.",
+    ],
+    paste: MCP_URL,
+    key: "Open Request headers (it may be under Advanced), pick authorization, and enter Bearer, a space, then your key. If your screen asks for an API key instead, send it as Authorization: Bearer and enter the key alone.",
+    docs: "https://claude.com/docs/connectors/custom/add-unlisted",
+  },
+  {
+    name: "Claude Code",
+    where: "In your terminal.",
+    steps: ["Run this command.", "Start Claude Code and type /mcp to see that permtracker is connected."],
+    paste: `claude mcp add --transport http permtracker ${MCP_URL}`,
+    key: `Add --header "Authorization: Bearer YOUR_KEY" to the end of that command${receiptNote}.`,
+    docs: "https://code.claude.com/docs/en/mcp",
+  },
+  {
+    name: "ChatGPT",
+    where: "On the web. A work account may need your admin to allow it.",
+    steps: [
+      "Open chatgpt.com/plugins and choose the plus button, then Add custom MCP server.",
+      "Type PERM Tracker as the name and paste the address below as the server URL.",
+      "Choose no sign-in, read the warning, and agree.",
+      "Choose Create as a plugin. In a new chat, type @ and pick PERM Tracker.",
+    ],
+    paste: MCP_URL,
+    key: "ChatGPT has no place to enter one, so it uses the shared limit.",
+    docs: "https://developers.openai.com/plugins/deploy/connect-chatgpt",
+  },
+  {
+    name: "Cursor",
+    where: "In the editor.",
+    steps: ["Open the Customize page, or the file ~/.cursor/mcp.json.", "Add this, save, and check that permtracker is listed."],
+    paste: `{
+  "mcpServers": {
+    "permtracker": {
+      "url": "${MCP_URL}"
+    }
+  }
+}`,
+    key: `Add "headers": { "Authorization": "Bearer YOUR_KEY" } beside the url.`,
+    docs: "https://cursor.com/docs/mcp",
+  },
+];
+
 export default function McpServerPage() {
   const plan = API_PLANS.plus;
   const receiptNote = receiptLookupOpen() ? ", except to look up a receipt number" : "";
@@ -50,7 +103,7 @@ export default function McpServerPage() {
     { q: "Do I need a key?", a: `No${receiptNote}. A free key gives your assistant its own limits instead of the shared one.` },
     { q: "Is it free?", a: "Yes, with and without a key." },
     { q: "Can it change anything?", a: "No. Every tool only reads." },
-    { q: "Which assistants work?", a: "Claude, Claude Code and Cursor are shown here. Any assistant that connects to a remote MCP server over HTTP can use the same address." },
+    { q: "Which assistants work?", a: "Claude on the web, desktop and phone, Claude Code, ChatGPT and Cursor are shown here. Any assistant that connects to a remote MCP server over HTTP can use the same address." },
   ];
 
   return (
@@ -79,31 +132,34 @@ export default function McpServerPage() {
         <h2 id="connect" className={SECTION_TITLE}>
           Connect it
         </h2>{" "}
-        <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-3">
-          <div>
-            <h3 className="font-heading text-lg font-bold">Claude</h3>{" "}
-            <p className="mt-1 text-base leading-relaxed text-soft">Add a custom connector with this address.</p>
-            <CodeBlock>{MCP_URL}</CodeBlock>
-          </div>{" "}
-          <div>
-            <h3 className="font-heading text-lg font-bold">Claude Code</h3>{" "}
-            <p className="mt-1 text-base leading-relaxed text-soft">The header is optional{receiptNote}.</p>
-            <CodeBlock>{`claude mcp add --transport http permtracker \\\n${MCP_URL} \\\n--header "Authorization: Bearer YOUR_KEY"`}</CodeBlock>
-          </div>{" "}
-          <div>
-            <h3 className="font-heading text-lg font-bold">Cursor</h3>{" "}
-            <p className="mt-1 text-base leading-relaxed text-soft">In mcp.json.</p>
-            <CodeBlock>{`{
-  "mcpServers": {
-    "permtracker": {
-      "url": "${MCP_URL}",
-      "headers": {
-        "Authorization": "Bearer YOUR_KEY"
-      }
-    }
-  }
-}`}</CodeBlock>
-          </div>
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          Pick the app you use. No key is needed. If you have one, each card says where it goes, and{" "}
+          <Link href="/settings?tab=api-keys" className="link">
+            you can make a free key in Settings
+          </Link>
+          .
+        </p>{" "}
+        <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 lg:grid-cols-2">
+          {connectGuides(receiptNote).map((g) => (
+            <div key={g.name} className="border-2 border-border bg-tint px-4 py-3">
+              <h3 className="font-heading text-lg font-bold">{g.name}</h3>{" "}
+              <p className="mt-1 text-base leading-relaxed text-soft">{keepWhole(g.where)}</p>{" "}
+              <ol className="mt-3 list-decimal space-y-2 pl-6 text-base leading-relaxed">
+                {g.steps.map((step) => (
+                  <li key={step}>{keepWhole(step)}</li>
+                ))}
+              </ol>{" "}
+              <CodeBlock>{g.paste}</CodeBlock>{" "}
+              <p className="mt-2 text-base leading-relaxed text-soft">
+                <strong className="font-bold text-foreground">With a key:</strong> {keepWhole(g.key)}
+              </p>{" "}
+              <p>
+                <a href={g.docs} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center text-base">
+                  {g.name}&rsquo;s own instructions
+                </a>
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 

@@ -6,6 +6,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { RFI_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { calculateRFIDueDate, RFI_DUE_DAYS } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
@@ -94,11 +95,7 @@ export function RfiDeadlineCalculator() {
             </p>
           ) : null}{" "}
           <RuleNotes
-            items={[
-              "20 CFR 656.20(a)(2): the audit letter sets a date 30 days from the date of the letter.",
-              "20 CFR 656.20(d): a request for information has no set number of days. DOL's letter prints the day.",
-              "20 CFR 656.20: an application whose employer doesn't respond is denied, and the employer may be placed in supervised recruitment for up to two years.",
-            ]}
+            items={RFI_RULES}
           />
         </div>
       ) : null}

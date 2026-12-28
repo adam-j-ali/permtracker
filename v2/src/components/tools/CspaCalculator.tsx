@@ -14,7 +14,8 @@ import { RequestFailed } from "@/components/tools/RequestFailed";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
-import { calculateCspa, CSPA_FINAL_ACTION_POLICY_FROM, parseCutoff, type Age, type ChartKind, type CountryKey, type CspaResult } from "@/lib/perm";
+import { calculateCspa, CSPA_FINAL_ACTION_POLICY_FROM, parseCutoff, type ChartKind, type CountryKey } from "@/lib/perm";
+import { ageWords, cspaDateWarnings, cspaVerdict, long, type CspaTone } from "@/lib/cspaWords";
 import { bulletinsOf, type BulletinLine, type LineChartSet } from "@/lib/bulletinLineHistory";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -91,78 +92,10 @@ const CATEGORY_LABELS: Record<string, string> = {
 const SELECT =
   `mt-1.5 block w-full ${FIELD_BOX}`;
 
-const long = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 const monthLong = (ym: string) =>
   new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", timeZone: "UTC" });
 
-function ageWords(a: Age): string {
-  const part = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  return [part(a.years, "year"), part(a.months, "month"), part(a.days, "day")].join(", ");
-}
-
-type Tone = "good" | "bad" | "wait";
-
-/** The answer in one line, and a sentence under it saying what it rests on. */
-/** `sought` is the filing date the reader entered, when it's a date. */
-function verdict(r: CspaResult, pd: string, sought: string | null): { tone: Tone; head: string; body: string } {
-  const w = r.counted;
-  const lastDay = r.lastQualifyingDay ? long(r.lastQualifyingDay) : null;
-  switch (r.status) {
-    case "pending-petition":
-      return {
-        tone: "wait",
-        head: "The petition is still pending",
-        body: `Every day it waits comes off the child's age. Approved today, a visa would have to become available by ${long(r.lastQualifyingDayIfApprovedToday!)} for the child to count as under 21, and that day moves later each day it waits.`,
-      };
-    case "not-yet-available":
-      return {
-        tone: "wait",
-        head: `Under 21 if a visa is available by ${lastDay}`,
-        body: `The Final Action chart hasn't reached a priority date of ${long(pd)} since the petition was approved. A bulletin month starting on or before ${lastDay} that shows it current keeps the child under 21. Then the child has a year to file.`,
-      };
-    case "filed-waiting":
-      return {
-        tone: "wait",
-        head: `Filed. Under 21 if the Final Action chart reaches the date by ${lastDay}`,
-        body: "Filing counts as seeking to acquire, so the one-year rule is met. The age is fixed on the first day the Final Action chart shows the priority date current.",
-      };
-    case "open":
-      return w!.underTwentyOne
-        ? {
-            tone: "good",
-            head: `Under 21 if the child files by ${long(w!.seekBy)}`,
-            body: `The visa counted as available on ${long(w!.availableFrom)}, so the CSPA age is ${ageWords(w!.cspaAge!)}. Filing within a year of that day fixes it.`,
-          }
-        : {
-            tone: "bad",
-            head: `21 or over on this availability: ${ageWords(w!.cspaAge!)}`,
-            body: `The visa counted as available on ${long(w!.availableFrom)}. Less the days the petition was pending, the child was already 21.`,
-          };
-    case "locked":
-      return w!.underTwentyOne
-        ? {
-            tone: "good",
-            head: `Counts as a child: CSPA age ${ageWords(w!.cspaAge!)}`,
-            body: `The age was fixed on ${long(w!.availableFrom)}, the day the visa counted as available, and the child sought to acquire within the year. It holds through the decision as long as the child stays unmarried.`,
-          }
-        : {
-            tone: "bad",
-            head: `Aged out: CSPA age ${ageWords(w!.cspaAge!)}`,
-            body: `On ${long(w!.availableFrom)}, the day the visa counted as available, the child was 21 or over even after the pending days came off.`,
-          };
-    case "lost":
-      return {
-        tone: "bad",
-        head: "The year to file passed",
-        body: sought
-          ? `The visa was available every month from ${long(w!.availableFrom)} through ${long(w!.seekBy)}, and the child filed on ${long(sought)}, after that year ended. The CSPA age no longer applies unless USCIS finds extraordinary circumstances.`
-          : `The visa was available every month from ${long(w!.availableFrom)} through ${long(w!.seekBy)}. If the child filed nothing in that year, the CSPA age no longer applies unless USCIS finds extraordinary circumstances. If the child did file, enter the date above.`,
-      };
-  }
-}
-
-const TONE: Record<Tone, { box: string; Icon: typeof CheckCircleIcon }> = {
+const TONE: Record<CspaTone, { box: string; Icon: typeof CheckCircleIcon }> = {
   good: { box: "bg-soft-good", Icon: CheckCircleIcon },
   bad: { box: "bg-soft-bad", Icon: XCircleIcon },
   wait: { box: "bg-soft-wait", Icon: HourglassMediumIcon },
@@ -224,10 +157,7 @@ export function CspaCalculator({
         chart: usedChart,
         today,
       });
-      const warnings: string[] = [];
-      if (pd > filed) warnings.push("The priority date is after the petition's receipt date. A priority date is usually the receipt date or earlier, so check both.");
-      if (birth > filed) warnings.push("The child was born after the petition was filed. A child born later can still be a derivative, and the arithmetic below is the same.");
-      if (DATE_RE.test(sought) && sought > today) warnings.push("The filing date is in the future. The answer below assumes the child files then.");
+      const warnings = cspaDateWarnings({ birth, filed, pd, sought: DATE_RE.test(sought) ? sought : null, today });
       if (framed && MONTH_RE.test(month) && month > today.slice(0, 7)) warnings.push("That month hasn't come yet. The answer below assumes the visa is available then.");
       // The notes about the bulletin archive don't apply to a month the reader typed.
       return { kind: "ok" as const, r: framed ? { ...r, caveats: [] } : r, warnings };
@@ -251,7 +181,7 @@ export function CspaCalculator({
     const words = cutoff.kind === "current" ? "Current (C)" : cutoff.kind === "unavailable" ? "Unavailable (U)" : long(cutoff.iso);
     return { month: last.month, words };
   }, [line.data, usedChart]);
-  const found = r ? verdict(r, pd, DATE_RE.test(sought) ? sought : null) : null;
+  const found = r ? cspaVerdict(r, pd, DATE_RE.test(sought) ? sought : null, " If the child did file, enter the date above.") : null;
   // A frame hasn't read the chart, so it can't say the chart never reached the date.
   const v =
     found && framed && r?.status === "not-yet-available"

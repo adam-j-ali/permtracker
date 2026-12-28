@@ -14,18 +14,22 @@ export const READ_WORDS = {
   findCases:
     "DOL cases by any of employer, job title, law firm, place, wage, filing day or decision day. One is enough. Each comes with its number, status, job and filing day.",
   estimateDecision:
-    "When a pending PERM case, PERM wage request or H-2A, H-2B or CW-1 application is likely to be decided, with the range and caveats. An estimate from DOL's measured pace, never a promise: show the caveats with the date.",
+    "When a pending PERM case, PERM wage request or H-2A, H-2B or CW-1 application is likely to be decided, with the range and caveats. An estimate from DOL's measured pace, never a promise, with its caveats.",
   getQueue:
     "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our check: DOL stopped printing one on Oct 31 2026), cases waiting (perm.pending, and by filing month) and decided on each of the last 14 days (perm.decidedByDay, a day DOL was closed marked; perm.closedToday when it is today).",
   getVisaBulletin: "The State Department's visa bulletin: employment and family charts, final action dates and dates for filing.",
   searchNames: "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug",
   permRecord:
     "certified and denied counts, median days to decision, filings in the last 12 months and cases pending at DOL now, by stage. An occupation adds its SOC code and median offered wage.",
+  searchGroups: "City, industry, country and state find DOL's PERM decisions by that field.",
+  group: "A city, industry or country has decisions by year and who filed most; a state its denial rate, biggest occupations and employers.",
+  calculateDate:
+    "A date from the person's own dates, by the rules of the site's calculator. values is a query string of these keys. perm_filing: determined (wage determination issued), firstStep, lastStep. pwd_validity: determined. perm_audit: letterDate (printed on the letter). uscis_rfe: noticeDate, responseDays, mailed (yes or no). cap_gap: requestedStart, filed, optEnds, approvedStart. i751_window and green_card_renewal: cardExpires. citizenship_early_filing: residentSince, basis (five_years or married_three_years), marriedOn. work_permit_extension: cardExpires, category (like C09), renewalReceived, sameCategory, i94Until. annual_asylum_fee: filed (the I-589). cspa_age (will a child age out): birthDate, category, country, priorityDate, petitionFiled, petitionApproved (or pending), childFiled (or no). A calculated estimate with its warnings, not legal advice; a date that isn't sent is never assumed.",
   lookupSoc: "the SOC codes for a job title, or a code's own details",
   getLcaWages: "what employers offered in certified H-1B LCAs, with the median and spread (an offer, never what a person was paid)",
   getWageLevels: "DOL's Level I to IV prevailing wages in each wage area of a state",
   receiptSample: "Shares approved in PERM Tracker's sample of USCIS receipts: estimates with a 95% margin.",
-  noWholeReceipt: "Never send a whole receipt number.",
+  noWholeReceipt: "Takes no whole receipt number.",
   getUscisProcessingTimes: "what USCIS posts by form and office, and whether it went up or down",
   getUscisStepTimes: "how long each step took in our receipt sample",
   getUscisMonthSoFar: "a form's approvals this month by day, its pace, this week against last, and which filing months are being approved",
@@ -44,7 +48,7 @@ export const READ_WORDS = {
   getJudge: "decisions and shares by year, shares only from 10 decisions; they follow the cases assigned and predict nothing",
   getTimelines:
     "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed.",
-  selfReported: "Self-reported: say so when quoting it.",
+  selfReported: "The figures are self-reported.",
   getAccuracy:
     "How close PERM Tracker's estimates land: each one's check, the PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
 } as const;

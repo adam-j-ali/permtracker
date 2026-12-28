@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+
+- `calculateDate(calculation, dates)`: a filing date or deadline from your own dates, including a child's CSPA age (`cspa_age`).
+- `groups(kind)` and `group(kind, slug)`: PERM decisions by city, industry, country of citizenship or worksite state.
+
 ## 0.8.1
 
 - The same code as 0.8.0. From this version on, releases are built and published by GitHub from the public repository, so you can check where a release came from.

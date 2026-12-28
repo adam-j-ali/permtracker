@@ -11,6 +11,7 @@
 import { RECORD_SETS } from "@/lib/search/recordSets";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
+import { CASE_BATCH_MAX } from "./caseBatchShape";
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import { receiptLookupOpen } from "./receiptLookupOpen";
 import { READ_WORDS as W } from "./readWords";
@@ -35,8 +36,11 @@ export interface AssistantTool {
 }
 
 const KINDS = { employer: "Employer", law_firm: "LawFirm", occupation: "Occupation" } as const;
+/** Kinds that have no page of their own for one company: DOL's PERM decisions grouped by one field of the form. */
+const GROUP_KINDS = ["city", "industry", "country", "state"] as const;
+const isGroupKind = (kind: unknown) => (GROUP_KINDS as readonly string[]).includes(String(kind));
 const kindOf = (a: ToolArgs): (typeof KINDS)[keyof typeof KINDS] => KINDS[String(a.kind) as keyof typeof KINDS] ?? "Employer";
-const PERM_KIND = { name: "kind", required: true, description: "What the name belongs to.", enum: Object.keys(KINDS) } as const;
+const PERM_KIND = { name: "kind", required: true, description: "What the name belongs to.", enum: [...Object.keys(KINDS), ...GROUP_KINDS] } as const;
 
 /** What get_uscis_figures answers, by its `about`. */
 const USCIS_ABOUT = {
@@ -68,7 +72,7 @@ const RECEIPT_STATUS: AssistantTool = {
   name: "get_receipt_status",
   title: "Get one receipt number's last status",
   description:
-    "The last status we saw for one USCIS receipt number, and the day. Needs a free API key. Only the person's own case, or one whose owner asked, never a range. Say it's the last status seen and link USCIS's page, the authority. checked: false means we haven't checked it, not that there's no such case.",
+    "The last status we saw for one USCIS receipt number, and the day. Needs a free API key. For the person's own case, or one whose owner asked, one number and no ranges. It is the last status we saw; USCIS's page is the authority. checked: false means we haven't checked it, not that there's no such case.",
   ops: { getReceiptStatus: {} },
   words: { receipt: "Three letters and ten digits, one number." },
   example: { receipt: EXAMPLE_RECEIPT },
@@ -79,8 +83,10 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_case",
     title: "Get a case by its number",
     description:
-      `${W.getCase} One number a call. A pending PERM case adds its queue place. Not for USCIS receipts${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
-    ops: { getCase: {} },
+      `${W.getCase} caseNumber for one, caseNumbers for several. A pending PERM case adds its queue place. Not for USCIS receipts${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
+    ops: { getCase: {}, getCases: {} },
+    pick: (a) => (a.caseNumbers ? "getCases" : "getCase"),
+    words: { caseNumbers: `Up to ${CASE_BATCH_MAX}, comma-separated. Each counts as a call.` },
     example: { caseNumber: "G-100-26045-123456" },
   },
   {
@@ -138,22 +144,22 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   },
   {
     name: "search_perm_records",
-    title: "Search employers, law firms or occupations by name",
+    title: "Search employers, firms, occupations and places by name",
     description:
-      `${W.searchNames} get_perm_record takes. SOC codes: look_up.`,
-    ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" } },
-    pick: (a) => `search${kindOf(a)}s`,
+      `${W.searchNames} get_perm_record takes. ${W.searchGroups} SOC codes: look_up.`,
+    ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" }, searchGroups: { kind: "country" } },
+    pick: (a) => (isGroupKind(a.kind) ? "searchGroups" : `search${kindOf(a)}s`),
     selector: PERM_KIND,
-    words: { q: "2 to 120 characters of the name or title." },
+    words: { q: "The name. 2+ characters; a place or industry without it gives the busiest." },
     example: { kind: "employer", q: "acme" },
   },
   {
     name: "get_perm_record",
-    title: "Get one employer's, law firm's or occupation's PERM record",
+    title: "Get one PERM record by its slug",
     description:
-      `One employer, law firm or occupation, by its slug from search_perm_records: ${W.permRecord} To rank or filter many, use search_records.`,
-    ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" } },
-    pick: (a) => `get${kindOf(a)}`,
+      `One record by its slug from search_perm_records: ${W.permRecord} ${W.group} To rank or filter many, use search_records.`,
+    ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" }, getGroup: { kind: "country" } },
+    pick: (a) => (isGroupKind(a.kind) ? "getGroup" : `get${kindOf(a)}`),
     selector: PERM_KIND,
     words: {
       slug: "From search_perm_records.",
@@ -212,6 +218,15 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       permFiled: "For h1b_limit.",
     },
     example: { about: "processing_times", form: "I-485", office: "NBC" },
+  },
+  {
+    name: "calculate_date",
+    title: "Work out a filing date or deadline",
+    description:
+      `${W.calculateDate} H-1B six-year limit: get_uscis_figures (h1b_limit). Decision date: estimate_decision.`,
+    ops: { calculateDate: {} },
+    words: { calculation: "Which date to work out.", values: "key=value pairs joined by &, dates as YYYY-MM-DD." },
+    example: { calculation: "perm_filing", values: "determined=2026-03-10&firstStep=2026-04-01&lastStep=2026-05-15" },
   },
   {
     name: "get_consulates",
@@ -279,7 +294,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "look_up",
     title: "Look up an employer's page, a SOC code or an answer",
     description:
-      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. Leave out people's names, case numbers and receipt numbers.`,
+      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. q takes no people's names, case numbers or receipt numbers.`,
     ops: byValue("what", LOOK_UP),
     pick: (a) => LOOK_UP[String(a.what) as keyof typeof LOOK_UP] ?? "lookupAnswer",
     selector: { name: "what", required: true, description: "What q is.", enum: Object.keys(LOOK_UP) },
@@ -328,6 +343,8 @@ export function toolParams(tool: AssistantTool, ops: readonly EndpointDoc[]): Pa
       });
     }
   }
+  // A kind that is also one of its operations' own parameters is the picker, once.
+  if (tool.selector) out.delete(tool.selector.name);
   const picker: ParamDoc[] = tool.selector ? [{ in: "query", example: tool.selector.enum![0]!, ...tool.selector }] : [];
   return [...picker, ...out.values()];
 }

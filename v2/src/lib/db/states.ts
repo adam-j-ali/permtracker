@@ -70,6 +70,15 @@ export async function getStateProfiles(): Promise<StateProfiles | null> {
   return JSON.parse(r.json) as StateProfiles;
 }
 
+/**
+ * The profiles that describe the same disclosure files as the aggregate beside them, or none: one quarter's leaders
+ * are never put under another quarter's totals.
+ */
+export function profilesForWindow(profiles: StateProfiles | null, sourceFiles: string[] | undefined): StateProfile[] {
+  const windowKey = (files: string[] | undefined) => [...(files ?? [])].sort().join("|");
+  return profiles && windowKey(profiles.sourceFiles) === windowKey(sourceFiles) ? profiles.states : [];
+}
+
 /** The map's counts by decision month, or null before a disclosure load has written them. */
 export async function getStateMonths(): Promise<StateMonthsDoc | null> {
   const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'state_months'");

@@ -222,10 +222,10 @@ describe("the sandbox answers in the documented shape", () => {
   it("gives every shared sample an answer that fits its endpoint's schema", () => {
     for (const e of ENDPOINTS.filter((x) => !x.sandboxOwn && !x.keyless)) {
       const params = Object.fromEntries(
-        [...e.path.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, m[1] === "caseNumber" ? "G-100-26000-000101" : SAMPLE_SLUG[e.id] ?? "x"]),
+        [...e.path.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, m[1] === "caseNumber" ? "G-100-26000-000101" : SAMPLE_PATH[m[1]!] ?? SAMPLE_SLUG[e.id] ?? "x"]),
       );
       const path = e.path.replace(/\{(\w+)\}/g, (_, k: string) => params[k]!);
-      const query = e.path.includes("{") ? "" : e.example.includes("?") ? `?${e.example.split("?")[1]}` : "";
+      const query = e.path.includes("{") && e.id !== "calculateDate" ? "" : e.example.includes("?") ? `?${e.example.split("?")[1]}` : "";
       const r = sandboxAnswer(new URL(`https://permtracker.app/v1${path}${query}`), params);
       expect(r.ok, `${e.id} ${path}${query}`).toBe(true);
       if (!r.ok) continue;
@@ -236,7 +236,10 @@ describe("the sandbox answers in the documented shape", () => {
   });
 });
 
+const SAMPLE_PATH: Record<string, string> = { kind: "country", calculation: "pwd_validity" };
+
 const SAMPLE_SLUG: Record<string, string> = {
+  getGroup: "india",
   getEmployer: "example-robotics-llc",
   getLawFirm: "sample-partners-llp",
   getOccupation: "software-developers",
@@ -256,8 +259,10 @@ describe("the assistant tools come from the same registry", () => {
   });
 
   it("offers no tool that changes anything or needs a scope", () => {
+    // Two reads send what they ask for in a body: a list of case numbers, and one receipt number. Neither writes.
+    const bodyReads = ["getCases", "getReceiptStatus"];
     for (const e of TOOL_ENDPOINTS) {
-      expect(e.method ?? "GET", e.id).toBe("GET");
+      expect(e.method ?? "GET", e.id).toBe(bodyReads.includes(e.id) ? "POST" : "GET");
       expect(e.scope, e.id).toBeUndefined();
     }
   });

@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional, Sequence
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.8.1"
+__version__ = "0.9.0"
 WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated",
                   "receipt.status_changed", "receipt_block.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
@@ -227,6 +227,15 @@ class PermTracker:
         states."""
         return self.get("/visa-bulletin/uscis-charts")
 
+    def groups(self, kind: str, q: Optional[str] = None, limit: Optional[int] = None) -> Answer:
+        """PERM decisions by worksite city, industry, country of citizenship or state, busiest first. kind is city,
+        industry, country or state."""
+        return self.get("/groups/" + urllib.parse.quote(kind, safe=""), {"q": q, "limit": limit})
+
+    def group(self, kind: str, slug: str) -> Answer:
+        """One city's, industry's, country's or state's PERM record, by the slug groups returns."""
+        return self.get("/groups/" + urllib.parse.quote(kind, safe="") + "/" + urllib.parse.quote(slug, safe=""))
+
     def employers(self, q: str, limit: Optional[int] = None) -> Answer:
         return self.get("/employers", {"q": q, "limit": limit})
 
@@ -320,6 +329,13 @@ class PermTracker:
         """The day six years of H-1B status end and the last day to file the PERM, from your dates: start (the first
         day in H-1B, or earlier L-1, status), days abroad to add back, and a PERM filing day to check against the 365 days."""
         return self.get("/uscis/h1b-limit", {"start": start, "daysOutside": days_outside, "permFiled": perm_filed})
+
+    def calculate_date(self, calculation: str, **dates: object) -> Answer:
+        """A filing date or deadline from your own dates, by the site's calculator rules: perm_filing, pwd_validity,
+        perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing,
+        work_permit_extension, annual_asylum_fee or cspa_age. dates takes that calculation's parameters, such as
+        determined="2026-03-10". A calculated estimate, not legal advice."""
+        return self.get("/dates/" + urllib.parse.quote(calculation, safe=""), dates)
 
     def rfe_rates(self, visa: Optional[str] = None, time: Optional[str] = None) -> Answer:
         """How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with

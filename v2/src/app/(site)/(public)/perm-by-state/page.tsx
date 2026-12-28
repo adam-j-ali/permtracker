@@ -24,7 +24,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { StateExplorer, StatePeriodExplorer, UsualPeriodNote, type StateStat } from "@/components/tools/USStateMap";
 import { StateConcentration, StateLeaders } from "@/components/tools/StateProfiles";
 import { getDisclosureStats } from "@/lib/db/publicData";
-import { getStateMonths, getStateProfiles } from "@/lib/db/states";
+import { getStateMonths, getStateProfiles, profilesForWindow } from "@/lib/db/states";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
 import { packStateMonths } from "@/lib/stateMonths";
@@ -92,15 +92,8 @@ export default async function PermByStatePage() {
   const topBeatsSmallHalf = Boolean(top) && (top?.total ?? 0) > smallHalfTotal;
 
   // The profiles come from a post-ingest build step, so they can legitimately
-  // describe an older window than the aggregates beside them. Both documents
-  // stamp the disclosure files they were built from; when those disagree the
-  // section is withheld rather than presenting one quarter's leaders under
-  // another quarter's totals. Withholding is the same discipline the rest of
-  // the site applies to an immature cohort.
-  const windowKey = (files: string[] | undefined) => [...(files ?? [])].sort().join("|");
-  const profilesMatchWindow =
-    profiles !== null && windowKey(profiles.sourceFiles) === windowKey(stats?.sourceFiles);
-  const stateProfiles = profilesMatchWindow ? profiles.states : [];
+  // describe an older window than the aggregates beside them; those are withheld.
+  const stateProfiles = profilesForWindow(profiles, stats?.sourceFiles);
 
   // The single loudest fact on the page, chosen by measurement rather than
   // picked by hand: the state whose filings sit most heavily in one occupation.

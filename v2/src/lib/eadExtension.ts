@@ -25,6 +25,8 @@
  *   so this module doesn't compute them.
  */
 
+import { longDate } from "@convex/lib/months";
+
 export const RULE_CUTOFF = "2025-10-30";
 export const EXTENSION_DAYS = 540;
 
@@ -108,4 +110,53 @@ export function eadExtension(input: EadInput): EadVerdict {
     return { kind: "extended", through: input.i94Until, byI94: true };
   }
   return { kind: "extended", through: full, byI94: false };
+}
+
+/** "June 30, 2026", with no time zone arithmetic, so every reader sees the same day. */
+const long = (iso: string) => longDate(iso) ?? iso;
+
+/** The verdict in words, with the citation that decides it. */
+export function eadVerdictText(v: EadVerdict, expires: string): { head: string; body: string; ok: boolean } {
+  switch (v.kind) {
+    case "extended":
+      return {
+        ok: true,
+        head: `Extended through ${long(v.through)}`,
+        body: v.byI94
+          ? `Up to ${EXTENSION_DAYS} days after the card's date, but this category also ends with the I-94, which comes first. The card and the I-797C receipt together are the proof (8 CFR 274a.13(d)(4)). A denial of the renewal ends it at once.`
+          : `${EXTENSION_DAYS} days after ${long(expires)}, unless USCIS decides the renewal sooner. A denial ends it at once (8 CFR 274a.13(d)(3)). The card and the I-797C receipt together are the proof (8 CFR 274a.13(d)(4)).`,
+      };
+    case "after-cutoff":
+      return {
+        ok: false,
+        head: "Not extended",
+        body: "A renewal received on or after October 30, 2025 doesn't extend the card (8 CFR 274a.13(e), added by the interim final rule at 90 FR 48799). The card is good through the date printed on it. After that, work authorization waits for the new card unless your status itself authorizes work.",
+      };
+    case "filed-late":
+      return {
+        ok: false,
+        head: "Not extended",
+        body: "The renewal has to be received before the card's own expiration date (8 CFR 274a.13(d)(1)(i)).",
+      };
+    case "not-eligible":
+      return {
+        ok: false,
+        head: "Not extended",
+        body: "That category isn't on USCIS's list of categories the automatic extension covered (8 CFR 274a.13(d)(1)(iii)).",
+      };
+    case "different-category":
+      return {
+        ok: false,
+        head: "Not extended",
+        body: "The renewal has to be in the same category as the card (8 CFR 274a.13(d)(1)(ii)).",
+      };
+    case "tps":
+      return {
+        ok: false,
+        head: "Set by your TPS notice",
+        body: "A TPS-based card follows the Federal Register notice for your country's designation, which this calculator doesn't read. USCIS's TPS page for your country lists it.",
+      };
+    case "no-renewal":
+      return { ok: false, head: "No renewal, no extension", body: "Without a renewal on file, the card is good through the date printed on it." };
+  }
 }

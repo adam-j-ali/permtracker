@@ -1659,3 +1659,60 @@ export const ReceiptStatusSchema = z
     unreadable: z.array(z.string()).describe("The fields that couldn't be read this time. A null not named here means we don't have it."),
   })
   .describe("The last status we saw for one USCIS receipt number.");
+
+const counted = z.looseObject({ name: z.string().describe("The name DOL holds."), count: count("How many PERM filings.") });
+const groupRow = {
+  name: z.string().describe("The city, industry, country or state."),
+  slug: z.string().describe("The name in its page's address."),
+  url: z.string().describe("The page that shows it."),
+  total: count("PERM decisions counted."),
+  certified: count("Certified."),
+  denied: count("Denied."),
+  withdrawn: count("Withdrawn."),
+  medianAnnualWage: maybeCount("Median offered yearly wage, dollars."),
+  fromFiscalYear: maybeCount("First fiscal year counted."),
+  toFiscalYear: maybeCount("Last fiscal year counted."),
+  code: z.string().optional().describe("States only: the two-letter code."),
+  medianDays: maybeCount("States only: middle days from filing to decision.").optional(),
+  decisionsFrom: z.string().nullable().optional().describe("States only: the first decision month counted, YYYY-MM."),
+  decisionsTo: z.string().nullable().optional().describe("States only: the last decision month counted, YYYY-MM."),
+};
+
+export const GroupSearchSchema = z
+  .looseObject({
+    results: z.array(z.looseObject(groupRow)).describe("Busiest first."),
+    more: z.boolean().describe("Whether more names fit than were returned."),
+  })
+  .describe("PERM decisions by worksite city, industry, country of citizenship or worksite state.");
+
+export const GroupSchema = z
+  .looseObject({
+    ...groupRow,
+    denialRate: maybeCount("States only: percent of decisions denied, when there are enough to say.").optional(),
+    topOccupationShare: maybeCount("States only: percent of filings in its biggest occupation.").optional(),
+    topEmployerShare: maybeCount("States only: percent of filings at its biggest employer.").optional(),
+    years: z.array(z.looseObject({ fy: count("Fiscal year."), certified: count("Certified."), denied: count("Denied."), withdrawn: count("Withdrawn.") })).optional().describe("Decisions by fiscal year."),
+    employers: z.array(counted).optional().describe("The employers who filed most."),
+    occupations: z.array(z.looseObject({ socCode: z.string().describe("The SOC code."), title: z.string().describe("Its title."), count: count("How many PERM filings.") })).optional().describe("The occupations filed most."),
+    states: z.array(counted).optional().describe("Worksite states."),
+    cities: z.array(counted).optional().describe("Worksite cities."),
+    countries: z.array(counted).optional().describe("Countries of citizenship."),
+    industries: z.array(counted).optional().describe("Industries."),
+  })
+  .describe("One city's, industry's, country's or state's PERM record. A state has occupations and employers, and no years or places.");
+
+export const DateAnswerSchema = z
+  .looseObject({
+    calculation: z.string().describe("Which calculation was run."),
+    today: day("The Eastern day the answer was worked out for"),
+    dates: z.array(z.looseObject({ label: z.string().describe("What the day is."), date: day("The day"), detail: z.string().nullable().describe("Why it is that day, when there is something to say.") })).describe("The days worked out, each named."),
+    summary: z.string().nullable().describe("A verdict in words, when there is one."),
+    warnings: z.array(z.string()).describe("Doubts about the dates sent, or something to know. Show them with the dates."),
+    rules: z.array(z.string()).describe("The rules the dates rest on."),
+    notice: z.string().describe("Show it with the dates: a calculated estimate, not legal advice."),
+    bulletin: z
+      .looseObject({ usedMonth: z.string().nullable().describe("The visa bulletin month, YYYY-MM, that made the visa available. Null when none has."), readThrough: z.string().nullable().describe("The newest bulletin month read.") })
+      .optional()
+      .describe("For cspa_age: the visa bulletins the answer read."),
+  })
+  .describe("Dates worked out from the dates a person sent.");

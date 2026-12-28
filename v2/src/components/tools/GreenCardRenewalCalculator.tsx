@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { GREEN_CARD_RENEWAL_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
@@ -114,13 +115,7 @@ export function GreenCardRenewalCalculator() {
       </div>{" "}
       <div className="mt-4">
         <RuleNotes
-          items={[
-            "8 CFR 264.5(b)(2): a permanent resident applies for a replacement card \"When the existing card will be expiring within six months\".",
-            "USCIS, Replace Your Green Card: you must replace the card if it \"is either expired or will expire within the next six months\".",
-            "Form I-90 instructions, item 2.f: \"If you use this reason, and your existing card will not expire within six months, your application may be denied.\"",
-            "The rule doesn't count the six months in days. This page counts calendar months and gives the first day from which six months reach the card's date.",
-            "8 CFR 264.5(d): a conditional resident whose card is expiring applies to have the conditions removed instead.",
-          ]}
+          items={GREEN_CARD_RENEWAL_RULES}
         />
       </div>
     </div>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { DateRuler } from "@/components/tools/DateRuler";
+import { CAP_GAP_NOTES, CAP_GAP_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { Verdict } from "@/components/tools/Insight";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -107,12 +108,10 @@ export function CapGapPart() {
       />{" "}
       {r ? (
         <div className="mt-4">
-          {!r.gap ? <Note><KeepWhole>{"The OPT runs past the H-1B start, so there's no gap to bridge."}</KeepWhole></Note> : null}
+          {!r.gap ? <Note><KeepWhole>{CAP_GAP_NOTES.noGap}</KeepWhole></Note> : null}
           {!r.optValidAtFiling ? (
             <Note>
-              The OPT had ended by the day the petition was filed. The rule extends the student&apos;s status and the OPT work
-              authorization the student holds. With the OPT over, there&apos;s none to extend. Ask the school&apos;s DSO what
-              the record shows.
+              <KeepWhole>{CAP_GAP_NOTES.optEnded}</KeepWhole>
             </Note>
           ) : null}
           <p className="mt-4 text-base leading-relaxed">
@@ -120,14 +119,10 @@ export function CapGapPart() {
             {r.byApproval
               ? ", the approved petition's start date, which comes before April 1."
               : " while the petition is pending. Once it's approved, it runs until the approved start date if that's earlier."}{" "}
-            It ends at once if the petition, or the change of status in it, is rejected, denied, revoked or withdrawn.
+            {CAP_GAP_NOTES.ends}
           </p>{" "}
           <RuleNotes
-            items={[
-              "8 CFR 214.2(f)(5)(vi)(A): an F-1 student named in a timely filed, nonfrivolous H-1B cap petition asking for a change of status keeps the status and any OPT work authorization until April 1 of that fiscal year, or the approved petition's start date if earlier.",
-              "8 CFR 214.2(f)(5)(vi)(B): the extension ends on the petition's rejection, denial, revocation or withdrawal, or the change of status being denied or withdrawn.",
-              "April 1 since the H-1B modernization rule, 89 FR 103054, effective January 17, 2025. It was October 1 before.",
-            ]}
+            items={CAP_GAP_RULES}
           />
         </div>
       ) : null}

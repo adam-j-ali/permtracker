@@ -1,7 +1,16 @@
 {
   "name": "permtracker",
-  "owner": { "name": "PERM Tracker", "email": "support@permtracker.app", "url": "https://permtracker.app" },
+  "owner": {
+    "name": "PERM Tracker",
+    "email": "support@permtracker.app",
+    "url": "https://permtracker.app"
+  },
   "plugins": [
-    { "name": "permtracker", "source": "./", "description": "DOL case status, PERM decision estimates, the queue and visa bulletins, from permtracker.app" }
-  ]
+    {
+      "name": "permtracker",
+      "source": "./",
+      "description": "US green card and work visa records from permtracker.app: DOL case status and decision estimates, the PERM queue, visa bulletins, USCIS processing times and figures, consulates, immigration courts, employer and law firm records, and filing dates and deadlines from your own dates."
+    }
+  ],
+  "description": "PERM Tracker's plugin for Claude"
 }

@@ -37,6 +37,7 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
+import { DATE_CALCULATION_NAMES } from "./dateCalculations";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
@@ -62,6 +63,9 @@ import {
   UscisDecisionsSchema,
   UscisMonthSoFarSchema,
   H1bLimitSchema,
+  DateAnswerSchema,
+  GroupSchema,
+  GroupSearchSchema,
   UscisPremiumSchema,
   UscisProcessingTimesSchema,
   LcaWagesSchema,
@@ -101,7 +105,7 @@ import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.29.0";
+export const API_VERSION = "1.30.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -524,6 +528,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       example: { caseNumbers: BATCH_SAMPLE },
     },
     response: { schema: CaseBatchSchema, schemaName: "CaseBatch", example: batchSample, meta: { source: SANDBOX_SOURCE, asOf: null, url: "https://permtracker.app/perm-case-status" } },
+    tool: { title: "Get a case by its number" },
   },
   {
     id: "findCases",
@@ -897,6 +902,77 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     counted: true,
     response: { schema: H1bLimitSchema, schemaName: "H1bLimit", ...sample("/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15") },
     tool: { title: "Get the H-1B six-year limit from your dates" },
+  },
+  {
+    id: "calculateDate",
+    tag: "Timing",
+    path: "/dates/{calculation}",
+    summary: "Work out a filing date or deadline from your dates",
+    description:
+      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), a work permit's automatic extension (work_permit_extension) the next annual asylum fee (annual_asylum_fee) and a child's age under the Child Status Protection Act (cspa_age), which reads every visa bulletin held and says which month it used. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
+    example: "/dates/pwd_validity?determined=2026-03-10",
+    params: [
+      { name: "calculation", in: "path", required: true, description: "Which date to work out.", enum: [...DATE_CALCULATION_NAMES], example: "pwd_validity" },
+      { name: "determined", in: "query", required: false, apiOnly: true, description: "The day DOL issued the prevailing wage determination. For perm_filing and pwd_validity.", example: "2026-03-10", format: "date" },
+      { name: "firstStep", in: "query", required: false, apiOnly: true, description: "The first recruitment step, for perm_filing.", example: "2026-04-01", format: "date" },
+      { name: "lastStep", in: "query", required: false, apiOnly: true, description: "The last recruitment step, for perm_filing.", example: "2026-05-15", format: "date" },
+      { name: "letterDate", in: "query", required: false, apiOnly: true, description: "The date on the audit letter or request, not the day it arrived, for perm_audit.", example: "2026-06-02", format: "date" },
+      { name: "noticeDate", in: "query", required: false, apiOnly: true, description: "The date on the USCIS notice, for uscis_rfe.", example: "2026-06-02", format: "date" },
+      { name: "responseDays", in: "query", required: false, apiOnly: true, description: "The days the notice gives, 1 to 84, for uscis_rfe.", example: 84, type: "integer", minimum: 1, maximum: 84 },
+      { name: "mailed", in: "query", required: false, apiOnly: true, description: "yes if USCIS mailed the notice, no if it posted it to the online account, for uscis_rfe.", example: "yes", enum: ["yes", "no"] },
+      { name: "requestedStart", in: "query", required: false, apiOnly: true, description: "The H-1B start date the petition asks for, for cap_gap.", example: "2027-10-01", format: "date" },
+      { name: "approvedStart", in: "query", required: false, apiOnly: true, description: "The approved petition's start date, for cap_gap.", example: "2027-10-01", format: "date" },
+      { name: "filed", in: "query", required: false, apiOnly: true, description: "The day the H-1B petition was filed (cap_gap) or the day USCIS received the I-589 (annual_asylum_fee).", example: "2027-04-15", format: "date" },
+      { name: "optEnds", in: "query", required: false, apiOnly: true, description: "The last day of the OPT work authorization, for cap_gap.", example: "2027-06-30", format: "date" },
+      { name: "cardExpires", in: "query", required: false, apiOnly: true, description: "The date printed on the card: the conditional green card (i751_window), green card (green_card_renewal) or work permit (work_permit_extension).", example: "2027-06-30", format: "date" },
+      { name: "residentSince", in: "query", required: false, apiOnly: true, description: "The Resident since date on the green card, for citizenship_early_filing.", example: "2022-03-10", format: "date" },
+      { name: "basis", in: "query", required: false, apiOnly: true, description: "five_years, or married_three_years, for citizenship_early_filing.", example: "five_years", enum: ["five_years", "married_three_years"] },
+      { name: "marriedOn", in: "query", required: false, apiOnly: true, description: "The wedding day, for married_three_years.", example: "2022-01-05", format: "date" },
+      { name: "spouseCitizenSince", in: "query", required: false, apiOnly: true, description: "The day the spouse became a citizen, if after the wedding.", example: "2023-02-01", format: "date" },
+      { name: "renewalReceived", in: "query", required: false, apiOnly: true, description: "The Received Date on the renewal receipt. Leave out when no renewal was filed.", example: "2025-09-10", format: "date" },
+      { name: "sameCategory", in: "query", required: false, apiOnly: true, description: "no when the renewal is in a different category from the card.", example: "yes", enum: ["yes", "no"] },
+      { name: "i94Until", in: "query", required: false, apiOnly: true, description: "The I-94's end date, for A17, A18 and C26.", example: "2026-08-31", format: "date" },
+      { name: "birthDate", in: "query", required: false, apiOnly: true, description: "The child's date of birth, for cspa_age.", example: "2006-03-10", format: "date" },
+      { name: "category", in: "query", required: false, apiOnly: true, description: "The code on the renewal receipt, like C09, for work_permit_extension. The green card line, like EB2 or F2A, for cspa_age.", example: "C09", maxLength: 8 },
+      { name: "country", in: "query", required: false, apiOnly: true, description: "The country the line is charged to, for cspa_age; worldwide is all others.", example: "india", enum: ["worldwide", "china", "india", "mexico", "philippines"] },
+      { name: "priorityDate", in: "query", required: false, apiOnly: true, description: "The priority date, for cspa_age.", example: "2014-05-01", format: "date" },
+      { name: "petitionFiled", in: "query", required: false, apiOnly: true, description: "The receipt date of the petition the green card rests on (the parent's I-140, or the I-130), for cspa_age.", example: "2015-02-01", format: "date" },
+      { name: "petitionApproved", in: "query", required: false, apiOnly: true, description: "That petition's approval date, or pending, for cspa_age.", example: "2015-08-01", maxLength: 10 },
+      { name: "childFiled", in: "query", required: false, apiOnly: true, description: "The day the child filed the I-485 or DS-260 or paid the visa fee, or no, for cspa_age.", example: "no", maxLength: 10 },
+      { name: "chart", in: "query", required: false, apiOnly: true, description: "For cspa_age when the child filed before 2025-08-15: the chart USCIS named for filing that month.", example: "finalAction", enum: ["finalAction", "datesForFiling"] },
+      { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: 500 },
+    ],
+    counted: true,
+    response: { schema: DateAnswerSchema, schemaName: "DateAnswer", ...sample("/dates/pwd_validity?determined=2026-03-10", { calculation: "pwd_validity" }) },
+    tool: { title: "Work out a filing date or deadline" },
+  },
+  {
+    id: "searchGroups",
+    tag: "Employers, law firms and occupations",
+    path: "/groups/{kind}",
+    summary: "List PERM decisions by city, industry, country or state",
+    description: "PERM decisions by worksite city, by industry, by country of citizenship or by worksite state, busiest first, narrowed by words in the name. Each comes with its counts, median offered wage and the slug the get endpoint takes. State figures are the ones on /perm-by-state, over the decision months they name.",
+    example: "/groups/country?q=ind",
+    params: [
+      { name: "kind", in: "path", required: true, description: "city, industry, country or state.", enum: ["city", "industry", "country", "state"], example: "country" },
+      { name: "q", in: "query", required: false, description: "Words in the name. Left out, the busiest.", example: "ind", maxLength: 120 },
+      LIMIT,
+    ],
+    counted: true,
+    response: { schema: GroupSearchSchema, schemaName: "GroupSearch", ...sample("/groups/country?q=ind", { kind: "country" }) },
+    tool: { title: "List PERM decisions by city, industry, country or state" },
+  },
+  {
+    id: "getGroup",
+    tag: "Employers, law firms and occupations",
+    path: "/groups/{kind}/{slug}",
+    summary: "Get one city's, industry's, country's or state's PERM record",
+    description: "One worksite city, industry or country of citizenship: decisions by fiscal year, the employers and occupations that filed most, and where and who. One worksite state (by name or two-letter code): counts, median days and wage, denial rate, and its biggest occupations and employers. From DOL's PERM files.",
+    example: "/groups/country/india",
+    params: [{ name: "kind", in: "path", required: true, description: "city, industry, country or state.", enum: ["city", "industry", "country", "state"], example: "country" }, SLUG("india")],
+    counted: true,
+    response: { schema: GroupSchema, schemaName: "Group", ...sample("/groups/country/india", { kind: "country", slug: "india" }) },
+    tool: { title: "Get one city's, industry's, country's or state's PERM record" },
   },
   {
     id: "getUscisPremium",
