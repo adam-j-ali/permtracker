@@ -51,6 +51,7 @@ export function HowYouCompare({
   whose,
   headingAs: H,
   cardAs,
+  moreSlot,
 }: {
   peers: HomePeers | null;
   /** The step they're at, beside the people whose case is closest to theirs (src/lib/stepBesideRoad.ts). */
@@ -65,6 +66,8 @@ export function HowYouCompare({
   whose?: CaseName | null;
   headingAs: "h2" | "h3";
   cardAs: "h3" | "h4";
+  /** Takes a place under these cards for the cards of other roads, so a page has one such section. */
+  moreSlot?: (el: HTMLDivElement | null) => void;
 }): ReactNode {
   const headingId = useId();
   const lines = places.filter((p) => !p.asks && placeShows(p, said));
@@ -84,6 +87,7 @@ export function HowYouCompare({
         ))}{" "}
         {here || peers?.spread ? null : people}
       </div>
+      {moreSlot ? <div ref={moreSlot} className="mt-5 grid grid-cols-1 gap-5 empty:hidden [&>*]:min-w-0" /> : null}
     </section>
   );
 }

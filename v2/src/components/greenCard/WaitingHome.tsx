@@ -23,6 +23,7 @@ import { HereCard, RoadsCompare } from "./HowYouCompare";
 import { useHereBeside } from "@/hooks/useHereBeside";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { Fragment, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 
@@ -81,6 +82,8 @@ export function WaitingHome(): ReactNode {
   const [answerSlot, setAnswerSlot] = useState<HTMLDivElement | null>(null);
   // What the person follows is read last, after every case's own card.
   const [alertsSlot, setAlertsSlot] = useState<HTMLDivElement | null>(null);
+  // With the green card home's own comparison on the page, the other roads' cards go under it: one section.
+  const [compareSlot, setCompareSlot] = useState<HTMLDivElement | null>(null);
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
@@ -146,6 +149,11 @@ export function WaitingHome(): ReactNode {
     </ErrorBoundary>
   );
   const unlike = [road, ...others].filter((c): c is NonNullable<typeof c> => !!c && c.isSample !== true && hasNoGreenCard(c));
+  const ownCompared = unlike.map((c) => (
+    <ErrorBoundary key={c._id} fallback={<></>}>
+      <OwnRoadCompare c={c as unknown as Record<string, unknown>} whose={manyCases(rows) ? caseNameOf(c, rows) : null} />
+    </ErrorBoundary>
+  ));
   return (
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
@@ -171,17 +179,9 @@ export function WaitingHome(): ReactNode {
         <RoadAsk cases={rows as never} />
       </div>{" "}
       {datesFirst ? yourDates : null}{" "}
-      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} alertsSlot={alertsSlot} /> : null}{" "}
+      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} alertsSlot={alertsSlot} compareSlot={setCompareSlot} /> : null}{" "}
       {/* Every road of their own with no green card at its end: the step it's at, beside others (the green card's is above). */}
-      {unlike.length > 0 ? (
-        <RoadsCompare>
-          {unlike.map((c) => (
-            <ErrorBoundary key={c._id} fallback={<></>}>
-              <OwnRoadCompare c={c as unknown as Record<string, unknown>} whose={manyCases(rows) ? caseNameOf(c, rows) : null} />
-            </ErrorBoundary>
-          ))}
-        </RoadsCompare>
-      ) : null}{" "}
+      {compareSlot ? createPortal(ownCompared, compareSlot) : unlike.length > 0 ? <RoadsCompare>{ownCompared}</RoadsCompare> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (
