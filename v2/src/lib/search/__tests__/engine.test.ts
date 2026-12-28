@@ -103,8 +103,8 @@ describe("searchCases across the two databases", () => {
       return [{ n: Math.min(wordsMatch, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
     }
     if (/^SELECT COUNT\(\*\) AS n FROM case_search(_text AS t)? /.test(sql)) return [{ n: filtered }];
-    // An employer still filing: its newest year fills the page.
-    if (sql.includes("'-1 year'")) return [{ n: 1000 }];
+    // An employer still filing: its newest days fill the page.
+    if (sql.includes("'-90 days'")) return [{ n: 1000 }];
     return [];
   };
   const listSql = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM case_search"))!;
@@ -138,7 +138,7 @@ describe("searchCases across the two databases", () => {
     const broad: Reader = async (sql, args, table) => {
       seen.push(sql);
       if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM \w+_text /.test(sql)) return [{ n: 5000 }];
-      if (sql.includes("'-1 year'")) return [{ n: recent }];
+      if (sql.includes("'-90 days'")) return [{ n: recent }];
       return split(sql, args, table);
     };
     for (const over of [{ text: "acme" }, { text: "engineer" }, { text: "engineer", programs: ["perm" as const] }]) {

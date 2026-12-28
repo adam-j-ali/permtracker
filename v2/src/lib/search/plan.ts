@@ -1239,9 +1239,10 @@ function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | unde
 /**
  * The newest page of a search of common words, beside programs and statuses at most, when its cases are old. A walk
  * down the dates tests every newer case before it meets the first one, so an employer that stopped filing years ago
- * read most of the index and ran past the 20 s limit (Dec 28 2026, live). `recent` says whether the newest year holds
- * the whole page, which keeps the walk; if not, the page comes from the matches' own days (newestByDay). Null for any
- * other search.
+ * read most of the index and ran past the 20 s limit (Dec 28 2026, live). `recent` says whether the newest 90 days
+ * hold the whole page, which keeps the walk; if not, the page comes from the matches' own days (newestByDay). Timed on
+ * the live file that day, LCAs: 9,779 cases of one name, none newer than 2013: the walk stopped unfinished at 8 s, the
+ * side table 0.05 to 0.5 s; 110,089 of a name still filing: 0.4 s, and the walk under 0.1 s. Null for any other search.
  */
 export function planNewestWords(q: SearchQuery, table: IndexTable) {
   if (listedSort(q) !== "filed-desc") return null;
@@ -1251,7 +1252,7 @@ export function planNewestWords(q: SearchQuery, table: IndexTable) {
   const end = q.page * q.per;
   return {
     recent: {
-      sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${andWhere(walk.clause, "filed_on >= date('now', '-1 year')")} ORDER BY ${orderOf("filed-desc", q, table)} LIMIT ?)`,
+      sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${andWhere(walk.clause, "filed_on >= date('now', '-90 days')")} ORDER BY ${orderOf("filed-desc", q, table)} LIMIT ?)`,
       args: [...walk.args, end],
       holdsPage: (n: number) => n >= end,
     },
