@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
-import { BrowseList } from "@/components/entities/EntityBrowse";
+import { BrowseListDrawn } from "@/components/entities/BrowseListDrawn";
 import { ListPages } from "@/components/ui/list-pages";
 import { getSocCodes, titlePagesForCode, titlesForCode } from "@/lib/db/socTitles";
 import { formatInt, formatShare } from "@/lib/format";
@@ -61,7 +61,7 @@ export async function CodeTitles({ code, className }: { code: string | null | un
           <p className="mt-1 max-w-3xl text-base text-soft">
             Each has a page with every code employers used for it. The number is the title&apos;s filings under every code.
           </p>{" "}
-          <BrowseList
+          <BrowseListDrawn
             id="code-title-pages"
             base={SOC_TITLES_BASE}
             entries={more.map((p, i) => ({ slug: p.slug, name: p.title, total: p.filings, rank: i + 1 }))}
