@@ -71,7 +71,7 @@ const RECEIPT_STATUS: AssistantTool = {
   name: "get_receipt_status",
   title: "Get one receipt number's last status",
   description:
-    "The last status we saw for one USCIS receipt number, and the day. Needs a free API key. Only the person's own case, or one whose owner asked, never a range. Say it's the last status seen and link USCIS's page, the authority. checked: false means we haven't checked it, not that there's no such case.",
+    "The last status we saw for one USCIS receipt number, and the day. Needs a free API key. For the person's own case, or one whose owner asked, one number and no ranges. It is the last status we saw; USCIS's page is the authority. checked: false means we haven't checked it, not that there's no such case.",
   ops: { getReceiptStatus: {} },
   words: { receipt: "Three letters and ten digits, one number." },
   example: { receipt: EXAMPLE_RECEIPT },
@@ -291,7 +291,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "look_up",
     title: "Look up an employer's page, a SOC code or an answer",
     description:
-      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. Leave out people's names, case numbers and receipt numbers.`,
+      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. q takes no people's names, case numbers or receipt numbers.`,
     ops: byValue("what", LOOK_UP),
     pick: (a) => LOOK_UP[String(a.what) as keyof typeof LOOK_UP] ?? "lookupAnswer",
     selector: { name: "what", required: true, description: "What q is.", enum: Object.keys(LOOK_UP) },

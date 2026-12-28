@@ -277,6 +277,15 @@ describe("the tools are the API's read operations", () => {
     expect(body.result.tools.length).toBeLessThanOrEqual(18);
   });
 
+  it("titles every tool, says each safety hint outright and keeps names within the directories' 64 characters", async () => {
+    const { body } = await rpc("tools/list");
+    for (const t of body.result.tools as { name: string; title?: string; annotations?: Record<string, unknown> }[]) {
+      expect(t.name.length, t.name).toBeLessThanOrEqual(64);
+      expect(t.title, t.name).toBeTruthy();
+      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+    }
+  });
+
   it("takes its operations' own parameters, and marks required what every one of them needs", async () => {
     const { body } = await rpc("tools/list");
     const tools = body.result.tools as Listed[];
