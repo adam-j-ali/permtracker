@@ -112,6 +112,7 @@ export default function H1bLotteryCalculatorPage() {
         guide={{ href: "/blog/h1b-offers-after-the-weighted-lottery", label: "The middle H-1B offer rose 13% after the weighted lottery" }}
         currentHref={PATH}
         reading={[
+          { href: "/guides/h1b-weighted-lottery-worked-example", label: "How the weighted lottery picks", note: "one job worked through, level by level" },
           { href: "/h1b-lottery-odds", label: "H-1B lottery odds by year", note: "USCIS's registrations and selections since FY2021" },
           { href: "/tools/wage-levels", label: "Wage levels for a job", note: "DOL's four OEWS figures for an occupation and area" },
           { href: "/lca-wages", label: "H-1B wages by occupation", note: "what certified LCAs offered, from DOL's disclosure files" },

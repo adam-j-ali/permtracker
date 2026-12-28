@@ -166,6 +166,9 @@ describe("guides and posts", () => {
     expect(articleStage("i-751-after-divorce-or-without-your-spouse", "green-card")).toBe("after");
     expect(articleStage("renewing-a-green-card", "green-card")).toBe("after");
     expect(articleStage("will-my-child-age-out", "green-card")).toBe("family");
+    expect(articleStage("visa-refusal-codes", "green-card")).toBe("consular");
+    expect(articleStage("cap-gap-what-it-covers", "work-visas")).toBe("students");
+    expect(articleStage("h1b-weighted-lottery-worked-example", "work-visas")).toBe("dol");
   });
 
   it("every article on a step past PERM ends without the PERM box", () => {

@@ -2387,5 +2387,41 @@
     "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Bank_cards_in_a_leather_wallet_beside_a_wristwatch_on_a_brown_surface.jpg",
     "alt": "Two plastic cards in a leather wallet beside a wristwatch"
+  },
+  "guides/visa-refusal-codes": {
+    "photo": {
+      "file": "visa-refusal-codes.jpg",
+      "focus": [
+        0.6,
+        0.5
+      ]
+    },
+    "credit": "Photo: NorthenPass / Wikimedia Commons, CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Consulado-noche.jpg",
+    "alt": "The US consulate general in Ciudad Juarez at night, with light trails from traffic on the road beside it"
+  },
+  "guides/h1b-weighted-lottery-worked-example": {
+    "photo": {
+      "file": "h1b-weighted-lottery-worked-example.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    "credit": "Photo: P2u111 / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lots_of_dice_01.jpg",
+    "alt": "A close view of white dice with blue and red dots piled on a dark table"
+  },
+  "guides/cap-gap-what-it-covers": {
+    "photo": {
+      "file": "cap-gap-what-it-covers.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: vv@ldzen / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Congratulations!_(4648647787).jpg",
+    "alt": "A university commencement in a large arena, with balloons rising over rows of graduates"
   }
 }

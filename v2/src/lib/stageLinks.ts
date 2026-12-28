@@ -236,6 +236,8 @@ export function articleStage(slug: string, category: string | undefined, href?: 
   if (has("i-130a")) return "family";
   if (has("derived-citizen", "i-751", "renewing-a-green-card")) return "after";
   if (has("age-out")) return "family";
+  if (has("visa-refusal")) return "consular";
+  if (has("cap-gap")) return "students";
   if (has("uscis", "receipt-number")) return "uscis";
   if (has("opt")) return "students";
   if (has("lca", "h2a", "h2b", "cw1", "weighted-lottery")) return "dol";
