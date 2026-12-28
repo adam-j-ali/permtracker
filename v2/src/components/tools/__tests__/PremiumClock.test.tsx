@@ -49,7 +49,7 @@ describe("the premium processing clock", () => {
   it("opens on the day and form in the address, and keeps both there", () => {
     window.history.replaceState(null, "", "/premium-processing?received=2026-12-28&form=e13OrNiw&quarter=2026Q3#clock");
     render(<PremiumClock everyForm inAddress usual={[7, 13]} />);
-    expect(screen.getByText(/March 4, 2027/)).toBeTruthy();
+    expect(screen.getAllByText(/March 4, 2027/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /most I-140s/ }));
     expect(window.location.search + window.location.hash).toBe("?received=2026-12-28&quarter=2026Q3#clock");
     window.history.replaceState(null, "", "/");

@@ -13,7 +13,12 @@ import { estimatePwdDay } from "@/lib/perm";
 import { pwdTestedLine, type PwdDayData } from "@/lib/pwdDay";
 import { easternDay } from "@/lib/time";
 import { expectedStage, pwdExpected } from "@convex/lib/expectedStage";
-import { longDate, weekdayName } from "@convex/lib/months";
+import { longDate, monthYear, weekdayName } from "@convex/lib/months";
+import { useShareFilingMonth } from "@/components/queue/PickedFilingMonth";
+import { NextTool } from "@/components/tools/NextTool";
+
+/** Where the page's month alert sits, for the estimate's next step. */
+export const WAGE_ALERT_ID = "wage-alert";
 
 /** This estimate is the wage request's, so its finder looks through wage requests alone. */
 const WAGE_REQUESTS = ["pwd"] as const;
@@ -49,6 +54,7 @@ export function PwdDateEstimate({
   // the first render could differ between the server and the reader.
   const today = ok ? easternDay() : "";
   const future = ok && filed > today;
+  useShareFilingMonth(ok && !future ? filed.slice(0, 7) : null);
   const est = ok && !future ? estimatePwdDay({ filingDate: filed, today, queue: data.queue, measuredRange: data.measuredRange }) : null;
   const dated = est && est.kind === "estimate" ? est : null;
   const expected = dated && pwdExpected(dated);
@@ -93,19 +99,23 @@ export function PwdDateEstimate({
             ) : null}{" "}
             {/* Counting down to a date makes sense only while DOL hasn't passed the day. */}
             {dated.passed ? null : (
-              <DateRuler
-                className="mt-5"
-                from={filed}
-                to={dated.date}
-                fromLabel="Filed"
-                toLabel="Estimate"
-                today={today}
-                leftWord="to go"
-                leftFill={stageFill(stage)}
-                emptyHint="Pick the day it was filed"
-                // The ruler ends at the estimate, so only the earliest date sits on it; the latest is in the sentence above.
-                marks={[{ at: dated.earliest, label: "Earliest" }]}
-              />
+              <>
+                <DateRuler
+                  className="mt-5"
+                  from={filed}
+                  to={dated.date}
+                  fromLabel="Filed"
+                  toLabel="Estimate"
+                  today={today}
+                  leftWord="to go"
+                  leftFill={stageFill(stage)}
+                  emptyHint="Pick the day it was filed"
+                  // The ruler ends at the estimate, so only the earliest date sits on it; the latest is in the sentence above.
+                  marks={[{ at: dated.earliest, label: "Earliest" }]}
+                />
+                {/* The month is already carried into the alert lower down, so it asks only for the email. */}
+                <NextTool href={`#${WAGE_ALERT_ID}`}>{`Email me when DOL reaches ${monthYear(filed.slice(0, 7))}`}</NextTool>
+              </>
             )}
           </>
         ) : (

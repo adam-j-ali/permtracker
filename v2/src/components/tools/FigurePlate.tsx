@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { MoreText, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
+import { MoreText, NOTE_WORDS, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -79,8 +79,8 @@ export function FigurePlate({ title, subject, caption, source, tone = "paper", i
             ink ? "border-white/25 text-white/80" : "border-border bg-tint text-muted-foreground",
           )}
         >
-          {caption && wordCount(caption) > 28 ? (
-            <MoreText gist={firstSentence(plainText(caption))} size="sm" className="max-w-none">
+          {caption && wordCount(caption) > NOTE_WORDS ? (
+            <MoreText gist={firstSentence(plainText(caption))} gistOpensNote size="sm" className="max-w-none">
               <div>{keepWhole(caption)}</div>
             </MoreText>
           ) : (

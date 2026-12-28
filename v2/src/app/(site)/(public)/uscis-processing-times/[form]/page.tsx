@@ -971,6 +971,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {follow ? (
           <MonthFollowForm
             forms={[follow]}
+            pageMonth={marked}
             source="uscis-form-page"
             className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
           />

@@ -66,11 +66,28 @@ We rebuild DOL's line as it stood a few weeks earlier, work out the date it woul
 
 The [estimate scorecard's table of every check](/estimate-scorecard#every-h) has them all, read live, with priority dates and H-2A, H-2B and CW-1 applications too.
 
-Those checks look back. The [scorecard](/estimate-scorecard) also writes down dates for a random sample of pending cases, before DOL decides them. By December 27, 2026, dates within a month had been typically 4 days off, and dates one to three months out, 5 days. Too few dates further out than three months have come due to say.
+Those checks look back. The [scorecard](/estimate-scorecard) also writes down dates for a random sample of pending cases, before DOL decides them.
 
-Some of that sample were still waiting past their date. Counting those too, the typical miss was at least 6 days.
+<BarsFigure
+  label="How far off those dates typically were"
+  bars={[
+    { label: "Dates within a month", value: 4, text: "4 days", tone: "green" },
+    { label: "Dates one to three months out", value: 5, text: "5 days", tone: "green" },
+    { label: "Counting cases still waiting past their date", value: 6, text: "6 or more", tone: "yellow" }
+  ]}
+  counted="From the estimate scorecard, December 27, 2026. Too few dates further out than three months have come due to say."
+/>
 
-Who counts as ahead matters. In the first check, on September 13, 2026, counting every pending case missed by nine days, and counting only the line missed by three. That's why cases on hold or at an RFI left the count on September 26.
+Who counts as ahead matters.
+
+<BarsFigure
+  label="The first check, September 13, 2026"
+  bars={[
+    { label: "Counting every pending case", value: 9, text: "9 days off", tone: "orange" },
+    { label: "Counting only the line", value: 3, text: "3 days off", tone: "green" }
+  ]}
+  counted="That's why cases on hold or at an RFI left the count on September 26."
+/>
 
 ### Does the employer's initial matter?
 
@@ -79,7 +96,7 @@ Hardly. Across DOL's decided cases, a company starting with A has tended to be r
 <BarsFigure
   label="From A to Z, how far apart the decisions land"
   bars={[
-    { label: "Another tool's claim", value: 160, text: "160 days", tone: "red" },
+    { label: "Another tool's claim", value: 160, text: "160 days", tone: "orange" },
     { label: "What DOL's decisions show", value: 27, text: "27 days", tone: "green", sub: "A about 11 days early, Z about 16 days late" }
   ]}
   counted="339,518 decided PERM cases, each against the average for its filing month."

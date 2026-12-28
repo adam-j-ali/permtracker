@@ -266,7 +266,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       {paper || orderNote ? (
         <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
           {paper ? (
-            <MoreText gist={firstSentence(paper.reading)}>
+            <MoreText gist={firstSentence(paper.reading)} gistOpensNote>
               <p>{paper.reading}</p>
             </MoreText>
           ) : (

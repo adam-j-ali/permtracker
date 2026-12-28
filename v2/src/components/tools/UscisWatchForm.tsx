@@ -104,7 +104,7 @@ export function UscisWatchForm({
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} carry={carriedReceipt(receipt ?? typedReceipt, null)} className={className} />;
+    return <AlertDone message={state.message} queued={state.queued} email={email} onFix={() => setState({ kind: "idle" })} carry={carriedReceipt(receipt ?? typedReceipt, null)} className={className} />;
   }
 
   const refused = state.kind === "refused";

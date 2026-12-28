@@ -184,6 +184,8 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
             marks={rulerMarks}
             leftWord="to go"
             emptyHint="Enter your receipt date"
+            // The day a question can be asked is a date to act on, so it can go in a calendar.
+            remind={askFrom ? `${form} question to USCIS` : undefined}
           />{" "}
           {marks && (marks.half || marks.eightInTen || formWide) ? (
             <ul className="mt-5 space-y-2 text-base leading-relaxed">

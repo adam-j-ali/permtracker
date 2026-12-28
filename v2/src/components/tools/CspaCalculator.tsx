@@ -342,7 +342,7 @@ export function CspaCalculator({
 
       <DateRuler
         className="mt-6"
-        remind
+        remind="Child's age (CSPA)"
         from={r ? (fileBy ? r.counted!.availableFrom : filed) : null}
         to={fileBy ?? qualifiesBy}
         fromLabel={fileBy ? "Visa available" : "Petition filed"}

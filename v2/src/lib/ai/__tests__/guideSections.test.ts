@@ -27,7 +27,7 @@ describe("the assistant's guide sections", () => {
   });
 
   it("reads a drawn figure as sentences, never as its code", () => {
-    const asked = [...OWNERS.map(([q]) => q), "Reconsideration, a request for review or refile after a denied PERM?"];
+    const asked = [...OWNERS.map(([q]) => q), "What are the three routes after a denied PERM: reconsideration, BALCA or refile?"];
     const said = asked.flatMap((q) => guideSections(q, 12)).map((s) => s.text).join("\n");
     expect(said).toContain("Reconsideration: The officer who denied it looks again. Within 30 days.");
     expect(said).not.toMatch(/\{ |picture: |tint: |<[A-Z]/);

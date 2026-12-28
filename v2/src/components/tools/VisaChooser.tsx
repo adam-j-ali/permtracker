@@ -19,6 +19,9 @@ import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { lineSlug } from "@/lib/bulletinLines";
+import { PLAN_CATEGORIES } from "@/lib/planQuery";
+import { NextTool } from "@/components/tools/NextTool";
+import { planLineHref } from "@/components/tools/planner/planUrl";
 import { LINE_COUNTRIES, LINE_COUNTRY_LABEL } from "@/lib/greenCardLine";
 import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
@@ -278,6 +281,8 @@ export function VisaChooser({
       ? { sponsor, job: job ?? "bachelors", qualification, ...ticks }
       : null;
   const result = screen === "result" && answers ? chooseCategories(answers) : null;
+  // The planner dates the two lines it knows, so the next step is offered for the first of them that fits.
+  const planned = PLAN_CATEGORIES.find((c) => result?.fits.some((f) => f.bulletin === c));
   // The question on screen; the answer always has its answers, so the last question stands in only as a guard.
   const step: Step = screen === "result" ? "statements" : screen;
   const q = QUESTION[step];
@@ -396,7 +401,7 @@ export function VisaChooser({
             <div className="min-w-0">
               <h2 id={`${uid}-result`} ref={setFocusTarget} tabIndex={-1} className={SECTION_TITLE}>
                 {result.fits.length === 0
-                  ? "No employment category matches these answers"
+                  ? keepWhole(result.road?.title ?? "No employment category matches these answers")
                   : result.fits.length === 1
                     ? "One category could fit you"
                     : `${result.fits.length} categories could fit you`}
@@ -487,6 +492,14 @@ export function VisaChooser({
                 );
               })}
             </ul>
+          ) : null}{" "}
+          {planned ? <NextTool href={planLineHref(planned, country)}>{`Plan your ${planned.replace("EB", "EB-")} dates`}</NextTool> : null}{" "}
+          {result.road ? (
+            <div className={cn("max-w-2xl", result.fits.length ? "mt-8 border-t-2 border-border pt-6" : "mt-5")}>
+              {result.fits.length ? <h3 className="font-heading text-xl font-bold">{keepWhole(result.road.title)}</h3> : null}{" "}
+              <p className={cn("text-base leading-relaxed", result.fits.length && "mt-2")}>{keepWhole(result.road.note)}</p>{" "}
+              <NextTool href={result.road.next.href}>{keepWhole(result.road.next.label)}</NextTool>
+            </div>
           ) : null}{" "}
           {result.notes.length ? (
             <ul className="mt-5 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">

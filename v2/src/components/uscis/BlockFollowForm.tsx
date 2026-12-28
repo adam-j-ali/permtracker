@@ -116,7 +116,7 @@ export function BlockFollowForm({
   if (status === "done") {
     return (
       <>
-        <AlertDone message={message} email={defaultEmail ? undefined : email} />{" "}
+        <AlertDone message={message} email={defaultEmail ? undefined : email} onFix={() => setStatus("idle")} />{" "}
         {standing}
       </>
     );

@@ -6,6 +6,8 @@ import { useEffect, useState, type RefObject } from "react";
 const CONTROLS = 'a[href], button, input, select, textarea, summary, [role="button"], [role="switch"], [role="combobox"]';
 /** A control counts as covered once this much of it is hidden. A row that's one wide link never is. */
 const COVERED_SHARE = 0.12;
+/** The hard shadow the button draws past its right and lower edges, which hides what's under it too. */
+const SHADOW_PX = 4;
 /** The page has come to rest this long after the last scroll. */
 const SETTLED_MS = 150;
 /** How far up the button may step, in its own heights. */
@@ -62,8 +64,8 @@ export function useClearOfControls(floating: RefObject<HTMLElement | null>): num
     const settle = () => {
       const el = floating.current;
       if (!el) return;
-      const home = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
-      if (home.height > 0) setLift(clearLift(home, controlsInColumn(home, el)));
+      const home = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth + SHADOW_PX, height: el.offsetHeight + SHADOW_PX };
+      if (el.offsetHeight > 0) setLift(clearLift(home, controlsInColumn(home, el)));
     };
     const later = () => {
       window.clearTimeout(timer);

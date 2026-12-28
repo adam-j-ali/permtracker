@@ -15,6 +15,9 @@ import { wilsonInterval } from "@convex/lib/wilson";
 import { meetsFloor } from "@/lib/floors";
 import { monthProgress, progressShare, SAMPLE_GROUPS, type SampleMonthsDoc } from "@/lib/uscisSample";
 
+/** The address's name for the reader's own filing month; nothing picked is saved or sent. */
+export const FILED_PARAM = "filed";
+
 export const FILED_FORMS = ["I-130", "I-129F"] as const;
 export type FiledForm = (typeof FILED_FORMS)[number];
 export const isFiledForm = (form: string): form is FiledForm => (FILED_FORMS as readonly string[]).includes(form);

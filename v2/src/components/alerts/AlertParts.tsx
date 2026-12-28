@@ -103,11 +103,13 @@ export function AlertSend({ id, email, onEmail, error, sending, cta, button }: {
  * What replaces a form once it's sent: the server's own words, verbatim (they
  * are the same for every address on purpose), then the fixed rules.
  */
-export function AlertDone({ message, queued, email, carry, className }: {
+export function AlertDone({ message, queued, email, carry, onFix, className }: {
   message: string;
   queued?: boolean;
-  /** The address the form just used: with one, a free account for it is offered under the line. */
+  /** The address the form just used: it's named, and a free account for it is offered under the line. */
   email?: string;
+  /** Takes the form back to the address box, for one that was typed wrong. */
+  onFix?: () => void;
   /** The number the form just followed, when it can be a step on the person's road: the offer carries it through
    *  sign-up ("Save it to my road"). */
   carry?: CarriedNumber | null;
@@ -128,6 +130,14 @@ export function AlertDone({ message, queued, email, carry, className }: {
   return (
     <div className={className}>
       {done}{" "}
+      <p className="mt-2 text-base leading-relaxed text-soft">
+        The confirmation goes to <b data-private className="break-all font-semibold text-foreground">{address}</b>.{" "}
+        {onFix ? (
+          <button type="button" onClick={onFix} className="link inline-flex min-h-11 items-center font-semibold">
+            Wrong address? Fix it
+          </button>
+        ) : null}
+      </p>{" "}
       <AccountOffer email={address} carry={carry ?? null} />
     </div>
   );

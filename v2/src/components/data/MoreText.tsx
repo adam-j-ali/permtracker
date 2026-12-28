@@ -14,6 +14,7 @@ import { isValidElement, type ReactNode } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { cn } from "@/lib/utils";
 
 /** The plain text of a React node: strings and numbers, through children. */
 export function plainText(node: ReactNode): string {
@@ -55,6 +56,7 @@ export function MoreText({
   children,
   className = "",
   size = "base",
+  gistOpensNote = false,
 }: {
   /** One short sentence: what the note says. Always visible. */
   gist: React.ReactNode;
@@ -62,20 +64,37 @@ export function MoreText({
   className?: string;
   /** "sm" inside a caption or a note band. */
   size?: "sm" | "base";
+  /** The gist is the note's own first sentence: it gives way to the note when the fold opens, so it's never read twice. */
+  gistOpensNote?: boolean;
 }) {
   return (
     <details className={`group group/fold max-w-3xl ${className}`}>
       <summary className={`flex min-h-[44px] cursor-pointer list-none items-baseline gap-x-2 py-1 leading-relaxed text-soft [&::-webkit-details-marker]:hidden ${size === "sm" ? "text-sm" : "text-base"}`}>
         <span>
-          {keepWhole(gist)}{" "}
+          {gistOpensNote ? <span className="group-open:hidden">{keepWhole(gist)}</span> : keepWhole(gist)}{" "}
           {/* One piece, so the arrow never drops to a line of its own. */}
           <span className="whitespace-nowrap">
             <span className="font-bold link group-open:hidden">More</span>{" "}
+            {gistOpensNote ? <span className="hidden font-bold link group-open:inline">Less</span> : null}{" "}
             <FoldCaret className="inline size-4 align-text-bottom" />
           </span>
         </span>
       </summary>{" "}
       <div className="mt-1 [&>*+*]:mt-2">{children}</div>
     </details>
+  );
+}
+
+/** Words a note may run before it folds to its first sentence. */
+export const NOTE_WORDS = 28;
+
+/** A note under a figure or a list: whole when it's short, folded to its own first sentence when it isn't. */
+export function LongNote({ note, className }: { note: ReactNode; className?: string }) {
+  const words = "text-sm leading-relaxed text-muted-foreground";
+  if (wordCount(note) <= NOTE_WORDS) return <p className={cn("max-w-3xl", words, className)}>{note}</p>;
+  return (
+    <MoreText gist={firstSentence(plainText(note))} gistOpensNote size="sm" className={className}>
+      <p className={words}>{note}</p>
+    </MoreText>
   );
 }

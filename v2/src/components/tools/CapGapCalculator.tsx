@@ -95,7 +95,7 @@ export function CapGapPart() {
       </div>{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="Cap gap"
         from={r ? optEnds : null}
         to={r ? r.until : null}
         fromLabel="OPT ends"

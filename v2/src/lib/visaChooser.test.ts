@@ -64,16 +64,24 @@ describe("the categories that don't need a PERM", () => {
 });
 
 describe("routes this page doesn't cover", () => {
-  it("points a family or investment route to its own rules instead of guessing", () => {
+  it("points a family or investment route to its own page instead of guessing", () => {
     expect(codes({ sponsor: "family" })).toEqual([]);
-    expect(chooseCategories({ ...base, sponsor: "family" }).notes.join(" ")).toMatch(/family/i);
-    expect(chooseCategories({ ...base, sponsor: "investment" }).notes.join(" ")).toMatch(/EB-5/);
+    expect(chooseCategories({ ...base, sponsor: "family" }).road?.next.href).toBe("/visa-bulletin/family");
+    expect(chooseCategories({ ...base, sponsor: "investment" }).road?.title).toMatch(/EB-5/);
+  });
+
+  it("keeps the family road beside a category the person could file alone, and none beside an employer", () => {
+    const both = chooseCategories({ ...base, sponsor: "family", acclaim: true });
+    expect(both.fits.map((f) => f.code)).toEqual(["EB1A"]);
+    expect(both.road?.title).toMatch(/family/);
+    expect(chooseCategories({ ...base, sponsor: "employer" }).road).toBeNull();
+    expect(chooseCategories({ ...base, sponsor: "self", acclaim: true }).road).toBeNull();
   });
 
   it("tells a self-petitioner with nothing ticked which two routes exist without an employer", () => {
     const r = chooseCategories({ ...base, sponsor: "self" });
     expect(r.fits).toEqual([]);
-    expect(r.notes.join(" ")).toMatch(/EB-1A and the national interest waiver/);
+    expect(r.road?.note).toMatch(/EB-1A and the national interest waiver/);
   });
 
   it("cites the regulation for every category it names", () => {

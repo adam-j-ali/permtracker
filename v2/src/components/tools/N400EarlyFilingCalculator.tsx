@@ -100,7 +100,7 @@ export function N400EarlyFilingCalculator() {
       </div>{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="Citizenship (N-400)"
         from={r ? since : null}
         to={r ? r.earliest : null}
         fromLabel="Resident since"

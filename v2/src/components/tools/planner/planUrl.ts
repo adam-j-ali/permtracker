@@ -140,3 +140,8 @@ export function planHref(c: { permFiled: string; permCertified?: string | null; 
   if (c.permCertified) q.set(MILESTONE_PARAM.permCertified, c.permCertified);
   return `/tools/green-card-timeline?${q}`;
 }
+
+/** The planner opened on a line picked elsewhere. */
+export function planLineHref(category: PlanCategory, country: PlanCountry): string {
+  return `/tools/green-card-timeline?${new URLSearchParams({ cat: category, country })}`;
+}

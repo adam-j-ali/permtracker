@@ -38,7 +38,7 @@ export default function K1MarriageCalculator() {
       </div>{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="K-1 visa"
         from={r ? entered : null}
         to={r ? r.marryBy : null}
         fromLabel="Entered"

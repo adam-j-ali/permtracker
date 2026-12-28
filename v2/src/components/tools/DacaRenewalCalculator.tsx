@@ -54,7 +54,7 @@ export function DacaRenewalCalculator({ record = null }: { record?: FilingRecord
       </div>{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="DACA"
         from={w?.opens ?? null}
         to={w?.closes ?? null}
         fromLabel="Recommended window opens"

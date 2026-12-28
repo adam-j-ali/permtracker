@@ -51,7 +51,7 @@ export function DigestSignupForm({ source = "alerts-page", className }: { source
     }
   }
 
-  if (state.kind === "done") return <AlertDone message={state.message} queued={state.queued} email={email} className={className} />;
+  if (state.kind === "done") return <AlertDone message={state.message} queued={state.queued} email={email} onFix={() => setState({ kind: "idle" })} className={className} />;
 
   return (
     <form method="post" onSubmit={submit} className={cn("print:hidden", className)}>

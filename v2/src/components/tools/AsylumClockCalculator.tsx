@@ -205,7 +205,7 @@ export function AsylumClockCalculator() {
       ) : null}{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="Asylum work permit"
         from={ok ? filed : null}
         to={reached?.cardOn ?? null}
         fromLabel="Filed"
