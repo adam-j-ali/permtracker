@@ -11,8 +11,12 @@ import { ReceiptQueuedRefresh } from "@/components/uscis/ReceiptQueuedRefresh";
 import { checkStamp } from "@/lib/live";
 import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
+import { formatDays } from "@/lib/format";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { denialLine } from "@/lib/uscis/denialLine";
+import { receiptDoubt } from "@/lib/uscis/receipt";
 import { statusPath, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -55,6 +59,7 @@ export function ReceiptStatusCard({
   );
 
   if (!seen) {
+    const doubt = receiptDoubt(receipt);
     return (
       <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">
         <p className="inline-flex items-center gap-2 border-2 border-foreground bg-muted px-3 py-1 text-sm font-bold">
@@ -64,11 +69,16 @@ export function ReceiptStatusCard({
         <h2 id="status-card-title" className={`mt-3 ${SECTION_TITLE}`}>
           We haven&apos;t checked this number yet
         </h2>{" "}
+        {doubt ? <p className="mt-3 max-w-2xl text-base font-bold leading-relaxed text-data-warn-ink">{doubt}</p> : null}{" "}
         {queuedNote}{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
           It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about{" "}
           {QUEUED_READ_MINUTES} minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
           it and come back.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed">
+          Still nothing after a few hours? USCIS&apos;s page most likely shows no case under it yet. Check each digit
+          against your notice.
         </p>{" "}
         <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
           <Link
@@ -87,9 +97,12 @@ export function ReceiptStatusCard({
   const tint = SAMPLE_GROUP_TINT[seen.grp] ?? "flat";
   const elsewhere = decidedOnLine(seen.form ?? undefined);
   const checked = formatAsOf(seen.checked_on) ?? seen.checked_on;
-  const since = formatAsOf(seen.since_on) ?? seen.since_on;
+  const uscisDay = seen.usc_on ?? null;
+  const began = uscisDay ?? seen.since_on;
+  const since = formatAsOf(began) ?? began;
+  const held = uscisDay ? daysBetween(uscisDay, seen.checked_on) : 0;
   const title = uscisStatusTitle(seen.status);
-  const todo = title ? whatToDo(title) : null;
+  const todo = denialLine(seen, easternDay()) ?? (title ? whatToDo(title) : null);
   const means = title ? OWN_MEANING[title]?.means : null;
   return (
     <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">
@@ -125,8 +138,13 @@ export function ReceiptStatusCard({
           </dd>
         </div>{" "}
         <div>
-          <dt className="text-sm font-semibold text-muted-foreground">We first saw this status</dt>{" "}
-          <dd className="mt-1 font-mono text-base font-bold">{since}</dd>
+          <dt className="text-sm font-semibold text-muted-foreground">
+            {uscisDay ? "USCIS's date for this status" : "We first saw this status"}
+          </dt>{" "}
+          <dd className="mt-1 text-base">
+            <span className="font-mono font-bold">{since}</span>{" "}
+            {held > 0 ? <span>{`${formatDays(held)} by our last check`}</span> : null}
+          </dd>
         </div>
       </dl>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">

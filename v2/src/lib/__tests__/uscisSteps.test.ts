@@ -109,15 +109,22 @@ describe("withNewestCheck", () => {
   ];
 
   it("ends the current status on the day the cases table last checked it (the history keeps that row's first day only)", () => {
-    const got = withNewestCheck(visits, { status: "Biometrics Appointment Was Scheduled", checked_on: "2026-12-01" });
+    const got = withNewestCheck(visits, { status: "Biometrics Appointment Was Scheduled", grp: "waiting", since_on: "2026-11-21", checked_on: "2026-12-01" });
     expect(got[1]!.lastSeen).toBe("2026-12-01");
     expect(got[0]!.lastSeen).toBe("2026-11-20");
   });
 
-  it("leaves the history alone when the newest status differs, is older, or isn't known", () => {
-    expect(withNewestCheck(visits, { status: "Case Was Approved", checked_on: "2026-12-01" })).toEqual(visits);
-    expect(withNewestCheck(visits, { status: "Biometrics Appointment Was Scheduled", checked_on: "2026-11-10" })).toEqual(visits);
+  it("adds the newest status when the case moved after the history loaded, so the timeline never lags its card", () => {
+    const got = withNewestCheck(visits, { status: "Case Was Approved", grp: "approved", since_on: "2026-12-01", checked_on: "2026-12-02" });
+    expect(got).toHaveLength(3);
+    expect(got[2]).toEqual({ status: "Case Was Approved", grp: "approved", firstSeen: "2026-12-01", lastSeen: "2026-12-02", uscOn: null });
+  });
+
+  it("leaves the history alone when the newest status is older or isn't known", () => {
+    const scheduled = { status: "Biometrics Appointment Was Scheduled", grp: "waiting", since_on: "2026-11-01" };
+    expect(withNewestCheck(visits, { ...scheduled, status: "Case Was Approved", checked_on: "2026-11-02" })).toEqual(visits);
+    expect(withNewestCheck(visits, { ...scheduled, checked_on: "2026-11-10" })).toEqual(visits);
     expect(withNewestCheck(visits, null)).toEqual(visits);
-    expect(withNewestCheck([], { status: "x", checked_on: "2026-12-01" })).toEqual([]);
+    expect(withNewestCheck([], { ...scheduled, checked_on: "2026-12-01" })).toEqual([]);
   });
 });

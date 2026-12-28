@@ -5,6 +5,8 @@ import {
   RECEIPT_PREFIXES,
   receiptOfficeLine,
   RECEIPT_SHAPE_MESSAGE,
+  receiptDoubt,
+  wrongReceipt,
   decodeReceipt,
   looksLikeReceipt,
   normaliseReceipt,
@@ -300,5 +302,27 @@ describe("receiptOfficeLine: what the letters can and can't tell about the offic
     expect(receiptOfficeLine("LIN")).toBe("LIN says the number came from the Nebraska Service Center. It can't tell you which office has your case now.");
     expect(receiptOfficeLine("IOE")).toContain("names no office");
     expect(receiptOfficeLine("ABC")).toContain("isn't on USCIS's list");
+  });
+});
+
+describe("what a lookup says about an odd number", () => {
+  it("names the wrong character and offers the one-letter fix", () => {
+    const got = wrongReceipt("I0E0000000021");
+    expect(got.text).toMatch(/Character 2 should be a letter/);
+    expect(got.suggestion).toBe("IOE0000000021");
+  });
+
+  it("counts what's missing from a cut-off number", () => {
+    expect(wrongReceipt("IOE-0000-0002").text).toMatch(/11 of the 13 characters, so 2 digits are missing/);
+  });
+
+  it("tells an A-number apart, with or without dashes", () => {
+    for (const a of ["A123456789", "A-123-456-789"]) expect(wrongReceipt(a).text).toMatch(/That's an A-number/);
+  });
+
+  it("doubts letters USCIS doesn't list and a year that hasn't started, and nothing else", () => {
+    expect(receiptDoubt("ABC0000000021")).toMatch(/ABC isn't on USCIS's list/);
+    expect(receiptDoubt("LIN3500100021")).toMatch(/fiscal year 2035 hasn't started/);
+    expect(receiptDoubt("IOE0000000021")).toBeNull();
   });
 });

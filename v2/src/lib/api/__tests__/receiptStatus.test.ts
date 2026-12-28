@@ -14,14 +14,12 @@ const authenticate = vi.fn();
 const bump = vi.fn();
 const exec = vi.fn();
 const lastStatus = vi.fn();
-const visits = vi.fn();
 vi.mock("../auth", () => ({ authenticate: (...a: unknown[]) => authenticate(...a) }));
 vi.mock("@/lib/db/embedLookup", () => ({ bumpDocCount: (...a: unknown[]) => bump(...a) }));
 vi.mock("@/lib/db/client", async (orig) => ({ ...(await orig<object>()), exec: (...a: unknown[]) => exec(...a), one: async () => null, rows: async () => [] }));
 vi.mock("@/lib/db/uscisSample", async (orig) => ({
   ...(await orig<object>()),
   getReceiptLastStatus: (...a: unknown[]) => lastStatus(...a),
-  getReceiptVisits: (...a: unknown[]) => visits(...a),
 }));
 
 // The registry reads the switch as it loads, and test files share a process: load it afresh with the switch on, and
@@ -42,7 +40,7 @@ const key = (over: Record<string, unknown> = {}) => ({
   ok: true,
   caller: { kind: "key", keyId: "KEY00001", keyHash: "h", account: ACCOUNT, plan: API_PLANS.free, accountPlan: "free", paywall: true, scopes: ["read"], sandbox: false, expiresAt: null, ...over },
 });
-const SEEN = { form: "I-765", grp: "approved", status: "Card Was Mailed To Me", checked_on: "2026-12-20", since_on: "2026-12-18", month: "2026-09" };
+const SEEN = { form: "I-765", grp: "approved", status: "Card Was Mailed To Me", checked_on: "2026-12-20", since_on: "2026-12-18", usc_on: "2026-12-17", month: "2026-09" };
 
 /** Everything written anywhere while a test runs: every console line, and every statement and counter sent to the database. */
 const said: string[] = [];
@@ -79,7 +77,6 @@ beforeEach(() => {
   bump.mockReset().mockImplementation(async (...a: unknown[]) => (record(...a), 1));
   exec.mockReset().mockImplementation(async (...a: unknown[]) => (record(...a), 1));
   lastStatus.mockReset().mockResolvedValue(SEEN);
-  visits.mockReset().mockResolvedValue({ source: "history", visits: [{ status: SEEN.status, grp: "approved", firstSeen: "2026-12-18", uscOn: "2026-12-17" }] });
 });
 
 describe("one receipt number's last status", () => {
@@ -106,14 +103,9 @@ describe("one receipt number's last status", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("never passes our first sight of a status off as USCIS's day, and says when the day couldn't be read", async () => {
-    visits.mockResolvedValue(null);
+  it("never passes our first sight of a status off as USCIS's day", async () => {
+    lastStatus.mockResolvedValue({ ...SEEN, usc_on: null });
     expect((await (await ask({ receipt: NUMBER })).json()).data).toMatchObject({ statusSince: null, firstSeenOn: "2026-12-18", unreadable: [] });
-    // The history's newest status is an older one: its day belongs to that status.
-    visits.mockResolvedValue({ source: "history", visits: [{ status: "Case Was Received", grp: "waiting", firstSeen: "2026-09-02", uscOn: "2026-09-01" }] });
-    expect((await (await ask({ receipt: NUMBER })).json()).data.statusSince).toBeNull();
-    visits.mockRejectedValue(new Error(`no ${NUMBER}`));
-    expect((await (await ask({ receipt: NUMBER })).json()).data).toMatchObject({ checked: true, statusSince: null, unreadable: ["statusSince"] });
   });
 
   it("says we haven't checked a number, with USCIS's page, never that there's no such case", async () => {
@@ -141,8 +133,6 @@ describe("the number stays in the request", () => {
     await both(); // not checked
     lastStatus.mockRejectedValueOnce(quoting()).mockRejectedValueOnce(quoting());
     await both(); // the read failed
-    visits.mockRejectedValueOnce(quoting()).mockRejectedValueOnce(quoting());
-    await both(); // its history failed
     bump.mockRejectedValueOnce(quoting()).mockRejectedValueOnce(quoting());
     await both(); // the count failed
     bump.mockResolvedValueOnce(9_999).mockResolvedValueOnce(9_999);
@@ -153,10 +143,10 @@ describe("the number stays in the request", () => {
     await flushToolUsageForTests();
 
     // The control: the failures were logged, and the usage was written under the endpoint's and the tool's names.
-    expect(said.filter((l) => l.includes("[apiReceipt]"))).toHaveLength(6);
+    expect(said.filter((l) => l.includes("[apiReceipt]"))).toHaveLength(4);
     expect(said.join("\n")).toContain("/uscis/receipt-status");
     expect(said.join("\n")).toContain("get_receipt_status");
-    expect(answers).toHaveLength(15);
+    expect(answers).toHaveLength(13);
     for (const line of [...said, ...answers]) expect(line).not.toMatch(/3512312345/);
   });
 

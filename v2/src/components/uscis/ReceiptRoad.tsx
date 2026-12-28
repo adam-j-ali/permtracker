@@ -63,7 +63,7 @@ export function ReceiptRoad({
         </p>
       ) : null}{" "}
       <p className="mt-4 text-sm text-muted-foreground">
-        {source === "history" ? "Every status we've seen on this receipt." : "Every change we've seen on this receipt. We look again every week."}
+        {source === "history" ? "Every status we've seen on this receipt." : "Every change we've seen on this receipt."}
       </p>
     </section>
   );

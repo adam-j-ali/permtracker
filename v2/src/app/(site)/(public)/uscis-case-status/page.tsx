@@ -50,14 +50,15 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import {
   RECEIPT_PREFIXES,
-  RECEIPT_SHAPE_MESSAGE,
   decodeReceipt,
   STATE_NUMBER_MESSAGE,
   STATE_STATUS_URL,
   stateCaseNumber,
   normaliseReceipt,
+  readPartialReceipt,
   type ReceiptDigits,
   receiptOfficeLine,
+  wrongReceipt,
 } from "@/lib/uscis/receipt";
 import { formatInt } from "@/lib/format";
 import { inSandboxSession } from "@/lib/uscis/sandboxSession";
@@ -202,9 +203,9 @@ export default async function UscisCaseStatusPage({
   const enabled = uscisPublic();
 
   // A DOL number belongs on the other page. Checked FIRST, so a G-100 typed
-  // here is routed rather than reported as a bad receipt.
+  // here is routed rather than reported as a bad receipt. An A-number written with dashes starts the same way.
   const dolNumber =
-    trimmed.length > 0 && /^[A-Z]-\d/i.test(trimmed)
+    trimmed.length > 0 && /^[A-Z]-\d/i.test(trimmed) && readPartialReceipt(trimmed).otherKind !== "a-number"
       ? (normaliseCaseNumber(trimmed) ?? trimmed.toUpperCase())
       : null;
   // A State Department case number has a receipt's length and nothing at USCIS: said so, and never sent there.
@@ -215,7 +216,7 @@ export default async function UscisCaseStatusPage({
   const decoded = receipt ? decodeReceipt(receipt) : null;
   // Anything typed gets its answer right under the box, whichever agency's number it is and even when it's no number.
   const asked = trimmed.length > 0;
-  const malformed = asked && !dolNumber && !stateNumber && receipt === null;
+  const wrong = asked && !dolNumber && !stateNumber && receipt === null ? wrongReceipt(trimmed) : null;
   // The answer first (Nov 29 2026): our sample's last status for this exact number, or the card that says it's queued.
   const showSample = !enabled && watchable !== null && RECEIPT_LAST_STATUS_SHOWN;
   const seen = showSample && watchable ? await getReceiptLastStatus(watchable).catch(softFail("getReceiptLastStatus", null)) : null;
@@ -231,10 +232,10 @@ export default async function UscisCaseStatusPage({
       : [null, null, null];
   const monthDoc = asked ? null : await getMonthSoFar().catch(softFail("getMonthSoFar", null));
   // A receipt we've seen at one status only has a timeline too: received, where it is, and what's ahead.
-  const road = visits && visits.visits.length > 1
+  const road = visits
     ? receiptRoad(visits.visits)
     : seen
-      ? receiptRoad([{ status: seen.status, grp: seen.grp, firstSeen: seen.since_on || null, lastSeen: seen.checked_on || null, uscOn: null }])
+      ? receiptRoad([{ status: seen.status, grp: seen.grp, firstSeen: seen.since_on || null, lastSeen: seen.checked_on || null, uscOn: seen.usc_on ?? null }])
       : null;
   // What "Save it to my road" carries: the receipt, with the form the sample read when it's one of the road's.
   const roadReceipt = watchable ? carriedReceipt(watchable, seen?.form) : null;
@@ -265,14 +266,23 @@ export default async function UscisCaseStatusPage({
       {monthDoc ? <ApprovedNow month={monthDoc.month} forms={approvedNow(monthDoc)} className="mt-8" /> : null}{" "}
       {asked ? null : <TimelinePictureLink className="mt-10" />}
 
-      {malformed ? (
-        <p className="mt-6 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">
+      {wrong ? (
+        <div className="mt-6 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">
           <WarningIcon className="mt-1 h-4 w-4 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
-          <span>
-            <b className="font-bold text-data-warn-ink">That isn&apos;t the shape of a USCIS receipt number,</b>{" "}
-            so nothing was looked up. {RECEIPT_SHAPE_MESSAGE}
-          </span>
-        </p>
+          <div>
+            <p>
+              <b className="font-bold text-data-warn-ink">Nothing was looked up.</b> {keepWhole(wrong.text)}
+            </p>{" "}
+            {wrong.suggestion ? (
+              <Link
+                href={`/uscis-case-status?receipt=${wrong.suggestion}`}
+                className="link inline-flex min-h-11 items-center font-bold"
+              >
+                Did you mean {wrong.suggestion}?
+              </Link>
+            ) : null}
+          </div>
+        </div>
       ) : null}
 
       {stateNumber ? (
@@ -319,7 +329,7 @@ export default async function UscisCaseStatusPage({
         <PremiumStatusCard
           form={seen.form}
           status={seen.status}
-          visits={visits?.visits ?? [{ status: seen.status, grp: seen.grp, firstSeen: seen.since_on || null, uscOn: null }]}
+          visits={visits?.visits ?? [{ status: seen.status, grp: seen.grp, firstSeen: seen.since_on || null, uscOn: seen.usc_on ?? null }]}
           today={easternDay()}
         />
       ) : null}

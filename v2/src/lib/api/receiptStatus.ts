@@ -18,7 +18,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { budgetResetEastern } from "@/lib/dolMiss";
 import { bumpDocCount } from "@/lib/db/embedLookup";
 import { one } from "@/lib/db/client";
-import { getReceiptLastStatus, getReceiptVisits, type ReceiptLastStatus } from "@/lib/db/uscisSample";
+import { getReceiptLastStatus, type ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { RECEIPT_SHAPE_MESSAGE, normaliseReceipt } from "@/lib/uscis/receipt";
 import { API_RECEIPT_DAILY_CAP, type ApiPlan } from "@convex/lib/apiPlans";
@@ -87,17 +87,6 @@ async function charge(account: string, plan: ApiPlan, now: Date): Promise<Refusa
   };
 }
 
-/** The day USCIS's own words give for the newest status; null when we don't have it, undefined when it couldn't be read. */
-async function uscisDay(receipt: string, seen: ReceiptLastStatus): Promise<string | null | undefined> {
-  try {
-    const newest = (await getReceiptVisits(receipt, seen))?.visits.at(-1);
-    return newest?.status === seen.status ? (newest.uscOn ?? null) : null;
-  } catch (err) {
-    console.error("[apiReceipt] history read failed:", kindOf(err));
-    return undefined;
-  }
-}
-
 /** The answer for what a caller sent as the receipt number, under the caller's own day. */
 export async function lookUpReceipt(caller: KeyCaller, asked: unknown, now: Date = new Date()): Promise<ReadResult<ReceiptStatusAnswer>> {
   const receipt = typeof asked === "string" && asked.length <= 40 ? normaliseReceipt(asked) : null;
@@ -117,7 +106,6 @@ export async function lookUpReceipt(caller: KeyCaller, asked: unknown, now: Date
   }
   const url = `${SITE_URL}/uscis-case-status`;
   if (!seen) return { ok: true, data: UNCHECKED_RECEIPT, meta: { source: SOURCE, asOf: null, url } };
-  const since = await uscisDay(receipt, seen);
   return {
     ok: true,
     data: {
@@ -126,12 +114,12 @@ export async function lookUpReceipt(caller: KeyCaller, asked: unknown, now: Date
       status: seen.status,
       group: seen.grp,
       checkedOn: seen.checked_on,
-      statusSince: since ?? null,
+      statusSince: seen.usc_on ?? null,
       firstSeenOn: seen.since_on,
       receivedMonth: seen.month ?? null,
       note: lastSeenNote(formatAsOf(seen.checked_on) ?? seen.checked_on),
       uscisUrl: RECEIPT_STATUS_PAGE,
-      unreadable: since === undefined ? ["statusSince"] : [],
+      unreadable: [],
     },
     meta: { source: SOURCE, asOf: seen.checked_on, url },
   };

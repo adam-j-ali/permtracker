@@ -15,7 +15,6 @@ export const revalidate = 0;
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
 // "Case Was Received At My Local Office" is a move, never the day the filing came in.
 const RECEIVED = /^Case Was Received\b(?! at)/i;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(req: Request): Promise<Response> {
   const r = (new URL(req.url).searchParams.get("r") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 13);
@@ -25,8 +24,7 @@ export async function GET(req: Request): Promise<Response> {
     const seen = await getReceiptLastStatus(r);
     const visits = seen ? await getReceiptVisits(r, seen) : null;
     const steps = visits?.source === "history" ? visits.visits : [];
-    const newest = steps.at(-1) ?? null;
-    const received = steps.find((v) => RECEIVED.test(v.status))?.firstSeen ?? null;
+    const received = steps.find((v) => RECEIVED.test(v.status))?.uscOn ?? null;
     const form = seen?.form ?? null;
     const status = seen?.status ?? null;
     if (!form && !status) return NextResponse.json({ known: false }, { headers: { "Cache-Control": "private, max-age=120" } });
@@ -35,9 +33,9 @@ export async function GET(req: Request): Promise<Response> {
         known: true,
         form,
         status,
-        // USCIS's own day for the newest status, when its history says it.
-        statusOn: newest && newest.status === status && newest.firstSeen && DAY.test(newest.firstSeen) ? newest.firstSeen : null,
-        receivedOn: received && DAY.test(received) ? received : null,
+        // The days USCIS's own words give, never the days we first looked (Dec 28 2026: those filled the received date).
+        statusOn: seen?.usc_on ?? null,
+        receivedOn: received,
         checkedOn: seen?.checked_on ?? null,
       },
       { headers: { "Cache-Control": "private, max-age=120" } },

@@ -235,7 +235,7 @@ function receiptAnswer(receipt: string, seen: ReceiptLastStatus | null, months: 
           group: seen.grp,
           word: SAMPLE_GROUP_WORD[seen.grp] ?? seen.grp,
           tint: SAMPLE_GROUP_TINT[seen.grp] ?? "flat",
-          since: seen.since_on,
+          since: seen.usc_on ?? seen.since_on,
           checked: seen.checked_on,
         }
       : null,

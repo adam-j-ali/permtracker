@@ -291,7 +291,7 @@ export function typedReceiptView(r: DecodedReceipt, t: TypedReceiptData, block: 
   if (t.seen) {
     const rows: View["rows"] = [{ label: "USCIS says", value: t.seen.status }];
     if (t.form) rows.push({ label: "Form", value: t.form });
-    rows.push({ label: "Status first seen", value: shortDate(t.seen.since) ?? t.seen.since });
+    rows.push({ label: "At this status since", value: shortDate(t.seen.since) ?? t.seen.since });
     rows.push(...numberRows(r));
     if (block) rows.push(...inBlock(block));
     return {

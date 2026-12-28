@@ -90,17 +90,23 @@ export const isYoung = (doc: Pick<StepTimesDoc, "days">): boolean => doc.days < 
 export const STEP_FORMS = ["I-485", "I-765", "I-131", "I-140", "I-130"] as const;
 
 /**
- * A receipt's history with its current status ending on the day the cases table last checked it. The history load
- * leaves the newest row's last day as it is when nothing else changed (Dec 2 2026: every open case is seen again within
- * two days, about 2.6 million such writes a day), so its last day comes from the newest status the sample holds, as the
- * moves' visits already do.
+ * A receipt's history brought up to the newest status the sample holds. The history loads after the cases table, so a
+ * case that has just moved is there one status behind its own card: the newest status joins as the last visit (Dec 28
+ * 2026). Its days: the load leaves the newest row's last day as it is when nothing else changed (Dec 2 2026: every open
+ * case is seen again within two days, about 2.6 million such writes a day), so that day comes from the cases table too.
  */
 export function withNewestCheck(
   visits: readonly RoadVisit[],
-  newest: { status: string; checked_on: string } | null,
+  newest: { status: string; grp: string; since_on: string; checked_on: string } | null,
 ): RoadVisit[] {
   const last = visits[visits.length - 1];
-  if (!last || !newest || last.status !== newest.status || !/^\d{4}-\d{2}-\d{2}$/.test(newest.checked_on)) return [...visits];
+  if (!last || !newest || !/^\d{4}-\d{2}-\d{2}$/.test(newest.checked_on)) return [...visits];
+  if (last.status !== newest.status) {
+    const moved = last.firstSeen !== null && newest.since_on > last.firstSeen;
+    return moved
+      ? [...visits, { status: newest.status, grp: newest.grp, firstSeen: newest.since_on, lastSeen: newest.checked_on, uscOn: null }]
+      : [...visits];
+  }
   if (last.lastSeen && last.lastSeen >= newest.checked_on) return [...visits];
   return [...visits.slice(0, -1), { ...last, lastSeen: newest.checked_on }];
 }

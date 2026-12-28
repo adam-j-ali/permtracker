@@ -35,6 +35,7 @@ export interface ReceiptSeen {
   status: string;
   checked_on: string;
   since_on: string;
+  usc_on?: string | null;
 }
 
 /** A receipt's block on its card: the block, its day, and the mix of its cases for the receipt's form. */
@@ -109,7 +110,7 @@ export interface ShownStatus {
   grp: string;
   /** The Eastern day of the reading. */
   checkedDay: string;
-  /** The Eastern day the status was first seen, when known. */
+  /** The day the case took this status: USCIS's own when its words gave one, else the Eastern day a check first saw it. */
   sinceDay: string | null;
   from: "alert" | "sample";
 }
@@ -131,7 +132,7 @@ export function shownStatus(watch: ReceiptWatchReading | null, seen: ReceiptSeen
         }
       : null;
   const sample: ShownStatus | null = seen
-    ? { status: seen.status, grp: seen.grp, checkedDay: seen.checked_on, sinceDay: seen.since_on || null, from: "sample" }
+    ? { status: seen.status, grp: seen.grp, checkedDay: seen.checked_on, sinceDay: (seen.usc_on ?? seen.since_on) || null, from: "sample" }
     : null;
   if (alert && sample) return sample.checkedDay > alert.checkedDay ? sample : alert;
   return alert ?? sample;

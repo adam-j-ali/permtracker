@@ -152,16 +152,26 @@ export interface ReceiptLastStatus {
   grp: string;
   status: string;
   checked_on: string;
+  /** The day our sample first saw it. */
   since_on: string;
+  /** The day USCIS's own words give for it ("As of July 12, 2026, ..."), from its history; null until that has loaded. */
+  usc_on?: string | null;
   /** The month USCIS received the case ("2026-04"), when the sample read one. */
   month?: string | null;
 }
 
+/**
+ * USCIS's own day for a case's newest status, beside its row in `uscis_sample_cases AS c`: the history's newest row, and
+ * only when it's that status (a case can go back to one it held before, whose old day isn't this one's).
+ */
+const USCIS_DAY = `(SELECT CASE WHEN h.status = c.status THEN h.usc_on END FROM uscis_sample_history AS h
+        WHERE h.receipt = c.receipt ORDER BY h.first_seen DESC, h.status DESC LIMIT 1) AS usc_on`;
+
 /** The newest status the sample saw for one receipt, for that receipt's own lookup only; null when it wasn't sampled. */
 export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLastStatus | null> {
   if (!/^[A-Z]{3}\d{10}$/.test(receipt)) return null;
-  const r = await one<{ form: string | null; grp: string; status: string; checked_on: string; since_on: string; month: string | null }>(
-    "SELECT form, grp, status, checked_on, since_on, month FROM uscis_sample_cases WHERE receipt = ?",
+  const r = await one<{ form: string | null; grp: string; status: string; checked_on: string; since_on: string; month: string | null; usc_on: string | null }>(
+    `SELECT form, grp, status, checked_on, since_on, month, ${USCIS_DAY} FROM uscis_sample_cases AS c WHERE receipt = ?`,
     [receipt],
   );
   return r
@@ -171,6 +181,7 @@ export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLast
         status: String(r.status),
         checked_on: String(r.checked_on),
         since_on: String(r.since_on),
+        usc_on: dayOrNull(r.usc_on),
         month: r.month ? String(r.month) : null,
       }
     : null;
@@ -204,8 +215,9 @@ const dayOrNull = (v: unknown): string | null => (typeof v === "string" && /^\d{
 
 /**
  * One receipt's statuses in order, for that receipt's own lookup only (as getReceiptLastStatus): its history once that
- * has loaded, else the moves the nightly load recorded, ended by the newest status the sample holds. Null when the
- * sample has seen it hold one status only: the status card already says that.
+ * has loaded, else the moves the nightly load recorded, ended by the newest status the sample holds. One status is a
+ * history too: its row holds the day USCIS's own words give (Dec 28 2026: it answered null, so a case at one status read
+ * as there since our first look, months after USCIS's day). Null when neither table knows the number.
  */
 export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatus | null): Promise<ReceiptVisits | null> {
   if (!/^[A-Z]{3}\d{10}$/.test(receipt)) return null;
@@ -215,7 +227,7 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
         WHERE receipt = ? ORDER BY first_seen, status LIMIT 60`,
       [receipt],
     );
-    if (got.length > 1) {
+    if (got.length > 0) {
       return {
         source: "history",
         visits: withNewestCheck(
@@ -230,7 +242,6 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
         ),
       };
     }
-    if (got.length === 1) return null;
   }
   // SELECT *: the days the old status was seen (from_first, from_last) are on moves recorded since Nov 29 2026 only.
   const moves = await rows<Record<string, unknown>>(
@@ -512,14 +523,14 @@ export async function getReceiptsLastStatus(receipts: readonly string[]): Promis
   const wanted = [...new Set(receipts.filter((r) => /^[A-Z]{3}\d{10}$/.test(r)))].slice(0, OWN_RECEIPTS_MAX);
   if (!wanted.length) return {};
   const got = await rows<Record<string, unknown>>(
-    `SELECT receipt, form, grp, status, checked_on, since_on FROM uscis_sample_cases
+    `SELECT receipt, form, grp, status, checked_on, since_on, ${USCIS_DAY} FROM uscis_sample_cases AS c
       WHERE receipt IN (${wanted.map(() => "?").join(", ")})`,
     [...wanted],
   );
   const out: Record<string, ReceiptLastStatus> = {};
   for (const r of got) {
     const { receipt, ...seen } = caseRow(r);
-    out[receipt] = seen;
+    out[receipt] = { ...seen, usc_on: dayOrNull(r.usc_on) };
   }
   return out;
 }

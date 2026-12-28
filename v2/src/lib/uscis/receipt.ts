@@ -285,7 +285,7 @@ export function looksLikeReceipt(input: string): boolean {
  * hint and the server notice cannot say different things.
  */
 export const RECEIPT_SHAPE_MESSAGE =
-  "A USCIS receipt number is three letters and ten digits, like EAC3512345678, with no spaces or dashes. It's on the top of every I-797 notice.";
+  "A USCIS receipt number is three letters and ten digits, like EAC3512345678. It's on the top of every I-797 notice.";
 
 /** What the characters typed so far say, in one line. The day digits wait for the result, where their caveat is. */
 export function receiptReadingLine(r: PartialReceipt): string {
@@ -312,6 +312,38 @@ export const STATE_NUMBER_MESSAGE =
 /** State's visa status page, where a case number of its own is checked. */
 export const STATE_STATUS_URL = "https://ceac.state.gov/CEACStatTracker/Status.aspx";
 
+/** The fiscal year a service center's number names when that year hasn't started, so no notice can carry it yet. */
+const yearAhead = (r: PartialReceipt): number | null =>
+  r.series === "lockbox" || r.series === "day" ? yearNotStarted(r.typed) : null;
+
+const yearAheadLine = (r: PartialReceipt, year: number): string =>
+  `Check the two digits after ${r.prefix}: fiscal year ${year} hasn't started, so no receipt carries it yet.`;
+
+/**
+ * What was sent in place of a receipt number, for the answer after a lookup: what's wrong, and the number with one
+ * usual typo fixed when that's all it takes.
+ */
+export function wrongReceipt(input: string): { text: string; suggestion: string | null } {
+  const r = readPartialReceipt(input);
+  if (r.otherKind === "a-number") return { text: A_NUMBER_MESSAGE, suggestion: null };
+  const short =
+    !r.problem && r.prefix && r.remaining > 0
+      ? `It has ${r.typed.length} of the 13 characters, so ${r.remaining} ${r.remaining === 1 ? "digit is" : "digits are"} missing.`
+      : null;
+  return { text: `${receiptProblemLine(r) ?? short ?? ""} ${RECEIPT_SHAPE_MESSAGE}`.trim(), suggestion: r.suggestion };
+}
+
+/**
+ * Why a whole number may be a slip, or null. It's looked up all the same: a few real receipts carry letters USCIS's
+ * list leaves out (six such prefixes had answered by Dec 28 2026).
+ */
+export function receiptDoubt(receipt: string): string | null {
+  const r = readPartialReceipt(receipt);
+  if (r.unknownPrefix) return `${r.prefix} isn't on USCIS's list of receipt letters, so check the first three against your notice.`;
+  const ahead = yearAhead(r);
+  return ahead ? yearAheadLine(r, ahead) : null;
+}
+
 /**
  * One reading for every box a receipt is typed in (the lookup box, the app's case form): null for an empty box, a
  * warning for an A-number or the first wrong character, otherwise what the characters so far say.
@@ -323,7 +355,7 @@ export function describeTypedReceipt(input: string): { tone: "info" | "warn"; te
   if (r.otherKind === "state") return { tone: "warn", text: STATE_NUMBER_MESSAGE };
   const problem = receiptProblemLine(r);
   if (problem) return { tone: "warn", text: problem };
-  const ahead = r.series === "lockbox" || r.series === "day" ? yearNotStarted(r.typed) : null;
-  if (ahead) return { tone: "warn", text: `Check the two digits after ${r.prefix}: fiscal year ${ahead} hasn't started, so no receipt carries it yet.` };
+  const ahead = yearAhead(r);
+  if (ahead) return { tone: "warn", text: yearAheadLine(r, ahead) };
   return { tone: "info", text: receiptReadingLine(r) };
 }
