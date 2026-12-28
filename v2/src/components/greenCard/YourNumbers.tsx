@@ -14,11 +14,12 @@ import { formatShareOf } from "@/lib/format";
 import type { HomeNumber } from "@/lib/greenCard/home";
 import { numberGroups } from "@/lib/greenCard/numberGroups";
 import { unreadReceipt } from "@/lib/numberStatuses";
+import { isFinalStatus } from "@convex/lib/uscisWatch";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 
 /** A receipt USCIS hasn't decided: silent updates come before a decision, and a decided one has none left to read. */
-const isUndecided = (n: HomeNumber): boolean => n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "");
+const isUndecided = (n: HomeNumber): boolean => n.kind === "receipt" && !isFinalStatus(n.grp, n.status);
 
 /**
  * "Your numbers": every case and receipt number the person holds, one short row each, kept together by the case it's

@@ -11,7 +11,7 @@
  * - a sort: newest (the newest news first), oldest (the order followed, the default), number (A to Z).
  * - anything else: a part of a number, a line or a name to find ("IOE09", "india").
  */
-import { isFinalGroup } from "./uscisWatch";
+import { isFinalStatus, isIntentNotice } from "./uscisWatch";
 import { sameTarget, type TelegramTarget } from "./telegramKinds";
 import { formOfWords } from "./roadNumbers";
 import { followLine } from "./telegramWords";
@@ -205,9 +205,9 @@ function isState(f: ChatFollow, state: State): boolean {
   if (f.target.kind === "receipt") {
     const group = f.group ?? undefined;
     if (state === "approved") return group === "approved";
-    if (state === "denied") return group !== undefined && DENIED_GROUPS.has(group);
-    if (state === "evidence") return group === "rfe";
-    const final = isFinalGroup(group);
+    const final = isFinalStatus(group, f.status);
+    if (state === "denied") return final && group !== undefined && DENIED_GROUPS.has(group);
+    if (state === "evidence") return group === "rfe" || isIntentNotice(f.status);
     return state === "decided" ? final : !final;
   }
   const program = programOfCase(f);

@@ -85,7 +85,7 @@ import { enqueueEvent } from "./lib/webhookQueue";
 import {
   groupTone,
   HISTORY_ENTRIES_MAX,
-  isFinalGroup,
+  isFinalStatus,
   MAX_RECEIPTS_PER_ADDRESS,
   RECEIPT_ALERT_COOLDOWN_MS,
   receiptBlockUrl,
@@ -580,7 +580,7 @@ export const recordResults = internalMutation({
       }
 
       const moved = held.status !== r.status;
-      const final = isFinalGroup(r.group);
+      const final = isFinalStatus(r.group, r.status);
       // How long the change could have waited for us. The first status found is no move: nothing came before it.
       if (moved && held.status !== undefined && held.checkedAt !== undefined) {
         gaps.push({ day: easternDay(r.checkedAt), minutes: Math.round((r.checkedAt - held.checkedAt) / MS_PER_MINUTE) });
@@ -962,7 +962,7 @@ export const sendForAddress = internalAction({
         fromStatus: i.fromStatus,
         toStatus: i.toStatus,
         tone: groupTone(i.group),
-        isFinal: isFinalGroup(i.group),
+        isFinal: isFinalStatus(i.group, i.toStatus),
         checkedAt: checkedLabel(i.checkedAt),
         statusUrl: receiptPageUrl(i.receipt),
         blockUrl: receiptBlockUrl(i.receipt),

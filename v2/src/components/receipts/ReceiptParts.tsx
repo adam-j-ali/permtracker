@@ -62,7 +62,7 @@ export function ReceiptStatusBadge({ grp, className = "" }: { grp: string; class
 export function ReceiptDays({ item, figures, state, className = "" }: { item: AppReceipt; figures: ReceiptFigures | undefined; state: FiguresState; className?: string }) {
   if (state === "loading") return null;
   const shown = shownStatus(item.watch.state === "on" ? item.watch : null, figures?.seen ?? null);
-  const count = receiptDayCount(item.days, shown?.grp ?? null, easternDay());
+  const count = receiptDayCount(item.days, shown, easternDay());
   if (!count) return null;
   return (
     <p className={className}>

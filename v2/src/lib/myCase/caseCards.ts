@@ -11,7 +11,7 @@ import { holdsPermNumber, holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { eta9089Filed, i140Filed, withoutPlannedFilings, type FiledInput } from "@convex/lib/perm/filed";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { denialStands } from "@convex/lib/road/caseRoadView";
-import { watchableReceipt } from "@convex/lib/uscisWatch";
+import { isFinalStatus, watchableReceipt } from "@convex/lib/uscisWatch";
 
 import { estimateOfStep, type WindowStepId } from "@/lib/caseRoadView";
 import { VISA_PETITION_DATES } from "@/lib/caseStepEstimates";
@@ -108,15 +108,9 @@ const FORMS: readonly FormRow[] = [
   { form: "I-129", name: "Temporary worker petition", filed: "h2PetitionFilingDate", yes: "h2PetitionApprovalDate", no: "h2PetitionDenialDate", receipt: "h2ReceiptNumber", formOf: (c) => (c.caseType === "cw1" ? "I-129CW" : "I-129") },
 ];
 
-/** How a status group USCIS's words fall in ends a case; every other group is still waiting. */
-const ENDS: Readonly<Record<string, Exclude<CaseCardTone, "waiting">>> = {
-  approved: "good",
-  denied: "bad",
-  withdrawn: "ended",
-  closed: "ended",
-  rejected: "ended",
-  revoked: "ended",
-};
+/** How USCIS's status ends a case, or null while it's still waiting. */
+const endOf = (read: { grp: string; status: string }): Exclude<CaseCardTone, "waiting"> | null =>
+  !isFinalStatus(read.grp, read.status) ? null : read.grp === "approved" ? "good" : read.grp === "denied" ? "bad" : "ended";
 const END_WORDS = { good: "Approved", bad: "Denied" } as const;
 
 const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
@@ -160,7 +154,7 @@ export function caseCards(cases: readonly Row[], today: string, watches: Readonl
       const approved = yes && yes <= today ? yes : null;
       const denied = !approved && no && no <= today && (!f.step || denialStands(c as never, f.step)) ? no : null;
       const read = !approved && !denied && receipt ? shownStatus(watches.get(receipt) ?? null, null) : null;
-      const readEnd = read ? (ENDS[read.grp] ?? null) : !approved && !denied ? (f.endedAs?.(withoutPlannedFilings(c, today)) ?? null) : null;
+      const readEnd = read ? endOf(read) : !approved && !denied ? (f.endedAs?.(withoutPlannedFilings(c, today)) ?? null) : null;
       // A final status we read ends the count with no day: `sinceDay` is when a check first saw it, which for a receipt
       // decided before it was followed is years after USCIS decided.
       const decided = approved ?? denied;

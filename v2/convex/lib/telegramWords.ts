@@ -14,7 +14,7 @@ import type { BlockCounts } from "./blockUpdate";
 import { lineName, linePath } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
 import type { CountryKey } from "./perm/calculators/priorityDate";
-import { groupTone, isFinalGroup, receiptPageUrl } from "./uscisWatch";
+import { groupTone, isFinalStatus, receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
 import type { ChatFollow, ListAsk } from "./telegramList";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
@@ -383,7 +383,7 @@ export function matchMessage(m: MatchTold): TelegramMessage {
 }
 
 /**
- * A receipt's move. A final status (its group, `isFinalGroup`) is level with the email: good news (the notes' own
+ * A receipt's move. A final status (its group, `isFinalStatus`) is level with the email: good news (the notes' own
  * rule, `receiptGoodNews`) opens with congratulations, and it carries the email's receipt steps (`receiptNextSteps`).
  * The rating is asked once, on the decision itself (an approval, or a status that isn't good news), never again for
  * the card's later steps; the review ask follows it on good news.
@@ -398,7 +398,7 @@ export function receiptMessage(a: {
   rate?: boolean;
 }): TelegramMessage {
   const group = a.group ?? undefined;
-  const isFinal = isFinalGroup(group);
+  const isFinal = isFinalStatus(group, a.to);
   const good = isFinal && receiptGoodNews(group, a.to);
   // The decision itself: an approval, or a final status that isn't good news; never the card's later steps.
   const decision = isFinal && (!good || isReceiptApproval(a.to));

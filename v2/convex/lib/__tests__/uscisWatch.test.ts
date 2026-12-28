@@ -8,7 +8,7 @@ import { uscisCheckedNote } from "../mailKinds";
 import {
   bearerToken,
   groupTone,
-  isFinalGroup,
+  isFinalStatus,
   parseResults,
   receiptBlockUrl,
   receiptPageUrl,
@@ -107,8 +107,10 @@ describe("the rest", () => {
   });
 
   it("calls the decided groups final, and the rest not", () => {
-    expect(["approved", "denied", "withdrawn", "closed", "revoked", "rejected", "decided"].every(isFinalGroup)).toBe(true);
-    expect(["rfe", "waiting", "other", "none", undefined].some(isFinalGroup)).toBe(false);
+    expect(["approved", "denied", "withdrawn", "closed", "revoked", "rejected", "decided"].every((g) => isFinalStatus(g, "Case Was Updated"))).toBe(true);
+    expect(["rfe", "waiting", "other", "none", undefined].some((g) => isFinalStatus(g, "Case Was Updated"))).toBe(false);
+    expect(isFinalStatus("revoked", "Case Approval Was Revoked")).toBe(true);
+    expect(isFinalStatus("revoked", "Intent to Revoke Notice Was Sent")).toBe(false);
     expect(groupTone("approved")).toBe("good");
     expect(groupTone("denied")).toBe("bad");
     expect(groupTone("waiting")).toBe("neutral");

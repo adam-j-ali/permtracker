@@ -7,6 +7,7 @@
  * shows no count: a wait that had ended would otherwise keep growing.
  */
 import { longDate } from "@convex/lib/months";
+import { isFinalStatus } from "@convex/lib/uscisWatch";
 import { daysBetween } from "@/lib/time";
 
 export interface ReceiptOwnDays {
@@ -24,10 +25,7 @@ export interface ReceiptDayCount {
   span: string;
 }
 
-/** The status groups that end a receipt (src/lib/myCase/caseCards.ts ENDS). */
-const FINAL_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdrawn", "closed", "rejected", "revoked"]);
-
-export function receiptDayCount(own: ReceiptOwnDays | undefined, group: string | null, today: string): ReceiptDayCount | null {
+export function receiptDayCount(own: ReceiptOwnDays | undefined, shown: { grp: string; status: string } | null, today: string): ReceiptDayCount | null {
   // An answer kept from before the days came with the list has none.
   if (!own) return null;
   const from = own.filed ?? own.received;
@@ -46,7 +44,7 @@ export function receiptDayCount(own: ReceiptOwnDays | undefined, group: string |
       span: `${say(from)} to ${say(to)}`,
     };
   }
-  if (group && FINAL_GROUPS.has(group)) return null;
+  if (shown && isFinalStatus(shown.grp, shown.status)) return null;
   const days = daysBetween(from, today);
   return { days, words: `${days === 1 ? "day" : "days"} since ${start}`, span: `Counted from ${say(from)}` };
 }

@@ -12,6 +12,7 @@ import { DAILY_MOVES } from "@convex/lib/blockUpdate";
 import { namedFollow } from "@convex/lib/followKinds";
 import { formMonthWords } from "@convex/lib/monthAlerts";
 import { longDate, monthYear } from "@convex/lib/months";
+import { isFinalStatus } from "@convex/lib/uscisWatch";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
@@ -209,7 +210,7 @@ function receiptNumber(
   const state = r.watch?.state;
   // With no reading of the number yet, a decision the person's own case already holds is its status.
   const said = shown ? null : decisionOnCase(holder, r.field);
-  const decided = (!!shown && DECIDED_GROUPS.has(shown.grp)) || said !== null;
+  const decided = (!!shown && isFinalStatus(shown.grp, shown.status)) || said !== null;
   // A receipt on a case that isn't a green card road (a TPS or OPT work permit, an O-1's petition) is never set against
   // a green card step's usual time: a TPS work permit isn't one filed with an I-485.
   const timed = !holder || greenCardRoadCase(holder);
@@ -235,7 +236,6 @@ function receiptNumber(
 
 /** Which receipt "People like you" speaks for: the I-485 first, then its work permit and travel document, then the I-140. */
 const PEER_RANK: Record<string, number> = { "I-485": 4, "I-765": 3, "I-131": 3, "I-140": 2, "I-360": 2, "I-526": 2, "I-130": 1 };
-const DECIDED_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdrawn", "closed", "revoked", "rejected"]);
 
 /**
  * Where the person's own case stands in its group, after the group's decided share: still waiting, or decided. Only an
@@ -249,7 +249,7 @@ function yoursClause(standing: PeerStanding | null, waiting: number, counted: nu
   return " Yours is among them.";
 }
 
-const standingOfGroup = (grp: string): PeerStanding => (grp === "approved" ? "ahead" : DECIDED_GROUPS.has(grp) ? "decided" : "waiting");
+const standingOf = (shown: { grp: string; status: string }): PeerStanding => (shown.grp === "approved" ? "ahead" : isFinalStatus(shown.grp, shown.status) ? "decided" : "waiting");
 
 /** The same for DOL's status, by the site's one reading of it. */
 const STANDING_OF_TINT: Record<CaseStatusTint, PeerStanding> = { good: "ahead", bad: "decided", withdrawn: "decided", flat: "decided", wait: "waiting", aside: "waiting" };
@@ -283,7 +283,7 @@ function peersFrom(
   const form = pick.f.form && pick.f.form !== "USCIS" ? pick.f.form : pick.r.form;
   const month = monthYear(c.month) ?? c.month;
   const shown = shownStatus(pick.r.watch, pick.f.seen);
-  const standing = shown ? standingOfGroup(shown.grp) : null;
+  const standing = shown ? standingOf(shown) : null;
   return {
     line: `${progressShare(c.decided, c.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
     share: c.decided,

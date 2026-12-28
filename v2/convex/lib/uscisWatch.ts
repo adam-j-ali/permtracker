@@ -73,8 +73,12 @@ export const USCIS_GROUPS = uscisGroupValidator.members.map((m) => m.value) as r
 /** Groups that end a filing. A year after one with nothing new, the watch ends. */
 const FINAL_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdrawn", "closed", "revoked", "rejected", "decided"]);
 
-export function isFinalGroup(group: string | undefined): boolean {
-  return group !== undefined && FINAL_GROUPS.has(group);
+/** A notice that USCIS means to deny, revoke or end something. It asks for an answer, so nothing has ended yet. */
+export const isIntentNotice = (status: string | null | undefined): boolean => /\bintent to\b/i.test(status ?? "");
+
+/** Whether a receipt's status ends its filing. The title counts too: a notice of intent to revoke is in the "revoked" group. */
+export function isFinalStatus(group: string | null | undefined, status: string | null | undefined): boolean {
+  return group != null && FINAL_GROUPS.has(group) && !isIntentNotice(status);
 }
 
 /** The groups a reader would call good news, for an email's colour. Words carry the meaning. */

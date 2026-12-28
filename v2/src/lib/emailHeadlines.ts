@@ -45,6 +45,25 @@ export function uscisTint(title: string): CaseStatusTint {
   return group === "closed" || group === "decided" ? "flat" : "wait";
 }
 
+const MOVED = (what: string): string => `Your ${what} moved at USCIS`;
+
+/**
+ * A status its group's verdict would get wrong: a notice of intent asks for an answer and decides nothing yet, and a missed
+ * appointment has to be moved within days.
+ */
+const OWN_HEADLINE: Readonly<Record<string, (what: string) => string>> = {
+  "Notice of Intent to Deny Was Sent": (what) => `USCIS sent a notice of intent to deny your ${what}`,
+  "Intent to Revoke Notice Was Issued": (what) => `USCIS sent a notice of intent to revoke your ${what}`,
+  "Intent to Revoke Notice Was Sent": (what) => `USCIS sent a notice of intent to revoke your ${what}`,
+  "Notice Of USCIS' Intent To Terminate My Status Was Mailed": () => "USCIS sent a notice of intent to end your status",
+  // Ten days to ask for a new one, so the headline says what was missed.
+  "Failure to Appear for Interview": (what) => `USCIS says the interview for your ${what} was missed`,
+  "Failure to Appear for Biometrics Appointment": (what) => `USCIS says the fingerprint appointment for your ${what} was missed`,
+  "TPS Country Designation Terminated by FRN": MOVED,
+  "Withdrawal Notice Was Sent": MOVED,
+  "Appeal/Motion Was Dismissed": () => "USCIS dismissed an appeal or motion",
+};
+
 const VERDICT: Readonly<Record<string, string>> = {
   approved: "USCIS approved",
   denied: "USCIS denied",
@@ -58,13 +77,15 @@ const VERDICT: Readonly<Record<string, string>> = {
  */
 export function receiptHeadline(form: string | null, from: string, to: string): string {
   const what = form ?? "receipt";
+  const own = OWN_HEADLINE[to];
+  if (own && from !== to) return own(what);
   const group = uscisGroup(to);
   if (group && group !== uscisGroup(from)) {
     const verdict = VERDICT[group];
     if (verdict) return `${verdict} your ${what}`;
     if (group === "rfe") return "USCIS asked for more evidence";
   }
-  return `Your ${what} moved at USCIS`;
+  return MOVED(what);
 }
 
 /** The colour of a saved case's own line: a consulate's status, else USCIS's title. */
