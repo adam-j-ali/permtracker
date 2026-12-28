@@ -103,6 +103,8 @@ describe("searchCases across the two databases", () => {
       return [{ n: Math.min(wordsMatch, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
     }
     if (/^SELECT COUNT\(\*\) AS n FROM case_search(_text AS t)? /.test(sql)) return [{ n: filtered }];
+    // An employer still filing: its newest days fill the page.
+    if (sql.includes("'-90 days'")) return [{ n: 1000 }];
     return [];
   };
   const listSql = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM case_search"))!;
@@ -127,6 +129,48 @@ describe("searchCases across the two databases", () => {
     expect(listSql(seen)).toMatch(/\+program IN/);
     expect(listSql(seen)).toMatch(/ORDER BY filed_on DESC/);
     expect(counts(seen)).toBe(1);
+  });
+
+  // Dec 28 2026, live: a name whose cases were all old walked years of newer LCAs before its first, past the 20 s limit.
+  it("lists a common name's old cases by their own filing days, page for page as the walk lists them", async () => {
+    const seen: string[] = [];
+    let recent = 0;
+    const broad: Reader = async (sql, args, table) => {
+      seen.push(sql);
+      if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM \w+_text /.test(sql)) return [{ n: 5000 }];
+      if (sql.includes("'-90 days'")) return [{ n: recent }];
+      return split(sql, args, table);
+    };
+    for (const over of [{ text: "acme" }, { text: "engineer" }, { text: "engineer", programs: ["perm" as const] }]) {
+      for (const page of [1, 2, 3]) {
+        const asked = q({ ...over, page, per: 2 });
+        recent = 0;
+        const byDay = await searchCases(asked, broad);
+        recent = 1000;
+        const walked = await searchCases(asked, broad);
+        expect(numbers(byDay.rows), JSON.stringify([over, page])).toEqual(numbers(walked.rows));
+      }
+    }
+    expect(seen.some((s) => s.includes("COALESCE(g.filed, 0) >= ?"))).toBe(true);
+    // Until the search file holds the filing days, the walk stays the way in.
+    seen.length = 0;
+    recent = 0;
+    await searchCases(q({ text: "engineer" }), broad, { case_search: new Set(), lca_search: new Set() });
+    expect(seen.some((s) => s.includes("g.filed"))).toBe(false);
+  });
+
+  it("lists a first letter's few cases by their own filing days, page for page as the walk lists them", async () => {
+    const none = { case_search: new Set<string>(), lca_search: new Set<string>() };
+    for (const over of [{ letters: ["A"] }, { letters: ["A", "B"], groups: ["approved" as const] }, { letters: ["G", "#"], programs: ["perm" as const] }]) {
+      for (const page of [1, 2, 3]) {
+        const asked = q({ ...over, page, per: 2 });
+        const seen: string[] = [];
+        const byDay = await searchCases(asked, (sql, args, table) => (seen.push(sql), split(sql, args, table)));
+        const walked = await searchCases(asked, split, none);
+        expect(byDay, JSON.stringify([over, page])).toEqual(walked);
+        if (walked.rows.length) expect(seen.some((s) => s.includes("COALESCE(g.filed, 0) >= ?")), JSON.stringify([over, page])).toBe(true);
+      }
+    }
   });
 
   it("reads a program filter that holds every row of its table as no filter (the LCA table holds LCAs alone)", async () => {

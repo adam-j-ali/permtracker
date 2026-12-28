@@ -389,11 +389,17 @@ function letterRanges(letters: readonly string[]): Test[] {
  * index (the name, the program, the status group, the row id), so no case is opened.
  */
 function letterCount(q: SearchQuery, table: IndexTable): { countSql: string; countArgs: Arg[] } {
+  const { each, args } = letterParts(q, table, "COUNT(*)");
+  return { countSql: `SELECT ${each.map((one) => `(${one})`).join(" + ")} AS n`, countArgs: args };
+}
+
+/** One statement for each of the letters' ranges, read from the employer's sort index alone. */
+function letterParts(q: SearchQuery, table: IndexTable, column: "COUNT(*)" | "rowid AS id"): { each: string[]; args: Arg[] } {
   const where = whereOf(q, table, undefined, { datesFirst: false, broadWords: false, byLetter: true });
   const ranges = letterRanges(q.letters);
   return {
-    countSql: `SELECT ${ranges.map((r) => `(SELECT COUNT(*) FROM ${table} ${andWhere(where.clause, r.sql)})`).join(" + ")} AS n`,
-    countArgs: ranges.flatMap((r) => [...where.args, ...r.args]),
+    each: ranges.map((r) => `SELECT ${column} FROM ${table} ${andWhere(where.clause, r.sql)}`),
+    args: ranges.flatMap((r) => [...where.args, ...r.args]),
   };
 }
 
@@ -1229,6 +1235,70 @@ function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | unde
     args: [...kept.args, wordQuery(q.text!)!, ...(hidden?.args ?? [])],
   };
 }
+
+/**
+ * The newest page of a search of common words, beside programs and statuses at most, when its cases are old. A walk
+ * down the dates tests every newer case before it meets the first one, so an employer that stopped filing years ago
+ * read most of the index and ran past the 20 s limit (Dec 28 2026, live). `recent` says whether the newest 90 days
+ * hold the whole page, which keeps the walk; if not, the page comes from the matches' own days (newestByDay). Timed on
+ * the live file that day, LCAs: 9,779 cases of one name, none newer than 2013: the walk stopped unfinished at 8 s, the
+ * side table 0.05 to 0.5 s; 110,089 of a name still filing: 0.4 s, and the walk under 0.1 s. Null for any other search.
+ */
+export function planNewestWords(q: SearchQuery, table: IndexTable) {
+  if (listedSort(q) !== "filed-desc") return null;
+  const matches = wordsByGroup(q, table, undefined, withheldTests(q, withheldKinds(q, null)));
+  if (!matches) return null;
+  const walk = whereOf(q, table, undefined, { datesFirst: true, broadWords: true });
+  const end = q.page * q.per;
+  return {
+    recent: {
+      sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${andWhere(walk.clause, "filed_on >= date('now', '-90 days')")} ORDER BY ${orderOf("filed-desc", q, table)} LIMIT ?)`,
+      args: [...walk.args, end],
+      holdsPage: (n: number) => n >= end,
+    },
+    ...newestByDay(q, table, matches),
+  };
+}
+
+/** A first letter's matches up to this many are found through the employer's index; past it the walk soon fills a page. */
+export const LETTER_FETCH_MAX = 50_000;
+
+/**
+ * The newest page of a first letter alone, beside programs and statuses at most, when few match (LETTER_FETCH_MAX): the
+ * walk down the dates opens every case of the status to read its employer's name (Dec 28 2026, live: a letter with one
+ * status in one program, 14 to 20 s). Null for any other search.
+ */
+export function planNewestLetters(q: SearchQuery, table: IndexTable) {
+  if (table === "uscis_search" || !letterWalk(q) || listedSort(q) !== "filed-desc") return null;
+  const { each, args } = letterParts(q, table, "rowid AS id");
+  return newestByDay(q, table, { sql: `FROM (${each.join(" UNION ALL ")}) AS t CROSS JOIN ${table}_groups AS g ON g.id = t.id WHERE TRUE`, args });
+}
+
+/** A case's filing day as `<table>_groups` holds it; a case with none is listed last, as the walk lists it. */
+const DAY = "COALESCE(g.filed, 0)";
+
+/**
+ * A page of the newest of `matches` (the part of a statement after its SELECT list, with `<table>_groups` as g):
+ * `lastDay` is the filing day the page ends on (no row when the matches run out first), and `from` lists the cases of
+ * that day and later by their row ids.
+ */
+function newestByDay(q: SearchQuery, table: IndexTable, matches: Test) {
+  const end = q.page * q.per;
+  return {
+    lastDay: { sql: `SELECT ${DAY} AS day ${matches.sql} ORDER BY ${DAY} DESC LIMIT 1 OFFSET ?`, args: [...matches.args, end - 1] },
+    from: (day: number): { sql: string; args: Arg[] } => ({
+      sql: `SELECT * FROM ${table} WHERE rowid IN (SELECT g.id ${matches.sql} AND ${DAY} >= ?) ORDER BY ${orderOf("filed-desc", q, table)} LIMIT ? OFFSET ?`,
+      args: [...matches.args, day, q.per, end - q.per],
+    }),
+  };
+}
+
+/** Whether a search may be listed by its matches' own filing days. */
+export const mayReadDays = (q: SearchQuery, table: IndexTable): boolean =>
+  planNewestWords(q, table) !== null || planNewestLetters(q, table) !== null;
+
+/** The mark that `<table>_groups` holds the filing day newestByDay reads (scripts/build_case_index.py build_groups). */
+export const groupsHoldDays = (table: IndexTable): string => `${table}_groups.filed`;
 
 /** A short range's cases as one test on the row id, every filter answered from the date's own index (rangeRowids). */
 function throughRowids(q: SearchQuery, table: IndexTable, date: Lens, sorted: WithheldKind | null): Where {

@@ -22,12 +22,16 @@ import {
   facetHere,
   FACET_WORDS_MAX,
   GROUP_WORDS_MAX,
+  groupsHoldDays,
   idOf,
+  LETTER_FETCH_MAX,
   listedSort,
   planAttributeCount,
   planFacets,
   planList,
   planListed,
+  planNewestLetters,
+  planNewestWords,
   planOtherDate,
   planSeries,
   planWordCount,
@@ -283,14 +287,37 @@ export async function listFor(
     const n = num(got?.n ?? 0);
     if (other.fits(n, got?.own === null || got?.own === undefined ? null : num(got.own))) return { plan: other.plan, total: other.exact ? n : null };
   }
+  const letters = holdsDays(table, built) ? planNewestLetters(q, table) : null;
+  if (letters) {
+    const walked = planList(q, table);
+    const total = num((await read(walked.countSql, walked.countArgs, table))[0]?.n ?? 0);
+    return { plan: total > LETTER_FETCH_MAX ? walked : await byOwnDays(letters, walked, table, read), total };
+  }
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
-  if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
+  if (!words) return { plan: planList(q, table, words, attrs), total: null };
   const walked = planList(q, table, true, attrs);
+  if (!narrowedBeyondWords(q)) return { plan: await pastTheWalk(q, table, walked, read, built), total: null };
   const got = await read(walked.countSql, walked.countArgs, table);
   const total = num(got[0]?.n ?? 0);
   // Few: the filter's own index leads and the words test each case it reads (Dec 2 2026, live: "amazon" with H-2A,
   // 0.12 s; fetched through the words' 67,297 matches, 21 s).
-  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false), total };
+  return { plan: total > BROAD_WORDS ? await pastTheWalk(q, table, walked, read, built) : planList(q, table, true, attrs, false), total };
+}
+
+/** Whether the search file's side table holds each case's filing day yet (builtIndexes.ts). */
+const holdsDays = (table: IndexTable, built?: IndexNames): boolean => built?.[table]?.has(groupsHoldDays(table)) ?? true;
+
+/** Common words' walk down the dates, or their old cases read by their own days (plan.ts planNewestWords). */
+async function pastTheWalk(q: SearchQuery, table: IndexTable, walked: ListPlan, read: Reader, built?: IndexNames): Promise<ListPlan> {
+  const newest = holdsDays(table, built) ? planNewestWords(q, table) : null;
+  if (!newest || newest.recent.holdsPage(num((await read(newest.recent.sql, newest.recent.args, table))[0]?.n ?? 0))) return walked;
+  return byOwnDays(newest, walked, table, read);
+}
+
+/** The walked list's page, read by its matches' own filing days. */
+async function byOwnDays(newest: NonNullable<ReturnType<typeof planNewestLetters>>, walked: ListPlan, table: IndexTable, read: Reader): Promise<ListPlan> {
+  const last = (await read(newest.lastDay.sql, newest.lastDay.args, table))[0];
+  return { ...walked, ...newest.from(num(last?.day ?? 0)) };
 }
 
 /** One list's rows and its count: the count already taken when it decided the plan. */
