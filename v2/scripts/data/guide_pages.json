@@ -139,6 +139,7 @@
     "what-your-receipt-block-shows": "/uscis-receipt-blocks",
     "three-counts-of-the-green-card-line": "/nvc-waiting-list",
     "how-often-uscis-asks-for-more-evidence": "/uscis-rfe-rates",
-    "what-dol-decides-in-a-day": "/perm-decision-activity"
+    "what-dol-decides-in-a-day": "/perm-decision-activity",
+    "where-perm-jobs-are": "/perm-by-state"
   }
 }

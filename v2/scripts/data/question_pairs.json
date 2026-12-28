@@ -282,6 +282,12 @@
       "b": "/guides/what-dol-decides-in-a-day",
       "verdict": "distinct",
       "reason": "One is about H-2B and CW-1 cases, the other the daily PERM decision count."
+    },
+    {
+      "a": "/guides/where-perm-jobs-are",
+      "b": "/perm-wages",
+      "verdict": "distinct",
+      "reason": "The guide is about where filings come from; the page is about pay."
     }
   ]
 }
