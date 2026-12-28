@@ -27,6 +27,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { POSTED_PROJECT } from "@/lib/uscisPosted";
 import { monthsLabel } from "@/lib/uscisQuarterlyShape";
 import { shortDate } from "@convex/lib/months";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -121,7 +122,8 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(lead)}
-        </p>
+        </p>{" "}
+        <AnswerShare line={lead} path={path} />
       </header>
 
       <FigureRow className="mt-6">

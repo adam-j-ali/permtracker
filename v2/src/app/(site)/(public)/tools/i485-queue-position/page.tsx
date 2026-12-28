@@ -5,6 +5,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
 
 import { BulletinBoard } from "@/components/bulletin/BulletinBoard";
+import ShareButtons from "@/components/content/ShareButtons";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -266,6 +267,9 @@ export default async function PlaceInLinePage() {
         </section>{" "}
         {/* A date current abroad isn't an interview yet: the pause qualifies the answer, so it follows it. */}
         <ConsularPauseNote className="mt-6" />{" "}
+        <div className="mt-6">
+          <ShareButtons title="Your place in the green card line" url={PLACE_IN_LINE_PATH} />
+        </div>{" "}
         <section id={PLACE_SECTION.bulletin} data-embed="priority-date" className="mt-12 scroll-mt-24">
           <PhonePart title="When your date could be current">
             <PriorityDateEstimator
