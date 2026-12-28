@@ -1196,6 +1196,12 @@ function countOf(
     const of = `SELECT COUNT(*) FROM ${table} ${andWhere(marked.clause, `rowid IN (${ids.sql})`)}`;
     return { countSql: `SELECT (${sql}) - (${of}) AS n`, countArgs: [...counted.args, ...marked.args, ...ids.args] };
   }
+  // A range of one date beside them (Dec 28 2026, live: the LCAs filed since a day, counted case by case, passed 20 s).
+  const lens = table === "uscis_search" || withheld.length ? undefined : oneRange(q);
+  if (lens) {
+    const days = dailyWhere(q, lens);
+    return { countSql: `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_daily ${days.clause}`, countArgs: days.args };
+  }
   // Words and nothing else: the words table holds a row for each case that has words, so it counts them alone
   // (Dec 2 2026: "google" counted through the cases took 1 s on the Mac, 0.01 s here). Receipts have no words table.
   const wordsAlone =
@@ -1375,16 +1381,19 @@ function dailyOnly(q: SearchQuery, lens: Lens): boolean {
   return countsOnly({ ...q, ...own });
 }
 
-/** A search's programs, statuses and range of one date as a WHERE over `<table>_daily`. */
-function dailyWhere(q: SearchQuery, lens: Lens): { clause: string; args: Arg[] } {
+/** The date a search of programs, statuses and one date's range has its range on. */
+const oneRange = (q: SearchQuery): Lens | undefined => (countsOnly(q) ? undefined : (["filed", "decided"] as const).find((l) => dailyOnly(q, l)));
+
+/** A search's programs, statuses and range of one date as a WHERE over `<table>_daily`, leaving out `omit`. */
+function dailyWhere(q: SearchQuery, lens: Lens, omit?: FacetField): { clause: string; args: Arg[] } {
   const parts = ["lens = ?"];
   const args: Arg[] = [lens];
   const anyOf = (column: string, values: readonly string[]) => {
     parts.push(`${column} IN (${marks(values)})`);
     args.push(...values);
   };
-  if (q.programs.length) anyOf("program", q.programs);
-  if (q.groups.length) anyOf("status_group", q.groups);
+  if (q.programs.length && omit !== "program") anyOf("program", q.programs);
+  if (q.groups.length && omit !== "status_group") anyOf("status_group", q.groups);
   const [from, to] = lens === "filed" ? [q.filedFrom, q.filedTo] : [q.decidedFrom, q.decidedTo];
   if (from) {
     parts.push("day >= ?");
@@ -1458,6 +1467,14 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
     return {
       sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${counted.clause} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
       args: counted.args,
+    };
+  }
+  const lens = field === "program" || field === "status_group" ? oneRange(q) : undefined;
+  if (lens) {
+    const days = dailyWhere(q, lens, field);
+    return {
+      sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_daily ${days.clause} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
+      args: days.args,
     };
   }
   // Words with nothing but programs and statuses beside them: counted without opening a case (wordsByGroup).

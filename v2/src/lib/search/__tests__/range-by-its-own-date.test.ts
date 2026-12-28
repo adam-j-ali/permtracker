@@ -141,13 +141,17 @@ describe("a filing range in the order of names, and its chips", () => {
     expect(total).toBe(all.length);
     expect((await read(plan.sql, plan.args)).map((r) => r.case_number)).toEqual(all.slice(0, 25));
     expect(pathOf(plan.sql, plan.args)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
-    expect(pathOf(plan.countSql, plan.countArgs)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
+    expect(plan.countSql).toContain("FROM case_search_daily");
   });
 
-  it("counts the status and program chips through it too", () => {
-    for (const field of ["status_group", "program", "state"] as const) {
+  it("counts the status and program chips from the daily counts, and the others through its date", async () => {
+    for (const field of ["status_group", "program"] as const) {
       const f = planFacets(q, field, "case_search");
-      expect(pathOf(f.sql, f.args), field).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
+      expect(f.sql, field).toContain("FROM case_search_daily");
+      const byCase = `SELECT ${field} AS value, COUNT(*) AS n FROM case_search WHERE filed_on >= ? AND filed_on <= ?${field === "program" ? "" : " AND program = 'perm'"} GROUP BY ${field} ORDER BY n DESC, value`;
+      expect(await read(f.sql, f.args), field).toEqual(await read(byCase, [q.filedFrom!, q.filedTo!]));
     }
+    const f = planFacets(q, "state", "case_search");
+    expect(pathOf(f.sql, f.args)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
   });
 });
