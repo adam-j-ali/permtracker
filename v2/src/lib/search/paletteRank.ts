@@ -20,7 +20,7 @@
  * same band, the group's priority decides: the site's own pages before a list of names. Plain arithmetic, no React.
  */
 
-import { FuzzyIndex, normalizeText, opensWordRun, scorerFor } from "@/lib/fuzzy";
+import { FuzzyIndex, normalizeText, opensWordRun, scoreNormalized } from "@/lib/fuzzy";
 
 /**
  * The lowest fuzzy score the palette shows, as its own filter had it: the site's matcher in place of cmdk's, so a
@@ -147,14 +147,14 @@ function nameScore(nq: string, qWords: readonly string[], name: Text): number {
  */
 export function matchScore(query: string, row: Rankable): number {
   const nq = normalizeText(query);
-  return nq ? scoreRow(nq, nq.split(" "), row, scorerFor(nq, FUZZY_MIN)) : 0;
+  return nq ? scoreRow(nq, nq.split(" "), row, true) : 0;
 }
 
 /**
- * matchScore for a query already normalised, so ranking thousands of rows normalises it once. `near`: the fuzzy matcher
- * for the query; without it, a row the words don't reach scores 0 (a long list asks its own index instead).
+ * matchScore for a query already normalised, so ranking thousands of rows normalises it once. Without `near`, a row
+ * the words don't reach scores 0 rather than trying the fuzzy matcher (a long list asks its own index instead).
  */
-function scoreRow(nq: string, qWords: readonly string[], row: Rankable, near: ((text: string) => number) | null): number {
+function scoreRow(nq: string, qWords: readonly string[], row: Rankable, near: boolean): number {
   const p = prepare(row);
   let best = 0;
   for (const n of p.names) best = Math.max(best, nameScore(nq, qWords, n));
@@ -166,7 +166,7 @@ function scoreRow(nq: string, qWords: readonly string[], row: Rankable, near: ((
     best = Math.max(best, MATCH.keywords + 0.5 * inName + 0.49 * mean(all));
   }
   if (best > 0 || !near) return best;
-  return nearScore(near(p.fuzzy));
+  return nearScore(scoreNormalized(nq, p.fuzzy));
 }
 
 /** A fuzzy score as the palette ranks it: under every exact kind of match, and nothing below the floor. */
@@ -227,11 +227,10 @@ export function rankGroups<T extends Rankable>(query: string, groups: readonly R
   const nq = normalizeText(query);
   if (!nq) return [];
   const qWords = nq.split(" ");
-  const near = scorerFor(nq, FUZZY_MIN);
   const out: (RankedGroup<T> & { priority: number; i: number })[] = [];
   groups.forEach((g, i) => {
     const long = g.longList === true && !g.given;
-    let scored = g.rows.map((row, j) => ({ row, j, score: scoreRow(nq, qWords, row, long ? null : near) }));
+    let scored = g.rows.map((row, j) => ({ row, j, score: scoreRow(nq, qWords, row, !long) }));
     if (long && !scored.some((s) => s.score > 0)) {
       scored = nearIndex(g.rows)
         .search(nq, { limit: g.limit ?? g.rows.length, min: FUZZY_MIN })

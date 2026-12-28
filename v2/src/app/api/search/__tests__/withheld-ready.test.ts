@@ -48,7 +48,7 @@ describe("whether a first letter's count can read the employer's sort index", ()
     indexes.set("lca_search", new Set(["lca_search_emp_filed"]));
     expect(await letterIndexBuilt(["case_search"])).toBe(true);
     expect(await letterIndexBuilt(["case_search", "lca_search"])).toBe(false);
-    expect(await letterIndexBuilt(["case_search", "uscis_receipts"])).toBe(true);
+    expect(await letterIndexBuilt(["case_search", "uscis_search"])).toBe(true);
   });
 
   it("takes an index list it can't read as not built", async () => {

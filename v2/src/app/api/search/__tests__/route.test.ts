@@ -15,12 +15,12 @@ const main = new DatabaseSync(":memory:");
 const lca = new DatabaseSync(":memory:");
 makeIndex(main, [
   { table: "case_search", rows: ROWS },
-  { table: "uscis_receipts", rows: RECEIPT_ROWS },
+  { table: "uscis_search", rows: RECEIPT_ROWS },
 ]);
 makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
 // Each sort's index and the receipts' own, as the builder's --indexes makes them.
 makeSortIndexes(main, "case_search");
-makeSortIndexes(main, "uscis_receipts");
+makeSortIndexes(main, "uscis_search");
 makeSortIndexes(lca, "lca_search");
 // The occupation pages an old link may name, by the slug their pages use.
 main.exec("CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT)");
@@ -285,7 +285,7 @@ describe("GET /api/search", () => {
 
   // Dec 14 2026: the receipts' table is made empty by any run of the builder, and filled and indexed by its own runs.
   it("says the receipts are being added, in every view, and reads nothing of them, until their indexes are built", async () => {
-    for (const name of RECEIPT_INDEXES) main.exec(`DROP INDEX ${name}`);
+    for (const name of [...RECEIPT_INDEXES, "uscis_search_received"]) main.exec(`DROP INDEX ${name}`);
     forgetTableColumns();
     try {
       const asks = [
@@ -303,13 +303,13 @@ describe("GET /api/search", () => {
         expect(r.headers.get("cache-control"), qs).toBe("no-store");
         expect(((await r.json()) as { error: string }).error, qs).toMatch(/^USCIS receipts are being added to search/);
         const read = vi.mocked(rows).mock.calls.map(([sql]) => String(sql));
-        expect(read.filter((sql) => /uscis_receipts/.test(sql) && !sql.startsWith("PRAGMA ")), qs).toEqual([]);
+        expect(read.filter((sql) => /uscis_search/.test(sql) && !sql.startsWith("PRAGMA index_list")), qs).toEqual([]);
       }
       const dol = await GET(get("programs=perm&groups=approved&filed_from=2026-04"));
       expect(dol.status).toBe(200);
       expect((await json(dol)).rows.map((x) => x.caseNumber)).toEqual(["G-100-26120-000010"]);
     } finally {
-      makeSortIndexes(main, "uscis_receipts");
+      makeSortIndexes(main, "uscis_search");
       forgetTableColumns();
     }
     expect((await GET(get("programs=uscis"))).status).toBe(200);

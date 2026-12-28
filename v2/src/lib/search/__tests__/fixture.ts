@@ -3,17 +3,12 @@
  * nine cases that cover the overlaps: a case in DOL's file and live, one only live, an older three-part number from the
  * history, a seasonal case with its job posting, and a people's report with no DOL number. Two LCAs live in their own
  * table, and seven USCIS sample receipts in theirs (safe numbers: IOE00000000 and fiscal year 55, which USCIS never
- * issued), made by the builder's own statements (scripts/fixtures/receipts_schema.json).
+ * issued), as scripts/build_case_index.py's receipt_table_ddl makes it.
  */
 
 import type { DatabaseSync } from "node:sqlite";
 
-import { dayNumber } from "@convex/lib/time";
-
-import codes from "../../../../scripts/data/search_codes.json";
 import doc from "../../../../scripts/data/search_sort_indexes.json";
-import receiptsSchema from "../../../../scripts/fixtures/receipts_schema.json";
-import { groupNumber, receiptNumber } from "../receipts";
 
 export const COLUMNS = `program TEXT, case_number TEXT, status TEXT, status_group TEXT, is_final INTEGER, filed_on TEXT,
   decided_on TEXT, decided_seen INTEGER, employer TEXT, employer_slug TEXT, job_title TEXT, soc TEXT, soc_group TEXT,
@@ -38,6 +33,12 @@ export const LCA_ROWS: Row[] = [
   { program: "lca", case_number: "I-200-26100-000011", status_group: "approved", filed_on: "2026-04-10", decided_on: "2026-04-17", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Software Engineer", state: "CA", wage_yearly: 160000, sources: "file" },
   { program: "lca", case_number: "I-200-26150-000012", status_group: "withdrawn", filed_on: "2026-05-30", decided_on: "2026-06-02", employer: "Delta Co", employer_slug: "delta-co", job_title: "Analyst", state: "WA", wage_yearly: 95000, sources: "file" },
 ];
+
+/** The receipts' table, as receipt_table_ddl makes it: USCIS's words compare without case. */
+export const RECEIPT_COLUMNS = `program TEXT NOT NULL, case_number TEXT NOT NULL, status TEXT COLLATE NOCASE,
+  status_group TEXT NOT NULL, is_final INTEGER NOT NULL, filed_on TEXT, decided_on TEXT, decided_seen INTEGER, form TEXT,
+  block TEXT, moved_on TEXT, since_on TEXT, checked_on TEXT, kind TEXT, sources TEXT, updated_at INTEGER,
+  received_on TEXT, PRIMARY KEY (program, case_number)`;
 
 /**
  * Seven receipts: two forms of online filings in one block, a paper lockbox and a paper day-series filing from one
@@ -67,72 +68,41 @@ export const MOVES: { table: "case_search" | "lca_search"; row: [string, string,
   { table: "lca_search", row: ["lca", "I-200-26100-000011", 6, "2026-04-17", "IN PROCESS", "CERTIFIED"] },
 ];
 
-/** Rows as the receipts' packed table holds them (scripts/lib_packed_receipts.py pack), with the numbers of their words. */
-function packReceipts(db: DatabaseSync, rows: readonly Row[]): void {
-  const lists = { status: 32_767, form: 127 };
-  for (const [list, reach] of Object.entries(lists)) {
-    const words = [...new Set(rows.flatMap((r) => (r[list] ? [String(r[list])] : [])))].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1));
-    const gap = (2 * reach) / (words.length + 1);
-    for (const [i, word] of words.entries()) db.prepare("INSERT INTO uscis_receipts_words VALUES (?, ?, ?)").run(list, Math.round(gap * (i + 1)) - reach, word);
-  }
-  const word = (list: keyof typeof lists) => `(SELECT id FROM uscis_receipts_words WHERE list = '${list}' AND word = ?)`;
-  const day = (r: Row, column: string) => (r[column] ? dayNumber(String(r[column])) : null);
-  const put = db.prepare(
-    `INSERT INTO uscis_receipts_packed (number, status_id, grp, is_final, form_id, block_length, filed, decided, decided_seen, moved, since, checked, received, written) VALUES (?, ${word("status")}, ?, ?, ${word("form")}, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-  );
-  for (const r of rows) {
-    put.run(
-      receiptNumber(String(r.case_number)), r.status ?? null, groupNumber(r.status_group as never), r.is_final!, r.form ?? null, String(r.block).length,
-      day(r, "filed_on"), day(r, "decided_on"), r.decided_seen ?? 0, day(r, "moved_on"), day(r, "since_on"), day(r, "checked_on"), day(r, "received_on"),
-    );
-  }
-}
-
 /** Make the index tables and their word tables in `db`, and fill `table` with `rows`. */
-export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search" | "uscis_receipts"; rows: Row[] }[]): void {
+export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search" | "uscis_search"; rows: Row[] }[]): void {
   for (const t of ["case_search", "lca_search"]) {
     db.exec(`CREATE TABLE ${t} (${COLUMNS})`);
-    // The two a list of programs and statuses names (plan.ts planByKind), as scripts/build_case_index.py index_ddl makes them:
-    // the LCAs, all one program, have none that lead with it.
-    for (const d of ["filed", "decided"]) {
-      db.exec(t === "lca_search" ? `CREATE INDEX ${t}_grp_${d} ON ${t} (status_group, ${d}_on)` : `CREATE INDEX ${t}_prog_grp_${d} ON ${t} (program, status_group, ${d}_on)`);
-    }
+    // The two a list of programs and statuses names (plan.ts planByKind), as scripts/build_case_index.py index_ddl makes them.
+    db.exec(`CREATE INDEX ${t}_prog_grp_filed ON ${t} (program, status_group, filed_on)`);
+    db.exec(`CREATE INDEX ${t}_prog_grp_decided ON ${t} (program, status_group, decided_on)`);
     db.exec(`CREATE INDEX ${t}_soc_grp_decided ON ${t} (soc_group, status_group, decided_on) WHERE soc_group IS NOT NULL`);
     // The two a date's range is read through (plan.ts throughDate).
     for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_walk_${d} ON ${t} (${d}_on, case_number, program, status_group, state, soc_group, visa_class)`);
     db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}')`);
   }
-  // The receipts, with their counts kept by the builder's own triggers.
-  for (const sql of receiptsSchema.tables) db.exec(sql);
+  db.exec(`CREATE TABLE uscis_search (${RECEIPT_COLUMNS})`);
   for (const { table, rows } of fill) {
-    if (table === "uscis_receipts") {
-      packReceipts(db, rows);
-      continue;
-    }
     for (const r of rows) {
       const keys = Object.keys(r);
       db.prepare(`INSERT INTO ${table} (${keys.join(",")}) VALUES (${keys.map(() => "?").join(",")})`).run(
         ...keys.map((k) => r[k] ?? null),
       );
     }
-    db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm, employer_slug) SELECT rowid, employer, job_title, firm, employer_slug FROM ${table}`);
+    if (table !== "uscis_search") {
+      db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm, employer_slug) SELECT rowid, employer, job_title, firm, employer_slug FROM ${table}`);
+    }
   }
-  // Each table's cases counted as scripts/build_case_index.py's build_counts fills them (COUNTED_BY).
-  for (const t of ["case_search", "lca_search"]) {
-    const by = ["program", "status_group", "visa_class"];
-    db.exec(`CREATE TABLE ${t}_counts (${by.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (${by.join(", ")}))`);
-    db.exec(`INSERT INTO ${t}_counts SELECT ${by.map((c) => `COALESCE(${c}, '')`).join(", ")}, COUNT(*) FROM ${t} GROUP BY ${by.map((_, i) => i + 1).join(", ")}`);
-    // And each case's own few fields by its row id (build_slim), which a search of words is counted and ordered from.
-    const coded = (column: "program" | "status_group") =>
-      `CASE ${column} ${Object.entries(codes[column]).map(([word, n]) => `WHEN '${word}' THEN ${n}`).join(" ")} END`;
-    db.exec(`CREATE TABLE ${t}_statuses (id INTEGER PRIMARY KEY, status TEXT NOT NULL UNIQUE)`);
-    db.exec(`INSERT INTO ${t}_statuses (status) SELECT DISTINCT status FROM ${t} WHERE status IS NOT NULL`);
-    db.exec(`CREATE TABLE ${t}_slim (id INTEGER PRIMARY KEY, program INTEGER, status_group INTEGER, filed INTEGER, decided INTEGER, state TEXT, soc INTEGER, visa_class TEXT, status INTEGER, wage REAL)`);
-    db.exec(`INSERT INTO ${t}_slim SELECT rowid, ${coded("program")}, ${coded("status_group")}, unixepoch(filed_on) / 86400, unixepoch(decided_on) / 86400, state, CAST(replace(soc_group, '-', '') AS INTEGER), visa_class, (SELECT id FROM ${t}_statuses AS s WHERE s.status = ${t}.status), wage_yearly FROM ${t}`);
-    // The daily counts as build_daily fills them: by filing or decision day, and the same columns.
-    db.exec(`CREATE TABLE ${t}_daily (lens TEXT NOT NULL, day TEXT NOT NULL, ${by.map((c) => `${c} TEXT NOT NULL`).join(", ")}, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, ${by.slice(1).join(", ")})) WITHOUT ROWID`);
+  // Each table's cases counted by program and status group, as scripts/build_case_index.py's build_counts fills them.
+  for (const t of ["case_search", "lca_search", "uscis_search"]) {
+    db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
+    db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
+    // And each case's own two by its row id (build_groups), which a search of words is counted from.
+    db.exec(`CREATE TABLE ${t}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL)`);
+    db.exec(`INSERT INTO ${t}_groups SELECT rowid, program, status_group FROM ${t}`);
+    // The daily counts as build_daily fills them: by program, filing or decision day, and status group.
+    db.exec(`CREATE TABLE ${t}_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID`);
     for (const [lens, col] of [["filed", "filed_on"], ["decided", "decided_on"]] as const) {
-      db.exec(`INSERT INTO ${t}_daily SELECT '${lens}', ${col}, ${by.map((c) => `COALESCE(${c}, '')`).join(", ")}, COUNT(*) FROM ${t} WHERE ${col} IS NOT NULL GROUP BY ${[2, ...by.map((_, k) => k + 3)].join(", ")}`);
+      db.exec(`INSERT INTO ${t}_daily SELECT program, '${lens}', ${col}, status_group, COUNT(*) FROM ${t} WHERE ${col} IS NOT NULL GROUP BY program, ${col}, status_group`);
     }
     // The moves table as moves_ddl makes it, with the moves of the cases this half holds.
     db.exec(`CREATE TABLE ${t}_moves (program TEXT NOT NULL, case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, day TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, PRIMARY KEY (program, case_number, changed_at)) WITHOUT ROWID`);
@@ -142,12 +112,9 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
 }
 
 /** The sort indexes as scripts/build_case_index.py --indexes makes them (scripts/data/search_sort_indexes.json), on `table`. */
-export function makeSortIndexes(db: DatabaseSync, table: "case_search" | "lca_search" | "uscis_receipts"): void {
-  if (table === "uscis_receipts") {
-    for (const sql of receiptsSchema.indexes) db.exec(sql);
-    return;
-  }
-  for (const s of doc.dol) {
+export function makeSortIndexes(db: DatabaseSync, table: "case_search" | "lca_search" | "uscis_search"): void {
+  const shapes = table === "uscis_search" ? [...doc.receipts, ...doc.receipt_days] : doc.dol;
+  for (const s of shapes) {
     db.exec(`CREATE INDEX ${table}_${s.name} ON ${table} (${s.columns})${s.where ? ` WHERE ${s.where}` : ""}`);
   }
 }

@@ -12,7 +12,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest_uscis_sample import (  # noqa: E402
-    CASE_FIELDS, SampleError, block_mix, block_of, block_size, check_figures, diff_cases, is_block, is_repeat, reached_by_month,
+    CASE_FIELDS, SampleError, block_mix, block_of, block_size, check_figures, diff_cases, is_block, reached_by_month,
     read_cases,
 )
 
@@ -78,18 +78,18 @@ def test_block_of():
 
 def test_check_figures():
     good = {"as_of": "2026-11-25", "cases": 1000, "by_month": {}, "by_block": {"IOE09366": {}}}
-    check(check_figures(good, last={"as_of": "2026-11-24", "cases": 990}, cases_read=1000) is None, "a new day loads")
-    check(check_figures(good, last=None, cases_read=1000) is None, "the first load loads")
-    check(is_repeat(good, {"as_of": "2026-11-25", "cases": 1000}),
+    check(check_figures(good, last={"as_of": "2026-11-24", "cases": 990}, cases_read=1000) == "load", "a new day loads")
+    check(check_figures(good, last=None, cases_read=1000) == "load", "the first load loads")
+    check(check_figures(good, last={"as_of": "2026-11-25", "cases": 1000}, cases_read=1000) == "repeat",
           "the same day again is a repeat, skipped")
     # A second export the same day, made after the last load, loads (Nov 26 2026: the morning's export missed a block
     # the census walked an hour later); the same export again is still a repeat.
     loaded = {"as_of": "2026-11-25", "cases": 1000, "loaded_at": 1795701600000}  # Nov 26 2026, 9:00 AM EST
     later = {**good, "made_at": "2026-11-26T09:10:00-05:00"}
     earlier = {**good, "made_at": "2026-11-20T06:37:00-05:00"}
-    check(not is_repeat(later, loaded), "a same-day export made after the last load loads")
-    check(is_repeat(earlier, loaded), "one made before the last load is a repeat")
-    check(is_repeat({**good, "made_at": "not a time"}, loaded),
+    check(check_figures(later, last=loaded, cases_read=1000) == "load", "a same-day export made after the last load loads")
+    check(check_figures(earlier, last=loaded, cases_read=1000) == "repeat", "one made before the last load is a repeat")
+    check(check_figures({**good, "made_at": "not a time"}, last=loaded, cases_read=1000) == "repeat",
           "one with no readable time is a repeat")
     check(refused(lambda: check_figures(good, last={"as_of": "2026-11-26", "cases": 1000}, cases_read=1000), "order"),
           "an older day than the last load is refused")
@@ -100,8 +100,8 @@ def test_check_figures():
     # The issued counts (Nov 25 2026): optional (older files have none), and refused when malformed.
     run = {"day": "2026-11-25", "block": "IOE09", "issued": 30, "hours": 50.2, "per_day": 14,
            "by_form": {"I-485": 10, "I-765": 20}}
-    check(check_figures({**good, "issued": [run]}, last=None, cases_read=1000) is None, "issued runs load")
-    check(check_figures(good, last=None, cases_read=1000) is None, "a file without issued runs still loads")
+    check(check_figures({**good, "issued": [run]}, last=None, cases_read=1000) == "load", "issued runs load")
+    check(check_figures(good, last=None, cases_read=1000) == "load", "a file without issued runs still loads")
     for bad, why in (({**run, "block": "IOE0912"}, "a block longer than five characters"),
                      ({**run, "hours": 0}, "a run with no hours"),
                      ({**run, "issued": -1}, "a negative count"),
@@ -118,7 +118,7 @@ def test_check_figures():
           "a month setting aside more cases than it counts is refused")
     usual = {**good, "by_month": {"2026-10": {"_skipped": 1_351, "I-130": fig(32_000), "I-140": fig(25_216)},
                                   "2018-07": {"_skipped": 40, "I-130": fig(3)}}}
-    check(check_figures(usual, last=None, cases_read=1000) is None,
+    check(check_figures(usual, last=None, cases_read=1000) == "load",
           "the usual few set aside load, and a small month's few under 1,000 never trip it")
     leaky = {**good, "by_month": {"note": "see IOE0000000000"}}
     check(refused(lambda: check_figures(leaky, last=None, cases_read=1000), "receipt"),

@@ -106,7 +106,7 @@ case "$job" in
   # writes its own run row.
   search-catchup) timeout 12m nice -n 5 python3 scripts/build_case_index.py --changed-since-hours 2 || { rc=1; fail "build_case_index.py --changed-since-hours" "exited non-zero or ran past 12m"; } ;;
   search-nightly) timeout 150m nice -n 5 python3 scripts/build_case_index.py || { rc=1; fail build_case_index.py "exited non-zero or ran past 150m"; } ;;
-  # The USCIS sample's receipts in the index's own table (Dec 9 2026, uscis_receipts), compared with the sample's table
+  # The USCIS sample's receipts in the index's own table (Dec 9 2026, uscis_search), compared with the sample's table
   # once a night, before the 1:35 AM database refresh and the 1:50 AM sample load: the day's loads are in it by then.
   # Its own run, so the 5:40 AM comparison keeps its 150-minute limit for DOL's 13 million cases.
   # The receipts' family grows every day: 67 to 85+ minutes a night by Dec 21 2026, so 85 cut it off three nights in five.

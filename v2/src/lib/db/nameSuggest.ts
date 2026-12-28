@@ -28,7 +28,7 @@ export type { NameSuggestion, SuggestKind };
  * WHY IN MEMORY. The name searches are LIKE scans that answer a typo with
  * nothing, and SQLite has no trigram or edit-distance index to ask. Loading
  * the names once per process (published sponsors, live-only filers and
- * employers with no PERM record, about 538,000 names on Dec 27 2026) and
+ * employers with no PERM record, about 270,000 rows for employers) and
  * scoring in JavaScript answers in milliseconds, and only on a miss.
  *
  * Each list is ordered busiest first, so among equally close names the one
@@ -122,7 +122,7 @@ async function load(kind: SuggestKind): Promise<FuzzyIndex<NameRow>> {
       all.push({ slug: r.slug, name: r.name, n: Number(r.n) || 0, published });
     }
   });
-  // Built a slice at a time: 538,000 employer names in one go would hold the
+  // Built a slice at a time: 298,000 employer names in one go would hold the
   // process for seconds. Equally close names are ordered by filings in the
   // index itself, so the list needs no sort first.
   return FuzzyIndex.build(all, (r) => r.name, (r) => r.n);
@@ -133,7 +133,7 @@ function indexFor(kind: SuggestKind): Promise<FuzzyIndex<NameRow>> {
   if (hit && Date.now() - hit.at < TTL_MS) return hit.index;
   const index = load(kind);
   if (hit) {
-    // The list a visitor already has answers until the new one is whole: reading 538,000 names again takes seconds.
+    // The list a visitor already has answers until the new one is whole: reading 298,000 names again takes seconds.
     // One reload at a time; a failed one is tried again in RETRY_MS.
     cache.set(kind, { at: Date.now(), index: hit.index });
     index.then(

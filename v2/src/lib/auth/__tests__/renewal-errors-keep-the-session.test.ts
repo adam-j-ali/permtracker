@@ -93,7 +93,8 @@ describe("a sign-in the server accepted", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ tokens: { token: spent, refreshToken: "dummy" } })));
     jar.cookies = new Map();
     const { ConvexAuthNextjsServerProvider } = await import("@convex-dev/auth/nextjs/server");
-    const { useAuthActions, useAuthToken } = await import("@convex-dev/auth/react");
+    // The installed library's own: other test files put a stand-in in its place, and one that lingers has no signIn.
+    const { useAuthActions, useAuthToken } = await vi.importActual<typeof import("@convex-dev/auth/react")>("@convex-dev/auth/react");
     const provider = (await ConvexAuthNextjsServerProvider({ storageNamespace: "test", children: null })) as ReactElement<{ children: ReactNode }>;
     const wrapper = ({ children }: { children: ReactNode }) => cloneElement(provider, { children });
     const { result } = renderHook(() => ({ ...useAuthActions(), token: useAuthToken() }), { wrapper });
