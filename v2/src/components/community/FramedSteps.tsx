@@ -9,8 +9,8 @@ import { TimeFrameBoxes } from "@/components/ui/time-frame";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
-import type { SideFigure, StepFigure } from "@/lib/reportedSummary";
-import type { StepTimes } from "@/lib/stepTimes";
+import type { StepFigure } from "@/lib/reportedSummary";
+import type { StepRowName, StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 
 const Frame = createContext<TimeFrame | null>(null);
@@ -27,11 +27,6 @@ export function StepFrame({ today, children }: { today: string; children: ReactN
     </Frame.Provider>
   );
 }
-
-/** What a picked frame needs to redraw a step: its words, never its figures. */
-export type StepRowName = Pick<StepFigure | SideFigure, "id" | "label" | "group" | "verified" | "note">;
-
-export const stepNames = (steps: readonly StepRowName[]): StepRowName[] => steps.map(({ id, label, group, verified, note }) => ({ id, label, group, verified, note }));
 
 type Drawn = ComponentProps<typeof StepFigures>;
 

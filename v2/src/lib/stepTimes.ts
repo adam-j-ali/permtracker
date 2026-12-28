@@ -1,4 +1,4 @@
-import { MONTH_ROWS, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
+import { MONTH_ROWS, type SideFigure, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
 import { parseTimeFrame } from "@/lib/timeFrame";
 import { shiftMonth } from "@convex/lib/months";
 import { dayNumber } from "@convex/lib/time";
@@ -71,6 +71,11 @@ export const STEPS_AT_ONCE = 40;
 
 /** One step at one place over a picked time frame: the count always, the days only over the floor. */
 export type PlaceFigure = Pick<StepFigure, "n" | "median"> & { p90?: number | null };
+
+/** What a picked frame needs to redraw a step: its words, never its figures. */
+export type StepRowName = Pick<StepFigure | SideFigure, "id" | "label" | "group" | "verified" | "note">;
+
+export const stepNames = (steps: readonly StepRowName[]): StepRowName[] => steps.map(({ id, label, group, verified, note }) => ({ id, label, group, verified, note }));
 
 export function parseStepDays(body: string | null): StepDays | null {
   if (!body) return null;

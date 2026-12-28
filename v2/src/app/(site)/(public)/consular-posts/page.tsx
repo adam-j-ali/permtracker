@@ -11,7 +11,8 @@
 import { PhonePart } from "@/components/ui/phone-part";
 import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
-import { FramedSteps, StepFrame, stepNames } from "@/components/community/FramedSteps";
+import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
+import { stepNames } from "@/lib/stepTimes";
 import { getEveryPostReports, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";

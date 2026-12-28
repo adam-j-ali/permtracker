@@ -59,7 +59,8 @@ import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type 
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
 import { formatDays, formatInt } from "@/lib/format";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
-import { FramedSteps, StepFrame, stepNames } from "@/components/community/FramedSteps";
+import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
+import { stepNames } from "@/lib/stepTimes";
 import { getPostReportedCases, getReportedCasesBuiltAt } from "@/lib/db/communityReports";
 import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
