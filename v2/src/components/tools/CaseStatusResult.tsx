@@ -71,6 +71,7 @@ import {
   statusCheckAge,
   type Wall,
   frontWords,
+  biggestAhead,
 } from "@/lib/casePosition";
 import { formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { PendingCensus } from "@/components/queue/PendingCensus";
@@ -900,6 +901,7 @@ function Position({
   publishedAsOf: string | null;
 }) {
   const maturity = cohort ? cohortMaturity({ ...cohort, decidedPct: cohort.decidedPct }) : "unknown";
+  const biggest = biggestAhead(wall);
 
   return (
     <div>
@@ -942,7 +944,11 @@ function Position({
               <DecidedShare monthName={formatMonth(wall.subject.month) ?? wall.subject.month} decided={wall.subject.decided} pending={wall.subject.pending} />
             ) : undefined
           }
-          note="still waiting, this case among them"
+          note={
+            wall.sameMonthOutside > 0
+              ? `still waiting, this case among them. ${formatInt(wall.sameMonthOutside)} of them ${wall.sameMonthOutside === 1 ? "is" : "are"} outside DOL's line: on hold, in an audit or on appeal`
+              : "still waiting, this case among them"
+          }
         />
         <Figure kind="measured"
           label={wall.isPastFront ? "Older than that month" : "Behind that month"}
@@ -966,11 +972,9 @@ function Position({
           subject="Undecided cases by filing month"
           className="mt-6"
           caption={
-            <>
-              The wait isn&apos;t spread evenly. Two months carry most of it, which
-              is why the line can look stalled for a while and then move
-              several months at once.
-            </>
+            biggest
+              ? `${formatMonth(biggest.month)} is the biggest month in front, with ${formatInt(biggest.pending)} cases in DOL's line. A big month takes DOL longer, so the month it's deciding can stay the same for weeks and then move.`
+              : undefined
           }
           source={
             publishedAsOf

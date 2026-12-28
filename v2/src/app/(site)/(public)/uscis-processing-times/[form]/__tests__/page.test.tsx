@@ -41,7 +41,7 @@ vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory, getPo
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }));
 // An async section of its own, which this renderer can't draw: its embed and its page wiring are held by embeds.test.tsx.
-vi.mock("@/components/uscis/I140Queue", () => ({ I140Queue: () => <section id="queue" />, I140_QUEUE_FAQS: [{ q: "Q", a: "A" }] }));
+vi.mock("@/components/uscis/I140Queue", () => ({ I140Queue: () => <section id="queue" />, i140QueueFaqs: () => [{ q: "Q", a: "A" }] }));
 vi.mock("@/components/consular/K1ReportedWaits", () => ({ K1ReportedWaits: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.hoisted(() => vi.fn(async () => null as unknown));

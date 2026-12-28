@@ -25,7 +25,7 @@ import { selfPetitionPaths, selfPetitionReports, type SelfPetitionPath } from "@
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { quarterName } from "@/lib/uscisQuarterlyShape";
 import { cn } from "@/lib/utils";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { getVisaBulletins } from "@/lib/db/publicData";
@@ -85,12 +85,6 @@ const FAQS = [
     a: "No. O-1 is a temporary work visa for extraordinary ability, filed by a US employer or an agent. Its evidence overlaps with EB-1A, so people often move from one to the other, but the green card is the separate I-140.",
   },
 ];
-
-/** "FY2026 Q3" -> "FY2026 Q3 (Apr to Jun 2026)", anything else verbatim. */
-function quarterName(asOf: string): string {
-  const m = /^FY(\d{4}) Q([1-4])$/.exec(asOf.trim());
-  return m ? quarterLabel(Number(m[1]), Number(m[2])) : asOf;
-}
 
 const STATUS_TONES = ["bg-chart-green", "bg-chart-red"] as const;
 
