@@ -95,6 +95,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Is there an immigration MCP server?](https://permtracker.app/developers/mcp)
 - [Can I put these figures on my own website?](https://permtracker.app/badges)
 - [What do the PERM and green card terms mean?](https://permtracker.app/glossary)
+- [What does a wage violation finding say about an employer?](https://permtracker.app/guides/what-a-wage-violation-finding-means)
 - [Which employers owe H-1B or H-2 back wages?](https://permtracker.app/wage-violations)
 - [Will my child age out?](https://permtracker.app/tools/cspa-age-calculator)
 - [Which fast-growing jobs get sponsored?](https://permtracker.app/bright-outlook-jobs)
@@ -108,7 +109,6 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [What happens if my DACA expires?](https://permtracker.app/guides/daca-renewal-and-lapse)
 - [What do the receipt numbers near mine show?](https://permtracker.app/guides/what-your-receipt-block-shows)
 - [Which forms get the most requests for evidence?](https://permtracker.app/guides/how-often-uscis-asks-for-more-evidence)
-- [What does a wage violation finding mean for a worker?](https://permtracker.app/guides/what-a-wage-violation-finding-means)
 
 ### The wage request and PERM
 

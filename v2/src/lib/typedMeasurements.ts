@@ -259,6 +259,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/db/entityBrowse.ts", OUR_WORK, "BROWSE_MAX"),
   ...not("src/lib/db/estimate.ts", WINDOW, "FRONTIER_WINDOW_POINTS"),
   ...not("src/lib/db/flagCases.ts", OUR_WORK, "BROAD_NAME_ROWS"),
+  ...not("src/lib/db/readCosts.ts", OUR_WORK, "NEWEST_SHARE"),
   ...not(
     "src/lib/db/reference.ts",
     "a cut-off between two measured extremes of closed files (no hourly level over $807, no yearly one under $15,080 in " +
