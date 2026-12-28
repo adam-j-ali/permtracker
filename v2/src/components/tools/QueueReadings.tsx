@@ -105,7 +105,7 @@ export function QueueReadings({ points, className }: { points: readonly QueueRea
                         {/* The mark's box is bigger than its dot, so a finger finds it. */}
                         <span
                           data-tip={`${day(p.asOf)}\nDeciding ${formatMonth(p.frontierMonth)} filings`}
-                          className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                          className="point-at"
                           style={{ left: `${x(p)}%`, top: `${y(p)}%` }}
                         >
                           <span
@@ -194,7 +194,7 @@ export function QueueMonthsTable({ points, kind }: { points: readonly QueueReadi
           <td className="px-3 py-2.5 tabular-nums">{readings ? (formatAsOf(p.asOf) ?? p.asOf) : (formatMonth(p.asOf.slice(0, 7)) ?? p.asOf)} </td>
           <td className="px-3 py-2.5 font-bold">{formatMonth(p.frontierMonth) ?? p.frontierMonth} </td>
           <td className="cell-r">{p.moved === null ? "first" : p.moved === 0 ? "no change" : `${p.moved > 0 ? "+" : ""}${plural(p.moved, "month")}`} </td>
-          {readings ? <td className="hidden cell-r text-muted-foreground sm:table-cell">{p.days} </td> : null}
+          {readings ? <td className="cell-w">{p.days} </td> : null}
         </tr>
       ))}
     />

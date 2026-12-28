@@ -213,7 +213,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                           ? ""
                           : `${c > 0 ? "+" : ""}${c.toLocaleString("en-US")}`}
                       {" "}</td>
-                      <td className="hidden cell-r text-muted-foreground sm:table-cell">
+                      <td className="cell-w">
                         {windowTotal > 0
                           ? formatShareOf(p.decisions, windowTotal)
                           : ""}

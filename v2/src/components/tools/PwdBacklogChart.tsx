@@ -164,7 +164,7 @@ function BacklogTable({
               <td className="cell-r text-muted-foreground">
                 {total > 0 ? formatShareOf(row.remainingRequests, total) : "—"}
               {" "}</td>
-              <td className="hidden cell-r text-muted-foreground sm:table-cell">
+              <td className="cell-w">
                 {formatInt(cumulative.get(row.receiptMonth) ?? 0)}
               {" "}</td>
             </tr>

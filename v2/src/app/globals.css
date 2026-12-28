@@ -2365,6 +2365,10 @@ html.privacy-mask [data-private] ::placeholder {
   .tick-row { @apply flex min-h-11 items-center gap-3 text-base; }
   :where(.tick-row > input) { @apply size-5 shrink-0 accent-primary-text; }
   .cell-r { @apply px-3 py-2.5 text-right tabular-nums; }
+  /* The same cell where only a wide screen has room for it, and a chart's point, centred on its own place: each repeats
+     hundreds of times on /perm-queue, in the HTML and again in the page's data (Dec 28 2026: 12 KB under its limit). */
+  .cell-w { @apply hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell; }
+  .point-at { @apply absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center; }
   /* Tables whose figures all sit alike: said once on the body, not on every cell. */
   :where(.num-rows > tr > * ~ td:not(.hidden)) { @apply max-sm:pl-3; }
   :where(.num-rows > tr > * ~ td) { @apply py-2 text-right font-mono tabular-nums; }

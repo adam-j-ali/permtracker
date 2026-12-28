@@ -197,16 +197,20 @@ describe("/uscis-receipt-blocks: blocks with every number checked", () => {
     expect(container.textContent).not.toContain("IOE09360");
   });
 
-  it("shows the blocks walked whole a page at a time, every card kept in the page, each list on its own address key", async () => {
+  it("draws the blocks walked whole one page at a time, and links every one of them from the list of all blocks", async () => {
     const blocks = Array.from({ length: 30 }, (_, i) => `IOE0937${String(i).padStart(2, "0")}`);
-    getSampleBlocks.mockResolvedValue({ as_of: "2026-11-29", groups: [], by_block: Object.fromEntries(blocks.map((b) => [b, { _walked_share: 1 }])) });
+    getSampleBlocks.mockResolvedValue({
+      as_of: "2026-11-29",
+      groups: ["approved"],
+      by_block: Object.fromEntries(blocks.map((b) => [b, { _walked_share: 1, "I-765": { counted: 5, groups: { approved: 5 } } }])),
+    });
     getBlockMixes.mockResolvedValue(Object.fromEntries(blocks.map((b) => [b, { "I-765": [{ grp: "approved", status: "", n: 5 }] }])));
     const { container } = render(await UscisReceiptBlocksPage());
-    expect(container.querySelectorAll("#whole-blocks-list > li")).toHaveLength(30);
-    const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
-    expect(rules).toContain("#whole-blocks-list > :nth-child(n+25) { display: none; }");
-    expect(rules).toContain("@media (max-width: 639px) { #whole-blocks-list > :nth-child(n+11) { display: none; } }");
-    expect(container.querySelector('nav[aria-label="Pages of blocks"]')).not.toBeNull();
+    expect(container.querySelectorAll("#whole-blocks-list > li")).toHaveLength(24);
+    expect(container.querySelectorAll("#whole-blocks-list > li.max-sm\\:hidden")).toHaveLength(14);
+    expect(container.querySelector('nav[aria-label="Pages of blocks with every number checked"]')).not.toBeNull();
+    const listed = new Set([...container.querySelectorAll("#blocks a")].map((a) => a.getAttribute("href")));
+    expect(blocks.filter((b) => !listed.has(`/uscis-receipt-blocks/${b}`))).toEqual([]);
   });
 
   it("leaves the list out before any block is walked whole", async () => {

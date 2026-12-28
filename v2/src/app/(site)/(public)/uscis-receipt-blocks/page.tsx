@@ -480,8 +480,7 @@ export default async function UscisReceiptBlocksPage() {
                 <WholeBlockCards
                   id="whole-blocks-list"
                   rows={counted.map(({ block, mix }): WholeBlockRow => [block, mix.total, mixCounts(mix)])}
-                />{" "}
-                <ListPages listId="whole-blocks-list" total={counted.length} perPage={24} phonePerPage={10} paramKey="whole" noun="blocks" />
+                />
                 </SectionFold>
               </section>
             ) : null}

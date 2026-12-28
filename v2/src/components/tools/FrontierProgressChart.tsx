@@ -344,7 +344,7 @@ function FrontierTable({
                     `${a > 0 ? "+" : ""}${a} month${Math.abs(a) === 1 ? "" : "s"}`
                   )}
                 {" "}</td>
-                <td className="hidden cell-r text-muted-foreground sm:table-cell">
+                <td className="cell-w">
                   {p.decisions.toLocaleString("en-US")}
                 {" "}</td>
               </tr>
