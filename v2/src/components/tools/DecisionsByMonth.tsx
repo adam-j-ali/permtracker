@@ -4,11 +4,14 @@ import { Fragment, useMemo, useState } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { formatMonth } from "@/lib/dolFormat";
 import { cn } from "@/lib/utils";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { DataView, ScopeSelect } from "./DataView";
 import { formatShareOf } from "@convex/lib/format";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
+
+/** A header cell of this table. */
+const TABLE_HEAD = "px-3 py-2 text-sm font-bold";
 /**
  * How many PERM cases DOL actually decided, month by month.
  *
@@ -92,6 +95,8 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
   // the one thing on this page that is not measured.
   const lowest = sorted.reduce((a, b) => (b.decisions < a.decisions ? b : a));
   const collapsed = med > 0 && lowest.decisions < med * 0.1 ? lowest : null;
+
+  const newestFirst = [...shown].reverse();
 
   return (
     <figure className={cn("m-0", className)}>
@@ -182,30 +187,20 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
           </ChartTips>
         }
         table={
-          <ScrollBox cue label="PERM determinations by month of decision">
-            <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
-              <caption className="sr-only">
-                PERM determinations recorded in DOL&apos;s disclosure files, by month
-                of decision
-              </caption>
-              <thead className="dark border-b border-black bg-[#141414] text-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2 text-sm font-bold">
-                    Month
-                  {" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right text-sm font-bold">
-                    Decisions
-                  {" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right text-sm font-bold">
-                    Change
-                  {" "}</th>
-                  <th scope="col" className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell">
-                    Share of window{" "}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-card">
-                {[...shown].reverse().map((p) => {
+          <PagedTable
+            label="PERM determinations by month of decision"
+            tableClassName="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm"
+            caption={<caption className="sr-only">PERM determinations recorded in DOL&apos;s disclosure files, by month of decision</caption>}
+            headClassName="dark border-b border-black bg-[#141414] text-foreground"
+            bodyClassName="bg-card"
+            noun="months"
+            columns={[
+              { label: "Month", className: TABLE_HEAD, keys: newestFirst.map((p) => p.month), date: true, descending: true },
+              { label: "Decisions", className: `${TABLE_HEAD} text-right`, keys: newestFirst.map((p) => p.decisions), descending: true },
+              { label: "Change", className: `${TABLE_HEAD} text-right`, keys: newestFirst.map((p) => changes.get(p.month) ?? null), descending: true },
+              { label: "Share of window", className: `${TABLE_HEAD} text-right`, keys: newestFirst.map((p) => p.decisions), descending: true, fold: true },
+            ]}
+            rows={newestFirst.map((p) => {
                   const c = changes.get(p.month) ?? null;
                   return (
                     <tr key={p.month} className="border-t border-border/40">
@@ -226,9 +221,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </ScrollBox>
+          />
         }
       />
       <figcaption className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">

@@ -27,9 +27,12 @@ import type { PwdBacklogMonth } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { DataView, ScopeSelect } from "./DataView";
 
+
+/** A header cell of this table. */
+const PENDING_HEAD = "px-3 py-2 text-sm font-bold";
 export interface PwdBacklogChartProps {
   backlog: readonly PwdBacklogMonth[];
   /** The visitor's own receipt month, highlighted. Omit for the whole pile. */
@@ -131,30 +134,20 @@ function BacklogTable({
   selectedMonth?: string;
 }) {
   return (
-    <ScrollBox cue label="Wage requests still pending, by month received">
-      <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
-        <caption className="sr-only">
-          Prevailing wage requests still pending by month of receipt, with each
-          month&apos;s share of the pile and the running total from the oldest month
-        </caption>
-        <thead className="dark border-b border-black bg-[#141414] text-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 text-sm font-bold">
-              Received
-            {" "}</th>
-            <th scope="col" className="px-3 py-2 text-right text-sm font-bold">
-              Still pending
-            {" "}</th>
-            <th scope="col" className="px-3 py-2 text-right text-sm font-bold">
-              Share
-            {" "}</th>
-            <th scope="col" className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell">
-              This month and older{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-card">
-          {rows.map((row) => (
+    <PagedTable
+      label="Wage requests still pending, by month received"
+      tableClassName="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm"
+      caption={<caption className="sr-only">Prevailing wage requests still pending by month of receipt, with each month&apos;s share of the pile and the running total from the oldest month</caption>}
+      headClassName="dark border-b border-black bg-[#141414] text-foreground"
+      bodyClassName="bg-card"
+      noun="months"
+      columns={[
+        { label: "Received", className: PENDING_HEAD, keys: rows.map((r) => r.receiptMonth), date: true },
+        { label: "Still pending", className: `${PENDING_HEAD} text-right`, keys: rows.map((r) => r.remainingRequests), descending: true },
+        { label: "Share", className: `${PENDING_HEAD} text-right`, keys: rows.map((r) => r.remainingRequests), descending: true },
+        { label: "This month and older", className: `${PENDING_HEAD} text-right`, keys: rows.map((r) => cumulative.get(r.receiptMonth) ?? null), descending: true, fold: true },
+      ]}
+      rows={rows.map((row) => (
             <tr
               key={row.receiptMonth}
               className={cn(
@@ -176,19 +169,7 @@ function BacklogTable({
               {" "}</td>
             </tr>
           ))}
-        </tbody>
-        <tfoot className="bg-sage">
-          <tr className="border-t-2 border-border">
-            <td className="px-3 py-2.5 font-bold">Whole pile{" "}</td>
-            <td className="cell-r font-bold">
-              {formatInt(total)}
-            {" "}</td>
-            <td className="px-3 py-2.5" />
-            <td className="hidden px-3 py-2.5 sm:table-cell" />
-          </tr>
-        </tfoot>
-      </table>
-    </ScrollBox>
+    />
   );
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PagedTable } from "@/components/ui/paged-table";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { formatDollars, formatInt } from "@/lib/format";
 import {
@@ -173,22 +174,19 @@ export async function CityReference({
           className="mt-10"
         >
           <PayBands bands={bands} scale="auto" label={`Market pay and DOL wage levels in ${label}`} />
-          <div className="mt-6 relative overflow-x-auto">
-            <table className="w-full text-left text-base xl:min-w-[40rem] sm:max-xl:text-sm sm:max-xl:[&_th]:pr-2 sm:max-xl:[&_td]:pr-2">
-              <caption className="sr-only">Market pay and DOL wage levels for the jobs filed most here{" "}</caption>
-              <thead>
-                <tr className="border-b-2 border-border text-sm text-muted-foreground">
-                  <th className="py-2 pr-4 font-bold">Job{" "}</th>
-                  <th className="py-2 pr-4 text-right font-bold">BLS median{" "}</th>
-                  {["I", "II", "III", "IV"].map((l) => (
-                    <th key={l} className="hidden py-2 pr-4 text-right font-bold sm:table-cell">
-                      {`Level ${l}`}{" "}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {bands.map((b) => {
+          <PagedTable
+            label={`Market pay and DOL wage levels in ${label}`}
+            className="mt-6"
+            tableClassName="w-full text-left text-base xl:min-w-[40rem] sm:max-xl:text-sm sm:max-xl:[&_th]:pr-2 sm:max-xl:[&_td]:pr-2"
+            caption={<caption className="sr-only">Market pay and DOL wage levels for the jobs filed most here{" "}</caption>}
+            headClassName="border-b-2 border-border text-sm text-muted-foreground"
+            noun="jobs"
+            columns={[
+              { label: "Job", className: "py-2 pr-4 font-bold", keys: bands.map((b) => String(b.label)) },
+              { label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.median ?? null), descending: true },
+              ...["I", "II", "III", "IV"].map((l, i) => ({ label: `Level ${l}`, className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.levels?.[i] ?? null), descending: true, fold: true })),
+            ]}
+            rows={bands.map((b) => {
                   const job = top.find((j) => j.code === b.key);
                   return (
                     <tr key={b.key} className="border-b border-border/60">
@@ -214,9 +212,7 @@ export async function CityReference({
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+          />
           {area ? (
             <p className="mt-3 text-sm text-muted-foreground">
               <Link href="/tools/wage-levels" className="link max-sm:py-3.5">

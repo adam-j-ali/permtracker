@@ -3,10 +3,13 @@
 import { useMemo } from "react";
 
 import { formatInt } from "@/lib/format";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 
+
+/** A header cell of this table. */
+const REACH_HEAD = "p-3 text-sm font-bold max-sm:px-2";
 /**
  * Rate against reach: the half of a denial factor a ranking by rate leaves out.
  *
@@ -63,30 +66,22 @@ export function DenialReach({
   );
 
   return (
-    <ScrollBox label={caption} className={className}>
-      <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="dark border-b border-black bg-[#141414] text-foreground">
-          <tr>
-            <th scope="col" className="p-3 text-sm font-bold max-sm:px-2">
-              {unitLabel}
-            {" "}</th>
-            <th scope="col" className="hidden p-3 text-right text-sm font-bold sm:table-cell">
-              Decided
-            {" "}</th>
-            <th scope="col" className="hidden p-3 text-right text-sm font-bold sm:table-cell">
-              Denied
-            {" "}</th>
-            <th scope="col" className="p-3 text-right text-sm font-bold max-sm:px-2">
-              Share of cases
-            {" "}</th>
-            <th scope="col" className="p-3 text-right text-sm font-bold max-sm:px-2">
-              Share of denials{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-card">
-          {computed.map((c) => (
+    <PagedTable
+      label={caption}
+      className={className}
+      tableClassName="w-full border-t-2 border-[var(--object-border)] text-left text-sm"
+      caption={<caption className="sr-only">{caption}</caption>}
+      headClassName="dark border-b border-black bg-[#141414] text-foreground"
+      bodyClassName="bg-card"
+      noun="rows"
+      columns={[
+        { label: unitLabel, className: REACH_HEAD, keys: computed.map((c) => c.label) },
+        { label: "Decided", className: `${REACH_HEAD} text-right`, keys: computed.map((c) => c.decided), descending: true, fold: true },
+        { label: "Denied", className: `${REACH_HEAD} text-right`, keys: computed.map((c) => c.denied), descending: true, fold: true },
+        { label: "Share of cases", className: `${REACH_HEAD} text-right`, keys: computed.map((c) => c.reach), descending: true },
+        { label: "Share of denials", className: `${REACH_HEAD} text-right`, keys: computed.map((c) => c.share), descending: true },
+      ]}
+      rows={computed.map((c) => (
             <tr key={c.label} className="border-t border-border/40">
               <td className="p-3 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                 {keepWhole(c.label)}{" "}
@@ -105,8 +100,6 @@ export function DenialReach({
               <td className="p-3 text-right font-bold tabular-nums max-sm:px-2 max-sm:align-top">{pct(c.share)}{" "}</td>
             </tr>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+    />
   );
 }
