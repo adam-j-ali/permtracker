@@ -5,7 +5,7 @@ import { Z_95, wilsonInterval } from "@convex/lib/wilson";
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { cn } from "@/lib/utils";
-import { MoreText, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
+import { LongNote } from "@/components/data/MoreText";
 import { formatInt } from "@/lib/format";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
@@ -297,13 +297,7 @@ export function PeerList({
   return (
     <section className={className}>
       <h3 className="font-heading text-lg font-bold">{heading}</h3>{" "}
-      {wordCount(note) > 28 ? (
-        <MoreText gist={firstSentence(plainText(note))} size="sm" className="mt-1">
-          <p className="text-sm leading-relaxed text-muted-foreground">{note}</p>
-        </MoreText>
-      ) : (
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{note}</p>
-      )}{" "}
+      <LongNote note={note} className="mt-1" />{" "}
       {/* One row per peer: its rank, its name, its count. A row, not a card, so six of them read as one ranked list. */}
       <ul className="mt-3 list-none divide-y divide-border/60 border-y-2 border-border p-0">
         {self ? (

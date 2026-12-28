@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { ChartTips } from "@/components/data/ChartTips";
-import { MoreText, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
+import { LongNote } from "@/components/data/MoreText";
 import { formatInt } from "@/lib/format";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -149,15 +149,7 @@ export function YearBars({
           </Fragment>
         ))}
       </ul>{" "}
-      {note ? (
-        wordCount(note) > 28 ? (
-          <MoreText gist={firstSentence(plainText(note))} size="sm" className="mt-4 border-t border-border/40 pt-2">
-            <p className="text-sm leading-relaxed text-muted-foreground">{note}</p>
-          </MoreText>
-        ) : (
-          <p className="mt-4 border-t border-border/40 pt-3 text-sm leading-relaxed text-muted-foreground">{note}</p>
-        )
-      ) : null}{" "}
+      {note ? <LongNote note={note} className="mt-4 border-t border-border/40 pt-3" /> : null}{" "}
       <details className="group/fold mt-3 text-sm">
         <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold gap-1.5">Every year as a table{" "}<FoldCaret /></summary>
         <ScrollBox label="Every year as a table" className="mt-3">
