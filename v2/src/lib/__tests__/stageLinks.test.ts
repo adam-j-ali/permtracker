@@ -163,6 +163,9 @@ describe("guides and posts", () => {
     expect(articleStage("form-i-130a", "green-card")).toBe("family");
     expect(articleStage("naturalized-or-derived-citizen", "green-card")).toBe("after");
     expect(articleStage("marrying-a-us-citizen", "green-card")).toBe("uscis");
+    expect(articleStage("i-751-after-divorce-or-without-your-spouse", "green-card")).toBe("after");
+    expect(articleStage("renewing-a-green-card", "green-card")).toBe("after");
+    expect(articleStage("will-my-child-age-out", "green-card")).toBe("family");
   });
 
   it("every article on a step past PERM ends without the PERM box", () => {

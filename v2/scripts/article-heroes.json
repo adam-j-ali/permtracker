@@ -2351,5 +2351,41 @@
     "drawing": "compass",
     "credit": "Drawing: PERM Tracker",
     "alt": "A compass"
+  },
+  "guides/will-my-child-age-out": {
+    "photo": {
+      "file": "will-my-child-age-out.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Francesca Cesa Bianchi / Wikimedia Commons, CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Italy_-_birthday_cake_with_candles_1.jpg",
+    "alt": "A birthday cake with many lit pink candle wicks, decorated with fruit and cream"
+  },
+  "guides/i-751-after-divorce-or-without-your-spouse": {
+    "photo": {
+      "file": "i-751-after-divorce-or-without-your-spouse.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: advokatsmart.no / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Property_Law_-_Gavel_and_Block_and_House_Keys.jpg",
+    "alt": "A judge's gavel on its block beside a small model house and a set of keys"
+  },
+  "guides/renewing-a-green-card": {
+    "photo": {
+      "file": "renewing-a-green-card.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bank_cards_in_a_leather_wallet_beside_a_wristwatch_on_a_brown_surface.jpg",
+    "alt": "Two plastic cards in a leather wallet beside a wristwatch"
   }
 }

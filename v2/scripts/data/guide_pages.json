@@ -132,6 +132,9 @@
     "o-1b-visa": "/o1-visa-processing-time",
     "h-1b1-visa": "/h1b-lottery-odds",
     "naturalized-or-derived-citizen": "/uscis-processing-times/n-600",
+    "will-my-child-age-out": "/tools/cspa-age-calculator",
+    "i-751-after-divorce-or-without-your-spouse": "/tools/i751-filing-window",
+    "renewing-a-green-card": "/tools/green-card-renewal",
     "asylum-sent-to-court-without-an-interview": "/uscis-processing-times/i-589"
   }
 }
