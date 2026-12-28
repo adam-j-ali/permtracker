@@ -204,7 +204,7 @@ export default function Page() {
       <PageSection
         id="block"
         title="A receipt block"
-        lede="A block is the run of receipt numbers yours sits in. Hear when its approved share passes a quarter, a half and three quarters, with a summary each Monday."
+        lede="A block is the run of receipt numbers yours sits in."
       >
         <div className="max-w-2xl">
           <BlockFollowForm source="alerts-page" />

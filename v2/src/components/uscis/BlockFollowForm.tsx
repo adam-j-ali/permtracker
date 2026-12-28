@@ -174,7 +174,6 @@ export function BlockFollowForm({
         <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="sm:flex-1" />{" "}
         <Button
           type="submit"
-          variant={check ? "default" : "outline"}
           size="lg"
           loading={status === "sending"}
           data-ph-capture-attribute-cta="block-follow"

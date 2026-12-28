@@ -29,6 +29,7 @@ import { requireAdmin } from "./lib/admin";
 import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
 import { needsConsent, POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { sideOf } from "./lib/audience";
+import { isAddedCase } from "./lib/liveCases";
 import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
 import type { DolQueue } from "./lib/mailKinds";
 import type { Doc } from "./_generated/dataModel";
@@ -193,7 +194,7 @@ async function caseAdditions(ctx: QueryCtx, cases: Doc<"cases">[]) {
   const rows = [];
   const sides = new Map<string, "waiting" | "managing">();
   for (const c of cases) {
-    if (c.deletedAt || c.isSample === true) continue;
+    if (!isAddedCase(c)) continue;
     const owner = await ctx.db.get(c.userId);
     let side = sides.get(c.userId);
     if (!side) {

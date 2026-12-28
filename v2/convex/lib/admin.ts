@@ -10,6 +10,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { hasEveryWord } from "./fuzzy";
 import { getCurrentUserId } from "./auth";
 import { audienceOf, type Audience } from "./audience";
+import { isAddedCase } from "./liveCases";
 import { isCaseOpen } from "./perm/statusTypes";
 
 /**
@@ -125,6 +126,7 @@ export interface AdminDashboardData {
   ownCaseUsers: number;
   /** Practice accounts used in the last 30 days: the attorneys and staff really using the app. */
   activePracticeUsers: number;
+  /** Cases people added and kept. */
   totalCasesInSystem: number;
   users: UserSummaryRow[];
   totalCount: number;
@@ -221,7 +223,9 @@ export async function getAdminDashboardDataHelper(
   }
 
   const casesByUserId = new Map<Id<"users">, Doc<"cases">[]>();
+  // The sample case setup adds is nobody's own work, so no figure here counts it.
   for (const c of cases) {
+    if (c.isSample === true) continue;
     const existing = casesByUserId.get(c.userId) ?? [];
     existing.push(c);
     casesByUserId.set(c.userId, existing);
@@ -311,7 +315,7 @@ export async function getAdminDashboardDataHelper(
     if (recent) activeUsers++;
     if (accountStatus === "deleted") deletedUsers++;
     if (accountStatus === "pending_deletion") pendingDeletion++;
-    if (totalCasesCount > 0) usersWithCases++;
+    if (totalCasesCount > deletedCases) usersWithCases++;
     const role = profile?.jobTitle?.trim() || null;
     const audience = audienceOf(role);
     if (accountStatus === "active" && audience === "practice") practiceUsers++;
@@ -370,7 +374,7 @@ export async function getAdminDashboardDataHelper(
     practiceUsers,
     ownCaseUsers,
     activePracticeUsers,
-    totalCasesInSystem: cases.length,
+    totalCasesInSystem: cases.filter(isAddedCase).length,
     users: pageUsers,
     totalCount,
     totalPages: totalPagesCalc,
