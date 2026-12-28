@@ -224,8 +224,8 @@ export const createSampleCase = mutation({
       recruitmentApplicantsCount: 3,
       additionalRecruitmentMethods: [
         { method: "employer_website", date: sampleDates.additionalMethod1Date, description: "Posted on careers page" },
-        { method: "job_website_ad", date: sampleDates.additionalMethod2Date, description: "Online job board posting" },
-        { method: "campus_placement", date: sampleDates.additionalMethod3Date, description: "University partnership" },
+        { method: "job_website_ad", date: sampleDates.additionalMethod2Date, description: "Metro Job Board" },
+        { method: "campus_placement", date: sampleDates.additionalMethod3Date, description: "Sample State University" },
       ],
       tags: ["sample"],
       documents: [],
