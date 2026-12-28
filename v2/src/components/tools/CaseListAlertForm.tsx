@@ -112,7 +112,7 @@ export function CaseListAlertForm({ source, className }: { source: string; class
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} className={className} />;
+    return <AlertDone message={state.message} queued={state.queued} email={email} onFix={() => setState({ kind: "idle" })} className={className} />;
   }
 
   return (

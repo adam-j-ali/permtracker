@@ -200,7 +200,7 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
     return (
       <div className={frame}>
         <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} email={email} className="mt-2" />
+        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }

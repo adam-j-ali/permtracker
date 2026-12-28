@@ -87,7 +87,7 @@ export function PostedFollowForm({
     return (
       <div className={className}>
         <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} email={email} className="mt-2" />
+        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }

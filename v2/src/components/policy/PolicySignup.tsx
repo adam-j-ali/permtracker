@@ -85,7 +85,7 @@ export function PolicySignup({
     return (
       <div className={box}>
         <h2 className={CARD_TITLE}>{replyHeading(queued)}</h2>{" "}
-        <AlertDone message={message} queued={queued} email={email} className="mt-2" />
+        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }

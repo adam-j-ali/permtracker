@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { HANDED_EMAIL_KEY } from "@/lib/auth/handedEmail";
@@ -25,6 +25,14 @@ describe("AlertDone", () => {
     fireEvent.click(signIn);
     expect(signIn.getAttribute("href")).toBe("/login");
     expect(window.sessionStorage.getItem(HANDED_EMAIL_KEY)).toBe("someone@example.com");
+  });
+
+  it("names the address and takes a wrong one back to the form", () => {
+    const fix = vi.fn();
+    render(<AlertDone message="Check your email." email="someone@example.com" onFix={fix} />);
+    expect(document.body.textContent).toContain("The confirmation goes to someone@example.com.");
+    fireEvent.click(screen.getByRole("button", { name: "Wrong address? Fix it" }));
+    expect(fix).toHaveBeenCalledOnce();
   });
 
   it("offers nothing without an address", () => {

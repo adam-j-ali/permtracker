@@ -112,7 +112,7 @@ export function EmployerFollowForm({
   }
 
   if (status === "done") {
-    return <AlertDone message={message} email={email} />;
+    return <AlertDone message={message} email={email} onFix={() => setStatus("idle")} />;
   }
 
   return (
