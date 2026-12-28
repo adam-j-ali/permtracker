@@ -401,7 +401,7 @@ export function VisaChooser({
             <div className="min-w-0">
               <h2 id={`${uid}-result`} ref={setFocusTarget} tabIndex={-1} className={SECTION_TITLE}>
                 {result.fits.length === 0
-                  ? "No employment category matches these answers"
+                  ? keepWhole(result.road?.title ?? "No employment category matches these answers")
                   : result.fits.length === 1
                     ? "One category could fit you"
                     : `${result.fits.length} categories could fit you`}
@@ -494,6 +494,13 @@ export function VisaChooser({
             </ul>
           ) : null}{" "}
           {planned ? <NextTool href={planLineHref(planned, country)}>{`Plan your ${planned.replace("EB", "EB-")} dates`}</NextTool> : null}{" "}
+          {result.road ? (
+            <div className={cn("max-w-2xl", result.fits.length ? "mt-8 border-t-2 border-border pt-6" : "mt-5")}>
+              {result.fits.length ? <h3 className="font-heading text-xl font-bold">{keepWhole(result.road.title)}</h3> : null}{" "}
+              <p className={cn("text-base leading-relaxed", result.fits.length && "mt-2")}>{keepWhole(result.road.note)}</p>{" "}
+              <NextTool href={result.road.next.href}>{keepWhole(result.road.next.label)}</NextTool>
+            </div>
+          ) : null}{" "}
           {result.notes.length ? (
             <ul className="mt-5 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
               {result.notes.map((n) => (

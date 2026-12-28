@@ -49,6 +49,31 @@ export interface Fit {
   bulletin: "EB1" | "EB2" | "EB3" | "EW3";
 }
 
+/** Where the answers lead when it isn't an employment category: what it is, and our own page to open next. */
+export interface OtherRoad {
+  title: string;
+  note: string;
+  next: { href: string; label: string };
+}
+
+const OTHER_ROADS: Record<Exclude<Sponsor, "employer">, OtherRoad> = {
+  family: {
+    title: "A family green card has its own line",
+    note: "Your relative files Form I-130 for you. A US citizen's husband, wife or unmarried child under 21 has no line to wait in, nor does a parent once the citizen is 21. Every other relative waits for a date in the visa bulletin's family lines.",
+    next: { href: "/visa-bulletin/family", label: "See the family lines" },
+  },
+  investment: {
+    title: "An investor's green card is EB-5",
+    note: "You file for yourself, on Form I-526E for most investors. EB-5 has its own rules on how much you invest and the jobs it makes.",
+    next: { href: "/uscis-processing-times/i-526e", label: "See EB-5 amounts and times" },
+  },
+  self: {
+    title: "No employment category matches these answers",
+    note: "Without an employer, only EB-1A and the national interest waiver are open to you, and nothing you ticked points to either. With an employer, a PERM is the usual way.",
+    next: { href: "/sponsor-finder", label: "Find an employer that sponsors" },
+  },
+};
+
 const ORDER: CategoryCode[] = ["EB1A", "EB1B", "EB1C", "EB2", "EB2NIW", "EB3", "EW3"];
 
 /** Every code the quiz can name, in its order: the anonymous count of results accepts only these (convex/lib/quizResults.ts). */
@@ -89,23 +114,12 @@ const FIT: Record<CategoryCode, Omit<Fit, "why">> = {
   },
 };
 
-export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
+export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[]; road: OtherRoad | null } {
   const fits: Fit[] = [];
   const notes: string[] = [];
   const add = (code: CategoryCode, why: string) => fits.push({ ...FIT[code], why });
   const employer = a.sponsor === "employer";
   const advancedPerson = QUAL_RANK[a.qualification] >= QUAL_RANK.bachelors5;
-
-  if (a.sponsor === "family") {
-    notes.push(
-      "Family-sponsored green cards follow their own rules and their own bulletin chart, which this page doesn't cover. USCIS's family pages are the place to start.",
-    );
-  }
-  if (a.sponsor === "investment") {
-    notes.push(
-      "An investment route is EB-5, with its own rules on capital and jobs that this page doesn't cover. Our I-526E page has the amounts and how long USCIS takes, and the bulletin's EB-5 lines are on the category pages.",
-    );
-  }
 
   if (a.acclaim) add("EB1A", "You said you're one of the top people in your field. No employer or PERM is needed.");
   if (a.researcher) {
@@ -147,14 +161,11 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
     add("EB3", "A job requiring an advanced degree also meets EB-3, so a second I-140 in EB-3 can be filed on the same PERM, keeping the priority date.");
   }
 
-  if (a.sponsor === "self" && fits.length === 0) {
-    notes.push(
-      "Without an employer, EB-1A and the national interest waiver are the employment categories open to you, and nothing you ticked points to either.",
-    );
-  }
+  // A relative or an investment is a road of its own whatever else fits; "yourself" needs one only when nothing does.
+  const road = a.sponsor === "employer" || (a.sponsor === "self" && fits.length > 0) ? null : OTHER_ROADS[a.sponsor];
 
   fits.sort((x, y) => ORDER.indexOf(x.code) - ORDER.indexOf(y.code));
-  return { fits, notes };
+  return { fits, notes, road };
 }
 
 /** The newest bulletin's final action dates, as the green card quiz shows each fit's line (null without one). */
