@@ -34,6 +34,13 @@ const WIDE = { W: 720, ROW_H: 44, left: 148, over: false, font: 13 } as const;
 const NARROW = { W: 320, ROW_H: 56, left: 12, over: true, font: 14 } as const;
 const PAD = { top: 26, right: 16, bottom: 34 };
 
+// The steps' own hues (wage request blue, recruitment purple), yellow for a wait, lime for the window to file in.
+const FILL = {
+  wage: "var(--chart-blue)",
+  recruitment: "var(--chart-purple)",
+  wait: "var(--chart-yellow)",
+  file: "var(--primary)",
+} as const;
 
 export function DeadlineWindowDiagram({
   pwdDate,
@@ -49,16 +56,16 @@ export function DeadlineWindowDiagram({
     label: string;
     from: string;
     to: string;
-    tone: "muted" | "primary" | "ink";
+    tone: keyof typeof FILL;
   }[] = [
-    { label: "Wage validity", from: pwdDate, to: pwdExpiration, tone: "muted" },
+    { label: "Wage validity", from: pwdDate, to: pwdExpiration, tone: "wage" },
   ];
   if (firstRecruitment) {
     rows.push({
       label: "Recruitment",
       from: firstRecruitment,
       to: lastRecruitment ?? firstRecruitment,
-      tone: "ink",
+      tone: "recruitment",
     });
   }
   if (lastRecruitment && windowOpens) {
@@ -66,7 +73,7 @@ export function DeadlineWindowDiagram({
       label: "Quiet period",
       from: lastRecruitment,
       to: windowOpens,
-      tone: "muted",
+      tone: "wait",
     });
   }
   if (windowOpens && windowCloses && windowOpens <= windowCloses) {
@@ -74,14 +81,14 @@ export function DeadlineWindowDiagram({
       label: "Filing window",
       from: windowOpens,
       to: windowCloses,
-      tone: "primary",
+      tone: "file",
     });
   } else if (!windowOpens && windowCloses && firstRecruitment) {
     rows.push({
       label: "Filing closes",
       from: firstRecruitment,
       to: windowCloses,
-      tone: "primary",
+      tone: "file",
     });
   }
   if (rows.length < 2) return null;
@@ -99,12 +106,6 @@ export function DeadlineWindowDiagram({
     const last = rows[rows.length - 1]!.to;
     const drop = px(last) - wide(last) < px(first) + wide(first) + 8 ? size + 4 : 0;
     const H = PAD.top + rows.length * ROW_H + PAD.bottom + drop;
-
-    const FILL = {
-      muted: "var(--muted-foreground)",
-      primary: "var(--primary)",
-      ink: "var(--foreground)",
-    } as const;
 
     return (
         <svg
@@ -178,7 +179,6 @@ export function DeadlineWindowDiagram({
                   width={x1 - x0}
                   height={22}
                   fill={FILL[r.tone]}
-                  fillOpacity={r.tone === "muted" ? 0.28 : 1}
                   stroke="var(--border)"
                   strokeWidth="2"
                   tabIndex={0}
