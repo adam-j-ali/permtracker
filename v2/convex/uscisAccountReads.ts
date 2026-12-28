@@ -40,6 +40,8 @@ import { receiptsOfCase } from "./lib/caseReceipts";
 import { eventFormOf, MAX_ACCOUNT_EVENTS } from "./lib/communityTimeline";
 import { placeOnChosen, placeRead, type CaseLike } from "./lib/uscisAccountPlace";
 import { updateLines } from "./lib/uscisAccountUpdates";
+import { dropRetries } from "./lib/alertOutboxStore";
+import { notificationRef } from "./lib/notificationHelpers";
 import { openRoads } from "./lib/roadSwitches";
 import { ACCOUNT_READING_SOURCE, stopReadingWatch } from "./lib/uscisWatchStore";
 import { readUserCases } from "./lib/userCases";
@@ -292,7 +294,7 @@ export async function saveReads(
       if (caseDoc && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
         await raiseCaseNotice(ctx, caseDoc, {
           title: "Your USCIS account shows a change",
-          message: `Your USCIS account shows ${read.form ?? "the case"} ${maskedReceipt(read.receipt)} moved from ${existing!.status} to ${read.status}.`,
+          message: `${ACCOUNT_NOTE_LEAD}${read.form ?? "the case"} ${maskedReceipt(read.receipt)} moved from ${existing!.status} to ${read.status}.`,
           previousStatus: existing!.status!,
           newStatus: read.status!,
           isFinal: false,
@@ -308,7 +310,7 @@ export async function saveReads(
       if (caseDoc && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
         await raiseCaseNotice(ctx, caseDoc, {
           title: "USCIS updated your case without a new notice",
-          message: `Your USCIS account shows ${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${easternStamp(silent)} with no new notice or status. People call this a silent update; USCIS doesn't say what changed.`,
+          message: `${ACCOUNT_NOTE_LEAD}${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${easternStamp(silent)} with no new notice or status. People call this a silent update; USCIS doesn't say what changed.`,
           previousStatus: read.status ?? existing!.status ?? "",
           newStatus: read.status ?? existing!.status ?? "",
           isFinal: false,
@@ -326,9 +328,26 @@ export async function saveReads(
   return { ok: true, message: `${saved}${moved}${quiet}${filledOffice}`, ...(how.paste ? { placed: placedOn } : {}) };
 }
 
+/** How every in-app note reading raises begins; what a delete finds them by. */
+const ACCOUNT_NOTE_LEAD = "Your USCIS account shows ";
+
 /**
- * Take back what reading saved: its rows, each saved-case field it filled that still holds what it put there, and each
- * receipt alert it started, with whatever was still waiting to go about it. An alert the person asked for themselves,
+ * The in-app notes reading raised for this account, with their emails: one not yet sent finds its note gone and stops
+ * (notifications.isNotificationValid), one waiting to be retried is dropped here.
+ */
+async function deleteAccountNotes(ctx: MutationCtx, userId: Id<"users">, email: string | null): Promise<void> {
+  const refs = new Set<string>();
+  for await (const n of ctx.db.query("notifications").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
+    if (n.type !== "status_change" || !n.message.startsWith(ACCOUNT_NOTE_LEAD)) continue;
+    refs.add(notificationRef(n._id));
+    await ctx.db.delete(n._id);
+  }
+  if (email && refs.size > 0) await dropRetries(ctx, email, (r) => (r.refs ?? []).some((ref) => refs.has(ref)));
+}
+
+/**
+ * Take back what reading saved: its rows, each saved-case field it filled that still holds what it put there, the
+ * in-app notes it raised, and each receipt alert it started, with whatever was still waiting to go about either. An alert the person asked for themselves,
  * before or since, keeps going (convex/lib/uscisWatchStore.ts `stopReadingWatch`).
  */
 async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<{ receipts: number; stopped: number; kept: number }> {
@@ -336,6 +355,7 @@ async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<{ rec
   const rows: Doc<"uscisAccountReads">[] = [];
   for await (const r of ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId))) rows.push(r);
   const email = await accountEmail(ctx, userId);
+  await deleteAccountNotes(ctx, userId, email);
   let stopped = 0;
   let kept = 0;
   for (const r of rows) {

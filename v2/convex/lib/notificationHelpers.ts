@@ -1028,3 +1028,6 @@ export function shouldSendPush(
   if (!currentTimeInTimezone) return true;
   return !isWithinQuietHours(currentTimeInTimezone, userPrefs.quietHoursStart, userPrefs.quietHoursEnd);
 }
+
+/** The ref a notification's email waits under in the retry queue. */
+export const notificationRef = (id: string): string => `notification:${id}`;
