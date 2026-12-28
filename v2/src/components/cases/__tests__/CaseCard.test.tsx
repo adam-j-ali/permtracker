@@ -204,9 +204,16 @@ describe("CaseCard - Action Buttons", () => {
   });
 
   it.each(["edit", "delete", "close"])("shows %s option in More menu", async (option) => {
-    const { user } = renderWithProviders(<CaseCard case={createMockCaseCardData()} />);
+    const { user } = renderWithProviders(<CaseCard case={createMockCaseCardData()} onDeleteRequest={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: /more options/i }));
     expect(await screen.findByRole("menuitem", { name: new RegExp(option, "i") })).toBeInTheDocument();
+  });
+
+  it("offers no deletion where the page gives none, as for a firm's colleague", async () => {
+    const { user } = renderWithProviders(<CaseCard case={createMockCaseCardData()} />);
+    await user.click(screen.getByRole("button", { name: /more options/i }));
+    expect(await screen.findByRole("menuitem", { name: /edit/i })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /delete/i })).not.toBeInTheDocument();
   });
 });
 

@@ -166,6 +166,14 @@ describe("what a colleague opens", () => {
     expect(await s.colleague.action(api.clientCaseLinks.invite, { caseId: s.client, email: "client@clients.example" })).toMatchObject({ ok: false });
     expect(await s.colleague.query(api.clientCaseLinks.forCase, { caseId: s.client })).toEqual([]);
     await expect(s.colleague.mutation(api.cases.setWatchEnabled, { id: s.client, enabled: false })).rejects.toThrow();
+    // Nor through a save: whose case it is, the watch and the holder's calendar aren't a colleague's to set.
+    for (const held of [{ watchEnabled: false }, { ownCase: true }, { ownVisa: true }, { calendarSyncEnabled: true }, { calendarEventIds: { rfi_due: "x" } }, { liveStatus: "CERTIFIED" }]) {
+      await expect(s.colleague.mutation(api.cases.update, { id: s.client, ...held } as never)).rejects.toThrow(/account holder/);
+      await expect(s.colleague.query(api.cases.previewUpdate, { id: s.client, ...held } as never)).rejects.toThrow(/account holder/);
+    }
+    await expect(s.colleague.mutation(api.cases.create, { calendarEventIds: { rfi_due: "x" } } as never)).rejects.toThrow(/account holder/);
+    expect(await s.t.run((ctx) => ctx.db.get("cases", s.client))).toMatchObject({ calendarSyncEnabled: false });
+    await s.firm.mutation(api.cases.update, { id: s.client, watchEnabled: false } as never);
     // The firm's team is the firm's to change.
     const [row] = await s.rows();
     await expect(s.colleague.mutation(api.team.remove, { id: row!._id })).rejects.toThrow(/Access denied/);

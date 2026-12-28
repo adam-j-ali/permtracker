@@ -8,7 +8,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { casesTable } from "./lib/casesTable";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
-import { accessToCase, casesAccount, casesAccountOrNull, readAccountCases, shows, verifyCaseAccess } from "./lib/caseAccount";
+import { accessToCase, type CaseAccount, casesAccount, casesAccountOrNull, readAccountCases, shows, verifyCaseAccess } from "./lib/caseAccount";
 import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } from "./lib/documents";
@@ -430,6 +430,18 @@ const caseCreateArgs = {
     .partial().fields,
   calendarEventIds: callerCalendarEventIds,
 };
+
+/**
+ * What a colleague (lib/caseAccount.ts) may send for a firm's case: what a new case may be made with, less the account
+ * holder's own calendar. The marks that say whose a case is, the watch and what the app writes itself aren't in it.
+ */
+const COLLEAGUE_FIELDS: ReadonlySet<string> = new Set(Object.keys(caseCreateArgs).filter((f) => f !== "calendarSyncEnabled" && f !== "calendarEventIds"));
+
+function refuseHolderFields(account: CaseAccount, sent: Record<string, unknown>): void {
+  if (!account.colleague) return;
+  const held = Object.keys(sent).filter((f) => f !== "id" && sent[f] !== undefined && !COLLEAGUE_FIELDS.has(f));
+  if (held.length > 0) throw new ConvexError("Only the account holder can change that.");
+}
 
 /** A text field `update` can clear: `null` removes the stored value. */
 const clearableText = v.optional(v.union(v.string(), v.null()));
@@ -1147,7 +1159,9 @@ export const create = mutation({
   handler: async (ctx, sent) => {
     const args = withoutBlanks(sent);
     // Whose cases it joins; a colleague's joins the firm's (convex/lib/caseAccount.ts).
-    const { accountId: userId, actorId, colleague } = await casesAccount(ctx);
+    const account = await casesAccount(ctx);
+    const { accountId: userId, actorId, colleague } = account;
+    refuseHolderFields(account, args);
 
     // Per-user rate limit (caps compromised-JWT abuse)
     await rateLimiter.limit(ctx, "caseCreate", { key: actorId, throws: true });
@@ -1597,7 +1611,7 @@ export const previewUpdate = query({
   }),
   handler: async (ctx, args) => {
     const caseDoc = await ctx.db.get(args.id);
-    await verifyCaseAccess(ctx, caseDoc);
+    refuseHolderFields(await verifyCaseAccess(ctx, caseDoc), args);
     if (caseDoc!.deletedAt !== undefined) throw new ConvexError("Cannot update deleted case");
     const plan = planCaseUpdate(caseDoc!, blanksCleared(args, CLEARABLE_FIELDS));
     return {
@@ -1621,6 +1635,7 @@ export const update = mutation({
 
     // Verify ownership (throws if not found or not owned by user)
     const account = await verifyCaseAccess(ctx, caseDoc);
+    refuseHolderFields(account, args);
 
     // Per-user rate limit (caps compromised-JWT abuse)
     await rateLimiter.limit(ctx, "caseUpdate", { key: account.actorId, throws: true });

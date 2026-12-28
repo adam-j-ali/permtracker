@@ -32,6 +32,7 @@ import { oneClickUnsubscribeUrl } from "@convex/lib/prefsLink";
 import { receiptBlockUrl, receiptPageUrl } from "@convex/lib/uscisWatch";
 import { RATING_PATH } from "@convex/alertRatings";
 import { isClientLinkKey } from "@convex/lib/clientCaseLinks";
+import { isTeamKey } from "@convex/lib/team";
 import { anchorExists, sitePageFor } from "../../../test-utils/sitePages";
 
 import { AccountDeletionConfirm } from "../AccountDeletionConfirm";
@@ -500,12 +501,12 @@ function brokenBecause(href: string): string | null {
   if (url.hostname !== "permtracker.app") return url.protocol === "https:" ? null : "not https";
   if (sitePageFor(url.pathname) === null) return "no page serves this path";
   const id = url.hash.slice(1);
-  // A client invitation's key rides after the `#` so no server sees it (convex/lib/clientCaseLinks.ts): not an anchor.
+  // An invitation's key rides after the `#` so no server sees it (convex/lib/inviteKeys.ts): not an anchor.
   // A receipt block's page reads its form from the hash ("#form=I-485"): a filter, not an anchor.
   const isBlockForm = url.pathname.startsWith("/uscis-receipt-blocks/") && /^form=[A-Z]+-\d+[A-Z]*$/.test(id);
   // A one-time code in its email's button, for the page to type in (convex/lib/codeLink.ts).
   const isEmailedCode = /^(?:code|reset-code|email-code)=[A-Z0-9]{12}$/.test(id);
-  if (id && !isBlockForm && !isEmailedCode && !isClientLinkKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
+  if (id && !isBlockForm && !isEmailedCode && !isClientLinkKey(id) && !isTeamKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
   return null;
 }
 

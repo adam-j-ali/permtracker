@@ -52,6 +52,7 @@ export const EMAIL_TABLES = {
   firmClaims: "stays: the address is the claim's proof that the person works at the firm",
   reminderRecipients: "stays: an address someone typed for a case's reminders, confirmed by its own inbox",
   clientCaseLinks: "stays: an invitation sent to that address; an accepted one is held by account",
+  teamMembers: "stays: an invitation sent to that address; a colleague's place is held by account",
   supportEmails: "stays: past mail",
   contactMessages: "stays: past mail",
 } as const satisfies Partial<Record<TableNames, string>>;

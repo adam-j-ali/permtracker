@@ -12,7 +12,7 @@
  * event, rather than by flipping posthog-js's mask_all_text at runtime: the SDK copies
  * that switch into its click recorder through an internal refresh this code can't see.
  */
-import { INVITE_KEY_SOURCE } from "@convex/lib/inviteKeys";
+import { INVITE_KEY_SOURCE } from "../../convex/lib/inviteKeys";
 
 /**
  * The signed-in app's first path segments: the folders of src/app/(authenticated).
