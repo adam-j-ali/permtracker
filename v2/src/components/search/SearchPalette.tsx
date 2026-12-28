@@ -31,7 +31,7 @@
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Command } from "cmdk";
-import { CircleNotchIcon, ClockCounterClockwiseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CircleNotchIcon, ClockCounterClockwiseIcon, FolderUserIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { staticIndex } from "@/lib/search/siteIndex";
 import { useArticles } from "@/lib/search/articleList";
@@ -62,7 +62,17 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { postHref, postsNamed } from "@/lib/consular/postNamed";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { recordSearch } from "@/lib/search/recentSearches";
-import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
+import {
+  ClearRecentButton,
+  RECENT_CLEARED,
+  RECENT_HEADING,
+  listedWords,
+  ownNumberHref,
+  recentSearchCount,
+  useRecentSearches,
+  withoutOwn,
+} from "@/components/search/RecentSearches";
+import { OWN_CASES_HEADING, ownNumbersOfKind, useOwnNumbers } from "@/components/search/useOwnNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { lookupNames } from "@/lib/search/nameLookup";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
@@ -261,7 +271,12 @@ export function SearchPalette({
 
   // What this visitor searched for lately, offered while nothing is typed. A pick from the list made with nothing
   // typed is a move, not a search, so `go` keeps a search only when it's handed one.
-  const recents = useRecentSearches("public");
+  const searched = useRecentSearches("public");
+  // Signed in, the person's own numbers come first; asked for when the palette opens, never signed out.
+  const ownNumbers = useOwnNumbers(open);
+  const mine = React.useMemo(() => ownNumbersOfKind(ownNumbers, "all"), [ownNumbers]);
+  const recents = React.useMemo(() => withoutOwn(searched, mine), [searched, mine]);
+  const showOwn = query.trim() === "" && mine.length > 0;
   const showRecents = query.trim() === "" && recents.length > 0;
   const [recentsCleared, setRecentsCleared] = React.useState(false);
   React.useEffect(() => {
@@ -543,7 +558,8 @@ export function SearchPalette({
             ? `estimate ${estimate}`
             : null;
   const allResultsId = !caseNumber && !dated && typed.length >= 2 ? `all programs ${typed}` : null;
-  const topId = actionId ?? (showRecents ? `recent ${recents[0]!.href}` : (shown[0]?.rows[0]?.id ?? allResultsId));
+  const emptyTop = showOwn ? `own ${mine[0]!.number}` : showRecents ? `recent ${recents[0]!.href}` : null;
+  const topId = actionId ?? emptyTop ?? shown[0]?.rows[0]?.id ?? allResultsId;
   const [selected, setSelected] = React.useState("");
   React.useEffect(() => {
     if (topId !== null) setSelected(topId);
@@ -673,9 +689,36 @@ export function SearchPalette({
           </p>
         ) : null}
         <p aria-live="polite" aria-atomic="true" className="sr-only">
-          {showRecents ? `${recentSearchCount(recents.length)}.` : recentsCleared ? RECENT_CLEARED : ""}
+          {showOwn
+            ? listedWords(mine.length, showRecents ? recents.length : 0)
+            : showRecents
+              ? `${recentSearchCount(recents.length)}.`
+              : recentsCleared
+                ? RECENT_CLEARED
+                : ""}
         </p>
         <Command.List ref={listRef} className="max-h-[55vh] overflow-y-auto p-2">
+          {showOwn ? (
+            <Command.Group heading={OWN_CASES_HEADING} className={GROUP_HEADING}>
+              {mine.map((n) => (
+                <Command.Item
+                  key={n.number}
+                  value={`own ${n.number}`}
+                  // A pick is a move, not a search: nothing is kept, and the event names only the kind of page.
+                  onSelect={() => go(ownNumberHref(n.number), "your saved number")}
+                  className={ROW}
+                >
+                  <span className="flex min-w-0 items-center gap-2" data-private>
+                    <FolderUserIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
+                    <span className="shrink-0 font-mono" translate="no">
+                      {n.number}
+                    </span>{" "}
+                    {n.label ? <span className="min-w-0 truncate text-sm text-muted-foreground">{keepWhole(n.label)}</span> : null}
+                  </span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          ) : null}
           {showRecents ? (
             /* Before anything is typed: what this visitor searched for lately, first, with Clear beside the
                heading. The button sits outside the group, whose heading cmdk hides from screen readers. */

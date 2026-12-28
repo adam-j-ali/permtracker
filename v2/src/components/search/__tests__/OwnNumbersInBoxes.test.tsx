@@ -8,7 +8,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
+import { SearchPalette } from "@/components/search/SearchPalette";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { CaseNumberField } from "@/components/tools/CaseNumberField";
 import { RECENT_SEARCHES_KEY } from "@/lib/search/recentSearches";
 import { OWN_NUMBERS_PATH, SIGNED_IN_MARK, forgetSignedIn } from "@/lib/search/ownNumbers";
 
@@ -74,6 +76,43 @@ describe("the case box, signed in", () => {
 
     expect(box.value).toBe(OWN);
     expect(sent).toEqual([OWN]);
+  });
+});
+
+describe("the estimator's case number box, signed in", () => {
+  it("offers only PERM numbers, and a tap fills the box and reads the month", async () => {
+    fetchMock.mockImplementation(async () =>
+      new Response(
+        JSON.stringify({ ...answer, cases: [...answer.cases, { number: "P-100-23213-654321", label: "Wage request" }] }),
+        { status: 200 },
+      ),
+    );
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    const user = userEvent.setup();
+    const onDecode = vi.fn();
+    render(<CaseNumberField onDecode={onDecode} />);
+    const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Or paste your case number" });
+
+    await user.click(box);
+    const own = await screen.findByRole("list", { name: "Your cases" });
+    expect(within(own).queryByText("P-100-23213-654321")).toBeNull();
+    await user.click(within(own).getByRole("link", { name: /G-100-23213-123456/ }));
+
+    expect(box.value).toBe(OWN);
+    expect(onDecode).toHaveBeenCalledWith(expect.objectContaining({ filingMonth: "2023-08" }));
+  });
+});
+
+describe("the header's search, signed in", () => {
+  it("lists the person's own numbers first, marked private, and keeps none as a recent search", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    render(<SearchPalette open onOpenChange={() => {}} />);
+
+    const row = await screen.findByRole("option", { name: /G-100-23213-123456/ });
+    expect(row.querySelector("[data-private]")).not.toBeNull();
+    expect(screen.getAllByRole("option")[0]).toBe(row);
+    await userEvent.setup().click(row);
+    expect(window.localStorage.getItem(RECENT_SEARCHES_KEY)).not.toContain(OWN);
   });
 });
 

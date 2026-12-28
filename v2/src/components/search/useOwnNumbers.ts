@@ -14,6 +14,17 @@ export const OWN_CASES_HEADING = "Your cases";
 /** The group's name above a person's own receipts, in a box that takes only receipts. */
 export const OWN_RECEIPTS_HEADING = "Your receipts";
 
+/** Which of the person's own numbers a box offers. */
+export type OwnKind = "cases" | "receipts" | "all";
+
+/** The numbers of one kind, cases first; none while they aren't known. */
+export function ownNumbersOfKind(numbers: OwnNumbers | null, own: OwnKind): OwnNumbers["cases"] {
+  if (!numbers) return [];
+  if (own === "cases") return numbers.cases;
+  if (own === "receipts") return numbers.receipts;
+  return [...numbers.cases, ...numbers.receipts];
+}
+
 /** The person's own numbers once `active` turns true (after the page has loaded); null signed out or until then. */
 export function useOwnNumbers(active = true): OwnNumbers | null {
   const [numbers, setNumbers] = React.useState<OwnNumbers | null>(null);

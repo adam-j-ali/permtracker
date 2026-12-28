@@ -29,7 +29,13 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import { ClockCounterClockwiseIcon, FolderUserIcon } from "@phosphor-icons/react";
 
-import { OWN_CASES_HEADING, OWN_RECEIPTS_HEADING, useOwnNumbers } from "@/components/search/useOwnNumbers";
+import {
+  OWN_CASES_HEADING,
+  OWN_RECEIPTS_HEADING,
+  ownNumbersOfKind,
+  useOwnNumbers,
+  type OwnKind,
+} from "@/components/search/useOwnNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { cn } from "@/lib/utils";
@@ -75,13 +81,16 @@ export function recentSearchCount(n: number): string {
 export const RECENT_CLEARED = "Recent searches cleared.";
 
 /** "2 of your numbers and 3 recent searches below the box." */
-function listedWords(own: number, recent: number): string {
+export function listedWords(own: number, recent: number): string {
   const parts = [own > 0 ? `${own} of your numbers` : "", recent > 0 ? recentSearchCount(recent) : ""].filter(Boolean);
   return `${parts.join(" and ")} below the box.`;
 }
 
-/** Which of the person's own numbers a box offers. */
-export type OwnKind = "cases" | "receipts" | "all";
+/** The recent searches without the numbers already listed as the person's own. */
+export function withoutOwn(searches: RecentSearch[], mine: readonly { number: string }[]): RecentSearch[] {
+  const listed = new Set(mine.map((n) => n.number.toLowerCase()));
+  return searches.filter((s) => !listed.has(s.label.toLowerCase()));
+}
 
 /** The page that answers one of the person's own numbers, for a box that doesn't name its own. */
 export function ownNumberHref(n: string): string {
@@ -172,6 +181,10 @@ export interface RecentSearchesFieldProps {
   own?: OwnKind;
   /** The page that answers one of the person's own numbers (`ownNumberHref` otherwise). */
   ownHref?: (n: string) => string;
+  /** Leaves out own numbers this box can't answer. */
+  ownTakes?: (n: string) => boolean;
+  /** A pick only fills the box, for a box with no form that answers as it's typed. */
+  ownFills?: boolean;
 }
 
 export function RecentSearchesField({
@@ -188,22 +201,22 @@ export function RecentSearchesField({
   recent = true,
   own,
   ownHref = ownNumberHref,
+  ownTakes,
+  ownFills = false,
 }: RecentSearchesFieldProps) {
   const all = useRecentSearches(scope);
   // The person's own numbers are asked for once the box is wanted (focused or pointed at), and only signed in.
   const [wanted, setWanted] = React.useState(false);
   const ownNumbers = useOwnNumbers(own !== undefined && !off && wanted);
   const mine = React.useMemo(() => {
-    if (!ownNumbers || !own || off) return [];
-    if (own === "cases") return ownNumbers.cases;
-    if (own === "receipts") return ownNumbers.receipts;
-    return [...ownNumbers.cases, ...ownNumbers.receipts];
-  }, [ownNumbers, own, off]);
+    if (!own || off) return [];
+    const all = ownNumbersOfKind(ownNumbers, own);
+    return ownTakes ? all.filter((n) => ownTakes(n.number)) : all;
+  }, [ownNumbers, own, off, ownTakes]);
   const searches = React.useMemo(() => {
     if (off || !recent) return [];
     // A number listed under the person's own isn't listed again as a recent search.
-    const listed = new Set(mine.map((n) => n.number.toLowerCase()));
-    return all.filter((s) => !listed.has(s.label.toLowerCase())).slice(0, RECENT_SHOWN_IN_A_BOX);
+    return withoutOwn(all, mine).slice(0, RECENT_SHOWN_IN_A_BOX);
   }, [all, off, recent, mine]);
   const record = off ? undefined : recordAs;
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -272,16 +285,18 @@ export function RecentSearchesField({
 
   /**
    * One of the person's own numbers: into the box, and the box's form sent, through the form's own submit so the box
-   * looks it up as if it had been typed. With no form, the link opens its answer.
+   * looks it up as if it had been typed. With no form, the link opens its answer, unless the box answers as it's
+   * typed (`ownFills`).
    */
   const pickOwn = (e: React.MouseEvent<HTMLAnchorElement>, n: string) => {
     const input = box();
     const form = input?.form;
-    if (!input || !form) return;
+    if (!input || (!form && !ownFills)) return;
     e.preventDefault();
     fillBox(input, n);
     setTypedEmpty(false);
     setDismissed(true);
+    if (!form) return;
     if (typeof form.requestSubmit === "function") form.requestSubmit();
     else form.submit();
   };
