@@ -65,8 +65,9 @@ export class ReadTally {
     this.since = now;
   }
 
-  /** Adds one finished read of a statement (shapeOf), and returns the hour's line when one is due. */
-  add(shape: string, heldMs: number, waitedMs: number, now: number): ReadsLine | null {
+  /** Adds one finished read, and returns the hour's line when one is due. */
+  add(sql: string, heldMs: number, waitedMs: number, now: number): ReadsLine | null {
+    const shape = shapeOf(sql);
     const key = this.shapes.has(shape) || this.shapes.size < SHAPES_MAX ? shape : OTHERS;
     const t = this.shapes.get(key) ?? { n: 0, heldMs: 0, worstMs: 0, waitedMs: 0 };
     t.n += 1;

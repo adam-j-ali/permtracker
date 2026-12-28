@@ -41,11 +41,11 @@ const main = new DatabaseSync(":memory:");
 const lca = new DatabaseSync(":memory:");
 makeIndex(main, [
   { table: "case_search", rows: [...ROWS, ...EXTRA] },
-  { table: "uscis_receipts", rows: RECEIPT_ROWS },
+  { table: "uscis_search", rows: RECEIPT_ROWS },
 ]);
 makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
 makeSortIndexes(main, "case_search");
-makeSortIndexes(main, "uscis_receipts");
+makeSortIndexes(main, "uscis_search");
 makeSortIndexes(lca, "lca_search");
 // The builder's slug indexes (scripts/build_case_index.py), which the withheld rows are counted through.
 main.exec("CREATE INDEX case_search_emp_filed ON case_search (employer_slug, filed_on) WHERE employer_slug IS NOT NULL");
