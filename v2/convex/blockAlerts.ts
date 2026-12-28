@@ -53,6 +53,7 @@ import { MS_PER_HOUR, daysBetween, easternDay, formatWeekdayDay } from "./lib/ti
 import { longDate } from "./lib/months";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { APPROVAL_DAYS, approvalDaysFor, approvedInDays, type ApprovalDay, type StoredApprovals } from "./lib/blockApprovals";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, type BlockCounts } from "./lib/blockUpdate";
 import { formatInt } from "./lib/format";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
@@ -81,6 +82,9 @@ const countsValidator = v.object({
   rfe: v.number(),
   waiting: v.number(),
 });
+
+/** The approvals by day a load may carry, as stored (convex/lib/blockApprovals.ts StoredApprovals). */
+export const approvalFields = { days: v.optional(v.array(v.number())), formDays: v.optional(v.record(v.string(), v.array(v.number()))) };
 
 function unsubscribeSecret(): string {
   const secret = process.env.UNSUBSCRIBE_SECRET;
@@ -168,12 +172,30 @@ export function earnedKeys(snap: { every: boolean; byForm: Record<string, BlockC
   return dueKeys(snap, form, [], null);
 }
 
-/** The news's lines and its subject, in plain words. */
+/** What a block's news reads from its snapshot. */
+export type BlockNewsSnapshot = {
+  byForm: Record<string, BlockCounts>;
+  summaryOf?: string;
+  summaryFrom?: string;
+  summaryByForm?: Record<string, BlockCounts>;
+} & Partial<StoredApprovals>;
+
+/** The count beside the share in an email: none when there were none. */
+function approvedCountLine(days: readonly ApprovalDay[], asOf: string): string | null {
+  const n = approvedInDays(days, asOf);
+  return n > 0 ? `${formatInt(n)} approved in the last ${APPROVAL_DAYS} days.` : null;
+}
+
+/**
+ * The news's lines and its subject, in plain words. `approvalsLine` words the approvals by day beside the share, when the
+ * snapshot holds them for the followed form.
+ */
 export function blockNews(
   block: string,
   form: string | undefined,
   keys: readonly string[],
-  snap: { byForm: Record<string, BlockCounts>; summaryOf?: string; summaryFrom?: string; summaryByForm?: Record<string, BlockCounts> },
+  snap: BlockNewsSnapshot,
+  approvalsLine: (days: readonly ApprovalDay[], asOf: string) => string | null = approvedCountLine,
 ): { subject: string; lines: string[] } {
   const now = countsFor(snap.byForm, form);
   const cases = form ? `${form} cases` : "cases";
@@ -181,6 +203,8 @@ export function blockNews(
   let subject = `${block}: news about the block you follow`;
   const n = (x: number) => x.toLocaleString("en-US");
   const pct = (c: BlockCounts) => `${Math.round(share(c))}%`;
+  const days = snap.asOf ? approvalDaysFor({ asOf: snap.asOf, days: snap.days, formDays: snap.formDays }, form) : null;
+  const approvals = days && snap.asOf ? approvalsLine(days, snap.asOf) : null;
   if (keys.includes("every") && now) {
     subject = `${block}: every number checked`;
     lines.push(`All ${n(blockSize(block))} receipt numbers in ${block} have now been checked: ${n(now.total)} ${cases}, ${pct(now)} approved.`);
@@ -190,6 +214,7 @@ export function blockNews(
     const m = top.slice(1).split(":")[0];
     if (!keys.includes("every")) subject = `${block} passed ${m}% approved`;
     lines.push(`${pct(now)} of the block's ${cases} are approved now (${n(now.approved)} of ${n(now.total)}), past ${m}%.`);
+    if (approvals) lines.push(approvals);
   }
   const week = keys.find((k) => k.startsWith("week:"));
   const base = week && snap.summaryByForm ? countsFor(snap.summaryByForm, form) : null;
@@ -208,12 +233,14 @@ export function blockNews(
           `${pct(now)} approved, ${n(now.denied)} denied, ${n(now.rfe)} evidence requests open, ${n(now.waiting)} still waiting. ` +
           "These are first readings of where the block stands, so they don't say how many cases moved.",
       );
+      if (!top && approvals) lines.push(approvals);
       return { subject: subject.slice(0, 78), lines };
     }
     if (!keys.includes("every") && !top) subject = `${block} ${span}: ${n(more)} more approved`;
     lines.push(
       `${span.charAt(0).toUpperCase()}${span.slice(1)}: ${n(more)} more approved, ${n(Math.max(0, now.denied - base.denied))} more denied, ${n(now.rfe)} evidence requests open, ${n(now.waiting)} still waiting.`,
     );
+    if (!top && approvals) lines.push(approvals);
   }
   return { subject: subject.slice(0, 78), lines };
 }
@@ -551,7 +578,7 @@ export const unsubscribeByToken = internalMutation({
 // waits for its own confirmation beside the live follow and never pauses it: the follow keeps its confirmed block and form.
 const isLive = (r: Doc<"blockAlerts">) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined;
 
-type Snapshot = Parameters<typeof blockNews>[3] & { every: boolean };
+type Snapshot = BlockNewsSnapshot & { every: boolean };
 
 /**
  * One block's news to the webhooks of each API account whose proved address follows it live (`hooks`, by address):
@@ -603,7 +630,15 @@ async function tellBlockHooks(
 export const recordUpdate = internalMutation({
   args: {
     asOf: v.string(),
-    blocks: v.array(v.object({ block: v.string(), every: v.boolean(), checked: v.number(), byForm: v.record(v.string(), countsValidator) })),
+    blocks: v.array(
+      v.object({
+        block: v.string(),
+        every: v.boolean(),
+        checked: v.number(),
+        byForm: v.record(v.string(), countsValidator),
+        ...approvalFields,
+      }),
+    ),
   },
   returns: v.object({ stored: v.number(), scheduled: v.number() }),
   handler: async (ctx, args) => {
@@ -630,7 +665,8 @@ export const recordUpdate = internalMutation({
         : monday && snap.weekOf !== monday
           ? { weekOf: monday, weekByForm: b.byForm, summaryOf: monday, summaryFrom: snap.weekOf, summaryByForm: snap.weekByForm }
           : kept;
-      const row = { block: b.block, asOf: args.asOf, every: b.every, checked: b.checked, byForm: b.byForm, ...week };
+      // A load that sends no days clears the last one's.
+      const row = { block: b.block, asOf: args.asOf, every: b.every, checked: b.checked, byForm: b.byForm, days: b.days, formDays: b.formDays, ...week };
       if (snap) await ctx.db.patch(snap._id, row);
       else await ctx.db.insert("blockSnapshots", row);
       stored++;
@@ -676,6 +712,8 @@ export const followsForBlock = internalQuery({
         summaryOf: v.optional(v.string()),
         summaryFrom: v.optional(v.string()),
         summaryByForm: v.optional(v.record(v.string(), countsValidator)),
+        asOf: v.string(),
+        ...approvalFields,
       }),
     ),
     follows: v.array(v.object({ id: v.id("blockAlerts"), email: v.string(), form: v.optional(v.string()), told: v.array(v.string()) })),
@@ -685,7 +723,7 @@ export const followsForBlock = internalQuery({
     const rows = await ctx.db.query("blockAlerts").withIndex("by_block", (q) => q.eq("block", args.block)).take(FOLLOWS_PER_BLOCK);
     return {
       snap: s
-        ? { every: s.every, byForm: s.byForm, summaryOf: s.summaryOf, summaryFrom: s.summaryFrom, summaryByForm: s.summaryByForm }
+        ? { every: s.every, byForm: s.byForm, summaryOf: s.summaryOf, summaryFrom: s.summaryFrom, summaryByForm: s.summaryByForm, asOf: s.asOf, days: s.days, formDays: s.formDays }
         : null,
       follows: rows.filter(isLive).map((r) => ({ id: r._id, email: r.email, form: r.form, told: r.toldKeys ?? [] })),
     };

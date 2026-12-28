@@ -7,6 +7,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import block_update as bu  # noqa: E402
 
+# The runs below have no database: the approvals by day read as none, and the one test of the read calls the real one.
+REAL_READ_APPROVALS = bu.read_approvals
+bu.read_approvals = lambda as_of: {}
+
 
 def g(**counts):
     return {k: {"count": v} for k, v in counts.items()}
@@ -59,6 +63,67 @@ def test_paper_blocks_from_the_stored_counts():
     assert paper["byForm"] == {"I-485": {"total": 100, "approved": 30, "denied": 3, "rfe": 4, "waiting": 56}}
     # A block the estimate holds keeps the estimate's counts, never the stored mix's.
     assert body["blocks"][1]["byForm"]["I-765"]["total"] == 100
+
+
+def test_a_case_counts_once_on_the_day_it_moved_into_approved():
+    """The count rule, on a real table: a later card step and an undated move are never an approval."""
+    import sqlite3
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE uscis_sample_events (receipt TEXT, from_grp TEXT, to_grp TEXT, form TEXT, decided_on TEXT)")
+    rows = [
+        ("IOE0936612345", "waiting", "approved", "I-485", "2026-11-26"),
+        ("IOE0936612345", "approved", "approved", "I-485", "2026-11-27"),  # card mailed
+        ("IOE0936612346", "waiting", "approved", "I-485", "2026-11-25"),
+        ("IOE0936612347", "waiting", "approved", "I-765", "2026-11-25"),
+        ("IOE0936612348", "waiting", "approved", "I-765", None),  # its notice isn't read yet
+        ("IOE0936612349", None, "approved", "I-765", "2026-11-19"),  # before the window
+        ("EAC3590211234", "waiting", "denied", "I-485", "2026-11-26"),
+        ("EAC3590211235", "rfe", "approved", "I-485", "2026-11-26"),
+    ]
+    db.executemany("INSERT INTO uscis_sample_events VALUES (?, ?, ?, ?, ?)", rows)
+
+    class Fake:
+        def execute(self, sql, args):
+            got = db.execute(sql, args).fetchall()
+            return {"response": {"result": {"rows": [[{"type": "text" if isinstance(v, str) else ("integer" if isinstance(v, int) else "null"), "value": v} for v in r] for r in got]}}}
+
+    import lib_db
+    real = lib_db.Database
+    lib_db.Database = Fake
+    try:
+        got = REAL_READ_APPROVALS("2026-11-26")
+    finally:
+        lib_db.Database = real
+    assert got == {
+        "IOE09366": {"I-485": {"2026-11-26": 1, "2026-11-25": 1}, "I-765": {"2026-11-25": 1}},
+        "EAC359021": {"I-485": {"2026-11-26": 1}},
+    }
+
+
+def test_checked_blocks_carry_their_approvals_by_day():
+    body = bu.block_body(FIGURES)
+    bu.add_approval_days(body, {"IOE09366": {"I-765": {"2026-11-25": 3}, "I-9": {"2026-11-26": 1}}})
+    full, partial = body["blocks"]
+    assert full["days"][:2] == [["2026-11-26", 1], ["2026-11-25", 3]] and len(full["days"]) == bu.APPROVAL_DAYS
+    assert full["byForm"]["I-765"]["days"][1] == ["2026-11-25", 3]
+    assert full["byForm"]["I-765"]["days"][-1] == ["2026-11-20", 0]
+    # A block not yet checked whole says nothing by day.
+    assert "days" not in partial and "days" not in partial["byForm"]["I-485"]
+
+
+def test_an_unread_day_count_leaves_it_out_and_still_sends():
+    body = bu.block_body(FIGURES)
+
+    def broken(as_of):
+        raise OSError("connection refused")
+
+    real = bu.read_approvals
+    bu.read_approvals = broken
+    try:
+        assert bu.with_approval_days(body) is False
+    finally:
+        bu.read_approvals = real
+    assert "days" not in body["blocks"][0]
 
 
 def test_dry_run_sends_nothing(tmp=None):
@@ -267,5 +332,8 @@ if __name__ == "__main__":
     test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read()
     test_nothing_is_sent_until_the_live_pages_show_the_day()
     test_the_page_check_holds_every_send()
+    test_a_case_counts_once_on_the_day_it_moved_into_approved()
+    test_checked_blocks_carry_their_approvals_by_day()
+    test_an_unread_day_count_leaves_it_out_and_still_sends()
     test_an_asked_block_is_told_only_once_its_page_shows_its_new_counts()
     print("ok")

@@ -3,6 +3,7 @@
  * form after a USCIS sample load. Anything misshapen is refused whole, never stored in part.
  */
 
+import { APPROVAL_DAYS, approvalDay } from "./blockApprovals";
 import { isBlock } from "./receiptBlocks";
 
 /**
@@ -26,10 +27,25 @@ export interface BlockCounts {
 }
 export interface BlockUpdate {
   asOf: string;
-  blocks: { block: string; every: boolean; checked: number; byForm: Record<string, BlockCounts> }[];
+  blocks: {
+    block: string;
+    every: boolean;
+    checked: number;
+    byForm: Record<string, BlockCounts>;
+    /** Approvals by day, newest first back from `asOf`: every form together, and form by form (blockApprovals.ts). */
+    days?: number[];
+    formDays?: Record<string, number[]>;
+  }[];
 }
 
 const count = (x: unknown): number | null => (typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 1_000_000 ? x : null);
+
+/** The server's [[day, n], ...] for the APPROVAL_DAYS back from `asOf`, as counts alone; null when misshapen. */
+function dayCounts(x: unknown, asOf: string): number[] | null {
+  if (!Array.isArray(x) || x.length !== APPROVAL_DAYS) return null;
+  const out = x.map((row, back) => (Array.isArray(row) && row.length === 2 && row[0] === approvalDay(asOf, back) ? count(row[1]) : null));
+  return out.some((n) => n === null) ? null : (out as number[]);
+}
 
 export function parseBlockUpdate(body: unknown): BlockUpdate | null {
   if (typeof body !== "object" || body === null) return null;
@@ -38,13 +54,14 @@ export function parseBlockUpdate(body: unknown): BlockUpdate | null {
   const out: BlockUpdate["blocks"] = [];
   for (const b of blocks) {
     if (typeof b !== "object" || b === null) return null;
-    const { block, every, checked, byForm } = b as Record<string, unknown>;
+    const { block, every, checked, byForm, days } = b as Record<string, unknown>;
     const n = count(checked);
     if (typeof block !== "string" || !isBlock(block) || typeof every !== "boolean" || n === null) return null;
     if (typeof byForm !== "object" || byForm === null) return null;
     const entries = Object.entries(byForm as Record<string, unknown>);
     if (entries.length > MAX_FORMS) return null;
     const forms: Record<string, BlockCounts> = {};
+    const formDays: Record<string, number[]> = {};
     for (const [form, c] of entries) {
       if (!FORM_RE.test(form) || typeof c !== "object" || c === null) return null;
       const r = c as Record<string, unknown>;
@@ -52,8 +69,15 @@ export function parseBlockUpdate(body: unknown): BlockUpdate | null {
       if (vals.some((v) => v === null)) return null;
       const [total, approved, denied, rfe, waiting] = vals as number[];
       forms[form] = { total: total!, approved: approved!, denied: denied!, rfe: rfe!, waiting: waiting! };
+      if (r.days !== undefined) {
+        const counts = dayCounts(r.days, asOf);
+        if (!counts) return null;
+        formDays[form] = counts;
+      }
     }
-    out.push({ block, every, checked: n, byForm: forms });
+    const all = days === undefined ? undefined : dayCounts(days, asOf);
+    if (all === null) return null;
+    out.push({ block, every, checked: n, byForm: forms, ...(all ? { days: all, formDays } : {}) });
   }
   return { asOf, blocks: out };
 }

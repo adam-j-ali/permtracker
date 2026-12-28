@@ -8,9 +8,10 @@
  * turn into markup.
  */
 import { IOE_NUMBERS } from "./receiptWords";
-import { blockNews, blockUrl } from "../blockAlerts";
+import { blockNews, blockUrl, type BlockNewsSnapshot } from "../blockAlerts";
+import { approvalDaysLine } from "./blockApprovals";
+import { easternDay } from "./time";
 import { bulletinChangeLines, caseChangeLines, receiptChangeLines, receiptChangeSentence } from "./alertChangeWords";
-import type { BlockCounts } from "./blockUpdate";
 import { lineName, linePath } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
 import type { CountryKey } from "./perm/calculators/priorityDate";
@@ -420,9 +421,10 @@ export function blockMessage(a: {
   block: string;
   form: string | undefined;
   keys: readonly string[];
-  snap: { byForm: Record<string, BlockCounts>; summaryOf?: string; summaryFrom?: string; summaryByForm?: Record<string, BlockCounts> };
+  snap: BlockNewsSnapshot;
 }): TelegramMessage {
-  const news = blockNews(a.block, a.form, a.keys, a.snap);
+  // In a chat the approvals read day by day.
+  const news = blockNews(a.block, a.form, a.keys, a.snap, (days, asOf) => approvalDaysLine(days, asOf, easternDay()));
   const lines = news.lines.length > 0 ? news.lines : ["There's news about this block."];
   return { text: compose([news.subject, "", ...lines], STOP_LINE), url: blockUrl(a.block, a.form), button: "Open the block", figures: true };
 }
@@ -436,7 +438,7 @@ export function bulletinMessage(a: { accepted?: string | null; month: string; ca
 }
 
 /** The reply when a chat starts with a good code: what it'll hear about, and the way out. */
-export function linkedReply(t: TelegramTarget): string {
+export function linkedReply(t: TelegramTarget, approvals?: string | null): string {
   let what: string;
   switch (t.kind) {
     case "case":
@@ -464,7 +466,7 @@ export function linkedReply(t: TelegramTarget): string {
       what = `on a day DOL moves the PERM cases at ${t.employerName ?? t.employer} as a group.`;
       break;
   }
-  return `Done. You'll get a message here ${what}\n\n${STOP_LINE}`;
+  return `Done. You'll get a message here ${what}${approvals ? `\n\n${approvals}` : ""}\n\n${STOP_LINE}`;
 }
 
 // ============================================================================
