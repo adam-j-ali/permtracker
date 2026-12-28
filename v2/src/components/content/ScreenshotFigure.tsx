@@ -24,7 +24,7 @@ interface ScreenshotFigureProps {
   alt: string;
   /** Optional caption below the image */
   caption?: string;
-  /** Optional step number badge (top-left corner) */
+  /** Optional step number, shown above the picture */
   step?: number;
   /** Optional max width constraint */
   maxWidth?: number;
@@ -70,16 +70,10 @@ export default function ScreenshotFigure({
   return (
     <figure className="not-prose my-8" style={{ maxWidth }}>
       <Lightbox src={src} alt={alt} caption={caption}>
-        <div className="relative border-border overflow-hidden border">
-          {/* Step badge */}
+        <div className="border-border overflow-hidden border">
+          {/* The number stands above the picture, never over its words. */}
           {step !== undefined && (
-            // A phone's copy is cropped close to its words, so there the number stands above the picture, never over it.
-            <div
-              className={cn(
-                "absolute left-0 top-0 z-10 flex h-8 w-8 items-center justify-center border-b-2 border-r-2 border-border bg-primary font-mono text-sm font-bold text-black",
-                phone && "max-sm:static",
-              )}
-            >
+            <div className="border-border bg-primary flex h-8 w-8 items-center justify-center border-b-2 border-r-2 font-mono text-sm font-bold text-black">
               {step}
             </div>
           )}
