@@ -9,8 +9,8 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { logUpdate } from "./lib/audit";
-import { accessToCase, casesAccountOrNull, readAccountCases, verifyCaseAccess } from "./lib/caseAccount";
-import { groupCounts, groupKey, groupsOf, groupsToStore, spellingsOf } from "./lib/groups";
+import { accessToCase, casesAccountOrNull, readAccountCases, shows, verifyCaseAccess } from "./lib/caseAccount";
+import { accountGroups, groupCounts, groupKey, groupsOf, groupsToStore, type AccountGroups } from "./lib/groups";
 import { readUserCases } from "./lib/userCases";
 
 /** Cases changed at once: the case list's "Select all" sends every case it shows. */
@@ -35,17 +35,17 @@ export const change = mutation({
   returns: v.object({ changed: v.number(), full: v.number() }),
   handler: async (ctx, { ids, add, remove }) => {
     if (ids.length > CHANGE_MAX) throw new ConvexError(`Change at most ${CHANGE_MAX.toLocaleString("en-US")} cases at once.`);
-    const spellings = new Map<Id<"users">, Map<string, string>>();
+    const read = new Map<Id<"users">, AccountGroups>();
     let changed = 0;
     let full = 0;
     for (const id of new Set(ids)) {
       const c = await ctx.db.get("cases", id);
-      const { accountId } = await verifyCaseAccess(ctx, c);
+      const account = await verifyCaseAccess(ctx, c);
       if (!c || c.deletedAt !== undefined || c.isSample === true) continue;
       const held = groupsOf(c);
       const without = remove === undefined ? held : held.filter((g) => groupKey(g) !== groupKey(remove));
-      const names = spellings.get(accountId) ?? spellingsOf((await readUserCases(ctx, accountId)).cases);
-      spellings.set(accountId, names);
+      const names = read.get(account.accountId) ?? accountGroups((await readUserCases(ctx, account.accountId)).cases, (other) => shows(account, other));
+      read.set(account.accountId, names);
       const next = groupsToStore(add === undefined ? without : [...without, add], held, names);
       if (!next.ok) {
         // Of several, one already full is skipped and counted; a name nobody can use stops the lot.

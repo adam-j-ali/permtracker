@@ -2,17 +2,13 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { APP_SEGMENTS, isAppPath, isFieldFocusClick, redactAddress, redactIdentifiers, scrubClickEvent } from "../analyticsRedact";
+import { APP_SEGMENTS, isAppPath, isFieldFocusClick, redactIdentifiers, scrubClickEvent } from "../analyticsRedact";
 
 const CHAIN_APP =
   'button.btn:text="Open case for Jane Client"attr__aria-label="Jane Client, Acme Inc"nth-child="2"nth-of-type="1";' +
   'a.card:href="/cases/k57abc"attr__title="Acme \\"Big\\" Corp"nth-child="1"nth-of-type="1"';
 
 describe("click events never carry a client's details or a filing's identifiers", () => {
-  it("takes a firm's group name out of the case list's address", () => {
-    expect(redactAddress("/cases?casegroup=Acme+2026&page=2")).toBe("/cases?casegroup=redacted&page=2");
-  });
-
   it("drops all text and attributes from a click in the signed-in app, keeping what the control was", () => {
     const props: Record<string, unknown> = {
       $current_url: "https://permtracker.app/cases/k57abc",

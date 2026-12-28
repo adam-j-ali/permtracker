@@ -39,9 +39,19 @@ export function groupCounts(cases: readonly GroupedCase[]): { name: string; coun
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The account's spelling of each of its groups, by key: what `groupsToStore` reads and adds to. */
-export const spellingsOf = (cases: readonly GroupedCase[]): Map<string, string> =>
-  new Map(groupCounts(cases).map((g) => [groupKey(g.name), g.name]));
+/** What a name about to be stored is checked against (`groupsToStore`). */
+export interface AccountGroups {
+  /** The spelling of each group the person may see, by key. */
+  spellings: Map<string, string>;
+  /** Groups only on cases they don't see: they count toward the account's limit, and their names are never said. */
+  unseen: Set<string>;
+}
+
+/** An account's groups as someone sees them: `sees` leaves a colleague without the holder's own-marked cases. */
+export function accountGroups<C extends GroupedCase>(cases: readonly C[], sees: (c: C) => boolean = () => true): AccountGroups {
+  const spellings = new Map(groupCounts(cases.filter(sees)).map((g) => [groupKey(g.name), g.name]));
+  return { spellings, unseen: new Set(cases.flatMap(groupsOf).map(groupKey).filter((k) => !spellings.has(k))) };
+}
 
 export type GroupsChecked =
   | { ok: true; groups: string[] }
@@ -51,9 +61,10 @@ export type GroupsChecked =
 /**
  * The groups a case is to hold, given what it holds now and the account's names. A name the case already holds stays
  * as it is, so a case saved before the limits still saves. A new one is squeezed, takes the account's spelling, and is
- * checked against the limits; `spellings` gains it when everything passes.
+ * checked against the limits; `account` gains it when everything passes.
  */
-export function groupsToStore(wanted: readonly string[], held: readonly string[], spellings: Map<string, string>): GroupsChecked {
+export function groupsToStore(wanted: readonly string[], held: readonly string[], account: AccountGroups): GroupsChecked {
+  const { spellings, unseen } = account;
   const groups = new Map<string, string>();
   const made = new Map<string, string>();
   let added = false;
@@ -75,18 +86,22 @@ export function groupsToStore(wanted: readonly string[], held: readonly string[]
     groups.set(key, name);
   }
   if (added && groups.size > GROUPS_PER_CASE_MAX) return { ok: false, message: `A case can be in ${GROUPS_PER_CASE_MAX} groups at most.`, caseFull: true };
-  if (made.size > 0 && spellings.size + made.size > GROUPS_PER_ACCOUNT_MAX) {
+  const fresh = [...made.keys()].filter((key) => !unseen.has(key)).length;
+  if (fresh > 0 && spellings.size + unseen.size + fresh > GROUPS_PER_ACCOUNT_MAX) {
     return { ok: false, message: `An account can have ${GROUPS_PER_ACCOUNT_MAX} groups at most. Use one you already have.` };
   }
-  for (const [key, name] of made) spellings.set(key, name);
+  for (const [key, name] of made) {
+    spellings.set(key, name);
+    unseen.delete(key);
+  }
   return { ok: true, groups: [...groups.values()] };
 }
 
 /** An imported file's groups: cut to fit rather than refused, so one long name doesn't stop a whole file. */
-export function importedGroups(wanted: readonly string[], spellings: Map<string, string>): string[] {
+export function importedGroups(wanted: readonly string[], account: AccountGroups): string[] {
   let groups: string[] = [];
   for (const name of wanted) {
-    const next = groupsToStore([...groups, squeeze(name).slice(0, GROUP_NAME_MAX).trim()], groups, spellings);
+    const next = groupsToStore([...groups, squeeze(name).slice(0, GROUP_NAME_MAX).trim()], groups, account);
     if (next.ok) groups = next.groups;
   }
   return groups;

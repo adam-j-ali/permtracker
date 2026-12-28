@@ -1,9 +1,10 @@
 /** A case's groups (convex/lib/groups.ts): who may set or read them, the limits, and that they stay in the account. */
 import { describe, expect, it } from "vitest";
 
-import { GROUP_NAME_MAX, GROUPS_PER_ACCOUNT_MAX, GROUPS_PER_CASE_MAX, groupsToStore, importedGroups } from "../lib/groups";
+import { GROUP_NAME_MAX, GROUPS_PER_ACCOUNT_MAX, GROUPS_PER_CASE_MAX, accountGroups, groupsToStore, importedGroups } from "../lib/groups";
 
-const spelt = (...names: string[]) => new Map(names.map((n) => [n.toLowerCase(), n]));
+const none = () => accountGroups([]);
+const spelt = (...names: string[]) => accountGroups(names.map((n) => ({ tags: [n] })));
 const many = (n: number) => Array.from({ length: n }, (_, i) => `Group ${i}`);
 
 describe("the limits", () => {
@@ -12,21 +13,25 @@ describe("the limits", () => {
   });
 
   it("refuses a name, a case and an account past its size", () => {
-    expect(groupsToStore(["x".repeat(GROUP_NAME_MAX)], [], new Map()).ok).toBe(true);
-    expect(groupsToStore(["x".repeat(GROUP_NAME_MAX + 1)], [], new Map()).ok).toBe(false);
-    expect(groupsToStore(many(GROUPS_PER_CASE_MAX + 1), [], new Map())).toMatchObject({ ok: false, caseFull: true });
+    expect(groupsToStore(["x".repeat(GROUP_NAME_MAX)], [], none()).ok).toBe(true);
+    expect(groupsToStore(["x".repeat(GROUP_NAME_MAX + 1)], [], none()).ok).toBe(false);
+    expect(groupsToStore(many(GROUPS_PER_CASE_MAX + 1), [], none())).toMatchObject({ ok: false, caseFull: true });
     const full = spelt(...many(GROUPS_PER_ACCOUNT_MAX));
     expect(groupsToStore(["One more"], [], full).ok).toBe(false);
     expect(groupsToStore(["group 1"], [], full).ok).toBe(true);
+    // Groups on cases a colleague doesn't see count all the same, and one of them is no new group.
+    const half = accountGroups(many(GROUPS_PER_ACCOUNT_MAX).map((n) => ({ tags: [n] })), () => false);
+    expect(groupsToStore(["One more"], [], half).ok).toBe(false);
+    expect(groupsToStore(["Group 1"], [], half).ok).toBe(true);
   });
 
   it("lets a case saved before the limits keep what it holds", () => {
     const held = [...many(GROUPS_PER_CASE_MAX + 2), "y".repeat(90)];
-    expect(groupsToStore(held, held, new Map())).toEqual({ ok: true, groups: held });
+    expect(groupsToStore(held, held, none())).toEqual({ ok: true, groups: held });
   });
 
   it("cuts an imported file's groups to fit", () => {
-    const got = importedGroups(["z".repeat(90), ...many(GROUPS_PER_CASE_MAX + 5)], new Map());
+    const got = importedGroups(["z".repeat(90), ...many(GROUPS_PER_CASE_MAX + 5)], none());
     expect(got).toHaveLength(GROUPS_PER_CASE_MAX);
     expect(got[0]).toHaveLength(GROUP_NAME_MAX);
   });

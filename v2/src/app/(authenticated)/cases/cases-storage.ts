@@ -6,7 +6,7 @@
 import { isKindFilter } from "@convex/lib/road/caseRoadView";
 import { visaStatus, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
-import { DEFAULT_SORT, GROUP_PARAM } from "@/lib/cases/caseListAddress";
+import { DEFAULT_SORT } from "@/lib/cases/caseListAddress";
 import type { ViewMode } from "@/components/cases/ViewToggle";
 import type {
   CaseListFilters,
@@ -26,6 +26,7 @@ const VIEW_MODE_STORAGE_KEY = "perm-tracker-view-mode";
 const LIST_COLUMNS_STORAGE_KEY = "perm-tracker-list-columns";
 const SORT_STORAGE_KEY = "perm-tracker-sort";
 const FILTERS_STORAGE_KEY = "perm-tracker-filters";
+const GROUP_STORAGE_KEY = "perm-tracker-group";
 export { DEFAULT_SORT };
 
 // ============================================================================
@@ -124,6 +125,38 @@ export function setStoredSort(sort: CaseListSort): void {
   }
 }
 
+/**
+ * The picked group lives in this tab alone: its name may be a client's, so it never goes in an address or stays on the
+ * device. It's kept with the address it was picked at, so Back and a reload keep it and a link to another view doesn't
+ * inherit it; an address with no view of its own takes it, as it takes the saved filters.
+ */
+export function getStoredGroup(search = ""): { group?: string } {
+  if (typeof window === "undefined") return {};
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(GROUP_STORAGE_KEY) ?? "null") as { name?: unknown; at?: unknown } | null;
+    if (typeof stored?.name === "string" && (search === "" || stored.at === search)) return { group: stored.name };
+  } catch {
+    // Storage unavailable or unreadable: every group.
+  }
+  return {};
+}
+
+export function setStoredGroup(name: string | undefined, search: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (name) sessionStorage.setItem(GROUP_STORAGE_KEY, JSON.stringify({ name, at: search }));
+    else sessionStorage.removeItem(GROUP_STORAGE_KEY);
+  } catch {
+    // Storage unavailable or full: the pick lasts until the list is left.
+  }
+}
+
+/** The list's filters at an address: the address's own, and the tab's picked group. */
+export const viewFilters = (searchParams: URLSearchParams): CaseListFilters => ({
+  ...parseURLFilters(searchParams),
+  ...getStoredGroup(searchParams.toString()),
+});
+
 export function getStoredFilters(): CaseListFilters | null {
   if (typeof window === "undefined") return null;
   try {
@@ -131,7 +164,7 @@ export function getStoredFilters(): CaseListFilters | null {
     if (stored) {
       const parsed = JSON.parse(stored);
       if (parsed && typeof parsed === "object") {
-        return parsed as CaseListFilters;
+        return { ...(parsed as CaseListFilters), ...getStoredGroup() };
       }
     }
   } catch {
@@ -143,7 +176,8 @@ export function getStoredFilters(): CaseListFilters | null {
 export function setStoredFilters(filters: CaseListFilters): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(filters));
+    // The group stays out (setStoredGroup).
+    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify({ ...filters, group: undefined }));
   } catch {
     // localStorage unavailable or quota exceeded — expected, silently fail
   }
@@ -166,7 +200,6 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
   const kindParam = searchParams.get("kind");
   const kind = isKindFilter(kindParam) ? kindParam : undefined;
   const visa = visaStatus(searchParams.get("visa"));
-  const group = searchParams.get(GROUP_PARAM);
 
   return {
     status: status || undefined,
@@ -178,7 +211,6 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
     ...(visa ? { visaStatus: visa.key as VisaStatusKey } : {}),
     activeOnly,
     ...(kind ? { kind } : {}),
-    ...(group ? { group } : {}),
   };
 }
 

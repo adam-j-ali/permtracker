@@ -97,7 +97,8 @@ import {
   setStoredSort,
   getStoredFilters,
   setStoredFilters,
-  parseURLFilters,
+  viewFilters,
+  setStoredGroup,
   parseURLSort,
   parseURLPage,
   caseListFilterArgs,
@@ -192,7 +193,7 @@ function CaseManagerCases() {
   // this way).
   const hasURLParams = searchParams.toString().length > 0;
   const [filters, setFilters] = useState<CaseListFilters>(() =>
-    hasURLParams ? parseURLFilters(searchParams) : getStoredFilters() ?? parseURLFilters(searchParams)
+    hasURLParams ? viewFilters(searchParams) : getStoredFilters() ?? viewFilters(searchParams)
   );
   const [sort, setSort] = useState<CaseListSort>(() =>
     hasURLParams ? parseURLSort(searchParams) : getStoredSort() ?? parseURLSort(searchParams)
@@ -347,7 +348,7 @@ function CaseManagerCases() {
     // skip syncing from URL — let localStorage restoration handle state.
     if (searchParams.toString().length === 0) return;
 
-    const urlFilters = parseURLFilters(searchParams);
+    const urlFilters = viewFilters(searchParams);
     const urlSort = parseURLSort(searchParams);
     const urlPage = parseURLPage(searchParams);
 
@@ -389,6 +390,7 @@ function CaseManagerCases() {
       const params = caseListParams(newFilters, newSort, newPage);
       // The waiting side's full list keeps its own address while its filters change.
       if (window.location.search.includes(`${ALL_CASES_PARAM}=1`)) params.set(ALL_CASES_PARAM, "1");
+      setStoredGroup(newFilters.group, params.toString());
       const newURL = params.toString() ? `?${params.toString()}` : "/cases";
       pushWithProgress(router, newURL, { scroll: false });
     },

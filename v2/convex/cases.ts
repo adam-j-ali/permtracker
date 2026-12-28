@@ -28,7 +28,7 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, listedCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
-import { groupsOf, groupsToStore, importedGroups, inGroup, spellingsOf } from "./lib/groups";
+import { accountGroups, groupsOf, groupsToStore, importedGroups, inGroup } from "./lib/groups";
 import { keepTodoPeople } from "./lib/todos";
 import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
@@ -1188,7 +1188,7 @@ export const create = mutation({
       throw new ConvexError(`Validation failed: ${validationErrors.join("; ")}`);
     }
 
-    if (args.tags?.length) args.tags = await savedGroups(ctx, userId, args.tags, []);
+    if (args.tags?.length) args.tags = await savedGroups(ctx, account, args.tags, []);
     if (args.notes) args.notes = keepTodoPeople(args.notes, []);
 
     const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase", await givenToWhoeverAdds(ctx, account));
@@ -1227,9 +1227,10 @@ export const create = mutation({
 });
 
 /** The groups a save stores (lib/groups.ts). The account's cases are read only when it names one the case doesn't hold. */
-async function savedGroups(ctx: MutationCtx, accountId: Id<"users">, wanted: readonly string[], held: readonly string[]): Promise<string[]> {
+async function savedGroups(ctx: MutationCtx, account: CaseAccount, wanted: readonly string[], held: readonly string[]): Promise<string[]> {
   const fresh = wanted.some((w) => !held.includes(w));
-  const checked = groupsToStore(wanted, held, spellingsOf(fresh ? (await readUserCases(ctx, accountId)).cases : []));
+  const cases = fresh ? (await readUserCases(ctx, account.accountId)).cases : [];
+  const checked = groupsToStore(wanted, held, accountGroups(cases, (c) => shows(account, c)));
   if (!checked.ok) throw new ConvexError(checked.message);
   return checked.groups;
 }
@@ -1731,7 +1732,7 @@ export const update = mutation({
     delete updates.caseBasis;
 
     if (args.notes !== undefined) updates.notes = keepTodoPeople(args.notes, caseDoc!.notes ?? []);
-    if (args.tags !== undefined) updates.tags = await savedGroups(ctx, caseDoc!.userId, args.tags, caseDoc!.tags);
+    if (args.tags !== undefined) updates.tags = await savedGroups(ctx, account, args.tags, caseDoc!.tags);
 
     // Encrypt FEIN if being updated
     if (updates.employerFein !== undefined) {
@@ -3287,7 +3288,7 @@ export const importCases = mutation({
       if (key !== null) existingKeyMap.set(key, c._id);
     }
 
-    const groupNames = spellingsOf(existingCases);
+    const groupNames = accountGroups(existingCases);
 
     // Track which keys we've seen in this import batch
     const seenInBatch = new Set<string>();

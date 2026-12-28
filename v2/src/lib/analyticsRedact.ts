@@ -145,11 +145,11 @@ const ADDRESS_FIELDS = [
  * or `&`, so `showcase=` and `format=` are left alone; inside an encoded return address (sign-in's `next`) the
  * same names start at `%3F` or `%26`, and the value ends at the next `%26`.
  */
-const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t|casegroup|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
+const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
 
 /** The same parameters inside a sentence, where the value also ends at a space or a quote, and at the start of a query
  * reported on its own, without its question mark. */
-const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t|casegroup|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
+const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
 
 /**
  * A string with every share key, private parameter, and case or receipt number replaced, for an error report: a

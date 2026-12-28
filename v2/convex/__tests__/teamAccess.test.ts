@@ -312,6 +312,18 @@ describe("a case's groups", () => {
   });
 });
 
+describe("a group only on the holder's own cases", () => {
+  it("is in neither answer a colleague gets, and its spelling isn't theirs to learn", async () => {
+    const s = await joined();
+    await s.t.run((ctx) => ctx.db.patch("cases", s.holderOwn, { tags: ["Private Matter"] }));
+    const listed = [await s.colleague.query(api.groups.names, {}), await s.colleague.query(api.groups.names, { caseId: s.client })];
+    const changed = await s.colleague.mutation(api.groups.change, { ids: [s.client], add: "Hires" });
+    expect(JSON.stringify([listed, changed])).not.toContain("Private Matter");
+    await s.colleague.mutation(api.groups.change, { ids: [s.client], add: "private matter" });
+    expect((await s.t.run((ctx) => ctx.db.get("cases", s.client)))?.tags).toEqual(["Hires", "private matter"]);
+  });
+});
+
 describe("who a to-do is for", () => {
   const todo = { id: "n1", content: "Call the employer", createdAt: 1, status: "pending" as const, dueDate: "2026-01-02" };
   const held = async (s: Joined) => (await s.t.run((ctx) => ctx.db.get("cases", s.client)))?.notes?.[0]?.assignedTo;
