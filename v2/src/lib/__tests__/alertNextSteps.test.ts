@@ -378,6 +378,11 @@ describe("what comes next after a USCIS receipt moves", () => {
     // Every other form keeps its one step, and an evidence request is about the answer, never the wait.
     expect(one("I-130", "neutral", false)!.steps).toHaveLength(1);
     expect(one("I-485", "bad", false)!.steps.map((s) => s.title)).toEqual(["The answer to USCIS"]);
+    // A missed asylum appointment is still waiting, and it has 10 days: never "how many are waiting" instead.
+    for (const toStatus of ["Failure to Appear for Interview", "Failure to Appear for Biometrics Appointment"]) {
+      const steps = receiptNextSteps([{ form: "I-589", tone: "neutral", isFinal: false, toStatus }])!.steps;
+      expect(steps.map((s) => s.title)).toEqual(["Ask for a new appointment within 10 days"]);
+    }
     expect(one("I-765", "good", true)!.steps.map((s) => s.title)).toEqual(["Your card or document in the mail"]);
   });
 

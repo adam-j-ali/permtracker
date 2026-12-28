@@ -44,6 +44,8 @@ import { calculateETA9089Expiration } from "./perm/calculators/eta9089";
 import { calculateDenialReviewDeadline } from "./perm/calculators/denialReview";
 import { roadAuthUrl } from "./roadNumbers";
 import { shareTimelineHref } from "./timelineShareRoads";
+import { isMissedAppointment } from "./uscisWatch";
+import { statusAnchor } from "../../src/lib/uscis/statusGroups";
 import { isPermWageRequest, type FlagProgram } from "../../src/lib/flagCaseNumber";
 
 export interface NextLink {
@@ -619,6 +621,8 @@ export function formOf(form: string | null): string | null {
 /** What a receipt alert knows about one receipt: the form, and the tone and finality its status group gives. */
 export interface ReceiptMove {
   form: string | null;
+  /** The status it moved to, for the few whose step isn't their group's. */
+  toStatus?: string;
   tone: "good" | "bad" | "neutral";
   isFinal: boolean;
 }
@@ -627,14 +631,25 @@ export interface ReceiptMove {
  * replacement green card, the citizenship certificate. */
 const CARD_FORMS: readonly string[] = ["I-485", "I-765", "I-131", "I-90", "N-600"];
 
+/** Whether USCIS is waiting on the person: bad news that isn't final is a request for evidence or a notice of intent. */
+const needsAnswer = (r: ReceiptMove): boolean => (r.tone === "bad" && !r.isFinal) || isMissedAppointment(r.toStatus);
+
 function receiptSteps(r: ReceiptMove): NextStep[] {
   const form = formOf(r.form);
-  // A request for evidence is the one status that's bad news and not final (convex/lib/uscisWatch.ts, groupTone).
-  if (r.tone === "bad" && !r.isFinal) {
+  if (isMissedAppointment(r.toStatus)) {
+    return [
+      {
+        title: "Ask for a new appointment within 10 days",
+        body: "USCIS counts 10 calendar days from the missed date and asks for proof of why. After that it can dismiss the case or send it to immigration court.",
+        link: { href: at(`${NEXT_PATHS.uscisStatuses}#${statusAnchor(r.toStatus!)}`), text: "What to do after a missed appointment" },
+      },
+    ];
+  }
+  if (needsAnswer(r)) {
     return [
       {
         title: "The answer to USCIS",
-        body: "The request for evidence gives the day USCIS must receive the answer.",
+        body: "USCIS's notice gives the day it must receive the answer.",
         link: NEXT_LINKS.rfeDeadline,
       },
     ];
@@ -735,7 +750,6 @@ const WHILE_IT_WAITS: Readonly<Record<string, readonly NextStep[]>> = {
  * receipt that only waits says nothing beside one that was decided or needs an answer, and no step is named twice.
  */
 export function receiptNextSteps(moves: readonly ReceiptMove[]): NextSteps | null {
-  const needsAnswer = (m: ReceiptMove) => m.tone === "bad" && !m.isFinal;
   const news = moves.filter((m) => m.isFinal || needsAnswer(m));
   const told = news.length > 0 ? [...news.filter(needsAnswer), ...news.filter((m) => !needsAnswer(m))] : moves;
   const steps: NextStep[] = [];

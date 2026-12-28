@@ -76,6 +76,14 @@ const FINAL_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdr
 /** A notice that USCIS means to deny, revoke or end something. It asks for an answer, so nothing has ended yet. */
 export const isIntentNotice = (status: string | null | undefined): boolean => /\bintent to\b/i.test(status ?? "");
 
+/** The two asylum statuses USCIS gives 10 calendar days to answer, by its own page on the affirmative asylum interview. */
+const MISSED_APPOINTMENTS: readonly string[] = ["Failure to Appear for Interview", "Failure to Appear for Biometrics Appointment"];
+export const isMissedAppointment = (status: string | null | undefined): boolean => MISSED_APPOINTMENTS.includes(status ?? "");
+
+/** Whether USCIS is waiting on the person: a request for evidence, a notice of intent or a missed appointment. */
+export const asksForAnswer = (group: string | null | undefined, status: string | null | undefined): boolean =>
+  group === "rfe" || isIntentNotice(status) || isMissedAppointment(status);
+
 /** Whether a receipt's status ends its filing. The title counts too: a notice of intent to revoke is in the "revoked" group. */
 export function isFinalStatus(group: string | null | undefined, status: string | null | undefined): boolean {
   return group != null && FINAL_GROUPS.has(group) && !isIntentNotice(status);

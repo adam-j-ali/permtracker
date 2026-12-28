@@ -21,7 +21,7 @@ import { caseInSentence, givenNameOf } from "./caseLabel";
 import { titleForCase } from "./caseNameInTitles";
 import { receiptsOfCase } from "./caseReceipts";
 import { readUserCases } from "./userCases";
-import { isFinalStatus, isIntentNotice } from "./uscisWatch";
+import { asksForAnswer, isFinalStatus } from "./uscisWatch";
 
 /** The cases one notice looks through for the receipt it's about: a firm's caseload, bounded. */
 const CASES_SCANNED = 200;
@@ -93,7 +93,7 @@ export async function notifyReceiptChange(
     type: "status_change",
     title: titleForCase(`USCIS updated the ${form}`, held.c),
     message: `USCIS now shows “${args.status}” for the ${form} on ${givenNameOf(held.c).roadName ?? `the case for ${caseInSentence(held.c, "your case")}`}.`,
-    high: isFinalStatus(args.group, args.status) || args.group === "rfe" || isIntentNotice(args.status),
+    high: isFinalStatus(args.group, args.status) || asksForAnswer(args.group, args.status),
   });
 }
 

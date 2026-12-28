@@ -14,7 +14,7 @@ import type { BlockCounts } from "./blockUpdate";
 import { lineName, linePath } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
 import type { CountryKey } from "./perm/calculators/priorityDate";
-import { groupTone, isFinalStatus, receiptPageUrl } from "./uscisWatch";
+import { asksForAnswer, groupTone, isFinalStatus, receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
 import type { ChatFollow, ListAsk } from "./telegramList";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
@@ -405,7 +405,7 @@ export function receiptMessage(a: {
   const rate = decision && a.rate === true;
   const review = decision && good;
   const congrats = good ? [congratsLine({ program: "receipt", caseNumber: a.receipt, form: a.form ?? undefined, status: a.to }), ""] : [];
-  const steps = isFinal ? nextStepsLines(receiptNextSteps([{ form: a.form ?? null, tone: groupTone(group), isFinal }])) : [];
+  const steps = isFinal || asksForAnswer(group, a.to) ? nextStepsLines(receiptNextSteps([{ form: a.form ?? null, toStatus: a.to, tone: groupTone(group), isFinal }])) : [];
   const lines = [...congrats, receiptChangeSentence(a.receipt), "", ...receiptChangeLines(a), ...(steps.length ? ["", ...steps] : []), ...askLines(rate, review)];
   return {
     text: compose(lines, STOP_LINE),
