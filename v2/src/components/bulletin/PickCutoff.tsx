@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { Button } from "@/components/ui/button";
 import { usePickedLine } from "@/components/bulletin/PickedLine";
 import { type FigureTrend, TrendChip } from "@/components/data/FigureRow";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
@@ -92,10 +93,10 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
         </p>
       </div>
       {/* The next step sits under the answer, so the alert isn't a screenful of history away. */}
-      <div className="mt-2 flex flex-wrap gap-x-6">
-        <a href="#bulletin-alert" className="link inline-flex min-h-11 items-center">
-          Email me when the cutoff moves
-        </a>{" "}
+      <div className="mt-4 flex flex-wrap items-center gap-x-6">
+        <Button asChild className="h-auto min-h-11 whitespace-normal py-2">
+          <a href="#bulletin-alert">Email me when the cutoff moves</a>
+        </Button>{" "}
         <a href="#compare" className="link inline-flex min-h-11 items-center">
           Compare countries over time
         </a>
