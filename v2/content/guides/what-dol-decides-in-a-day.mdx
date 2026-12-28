@@ -29,7 +29,7 @@ A day's count depends on how many cases analysts finished and on whether the day
 
 <SideBySide
   sides={[
-    { name: "A single day", sub: "Noisy", picture: "calendar" },
+    { name: "A single day", sub: "Noisy", picture: "month" },
     { name: "A month", sub: "Steadier", picture: "month" }
   ]}
   rows={[
@@ -69,7 +69,7 @@ DOL works by filing month. When our check ran, it was on May 2026, with 58% of t
   ways={[
     { when: "Before the month DOL is on", then: "Your case is past its turn", note: "It may be in audit, a request or an appeal", tint: "wait", picture: "find" },
     { when: "The month DOL is on", then: "It's being worked now", note: "Weeks to go, depending on pace", tint: "good", picture: "queue" },
-    { when: "After it", then: "Read the estimate for your month", tint: "aside", picture: "calendar" }
+    { when: "After it", then: "Read the estimate for your month", tint: "aside", picture: "month" }
   ]}
 />
 

@@ -66,8 +66,8 @@ How long ago it ended decides what you can file.
 <Fork
   ask="Has your DACA already ended?"
   ways={[
-    { when: "Not yet", then: "File the renewal now", note: "Inside 120 days, the risk of a gap rises", tint: "wait", picture: "calendar" },
-    { when: "Within the last year", then: "You can still file a renewal", note: "Don't work until the new card arrives", tint: "wait", picture: "form" },
+    { when: "Not yet", then: "File the renewal now", note: "Inside 120 days, the risk of a gap rises", tint: "wait", picture: "month" },
+    { when: "Within the last year", then: "You can still file a renewal", note: "Don't work until the new card arrives", tint: "wait", picture: "folder" },
     { when: "More than a year ago, or ever terminated", then: "Only a new first request", note: "USCIS accepts it but isn't processing first requests", tint: "bad", picture: "gavel" }
   ]}
   note="From USCIS's DACA questions and answers and its DACA page, read December 28, 2026."
@@ -81,8 +81,8 @@ A renewal has three forms, filed together, with their fees. USCIS says it reject
 
 <StopsFigure
   stops={[
-    { picture: "form", words: "Form I-821D", note: "The DACA request. Its filing fee is $85" },
-    { picture: "permit", words: "Form I-765 and worksheet I-765WS", note: "The work permit. It has its own fee" },
+    { picture: "folder", words: "Form I-821D", note: "The DACA request. Its filing fee is $85" },
+    { picture: "card", words: "Form I-765 and worksheet I-765WS", note: "The work permit. It has its own fee" },
     { picture: "email", words: "Receipt notice", note: "Keep it. It's your proof of when USCIS got the request" },
     { picture: "interview", words: "Biometrics appointment", note: "If USCIS sends one, go. Missing it can get the request denied" }
   ]}
