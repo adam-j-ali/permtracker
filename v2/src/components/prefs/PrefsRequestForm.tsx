@@ -15,6 +15,7 @@ import { isQueued, replyHeading } from "@/lib/alertReply";
 import { formText } from "@/lib/forms/formText";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { buttonVariants } from "@/components/ui/button";
+import { OpenMailbox } from "@/components/ui/open-mailbox";
 
 export function PrefsRequestForm() {
   const [email, setEmail] = React.useState("");
@@ -58,6 +59,7 @@ export function PrefsRequestForm() {
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           {message}
         </p>
+        {queued ? null : <OpenMailbox address={email} className="mt-4" />}
       </div>
     );
   }

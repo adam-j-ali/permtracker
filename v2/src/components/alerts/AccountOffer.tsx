@@ -12,7 +12,13 @@ import { cn } from "@/lib/utils";
  * who follow a receipt or a case asked for accounts, and none of the 125 receipts followed on Dec 8 2026 sat on one.
  * Public pages can't tell who's signed in (no auth provider on them, so they stay static), hence both choices.
  */
-export function AccountOffer({ email, carry = null, className }: { email: string; carry?: CarriedNumber | null; className?: string }) {
+export function AccountOffer({ email, carry = null, quiet = false, className }: {
+  email: string;
+  carry?: CarriedNumber | null;
+  /** Another button on the card is the next step (opening the mailbox), so this one steps back. */
+  quiet?: boolean;
+  className?: string;
+}) {
   const handOver = () => handEmailOver(email);
   // The number just followed, carried through sign-up onto the person's road (src/lib/carriedCase.ts), with what the
   // road adds for it. Of 1,133 people who asked for an alert in the 30 days to Dec 13 2026, 24 made an account.
@@ -26,7 +32,7 @@ export function AccountOffer({ email, carry = null, className }: { email: string
             handOver();
             rememberCarriedNumber(carry);
           }}
-          className={cn(buttonVariants(), "min-h-11")}
+          className={cn(buttonVariants({ variant: quiet ? "outline" : "default" }), "min-h-11")}
         >
           Save it to my road
         </Link>{" "}
@@ -52,7 +58,7 @@ export function AccountOffer({ email, carry = null, className }: { email: string
       <span className="text-soft">
         Keep every receipt, case and step in one place, with this email.{" "}
       </span>{" "}
-      <Link href="/signup" onClick={handOver} className={cn(buttonVariants(), "min-h-11")}>
+      <Link href="/signup" onClick={handOver} className={cn(buttonVariants({ variant: quiet ? "outline" : "default" }), "min-h-11")}>
         Make a free account
       </Link>{" "}
       <span className="text-soft">

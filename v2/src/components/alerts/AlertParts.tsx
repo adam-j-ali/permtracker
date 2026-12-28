@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { AccountOffer } from "@/components/alerts/AccountOffer";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { OpenMailbox } from "@/components/ui/open-mailbox";
 import type { CarriedNumber } from "@/lib/carriedCase";
+import { mailboxOf } from "@/lib/mailbox";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { cn } from "@/lib/utils";
 
@@ -115,30 +117,38 @@ export function AlertDone({ message, queued, email, carry, onFix, className }: {
   carry?: CarriedNumber | null;
   className?: string;
 }) {
+  const address = email?.trim();
   const done = (
     <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-base leading-relaxed text-soft", !email && className)}>
       <CheckCircleIcon className="mt-1 size-5 shrink-0 text-data-good-ink" weight="fill" aria-hidden="true" />{" "}
       <span>
         <b className="font-semibold text-foreground">{message}</b>{" "}
-        {queued ? "Confirm it when it arrives. The alert starts once you do." : "The alert starts once you confirm."} No
-        email within 10 minutes? Try again then.
+        {queued ? "Confirm it when it arrives. The alert starts once you do." : "The alert starts once you confirm."}
+        {address ? null : " Nothing within 10 minutes? Look in Spam, then send it again."}
       </span>
     </p>
   );
-  const address = email?.trim();
   if (!address) return done;
+  // A queued email isn't in any mailbox yet, so the button to one waits for the ones that are.
+  const box = queued ? null : mailboxOf(address);
   return (
     <div className={className}>
       {done}{" "}
       <p className="mt-2 text-base leading-relaxed text-soft">
-        The confirmation goes to <b data-private className="break-all font-semibold text-foreground">{address}</b>.{" "}
+        The confirmation goes to <b data-private className="break-words font-semibold text-foreground">{address}</b>.{" "}
         {onFix ? (
           <button type="button" onClick={onFix} className="link inline-flex min-h-11 items-center font-semibold">
             Wrong address? Fix it
           </button>
         ) : null}
       </p>{" "}
-      <AccountOffer email={address} carry={carry ?? null} />
+      {queued ? null : (
+        <>
+          <OpenMailbox address={address} className="mt-3" />{" "}
+          <p className="mt-2 text-sm text-soft">Nothing within 10 minutes? Send it again then.</p>
+        </>
+      )}{" "}
+      <AccountOffer email={address} carry={carry ?? null} quiet={box !== null} className="mt-5 border-t-2 border-border pt-4" />
     </div>
   );
 }

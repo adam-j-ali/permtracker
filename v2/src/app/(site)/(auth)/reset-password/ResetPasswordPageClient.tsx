@@ -418,7 +418,7 @@ export function ResetPasswordPageClient() {
             </Button>
           </form>
 
-          <AnotherCode onAsk={backToEmail} />
+          <AnotherCode address={codeFirst ? undefined : email} onAsk={backToEmail} />
 
           <div className="pt-4 text-center border-t-2 border-border">
             <button
