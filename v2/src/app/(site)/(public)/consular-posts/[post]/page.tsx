@@ -59,6 +59,8 @@ import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type 
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
 import { formatDays, formatInt } from "@/lib/format";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
+import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
+import { stepNames } from "@/lib/stepTimes";
 import { getPostReportedCases, getReportedCasesBuiltAt } from "@/lib/db/communityReports";
 import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
@@ -472,7 +474,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 How long each step took here, as people report it
               </h2>{" "}
               <ShareFirstGate>
-                <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
+                <StepFrame today={summary.today}>
+                  <FramedSteps steps={stepNames(summary.steps)} from={{ place: `post:${post.slug}` }} allHref="/green-card-timelines">
+                    <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
+                  </FramedSteps>
+                </StepFrame>
               </ShareFirstGate>{" "}
               <ReportedRowsLink set="consulate-reports" filters={{ consulate: post.name }}>
                 {`See each case people reported in ${post.name}, with its dates`}
@@ -504,12 +510,16 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 How long each step took at every consulate, as people report it
               </h2>{" "}
               <ShareFirstGate>
-                <StepFigures
-                  steps={everyConsulate}
-                  allHref="/green-card-timelines"
-                  placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
-                  className="mt-5"
-                />
+                <StepFrame today={merged!.today}>
+                  <FramedSteps steps={stepNames(everyConsulate)} from={{ basis: "employment" }} allHref="/green-card-timelines" placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}>
+                    <StepFigures
+                      steps={everyConsulate}
+                      allHref="/green-card-timelines"
+                      placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
+                      className="mt-5"
+                    />
+                  </FramedSteps>
+                </StepFrame>
               </ShareFirstGate>{" "}
               <p className="mt-3">
                 <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">

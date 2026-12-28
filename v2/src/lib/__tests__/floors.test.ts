@@ -11,7 +11,7 @@ import { FLOORS, marginPoints, marginWords, meetsFloor, sampleShare, tooFewWords
 describe("floors for new figures", () => {
   it("read the one table", () => {
     expect(FLOORS).toEqual(table.floors);
-    expect(FLOORS.share.min).toBe(100);
+    expect(FLOORS.share.min).toBe(5);
     expect(FLOORS.median.min).toBe(30);
   });
 

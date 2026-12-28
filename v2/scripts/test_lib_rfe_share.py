@@ -77,6 +77,6 @@ def asked_on(b: int, n: int, day: str, seen: str, *after, form="I-140"):
 watched = [[*asked_on(1, 70, "2026-12-01", "2026-12-08")], [*asked_on(2, 30, "2026-12-02", "2026-12-03", GOT, APPROVED)], [*asked_on(3, 10, "2026-12-02", "2026-12-03", DENIED)]]
 check(months(*watched) == [["2026-12", 110, 30, 10]], f"each request by its own month: approved, ended another way, the rest open ({months(*watched)})")
 check(months(*watched, asked_on(4, 500, "2026-12-01", "2026-12-09", DENIED)) == [["2026-12", 110, 30, 10]], "a request we first saw 8 days on isn't counted: the quick ones beside it had gone")
-check(months(asked_on(1, 99, "2026-12-01", "2026-12-02")) == [], "no month under 100 requests")
+check(months(asked_on(1, 4, "2026-12-01", "2026-12-02")) == [] and months(asked_on(1, 5, "2026-12-01", "2026-12-02")) == [["2026-12", 5, 0, 0]], "a month from five requests, never under")
 check(months(asked_on(1, 200, "2026-12-01", "2026-12-02", form="I-485")) == [], "the I-140 alone")
 raise SystemExit(1 if fails else 0)

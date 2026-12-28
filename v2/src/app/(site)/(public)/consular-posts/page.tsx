@@ -11,6 +11,8 @@
 import { PhonePart } from "@/components/ui/phone-part";
 import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
+import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
+import { stepNames } from "@/lib/stepTimes";
 import { getEveryPostReports, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";
@@ -320,12 +322,16 @@ export default async function ConsularPostsPage() {
               <h2 id="reported-steps-h" className={SECTION_TITLE}>
                 How long the consulate steps took, as people report it
               </h2>{" "}
-              <StepFigures
-                steps={consularSteps}
-                allHref="/green-card-timelines"
-                placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}
-                className="mt-5"
-              />{" "}
+              <StepFrame today={summary!.today}>
+                <FramedSteps steps={stepNames(consularSteps)} from={{ basis: "employment" }} allHref="/green-card-timelines" placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}>
+                  <StepFigures
+                    steps={consularSteps}
+                    allHref="/green-card-timelines"
+                    placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}
+                    className="mt-5"
+                  />
+                </FramedSteps>
+              </StepFrame>{" "}
               <FinePrint summary="How these are counted" className="mt-3">
                 <p>
                   Every consulate together, from what people posted publicly and shared here, each person once, over the cases that

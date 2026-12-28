@@ -136,6 +136,9 @@
   /* An H-1B or H-2 case: navy, 10.36:1 on a card and 8.77:1 on the folder, so its text takes the same token. The
      furthest from every other stage, with ordinary sight and with either red-green colour blindness. */
   --stage-work-visa: #1E3A8A;
+  /* A case on a road of its own (asylum, TPS, DACA, O-1, I-751 and the rest): brown, 8.48:1 on a card and 7.18:1 on
+     the folder, so its text takes the same token. */
+  --stage-own-road: #6B4423;
   --stage-complete: #2ECC40;
   --stage-closed: #6B7280;
   --stage-success: #2ECC40;
@@ -303,6 +306,8 @@
   --destructive-text: #FF4747;
   /* The pale side of the light page's navy: 9.65:1 on a card, 8.43:1 on the folder. */
   --stage-work-visa: #93C5FD;
+  /* The pale side of the light page's brown: 8.73:1 on a card. */
+  --stage-own-road: #D9B78F;
   --stage-pwd-ink: #267DFF;
   --stage-recruitment-ink: #A95CEE;
   --stage-eta9089-ink: #D97706;
@@ -594,6 +599,7 @@ details:not([open]) > summary .fold-caret,
   --color-stage-consular: var(--stage-consular);
   --color-stage-i130: var(--stage-i130);
   --color-stage-work-visa: var(--stage-work-visa);
+  --color-stage-own-road: var(--stage-own-road);
   --color-stage-complete: var(--stage-complete);
   --color-stage-closed: var(--stage-closed);
   --color-urgency-urgent: var(--urgency-urgent);

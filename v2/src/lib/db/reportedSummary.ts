@@ -20,7 +20,7 @@ import {
 } from "../reportedSummary";
 import { parseStepPlaces, type StepPlaces } from "../stepPlaces";
 import { STEP_GROUP_NAMES } from "../stepSources";
-import { parseStepDays, STEP_BASES, stepTimes, type CountedBy, type PlaceFigure, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
+import { parseStepDays, STEP_BASES, stepTimes, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
 import { timeFrameDays, type TimeFrame } from "../timeFrame";
 import { rows } from "./client";
 
@@ -165,24 +165,19 @@ export async function getStepChoices(): Promise<{ today: string; steps: StepChoi
 /** Every step place by place (the build's "stepplaces"); null before the build makes it. */
 export const getStepPlaces = async (): Promise<StepPlaces | null> => parseStepPlaces(await read("stepplaces"));
 
-/** A field office or service center ("office:SFV", "center:NSC"). */
-export const PLACE = /^(office|center):[A-Z]{3}$/;
+/** A field office, service center or consulate ("office:SFV", "center:NSC", "post:mumbai"). */
+export const PLACE = /^(?:(?:office|center):[A-Z]{3}|post:[a-z0-9-]{2,40})$/;
 
 /**
  * Each step's figure at one place over a picked time frame, from the place's stored cases ("placedays:..."), which hold
  * the publicly listed cases alone; null where none are stored.
  */
-export async function getPlaceTimes(place: string, frame: TimeFrame): Promise<Record<string, PlaceFigure> | null> {
+export async function getPlaceTimes(place: string, frame: TimeFrame): Promise<Record<string, StepTimes> | null> {
   const body = await read(`placedays:${place}`);
   if (!body) return null;
   const d = JSON.parse(body) as { today: string; from: string; steps: Record<string, [number, number][]> };
   const range = timeFrameDays(frame, d.today, d.from);
-  return Object.fromEntries(
-    Object.entries(d.steps).map(([id, rows]) => {
-      const { n, median, p90 } = stepTimes({ today: d.today, from: d.from, rows }, range);
-      return [id, { n, median, p90: p90 ?? null }];
-    }),
-  );
+  return Object.fromEntries(Object.entries(d.steps).map(([id, rows]) => [id, stepTimes({ today: d.today, from: d.from, rows }, range)]));
 }
 
 /** A centers page's stored I-140 rows ("centers"), or null before the build makes them. */

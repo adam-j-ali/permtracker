@@ -18,6 +18,9 @@ const LAST_DAYS = { 1: 31, 2: 62, 3: 92, 6: 183, 12: 365 } as const;
 export type LastMonths = keyof typeof LAST_DAYS;
 export const LAST_MONTHS: readonly LastMonths[] = [1, 2, 3, 6, 12];
 
+/** The frame a stored figure covers before a reader picks: the last 12 months (STANDING_FRAME in lib_reported_summary.py). */
+export const STANDING_FRAME: TimeFrame = { kind: "last", months: 12 };
+
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 function realDay(d: string): boolean {
   const n = ISO_DATE_REGEX.test(d) ? dayNumber(d) : NaN;

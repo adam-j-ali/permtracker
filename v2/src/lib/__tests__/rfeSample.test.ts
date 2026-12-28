@@ -17,8 +17,9 @@ describe("what became of a month's I-140 requests", () => {
       "We saw 3,983 requests arrive that were sent in December 2026 so far. Of those, 23 (0.6%) ended in an approval, 3 (0.1%) ended another way and 3,957 (99%) were still open on December 24, 2026.",
       "We saw 1,000 requests arrive that were sent in November 2026. Of those, 450 (45%) ended in an approval, 49 (4.9%) ended another way and 501 (50%) were still open on December 24, 2026.",
     ]);
-    expect(months(["2026-11", 1_000, 450, 50])[0]).toContain("Of the 500 decided, 90% were approved.");
-    expect(months(["2026-11", 150, 70, 20])[0]).not.toContain("decided,");
+    expect(months(["2026-11", 1_000, 450, 50])[0]).toContain("Of the 500 decided, 90% were approved, give or take");
+    expect(months(["2026-11", 150, 70, 20])[0]).toContain("Of the 90 decided, 78% were approved, give or take");
+    expect(months(["2026-11", 8, 3, 1])[0]).not.toContain("decided,");
   });
 
   it("is empty for a document written before the months were counted", () => {
@@ -35,7 +36,7 @@ describe("the wait after a request for evidence", () => {
 
   it("gives the median once there is one, and nothing from too few or another form or office", () => {
     expect(rfeWait(doc(fig({ median: 32, medianLow: 29 })), "I-140")).toEqual({ kind: "median", days: 32, low: 29, high: null, watched: 5057 });
-    expect(rfeWait(doc(fig({ curve: [[0, 716, 0], [7, 40, 2]] })), "I-140")).toBeNull();
+    expect(rfeWait(doc(fig({ curve: [[0, 716, 0], [7, 4, 1]] })), "I-140")).toBeNull();
     expect(rfeWait(doc(fig({ office: "Texas", median: 32 })), "I-140")).toBeNull();
     expect(rfeWait(null, "I-140")).toBeNull();
   });

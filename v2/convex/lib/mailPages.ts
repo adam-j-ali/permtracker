@@ -115,7 +115,7 @@ export function messagePage(
     ? ""
     : "post" in action
       ? `<form method="POST" action="${action.post}" class="actions"><button type="submit" class="btn go">${escapeHtml(action.label ?? "Unsubscribe")}</button></form>`
-      : `<p class="actions"><a class="btn" href="${action.href}">${escapeHtml(action.label)}</a></p>`;
+      : `<p class="actions"><a class="btn" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p>`;
   return htmlPage(title, `<h1>${escapeHtml(title)}</h1><p class="muted">${body}</p>${control}${road}${offersHtml(offers)}`);
 }
 

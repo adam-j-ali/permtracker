@@ -10,6 +10,7 @@ import { formatInt, formatShareOf } from "@convex/lib/format";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate, monthYear } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
+import { FLOORS } from "@/lib/floors";
 
 /** [the week's Monday, filed, approved, ended another way, median days of the approved, approved within each step] */
 export type FiledWeek = [string, number, number, number, number | null, number[]];
@@ -74,7 +75,7 @@ export function filedOn(r: FilingRecord, filed: string): FiledAnswer | null {
 export function filedLines(r: FilingRecord, got: FiledAnswer): string[] {
   if (got.kind === "before") return [`Our figures start with requests USCIS received in the week of ${day(got.first)}.`];
   if (got.kind === "after") return [`That's newer than our last whole week of filings, the week of ${day(got.newest)}.`];
-  if (got.kind === "few") return [`We checked fewer than 100 requests USCIS received that week, too few to say.`];
+  if (got.kind === "few") return [`We checked fewer than ${FLOORS.share.min} requests USCIS received that week, too few to say.`];
   return rowLines(r, got.week, `the week of ${day(got.week[0])}`, addDaysToISO(got.week[0], 6));
 }
 

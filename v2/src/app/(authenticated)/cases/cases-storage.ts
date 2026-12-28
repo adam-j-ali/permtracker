@@ -3,7 +3,7 @@
  * Extracted from CasesPageClient.tsx for cleaner separation.
  */
 
-import { isCaseType } from "@convex/lib/perm/workVisa";
+import { isKindFilter } from "@convex/lib/road/caseRoadView";
 import { visaStatus, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
 import { DEFAULT_SORT } from "@/lib/cases/caseListAddress";
@@ -162,9 +162,9 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
   // activeOnly defaults to true (Active tab is default), false only when explicitly set
   const activeOnlyParam = searchParams.get("activeOnly");
   const activeOnly = activeOnlyParam === "false" ? false : true;
-  // A kind from the address only when it's one the list knows (convex/lib/perm/workVisa.ts), or "work-visa".
+  // A kind from the address only when it's one the list knows.
   const kindParam = searchParams.get("kind");
-  const kind = kindParam === "work-visa" || isCaseType(kindParam) ? kindParam : undefined;
+  const kind = isKindFilter(kindParam) ? kindParam : undefined;
   const visa = visaStatus(searchParams.get("visa"));
 
   return {

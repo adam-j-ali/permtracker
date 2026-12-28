@@ -163,7 +163,9 @@ function StepRow({
   marks,
   shared,
   placeName,
+  when,
 }: {
+  when?: string;
   s: Figure;
   top: number;
   marks: readonly AgencyMark[];
@@ -213,7 +215,7 @@ function StepRow({
         </summary>{" "}
         <div className={FOLD}>
           <DaysColumns bins={s.bins} />{" "}
-          <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
+          <p>{`${cases(s.n)} finished ${when ?? `in ${windowText(s.windowDays)}`}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
           {/* A phone's closed row leaves the average out, so it's said here. */}
           {average ? <p className="tabular-nums sm:hidden">{`${average[0]!.toUpperCase()}${average.slice(1)}.`}</p> : null}{" "}
           {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
@@ -318,7 +320,10 @@ export function StepFigures({
   placeNames,
   pages,
   className,
+  when,
 }: {
+  /** The time frame the figures count, in words ("in the last 3 months"), when a reader picked one; else each step's own window. */
+  when?: string;
   steps: readonly Figure[];
   /** The steps the shared scale is set from, when these rows are one part of a longer list. */
   scaleFrom?: readonly Figure[];
@@ -371,7 +376,7 @@ export function StepFigures({
             {drawn.map((s) => (
               <Fragment key={s.id}>
                 {" "}
-                <StepRow s={s} top={span} marks={shownMarks} shared={shared} placeName={placeName} />
+                <StepRow s={s} top={span} marks={shownMarks} shared={shared} placeName={placeName} when={when} />
               </Fragment>
             ))}
           </ul>

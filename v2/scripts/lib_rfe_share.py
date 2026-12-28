@@ -12,7 +12,7 @@ wider than one that takes every case as its own draw. No share from under FLOOR 
 What became of each month's I-140 requests (`months`) counts only the requests we saw arrive: first seen within
 ENTRY_SLACK_DAYS of their own day. One already waiting at our first look was found because it was still waiting, and those
 decided sooner had left our sight, so counting it would make an older month look mostly refused (Dec 24 2026: 74% of
-November's decided ones approved, 11% of July's, from that alone). A month under MONTH_FLOOR requests is left out.
+November's decided ones approved, 11% of July's, from that alone). A month under the share floor (lib_floors) is left out.
 
 `RfeShares.watch` sits in the history load's one read of the file (rows sorted by receipt, then day). Counts only: no
 receipt number is kept.
@@ -22,13 +22,13 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Iterable, Iterator
 
+from lib_floors import SHARE_MIN
 from lib_step_times import ENTRY_SLACK_DAYS, FINAL, Visit, dated, step_of
 
 FORMS = ("I-140", "I-485", "I-765", "I-130")
 FLOOR = 30
 MIN_BLOCKS = 10
 MONTH_FORM = "I-140"
-MONTH_FLOOR = 100
 BLOCK = 8  # "IOE09366"
 ASKED = frozenset({"evidence", "evidence-answered"})
 
@@ -109,5 +109,5 @@ class RfeShares:
             for block, cell in self.blocks[form].items():
                 by[block[:3]].append(cell)
             letters[form] = {k: got for k, cells in sorted(by.items()) if (got := _share(cells))}
-        months = [[m, *c] for m, c in sorted(self.months.items(), reverse=True) if c[0] >= MONTH_FLOOR]
+        months = [[m, *c] for m, c in sorted(self.months.items(), reverse=True) if c[0] >= SHARE_MIN]
         return {"as_of": as_of, "forms": out, "months": months, "letters": letters}

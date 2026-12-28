@@ -268,7 +268,7 @@ export function ReceiptPanel({
         ) : null}{" "}
         {around ? (
           <div>
-            <h4 className="text-sm font-bold text-muted-foreground">The numbers around yours</h4>{" "}
+            <h4 className="text-sm font-bold text-muted-foreground">The numbers around it</h4>{" "}
             <div className="mt-2">
               <AroundNumbers counts={around} checked={around.reduce((n, g) => n + g.n, 0)} />{" "}
               {numberOrderNote(item.receipt) ? <p className="mt-2 text-base leading-relaxed">{numberOrderNote(item.receipt)}</p> : null}

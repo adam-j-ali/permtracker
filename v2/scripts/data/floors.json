@@ -2,8 +2,8 @@
   "about": "The one table of reporting floors for new figures (the USCIS receipt sample's, and any figure added after Nov 23 2026), and the one margin rule every measured share prints. src/lib/floors.ts reads it and is held to scripts/data/floor_cases.json. Floors that guard a figure readers already see keep their own values where they are: a raised floor would hide it.",
   "floors": {
     "share": {
-      "min": 100,
-      "why": "From 100 checked, a share's 95% margin is at most about 10 points (9.8 at an even split), so the figure says something; under it the margin can pass 10 points and a reader takes the share at face value.",
+      "min": 5,
+      "why": "Every share from five cases up is shown with its count and its margin, so a reader sees how far it can be trusted; under five, one case moves it by twenty points or more, the floor the site's other figures use.",
       "words": "Not enough {unit} checked yet to give a share: {n} so far, and it takes {min}."
     },
     "median": {

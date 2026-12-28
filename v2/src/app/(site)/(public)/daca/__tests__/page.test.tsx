@@ -28,6 +28,8 @@ const DOC = {
 const shown = async () => render(await DacaPage());
 beforeEach(() => getWeeklyWaits.mockReset());
 
+import { FLOORS } from "@/lib/floors";
+
 describe("/daca, what recent approvals say", () => {
   it("shows the filing months, the week the reader filed, the days left, and no date", async () => {
     getWeeklyWaits.mockResolvedValue(DOC);
@@ -49,7 +51,7 @@ describe("/daca, what recent approvals say", () => {
 
     // A week with too few offers its month.
     fireEvent.change(screen.getByLabelText("The day USCIS received your request"), { target: { value: "2026-08-05" } });
-    expect(container.querySelector("#filed")?.textContent).toContain("fewer than 100 requests USCIS received that week, too few to say.");
+    expect(container.querySelector("#filed")?.textContent).toContain(`fewer than ${FLOORS.share.min} requests USCIS received that week, too few to say.`);
     fireEvent.click(screen.getByRole("button", { name: "Show everyone who filed in August 2026" }));
     expect(container.querySelector("#filed")?.textContent).toContain("We checked 1,050 requests USCIS received in August 2026.");
 

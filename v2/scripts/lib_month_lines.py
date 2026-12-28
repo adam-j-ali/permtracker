@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
-import json
-import os
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
+
+from lib_floors import SHARE_MIN
 
 KEY = "uscis_month_lines"
 # The first Sunday that ends a week in which every open case was being looked at again.
@@ -28,8 +28,6 @@ MONTHS = 36
 OPEN = frozenset({"waiting", "rfe"})
 # How far, in points, a month's share open may stand from the pages' own figure for it.
 AGREE_POINTS = 2.0
-
-SHARE_MIN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "floors.json"), encoding="utf-8"))["floors"]["share"]["min"]
 
 
 def week_ends(settled: dt.date | None) -> list[str]:

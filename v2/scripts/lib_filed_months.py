@@ -15,12 +15,11 @@ moves, December 2026). Counts only: the I-130 receipts held for their month neve
 from __future__ import annotations
 
 import datetime as dt
-import json
 import math
-import os
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 
+from lib_floors import MEDIAN_MIN, SHARE_MIN
 from lib_weekly_waits import APPROVAL, RANGE_FLOOR, RECEIVED, quantile
 
 SENT_ON = "Case Was Sent To The Department of State"
@@ -31,9 +30,6 @@ MONTHS = 36
 ENDED = frozenset({"denied", "closed", "revoked", "withdrawn"})
 OPEN = frozenset({"waiting", "rfe"})
 NEAR, WIDE = 10, 9  # characters of a receipt: 1,000 numbers, and 10,000
-
-_FLOORS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "floors.json"), encoding="utf-8"))["floors"]
-SHARE_MIN, MEDIAN_MIN = _FLOORS["share"]["min"], _FLOORS["median"]["min"]
 
 
 class FiledMonths:

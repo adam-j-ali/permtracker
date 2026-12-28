@@ -120,6 +120,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockRouterPush.mockClear();
   mockUpdatePreferences.mockClear();
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
 });
 
 afterEach(() => {

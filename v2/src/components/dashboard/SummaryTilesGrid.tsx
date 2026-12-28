@@ -7,7 +7,7 @@ import { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
-import { STAGE_VISUALS, WORK_VISA_COLORS } from "@/components/status/stage-visuals";
+import { OWN_KIND_COLORS, STAGE_VISUALS, WORK_VISA_COLORS } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
 import { ChartTips } from "@/components/data/ChartTips";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
@@ -204,9 +204,9 @@ function SummaryTilesGridContent() {
           },
         ]
       : []),
-    // Cases with no I-485 (DACA, TPS, K-1 and the rest): one tile. The case list has no filter for them.
+    // Cases with no I-485 (DACA, TPS, K-1 and the rest): one tile.
     ...(data.otherKinds.count > 0
-      ? [{ key: "otherKinds", label: "Other cases", dot: "bg-muted-foreground", onDot: "text-background", open: true, count: data.otherKinds.count, note: data.otherKinds.subtext || undefined, href: "/cases" }]
+      ? [{ key: "otherKinds", label: "Other cases", dot: OWN_KIND_COLORS.fill, onDot: OWN_KIND_COLORS.onFill, open: true, count: data.otherKinds.count, note: data.otherKinds.subtext || undefined, href: "/cases?kind=own-road" }]
       : []),
     {
       key: "complete",

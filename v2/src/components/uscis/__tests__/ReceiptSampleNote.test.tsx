@@ -58,7 +58,7 @@ describe("a typed receipt's note from the sample", () => {
     ];
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
     const text = container.textContent ?? "";
-    expect(text).toContain("Of the 500 numbers around yours, 250 on each side, our sample checked 50: 5 approved, 45 waiting.");
+    expect(text).toContain("Of the 500 numbers around this one, 250 on each side, our sample checked 50: 5 approved, 45 waiting.");
     expect(text).toContain("From Nov 18 to Nov 24 we saw 1 of them change: 1 to another step.");
     // A phone shows the nearest three each side as cards, a short list; the table keeps the twenty.
     expect(container.querySelectorAll("ul li")).toHaveLength(6);

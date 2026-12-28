@@ -5,7 +5,7 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 import { decisionsOver, type FormDays, type FormDecisions } from "@/lib/decisionsOverTime";
-import { meetsFloor } from "@/lib/floors";
+import { marginPoints, meetsFloor } from "@/lib/floors";
 import type { TimeFrame } from "@/lib/timeFrame";
 import { settledThrough } from "@/lib/uscisMonthPace";
 
@@ -55,6 +55,12 @@ function sumDays(d: FormDays, from: string, to: string): [number, number] {
     denied += no;
   }
   return [approved, denied];
+}
+
+/** The wider of the two forms' margins on their approved shares, in points; null when a share isn't given. */
+export function besideMargin({ a, b }: Pick<Beside, "a" | "b">): number | null {
+  const margins = [a, b].map((c) => (c.approvedShare === null ? null : marginPoints(c.approved, c.approved + c.denied)));
+  return margins.every((m) => m !== null) ? Math.max(...(margins as number[])) : null;
 }
 
 /** Seven days at a time, so a weekend with few decisions doesn't swing the line. */

@@ -10,6 +10,7 @@ import { ChoiceBox } from "@/components/ui/time-frame";
 import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { oddsLine, orderLine, perHundred, spanDays, startMonth, yearApart, type FormOdds, type OddsMonth, type OpenOddsDoc } from "@/lib/openOdds";
 import { formatShareOf } from "@convex/lib/format";
+import { marginPoints, marginWords } from "@/lib/floors";
 import { formatInt } from "@/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -102,7 +103,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
             value: Math.round((1000 * m.approved) / m.waiting) / 10,
             label: month(m.month),
             now: m.month === mine.month,
-            tip: `Filed ${month(m.month)}\n${formatInt(m.approved)} of ${formatInt(m.waiting)} waiting were approved (${formatShareOf(m.approved, m.waiting)})`,
+            tip: `Filed ${month(m.month)}\n${formatInt(m.approved)} of ${formatInt(m.waiting)} waiting were approved (${formatShareOf(m.approved, m.waiting)}, ${marginWords(marginPoints(m.approved, m.waiting)!)})`,
           }))}
           tone="green"
           label={`Share of the ${now.form}s still waiting that were approved, by the month they were filed`}
@@ -128,7 +129,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
             rows={now.statuses.map((s) => ({
               key: s.status,
               label: s.status,
-              sub: `${formatInt(s.waiting)} cases`,
+              sub: `${formatInt(s.waiting)} cases, ${marginWords(marginPoints(s.approved, s.waiting)!)}`,
               value: (100 * s.approved) / s.waiting,
               text: formatShareOf(s.approved, s.waiting),
               tone: "green" as const,

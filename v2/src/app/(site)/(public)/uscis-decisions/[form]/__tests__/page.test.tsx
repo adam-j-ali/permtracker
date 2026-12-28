@@ -23,15 +23,13 @@ vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths: async () => null, getS
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/lib/convexStatic", () => ({ queryStatic: async () => false }));
 
-import { tooFewWords } from "@/lib/floors";
-
 const { default: FormApprovalsPage } = await import("../page");
 const text = async (form: string) => render(await FormApprovalsPage({ params: Promise.resolve({ form }) })).container.textContent;
 
 it("counts the decisions by the letters on the receipt, and says IOE names no office", async () => {
   const said = (await text("i-485"))!.replace(/\u2011/g, "-");
   expect(said).toContain("From December 1, 2026 to December 19, 2026, we saw USCIS decide 24,178 I-485s. The letters show where the receipt number came from, and they don't tell you which office has the case now.");
-  expect(said).toContain(`60 approved, 19 denied. ${tooFewWords("share", 79, "decisions")}`);
+  expect(said).toContain("60 approved, 19 denied. 76% approved, give or take");
   expect(said).toContain("IOE is USCIS's electronic system and names no office.");
   expect(await text("i-130")).not.toContain("letters on the receipt");
 });

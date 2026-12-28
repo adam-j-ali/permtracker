@@ -231,7 +231,7 @@ def main() -> int:
     got, bare = by_status(five), by_status(none)
     check([(x["id"], x["n"], x["asked"], x["rfes"]) for x in got["all"]["heldStatuses"]] == [("h1b", 5, 5, 2)] and bare["all"]["heldStatuses"] == [],
           f"five people make a total, an undated RFE counted: {got['all']['heldStatuses']}")
-    check({k for k in got if got[k] != bare.get(k)} == {"all"} and {k for k in got["all"] if got["all"][k] != bare["all"][k]} == {"heldStatuses"}, "and nothing else reads it")
+    check({k for k in got if got[k] != bare.get(k)} == {"all"} and {k for k in got["all"] if got["all"][k] != bare["all"][k]} == {"heldStatuses", "heldStatusFrames"}, "and nothing else reads it")
     check(by_status(b.build_cases({"timelines": said[:4]})[0])["all"]["heldStatuses"] == [], "four make none")
     check(by_status(b.build_cases({"timelines": [*said[:4], {**said[4], "heldStatus": "l"}]})[0])["all"]["heldStatuses"] == [], "and four with another's one make none")
     check(b.timeline_record({**abroad, "heldStatus": "h1b"})["held_status"] is None, "never for a case finishing abroad")

@@ -602,12 +602,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const famAnswer = ownNow !== null || famAnswerSteps.length > 0;
   const answerShown = empAnswer || famAnswer || n400Now !== null;
   /** One group's green cards here that came without an interview. */
-  const interviewsHere = (group: "employment-based" | "family-based", share: InterviewShare): ReactNode => {
+  const interviewsHere = (group: "employment-based" | "family-based", share: InterviewShare, frames: PlaceSummary["interviewFrames"]): ReactNode => {
     const id = `${group}-interviews`;
     return (
       <section id={id} className="mt-8 scroll-mt-24" aria-labelledby={`${id}-h`}>
         <h2 id={`${id}-h`} className={SECTION_TITLE}>{`Interviews for ${group} green cards`}</h2>{" "}
-        <InterviewShares className="mt-3" groups={[{ group, share }]} at={theOffice(office)} />
+        <InterviewShares className="mt-3" groups={[{ group, share, frames }]} at={theOffice(office)} />
       </section>
     );
   };
@@ -877,7 +877,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         ) : null}{" "}
 
         {summary?.interviews ? (
-          <OfficeGroupPanel groups={["employment"]}>{interviewsHere("employment-based", summary.interviews)}</OfficeGroupPanel>
+          <OfficeGroupPanel groups={["employment"]}>{interviewsHere("employment-based", summary.interviews, summary.interviewFrames)}</OfficeGroupPanel>
         ) : null}{" "}
 
         {shareText && shareFact ? (
@@ -1113,7 +1113,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               </section>
             ) : null}{" "}
 
-            {famSummary?.interviews ? interviewsHere("family-based", famSummary.interviews) : null}{" "}
+            {famSummary?.interviews ? interviewsHere("family-based", famSummary.interviews, famSummary.interviewFrames) : null}{" "}
 
             {ownNow ? (
               <PhonePart row title="The processing time USCIS posts" line={`${monthsPhrase(ownNow[1])} for family-based I-485s, in USCIS's ${day(ownNow[0])} posting.`}>
