@@ -502,3 +502,13 @@ export function lettersStartAWord(name: string, letters: string): boolean {
   const words = programKey(name).split(" ").filter(Boolean);
   return words.some((_, i) => words.slice(i).join("").startsWith(letters));
 }
+
+/** The middle of every entity of one kind's median wage, or null when none carries one. */
+export async function getMiddleWage(kind: EntityKind): Promise<number | null> {
+  const has = "FROM perm_entities WHERE kind = ? AND median_annual_wage IS NOT NULL";
+  const r = await one<{ wage: number | string }>(
+    `SELECT median_annual_wage AS wage ${has} ORDER BY median_annual_wage LIMIT 1 OFFSET (SELECT COUNT(*) ${has}) / 2`,
+    [kind, kind],
+  );
+  return r ? Number(r.wage) : null;
+}
