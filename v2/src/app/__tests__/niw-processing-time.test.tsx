@@ -109,7 +109,7 @@ describe("/niw-processing-time", () => {
     expect(text).toContain(
       "USCIS's premium processing page lists Form I-140 petitions for an EB-2 national interest waiver (E21 NIW), with “adjudicative action to be taken within 45 business days”.",
     );
-    expect(text).toContain("a new 45 business days starts when USCIS receives your answer.");
+    expect(text).toContain("A new 45 business days starts when USCIS receives your answer.");
     expect(text).toContain("which USCIS updated on November 10, 2026. We read it on December 9, 2026.");
     expect(out).toContain('href="https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing" target="_blank" rel="noopener noreferrer"');
   });
@@ -117,7 +117,9 @@ describe("/niw-processing-time", () => {
   it("says what the posted time means, and that an approved NIW waits for the EB-2 line", async () => {
     const { out, text } = await html();
     expect(text).toContain("the time within which USCIS finished 80% of the NIW petitions it decided over the past six months");
-    expect(text).toContain("At Service Center Operations (SCOPS), 8 in 10 were decided within 32 months, and 2 in 10 took longer (posted November 20, 2026).");
+    expect(text).toMatch(/Decided within 32 months\s+8 in 10/);
+    expect(text).toMatch(/Took longer\s+2 in 10/);
+    expect(text).toContain("USCIS posted it on November 20, 2026.");
     expect(text).toContain("While it's rising, as it has since the September 5, 2025 posting, a petition filed today can take longer.");
     expect(text).toMatch(/An approved NIW petition isn't the green card/);
     expect(out).toContain('href="/visa-bulletin"');

@@ -32,7 +32,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { SocPicker } from "@/components/soc/SocPicker";
 import { AreaLoadFailure, areaPlaceholder, useWageAreas } from "@/components/tools/WageAreas";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
@@ -412,7 +412,7 @@ export function H1bLotteryCalculator() {
             .{" "}
             {assignedNote(assigned.level, limitingSite.at!, done.sites.length)}
           </p>{" "}
-          <NextTool href="/uscis-processing-times/i-129">See how long an H-1B petition takes</NextTool>{" "}
+          <NextTool href="/uscis-processing-times/i-129"><KeepWhole>{"See how long an H-1B petition takes"}</KeepWhole></NextTool>{" "}
           <FinePrint summary="Where the percentages come from">
             <p>
               The level rule is {LOTTERY_RULE.cfr}, and the percentages are DHS&apos;s estimate in the same rule,{" "}
