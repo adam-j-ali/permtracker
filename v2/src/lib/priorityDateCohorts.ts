@@ -17,6 +17,9 @@ export interface PdStepFigure {
   p75: number | null;
   /** The I-485's own line: the month half its people had filed by, only from `floor` people. */
   medianMonth: string | null;
+  /** The days' average and nine in ten, from the build's floor for them. */
+  mean?: number | null;
+  p90?: number | null;
 }
 
 export interface PdCohort {
@@ -80,7 +83,7 @@ export function parsePriorityDateView(body: string | null): PriorityDateView | n
     const figs = o.steps.flatMap((s): PdStepFigure[] => {
       const f = s as Record<string, unknown>;
       if (!STEP_IDS.includes(f.id as PdStepId) || !isNum(f.n)) return [];
-      return [{ id: f.id as PdStepId, n: f.n, median: numOrNull(f.median), p25: numOrNull(f.p25), p75: numOrNull(f.p75), medianMonth: typeof f.medianMonth === "string" ? f.medianMonth : null }];
+      return [{ id: f.id as PdStepId, n: f.n, median: numOrNull(f.median), p25: numOrNull(f.p25), p75: numOrNull(f.p75), ...(typeof f.mean === "number" ? { mean: f.mean } : {}), ...(typeof f.p90 === "number" ? { p90: f.p90 } : {}), medianMonth: typeof f.medianMonth === "string" ? f.medianMonth : null }];
     });
     const newest = (Array.isArray(o.newest) ? o.newest : []).flatMap((x) => {
       const n = x as Record<string, unknown>;

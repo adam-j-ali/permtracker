@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { ShareFirst, useDaysOpen } from "@/components/community/ShareFirst";
 import { formatInt } from "@/lib/format";
 import { PD_ANCHOR, parsePdPartial, pdSearch, showsFigure, type PdCohort, type PdIndex, type PdPick, type PdStepId } from "@/lib/priorityDateCohorts";
+import { averageWords } from "@/lib/reportedSummary";
 import { METRIC_MIN_N, PRIORITY_DATE_OPEN } from "@convex/lib/communityTimeline";
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -258,7 +259,7 @@ function CohortView({
                       ? `Half had filed by ${monthYear(fig.medianMonth)}`
                       : "Filing months not given"
                     : fig?.median !== null && fig?.median !== undefined
-                      ? `Half within ${formatInt(fig.median)} days of filing the I-485`
+                      ? [`Half within ${formatInt(fig.median)} days of filing the I-485`, averageWords(fig)].filter(Boolean).join(", ")
                       : "Days not given")}
               </p>
               )}

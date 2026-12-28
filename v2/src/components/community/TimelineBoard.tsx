@@ -26,6 +26,7 @@ import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { officeByCode } from "@/lib/uscisOffices";
+import { averageWords } from "@/lib/reportedSummary";
 import { BOARD_STOPS, rowMarks, rowMonth, rowStart, stopName } from "@convex/lib/listedRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
@@ -49,6 +50,11 @@ const monthName = (ym: string) =>
   new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
 
 const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
+/** " (average 240 days, 9 in 10 within 410)" after a median, where the same days are enough for one. */
+const withAverage = (s: { mean?: number | null; p90?: number | null }) => {
+  const words = averageWords(s);
+  return words ? ` (${words})` : "";
+};
 
 /** The stops a board row can show, in order, with a short name for the key. */
 /**
@@ -509,7 +515,7 @@ export function contactsText(c: { count: number; kinds: readonly string[] }): st
   return `${c.count} ${c.count === 1 ? "contact" : "contacts"}: ${names.join(", ")}`;
 }
 
-type Outcome = { kind: string; label: string; reported: number; withCard: number; medianToCard: number | null; waiting: number };
+type Outcome = { kind: string; label: string; reported: number; withCard: number; medianToCard: number | null; mean?: number | null; p90?: number | null; waiting: number };
 
 /**
  * After each kind of contact, how many got a green card and how soon. Only kinds someone reported show. A median
@@ -525,7 +531,7 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
       <ul className="mt-1 space-y-1 text-base leading-relaxed">
         {shown.map((o) => (
           <li key={o.kind}>
-            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "too few green cards to count yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
+            <KeepWhole>{`After ${/^[aeiou]/i.test(o.label) ? "an" : "a"} ${o.label}: ${n(o.reported, "timeline", "timelines")}, ${o.withCard === 0 ? "too few green cards to count yet" : `${o.withCard.toLocaleString("en-US")} with a green card${o.medianToCard !== null ? `, a median of ${days(o.medianToCard)} later${withAverage(o)}` : ""}`}${o.waiting ? `, ${o.waiting.toLocaleString("en-US")} still waiting` : ""}.`}</KeepWhole>{" "}
           </li>
         ))}
       </ul>{" "}
@@ -570,13 +576,13 @@ export function CoveredInterviewLine({ n }: { n: number | undefined }) {
   );
 }
 
-export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; waiting: number } }) {
+export function ThirdFta0Line({ r }: { r: { reported: number; withCard: number; medianToCard: number | null; mean?: number | null; p90?: number | null; waiting: number } }) {
   if (r.reported === 0) return null;
   const n = (x: number, one: string, many: string) => `${x.toLocaleString("en-US")} ${x === 1 ? one : many}`;
   const card =
     r.withCard === 0
       ? "too few have a green card after it to count yet."
-      : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${days(r.medianToCard)} after it` : ""}.`;
+      : `${n(r.withCard, "has", "have")} a green card${r.medianToCard !== null ? `, a median of ${days(r.medianToCard)} after it${withAverage(r)}` : ""}.`;
   const wait = r.waiting === 0 ? "" : ` ${n(r.waiting, "is", "are")} still waiting.`;
   return (
     <div className="max-w-3xl border-l-4 border-data-info-ink bg-tint px-4 py-3">

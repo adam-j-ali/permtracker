@@ -11,6 +11,7 @@ import { NoteBanner } from "@/components/ui/note";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { MIN_REPORTS, REPORT_WEEKS, SELF_REPORTED } from "@/lib/consularReport";
 import type { ExpediteView, ReportCategoryCell, ReportCount, ReportView, ReportWindow } from "@/lib/consularReportView";
+import { averageWords } from "@/lib/reportedSummary";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { monthYear, shortDate } from "@convex/lib/months";
@@ -107,7 +108,7 @@ function afterRow(c: ReportCategoryCell): BarRow {
   if (a.finished === null || a.waiting === null) {
     return { key: c.id, label: c.label, value: null, nullText: TOO_FEW, text: TOO_FEW, tone: "green" };
   }
-  const counts = `${formatInt(a.finished)} finished, ${formatInt(a.waiting)} still waiting`;
+  const counts = [`${formatInt(a.finished)} finished, ${formatInt(a.waiting)} still waiting`, averageWords(a)].filter(Boolean).join(", ");
   return {
     key: c.id,
     label: c.label,
@@ -244,7 +245,7 @@ export function ConsularReports({
               icon={<ClockCountdownIcon weight="bold" />}
               label="NVC complete to interview, in reports here"
               value={`${formatInt(view.wait.median)} days`}
-              note={`Median of ${plural(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
+              note={`Median of ${plural(view.wait.n!, "immigrant visa interview")} in the last six months, from the middle of NVC's month${averageWords(view.wait) ? `: ${averageWords(view.wait)}` : ""}${all && all.wait.median !== null ? `. Every consulate: ${formatInt(all.wait.median)} days` : ""}.`}
             /> : null}
           </FigureRow>
 

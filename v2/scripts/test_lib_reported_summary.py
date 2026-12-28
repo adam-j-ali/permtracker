@@ -656,6 +656,11 @@ def main() -> int:
     check(set(rs.all_summaries([], R, reports=busy)) >= set(sums) and "reports:all" not in rs.all_summaries([], R),
           "the reports' summaries join the rest only when the reports were read")
 
+    # The average and nine in ten beside a median that stood alone: from the floor for a new figure, the same rule
+    # convex/lib/spread.ts holds.
+    thirty = list(range(1, 31))
+    check(rs._beside(thirty[:29]) == {} and rs._beside(thirty) == {"mean": 16, "p90": 27}, "no average or nine in ten under thirty")
+
     # The views the consulate section's component test draws (src/components/consular/__tests__/ConsularReports.test.tsx)
     # are this engine's own output, kept in a fixture both sides read: run with --write after a rule changes.
     got = report_fixtures()

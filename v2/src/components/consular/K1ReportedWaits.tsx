@@ -5,6 +5,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { getEveryPostReports } from "@/lib/db/reportedSummary";
 import type { K1View } from "@/lib/consularReportView";
 import { formatInt } from "@/lib/format";
+import { averageWords } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
 import { SELF_REPORTED } from "@convex/lib/consularReport";
 import { longDate } from "@convex/lib/months";
@@ -13,8 +14,10 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 /** How many reports a step needs before one consulate's page shows it. */
 const AT_A_CONSULATE_FLOOR = 5;
 
-const note = (what: string, n: number, asOf: string, place: string | undefined) =>
-  `Median over ${formatInt(n)} K-1 cases people reported${place ? ` at ${place}` : ""} whose ${what} in the last year, as of ${longDate(asOf) ?? asOf}. ${SELF_REPORTED}.`;
+const note = (what: string, n: number, asOf: string, place: string | undefined, spread: K1View["petition"]) => {
+  const words = averageWords(spread);
+  return `Median over ${formatInt(n)} K-1 cases people reported${place ? ` at ${place}` : ""} whose ${what} in the last year, as of ${longDate(asOf) ?? asOf}${words ? `: ${words}` : ""}. ${SELF_REPORTED}.`;
+};
 
 /** The two waits a K-1 has before the consulate's own steps, from people's reports; each needs enough of them. */
 export function K1ReportedWaitsView({ k1, asOf, place, className = "mt-14" }: { k1: K1View; asOf: string; place?: string; className?: string }) {
@@ -26,10 +29,10 @@ export function K1ReportedWaitsView({ k1, asOf, place, className = "mt-14" }: { 
       </h2>{" "}
       <FigureRow className="mt-6">
         {petition.median !== null && petition.n !== null ? (
-          <Figure kind="community" icon={<EnvelopeSimpleIcon weight="bold" />} label="I-129F filed to approved" value={`${formatInt(petition.median)} days`} note={note("I-129F was approved", petition.n, asOf, place)} />
+          <Figure kind="community" icon={<EnvelopeSimpleIcon weight="bold" />} label="I-129F filed to approved" value={`${formatInt(petition.median)} days`} note={note("I-129F was approved", petition.n, asOf, place, petition)} />
         ) : null}{" "}
         {interview.median !== null && interview.n !== null ? (
-          <Figure kind="community" icon={<HourglassMediumIcon weight="bold" />} label="I-129F approved to the interview" value={`${formatInt(interview.median)} days`} note={note("interview was held", interview.n, asOf, place)} />
+          <Figure kind="community" icon={<HourglassMediumIcon weight="bold" />} label="I-129F approved to the interview" value={`${formatInt(interview.median)} days`} note={note("interview was held", interview.n, asOf, place, interview)} />
         ) : null}
       </FigureRow>
     </section>

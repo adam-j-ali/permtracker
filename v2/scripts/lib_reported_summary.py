@@ -21,6 +21,7 @@ import statistics
 import unicodedata
 from collections import Counter
 
+from lib_floors import MEDIAN_MIN
 from lib_reported_cases import HELD_STATUSES, on_the_road
 from lib_shares import approved_share_of_decisions
 from lib_wilson import wilson_interval
@@ -441,6 +442,12 @@ def _average(xs: list[int]) -> dict:
     least 90% of the cases took or less, so the sentence is true of the cases it counts. None under ten cases."""
     s = sorted(xs)
     return {"mean": round(statistics.fmean(s)), "p90": s[-(-9 * len(s) // 10) - 1] if len(s) >= NINE_IN_TEN_FLOOR else None}
+
+
+def _beside(xs: list[int]) -> dict:
+    """The average and the nine in ten for a figure that only had a median: from the floor for a new figure
+    (lib_floors). Under it, nothing, so the median stands alone."""
+    return _average(xs) if len(xs) >= MEDIAN_MIN else {}
 
 
 #: "Did anyone get it within 2 months?": the marks people ask about, in months, each with the most days it can hold.
@@ -1011,6 +1018,7 @@ def step_places(cases: list[dict], today: dt.date, quiet: list[dict] = ()) -> di
                     fig = step_figure(group, s, today, more)
                     if fig["n"]:
                         places.append({"kind": kind, "code": code, "n": fig["n"], "median": fig["median"],
+                                       **({"mean": fig["mean"]} if fig.get("mean") is not None and fig["n"] >= MEDIAN_MIN else {}),
                                        "p90": fig.get("p90"), "windowDays": fig["windowDays"]})
             if places:
                 steps.append({"id": s["id"], "label": s["label"], "group": s["group"], "places": places})
@@ -1211,7 +1219,7 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
             elif a is not None:
                 finished.append(a)
         after = ({"finished": len(finished), "waiting": waiting,
-                  "median": _median(finished) if shown(len(finished)) else None}
+                  "median": _median(finished) if shown(len(finished)) else None, **_beside(finished)}
                  if shown(len(finished) + waiting) else {"finished": None, "waiting": None, "median": None})
         categories[cat] = {"count": len(rows) if shown(len(rows)) else None, "open": shown(len(rows)),
                            "byOutcome": _counts(rows, "outcome") if shown(len(rows)) else {},
@@ -1239,7 +1247,7 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
         "moved": {"days": MOVED_WINDOW, "n": len(moved) if shown(len(moved)) else None,
                   "byWho": _counts(moved, "cancelled_by") if shown(len(moved)) else {}},
         "wait": {"days": WAIT_WINDOW, "n": len(waits) if shown(len(waits)) else None,
-                 "median": _median(waits) if shown(len(waits)) else None},
+                 "median": _median(waits) if shown(len(waits)) else None, **_beside(waits)},
         "answers": answer_view(decided),
         "slots": slot_view(reports, today),
         "expedites": expedite_view(reports, today),
@@ -1260,7 +1268,7 @@ def k1_view(reports: list[dict], today: dt.date) -> dict:
             if a and b and b >= a and r[last] >= start:
                 days.append((b - a).days)
         open_ = len(days) >= REPORT_FLOOR
-        return {"n": len(days) if open_ else None, "median": _median(days) if open_ else None}
+        return {"n": len(days) if open_ else None, "median": _median(days) if open_ else None, **_beside(days)}
 
     mine = [r for r in reports if r["category"] == "k1"]
     return {"days": K1_WINDOW, "petition": step("petition_filed", "petition_approved", mine),
@@ -1352,6 +1360,7 @@ def _hold_figures(rows: list[dict]) -> dict:
     half = next(((d, n) for d, s, n in curve if s >= 0.5), None)
     return {"people": len(spans_), "approved": len(done) if len(done) >= FLOOR else None,
             "approvedMedian": _median(done) if len(done) >= FLOOR else None,
+            **{f"approved{k.title()}": v for k, v in _beside(done).items()},
             "median": half[0] if half and half[1] >= FLOOR else None, "byDay": by_day}
 
 
@@ -1372,7 +1381,8 @@ def hold_view(rows: list[dict], today: dt.date) -> dict | None:
                          if len(v) >= FLOOR]
     back = [(b - a).days for r in kept if (a := _day(r.get("approved"))) and (b := _day(r.get("passport"))) and b >= a]
     return {"asOf": today.isoformat(), "since": since, "floor": FLOOR, **_hold_figures(kept),
-            "passport": {"people": len(back), "median": _median(back)} if len(back) >= FLOOR else None, "groups": groups}
+            "passport": {"people": len(back), "median": _median(back), **_beside(back)} if len(back) >= FLOOR else None,
+            "groups": groups}
 
 
 # "Has my consulate resumed?" (Dec 13 2026): State paused immigrant visa interviews worldwide from the hand-kept
@@ -1614,6 +1624,7 @@ def priority_date_view(cases: list[dict], today: dt.date, quiet: list[dict] = ()
                 spans_ = _pd_spans(shown) + fives(_pd_spans(unlisted))
                 if len(spans_) >= FLOOR:
                     fig["p25"], fig["median"], fig["p75"] = _quartiles(spans_)
+                    fig.update(_beside(spans_))
             steps.append(fig)
         newest = sorted(({"month": m, "step": s, "count": n} for (m, s), n in seen.items()),
                         key=lambda x: (x["month"], [p[0] for p in PD_STEPS].index(x["step"])), reverse=True)
@@ -1867,7 +1878,7 @@ def group_wait(step_id: str, shown: list[dict], more: list[dict], today: dt.date
     if len(took) < FLOOR:
         return {"n": None, "median": None, "p25": None, "p75": None}
     p25, median, p75 = _quartiles(took)
-    return {"n": len(took), "median": median, "p25": p25, "p75": p75}
+    return {"n": len(took), "median": median, "p25": p25, "p75": p75, **_beside(took)}
 
 
 TPS_COUNTRY_FLOOR = 20  # people before a country's TPS wait shows
@@ -1879,13 +1890,15 @@ def tps_country_view(quiet: list[dict], today: dt.date, days: int | None = WIDE_
     (`tps_country`, which no listed case carries). The largest group first.
 
     PRIVACY. The public list gives a TPS case's days to the day, so a country's own days could be matched to a row and tell
-    whose it is. So a country needs TPS_COUNTRY_FLOOR people, and gives its median alone, in whole months: no quartile, no day."""
+    whose it is. So a country needs TPS_COUNTRY_FLOOR people, and gives its figures in whole months: no quartile, no day."""
     by: dict[str, list[dict]] = {}
     for c in quiet:
         if c.get("tps_country"):
             by.setdefault(c["tps_country"], []).append(c)
     waits = {code: group_wait("i821", [], rows, today, days) for code, rows in by.items()}
-    shown = [{"id": code, "n": w["n"], "months": round(w["median"] / MONTH_DAYS)} for code, w in waits.items() if (w["n"] or 0) >= TPS_COUNTRY_FLOOR]
+    months = lambda days: round(days / MONTH_DAYS)  # noqa: E731
+    shown = [{"id": code, "n": w["n"], "months": months(w["median"]), **{k: months(w[k]) for k in ("mean", "p90") if k in w}}
+             for code, w in waits.items() if (w["n"] or 0) >= TPS_COUNTRY_FLOOR]
     return sorted(shown, key=lambda c: (-c["n"], c["id"]))
 
 

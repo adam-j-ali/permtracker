@@ -24,6 +24,7 @@
  * Its author sees it at once, marked as waiting.
  */
 
+import { spreadOf } from "./spread";
 import { POST_COUNTRY } from "../../src/lib/consular/postCountries";
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
 import {
@@ -1752,6 +1753,9 @@ export interface ThirdFta0 {
   /** Of those, with a green card dated on or after it, and the median days from the third FTA0 to the card. */
   withCard: number;
   medianToCard: number | null;
+  /** The same days' average and nine in ten (spread.ts). */
+  mean?: number | null;
+  p90?: number | null;
   /** Of those, with no green card and updated within STILL_WAITING_DAYS. */
   waiting: number;
 }
@@ -1787,6 +1791,7 @@ export function thirdFta0(records: readonly TimelineRecord[], today: string = is
     reported: a.reported + wholeFives(b.reported),
     withCard: a.toCard.length + wholeFives(b.toCard.length),
     medianToCard: listedMedian(a.toCard),
+    ...spreadOf(a.toCard),
     // Who still waits goes by the day a timeline was last edited, which no row says: by fives, the listed ones too.
     waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
   };
@@ -1814,6 +1819,8 @@ export interface ContactOutcome {
   withCard: number;
   /** Days from the first contact of the kind to the card, at METRIC_MIN_N listed cards or more; null below. */
   medianToCard: number | null;
+  mean?: number | null;
+  p90?: number | null;
   /** Still waiting, edited within STILL_WAITING_DAYS, with no card. */
   waiting: number;
 }
@@ -1849,6 +1856,7 @@ export function contactOutcomes(records: readonly TimelineRecord[], today: strin
       reported: a.reported + wholeFives(b.reported),
       withCard: a.toCard.length + wholeFives(b.toCard.length),
       medianToCard: listedMedian(a.toCard),
+      ...spreadOf(a.toCard),
       // By fives, the listed ones too, as thirdFta0's.
       waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
     };

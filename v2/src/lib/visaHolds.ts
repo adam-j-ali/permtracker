@@ -14,6 +14,9 @@ export interface HoldFigures {
   approved: number | null;
   /** The middle wait of those approved, in days. */
   approvedMedian: number | null;
+  /** The approved waits' average and nine in ten, from the build's floor for them. */
+  approvedMean?: number | null;
+  approvedP90?: number | null;
   /** The day half of everyone had been approved by, the ones still waiting counted; null when it isn't reached. */
   median: number | null;
   /** The share approved by each day, while enough people were still counted on it. */
@@ -29,7 +32,7 @@ export interface VisaHolds extends HoldFigures {
   since: string;
   floor: number;
   /** From the approval to the passport back. */
-  passport: { people: number; median: number } | null;
+  passport: { people: number; median: number; mean?: number | null; p90?: number | null } | null;
   groups: { visa: HoldGroup[]; post: HoldGroup[]; reason: HoldGroup[] };
 }
 

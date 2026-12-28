@@ -16,6 +16,8 @@ export interface PlaceRow {
   n: number;
   /** The middle wait and the days nine in ten took or less; null under the floor. */
   median: number | null;
+  /** The average, from the build's floor for it; absent in a figure stored before. */
+  mean?: number | null;
   p90: number | null;
   /** The days the figure was counted over; null under the floor. */
   windowDays?: number | null;
@@ -106,11 +108,11 @@ export function stepSearchHref(key: string, kind: PlaceRow["kind"]): string {
   return `${SEARCH_PATH}?${q}`;
 }
 
-/** One step's choice: its rows as [place index, people, middle wait, 9 in 10]. */
+/** One step's choice: its rows as [place index, people, middle wait, 9 in 10, average]. */
 export interface PickedStep {
   key: string;
   label: string;
-  rows: [number, number, number | null, number | null][];
+  rows: [number, number, number | null, number | null, (number | null)?][];
   /** The same step in the master search. */
   search: string;
 }
@@ -154,7 +156,7 @@ export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?
           i = places.push(placeName(p.kind, p.code)) - 1;
           at.set(key, i);
         }
-        return [i, p.n, p.median, p.p90];
+        return [i, p.n, p.median, p.p90, p.mean ?? null];
       });
       steps.push({ key: `${b}:${s.id}`, label: named(b, s.label), rows, search: stepSearchHref(`${b}:${s.id}`, s.places[0]?.kind ?? "office") });
     }
