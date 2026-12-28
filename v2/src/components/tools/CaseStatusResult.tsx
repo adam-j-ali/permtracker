@@ -70,6 +70,7 @@ import {
   daysElapsed,
   statusCheckAge,
   type Wall,
+  frontWords,
 } from "@/lib/casePosition";
 import { formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { PendingCensus } from "@/components/queue/PendingCensus";
@@ -618,8 +619,8 @@ function Answer({
   // THE PICTURE: DOL's tape of filing months, its work front flagged and this
   // case's month marked, for a pending case DOL hasn't reached yet. The same
   // tape the homepage draws, so the two teach one picture.
-  // Where DOL is deciding by our daily check first, as the homepage and the backlog page say it; the oldest month
-  // still open (findFront) is its own fact, named in the sentence above the tape.
+  // Where DOL is deciding by our daily check first, as the homepage and the backlog page say it. The wall under it is
+  // built from the same month (buildWall).
   const front = deciding?.month ?? publishedFront ?? wall?.frontMonth ?? null;
   const filedMonth = filingDate?.slice(0, 7) ?? null;
   const gap = front && filedMonth ? monthsBetween(front, filedMonth) : null;
@@ -906,7 +907,9 @@ function Position({
         Counts from DOL&apos;s live status of every pending case, by filing month.
       </p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-        The oldest month where more than {100 - FRONT_DONE_PCT}% of the cases are still open is {formatMonth(wall.frontMonth)}.
+        {wall.frontIs === "deciding"
+          ? `DOL is deciding cases filed in ${formatMonth(wall.frontMonth)}.`
+          : `The oldest month where more than ${100 - FRONT_DONE_PCT}% of the cases are still open is ${formatMonth(wall.frontMonth)}.`}
       </p>{" "}
 
       {/* The one drawing that carries the whole mental model: DOL's tape of
@@ -949,11 +952,7 @@ function Position({
               ? `${Math.abs(wall.monthsBehindFront)} ${Math.abs(wall.monthsBehindFront) === 1 ? "month" : "months"}`
               : `${wall.monthsBehindFront} ${wall.monthsBehindFront === 1 ? "month" : "months"}`
           }
-          note={
-            wall.isPastFront
-              ? `than ${formatMonth(wall.frontMonth)}, the oldest month with many cases still open`
-              : `${formatMonth(wall.frontMonth)}, the oldest month with many cases still open`
-          }
+          note={`${wall.isPastFront ? "than " : ""}${formatMonth(wall.frontMonth)}, ${frontWords(wall)}`}
         />
       </FigureRow>
 

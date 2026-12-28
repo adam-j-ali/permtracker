@@ -1,10 +1,11 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import type { Wall } from "@/lib/casePosition";
+import { frontWords, type Wall } from "@/lib/casePosition";
 import { cn } from "@/lib/utils";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { formatMonthShort } from "@/lib/dolFormat";
+import { upperFirst } from "@convex/lib/format";
 import { monthYear } from "@convex/lib/months";
 
 /**
@@ -74,7 +75,7 @@ export function CaseWall({
       `${n(s.pending)} still in DOL's line`,
       `${formatWholeShare(s.share / 100)} of the cases drawn`,
       s.isSubject ? (ownCase ? "Your filing month" : "The month this number decodes to") : null,
-      s.isFront ? "The oldest month still open" : null,
+      s.isFront ? upperFirst(frontWords(wall)) : null,
     ]
       .filter(Boolean)
       .join("\n");
@@ -166,17 +167,15 @@ export function CaseWall({
 
       <p className="mt-4 border-t-2 border-border pt-3 text-sm leading-relaxed text-muted-foreground">
         <b className="font-bold text-foreground">{`${n(wall.drawnAhead)} ${wall.drawnAhead === 1 ? "case" : "cases"}`}</b>
-        {` in DOL's line ${wall.drawnAhead === 1 ? "sits" : "sit"} in the months drawn here, between the oldest month with many cases still open and ${ownCase ? "yours" : "this one"}.`}
+        {` in DOL's line ${wall.drawnAhead === 1 ? "sits" : "sit"} in the months drawn here, between ${frontWords(wall)} and ${ownCase ? "yours" : "this one"}.`}
         {wall.ahead > wall.drawnAhead
           ? ` Another ${n(wall.ahead - wall.drawnAhead)} ${wall.ahead - wall.drawnAhead === 1 ? "is in an older month, which DOL has mostly finished, and is" : "are in older months, which DOL has mostly finished, and are"} still in its line. Together, ${n(wall.ahead)} ${wall.ahead === 1 ? "was" : "were"} filed in months before ${ownCase ? "yours" : "this one"}.`
           : null}
         {publishedFront ? (
           <>
-            {" DOL publishes its own analyst-review position as "}
+            {" DOL's own table says "}
             <b className="font-bold text-foreground">{month(publishedFront)}</b>
-            {publishedFront === wall.frontMonth
-              ? ", which is the same month this count puts the front in."
-              : ", a month apart from where these counts put the front. Both are shown rather than one being picked."}
+            {publishedFront === wall.frontMonth ? ", the same month." : "."}
           </>
         ) : null}
       </p>
@@ -204,7 +203,7 @@ export function PastFrontNote({
   return (
     <div className={className}>
       <p className="text-base leading-relaxed text-soft">
-        {"The oldest month still open is "}
+        {`${upperFirst(frontWords(wall))} is `}
         <b className="font-bold text-foreground">{month(wall.frontMonth)}</b>
         {`, ${behind} ${behind === 1 ? "month" : "months"} newer than this case's filing month. So filing order is no longer what this case is waiting on. `}
         <b className="font-bold text-foreground">{`${formatInt(wall.sameMonth)} cases`}</b>

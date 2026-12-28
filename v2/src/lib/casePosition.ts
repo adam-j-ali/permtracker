@@ -12,9 +12,9 @@
  * "measured now" and "modelled" has to hold in the data layer, not just in
  * the copy.
  *
- * The front comes from `findFront` rather than being recomputed, because a
- * second definition of "where DOL is working" is a page that contradicts the
- * queue overview two clicks away.
+ * The front is the month DOL is deciding by our daily check (lib/permLine.ts), the month every other page names.
+ * Without that check it's `findFront`'s oldest month with many cases still open. On Dec 27 2026 the two were May and
+ * January: the case page said both, one above the other, and told a case it was four months further back than it was.
  */
 
 import { daysBetweenOrNull, easternDay } from "@/lib/time";
@@ -30,7 +30,7 @@ export interface WallSegment {
   share: number;
   /** The reader's own filing month. */
   isSubject: boolean;
-  /** The oldest month not substantially decided. */
+  /** The wall's front (`Wall.frontMonth`). */
   isFront: boolean;
 }
 
@@ -55,8 +55,10 @@ export interface Wall {
   sameMonth: number;
   /** The subject's own cohort row. */
   subject: CohortMonth;
-  /** The month DOL is visibly working. */
+  /** Where DOL is in the line. */
   frontMonth: string;
+  /** Whether `frontMonth` is the month DOL is deciding, or, without that check, the oldest with many cases open. */
+  frontIs: "deciding" | "oldest-open";
   /**
    * Months from the front to the subject. Negative when the subject's month
    * is OLDER than the front, which is a real and common state: DOL has moved
@@ -76,17 +78,19 @@ export interface Wall {
  * direction that flatters the wait and both still look entirely plausible.
  *
  * Returns null rather than an empty drawing when there is nothing to draw:
- * no series, no locatable front, or a month the mirror has never seen. A
+ * no series, no front, or a month the mirror has never seen. A
  * caller has to decide what absence looks like; a zeroed wall would render
  * as "nothing in front of you", which is the opposite of not knowing.
  */
 export function buildWall(
   months: readonly CohortMonth[],
   filingMonth: string,
+  decidingMonth: string | null = null,
 ): Wall | null {
   const subject = months.find((x) => x.month === filingMonth);
   if (!subject) return null;
-  const front = findFront(months);
+  const deciding = months.find((x) => x.month === decidingMonth);
+  const front = deciding ?? findFront(months);
   if (!front) return null;
 
   const monthsBehindFront = monthsBetween(front.month, filingMonth);
@@ -124,9 +128,15 @@ export function buildWall(
     sameMonth: subject.pending,
     subject,
     frontMonth: front.month,
+    frontIs: deciding ? "deciding" : "oldest-open",
     monthsBehindFront,
     isPastFront,
   };
+}
+
+/** What the wall's front month is, in the words the page puts beside it. */
+export function frontWords(wall: Pick<Wall, "frontIs">): string {
+  return wall.frontIs === "deciding" ? "the month DOL is deciding" : "the oldest month with many cases still open";
 }
 
 /**
