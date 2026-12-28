@@ -82,6 +82,13 @@ export function premiumReminderFor(c: CasePremiumFacts, today: string): PremiumR
 export const PREMIUM_REFUND_ASK =
   "If no refund notice has come, call 866-315-5718, USCIS's line for a filed I-907, with the receipt number ready.";
 
+/** Whether a count runs from the petition's own day, which holds only when premium was asked for with it. */
+export const fromThePetition = (from: PremiumCountedFrom | null): from is "receipt" | "filing" => from === "receipt" || from === "filing";
+
+/** How to put such a count right when premium was asked for after the petition was filed. */
+export const LATER_I907 =
+  "If premium processing was asked for after filing, add the day USCIS received the I-907 to the case and the count runs from it.";
+
 /** The email's words, as the scheduled send carries them. */
 export interface PremiumReminderContent extends PremiumReminderEvent {
   /** The name the greeting uses. */

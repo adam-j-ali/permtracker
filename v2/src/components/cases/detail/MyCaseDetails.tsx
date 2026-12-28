@@ -869,6 +869,9 @@ function RoadStep({
   );
   // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
   const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
+  // The premium note asks for the day USCIS received the I-907: on a folded step its place is right under the note.
+  const premiumDay =
+    !opened && step.key === "petition" && caseData && premiumWords(caseData, today, false)?.owed === "if" ? dates.filter((d) => d.field === "i140I907ReceivedDate") : [];
   const nvc = numbers.find((n) => n.field === "nvcCaseNumber")?.value ?? null;
   // A step USCIS can be asked about today says so; one whose day is still ahead waits behind its own line.
   const askNow = inquiries.filter((q) => !waitsToAsk(q));
@@ -956,6 +959,7 @@ function RoadStep({
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
+        {premiumDay.length > 0 ? <Facts caseId={caseId} of={step.title} fields={premiumDay} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-3" /> : null}{" "}
         {compared ? <StepPosted c={compared} sinceFiling={road!.leg.start?.date !== compared.filed} className="mt-5 border-t-2 border-foreground/15 pt-5" /> : null}{" "}
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}
         <StepInquiryLines inquiries={askNow} className="mt-3" />{" "}

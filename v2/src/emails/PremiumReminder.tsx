@@ -13,7 +13,7 @@
 import { EmailLayout, MainButton, Para } from "./components";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
-import { CLOCK_FROM_WORDS, PREMIUM_REFUND_ASK, premiumReminderSwitch, type PremiumReminderContent } from "../../convex/lib/premiumReminder";
+import { CLOCK_FROM_WORDS, fromThePetition, LATER_I907, PREMIUM_REFUND_ASK, premiumReminderSwitch, type PremiumReminderContent } from "../../convex/lib/premiumReminder";
 import { formatWeekdayDay } from "../../convex/lib/time";
 
 export interface PremiumReminderProps {
@@ -29,14 +29,11 @@ function footerOf(c: PremiumReminderContent): string {
   return `We send this on the day USCIS must act on ${what}, and once if that day passes with nothing on the case. Turning off ${line} deadline reminders in Settings stops it.`;
 }
 
-/** An O-1's clock counts from its filing until the case says premium was asked for later, so the email says how to fix it. */
-const LATER_I907 = "If premium processing was asked for after filing, add the day USCIS received the I-907 to the case and the count runs from it.";
-
 /** The email's paragraphs, in order, for each kind. */
 function lines(c: PremiumReminderContent): { lead: string; rest: string[]; preview: string } {
   const day = formatWeekdayDay(c.deadline) ?? c.deadline;
   const from = CLOCK_FROM_WORDS[c.from];
-  const fix = c.on === "o1" && c.from === "filing" ? [LATER_I907] : [];
+  const fix = fromThePetition(c.from) ? [LATER_I907] : [];
   if (c.kind === "due") {
     return {
       lead: `Today, ${day}, is the last of USCIS's ${c.days} business days of premium processing for ${c.petition}, counted from ${from}.`,
