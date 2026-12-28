@@ -1038,7 +1038,7 @@ describe("CaseStatusResult, wage ladder", () => {
     const { container } = renderWage();
     // p25 80,000 -> 20.45%, p75 118,000 -> 63.63%, so width 43.18%.
     const band = Array.from(container.querySelectorAll("span")).find((el) =>
-      el.className.includes("bg-foreground/20"),
+      el.className.includes("bg-chart-blue"),
     );
     expect(band!.getAttribute("style")).toContain("left: 20.4545");
     expect(container.textContent).toMatch(/shaded band is the middle half/);

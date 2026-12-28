@@ -91,10 +91,7 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
           <StepSwatch />
         </div>
         <div className="flex items-center gap-2 min-h-[36px]">
-          <div
-            className="h-3 w-6 shrink-0 border-muted-foreground bg-muted-foreground/25 border"
-            aria-hidden="true"
-          />
+          <StageBandSwatch fill={30} />{" "}
           <span className="text-sm font-semibold text-foreground whitespace-nowrap">Date range</span>
         </div>
         <div className="flex items-center gap-2 min-h-[36px]">
@@ -110,11 +107,22 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
   );
 }
 
+/** A band as the timelines draw one, in every stage's colour since the shape is any stage's. */
+function StageBandSwatch({ fill }: { fill: 30 | 65 }) {
+  return (
+    <span aria-hidden="true" className="flex h-3 w-6 shrink-0 border border-foreground">
+      {PERM_STAGES.map((s) => (
+        <span key={s} className="flex-1" style={{ background: `color-mix(in srgb, ${SHARED_STAGE_COLORS[s]} ${fill}%, var(--card))` }} />
+      ))}
+    </span>
+  );
+}
+
 /** The full band a step is drawn with (TimelineRangeBar's `solid`), and what it says. */
 function StepSwatch() {
   return (
     <>
-      <span className="h-3 w-6 shrink-0 border border-muted-foreground bg-muted-foreground/65" aria-hidden="true" />{" "}
+      <StageBandSwatch fill={65} />{" "}
       <span className="min-w-0 text-sm font-semibold leading-tight text-foreground sm:whitespace-nowrap">Filed to decided</span>
     </>
   );

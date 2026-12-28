@@ -28,7 +28,7 @@ function Mark({ stop }: { stop: RoadStop }) {
     <span
       className={cn(
         "grid size-6 place-items-center rounded-full border-2 border-foreground text-primary-foreground",
-        bad ? "bg-data-bad" : flat ? "bg-data-none" : here ? "bg-card" : "bg-data-good",
+        bad ? "bg-data-bad" : flat ? (stop.tint === "withdrawn" ? "bg-chart-purple" : "bg-chart-sage") : here ? "bg-card" : "bg-data-good",
       )}
     >
       {here ? <span className="size-2.5 rounded-full bg-data-good" /> : <Icon className="size-3.5" weight="bold" />}

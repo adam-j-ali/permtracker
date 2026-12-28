@@ -29,7 +29,7 @@ function waitWords(w: RfeWait): string {
 const PARTS = [
   { key: "approved", label: "Approved", fill: "bg-data-good-ink" },
   { key: "ended", label: "Ended another way", fill: "bg-data-bad-ink" },
-  { key: "open", label: "Still open", fill: "bg-background" },
+  { key: "open", label: "Still open", fill: "bg-chart-yellow" },
 ] as const;
 
 /** What became of each month's I-140 requests: one bar a month, then the same in words. */

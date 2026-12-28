@@ -29,6 +29,9 @@ import type { UsualFigures } from "@/lib/greenCard/stepUsual";
 import { aheadWords, finishedTogether, paceWords } from "@/lib/stepPeers";
 import { cn } from "@/lib/utils";
 
+/** Days between two steps are days spent waiting. */
+const BETWEEN = "var(--chart-waiting)";
+
 /**
  * The waiting side's timeline. First the answer: the step they're at, what's dated next, and a ring of where the days so
  * far went, a part for each step. Then each step as a leg, read the way a flight is: its first day on the left, its last
@@ -103,7 +106,7 @@ export function MyTimeline({
           ...(!estimate && !soon && here && since ? [{ key: "here", term: here.state === "stopped" ? `${here.title} denied` : here.title, value: here.state === "stopped" ? day(since.date) : `${dayCount(since.days)} so far`, note: pace ? lowerFirst(pace) : null, picture: pictureOf(here), likely: false, stage: null }] : []),
         ]}
         parts={[
-          ...parts.map((p, i) => ({ key: String(i), days: p.days, color: p.step < 0 ? null : colorOf(path.steps[p.step]!.key) })),
+          ...parts.map((p, i) => ({ key: String(i), days: p.days, color: p.step < 0 ? BETWEEN : colorOf(path.steps[p.step]!.key) })),
           ...(estimate && estimate.to > today ? [{ key: "likely", days: daysBetween(today, estimate.to), color: stageFill(stage) }] : []),
         ]}
         steps={legs.map((l) => summaryStep(l))}
@@ -322,7 +325,7 @@ function Answer({ heading, title, glance, path, hereLeg, window, finished, today
             <RingChart
               label="Where your days went, by step"
               say={dayCount}
-              parts={joinSmallest(parts.map((p) => ({ key: p.key, label: p.label, value: p.days, color: colorOf(p.key), rest: p.between })), "parts", dayCount)}
+              parts={joinSmallest(parts.map((p) => ({ key: p.key, label: p.label, value: p.days, color: p.between ? BETWEEN : colorOf(p.key) })), "parts", dayCount)}
             >
               <span className="font-heading text-3xl font-bold leading-none tabular-nums">{total.toLocaleString("en-US")}</span>{" "}
               <span className="mt-1 text-sm leading-tight text-soft">{`${total === 1 ? "day" : "days"} ${glance.finished ? "in all" : "so far"}`}</span>

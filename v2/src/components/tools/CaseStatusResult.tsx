@@ -1199,7 +1199,7 @@ function WageLadder({ wage }: { wage: CaseWageContext }) {
           {bandFrom !== null && bandTo !== null && bandTo > bandFrom ? (
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 bg-foreground/20"
+              className="absolute inset-y-0 bg-chart-blue"
               style={{ left: `${bandFrom}%`, width: `${bandTo - bandFrom}%` }}
             />
           ) : null}

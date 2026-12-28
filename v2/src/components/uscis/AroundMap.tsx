@@ -24,7 +24,7 @@ const FILL: Record<string, string> = {
   bad: "fill-chart-red",
   withdrawn: "fill-chart-purple",
   aside: "fill-chart-blue",
-  flat: "fill-muted",
+  flat: "fill-chart-sage",
 };
 const MOVED_WORD: Record<string, string> = {
   approved: "approved",

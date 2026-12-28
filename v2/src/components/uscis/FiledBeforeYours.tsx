@@ -30,7 +30,7 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
       : [
           { key: "before", label: `Filed before ${yours}`, n: r.before, fill: "bg-chart-waiting" },
           { key: "same", label: `Filed in ${yours}, your month`, n: r.same, fill: "bg-primary" },
-          { key: "after", label: `Filed after ${yours}`, n: r.after, fill: "bg-muted" },
+          { key: "after", label: `Filed after ${yours}`, n: r.after, fill: "bg-chart-sage" },
         ];
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="filed-before-title">

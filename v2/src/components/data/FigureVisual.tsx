@@ -66,7 +66,8 @@ const PART = {
   info: "bg-data-info",
   /** Several outcomes counted together, as a block's status bar draws them. */
   mixed: "bg-chart-sage",
-  none: "bg-data-none",
+  /** The rest of the whole: the soft track, which carries no figure of its own. */
+  none: "bg-sage",
 } as const;
 
 export interface SplitPart {

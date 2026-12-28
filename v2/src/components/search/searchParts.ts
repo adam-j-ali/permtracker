@@ -150,6 +150,6 @@ export const GROUP_FILL: Record<StatusGroup, string> = {
   denied: "bg-chart-red",
   withdrawn: "bg-chart-purple",
   waiting: "bg-chart-yellow",
-  closed: "bg-data-none",
+  closed: "bg-chart-sage",
   other: "bg-hatch text-data-none",
 };
