@@ -17,7 +17,7 @@ vi.mock("convex/react", () => ({
 
 import { useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
-import DeadlineHeroWidget, { deadlineAnswer } from "../DeadlineHeroWidget";
+import DeadlineHeroWidget, { deadlineAnswer, SAMPLE_ANSWER } from "../DeadlineHeroWidget";
 
 describe("DeadlineHeroWidget", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -31,7 +31,7 @@ describe("DeadlineHeroWidget", () => {
   describe("with data", () => {
     beforeEach(() => {
       vi.mocked(useQuery).mockImplementation(((fn: unknown) =>
-        getFunctionName(fn as never) === "dashboard:getSummary" ? undefined : createMockDeadlineGroups()) as never);
+        getFunctionName(fn as never) === "dashboard:getSummary" ? undefined : getFunctionName(fn as never) === "cases:list" ? [] : createMockDeadlineGroups()) as never);
     });
 
     it("renders the heading with its total, the four groups and a calendar link", () => {
@@ -64,7 +64,7 @@ describe("DeadlineHeroWidget", () => {
       const missed = { caseId: "case_x" as never, dueDate: "2026-07-19", daysUntil: -160, urgency: "overdue" as const };
       const overdue = [createMockDeadlineItem({ ...missed, type: "pwd_expiration", label: "PWD expiration" }), createMockDeadlineItem({ ...missed, type: "recruitment_window_closes", label: "ETA 9089 filing window closes" })];
       vi.mocked(useQuery).mockImplementation(((fn: unknown) =>
-        getFunctionName(fn as never) === "dashboard:getSummary" ? undefined : createMockDeadlineGroups({ overdue, thisWeek: [], thisMonth: [], later: [] })) as never);
+        getFunctionName(fn as never) === "dashboard:getSummary" ? undefined : getFunctionName(fn as never) === "cases:list" ? [] : createMockDeadlineGroups({ overdue, thisWeek: [], thisMonth: [], later: [] })) as never);
       renderWithProviders(<DeadlineHeroWidget />);
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Deadlines1");
       expect(screen.getByText("1 deadline is late")).toBeInTheDocument();
@@ -86,11 +86,13 @@ describe("DeadlineHeroWidget", () => {
       closed: { count: 3 },
       duplicates: { count: 0 },
     });
-    function answer(summary: unknown) {
+    function answer(summary: unknown, cases: unknown[] = []) {
       vi.mocked(useQuery).mockImplementation(((fn: unknown) =>
         getFunctionName(fn as never) === "dashboard:getSummary"
           ? summary
-          : createEmptyDeadlineGroups()) as never);
+          : getFunctionName(fn as never) === "cases:list"
+            ? cases
+            : createEmptyDeadlineGroups()) as never);
     }
 
     it("asks an account with no cases to add one", () => {
@@ -99,6 +101,12 @@ describe("DeadlineHeroWidget", () => {
       expect(screen.getByText("Your first case fills this board")).toBeInTheDocument();
       expect(screen.getAllByRole("link", { name: "Add a case" })).toHaveLength(1);
       expect(screen.getByRole("heading", { name: "Deadlines" }).textContent).toBe("Deadlines");
+    });
+
+    it("says the dates belong to the sample while it's the account's only case", () => {
+      answer(summaryWith(1), [{ isSample: true }]);
+      renderWithProviders(<DeadlineHeroWidget />);
+      expect(screen.getByText(SAMPLE_ANSWER)).toBeInTheDocument();
     });
 
     it("tells an account with open cases that nothing is due, not to add one", () => {

@@ -49,6 +49,9 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
   const handOpen = byHand || Boolean(carried);
   const { rows, parsed, ready, reading, busy, held } = byNumber;
   const addedSome = rows?.some((r) => r.state === "added") ?? false;
+  // Every number read and none to add (not listed, already held, unreadable): the next step is another number or a
+  // case typed by hand, never a button that adds nothing.
+  const nothingToAdd = rows !== null && !reading && ready === 0 && !addedSome;
 
   const addAll = async () => {
     const { added, refused, first } = await byNumber.addAll();
@@ -129,6 +132,10 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
           >
             Read DOL&apos;s records
           </Button>
+        ) : nothingToAdd ? (
+          <Button onClick={() => byNumber.setRows(null)} size="lg" className="w-full sm:w-auto">
+            Change the numbers
+          </Button>
         ) : ready > 0 || reading || !addedSome ? (
           <>
             <Button onClick={() => void addAll()} loading={busy} loadingText="Adding..." disabled={reading || ready === 0} size="lg" className="w-full sm:w-auto">
@@ -145,7 +152,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
         )}
       </div>
 
-      {rows === null ? (
+      {rows === null || nothingToAdd ? (
         <div className="mt-6 border-t-2 border-border pt-2">
           <button
             type="button"
@@ -154,7 +161,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
             onClick={() => setByHand(!handOpen)}
             className="inline-flex min-h-11 items-center gap-2 text-left text-base font-semibold hover:underline"
           >
-            No case number yet? Start a case by hand
+            {nothingToAdd ? "Start a case by hand instead" : "No case number yet? Start a case by hand"}
             <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4 shrink-0"} />
           </button>
           <div id={handId} hidden={!handOpen} className="mt-3 max-w-sm">

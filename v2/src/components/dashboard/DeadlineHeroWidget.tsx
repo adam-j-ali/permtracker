@@ -51,6 +51,8 @@ export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek"
   return "Add a case and its deadlines appear here, worked out from its dates.";
 }
 
+export const SAMPLE_ANSWER = "These are the sample case's deadlines. Add your own case to see yours.";
+
 /** The four deadlines the app works out from a case's dates, shown to an account with no case yet. */
 const DEADLINE_KINDS = [
   { Icon: CurrencyDollarIcon, name: "Wage determination", what: "The day it expires, so the filing still falls inside it." },
@@ -117,6 +119,10 @@ export default function DeadlineHeroWidget(): ReactNode {
   // The dashboard reads the summary with these arguments too, so this shares
   // its subscription.
   const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  // Shared with the other parts that read the case list: an account holding only the sample case hears that these
+  // dates aren't its own, and what to do.
+  const cases = useQuery(api.cases.list, isSigningOut ? "skip" : {});
+  const sampleOnly = !!cases?.length && cases.every((c) => c.isSample);
 
   if (read === undefined) return <DeadlineHeroLoadingSkeleton />;
 
@@ -144,7 +150,7 @@ export default function DeadlineHeroWidget(): ReactNode {
         }
       />
       <div className="p-5">
-        {noCases ? null : <p className="font-heading text-xl font-bold leading-snug sm:text-2xl">{deadlineAnswer(data, openCases)}</p>}
+        {noCases ? null : <p className="font-heading text-xl font-bold leading-snug sm:text-2xl">{sampleOnly ? SAMPLE_ANSWER : deadlineAnswer(data, openCases)}</p>}
         {noCases ? (
           <NoCasesPanel />
         ) : (
