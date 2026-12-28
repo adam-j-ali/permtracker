@@ -842,7 +842,7 @@ export default function PrivacyPage() {
                     "Settings at any time, and their access ends at once. The invited address is deleted when an " +
                     "invitation or a place on the team ends, and its record 30 days after."}
                 </KeepWhole>
-              </li>
+              </li>{" "}
               <li>We also keep which colleague each to-do is given to.</li>
             </ul>{" "}
 
