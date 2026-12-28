@@ -606,8 +606,8 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 
 - [Home](https://permtracker.app/): What the product does, for the person waiting and the person managing cases
 - [About](https://permtracker.app/about): Who runs PERM Tracker (an immigration attorney), since when, and what it isn't
-- [Editorial standards](https://permtracker.app/editorial-standards): Where every figure comes from, who writes the guides, what's checked before a page goes live, and how mistakes are corrected in the open
-- [Corrections](https://permtracker.app/changelog/corrections): Every time this site published something wrong about its data, its process or the rules: what it said, what was true, and what changed
+- [Editorial standards](https://permtracker.app/editorial-standards): Where every figure comes from, who writes the guides, what's checked before a page goes live, and how corrections are made
+- [Corrections](https://permtracker.app/changelog/corrections): Rules, dates and figures this site has put right: what's right now, and what the page said before
 - [Press](https://permtracker.app/press): What DOL's and USCIS's records and people's own reports on this site can tell a reporter, how to credit PERM Tracker, and the press contact
 - [Reviews](https://permtracker.app/reviews): Every review left by someone outside the team, newest first, with the average rating
 - [PERM trackers compared](https://permtracker.app/compare): 36 other PERM case trackers and green card sites checked beside this one on their own pages (9 days from October 28, 2026 to December 23, 2026): what each looks up, where its data comes from, how fresh it is and what it costs, each mark quoted and linked
@@ -625,7 +625,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How PERM works, in pictures](https://permtracker.app/how-perm-works): PERM in pictures for someone new to it: the wage request, recruitment, DOL's review, the I-140, the visa wait and the card, with who does each step and how long each takes now.
 - [Blog](https://permtracker.app/blog): Data notes, explainers and practice notes on PERM, written from the Labor Department's own records.
 - [Guides](https://permtracker.app/guides): Plain-English guides for each step, from your case number to your green card.
-- [What's new](https://permtracker.app/changelog): Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.
+- [What's new](https://permtracker.app/changelog): Product updates and new features, plus the corrections page: rules, dates and figures we've put right.
 
 ## Blog posts
 

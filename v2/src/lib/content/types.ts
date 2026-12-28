@@ -105,7 +105,7 @@ export const CONTENT_TYPE_CONFIG: Record<
     // `llms.txt` and on the content hub, so leaving it out is how the record
     // becomes undiscoverable to anything that reads the site by machine.
     description:
-      "Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.",
+      "Product updates and new features, plus the corrections page: rules, dates and figures we've put right.",
     icon: "Sparkles",
   },
 };

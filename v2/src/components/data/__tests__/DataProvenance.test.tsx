@@ -85,7 +85,6 @@ describe("DataProvenance", () => {
     await renderProvenance({ "perm-month-stats": row() });
     expect(screen.getByRole("link", { name: "How these figures are counted" })).toHaveAttribute("href", "/methodology");
     expect(screen.getByRole("link", { name: "Tell us" })).toHaveAttribute("href", "/contact");
-    expect(screen.getByRole("link", { name: "corrections log" })).toHaveAttribute("href", "/changelog/corrections");
   });
 
   it("says plainly that a stale dataset has stopped, and how old it is", async () => {

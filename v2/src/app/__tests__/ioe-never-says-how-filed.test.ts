@@ -36,7 +36,6 @@ const claimsIn = (text: string) =>
  */
 const LEFT: Record<string, { why: string; says: RegExp }> = {
   "src/lib/api/changes.ts": { why: "the API's dated history, and the entry that corrects it", says: /online cases/ },
-  "content/changelog/corrections.mdx": { why: "what the site used to say, quoted, and dated history", says: /rather than the mail/ },
   "content/blog/rule-changes-since-august-2026.mdx": { why: "forms that are filed online, and their deadline", says: /Online filings get no extra day/ },
   "content/changelog/how-far-uscis-has-got.mdx": { why: "dated history", says: /online cases/ },
   "content/changelog/your-receipts-in-the-app.mdx": { why: "dated history", says: /Paper receipts/ },
