@@ -48,6 +48,7 @@ const SURFACES: Record<string, string> = {
   "components/receipts/ReceiptParts.tsx": "a receipt number",
   "components/forms/sections/BasicInfoSection.tsx": "the employer, the person and the case numbers being typed",
   "components/forms/sections/caseFieldRenderers.tsx": "receipt and DOL numbers being typed",
+  "components/forms/DolNumberFinder.tsx": "the client's employer and the DOL numbers that match it",
   "components/forms/NotesJournal.tsx": "notes",
   "components/cases/DeleteCaseDialog.tsx": "the case named in Delete",
   "app/(authenticated)/cases/[id]/edit/EditCasePageClient.tsx": "the case's name above its form",

@@ -35,7 +35,8 @@ export function DolNumberFinder({
       <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)} className="link inline-flex min-h-11 items-center text-left">
         Find it in DOL&apos;s record
       </button>{" "}
-      <div id={panelId} hidden={!open}>
+      {/* The client's employer and the numbers that match it: blurred while the screen is shared. */}
+      <div id={panelId} hidden={!open} data-private>
         {open ? (
           <CaseFinder
             className="mt-3"

@@ -556,7 +556,7 @@ function FlaggedUsersList() {
           <tbody className="mono">
             {flagged.map((u) => (
               <tr key={u.profileId} className="border-b border-border bg-destructive/5">
-                <td className="px-3 py-2 text-sm">{u.email ?? "-"}{" "}</td>
+                <td data-private className="px-3 py-2 text-sm">{u.email ?? "-"}{" "}</td>
                 <td className="px-3 py-2 text-sm">
                   {u.suspendedAt ? new Date(u.suspendedAt).toLocaleString() : "-"}
                 {" "}</td>
