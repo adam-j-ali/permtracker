@@ -4,7 +4,8 @@ import { PageSection } from "@/components/data/PageSection";
 import { PagedTable } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { formatInt } from "@/lib/format";
-import { MEDIAN_FROM, shortSourceName, transferCohorts, type ReportedCase } from "@/lib/reportedCases";
+import { MEDIAN_FROM, shortSourceName, transferCohorts, type ReportedCase, type TransferCohort } from "@/lib/reportedCases";
+import { averageWords } from "@/lib/reportedSummary";
 import { shortDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -18,6 +19,19 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 const TH = "py-1.5 pr-3 text-left font-bold";
 // One line a cell: a date broken over three lines made a phone's table three times as tall; the box scrolls instead.
 const TD = "whitespace-nowrap py-1.5 pr-3 tabular-nums";
+/** A day's median, with the average and nine in ten under it where enough were approved. */
+function medianCell(c: TransferCohort) {
+  if (c.medianDays === null) return "Too few";
+  const words = averageWords(c);
+  return words ? (
+    <>
+      {formatInt(c.medianDays)}{" "}
+      <span className="block whitespace-normal text-sm text-muted-foreground">{words}</span>
+    </>
+  ) : (
+    formatInt(c.medianDays)
+  );
+}
 const day = (iso: string | null, none = "Not given") => shortDate(iso) ?? none;
 
 export function OfficeReportedCases({
@@ -63,14 +77,14 @@ export function OfficeReportedCases({
               {day(c.transferDate)}{" "}
               <FoldedFigures
                 items={[
-                  { key: "days", label: "Median days to approval", value: c.medianDays === null ? "Too few" : formatInt(c.medianDays) },
+                  { key: "days", label: "Median days to approval", value: medianCell(c) },
                   { key: "waiting", label: "Waiting with a visa available", value: formatInt(c.waitingAvailable) },
                 ]}
               />
             </th>
             <td className={`${TD} max-sm:align-top`}>{formatInt(c.cases)}{" "}</td>
             <td className={`${TD} max-sm:align-top`}>{formatInt(c.approved)}{" "}</td>
-            <td className={`${TD} hidden sm:table-cell`}>{c.medianDays === null ? "Too few" : formatInt(c.medianDays)}{" "}</td>
+            <td className={`${TD} hidden sm:table-cell`}>{medianCell(c)}{" "}</td>
             <td className={`${TD} hidden sm:table-cell`}>{formatInt(c.waitingAvailable)}{" "}</td>
           </tr>
         ))}

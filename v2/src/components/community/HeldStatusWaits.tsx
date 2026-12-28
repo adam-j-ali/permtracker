@@ -7,7 +7,7 @@ import { SpanBoxes } from "@/components/ui/time-frame";
 import { useStoredFrame } from "@/components/community/useStoredFrame";
 import { HELD_STATUSES } from "@/lib/communityTimeline";
 import { formatInt, formatShareOf } from "@/lib/format";
-import type { HeldStatusRow, ReportedSummary } from "@/lib/reportedSummary";
+import { averageWords, type HeldStatusRow, type ReportedSummary } from "@/lib/reportedSummary";
 import { timeFrameWords } from "@/lib/timeFrame";
 
 /**
@@ -55,7 +55,7 @@ export function HeldStatusWaits({ rows, frames, shareHref = "#share" }: { rows: 
               rows={waits.map((r) => ({
                 key: r.id,
                 label: r.label,
-                sub: `${formatInt(r.n)} people, the middle half ${formatInt(r.p25 ?? r.median)} to ${formatInt(r.p75 ?? r.median)} days`,
+                sub: [`${formatInt(r.n)} people, the middle half ${formatInt(r.p25 ?? r.median)} to ${formatInt(r.p75 ?? r.median)} days`, averageWords(r)].filter(Boolean).join(", "),
                 value: r.median,
                 text: `${formatInt(r.median)} days`,
                 tone: "blue" as const,

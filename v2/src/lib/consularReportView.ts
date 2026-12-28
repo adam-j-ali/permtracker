@@ -51,6 +51,8 @@ export interface AfterView {
   finished: number | null;
   waiting: number | null;
   median: number | null;
+  mean?: number | null;
+  p90?: number | null;
 }
 export interface ReportCategoryCell {
   id: ReportCategoryId;
@@ -90,7 +92,7 @@ export interface ReportView {
   /** Interviews cancelled or moved, and who did it among the reports that say; empty under the floor. */
   moved: { days: number; n: number | null; byWho: ReportCount[] };
   /** NVC's month to the interview, over interviews held in the window; null under the floor. */
-  wait: { days: number; n: number | null; median: number | null };
+  wait: { days: number; n: number | null; median: number | null; mean?: number | null; p90?: number | null };
   /** Open appointment slots people saw; null when the stored view predates them or nobody saw one in the last year. */
   slots: SlotView | null;
   /** Expedited appointments people asked for; null when the stored view predates them or there are too few. */
@@ -102,8 +104,8 @@ export interface ReportView {
 /** Days over the K-1 reports whose step ended in the last `days` days; null under the floor. */
 export interface K1View {
   days: number;
-  petition: { n: number | null; median: number | null };
-  interview: { n: number | null; median: number | null };
+  petition: { n: number | null; median: number | null; mean?: number | null; p90?: number | null };
+  interview: { n: number | null; median: number | null; mean?: number | null; p90?: number | null };
 }
 
 /**

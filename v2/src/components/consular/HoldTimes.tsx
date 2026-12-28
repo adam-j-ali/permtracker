@@ -6,6 +6,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt, formatShare, formatDays } from "@/lib/format";
+import { averageWords } from "@/lib/reportedSummary";
 import { holdReasonLabel, holdVisaLabel, type HoldFigures, type HoldGroup, type VisaHolds } from "@/lib/visaHolds";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -27,6 +28,10 @@ const shareRows = (f: HoldFigures): BarRow[] => [
   })),
 ];
 
+const approvedSpread = (f: HoldFigures) => ({ mean: f.approvedMean, p90: f.approvedP90 });
+/** A figure's note, the average and nine in ten after it where enough finished. */
+const withAverage = (words: string, s: { mean?: number | null; p90?: number | null }) => [words, averageWords(s)].filter(Boolean).join(": ") + ".";
+
 function groupRow(g: HoldGroup, label: string): BarRow {
   const by60 = g.byDay.find((d) => d.day === 60);
   return {
@@ -35,7 +40,7 @@ function groupRow(g: HoldGroup, label: string): BarRow {
     sub:
       g.approved === null
         ? `${formatInt(g.people)} people, too few approved so far for a time`
-        : `${formatInt(g.people)} people, ${formatInt(g.approved)} approved${by60 ? `, about ${formatShare(by60.share)} of all of them by day 60` : ""}`,
+        : [`${formatInt(g.people)} people, ${formatInt(g.approved)} approved${by60 ? `, about ${formatShare(by60.share)} of all of them by day 60` : ""}`, averageWords(approvedSpread(g))].filter(Boolean).join(", "),
     value: g.approvedMedian,
     nullText: "No time yet",
     text: g.approvedMedian === null ? "No time yet" : formatDays(g.approvedMedian),
@@ -53,7 +58,7 @@ export function HoldFigureRow({ holds, className }: { holds: VisaHolds; classNam
         icon={<CheckCircleIcon weight="bold" />}
         label="Interview to approval, for those approved"
         value={holds.approvedMedian === null ? "Not yet" : formatDays(holds.approvedMedian)}
-        note={`The middle wait of ${formatInt(holds.approved ?? 0)} people whose visa was approved after a 221(g).`}
+        note={withAverage(`The middle wait of ${formatInt(holds.approved ?? 0)} people whose visa was approved after a 221(g)`, approvedSpread(holds))}
       />{" "}
       {last ? (
         <Figure
@@ -70,7 +75,7 @@ export function HoldFigureRow({ holds, className }: { holds: VisaHolds; classNam
           icon={<IdentificationCardIcon weight="bold" />}
           label="Approval to passport back"
           value={formatDays(holds.passport.median)}
-          note={`The middle wait of ${formatInt(holds.passport.people)} people who gave both days.`}
+          note={withAverage(`The middle wait of ${formatInt(holds.passport.people)} people who gave both days`, holds.passport)}
         />
       ) : null}
     </FigureRow>

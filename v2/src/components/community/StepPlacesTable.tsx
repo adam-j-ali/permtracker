@@ -14,6 +14,7 @@ interface Row extends PlaceName {
   n: number;
   median: number | null;
   p90: number | null;
+  mean: number | null;
 }
 
 const KIND_NAMES: Readonly<Record<PlaceName["kind"], string>> = { office: "Field offices", center: "Service centers", post: "Consulates" };
@@ -24,7 +25,7 @@ const days = (n: number | null) => (n === null ? "too few yet" : `${formatInt(n)
 export function StepPlacesTable({ data, start }: { data: PackedStepPlaces; start?: string }) {
   const [picked, setPicked] = useState(() => (data.steps.some((s) => s.key === start) ? start! : data.steps[0]!.key));
   const step = data.steps.find((s) => s.key === picked) ?? data.steps[0]!;
-  const rows: Row[] = step.rows.map(([i, n, median, p90]) => ({ ...data.places[i]!, n, median, p90 }));
+  const rows: Row[] = step.rows.map(([i, n, median, p90, mean]) => ({ ...data.places[i]!, n, median, p90, mean: mean ?? null }));
   const longest = Math.max(1, ...rows.map((r) => r.median ?? 0));
   const columns: StatColumn<Row>[] = [
     {
@@ -56,6 +57,7 @@ export function StepPlacesTable({ data, start }: { data: PackedStepPlaces; start
         </span>
       ),
     },
+    { key: "mean", label: "Average", numeric: true, sortValue: (r) => r.mean, render: (r) => days(r.mean), fold: true },
     { key: "p90", label: "9 in 10 within", numeric: true, sortValue: (r) => r.p90, render: (r) => days(r.p90), fold: true },
     { key: "people", label: "People", numeric: true, sortValue: (r) => r.n, render: (r) => formatInt(r.n) },
   ];

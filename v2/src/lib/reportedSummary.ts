@@ -177,12 +177,17 @@ export interface HeldStatusRow {
   p75: number | null;
   asked: number | null;
   rfes: number | null;
+  mean?: number | null;
+  p90?: number | null;
 }
 
 export interface TpsCountryRow {
   id: string;
   n: number;
   months: number;
+  /** In whole months too. */
+  mean?: number | null;
+  p90?: number | null;
 }
 
 export interface PlaceSummary {
@@ -203,9 +208,9 @@ export interface PlaceSummary {
  * within 410". The median leads everywhere because a few very long waits pull the average up. Null for a figure with
  * too few cases, or one stored before the average was counted.
  */
-export function averageWords(s: { mean?: number | null; p90?: number | null }): string | null {
+export function averageWords(s: { mean?: number | null; p90?: number | null }, unit: "day" | "month" = "day"): string | null {
   if (typeof s.mean !== "number") return null;
-  const average = `average ${formatInt(s.mean)} ${s.mean === 1 ? "day" : "days"}`;
+  const average = `average ${formatInt(s.mean)} ${unit}${s.mean === 1 ? "" : "s"}`;
   return typeof s.p90 === "number" ? `${average}, 9 in 10 within ${formatInt(s.p90)}` : average;
 }
 

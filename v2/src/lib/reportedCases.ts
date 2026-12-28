@@ -9,6 +9,7 @@
  * a page. Usernames, names and receipt numbers never reach this site. Everything but a reviewed timeline is unchecked,
  * so a page says where each case came from.
  */
+import { spreadOf } from "@convex/lib/spread";
 import { sheetFor, SHEETS } from "./communitySheets";
 
 import { daysBetween } from "@/lib/time";
@@ -198,6 +199,9 @@ export interface TransferCohort {
   approved: number;
   /** The median days from the move to the approval, from MEDIAN_FROM approvals that came after the move. */
   medianDays: number | null;
+  /** The same days' average and nine in ten (convex/lib/spread.ts). */
+  mean?: number;
+  p90?: number;
   /** Still waiting with a visa number available: the ones people worry about. */
   waitingAvailable: number;
 }
@@ -233,6 +237,7 @@ export function transferCohorts(rows: readonly ReportedCase[]): TransferCohort[]
         cases: group.length,
         approved: approved.length,
         medianDays: median(after),
+        ...spreadOf(after),
         waitingAvailable: group.filter((r) => !r.approvalDate && r.visaAvailable === true).length,
       };
     });

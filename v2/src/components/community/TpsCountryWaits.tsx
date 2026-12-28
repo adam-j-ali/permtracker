@@ -5,7 +5,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { SpanBoxes } from "@/components/ui/time-frame";
 import { useStoredFrame } from "@/components/community/useStoredFrame";
 import { formatInt } from "@/lib/format";
-import type { ReportedSummary, TpsCountryRow } from "@/lib/reportedSummary";
+import { averageWords, type ReportedSummary, type TpsCountryRow } from "@/lib/reportedSummary";
 import { timeFrameWords } from "@/lib/timeFrame";
 import { tpsDesignationOf } from "@convex/lib/tps";
 
@@ -43,7 +43,7 @@ export function TpsCountryWaits({ rows, frames }: { rows: ReportedSummary["tpsCo
           rows={known.map((r) => ({
             key: r.id,
             label: r.label,
-            sub: `${formatInt(r.n)} people`,
+            sub: [`${formatInt(r.n)} people`, averageWords(r, "month")].filter(Boolean).join(", "),
             value: r.months,
             text: `${formatInt(r.months)} ${r.months === 1 ? "month" : "months"}`,
             tone: "blue" as const,
