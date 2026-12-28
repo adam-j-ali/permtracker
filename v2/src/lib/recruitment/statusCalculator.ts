@@ -320,7 +320,7 @@ export function calculateRecruitmentStatus(
 
   // The window can open while the last additional step still runs: the filing waits for that step to be over.
   const readyOn = getReadyToFileDate(data, windowOpensStr) ?? windowOpensStr;
-  const daysUntilWindowOpens = daysBetween(today, windowOpensStr);
+  const daysUntilWindowOpens = daysBetween(today, readyOn);
   const daysRemainingInWindow = daysBetween(today, windowClosesStr);
 
   // -------------------------------------------------------------------------
@@ -359,7 +359,7 @@ export function calculateRecruitmentStatus(
   return {
     status,
     message,
-    ...(readyOn <= windowClosesStr ? { filingWindowOpens: windowOpensStr, filingWindowCloses: windowClosesStr } : {}),
+    ...(readyOn <= windowClosesStr ? { filingWindowOpens: readyOn, filingWindowCloses: windowClosesStr } : {}),
     daysUntilWindowOpens: Math.max(0, daysUntilWindowOpens),
     daysRemainingInWindow: Math.max(0, daysRemainingInWindow),
     recruitmentEndDate,

@@ -12,7 +12,7 @@ import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
 import { NoticeCalendar } from "./recruitment/NoticeCalendar";
 import { RecruitmentBeside } from "./recruitment/RecruitmentBeside";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
-import { parseISO, differenceInDays } from "date-fns";
+import { daysBetween } from "@convex/lib/time";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon, WarningIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
@@ -144,7 +144,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                     <div className="recruit-range-meta">
                       {caseData.jobOrderStartDate && caseData.jobOrderEndDate && (
                         <span className="recruit-range-duration">
-                          {differenceInDays(parseISO(caseData.jobOrderEndDate), parseISO(caseData.jobOrderStartDate))} days
+                          {daysBetween(caseData.jobOrderStartDate, caseData.jobOrderEndDate) + 1} days
                         </span>
                       )}
                       {caseData.jobOrderState && (
@@ -425,7 +425,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           caseId={caseData._id}
           steps={steps}
           documents={(caseData.documents ?? []).map((d) => ({ id: d.id, name: d.name, url: d.url, ...(d.step ? { step: d.step } : {}) }))}
-          filingWindowOpens={(!noDayToFile && caseData.filingWindowOpens) || null}
+          filingWindowOpens={readyToFile ?? null}
           filed={eta9089Filed(caseData)}
           onUpload={onUpload}
         />

@@ -7,6 +7,7 @@
  *
  * Pure, so the projection is tested on its own and the query only reads rows.
  */
+import { getReadyToFileDate } from "../dates/filingWindow";
 import { isISODateString } from "../types";
 import type { ApplicantEntry, ApplicantOutcome, ContactMethod } from "./applicantReport";
 import { RECRUITMENT_STEPS, recruitmentStep, stepAsOnCase, type CaseRecruitmentFields, type RecruitmentStepKey } from "./steps";
@@ -98,7 +99,8 @@ export function sharedRecruitmentRecord(c: SharedCaseFields, applicants: readonl
     dates: [...(dates.get(s.key) ?? [])].sort((a, b) => a.start.localeCompare(b.start)),
   }));
 
-  const opens = day(c.filingWindowOpens);
+  const waitOver = day(c.filingWindowOpens);
+  const opens = waitOver && (getReadyToFileDate(c, waitOver) ?? waitOver);
   const closes = day(c.filingWindowCloses);
 
   return {

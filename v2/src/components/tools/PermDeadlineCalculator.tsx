@@ -372,8 +372,8 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
               className="mt-2"
             />
             <p className="mt-2 text-sm text-muted-foreground">
-              Needed for the date the filing window opens. Use the last day of the job order, the Sunday ads and the
-              notice. An extra step counts from the day it began, and one of them doesn&apos;t count at all.
+              Needed for the date the filing window opens. Use the last day of the job order, the newspaper ads and
+              the notice. An extra step counts from the day it began, and one of them doesn&apos;t count at all.
             </p>
           </div>
           <div className="flex items-start gap-3 sm:col-span-2">
