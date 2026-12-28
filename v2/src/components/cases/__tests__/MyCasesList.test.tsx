@@ -145,7 +145,7 @@ describe("the waiting side's cases", () => {
       />,
     );
     // Each card is headed by its road's kind, never two cards both called "Your case".
-    expect(screen.getByRole("heading", { name: "Your green card through a job" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your EB-2 green card" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your green card through family" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your case" })).toBeNull();
   });
@@ -153,7 +153,7 @@ describe("the waiting side's cases", () => {
   it("names the green card road by its kind beside the person's own H-1B, and a sample never counts as a second case", () => {
     const road = { _id: "own", caseBasis: "employment", ebCategory: "EB-2", pwdDeterminationDate: "2026-01-21" };
     const { unmount } = render(<MyCasesList today={TODAY} onShowAll={() => {}} cases={[road, { _id: "visa", ownVisa: true, caseType: "h1b" }]} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Your green card through a job" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your EB-2 green card" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Your H-1B" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: "Your case" })).toBeNull();
     unmount();

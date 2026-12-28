@@ -7,10 +7,9 @@
  * theirs, and never a duplicate. With one, there's nothing to tell apart and nothing is said.
  *
  * THE NAME. The name the person gave the case comes first. Else a spouse's or child's case is named by whose it is,
- * the person's own H-1B or H-2 by its kind, and their own road "Your case", or by its kind ("Your green card through a
- * job") when they keep more than one case of their own, or its road has no green card at its end. With more than one
- * employment case of their own, one that holds its category is named by it ("Your EB-5 green card"), so two never
- * read the same.
+ * the person's own H-1B or H-2 by its kind, and their own road "Your case", or by its kind when they keep more than one
+ * case of their own, or its road has no green card at its end: the category on an employment case that holds one ("Your
+ * EB-2 green card"), else what it rests on ("Your green card through a job"). Its own page says the same kind.
  */
 import { givenNameOf, whoseCaseTitle, yourCaseOfKind } from "./caseLabel";
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
@@ -65,10 +64,8 @@ const ownEmployment = (c: WhoseRow): boolean => !c.householdRole && !workVisa(c)
 const categoryName = (c: WhoseRow): string | null =>
   ownEmployment(c) && isEbCategory(c.ebCategory) ? `Your ${c.ebCategory === "EB-2-NIW" ? "NIW" : c.ebCategory} green card` : null;
 
-/** "Your EB-5 green card" where the person keeps another employment case to tell this one from; else null. */
-function byCategory(c: WhoseRow, cases: readonly WhoseRow[]): string | null {
-  return heldCases(cases).filter(ownEmployment).length < 2 ? null : categoryName(c);
-}
+/** The person's own road by its kind: its employment category where it holds one, else what it rests on. */
+const kindName = (c: WhoseRow): string => categoryName(c) ?? yourCaseOfKind(c.caseBasis);
 
 /** The name the person gave the case, else a family member's, a work visa's, or the person's own road's (`road`). */
 function named(c: WhoseRow, road: string): CaseName {
@@ -81,7 +78,7 @@ function named(c: WhoseRow, road: string): CaseName {
 
 /** A case's name among the account's cases, by the rule at the top of this file. */
 export function caseNameOf(c: WhoseRow, cases: readonly WhoseRow[]): CaseName {
-  return named(c, byCategory(c, cases) ?? (caseKindOf(c, cases) ? yourCaseOfKind(c.caseBasis) : "Your case"));
+  return named(c, caseKindOf(c, cases) ? kindName(c) : "Your case");
 }
 
 /**
@@ -90,7 +87,7 @@ export function caseNameOf(c: WhoseRow, cases: readonly WhoseRow[]): CaseName {
  * kind is picked.
  */
 export function caseNameAlone(c: WhoseRow): CaseName {
-  return named(c, categoryName(c) ?? (c.caseBasis ? yourCaseOfKind(c.caseBasis) : "Your case"));
+  return named(c, c.caseBasis || categoryName(c) ? kindName(c) : "Your case");
 }
 
 /** A line's case, said under it: "For your green card through a job". A name the person gave stays as typed. */

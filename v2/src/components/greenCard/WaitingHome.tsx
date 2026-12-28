@@ -192,8 +192,8 @@ function familyLaneOf(c: CaseRow, cases: readonly CaseRow[], today: string): Jou
 }
 
 /**
- * A lane's name: beside the person's other cases the one name every page gives the case ("Your green card through a
- * job", caseWhose.ts), on its own its kind (`alone`). The person's own name for it wins.
+ * A lane's name: beside the person's other cases the one name every page gives the case ("Your EB-2 green card",
+ * caseWhose.ts), on its own its kind (`alone`). The person's own name for it wins.
  */
 function laneName(c: CaseRow, cases: readonly CaseRow[], alone: string): Pick<JourneyLane, "title" | "named"> {
   if (manyCases(cases)) return caseNameOf(c, cases);

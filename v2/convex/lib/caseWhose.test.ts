@@ -11,9 +11,10 @@ describe("which case a name points at", () => {
     expect(caseNameOf(perm, [perm, eb5]).title).toBe("Your green card through a job");
   });
 
-  it("leaves the category out when only one case is an employment one", () => {
+  it("names an employment case by the category it holds beside any other case, as its own page does", () => {
     const daca = { ownCase: true, caseBasis: "daca" };
-    expect(caseNameOf(eb5, [eb5, daca]).title).toBe("Your green card through a job");
+    expect(caseNameOf(eb5, [eb5, daca]).title).toBe("Your EB-5 green card");
+    expect(caseNameOf(eb5, [eb5, daca])).toEqual(caseNameAlone(eb5));
     expect(caseNameOf(daca, [eb5, daca]).title).toBe("Your DACA case");
   });
 
