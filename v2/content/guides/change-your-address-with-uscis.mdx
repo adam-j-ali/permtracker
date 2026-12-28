@@ -2,7 +2,7 @@
 title: "Changing your address with USCIS: Form AR-11"
 description: "Most noncitizens must report a move within 10 days. How to do it online or on Form AR-11, what else to update, and what the law says if you don't."
 date: "2026-12-25"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/change-your-address-with-uscis.webp"
 imageAlt: "A black mailbox with a red flag mounted on a wooden fence"
@@ -28,11 +28,21 @@ The duty is in [8 U.S.C. 1305](https://www.law.cornell.edu/uscode/text/8/1305), 
 
 ## How to report it
 
-Use the change of address tool in your USCIS online account. It meets the legal requirement, updates your address almost at once and replaces the paper form.
+Online is the better way: the change of address tool in your USCIS online account meets the legal requirement and replaces the paper form. You can use it even if you filed by mail.
 
-Enter the receipt number of every pending request, so each case gets the new address. You can use the online tool even if you filed by mail.
+<SideBySide
+  sides={[
+    { name: "Online account", picture: "phone" },
+    { name: "Paper Form AR-11", picture: "email" }
+  ]}
+  rows={[
+    { what: "Meets the legal requirement", cells: [{ text: "Yes", tint: "good" }, { text: "Yes, sent by mail", tint: "good" }] },
+    { what: "Updates USCIS’s systems", cells: [{ text: "Almost at once", tint: "good" }, { text: "Not by itself", tint: "bad" }] },
+    { what: "Your pending cases", cells: [{ text: "Each one you enter a receipt number for", tint: "good" }, { text: "A case can keep using the old address", tint: "bad" }] }
+  ]}
+/>
 
-A paper [Form AR-11](https://www.uscis.gov/ar-11) sent by mail also meets the legal requirement. It doesn't update USCIS's systems by itself, so a case can keep using the old address.
+Enter the receipt number of every pending request, so each case gets the new address. The paper version is [Form AR-11](https://www.uscis.gov/ar-11).
 
 ## VAWA, T and U cases
 
@@ -42,18 +52,51 @@ That covers VAWA self-petitioners, T applicants, U petitioners and some applicat
 
 ## What else to update
 
-Telling the post office doesn't tell USCIS, and the post office won't forward USCIS mail. Update both.
+Telling the post office doesn't tell USCIS, and the post office won't forward USCIS mail. Update both, and anyone else holding your address for a case.
 
-A case in immigration court has its own form and a shorter deadline, [five days](/guides/check-an-immigration-court-case). If your approved petition went to the National Visa Center for a consulate, tell the Center as well. A lawyer on your case files a new Form G-28 to change the address they've given.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "email", words: "The post office", note: "It won't forward USCIS mail" },
+    { picture: "gavel", words: "Immigration court", note: "Its own form, within five days" },
+    { picture: "globe", words: "National Visa Center", note: "If an approved petition went there for a consulate" },
+    { picture: "scales", words: "Your lawyer", note: "A new Form G-28 changes the address they’ve given" }
+  ]}
+/>
+
+The court's rule is in [checking an immigration court case](/guides/check-an-immigration-court-case).
 
 ## If you don't
 
-A missed report is a misdemeanor. USCIS puts it at a fine of up to $5,000, up to 30 days in jail, or both, on its [registration page](https://www.uscis.gov/alienregistration). It can also lead to removal.
+A missed report is a misdemeanor, and it can also lead to removal. USCIS puts the penalty on its [registration page](https://www.uscis.gov/alienregistration).
 
-The law says removal doesn't apply if you show the failure was reasonably excusable or wasn't willful ([8 U.S.C. 1306(b)](https://www.law.cornell.edu/uscode/text/8/1306)). The more everyday risk is a missed notice. USCIS can treat a missed appointment as giving up the request, which is covered in [what case statuses mean](/guides/what-uscis-case-statuses-mean).
+<SideBySide
+  sides={[
+    { name: "Fine", picture: "coins" },
+    { name: "Jail", picture: "gavel" }
+  ]}
+  rows={[{ what: "At most", cells: ["$5,000", "30 days, or both together"] }]}
+/>
+
+The law says removal doesn't apply if you show the failure was reasonably excusable or wasn't willful ([8 U.S.C. 1306(b)](https://www.law.cornell.edu/uscode/text/8/1306)).
+
+The more everyday risk is a missed notice. USCIS can treat a missed appointment as giving up the request, which is covered in [what case statuses mean](/guides/what-uscis-case-statuses-mean).
 
 ## A short checklist
 
-Report it online, with every receipt number. Then update the post office, any immigration court and the National Visa Center if they apply.
+Report the move online, then update everyone else and keep proof. This isn't legal advice.
 
-Keep the confirmation. If you filed on paper, keep a copy of the form and proof you mailed it. Watch your next notices to see they reach the new address. This isn't legal advice.
+<StepByStep>
+<Step number={1} title="Report it online">
+Enter every receipt number.
+</Step>
+<Step number={2} title="Update the others">
+The post office, then any immigration court and the National Visa Center if they apply.
+</Step>
+<Step number={3} title="Keep proof">
+The confirmation. If you filed on paper, a copy of the form and proof you mailed it.
+</Step>
+<Step number={4} title="Watch the mail">
+Check that your next notices reach the new address.
+</Step>
+</StepByStep>

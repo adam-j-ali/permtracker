@@ -86,10 +86,6 @@ export function whatInviterSees(who: string, mayShow: boolean, maySuggest = fals
 /** What an invitation to share one's own case is told while the switch is off. */
 export const OWN_SHARING_CLOSED = "Sharing your own case isn't available yet.";
 
-/** The marks that say a case is the account holder's own or their household's, never one kept for a client. */
-export function isOwnCaseMarked(c: { ownRoad?: unknown; ownCase?: unknown; ownVisa?: unknown; householdRole?: unknown }): boolean {
-  return c.ownRoad === true || c.ownCase === true || c.ownVisa === true || !!c.householdRole;
-}
 
 /**
  * Why a person's own case can't be shared, or null. Only their own green card case is: a spouse's or child's road holds

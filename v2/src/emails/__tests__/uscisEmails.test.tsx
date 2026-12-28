@@ -19,7 +19,7 @@ const CONFIRM_URL = "https://permtracker.app/uscis-alert/confirm?token=abc";
 const STOP_URL = "https://permtracker.app/uscis-alert/unsubscribe?token=abc";
 const PREFS_URL = "https://permtracker.app/prefs?token=abc&focus=uscis";
 
-const one: UscisConfirmReceipt = { receipt: "IOE0000000000", office: "USCIS online filing (ELIS)", dolCaseNumber: "G-100-00000-000000" };
+const one: UscisConfirmReceipt = { receipt: "IOE0000000000", office: "USCIS's electronic system (ELIS)", dolCaseNumber: "G-100-00000-000000" };
 const two: UscisConfirmReceipt = { receipt: "EAC3500000000", office: "Vermont Service Center", dolCaseNumber: null };
 
 const moved: UscisChangedItem = {
@@ -72,7 +72,7 @@ describe("the confirmation", () => {
     keep("confirm-one", html);
     const text = words(html);
     expect(text).toContain("IOE0000000000");
-    expect(text).toContain("USCIS online filing (ELIS)");
+    expect(text).toMatch(/USCIS.s electronic system \(ELIS\)/);
     expect(text).toContain("With DOL case G-100-00000-000000");
     expect(text).toContain("Confirm these alerts");
     expect(text).toMatch(/usually within the hour/);

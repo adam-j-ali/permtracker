@@ -12,7 +12,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { api } from "@convex/_generated/api";
-import { followableMonths, isMonthForm, MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { isMonthForm, MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { formFollow } from "@/lib/monthFollow";
 import { longDate, monthYear } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
@@ -99,7 +100,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const pace = monthPace(doc, form);
   const turn = whoseTurn(doc, form);
   const official = officialMonth(monthly, form);
-  const months = followOpen && sample ? followableMonths(sample, form) : [];
+  const follow = followOpen && sample ? formFollow(sample, form) : null;
   const linked = new Set(sample ? (turn?.months ?? []).map((m) => m.month).filter((m) => formMonthRow(sample, form, m)) : []);
   const path = `/uscis-decisions/${slug}`;
 
@@ -154,8 +155,8 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
             <KeepWhole>{`How long an ${form} takes`}</KeepWhole>
           </Link>
         </p>{" "}
-        {months.length > 0 ? (
-          <MonthFollowForm forms={[{ form, name: form, months }]} source="uscis-month-so-far" className="mt-6 border-2 border-border bg-card p-5" />
+        {follow ? (
+          <MonthFollowForm forms={[follow]} source="uscis-month-so-far" className="mt-6 border-2 border-border bg-card p-5" />
         ) : null}
       </section>{" "}
       {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} pace={pace} address={`${SITE_URL}${path}`} premium={offersPremium(form)} /> : null}{" "}

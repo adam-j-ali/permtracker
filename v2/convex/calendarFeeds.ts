@@ -22,7 +22,7 @@ import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
 import { caseTitle } from "./lib/caseLabel";
-import { caseNameOf, isOwnRow } from "./lib/caseWhose";
+import { caseNameOf, isOwnCaseMarked } from "./lib/caseWhose";
 import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { formatCalendarEvent } from "./lib/calendarHelpers";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "./lib/calendarTypes";
@@ -76,7 +76,7 @@ export const listMine = query({
       out.push({
         caseId: c._id,
         // The app's one name for a case: whose it is first, then the employer, the person or the number.
-        name: isOwnRow(c) ? road : caseTitle(c, road),
+        name: isOwnCaseMarked(c) ? road : caseTitle(c, road),
         employerName: c.employerName ?? "",
         beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
         onSince: on.get(c._id) ?? null,

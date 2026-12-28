@@ -81,7 +81,7 @@ export function I130Section({ detailsOpen = false, ...props }: I130SectionProps)
 
       <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
         {dateField("i130FilingDate", "When USCIS received the I-130. This is the priority date.")}
-        {dateField("i130ReceiptDate", "The date on the receipt notice (optional)")}
+        {dateField("i130ReceiptDate", "The date on the receipt notice")}
         {receiptField("i130ReceiptNumber")}
         {detailsOpen || values.i130InterviewDate ? dateField("i130InterviewDate", "Only if USCIS set one: the day on the interview notice") : null}
         {dateField("i130ApprovalDate", "The date on the approval notice")}

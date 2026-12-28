@@ -11,9 +11,10 @@ describe("which case a name points at", () => {
     expect(caseNameOf(perm, [perm, eb5]).title).toBe("Your green card through a job");
   });
 
-  it("leaves the category out when only one case is an employment one", () => {
+  it("names an employment case by the category it holds beside any other case, as its own page does", () => {
     const daca = { ownCase: true, caseBasis: "daca" };
-    expect(caseNameOf(eb5, [eb5, daca]).title).toBe("Your green card through a job");
+    expect(caseNameOf(eb5, [eb5, daca]).title).toBe("Your EB-5 green card");
+    expect(caseNameOf(eb5, [eb5, daca])).toEqual(caseNameAlone(eb5));
     expect(caseNameOf(daca, [eb5, daca]).title).toBe("Your DACA case");
   });
 
@@ -33,6 +34,9 @@ describe("which case a name points at", () => {
     expect(rowNameParts({ caseNumber: "G-100-1" }, [client])).toEqual({ caseNumber: "G-100-1" });
     expect(rowNameParts({ ...client, householdRole: "spouse" }, [client])).toEqual({ roadName: "Your spouse's case" });
     expect(rowNameParts(eb5, [perm, eb5])).toEqual({ roadName: "Your EB-5 green card" });
+    // Two of the person's own at one employer: its name can't tell them apart.
+    const [job, h1b] = [{ ...perm, employerName: "Acme" }, { ownCase: true, caseType: "h1b", employerName: "Acme" }];
+    expect([job, h1b].map((c) => rowNameParts(c, [job, h1b]).roadName)).toEqual(["Your green card through a job", "Your H-1B"]);
   });
 
   it("calls each kind what people call it", () => {

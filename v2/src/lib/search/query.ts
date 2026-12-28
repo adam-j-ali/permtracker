@@ -132,7 +132,7 @@ export interface SearchQuery {
   changedEnd: string | null;
   /**
    * A USCIS receipt's own filters (Dec 9 2026), each alone or with the rest: the form ("I-485"), the service center or
-   * online prefix (the receipt's first three letters, "IOE", "EAC"), the receipt block (convex/lib/receiptBlocks.ts),
+   * prefix (the receipt's first three letters, "IOE", "EAC"), the receipt block (convex/lib/receiptBlocks.ts),
    * the months USCIS received it ("2026-04", both ends whole months), and the days its status last moved. USCIS
    * publishes no employer, law firm, worksite or wage for a receipt, so none is ever matched against one.
    */
@@ -353,7 +353,7 @@ function numbersOf(params: URLSearchParams, refused: string[]): string[] | null 
 
 /** A USCIS form as USCIS names it ("I-485", "I-129F", "N-400"), upper case, or null. */
 export const FORM_RE = /^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$/;
-/** A receipt's first three letters: the online prefix (IOE) or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC). */
+/** A receipt's first three letters: IOE or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC). */
 export const CENTER_RE = /^[A-Z]{3}$/;
 
 /**

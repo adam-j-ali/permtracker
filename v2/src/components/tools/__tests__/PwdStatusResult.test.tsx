@@ -27,7 +27,7 @@ vi.mock("@/lib/db/caseLinks", () => ({ casesCitingPwd: vi.fn(async () => []) }))
 vi.mock("@/lib/db/employerWageRequests", () => ({ getEmployerPermsForWageRequest: vi.fn(async () => null) }));
 vi.mock("@/components/tools/EmployerWageRequests", () => ({ EmployerPermCasesForWage: () => null }));
 vi.mock("@/components/tools/PwdLikelySection", () => ({ PwdLikelySection: () => null }));
-vi.mock("@/components/queue/QueueAlertForm", () => ({ QueueAlertForm: () => null }));
+vi.mock("@/components/queue/QueueAlert", () => ({ QueueAlert: () => null }));
 
 const { PwdLookup } = await import("../PwdStatusResult");
 

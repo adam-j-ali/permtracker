@@ -120,8 +120,8 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 # Whether a DACA request was the first one or a renewal.
                 "i821d_round",
                 *STATUS_ROUNDS)
-# USCIS reused earlier biometrics or took none, and an interview it waived.
-STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("waived",)}
+# USCIS reused earlier biometrics or took none; an interview it waived, or one a shared timeline says was held and gives no day for.
+STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("held", "waived")}
 # Whether a post's own words for these are kept. The Privacy Policy's "Posts people share about their own cases" names
 # them (policy-covers-switches.test.ts), live since Dec 25 2026.
 STEP_NOTES_OPEN = True

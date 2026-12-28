@@ -1,21 +1,17 @@
-import Link from "next/link";
-
+import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { ASYLUM_FIGURE_RULES, ASYLUM_WAIT_LABELS, type AsylumFigures } from "@/lib/asylumFigures";
+import { ASYLUM_FIGURE_RULES, ASYLUM_WAIT_LABELS, orMore, type AsylumFigures } from "@/lib/asylumFigures";
 import { formatInt } from "@/lib/format";
+import { upperFirst } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
-import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
+import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
+import { ASYLUM_REPORTED_ID, AsylumWaitBars, BarRow, interviewSentence } from "./AsylumWaits";
 
-export const ASYLUM_REPORTED_ID = "asylum-reports";
-export const ASYLUM_REPORTED_LABEL = "Each step, from people here";
-
-const DAYS_A_MONTH = 365.25 / 12;
-
-/** "9 weeks", and once that's hard to picture, the months beside it: "103 weeks" and "about 24 months". */
-export const weeksText = (weeks: number): string => (weeks === 0 ? "Under a week" : `${formatInt(weeks)} ${weeks === 1 ? "week" : "weeks"}`);
-export const monthsBeside = (weeks: number): string | null => (weeks < 13 ? null : `about ${formatInt(Math.round((weeks * 7) / DAYS_A_MONTH))} months`);
+/** The section in the page's chapters: with figures, and while it only invites. */
+export const ASYLUM_REPORTED_LABEL = "Each step, as people report it";
+export const ASYLUM_INVITED_LABEL = "Add your asylum dates";
 
 /** What the office decided, in the site's status colours, each named and counted beside its bar. */
 const OUTCOMES = [
@@ -24,84 +20,49 @@ const OUTCOMES = [
   { id: "denied", label: "Denied", fill: "bg-chart-red" },
 ] as const;
 
-/** A named row with its figure and a bar under it, the longest full width. */
-function BarRow({ name, figure, beside, width, fill }: { name: string; figure: string; beside?: string | null; width: number; fill: string }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
-      <dt className="text-base">{name}</dt>{" "}
-      <dd className="font-heading text-xl font-bold tabular-nums">{figure}</dd>{" "}
-      <dd className="col-span-2">
-        <span aria-hidden="true" className="mt-1 block h-3 w-full border border-input bg-card">
-          <span className={`block h-full ${fill}`} style={{ width: `${width}%` }} />
-        </span>{" "}
-        {beside ? <span className="mt-1.5 block text-sm text-muted-foreground tabular-nums">{beside}</span> : null}
-      </dd>
-    </div>
-  );
-}
+/** The share form opens on the asylum kind alone. */
+const ASYLUM_ROAD: TimelineRoad = { route: null, basis: "asylum" };
 
 /**
- * What people who shared an asylum timeline add up to: how long each step took over everyone, then at each asylum office,
+ * What the asylum cases people share or save here add up to: how long each step took over everyone, then at each asylum office,
  * then how the cases ended. The figures and when one may show are the build's (src/lib/asylumFigures.ts): an office is its
  * medians and "5 or more people", never how many. With nothing that may show yet, it's the invitation to share alone.
  */
 export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
   const share = (
-    <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
-      <KeepWhole>{"Filed an I-589? "}</KeepWhole>
-      <Link href={shareTimelineHref({ basis: "asylum", route: null })} className="link">
-        Add your dates
-      </Link>
-      {". No account and no name, and your timeline is never listed: it counts only in totals."}
-    </p>
+    <div className="mt-6 max-w-3xl">
+      <p className="text-base leading-relaxed text-soft">
+        <KeepWhole>{"Filed an I-589? Add your dates. No account and no name, and your timeline is never listed: it counts only in totals."}</KeepWhole>
+      </p>{" "}
+      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ASYLUM_ROAD} className="mt-2" />
+    </div>
   );
   if (!figures) {
     return (
-      <PageSection id={ASYLUM_REPORTED_ID} title="Add your asylum dates">
+      <PageSection id={ASYLUM_REPORTED_ID} title={ASYLUM_INVITED_LABEL}>
         {share}
       </PageSection>
     );
   }
-  const { all, offices, outcomes } = figures;
-  const longest = Math.max(1, ...all.map((w) => w.weeks));
+  const { offices, outcomes } = figures;
   const most = outcomes ? Math.max(outcomes.granted, outcomes.referred, outcomes.denied) : 1;
   const columns = ASYLUM_WAIT_LABELS.filter((w) => offices.some((o) => o.waits[w.id] !== undefined));
-  const interview = all.find((w) => w.id === "filedToInterview");
+  const interview = interviewSentence(figures);
   return (
     <PageSection id={ASYLUM_REPORTED_ID} title="How long each asylum step took">
       {interview ? (
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
-          <KeepWhole>
-            {`Half of the ${formatInt(interview.people)} people here who shared both days had their asylum interview within ${weeksText(interview.weeks).toLowerCase()} of filing the I-589.`}
-          </KeepWhole>
+          <KeepWhole>{interview}</KeepWhole>
         </p>
       ) : null}{" "}
-      {all.length > 0 ? (
-        <>
-          <dl className="mt-4 max-w-2xl space-y-3">
-            {all.map((w) => (
-              <BarRow
-                key={w.id}
-                name={w.label}
-                figure={weeksText(w.weeks)}
-                beside={[monthsBeside(w.weeks), `${formatInt(w.people)} people`].filter(Boolean).join(", ")}
-                width={(w.weeks / longest) * 100}
-                fill="bg-chart-blue"
-              />
-            ))}
-          </dl>{" "}
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            {`The middle wait over every timeline shared since people began sharing them, so it isn't this year's pace: half took less and half took longer. Only people who've finished a step count in it, so someone still waiting may wait longer. Worked out once a week, last on ${longDate(figures.builtOn) ?? figures.builtOn}.`}
-          </p>
-        </>
-      ) : null}{" "}
+      <AsylumWaitBars figures={figures} />{" "}
       {offices.length > 0 ? (
         <>
           <h3 id="asylum-each-office" className="mt-8 font-heading text-lg font-bold">
             At each asylum office
           </h3>{" "}
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-            {`The middle wait in weeks, each from ${ASYLUM_FIGURE_RULES.minPeople} or more people. A dash means fewer have shared that step.`}
+            {`The middle wait in weeks, each from ${ASYLUM_FIGURE_RULES.minPeople} or more people. A dash means there isn't enough to show for that step yet.`}
           </p>{" "}
           <ScrollBox cue label="The middle wait at each asylum office" className="mt-3 max-w-3xl">
             <table className="w-full border-collapse text-sm sm:text-base" aria-labelledby="asylum-each-office">
@@ -124,7 +85,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
                           {weeks === undefined ? (
                             <>
                               <span aria-hidden="true">-</span>{" "}
-                              <span className="sr-only">Too few people</span>
+                              <span className="sr-only">Not enough yet</span>
                             </>
                           ) : (
                             formatInt(weeks)
@@ -141,13 +102,13 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
       ) : null}{" "}
       {outcomes ? (
         <>
-          <h3 className="mt-8 font-heading text-lg font-bold">How the shared cases ended</h3>{" "}
+          <h3 className="mt-8 font-heading text-lg font-bold">How the reported cases ended</h3>{" "}
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
-            {`${formatInt(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are the people who chose to share, so they don't say how often asylum is granted.`}
+            {`${orMore(outcomes.total)} decisions at all asylum offices together, as of ${longDate(outcomes.asOf) ?? outcomes.asOf}. These are only the cases people reported, so they don't say how often asylum is granted.`}
           </p>{" "}
           <dl className="mt-4 max-w-2xl space-y-3">
             {OUTCOMES.map((o) => (
-              <BarRow key={o.id} name={o.label} figure={formatInt(outcomes[o.id])} width={(outcomes[o.id] / Math.max(1, most)) * 100} fill={o.fill} />
+              <BarRow key={o.id} name={o.label} figure={upperFirst(orMore(outcomes[o.id]))} width={(outcomes[o.id] / Math.max(1, most)) * 100} fill={o.fill} />
             ))}
           </dl>
         </>

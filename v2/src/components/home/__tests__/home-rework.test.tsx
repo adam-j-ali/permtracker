@@ -151,7 +151,8 @@ describe("ExplainerFilm", () => {
     // ...and search engines are still told the film exists, with its thumbnail.
     expect(html).toContain('"@type":"VideoObject"');
     expect(webpSize(join(PUBLIC, film.poster))).toEqual({ w: 1280, h: 720 });
-    expect(readFileSync(join(PUBLIC, film.src)).length).toBeGreaterThan(1_000_000);
+    // Both cuts are there: the wide one, and the upright one a phone plays.
+    for (const src of [film.src, film.phoneSrc]) expect(readFileSync(join(PUBLIC, src)).length).toBeGreaterThan(1_000_000);
     expect(film.transcript.length).toBeGreaterThan(5);
   });
 });

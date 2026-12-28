@@ -297,13 +297,15 @@ function formatMethodSentence(method: {
     // Use startDate/endDate if available, fall back to date field
     const fromDate = method.startDate || method.date;
     const toDate = method.endDate || method.date;
+    // One day is said once: "on December 4, 2026".
+    if (fromDate && fromDate === toDate) return sentence.replace("from {fromDate} to {toDate}", `on ${formatDate(fromDate)}`);
     sentence = sentence.replace("{fromDate}", formatDate(fromDate));
     sentence = sentence.replace("{toDate}", formatDate(toDate));
     // Add duration if both dates present
     if (fromDate && toDate) {
       try {
         const days = calculateDurationDays(fromDate, toDate);
-        sentence += ` (${days} ${days === 1 ? "day" : "days"})`;
+        sentence += ` (${days} days)`;
       } catch {
         // Skip duration if dates are invalid
       }

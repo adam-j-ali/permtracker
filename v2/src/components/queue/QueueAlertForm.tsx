@@ -5,26 +5,26 @@
  *
  * Every PERM applicant arrives at this page with the same question, "has DOL
  * got to my month yet", and DOL's own page cannot answer it because it
- * publishes only today's frontier and keeps no history. We keep the history,
- * so this turns the page from something you re-check into something that
- * tells you once and then stops.
+ * publishes only today's frontier and keeps no history. So the month is asked
+ * first and answered at once (MonthAnswer), and the email that tells you when
+ * it's reached is offered under the answer.
  *
- * Two required fields, one optional. The month is required because it is the
- * only thing that decides when to write; the role is optional because it is
- * the only segmentation that would change what gets built next.
+ * Pages render `QueueAlert`, which reads where each queue is and passes it in.
+ * The role is optional because it is the only segmentation that would change
+ * what gets built next.
  */
 
 import { useId, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
-import { MONTH_NAMES } from "@convex/lib/months";
+import { MONTH_NAMES, monthYear } from "@convex/lib/months";
 import type { DolQueue } from "@convex/lib/mailKinds";
-import { Button } from "@/components/ui/button";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { isQueued, replyHeading } from "@/lib/alertReply";
-import { AlertDone, AlertNote, EmailField, OptInBox } from "@/components/alerts/AlertParts";
+import { AlertDone, AlertSend, OptInBox } from "@/components/alerts/AlertParts";
+import { MonthAnswer } from "@/components/alerts/MonthAnswer";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
@@ -32,6 +32,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { QueuePushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { QueueTelegramAlert } from "@/components/tools/TelegramAlert";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import type { QueueMonths } from "@/lib/queueMonths";
 
 /**
  * Filing months a live PERM case could plausibly carry: `newest` back to 2020.
@@ -71,40 +72,18 @@ function filingMonthOptions(
   return options;
 }
 
-export function QueueAlertForm({
-  source,
-  newestMonth,
-  frontierMonth,
-  queue = "perm",
-  allowPwdChoice = false,
-  defaultMonth,
-  bare = false,
-}: {
-  /**
-   * Inside a section that already names the alert: no card and no heading of
-   * its own. Standing alone (the default), it's a card with its heading.
-   */
-  bare?: boolean;
+export interface QueueAlertFormProps {
   source: string;
-  /** The filing month to start on, "YYYY-MM": a month's own page passes itself. */
-  defaultMonth?: string;
   /** Newest selectable filing month, "YYYY-MM". Supplied by the server render. */
   newestMonth: string;
   /**
-   * DOL's current analyst-review frontier, "YYYY-MM", when one is readable.
-   *
-   * Every month at or before it has already been reached, so an alert on one
-   * fires the moment it is confirmed. Saying so in the option label is the
-   * difference between a form whose easy default is a month DOL passed two
-   * years ago and one that tells you what you are asking for. Optional because
-   * this form sits outside the snapshot gate on purpose.
+   * Where each DOL queue is, by name. A month at or before its queue's is labelled as reached in the list, since an
+   * alert on one fires the moment it's confirmed. A queue DOL prints no month for is absent, and the form still works.
    */
-  frontierMonth?: string;
-  /**
-   * Which DOL queue the alert watches. The PWD calculator passes a PWD
-   * variant and sets `allowPwdChoice`; everywhere else is the PERM analyst
-   * queue.
-   */
+  at: QueueMonths;
+  /** The filing month to start on, "YYYY-MM": a month's own page passes itself. */
+  defaultMonth?: string;
+  /** Which DOL queue the alert watches: PERM's analyst review unless a wage page says otherwise. */
   queue?: DolQueue;
   /**
    * Render the wage queue selector. Only the wage request pages want it: DOL
@@ -112,7 +91,24 @@ export function QueueAlertForm({
    * subscriber knows which their request used.
    */
   allowPwdChoice?: boolean;
-}) {
+  /**
+   * Inside a section that already names the alert: no card and no heading of
+   * its own. Standing alone (the default), it's a card with its heading.
+   */
+  bare?: boolean;
+}
+
+/** The page that says more about a month: its own cases when DOL hasn't reached it, the reader's own case when it has. */
+function monthLink(queue: DolQueue, month: string, at: string, newestMonth: string): { href: string; label: string } | null {
+  if (month <= at) return { href: "/perm-case-status", label: queue === "perm" ? "Look up your own case" : "Look up your own request" };
+  // The newest month's page exists only once DOL has numbered a case in it.
+  if (month >= newestMonth) return null;
+  const label = `See where ${monthYear(month)} stands`;
+  if (queue === "perm") return { href: `/perm-queue/${month}`, label };
+  return queue.startsWith("pwd-") ? { href: `/pwd-cases/${month}`, label } : null;
+}
+
+export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowPwdChoice = false, defaultMonth, bare = false }: QueueAlertFormProps) {
   const { observe, onFocusCapture } = useAlertFormTelemetry("queue", source);
   const emailId = useId();
   const monthId = useId();
@@ -129,7 +125,8 @@ export function QueueAlertForm({
   const [message, setMessage] = useState("");
   const [queued, setQueued] = useState(false);
 
-  const options = filingMonthOptions(newestMonth, frontierMonth);
+  const now = at[selectedQueue];
+  const options = filingMonthOptions(newestMonth, now?.month);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -195,10 +192,25 @@ export function QueueAlertForm({
       <p className={cn("max-w-2xl text-base leading-relaxed text-soft", !bare && "mt-2")}>{what}</p>{" "}
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        <div>
-          <Label htmlFor={emailId}>Email</Label>{" "}
-          <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="mt-2" />
-        </div>{" "}
+        {allowPwdChoice ? (
+          <div>
+            <Label htmlFor={queueId}>Which prevailing wage queue</Label>{" "}
+            <SelectInput
+              id={queueId}
+              value={selectedQueue}
+              onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
+              options={[
+                { value: "pwd-oews", label: "PERM job, OEWS (the standard survey)" },
+                { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
+                { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
+                { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
+                { value: "h2b-oews", label: "H-2B job" },
+                { value: "cw1-oews", label: "CW-1 job" },
+              ]}
+              className="mt-2 h-12"
+            />
+          </div>
+        ) : null}{" "}
         <div>
           <Label htmlFor={monthId}>Month your {selectedQueue === "perm" ? "case" : "request"} was filed</Label>{" "}
           <SelectInput
@@ -212,39 +224,23 @@ export function QueueAlertForm({
           />
         </div>
       </div>{" "}
+      {/* A page that starts the form on its own month has answered for it already. */}
+      <MonthAnswer
+        mine={filingMonth === defaultMonth ? "" : filingMonth}
+        at={now?.month ?? null}
+        standing={now?.standing ?? null}
+        link={now ? monthLink(selectedQueue, filingMonth, now.month, newestMonth) : null}
+      />{" "}
 
-      {allowPwdChoice ? (
-        <div className="mt-4 sm:max-w-sm">
-          <Label htmlFor={queueId}>Which prevailing wage queue</Label>{" "}
-          <SelectInput
-            id={queueId}
-            value={selectedQueue}
-            onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
-            options={[
-              { value: "pwd-oews", label: "PERM job, OEWS (the standard survey)" },
-              { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
-              { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
-              { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
-              { value: "h2b-oews", label: "H-2B job" },
-              { value: "cw1-oews", label: "CW-1 job" },
-            ]}
-            className="mt-2"
-          />
-        </div>
-      ) : null}{" "}
-
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button type="submit" size="lg" loading={status === "sending"} data-ph-capture-attribute-cta="queue-alert">
-          Email me when it happens
-        </Button>{" "}
-        {status === "error" && message ? (
-          <p className="text-sm font-semibold text-data-warn-ink" role="alert">
-            {message}
-          </p>
-        ) : (
-          <AlertNote />
-        )}
-      </div>{" "}
+      <AlertSend
+        id={emailId}
+        email={email}
+        onEmail={setEmail}
+        error={status === "error" ? message : null}
+        sending={status === "sending"}
+        cta="queue-alert"
+        button="Email me when it happens"
+      />{" "}
 
       {/* The role is the only segmentation that would change what gets built
           next, so it's asked, but folded: it decides nothing about the email. */}

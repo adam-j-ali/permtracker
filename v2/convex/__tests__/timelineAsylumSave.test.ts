@@ -186,9 +186,14 @@ describe("the server's export", () => {
     const t = createTestContext();
     await seed(t);
     const rows = await t.query(internal.communityTimelines.exportAsylum, {});
+    const aMark = expect.stringMatching(/^[0-9a-f]{16}$/);
+    const two = [aMark, aMark];
     expect(rows).toEqual([
-      { person: 1, filedToFingerprints: 30 },
-      { person: 1, office: "newark", outcome: "referred", filedToFingerprints: 22, filedToInterview: 785, interviewToDecision: 28, filedToDecision: 813 },
+      { person: 1, heldBy: [1], factMarks: { filedToFingerprints: two }, filedToFingerprints: 30 },
+      {
+        person: 1, heldBy: [1], office: "newark", outcome: "referred", filedToFingerprints: 22, filedToInterview: 785, interviewToDecision: 28, filedToDecision: 813,
+        factMarks: { filedToFingerprints: two, filedToInterview: two, interviewToDecision: two, filedToDecision: two, office: [aMark], outcome: [aMark] },
+      },
     ]);
     expect(JSON.stringify(rows)).not.toMatch(/20\d\d-|ip-/);
   });

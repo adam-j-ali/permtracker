@@ -96,7 +96,7 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     ];
     render(<WaitingHome />);
     const [lead, ...short] = within(screen.getByRole("region", { name: "Where you are on each road" })).getAllByRole("article");
-    expect(lead).toHaveAccessibleName("Employment (PERM)");
+    expect(lead).toHaveAccessibleName("Your green card through a job");
     expect(lead).toHaveTextContent("You're here");
     expect(within(lead!).getByTestId("answer-slot")).toBeInTheDocument();
     expect(short.map((l) => l.textContent).join(" ")).not.toContain("You're here");

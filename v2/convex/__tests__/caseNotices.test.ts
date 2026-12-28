@@ -132,9 +132,9 @@ describe("the reminders after an immigrant visa is issued", () => {
     expect(message).toContain("by the expiration date printed on the visa");
     expect(message).not.toMatch(/2027/);
     expect(deadlineReminderNote("visa_issued_next")).toContain("add the day to your case");
-    const row = { urgency: "urgent", deadlineType: formatDeadlineType("visa_issued_next") };
+    const row = { urgency: "urgent", daysUntil: 0, deadlineType: formatDeadlineType("visa_issued_next") };
     expect(digestItemWords([row]).subject).toBe("Before you travel on your immigrant visa");
-    expect(digestItemWords([row, { urgency: "urgent", deadlineType: "RFE response due" }]).subject).toBe("2 case dates need your attention");
+    expect(digestItemWords([row, { urgency: "urgent", daysUntil: 0, deadlineType: "RFE response due" }]).subject).toBe("2 case dates need your attention");
   });
 
   it("are off until the switch is on, then go to an account that allows this use alone", async () => {
@@ -249,7 +249,7 @@ describe("the notice that a proclamation adds or removes the country on a case",
       const message = generateNotificationMessage("deadline_reminder", { deadlineType, daysUntilDeadline: 0, deadlineDate: "2027-03-02", caseLabel: "your case" });
       expect(message).toMatch(/^For your case, /);
       expect(message).toContain("We read it from your country of citizenship if the case has one, and from your country of birth if not.");
-      expect(digestItemWords([{ urgency: "urgent", deadlineType: formatDeadlineType(deadlineType) }]).subject).toBe(CASE_NOTICE_WORDS[deadlineType].label);
+      expect(digestItemWords([{ urgency: "urgent", daysUntil: 0, deadlineType: formatDeadlineType(deadlineType) }]).subject).toBe(CASE_NOTICE_WORDS[deadlineType].label);
     }
   });
 

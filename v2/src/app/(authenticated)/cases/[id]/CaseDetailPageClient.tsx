@@ -30,7 +30,6 @@ import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { PersonCasesCard } from "@/components/cases/detail/PersonCasesCard";
-import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { ClientRoad } from "@/components/cases/detail/ClientRoad";
 import { UnsavedEdits, useLeaveTab } from "@/components/cases/detail/UnsavedEdits";
 import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
@@ -83,7 +82,7 @@ import {
   type DocumentCategory,
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
-import { caseNameAlone, ownTitleAlone } from "@convex/lib/caseWhose";
+import { caseNameAlone, isOwnCaseMarked, ownTitleAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";

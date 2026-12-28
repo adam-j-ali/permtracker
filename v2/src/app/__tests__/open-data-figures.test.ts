@@ -27,9 +27,9 @@ describe("the figures to quote on /open-data", () => {
     }
   });
 
-  it("describes totals only: no receipt number, and the sample says it's online filings", () => {
+  it("describes totals only: no receipt number, and the sample says it's IOE numbers", () => {
     for (const f of CITABLE_FIGURES) expect(f.what).not.toMatch(/[A-Z]{3}\d{10}/);
-    expect(CITABLE_FIGURES.find((f) => f.dataset === "uscis-sample")!.what).toContain("online (IOE) filings");
+    expect(CITABLE_FIGURES.find((f) => f.dataset === "uscis-sample")!.what).toContain("cases with IOE numbers");
     expect(CITABLE_FIGURES.find((f) => f.dataset === "reported-cases")!.what).toContain("Self-reported");
   });
 
@@ -47,7 +47,7 @@ describe("/press points reporters at them", () => {
     for (const href of ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines", "/open-data#figures"]) {
       expect(press).toContain(`"${href}"`);
     }
-    expect(press).toContain("say whether a share covers online or paper filings");
+    expect(press).toContain("say whether a share covers ${IOE_NUMBERS} or ${CENTER_NUMBERS}");
     expect(press).toContain("self-reported to PERM Tracker and unchecked");
   });
 

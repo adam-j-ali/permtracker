@@ -161,6 +161,7 @@ describe("PermTracker", () => {
     await pt.h1bLimit("2023-03-01", { daysOutside: 10, permFiled: "2028-01-15" });
     await pt.receiptBlock("eac359021");
     await pt.accuracy();
+    await pt.asylumFigures();
     expect(f.mock.calls.map(([url]) => String(url).replace("https://permtracker.app/v1", ""))).toEqual([
       "/uscis/receipt-blocks",
       "/uscis/receipt-blocks?form=I-765&near=IOE09366",
@@ -182,6 +183,7 @@ describe("PermTracker", () => {
       "/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15",
       "/uscis/receipt-blocks/EAC359021",
       "/accuracy",
+      "/uscis/asylum",
     ]);
     for (const [, init] of f.mock.calls) expect((init!.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`);
   });

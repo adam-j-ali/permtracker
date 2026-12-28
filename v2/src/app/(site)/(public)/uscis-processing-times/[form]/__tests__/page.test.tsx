@@ -495,14 +495,14 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
     const section = container.querySelector("#sample")!;
     const text = (section.textContent ?? "").replace(/\s+/g, " ");
-    expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with online I-129s");
-    expect(text).toContain("online I-129s filed in October 2026 are still waiting.");
+    expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with I-129s");
+    expect(text).toContain("I-129s with IOE numbers filed in October 2026 are still waiting.");
     expect(text).toContain("71% approved");
     expect(text).toContain("of 913 cases checked. Approved: likely 61% to 81%.");
     expect(text).toContain("September 2026");
     expect(text).not.toContain("November 2026");
     expect([...section.querySelectorAll("[data-source-kind]")].map((f) => f.getAttribute("data-source-kind"))).toEqual(["measured", "measured"]);
-    expect(text).toContain("Online (IOE) I-129s only: paper filings aren't in these months.");
+    expect(text).toContain("Only I-129s with IOE numbers are in these months.");
     expect(text).toContain("as of November 25, 2026");
     expect(section.querySelector('a[href="/uscis-receipt-blocks"]')).not.toBeNull();
   });
@@ -513,7 +513,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     expect(text).toContain("of 9 cases checked. Approved: likely 0% to 10%.");
     expect(text).toContain("of 4 cases checked.");
     expect(text).toContain("of 1 case checked. Approved: likely 0% to 10%.");
-    expect(text).toContain("No month has half its online I-824s decided yet, among months with 30 or more cases in our sample.");
+    expect(text).toContain("No month has half its I-824s with IOE numbers decided yet, among months with 30 or more cases in our sample.");
   });
 
   it("shows nothing on a form the sample doesn't hold", async () => {
@@ -623,7 +623,7 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
   it("opens the form's own page with that month's row marked and named, and only that row", async () => {
     const { container } = render(await MonthPage(params("i-765", "2026-04")));
     // Headed by the month, the trail's last name (scripts/audit_headings.py).
-    expect(container.querySelector("h1")?.textContent).toBe("I-765 cases filed online in April 2026");
+    expect(container.querySelector("h1")?.textContent).toBe("I-765 cases filed in April 2026 (IOE numbers)");
     const marked = [...container.querySelectorAll("[data-marked]")];
     expect(marked.map((el) => el.id)).toEqual(["month-2026-04"]);
     expect(marked[0]!.textContent).toContain("The month you opened");
@@ -652,7 +652,7 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
     expect(meta.openGraph?.url).toBe("/uscis-processing-times/i-765/2026-04");
     // No image of its own named here: the opengraph-image beside the page is the preview.
     expect((meta.openGraph as { images?: unknown }).images).toBeUndefined();
-    expect(meta.title).toBe("I-765 cases filed online in April 2026");
+    expect(meta.title).toBe("I-765 cases filed in April 2026 (IOE numbers)");
     const words = `${meta.description} ${(meta.openGraph as { title?: string }).title}`.replace(/I-765|April 2026/g, "");
     expect(words).not.toMatch(/\d/);
   });

@@ -82,21 +82,21 @@ describe("/month", () => {
     await load(t, "2026-10");
     expect(sent).toHaveLength(before);
     // Its way out works all the same.
-    expect(await chatSays(t, "/stop I-765 2026-10")).toMatch(/^Stopped: USCIS reaching I-765s filed online in October 2026\./);
+    expect(await chatSays(t, "/stop I-765 2026-10")).toMatch(/^Stopped: USCIS reaching I-765s filed in October 2026\./);
     expect(await open(t)).toEqual([]);
   });
 
   it("tells the chat once when USCIS reaches the month, then ends", async () => {
     const t = createTestContext();
     await load(t, "2026-09");
-    expect(await chatSays(t, "/month I-765 2026-10")).toContain("at least half the I-765s filed online in October 2026 decided");
+    expect(await chatSays(t, "/month I-765 2026-10")).toContain("at least half the I-765s filed in October 2026 decided");
     const before = sent.length;
     await load(t, "2026-09");
     await load(t, "2026-12", "I-485");
     expect(sent).toHaveLength(before);
     await load(t, "2026-11");
     expect(sent).toHaveLength(before + 1);
-    expect(sent[before]).toContain("USCIS has reached I-765s filed online in October 2026");
+    expect(sent[before]).toContain("USCIS has reached I-765s filed in October 2026");
     expect(sent[before]).toContain("The newest month at least half decided is now November 2026.");
     expect(sent[before]).toContain(STOP_LINE);
     expect(await open(t)).toEqual([]);
@@ -107,7 +107,7 @@ describe("/month", () => {
   it("answers a month already reached or not held yet, and a form it can't follow, with no follow", async () => {
     const t = createTestContext();
     await load(t, "2026-09");
-    expect(await chatSays(t, "/month I-765 2026-08")).toContain("USCIS has already reached I-765s filed online in August 2026");
+    expect(await chatSays(t, "/month I-765 2026-08")).toContain("USCIS has already reached I-765s filed in August 2026");
     expect(await chatSays(t, "/month I-765 2027-03")).toContain("Our sample doesn't hold");
     for (const bad of ["/month", "/month I-765", "/month 2026-10", "/month N-400 2026-10", "/month I-765 2026-10 2026-11", "/month I-765 2026-13"]) {
       expect(await chatSays(t, bad), bad).toBe(FOLLOW_HOW.month);
@@ -123,7 +123,7 @@ describe("/month", () => {
     await chatSays(t, "/month I-765 2026-11");
     await chatSays(t, "/month September 2026 i485");
     expect(await open(t)).toEqual([["month", "I-765", "2026-11"], ["month", "I-485", "2026-09"]]);
-    expect(await chatSays(t, "/list i-485")).toContain("USCIS reaching I-485s filed online in September 2026");
+    expect(await chatSays(t, "/list i-485")).toContain("USCIS reaching I-485s filed in September 2026");
     expect(await chatSays(t, "/list month")).toMatch(/^2 of this chat's 2 alerts match/);
   });
 

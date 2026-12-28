@@ -109,6 +109,7 @@ export function UscisRfeDeadlineCalculator() {
       ) : null}{" "}
       <DateRuler
         className="mt-6"
+        remind
         from={r ? notice : null}
         to={r ? r.due : null}
         fromLabel="Notice date"

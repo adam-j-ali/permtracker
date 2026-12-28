@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { DOL_QUEUES, isDolQueue, queueLabel } from "../lib/mailKinds";
 import { queueReachedSubject } from "../lib/queueReachedWords";
-import { frontierFor } from "../queueAlerts";
+import { frontierFor } from "../lib/dolQueueMonth";
 import { parseQueueText } from "../telegramAlerts";
 
 // DOL's table prints PERM's wage row and H-1B's apart; each month alert must read its own.
 const snapshot = {
-  permQueues: [{ queue: "Analyst Review", priorityDate: "2025-08" }],
+  permQueues: [{ queue: "Analyst Review", priorityDate: "2025-08", raw: "August 2025" }],
   pwdQueues: [
     { program: "CW-1", oewsReceiptDate: "2026-10", nonOewsReceiptDate: null },
     { program: "H-1B", oewsReceiptDate: "2026-09", nonOewsReceiptDate: "2026-06" },

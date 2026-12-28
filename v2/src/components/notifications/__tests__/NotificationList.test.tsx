@@ -118,7 +118,7 @@ describe("NotificationList - Rendering", () => {
     });
     renderWithProviders(<NotificationList activeTab="all" />);
     expect(screen.getByText(/moved from PWD/).closest("[data-private]")).not.toBeNull();
-    expect(screen.getByText("Acme Corp - Maria G.").closest("[data-private]")).not.toBeNull();
+    expect(screen.getByText("Acme Corp, Maria G.").closest("[data-private]")).not.toBeNull();
     expect(screen.getByText("Case status updated").closest("[data-private]")).toBeNull();
   });
 });

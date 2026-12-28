@@ -591,6 +591,8 @@ interface RankedState extends StateStat {
   decided: number;
 }
 
+const STATE_PHONE_ROWS = 10;
+
 /**
  * Every state and territory as exact figures — including the five DOL records
  * that the map cannot draw, which is most of why the table is not optional.
@@ -754,6 +756,8 @@ export function StateStatTable({ states, picked, floor = 0 }: { states: StateSta
       // served HTML. A paged reference table is a reference table a crawler
       // reads a quarter of.
       pageSize={100}
+      // A state's row stands several lines tall on a phone, so a phone's page holds fewer.
+      phoneRows={STATE_PHONE_ROWS}
     />
   );
 }

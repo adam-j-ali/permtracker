@@ -53,7 +53,7 @@ const DOL_SHAPE = /^[A-Z]-\d/i;
 function segments(r: PartialReceipt): { chars: string; size: number; label: string }[] {
   const good = r.problem ? r.typed.slice(0, r.problem.position - 1) : r.typed;
   const part = (from: number, size: number, label: string) => ({ chars: good.slice(from, from + size), size, label });
-  if (r.series === "online") return [part(0, 3, "Office"), part(3, 10, "Online count")];
+  if (r.series === "online") return [part(0, 3, "Office"), part(3, 10, "IOE count")];
   const start = [part(0, 3, "Office"), part(3, 2, "Year")];
   if (r.series === "lockbox") return [...start, part(5, 8, "Lockbox count")];
   return [...start, part(5, 3, "Day"), part(8, 5, "Sequence")];

@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 
+import { NextTool } from "@/components/tools/NextTool";
 import { joinSmallest, RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { Label } from "@/components/ui/label";
@@ -43,7 +44,7 @@ const NUMBER = "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-backgrou
 function Count({ id, label, value, onChange, note }: { id: string; label: string; value: number; onChange: (n: number) => void; note?: string }) {
   return (
     <div>
-      <Label htmlFor={id}>{label}</Label>{" "}
+      <Label htmlFor={id}>{keepWhole(label)}</Label>{" "}
       <input id={id} type="number" inputMode="numeric" min={0} max={20} value={value} onChange={(e) => onChange(Math.max(0, Math.min(20, Math.floor(Number(e.target.value) || 0))))} className={NUMBER} />{" "}
       {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
     </div>
@@ -201,6 +202,7 @@ export function GreenCardFeesCalculator() {
             <dd className="font-bold tabular-nums">{usd(result.applicationTotal)}</dd>
           </div>
         </dl>
+        <NextTool href="/tools/green-card-timeline">Plan when you&apos;d pay these</NextTool>
       </div>{" "}
 
       <table className="mt-4 w-full border-collapse text-left text-sm">

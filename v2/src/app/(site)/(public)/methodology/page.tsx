@@ -20,10 +20,12 @@ import {
   BriefcaseIcon,
   CurrencyDollarIcon,
   MapPinIcon,
+  CalendarXIcon,
+  EyeSlashIcon,
+  HourglassLowIcon,
   ShoppingCartIcon,
+  StackIcon,
   StairsIcon,
-  ScalesIcon,
-  SealCheckIcon,
 } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 
@@ -35,11 +37,13 @@ import { formatInt } from "@/lib/format";
 import { MAX_BAND_DAYS, type PassedRange } from "@/lib/perm";
 import { passedRangeText } from "@/lib/rangeCoverage";
 import { PERM_PASSED_AHEAD } from "@convex/lib/expectedStage";
+import { IOE_NOT_HOW_FILED, IOE_SOURCE } from "@convex/lib/receiptWords";
 import { SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
 import { AgencyMark } from "@/components/about/AgencyMark";
-import { MoreText } from "@/components/data/MoreText";
+import { SideBySide } from "@/components/content/SideBySide";
+import { StopsFigure } from "@/components/content/StopsFigure";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { buttonVariants } from "@/components/ui/button";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -290,6 +294,58 @@ const SOURCES = [
   },
 ] as const;
 
+/** The choices that move "average PERM processing time" from one tool to the next. */
+const CHOICE_SIDES = [{ name: "One tool may use" }, { name: "Another may use" }];
+const CHOICES = [
+  { what: "Which cases", cells: ["Decided recently", "Filed in one month, a different group"] },
+  { what: "Audited cases", cells: ["Included", "Set aside"] },
+  { what: "The data", cells: ["This quarter's", "A file from March"] },
+  { what: "What it measures", cells: ["DOL's queue", "Its own users' reports"] },
+];
+
+const SHARE_STEPS = [
+  { picture: "find", words: "Each case counts once", note: "At the newest status the sample has for it." },
+  { picture: "scales", words: "Weighted by size", note: "Each share is weighted to the size of the range it stands for." },
+  { picture: "bars", words: "Shown with a margin", note: "A 95% margin, so a small group shows a wide one." },
+] as const;
+
+const RECEIPT_SIDES = [{ name: "Shares by filing month" }, { name: "Shares by receipt block", sub: "A block is a run of numbers" }];
+const RECEIPT_ROWS = [
+  {
+    what: "Numbers counted",
+    cells: ["IOE numbers only", "Service center numbers (EAC, LIN and the rest), once the sample covers the block"],
+  },
+];
+
+const SCORE_STEPS = [
+  { picture: "safe", words: "Sealed", note: "At the start of each month, the figures for the month just ended." },
+  { picture: "news", words: "USCIS publishes", note: "Its own figures for that month." },
+  { picture: "scales", words: "Scored", note: "The sealed figures against USCIS's." },
+] as const;
+
+const REFUSED = [
+  {
+    icon: StackIcon,
+    what: "One blended estimate",
+    why: "Each calculator shows every model its data supports, labelled, and lets them disagree.",
+  },
+  {
+    icon: HourglassLowIcon,
+    what: "Medians of young months",
+    why: "A month whose only decided cases are instant withdrawals has a median of one day.",
+  },
+  {
+    icon: EyeSlashIcon,
+    what: "Unmeasurable stages",
+    why: "Where a wait depends on a visa number being available, the timeline says so instead of inventing a figure.",
+  },
+  {
+    icon: CalendarXIcon,
+    what: "Undated numbers",
+    why: "Every figure carries the date of the data behind it.",
+  },
+] as const;
+
 export default async function MethodologyPage() {
   // The status table and the measured range are parts the page can live without: a failed read leaves them out.
   const [stats, coverage, freshness] = await Promise.all([
@@ -339,7 +395,7 @@ export default async function MethodologyPage() {
             in ink: the spread is the point. */}
         {/* The column's whole width, one line a source (owner, Oct 27 2026:
             boxes that stopped at 768px left the rest of the row empty). */}
-        <div className="mt-6 bg-tint p-5 sm:p-6 border-2 shadow-hard-sm border-border">
+        <div data-answer="" className="mt-6 bg-tint p-5 sm:p-6 border-2 shadow-hard-sm border-border">
           <BarRows
             inline
             rows={[...SPREAD]
@@ -354,17 +410,15 @@ export default async function MethodologyPage() {
             label="Average PERM processing time, as six sources reported it on August 24, 2026"
           />
         </div>
-        <MoreText gist={"Four choices explain nearly every difference between tools' numbers."} className="mt-4">
-          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Four causes account for nearly all of it. A tool can measure cases
-            <em> decided</em> recently or cases <em>filed</em> in a month, and
-            those are different populations. It can include audited cases or set
-            them aside. It can run on this quarter&apos;s data or on a file from
-            March. And a tool built on crowd reports measures its own users. It
-            doesn&apos;t measure the queue. None of these choices is wrong on its
-            own. Each tool should say which one produced its number.
-          </p>
-        </MoreText>
+        {/* The column's whole width, as the bars above it. */}
+        <div className="[&>figure]:max-w-none">
+          <SideBySide
+            title="Four choices explain nearly all of the spread"
+            sides={CHOICE_SIDES}
+            rows={CHOICES}
+            note="None of these is wrong on its own. Each tool should say which one produced its number. A tool built on crowd reports measures its own users, not the queue."
+          />
+        </div>
       </section>
 
       <section className="mt-12">
@@ -378,7 +432,7 @@ export default async function MethodologyPage() {
                 {/* The agency's own seal, sourced from its published
                     artwork - identification, not endorsement. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.seal} alt={s.sealAlt} width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0" />
+                <img src={s.seal} alt={s.sealAlt} width={56} height={56} loading="lazy" className="size-14 shrink-0" />
                 <div className="min-w-0">
                   <h3 className="font-heading text-lg font-bold leading-snug">{s.name}</h3>{" "}
                   <p className="mt-1 text-base">{keepWhole(s.short)}</p>
@@ -566,34 +620,40 @@ export default async function MethodologyPage() {
           or a given run of receipt numbers. To show that, we estimate it from a large sample of USCIS
           receipts.
         </p>{" "}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-          <div className="border-t-2 border-border pt-4">
-            <ScalesIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
-            <h3 className="mt-2 font-heading text-lg font-bold">How a share is worked out</h3>{" "}
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
-            <li>Each case counts once, at the newest status the sample has for it.</li>{" "}
-            <li>Each share is weighted to the size of the range it stands for.</li>{" "}
-            <li>A block whose every number we checked is a count, with no margin.</li>{" "}
-            <li>A receipt number typed into the lookup can join the sample, and it&apos;s counted apart.</li>{" "}
-            <li>Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.</li>{" "}
-            <li>Paper filings at the service centers aren&apos;t in these shares yet. They&apos;re online filings only.</li>
-            </ul>
-          </div>{" "}
-          <div className="border-t-2 border-border pt-4">
-            <SealCheckIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
-            <h3 className="mt-2 font-heading text-lg font-bold">Scored and published</h3>{" "}
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
-            <li>
-              At the start of each month, the sample&apos;s figures for the month just ended are sealed. When USCIS
-              publishes its own figures for that month, we score the sealed ones against them. That holds the sample to the
-              agency&apos;s own count.
-            </li>{" "}
-            <li>
-              We publish totals from this sample and, on each receipt block&apos;s page and in our search, the receipt
-              numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of
-              search engines. A receipt number is never sold.
-            </li>
-            </ul>
+        {/* How it's counted on the left, how it's checked on the right. */}
+        <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2 [&>*]:min-w-0">
+          <div>
+            <StopsFigure title="How a share is worked out" stops={SHARE_STEPS} />{" "}
+            <SideBySide
+              title="Which receipt numbers count"
+              sides={RECEIPT_SIDES}
+              rows={RECEIPT_ROWS}
+            />{" "}
+            <FinePrint summary="Counting rules in full">
+              <p>A block whose every number we checked is a count, with no margin.</p>{" "}
+              <p>A receipt number typed into the lookup can join the sample, and it&apos;s counted apart.</p>{" "}
+              <p>
+                {IOE_NOT_HOW_FILED}{" "}
+                <a href={IOE_SOURCE} target="_blank" rel="noopener noreferrer" className="link">
+                  USCIS&apos;s account page
+                </a>{" "}
+                says so.
+              </p>
+            </FinePrint>{" "}
+          </div>
+          <div>
+            <StopsFigure
+              title="Then it's scored"
+              stops={SCORE_STEPS}
+              note="That holds the sample to the agency's own count."
+            />{" "}
+            <FinePrint summary="What we publish from it">
+              <p>
+                We publish totals from this sample and, on each receipt block&apos;s page and in our search, the receipt
+                numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of
+                search engines. A receipt number is never sold.
+              </p>
+            </FinePrint>
           </div>
         </div>{" "}
         <p className="mt-4 max-w-3xl text-base leading-relaxed">
@@ -607,22 +667,16 @@ export default async function MethodologyPage() {
 
       <section className="dark mt-12 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
         <h2 className={SECTION_TITLE}>What we refuse to publish</h2>{" "}
-        <ul className="mt-4 grid gap-3 text-base leading-relaxed text-soft">
-          <li className="border-l-4 border-primary pl-4">
-            A single blended estimate. Each calculator shows every model its
-            data supports, labelled, and lets them disagree.
-          </li>{" "}
-          <li className="border-l-4 border-primary pl-4">
-            Medians over immature cohorts. A month whose only decided cases are
-            instant withdrawals has a median of one day.
-          </li>{" "}
-          <li className="border-l-4 border-primary pl-4">
-            Stages nobody can measure. Where a wait depends on visa-number
-            availability, the timeline says so instead of inventing a figure.
-          </li>{" "}
-          <li className="border-l-4 border-primary pl-4">
-            Undated numbers. Every figure carries the date of the data behind it.
-          </li>
+        <ul className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+          {REFUSED.map((r) => (
+            <li key={r.what} className="flex items-start gap-4 lg:flex-col lg:gap-2">
+              <r.icon aria-hidden="true" weight="duotone" className="size-14 shrink-0 text-primary" />{" "}
+              <div className="min-w-0">
+                <h3 className="font-heading text-lg font-bold leading-snug">{r.what}</h3>{" "}
+                <p className="mt-1 text-base leading-snug text-soft">{keepWhole(r.why)}</p>
+              </div>
+            </li>
+          ))}
         </ul>
       </section>
 

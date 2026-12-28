@@ -18,6 +18,7 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { PhonePart } from "@/components/ui/phone-part";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -37,6 +38,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
+import { InterviewShares } from "@/components/community/InterviewShares";
 import { OfficeReportedCases } from "@/components/community/OfficeReportedCases";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { PlaceSteps } from "@/components/community/PlaceSteps";
@@ -96,7 +98,7 @@ import { formatInt, formatDays } from "@/lib/format";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { WhoIsWaiting } from "@/components/community/TimelineBoard";
 import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
-import { stepTrend, windowText, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
+import { stepTrend, windowText, type InterviewShare, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -599,6 +601,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const empAnswer = postedMonths !== null || answerSteps.length > 0;
   const famAnswer = ownNow !== null || famAnswerSteps.length > 0;
   const answerShown = empAnswer || famAnswer || n400Now !== null;
+  /** One group's green cards here that came without an interview. */
+  const interviewsHere = (group: "employment-based" | "family-based", share: InterviewShare): ReactNode => {
+    const id = `${group}-interviews`;
+    return (
+      <section id={id} className="mt-8 scroll-mt-24" aria-labelledby={`${id}-h`}>
+        <h2 id={`${id}-h`} className={SECTION_TITLE}>{`Interviews for ${group} green cards`}</h2>{" "}
+        <InterviewShares className="mt-3" groups={[{ group, share }]} at={theOffice(office)} />
+      </section>
+    );
+  };
+
   /** A reported step's card on the first screen, its median as people here report it. */
   const stepCard = (s: StepFigure, who: string) => (
     <Fragment key={s.id}>
@@ -638,11 +651,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>{"Form I-485 is the application for a green card from inside the United States."}</KeepWhole>
           </p>{" "}
-          <p className="mt-1">
-            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
-              Is your case here? Get an email when it changes
-            </Link>
-          </p>{" "}
+          <NextTool href="/uscis-case-status">Email me when my case changes</NextTool>{" "}
           <div className="mt-4">
             <ShareButtons title={`I-485s at ${theOffice(office)}`} url={path} />
           </div>
@@ -772,23 +781,55 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </section>
         ) : null}{" "}
 
+        {/* USCIS posts no I-130 time for one office, so its counts are what that choice opens on. */}
+        {i130 || !i130Rows ? (
+          <OfficeGroupPanel groups={["petition"]}>
+            <OfficeFormSection
+              id="i130"
+              title="Family petitions (I-130) here"
+              what="Petitions for a relative (Form I-130)"
+              office={theOffice(office)}
+              here={i130 ?? undefined}
+              history={i130Rows?.rows}
+              counted="Every I-130 together: immediate relatives (IR: a US citizen's spouse, parent or young child) and the family preference categories, F2A (a permanent resident's spouse or young child) among them."
+            >
+              {i130Pace && i130 ? (
+                <p className="mt-3 max-w-3xl text-lg leading-relaxed">
+                  <KeepWhole>
+                    {`Was your I-130 transferred here? In ${quarterLabel(i130.now.fy, i130.now.quarter)}, ${theOffice(office)} decided ${formatInt(i130Pace.decided)} I-130s and had ${formatInt(i130Pace.pending)} waiting at the end. That's ${i130Pace.share < 0.01 ? "fewer than 1" : `about ${formatInt(Math.round(i130Pace.share * 100))}`} decided for every 100 waiting.`}
+                  </KeepWhole>{" "}
+                  <Link href={`/uscis-processing-times/i-130#${I130_MOVED_ID}`} className="link">Why it moved, and what comes next</Link>
+                </p>
+              ) : null}{" "}
+              <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
+                <Link href="/uscis-processing-times/i-130#offices" className="link">
+                  <KeepWhole>{"The I-130 at every office"}</KeepWhole>
+                </Link>
+                {", with the wait USCIS posts for it."}
+              </p>
+            </OfficeFormSection>
+          </OfficeGroupPanel>
+        ) : null}{" "}
+
         {/* The forms USCIS doesn't decide at a field office: it posts their times by service center and the NBC. */}
         {!center ? (
-          <p className="mt-4 max-w-3xl text-base leading-relaxed">
-            <KeepWhole>{"USCIS doesn't decide these at a field office, so their times are on their own pages: "}</KeepWhole>
-            <Link href="/uscis-processing-times/i-140#service-centers" className="link font-bold">
-              <KeepWhole>{"I-140 petitions"}</KeepWhole>
-            </Link>
-            {", "}
-            <Link href="/uscis-processing-times/i-765" className="link font-bold">
-              <KeepWhole>{"work permits (I-765)"}</KeepWhole>
-            </Link>
-            {" and "}
-            <Link href="/uscis-processing-times/i-131" className="link font-bold">
-              <KeepWhole>{"travel documents (I-131)"}</KeepWhole>
-            </Link>
-            .
-          </p>
+          <OfficeGroupPanel groups={["employment", "family"]}>
+            <p className="mt-4 max-w-3xl text-base leading-relaxed">
+              <KeepWhole>{"USCIS doesn't decide these at a field office, so their times are on their own pages: "}</KeepWhole>
+              <Link href="/uscis-processing-times/i-140#service-centers" className="link font-bold">
+                <KeepWhole>{"I-140 petitions"}</KeepWhole>
+              </Link>
+              {", "}
+              <Link href="/uscis-processing-times/i-765" className="link font-bold">
+                <KeepWhole>{"work permits (I-765)"}</KeepWhole>
+              </Link>
+              {" and "}
+              <Link href="/uscis-processing-times/i-131" className="link font-bold">
+                <KeepWhole>{"travel documents (I-131)"}</KeepWhole>
+              </Link>
+              .
+            </p>
+          </OfficeGroupPanel>
         ) : null}{" "}
 
         {stepsMeasured && summary ? (
@@ -835,36 +876,42 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </OfficeGroupPanel>
         ) : null}{" "}
 
+        {summary?.interviews ? (
+          <OfficeGroupPanel groups={["employment"]}>{interviewsHere("employment-based", summary.interviews)}</OfficeGroupPanel>
+        ) : null}{" "}
+
         {shareText && shareFact ? (
-          <ShareLine
-            quiet
-            className="mt-6"
-            event="office_line_shared"
-            line={shareText}
-            day={posted?.published ?? current?.quarterEnd ?? ""}
-            picture={
-              <LinePicture
-                spec={{
-                  kind: "figure",
-                  kicker: "USCIS field office",
-                  title: `I-485s at ${theOffice(office)}`,
-                  value: postedMonths !== null && posted ? monthsPhrase(postedMonths) : undefined,
-                  under:
-                    postedMonths !== null && posted
-                      ? [
-                          "USCIS's posted time, employment-based, every field office",
-                          ...(ownNow && ownNow[0] === posted.published ? [`Family-based here: ${monthsPhrase(ownNow[1])}`] : []),
-                          `As of ${day(posted.published)}`,
-                        ]
-                      : [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
-                }}
-                line={shareText}
-                file={`i485-office-${office.slug}`}
-                event="office_line_shared"
-                day={posted?.published ?? current?.quarterEnd ?? ""}
-              />
-            }
-          />
+          <OfficeGroupPanel groups={["employment", "family"]}>
+            <ShareLine
+              quiet
+              className="mt-6"
+              event="office_line_shared"
+              line={shareText}
+              day={posted?.published ?? current?.quarterEnd ?? ""}
+              picture={
+                <LinePicture
+                  spec={{
+                    kind: "figure",
+                    kicker: "USCIS field office",
+                    title: `I-485s at ${theOffice(office)}`,
+                    value: postedMonths !== null && posted ? monthsPhrase(postedMonths) : undefined,
+                    under:
+                      postedMonths !== null && posted
+                        ? [
+                            "USCIS's posted time, employment-based, every field office",
+                            ...(ownNow && ownNow[0] === posted.published ? [`Family-based here: ${monthsPhrase(ownNow[1])}`] : []),
+                            `As of ${day(posted.published)}`,
+                          ]
+                        : [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
+                  }}
+                  line={shareText}
+                  file={`i485-office-${office.slug}`}
+                  event="office_line_shared"
+                  day={posted?.published ?? current?.quarterEnd ?? ""}
+                />
+              }
+            />
+          </OfficeGroupPanel>
         ) : null}{" "}
 
         {/* Standalone links, so each is a 44px target. A link to a part another group holds opens that group. */}
@@ -1064,7 +1111,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   ) : null}
                 </FinePrint>
               </section>
-            ) : null}
+            ) : null}{" "}
+
+            {famSummary?.interviews ? interviewsHere("family-based", famSummary.interviews) : null}{" "}
 
             {ownNow ? (
               <PhonePart row title="The processing time USCIS posts" line={`${monthsPhrase(ownNow[1])} for family-based I-485s, in USCIS's ${day(ownNow[0])} posting.`}>
@@ -1116,35 +1165,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                 />
               </div>
             </PhonePart>
-          </OfficeGroupPanel>
-        ) : null}{" "}
-
-        {i130 || !i130Rows ? (
-          <OfficeGroupPanel groups={["petition"]}>
-            <OfficeFormSection
-              id="i130"
-              title="Family petitions (I-130) here"
-              what="Petitions for a relative (Form I-130)"
-              office={theOffice(office)}
-              here={i130 ?? undefined}
-              history={i130Rows?.rows}
-              counted="Every I-130 together: immediate relatives (IR: a US citizen's spouse, parent or young child) and the family preference categories, F2A (a permanent resident's spouse or young child) among them."
-            >
-              {i130Pace && i130 ? (
-                <p className="mt-3 max-w-3xl text-lg leading-relaxed">
-                  <KeepWhole>
-                    {`Was your I-130 transferred here? In ${quarterLabel(i130.now.fy, i130.now.quarter)}, ${theOffice(office)} decided ${formatInt(i130Pace.decided)} I-130s and had ${formatInt(i130Pace.pending)} waiting at the end. That's ${i130Pace.share < 0.01 ? "fewer than 1" : `about ${formatInt(Math.round(i130Pace.share * 100))}`} decided for every 100 waiting.`}
-                  </KeepWhole>{" "}
-                  <Link href={`/uscis-processing-times/i-130#${I130_MOVED_ID}`} className="link">Why it moved, and what comes next</Link>
-                </p>
-              ) : null}{" "}
-              <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-                <Link href="/uscis-processing-times/i-130#offices" className="link">
-                  <KeepWhole>{"The I-130 at every office"}</KeepWhole>
-                </Link>
-                {", with the wait USCIS posts for it."}
-              </p>
-            </OfficeFormSection>
           </OfficeGroupPanel>
         ) : null}{" "}
 
@@ -1240,13 +1260,13 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         {sample && sampleShown ? (
           <section id="sample" className="mt-12 scroll-mt-24" aria-labelledby="sample-h">
             <h2 id="sample-h" className={SECTION_TITLE}>
-              <KeepWhole>{"How far USCIS has got with online I-485s"}</KeepWhole>
+              <KeepWhole>{"How far USCIS has got with I-485s"}</KeepWhole>
             </h2>{" "}
             <div className="mt-5">
               <SampleMonthProgress
                 doc={sample}
                 form="I-485"
-                note="The sample can't tell which office holds a case, so these are every office's online I-485s together, not this center's alone."
+                note="The sample can't tell which office holds a case, so these are every office's together, not this center's alone."
               />
             </div>{" "}
             <FinePrint summary="Where this comes from" className="mt-3">

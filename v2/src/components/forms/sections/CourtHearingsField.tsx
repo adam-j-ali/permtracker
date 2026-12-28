@@ -52,8 +52,8 @@ export interface CourtHearingsFieldProps {
 
 /** What the judge's decision and the remand mean, under their boxes. */
 const CLOCK_HINTS: Record<AsylumCourtField, string> = {
-  asylumJudgeDecisionDate: "Granted or denied (optional). The work permit clock stops on this day",
-  asylumRemandDate: "The date on the order, if the case was appealed and sent back (optional)",
+  asylumJudgeDecisionDate: "Granted or denied. The work permit clock stops on this day",
+  asylumRemandDate: "The date on the order, if the case was appealed and sent back",
 };
 
 /**
@@ -71,7 +71,7 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
   const kept = court && !list.some((c) => c.slug === court) ? court : null;
   const courtHint = failed
     ? "The list of courts couldn't be read just now. Try again in a minute."
-    : "The court that set the hearings (optional)";
+    : "The court that set the hearings";
 
   const change = (i: number, patch: Partial<CourtHearingEntry>) =>
     onHearingsChange(hearings.map((h, j) => (j === i ? { ...h, ...patch } : h)));
@@ -124,7 +124,7 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
             label={CASE_OUTCOME_LABELS.noticeToAppearDate}
             name="noticeToAppearDate"
             error={errors?.noticeToAppearDate}
-            hint={keepWhole("Form I-862, the paper that started the case (optional). We count how long the case has been open from it")}
+            hint={keepWhole("Form I-862, the paper that started the case. We count how long the case has been open from it")}
           >
             <DateInput
               id="noticeToAppearDate"
@@ -240,7 +240,7 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
               label={ASYLUM_COURT_LABELS.asylumJudgeDecisionDate}
               name="asylumJudgeDecisionDate"
               error={errors?.asylumJudgeDecisionDate}
-              hint="The date on the judge's order (optional)"
+              hint="The date on the judge's order"
             >
               <DateInput
                 id="asylumJudgeDecisionDate"

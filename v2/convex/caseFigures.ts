@@ -1,10 +1,13 @@
 import { normaliseRecordCaseNumber } from "../src/lib/flagCaseNumber";
-import { normaliseReceipt } from "../src/lib/uscis/receipt";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
-import { OFFICE_OUTCOMES, type OfficeOutcome } from "./lib/caseOutcomes";
+import { ASYLUM_FIELDS, savedAsylumOnce, type AsylumFactMarks, type AsylumFacts, type AsylumSource, type SavedAsylum } from "./lib/asylumTimeline";
+import { personKey } from "./lib/caseLabel";
+import { OFFICE_OUTCOMES } from "./lib/caseOutcomes";
+import { asylumReceiptOf, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
+import { ipHash } from "./lib/ipHash";
 import { countedFacts, countsFacts, countsPermReviews, earlierDatesCount, factsOpen } from "./lib/countedFacts";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 
@@ -44,18 +47,25 @@ async function filledByReading(ctx: QueryCtx, userId: Id<"users">): Promise<Map<
   return out;
 }
 
+/** The main applicant's own filings: a spouse's or child's case may carry their numbers and is still another person's. */
+const MAIN_APPLICANTS: ReadonlySet<CaseReceiptField> = new Set<CaseReceiptField>(["i130ReceiptNumber", "i140ReceiptNumber", "i485jReceiptNumber"]);
+
+/** Whether a receipt can sit on several people's cases: an H-2 petition's workers, a family on one I-539 (its own case apart). */
+const namesSeveral = (c: Doc<"cases">, field: CaseReceiptField): boolean =>
+  field === "h2ReceiptNumber" || (field === "i539ReceiptNumber" && !c.h4StatusOnly);
+
 /**
- * The numbers that name one case at DOL or USCIS, read here to count it once and never sent on: a PERM number and USCIS
- * receipts. The DOL case number box is free text, so an office's own "12" names nothing, and one LCA or wage request can
- * cover several workers: a wage request's number stands in only while the case has no other. A spouse's or child's case
- * is named by its own I-485 alone: the petition is the main applicant's.
+ * The numbers that name one case at DOL or USCIS, read here to count it once and never sent on: a PERM number and every full
+ * USCIS receipt of its own (a masked one could be anybody's). The DOL case number box is free text, so an office's own "12"
+ * names nothing, and one LCA or wage request can cover several workers: a wage request's number stands in only while the
+ * case has no other. A spouse's or child's case is named by its own filings alone.
  */
 function numbersOf(c: Doc<"cases">): string[] {
-  const receipts = (c.derivative ? [c.i485ReceiptNumber] : [c.i140ReceiptNumber, c.i130ReceiptNumber, c.i485ReceiptNumber])
-    .flatMap((n) => (n ? normaliseReceipt(n) ?? [] : []));
+  const receipts = receiptsOfCase(c).filter(({ field }) => !namesSeveral(c, field) && !(c.derivative && MAIN_APPLICANTS.has(field))).map((r) => r.receipt);
   if (c.derivative) return receipts;
+  const claim = asylumReceiptOf(c);
   const dol = [c.eta9089CaseNumber, c.caseNumber, c.pwdCaseNumber].flatMap((n) => (n ? normaliseRecordCaseNumber(n) ?? [] : []));
-  const own = [...dol.filter((n) => n.program === "perm").map((n) => n.caseNumber), ...receipts];
+  const own = [...dol.filter((n) => n.program === "perm").map((n) => n.caseNumber), ...receipts, ...(claim ? [claim] : [])];
   return own.length ? own : dol.filter((n) => n.program === "pwd").map((n) => n.caseNumber);
 }
 
@@ -88,6 +98,32 @@ export const caseFigureRowV = v.object({
   facts: v.optional(v.record(v.string(), v.any())),
 });
 
+type CaseFigureRow = typeof caseFigureRowV.type;
+
+/** One account's copy of a case: the numbers naming it, and the row it would send. */
+interface CaseCopy {
+  numbers: string[];
+  row: CaseFigureRow;
+}
+
+const factsHeld = ({ row }: CaseCopy) => Object.keys(row.facts ?? {}).length;
+
+/** Each case once, however many accounts keep it, a firm's and its client's: the copy holding most of it, the first of equals. */
+function eachCaseOnce(copies: readonly CaseCopy[]): CaseFigureRow[] {
+  const caseOf = new Map<string, CaseCopy>();
+  const cases = new Set<CaseCopy>();
+  for (const copy of copies) {
+    // One copy can hold both of the numbers two others go by, and then all three are one case.
+    const same = [...new Set(copy.numbers.flatMap((n) => caseOf.get(n) ?? []))];
+    const fullest = [...same, copy].reduce((a, b) => (factsHeld(b) > factsHeld(a) ? b : a));
+    const joined = { numbers: [...same, copy].flatMap((c) => c.numbers), row: fullest.row };
+    for (const c of same) cases.delete(c);
+    for (const n of joined.numbers) caseOf.set(n, joined);
+    cases.add(joined);
+  }
+  return [...cases].map((c) => c.row);
+}
+
 export const exportForMerge = internalQuery({
   args: {},
   returns: v.array(caseFigureRowV),
@@ -96,8 +132,7 @@ export const exportForMerge = internalQuery({
       .query("userProfiles")
       .withIndex("by_count_case_dates", (q) => q.eq("countCaseDates", true))
       .take(PROFILES_CAP);
-    const out: (typeof caseFigureRowV.type)[] = [];
-    const held = new Map<string, number>();
+    const copies: CaseCopy[] = [];
     for (const p of profiles) {
       if (p.deletedAt !== undefined) continue;
       const user = await ctx.db.get(p.userId);
@@ -107,22 +142,15 @@ export const exportForMerge = internalQuery({
       const cases = await ctx.db
         .query("cases")
         .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
-        .take(CASES_CAP - out.length);
+        .take(CASES_CAP - copies.length);
       if (facts) {
         const reviews = countsPermReviews({ user, profile: p });
         for (const c of cases) {
           // The sample isn't anyone's case, and a duplicate would count one case twice.
           const counted = c.isSample || c.duplicateOf !== undefined ? null : countedFacts(c, reviews);
-          if (!counted) continue;
-          const row = { id: c._id, updatedAt: c.updatedAt, facts: counted };
-          // One case kept by two accounts, a firm's and its client's, counts once: the copy holding more of it.
-          const numbers = numbersOf(c);
-          const at = numbers.map((n) => held.get(n)).find((i) => i !== undefined);
-          if (at === undefined) out.push(row);
-          else if (Object.keys(counted).length > Object.keys(out[at]!.facts ?? {}).length) out[at] = row;
-          for (const n of numbers) held.set(n, at ?? out.length - 1);
+          if (counted) copies.push({ numbers: numbersOf(c), row: { id: c._id, updatedAt: c.updatedAt, facts: counted } });
         }
-        if (out.length >= CASES_CAP) break;
+        if (copies.length >= CASES_CAP) break;
         continue;
       }
       const filled = await filledByReading(ctx, p.userId);
@@ -133,7 +161,7 @@ export const exportForMerge = internalQuery({
         if (c.isSample || c.duplicateOf !== undefined || isFamilyBased(c) || PERSONAL_ONLY_BASES.has(caseBasisOf(c))) continue;
         const perm = needsLaborCertification(c);
         const i140 = !c.ebCategory || i140CategoryFor(c.ebCategory) !== undefined;
-        const row: typeof caseFigureRowV.type = {
+        const row: CaseFigureRow = {
           id: c._id,
           updatedAt: c.updatedAt,
           ...(perm
@@ -158,42 +186,43 @@ export const exportForMerge = internalQuery({
             : {}),
           ...(later ? laterDates(c) : {}),
         };
-        // The same rule as above: a copy another account already handed over isn't counted again.
-        const numbers = numbersOf(c);
-        if (numbers.some((n) => held.has(n))) continue;
-        for (const n of numbers) held.set(n, out.length);
         const read = filled.get(c._id);
-        out.push(read ? (Object.fromEntries(Object.entries(row).filter(([field]) => !read.has(field))) as typeof row) : row);
+        copies.push({ numbers: numbersOf(c), row: read ? (Object.fromEntries(Object.entries(row).filter(([field]) => !read.has(field))) as CaseFigureRow) : row });
       }
-      if (out.length >= CASES_CAP) break;
+      if (copies.length >= CASES_CAP) break;
     }
-    return out;
+    return eachCaseOnce(copies);
   },
 });
 
-/** One counted asylum case's days at the asylum office, in the shape the asylum totals read (lib/asylumTimeline.ts). */
-export interface CountedAsylumCase {
-  i589FiledOn?: string;
-  asylumBiometricsOn?: string;
-  asylumInterviewOn?: string;
-  asylumDecidedOn?: string;
-  asylumOutcome?: OfficeOutcome;
-  asylumOffice?: string;
-  /** Who counts as one person in the totals: the account, never sent on. */
-  ipHash: string;
+/** Characters of a mark kept: 64 bits, so no two of any number of cases we could hold are alike by chance. */
+const MARK_LENGTH = 16;
+
+/**
+ * What stands for each fact one telling of an asylum case gives, a saved case's or a shared timeline's: a keyed one-way
+ * hash of the telling, the fact's name and its value. The build sees that a fact a published figure used has gone or
+ * changed (scripts/lib_reported_summary.py asylum_view) and learns nothing else. A fact added later has a mark of its
+ * own, so it takes nothing down.
+ */
+export async function asylumFactMarks(told: string, facts: AsylumFacts): Promise<AsylumFactMarks> {
+  const marks = ASYLUM_FIELDS.filter((f) => facts[f]).map(
+    async (f) => [f, (await ipHash("asylum-total", JSON.stringify([told, f, facts[f]]))).slice(0, MARK_LENGTH)] as const,
+  );
+  return Object.fromEntries(await Promise.all(marks));
 }
 
 /**
  * The saved asylum cases of accounts whose facts count, for the asylum totals alone (communityTimelines.exportAsylum). A
- * judge's decision is never read: only the asylum office's own days, office and outcome.
+ * judge's decision is never read: only the asylum office's own days, office and outcome. Each case is its own person, or the
+ * same one where its account names them the same; a spouse's or child's on the main applicant's I-589 is that claim again.
  */
-export async function countedAsylumCases(ctx: QueryCtx): Promise<CountedAsylumCase[]> {
+export async function countedAsylumCases(ctx: QueryCtx): Promise<AsylumSource[]> {
   if (!factsOpen()) return [];
   const profiles = await ctx.db
     .query("userProfiles")
     .withIndex("by_count_case_dates", (q) => q.eq("countCaseDates", true))
     .take(PROFILES_CAP);
-  const out: CountedAsylumCase[] = [];
+  const copies: SavedAsylum[] = [];
   for (const p of profiles) {
     if (p.deletedAt !== undefined || !countsFacts({ user: await ctx.db.get(p.userId), profile: p })) continue;
     const cases = await ctx.db
@@ -201,19 +230,25 @@ export async function countedAsylumCases(ctx: QueryCtx): Promise<CountedAsylumCa
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
       .take(CASES_CAP);
     for (const c of cases) {
-      if (c.isSample || c.duplicateOf !== undefined || caseBasisOf(c) !== "asylum") continue;
+      if (c.isSample || c.duplicateOf !== undefined || c.derivative || caseBasisOf(c) !== "asylum") continue;
       const outcome = OFFICE_OUTCOMES.find((o) => o.value === c.asylumOfficeOutcome)?.value;
       const day = (v: string | undefined) => v || undefined;
-      out.push({
+      const facts: AsylumFacts = {
         i589FiledOn: day(c.i589FilingDate),
         asylumBiometricsOn: day(c.asylumBiometricsDate),
         asylumInterviewOn: day(c.asylumInterviewDate),
         asylumDecidedOn: day(c.asylumDecisionDate),
         asylumOutcome: outcome,
         asylumOffice: day(c.asylumOffice),
-        ipHash: `account:${p.userId}`,
+      };
+      copies.push({
+        ...facts,
+        person: `${p.userId}|${personKey(c.beneficiaryIdentifier) ?? c._id}`,
+        heldBy: [p.userId],
+        factMarks: await asylumFactMarks(c._id, facts),
+        receipt: asylumReceiptOf(c) ?? undefined,
       });
     }
   }
-  return out;
+  return savedAsylumOnce(copies);
 }

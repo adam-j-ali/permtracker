@@ -10,6 +10,7 @@ import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
+import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
@@ -140,6 +141,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
+    name: "ASYLUM_WAIT_BESIDE_OPEN (the days since a person's own I-589 was filed, beside the shared asylum waits)",
+    // A Convex setting (convex/lib/savedFactUses.ts asylumWait), so the text stays whatever it says.
+    on: true,
+    heading: 'id="counted-cases"',
+    says: phrase(
+      "If you leave it on, we also count the days since your I-589 was filed and show them beside the waits from shared asylum timelines, on your case's page alone.",
+    ),
+  },
+  {
     name: "VISA_STATUS_OPEN (a case's visa status from the State Department's page)",
     // A Convex setting (convex/lib/visaLooks.ts), so the text stays whatever it says.
     on: true,
@@ -255,6 +265,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase(
       "If you follow an employer's open jobs, we keep your email address, the employer, how often you want to hear, and the job title and state if you pick them, " +
         "to email you when it posts new ones. You can stop it from any email or your email settings.",
+    ),
+  },
+  {
+    name: "JOB_SEARCH_TEXT_LIVE (emails about a followed search of open jobs; its Convex setting waits for this)",
+    on: JOB_SEARCH_TEXT_LIVE,
+    heading: 'id="email-alerts"',
+    says: phrase(
+      "If you follow a search of open jobs, we keep your email address, the job title, state and sponsorship choice you searched with, and how often you want to hear, " +
+        "to email you when an employer posts a job that matches. You can stop it from any email or your email settings.",
     ),
   },
   {
@@ -582,6 +601,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "Posts people share about their own cases",
     says: phrase("and whether biometrics or an interview was held, waived or reused"),
+  },
+  {
+    name: "OPEN in scripts/lib_asylum_posts.py (an asylum case's days, office and outcome, from its owner's posts)",
+    // A Python switch. The sentence is on the page before it goes on, so it's held to its words either way.
+    on: true,
+    heading: "Posts people share about their own cases",
+    says: passage(
+      "From a post about an asylum case we keep only the I-589's dates, the asylum office and whether it was granted, sent to an immigration judge or denied.",
+      "We use them only in the totals that “Timelines You Share” describes, and never list them.",
+      10,
+    ),
   },
   {
     name: "INTERVIEW_COVERED_OPEN (one interview for the I-130 and the I-485, on a shared timeline)",

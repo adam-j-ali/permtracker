@@ -1,5 +1,6 @@
 /**
- * Tell each follower of an employer's open jobs about the new ones, and nothing on a day there are none.
+ * Tell each follower of an employer's open jobs, or of a search of open jobs, about the new ones, and nothing on a day
+ * there are none.
  *
  * The follow itself is a row of `employerAlerts` like the rest of its family (convex/lib/jobsFollow.ts): staged, confirmed
  * and stopped in convex/employerAlerts.ts. Its run is apart from that module's for two reasons. The shared sweep takes
@@ -17,6 +18,10 @@
  * A LIST WE CAN'T READ gets its followers one email and ends the follow, because silence would read as "no jobs". The
  * measure is the newest read of any list, so a day none of them was read ends nobody's.
  *
+ * A SEARCH is matched against every listed employer's new postings, read once a run (convex/lib/jobSearch.ts), so a
+ * thousand searches cost one statement. It never ends because one list can't be read, and a withheld employer's list is
+ * left out of it.
+ *
  * AN EMPLOYER WITHHELD AT ITS OWN REQUEST ends its follows with no email. `job_lists` is read on its own for that: a
  * statement that also names `employer_page_map` leaves a withheld employer's row out without a word.
  *
@@ -26,7 +31,7 @@ import { v, type Infer } from "convex/values";
 
 import { followScope } from "../src/lib/employerCaseMoves";
 import { internal } from "./_generated/api";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { alertBatchLimit, employerUrl } from "./employerAlerts";
 import { SWEEP_RESUME_DELAY_MS, windowFor } from "./lib/alertBudgets";
@@ -35,10 +40,14 @@ import { dropQueued } from "./lib/alertOutboxStore";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
 import { followStopped } from "./lib/followRow";
+import { LIST_EMPLOYER_SQL, employersOfLists, listKey } from "./lib/jobEmployers";
 import { JOB_PLACES, ONE_JOB, OPEN_FOR_DAYS, jobPlaces, placeMatches, titleMatches } from "./lib/jobMatch";
 import {
   JOBS_KEYS,
   JOBS_NAMED,
+  SEARCH_KEYS,
+  jobSearchOpen,
+  jobSearchPath,
   NEWS_FOR_MS,
   POSTED_WITHIN_DAYS,
   jobsDue,
@@ -50,11 +59,13 @@ import {
   type JobList,
   type NewJob,
 } from "./lib/jobsFollow";
-import { listLostMail, newJobsMail, type JobsMail } from "./lib/jobsMail";
+import { listLostMail, newJobsMail, searchJobsMail, type JobsMail } from "./lib/jobsMail";
+import { NEW_POSTINGS_READ, newPostingsSql, postingsOf, searchNews, type SearchFound } from "./lib/jobSearch";
 import { createLogger } from "./lib/logging";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { placeholders, query, type Row, type Statement } from "./lib/publicMirror";
 import { dayFromNumber, dayNumber, easternDay } from "./lib/time";
+import { SITE_URL } from "./lib/links";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
 import { maskerForEnv } from "./lib/withheldNames";
 
@@ -146,34 +157,44 @@ const jobOf = (r: Row): NewJob => ({
 const liveFollow = v.object({
   _id: v.id("employerAlerts"),
   email: v.string(),
-  page: v.string(),
+  /** The followed employer's page, or null for a search. */
+  page: v.union(v.string(), v.null()),
   employerName: v.string(),
   scope: v.union(v.literal("group"), v.literal("each")),
   jobTitle: v.optional(v.string()),
   jobState: v.optional(v.string()),
+  jobSays: v.optional(v.union(v.literal("yes"), v.literal("unsaid"))),
   toldThrough: v.number(),
   lastSent: v.optional(v.number()),
 });
 
+/** The live follows of the two kinds this run tells: an employer's open jobs and a search, each only while its switch is on. */
 export const live = internalQuery({
   args: {},
   returns: v.array(liveFollow),
   handler: async (ctx) => {
-    const rows = await ctx.db
-      .query("employerAlerts")
-      .withIndex("by_live_slug", (q) => q.eq("unsubscribedAt", undefined).gte("slug", JOBS_KEYS.from).lt("slug", JOBS_KEYS.to))
-      .take(FOLLOWS_READ);
+    const ranges = [...(jobsFollowOpen() ? [JOBS_KEYS] : []), ...(jobSearchOpen() ? [SEARCH_KEYS] : [])];
+    const rows = [];
+    for (const range of ranges) {
+      rows.push(
+        ...(await ctx.db
+          .query("employerAlerts")
+          .withIndex("by_live_slug", (q) => q.eq("unsubscribedAt", undefined).gte("slug", range.from).lt("slug", range.to))
+          .take(FOLLOWS_READ)),
+      );
+    }
     return rows.flatMap((r) =>
       r.confirmedAt === undefined
         ? []
         : [{
             _id: r._id,
             email: r.email,
-            page: jobsOfFollow(r.slug)!,
+            page: jobsOfFollow(r.slug),
             employerName: r.employerName,
             scope: followScope(r.scope),
             jobTitle: r.jobTitle,
             jobState: r.jobState,
+            jobSays: r.jobSays,
             // The confirm click set it; a row without one starts at that click.
             toldThrough: r.caseToldThrough ?? r.confirmedAt,
             lastSent: r.lastAlertSentAt,
@@ -222,16 +243,37 @@ async function aboutEmployers(counted: readonly string[], lost: readonly string[
   };
 }
 
+type EmployerFollow = Follow & { page: string };
 type Notice =
-  | { follow: Follow; lost: { lastRead: number | null } }
-  | { follow: Follow; lost?: undefined; jobs: NewJob[]; total: number; newest: number };
+  | { follow: EmployerFollow; search?: undefined; lost: { lastRead: number | null } }
+  | { follow: EmployerFollow; lost?: undefined; search?: undefined; jobs: NewJob[]; total: number; newest: number }
+  | ({ follow: Follow; lost?: undefined; search: true } & SearchFound);
+
+const filterOfFollow = (f: Follow): JobFilter => ({ title: f.jobTitle, state: f.jobState, says: f.jobSays });
+const ofEmployer = <F extends Follow>(f: F): f is F & { page: string } => f.page !== null;
+
+/** What every due search is told, from the new postings read once. */
+async function searchNotices(ctx: ActionCtx, searches: readonly Follow[], now: number, today: string): Promise<Notice[]> {
+  if (searches.length === 0) return [];
+  const [listed, mains] = await query(LIST_EMPLOYER_SQL.map((sql) => ({ sql })));
+  const employers = employersOfLists(listed!, mains!, withheldEmployer);
+  const firstReads = new Map(listed!.map((r) => [listKey(r), num(r.first_read_at)]));
+  const after = Math.max(now - NEWS_FOR_MS, Math.min(...searches.map((f) => f.toldThrough)));
+  const [rows] = await query([newPostingsSql(after, today)]);
+  if (rows!.length >= NEW_POSTINGS_READ) await recordError(ctx, "action", "jobFollows.sweep", new Error(`the new postings reached the ${NEW_POSTINGS_READ} one run reads`));
+  const postings = postingsOf(rows!, employers, firstReads);
+  return searches.flatMap((follow) => {
+    const found = searchNews(postings, filterOfFollow(follow), follow.toldThrough, now);
+    return found ? [{ follow, search: true as const, ...found }] : [];
+  });
+}
 
 export const sweep = internalAction({
   args: {},
   returns: v.object({ checked: v.number(), sent: v.number(), queued: v.number(), failed: v.number(), ended: v.number() }),
   handler: async (ctx): Promise<{ checked: number; sent: number; queued: number; failed: number; ended: number }> => {
     const out = { checked: 0, sent: 0, queued: 0, failed: 0, ended: 0 };
-    if (!jobsFollowOpen()) return out;
+    if (!jobsFollowOpen() && !jobSearchOpen()) return out;
     const follows = await ctx.runQuery(internal.jobFollows.live, {});
     if (follows.length === 0) return out;
     if (follows.length >= FOLLOWS_READ) await recordError(ctx, "action", "jobFollows.sweep", new Error(`the live follows reached the ${FOLLOWS_READ} one run reads`));
@@ -239,7 +281,7 @@ export const sweep = internalAction({
     const now = Date.now();
     const today = easternDay(now);
 
-    const withheld = follows.filter((f) => withheldEmployer(f.page));
+    const withheld = follows.filter(ofEmployer).filter((f) => withheldEmployer(f.page));
     if (withheld.length > 0) {
       await ctx.runMutation(internal.jobFollows.end, { ids: withheld.map((f) => f._id), quietly: true });
       out.ended = withheld.length;
@@ -255,8 +297,8 @@ export const sweep = internalAction({
       const lists = await readJobLists();
       // Before the first read there is nothing to compare with, so nobody's list is lost and nothing is new.
       if (lists.newestRead === null) return out;
-      const asked: { follow: Follow; lists: (JobList & { after: number })[] }[] = [];
-      for (const follow of follows) {
+      const asked: { follow: EmployerFollow; lists: (JobList & { after: number })[] }[] = [];
+      for (const follow of follows.filter(ofEmployer)) {
         if (withheld.includes(follow)) continue;
         const its = lists.of(follow.page);
         const readable = listsRead(its, lists.newestRead);
@@ -272,10 +314,13 @@ export const sweep = internalAction({
         });
         if (from.length > 0) asked.push({ follow, lists: from });
       }
+      const due = follows.filter((f) => !ofEmployer(f) && jobsDue(f, lastWeekly.get(f.email), now));
+      notices.push(...(await searchNotices(ctx, due, now, today)));
+      const ofSearches = notices.filter((n) => !n.lost).length;
       // The one told longest ago first, so a short day's pool doesn't pass the same follows over each time.
       asked.sort((a, b) => (a.follow.lastSent ?? 0) - (b.follow.lastSent ?? 0));
       for (let i = 0; i < asked.length; i += READS_AT_ONCE) {
-        if (notices.length >= alertBatchLimit()) {
+        if (notices.length - ofSearches >= alertBatchLimit()) {
           remaining = true;
           break;
         }
@@ -305,10 +350,11 @@ export const sweep = internalAction({
     }
     if (granted < notices.length) remaining = true;
 
-    const telling = notices.slice(0, granted);
+    // Both kinds together, those told longest ago first; a list that can't be read is owed first of all.
+    const telling = notices.sort((a, b) => Number(!a.lost) - Number(!b.lost) || (a.follow.lastSent ?? 0) - (b.follow.lastSent ?? 0)).slice(0, granted);
     const about = await aboutEmployers(
-      telling.filter((n) => !n.lost).map((n) => n.follow.page),
-      telling.filter((n) => n.lost).map((n) => n.follow.page),
+      telling.flatMap((n) => (n.lost || n.search ? [] : [n.follow.page])),
+      telling.flatMap((n) => (n.lost ? [n.follow.page] : [])),
       today,
     ).catch(async (error: unknown) => {
       // The count and the careers link only add to an email, so it goes without them.
@@ -373,17 +419,16 @@ async function mailFor(
   if (!secret) throw new Error("UNSUBSCRIBE_SECRET is not configured");
   const prefsUrl = await prefsLink(follow.email, secret, `employer:${follow._id satisfies Id<"employerAlerts">}`);
   const stopUrl = oneClickUnsubscribeUrl(await makeUnsubscribeToken(follow.email, secret, "prefs"), "employer", follow._id);
-  const shared = { name: follow.employerName, pageUrl: employerUrl(follow.page), stopUrl, prefsUrl };
+  const since = easternDay(Math.max(follow.toldThrough, now - NEWS_FOR_MS));
+  const filter = filterOfFollow(follow);
+  if (notice.search) {
+    const jobs = notice.jobs.map((j) => ({ ...j, employer: { name: j.employer.name, pageUrl: employerUrl(j.employer.slug) } }));
+    return { ...searchJobsMail({ searchUrl: `${SITE_URL}${jobSearchPath(filter)}`, jobs, total: notice.total, since, scope: follow.scope, filter, stopUrl, prefsUrl }), stopUrl };
+  }
+  const { page } = notice.follow;
+  const shared = { name: follow.employerName, pageUrl: employerUrl(page), stopUrl, prefsUrl };
   const mail = notice.lost
-    ? listLostMail({ ...shared, careersUrl: about.careers.get(follow.page) ?? null, lastRead: notice.lost.lastRead === null ? null : easternDay(notice.lost.lastRead) })
-    : newJobsMail({
-        ...shared,
-        jobs: notice.jobs,
-        total: notice.total,
-        since: easternDay(Math.max(follow.toldThrough, now - NEWS_FOR_MS)),
-        scope: follow.scope,
-        filter: { title: follow.jobTitle, state: follow.jobState },
-        permRecent: about.permRecent.get(follow.page) ?? 0,
-      });
+    ? listLostMail({ ...shared, careersUrl: about.careers.get(page) ?? null, lastRead: notice.lost.lastRead === null ? null : easternDay(notice.lost.lastRead) })
+    : newJobsMail({ ...shared, jobs: notice.jobs, total: notice.total, since, scope: follow.scope, filter, permRecent: about.permRecent.get(page) ?? 0 });
   return { ...mail, stopUrl };
 }

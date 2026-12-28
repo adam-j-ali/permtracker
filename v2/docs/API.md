@@ -214,6 +214,12 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`. `visaStatuses` there is the list in `convex/lib/visaStatus.ts`, the one the site's page and the extension read.
 >
+> **Asylum (1.29.0).** `/v1/uscis/asylum` answers `byOffice` from `src/lib/asylumOfficeHistory.json` (USCIS's workbook, to
+> December 31, 2024; no database read) and `reportedWaits` from the `asylum` row of `reported_summary`, by the page's own
+> parser (`src/lib/asylumFigures.ts`): five people for a wait, 20 decisions for the outcomes, null until then. A case
+> is never sent by itself; `asylum-timeline-reach.test.ts` holds who may read the totals.
+> `/v1/records/uscis-asylum-offices` is the same history as rows.
+>
 > **How long a week's approvals had waited (1.24.0).** `/v1/uscis/decisions` gives `approvalWaits` from
 > `perm_docs['uscis_weekly_waits']`, for the weeks inside `time`. A form is in it only
 > while its approvals and median match USCIS's last four published quarters; the rest get null. `filingWeeks` is the

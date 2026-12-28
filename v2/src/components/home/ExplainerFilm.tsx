@@ -26,9 +26,9 @@ function videoSchema(film: Film) {
  * keyboard, picture-in-picture and full screen, and a phone gets the player
  * it already knows.
  *
- * The poster is a designed thumbnail: a settled frame from the film (the
- * calculator's answer, the deadline list), the film's title and its running
- * time. So the caption doesn't repeat them; it holds the transcript.
+ * The poster is a designed thumbnail: a drawing from the film, what it answers,
+ * who it's for and its running time. So the caption doesn't repeat them; it
+ * holds the transcript.
  *
  * The transcript sits under it, closed, so the words are on the page without
  * taking the page over. It carries `data-nosnippet`: a spoken line leans on
@@ -40,7 +40,7 @@ export function ExplainerFilm({ film, className = "" }: { film: Film; className?
     <figure className={`m-0 ${className}`}>
       <JsonLdScript schema={videoSchema(film)} />
       <div className="border-border bg-black border">
-        <FilmPlayer src={film.src} poster={film.poster} title={film.title} duration={film.duration} />
+        <FilmPlayer film={film} />
       </div>{" "}
       <figcaption className="mt-2 text-sm text-soft">
         <details className="group/fold">

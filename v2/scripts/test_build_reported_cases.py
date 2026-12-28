@@ -176,6 +176,17 @@ def main() -> int:
     check([refused[k] for k in ("i140_decided", "i140_decision", "i485_decided", "i485_decision")] == ["2026-06-01", "denied", "2026-07-01", "denied"],
           f"a denial is a denial, never an approval: {refused['i140_decision']}, {refused['i485_decision']}")
     check(b.timeline_record({**tl, "i130InterviewOn": "2026-05-01"})["i130_interview"] == "2026-05-01", "an I-130's own interview")
+    how = lambda **k: b.timeline_record({**tl, "interviewOn": None, **k}).get("interview_how")  # noqa: E731
+    check([how(interview="waived"), how(interview="held"), how(), how(interview="held", interviewOn="2026-07-01"),
+           how(interview="waived", route="consular")] == ["waived", "held", None, None, None],
+          "a timeline's answer about its interview, only where no day says it was held and never for a consulate's")
+    told = {**tl, "interviewOn": None, "interview": "waived"}
+    posted = {"source": "reddit", "key": "c9", "person": "h9", "as_of": "2026-11-04", "i485_receipt": "2026-06-12",
+              "i485_decided": "2026-11-03", "i485_decision": "approved", "interview_how": "waived"}
+    once, _ = b.build_cases({"timelines": [told], "posts": [posted]})
+    check(len(once) == 1 and once[0]["figures"]["interview_how"] == "waived", "a post and a timeline that both say so are one case")
+    kept, _ = b.build_cases({"timelines": [{**told, "public": False}]})
+    check(kept[0]["figures"]["interview_how"] == "waived" and b.case_row(kept[0], 1)["interview_how"] is None, "a private one's answer counts and is stored nowhere")
     quiet = [{"category": "Family", "i130_receipt": "2025-06-01", "i130_interview": "2026-03-01"}] * 4
     named = lambda cs: {s["id"] for s in rs.summarize(cs, b.dt.date(2026, 11, 20), basis="family")["side"]}  # noqa: E731
     check("i130-interview" not in named(quiet) and "i130-interview" in named(quiet + quiet[:1]), "its figure isn't named under five cases")
@@ -668,6 +679,24 @@ def main() -> int:
     joined, _ = b.build_cases({"app": [kept], "after_card": [status("tps", 0)]})
     counted = [c["figures"] for c in joined if not c["adds_nothing"]]
     check(len(counted) == 1 and (counted[0]["i821_rfe"], counted[0]["tps_country"]) == ("2026-03-01", "SV"), f"so is a TPS case: {len(counted)}")
+    # A saved TPS or DACA case's request and denial, and a citizenship case's biometrics, each in the figure its label names.
+    saved = {  # the kind: each figure, its days, and what a saved case sends for it
+        "tps": {"i821-rfe": (59, lambda d: {"requests": [{"form": "I-821", "issued": f"2026-03-{d}"}, {"form": "I-765", "issued": f"2026-02-{d}"}]}),
+                "i821-denied": (243, lambda d: {"i821DenialDate": f"2026-09-{d}"})},
+        "daca": {"i821d-rfe": (59, lambda d: {"requests": [{"form": "I-821D", "issued": f"2026-03-{d}"}]}),
+                 "i821d-denied": (243, lambda d: {"i821dDenialDate": f"2026-09-{d}"})},
+        "n400": {"n400-bio": (31, lambda d: {"n400BiometricsDate": f"2026-02-{d}"})},
+    }
+    filed_as = {"tps": "i821FilingDate", "daca": "i821dFilingDate", "n400": "n400FilingDate"}
+    for kind, sent in saved.items():
+        for step, (days, facts) in sent.items():
+            for n in (4, 5):
+                rows = [{"id": f"{step}{i}", "updatedAt": 1766700000000,
+                         "facts": {"basis": kind, filed_as[kind]: f"2026-01-{i + 1:02d}", **facts(f"{i + 1:02d}")}} for i in range(n)]
+                cases, _ = b.build_cases({"sheets": plain, "app": rows})
+                got = json.loads(b.summary_rows(cases, today, None, None, None, None)["all"])["side"]
+                changed = {f["id"]: f["median"] for f in got if f not in json.loads(before["all"])["side"]}
+                check(changed == ({step: days} if n == 5 else {}), f"{n} saved {kind} cases move {step} alone, once there are five: {changed}")
     # Whichever group the case it came from is in, and a reader's own time frame reads the same cases.
     held = [{"id": f"p{i}", "category": "Family", "i751_filed": f"2025-01-{i + 1:02d}", "i751_approved": f"2026-09-{i + 1:02d}"} for i in range(5)]
     fig = next(f for f in rs.summarize(held, today)["side"] if f["id"] == "i751")
@@ -676,8 +705,49 @@ def main() -> int:
     check(b.export_lists({"ok": True, "timelines": [], "consular": [], "afterCard": []})["after_card"] == []
           and "after_card" not in b.export_lists({"ok": True, "timelines": [], "consular": []}), "its list is read when Convex sends one")
 
+    refreshes_owed(check)
+
     print(f"{failures} failed")
     return 1 if failures else 0
+
+
+def refreshes_owed(check) -> None:
+    """A refresh that fails is asked again by every run, changed or not, until it works; after an hour the run ends red."""
+    import argparse
+    import lib_db
+    import lib_policy_feed
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)")
+    shared = {"timelines": [], "consular": []}
+    lib_db.write_doc(db, b.SHARED_DOC, {"digest": b.shared_digest(shared)})
+    asked, runs, answers = [], [], [False, False, True, False]
+
+    def expire(log, route, body):
+        asked.append(body)
+        return answers.pop(0)
+
+    real = (lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time, b.read_sources)
+    lib_db.Database, b.read_convex, lib_policy_feed.expire_policy_page = (lambda: db), (lambda: shared), expire
+    lib_db.record_run = lambda db, script, **kw: runs.append(kw["status"])
+    ten_minutes = argparse.Namespace(from_convex=False, if_shared_changed=True, dry_run=False, force=False)
+    try:
+        check(b.refresh_pages(db, ["SFV"], ["mumbai"]) == ("the pages weren't refreshed; the next run asks again", False), "a failed refresh is owed, not yet red")
+        start = real[4]()
+        b.time.time = lambda: start + b.OWED_RED_SECONDS
+        check(b.build(ten_minutes) == 1 and runs == ["failed"], "with nothing changed, the next run asks again, and ends red once an hour old")
+        check(asked[1] == {"offices": ["SFV"], "posts": ["mumbai"]}, f"for the same pages: {asked[1]}")
+        check(b.build(ten_minutes) == 0 and runs == ["failed", "ok"] and lib_db.read_doc(db, b.OWED_DOC) == {}, "and the debt goes once a call succeeds")
+        check(b.build(ten_minutes) == 0 and len(asked) == 3 and len(runs) == 2, "after which an unchanged run asks nothing")
+        # A whole build owes what it couldn't refresh the same way.
+        b.read_sources, b.time.time = (lambda db, shared=None: {}), real[4]
+        whole = argparse.Namespace(from_convex=False, if_shared_changed=False, dry_run=False, force=False)
+        check(b.build(whole) == 0 and runs[-1] == "ok" and lib_db.read_doc(db, b.OWED_DOC).get("since"), "a whole build's failed refresh is owed, not yet red")
+        lib_db.write_doc(db, b.OWED_DOC, {**lib_db.read_doc(db, b.OWED_DOC), "since": int(start) - b.OWED_RED_SECONDS})
+        answers.append(False)
+        check(b.build(whole) == 1 and runs[-1] == "failed", "and an hour on, it ends the run red")
+    finally:
+        lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time, b.read_sources = real
 
 
 if __name__ == "__main__":

@@ -106,11 +106,11 @@ export function ETA9089Section({ reviewOpen = false }: { /** Whether a case may 
         <SectionDateField
           field="eta9089ExpirationDate"
           label="Expiration date"
-          hint="Auto-calculated: certification + 179 days, the date DOL prints."
+          hint="Fills in: 179 days after certification, the date DOL prints."
           ownHint="Worked out from the day it was certified."
           workedOut
         />
-        <FormField label="ETA 9089 case number" name="eta9089CaseNumber" error={errors.eta9089CaseNumber} hint="DOL case number (optional)" className="md:col-span-2">
+        <FormField label="ETA 9089 case number" name="eta9089CaseNumber" error={errors.eta9089CaseNumber} hint="DOL case number" className="md:col-span-2">
           <CharLimit max={NUMBER_MAX}>
             <Input
               id="eta9089CaseNumber"

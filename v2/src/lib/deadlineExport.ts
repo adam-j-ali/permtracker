@@ -47,6 +47,9 @@ export function deadlinesText(rows: DeadlineRow[], inputs: DeadlineInputs, warni
   return lines.join("\n");
 }
 
+/** How long before a date the calendar reminds. */
+const REMINDER_DAYS = 7;
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
@@ -65,9 +68,40 @@ export function deadlinesIcs(rows: DeadlineRow[], inputs: DeadlineInputs, stampU
       date: r.date,
       summary: `PERM: ${r.label}`,
       description: `${r.detail}\n\nWorked out at ${SOURCE}. Not legal advice.`,
-      alarm: { days: 7, text: `In a week: ${r.label}` },
+      alarm: { days: REMINDER_DAYS, text: `In a week: ${r.label}` },
     })),
   });
+}
+
+/** One date from any other calculator: the same all-day event and week-ahead reminder as the deadlines above. */
+export function dateReminderIcs({ date, label, pathname }: { date: string; label: string; pathname: string }, stampUtc: string): string {
+  const source = `https://permtracker.app${pathname}`;
+  return icsCalendar({
+    prodId: "-//PERM Tracker//Calculator//EN",
+    name: label,
+    stampUtc,
+    events: [
+      {
+        uid: `${date.replaceAll("-", "")}-${slug(`${pathname} ${label}`)}@permtracker.app`,
+        date,
+        summary: label,
+        description: `Worked out at ${source}. Not legal advice.`,
+        alarm: { days: REMINDER_DAYS, text: `In a week: ${label}` },
+      },
+    ],
+  });
+}
+
+/** Hand a calendar file to the reader's device. Browser only. */
+export function downloadIcs(ics: string, filename: string): void {
+  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export { icsStamp } from "@convex/lib/ics";

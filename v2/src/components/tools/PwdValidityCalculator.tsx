@@ -59,6 +59,7 @@ export function PwdValidityCalculator() {
 
       <DateRuler
         className="mt-6"
+        remind
         from={result ? det : null}
         to={result ? result.expires : null}
         fromLabel="Determination issued"

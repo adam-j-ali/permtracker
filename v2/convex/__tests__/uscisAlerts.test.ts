@@ -255,7 +255,7 @@ describe("signing up", () => {
     expect(confirmations()).toHaveLength(1);
     expect(to(mail!)).toBe(PERSON);
     expect(mail!.subject).toBe(`Confirm alerts for USCIS receipt ${A}`);
-    expect(String(mail!.text)).toContain("USCIS online filing (ELIS)");
+    expect(String(mail!.text)).toContain("USCIS's electronic system (ELIS)");
     expect(String(mail!.text)).toContain("G-100-26125-868956");
     expect(String(mail!.text)).toContain("/uscis-alert/confirm?token=");
     const [row] = await watches(t);

@@ -74,16 +74,7 @@ export function SponsorFinderLoading() {
           <Field />
           <Field />
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Field key={i} />
-          ))}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-          {[13, 15, 14, 9, 11].map((w, i) => (
-            <Skeleton key={i} className="h-11" style={{ width: `${w}rem` }} />
-          ))}
-        </div>
+        <Skeleton className="mt-2 h-11 w-48" />
         <Skeleton className="mt-5 h-11 w-40" />
       </div>
       <div className="mt-8 grid gap-2">

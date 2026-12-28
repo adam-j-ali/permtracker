@@ -13,6 +13,7 @@
  */
 
 import { v } from "convex/values";
+import { followKind } from "./lib/followKinds";
 import { alertKindValidator, type AlertKind } from "./lib/alertKinds";
 import { query, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
@@ -266,6 +267,8 @@ export const getDelivery = query({
       if (r.unsubscribedAt !== undefined) unsubscribed += 1;
       else if (r.confirmedAt !== undefined) {
         confirmed += 1;
+        // A search is nobody's employer, so it's counted and left out of the most-followed list.
+        if (followKind(r.slug) === "search") continue;
         const c = counts.get(r.slug) ?? { name: r.employerName, followers: 0 };
         c.followers += 1;
         counts.set(r.slug, c);

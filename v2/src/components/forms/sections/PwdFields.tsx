@@ -31,13 +31,13 @@ const WORDS = {
     determined: "Determination date",
     expires: "Expiration date",
     number: "PWD case number",
-    numberHint: "DOL case number (optional)",
+    numberHint: "DOL case number",
     wage: "Wage amount",
-    wageHint: "Annual wage in USD (optional)",
+    wageHint: "Annual wage in USD",
     offered: "Offered wage",
-    offeredHint: "What the employer offers, a year in USD (optional)",
+    offeredHint: "What the employer offers, a year in USD",
     level: "Wage level",
-    levelHint: "DOL wage level (optional)",
+    levelHint: "DOL wage level",
     pickLevel: "Select wage level",
   },
   own: {
@@ -80,7 +80,7 @@ export function PwdDays() {
       <SectionDateField
         field="pwdExpirationDate"
         label={words.expires}
-        hint="Auto-calculated based on determination date"
+        hint="Fills in from the determination date"
         ownHint="The last day this wage holds, worked out from the day DOL set it."
         warning={side === "own" ? validityWarning(formData) : undefined}
         workedOut={side === "firm"}

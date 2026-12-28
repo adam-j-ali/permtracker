@@ -112,8 +112,8 @@ describe("the map itself", () => {
     for (const g of GROUPS) expect(SECTIONS.filter((s) => s.group === g).length, g).toBeGreaterThan(0);
   });
 
-  it("keeps each group short enough to scan: at most ten pages", () => {
-    for (const g of GROUPS) expect(SECTIONS.filter((s) => s.group === g).length, g).toBeLessThanOrEqual(10);
+  it("keeps each group short enough to scan: at most ten pages, and eleven where the courts, asylum, TPS and DACA share one", () => {
+    for (const g of GROUPS) expect(SECTIONS.filter((s) => s.group === g).length, g).toBeLessThanOrEqual(g === "Asylum, TPS and DACA" ? 11 : 10);
   });
 
   it("keeps the decisions record in the PERM group, under the day's page", () => {

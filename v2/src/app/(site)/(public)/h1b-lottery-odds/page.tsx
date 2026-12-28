@@ -5,6 +5,7 @@
  * carries its sources and the date it was read.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -132,8 +133,9 @@ const ROADS: { name: string; who: string; cap: string; files: string; links: { h
     name: "An H-1B1",
     who: "Citizens of Chile and Singapore in a specialty occupation.",
     cap: "1,400 a year for Chile and 5,400 for Singapore, set aside from the H-1B's 65,000.",
-    files: "Inside the US, Form I-129 asks for a change or extension of status.",
+    files: "From abroad, you apply at a US consulate once the employer has a certified Labor Condition Application. Inside the US, Form I-129 asks for a change or extension of status.",
     links: [
+      { href: "/guides/h-1b1-visa", label: "How the H-1B1 works" },
       { href: `${USCIS}/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season`, label: "USCIS on the H-1B1 set-aside" },
       { href: "https://www.uscis.gov/i-129", label: "USCIS on Form I-129" },
     ],
@@ -231,13 +233,7 @@ export default function H1bLotteryOddsPage() {
             {"Your odds by year: how many H-1B registrations USCIS got and picked, and how wage now weighs the draw."}
           </KeepWhole>
         </p>{" "}
-        <p className="mt-1 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          For one job, use the{" "}
-          <Link href="/tools/h1b-lottery-odds-calculator" className="link">
-            odds calculator
-          </Link>
-          .
-        </p>
+        <NextTool href="/tools/h1b-lottery-odds-calculator">Work out my odds for a job</NextTool>
       </header>
 
       <section className="mt-10 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border" aria-labelledby="latest" data-answer="">

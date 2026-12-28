@@ -3,6 +3,7 @@ import { namedFollow } from "./followKinds";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
 import { formMonthWords } from "./monthAlerts";
+import { withIoeNumbers } from "./receiptWords";
 import { FILING_CHART, type AlertChart } from "./bulletinChartWords";
 import { LINE_COUNTRY_SHORT, lineName } from "./bulletinLineNames";
 import type { CountryKey } from "./perm/calculators/priorityDate";
@@ -90,7 +91,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   month: {
     name: "Filing month alerts",
     one: "Filing month you follow",
-    what: "One email when the month you follow is reached. For a form, that's when our sample shows at least half that month's online cases decided.",
+    what: `One email when the month you follow is reached. For a form, that's when our sample shows at least half that month's ${withIoeNumbers("cases")} decided.`,
     when: "Once",
     start: { label: "Which receipt month USCIS has reached", href: "/uscis-receipt-blocks#reached-title" },
   },
@@ -254,7 +255,7 @@ export interface SubscriptionState {
   }[];
   bulletinAlerts: { id: string; category: string; country: string; chart?: AlertChart; active: boolean }[];
   /** Employers followed, law firms, employers' H-1B filings and open jobs, and immigration courts (a `slug` under its kind's key, followKinds.ts). */
-  employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each"; jobTitle?: string; jobState?: string }[];
+  employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each"; jobTitle?: string; jobState?: string; jobSays?: "yes" | "unsaid" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
   /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */

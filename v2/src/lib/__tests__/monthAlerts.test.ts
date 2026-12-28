@@ -59,9 +59,9 @@ describe("the months a person may follow", () => {
     const state = { reached: "2026-09", newest: "2026-12" };
     expect(monthFollowRefusal("I-765", "2026-10", state, "2026-12")).toBeNull();
     expect(monthFollowRefusal("I-765", "2026-09", state, "2026-12")).toBe(
-      "USCIS has already reached I-765s filed online in September 2026, so there's nothing to wait for.",
+      "USCIS has already reached I-765s filed in September 2026, so there's nothing to wait for.",
     );
-    expect(monthFollowRefusal("I-765", "2027-01", state, "2026-12")).toMatch(/doesn't hold I-765s filed online in January 2027 yet/);
+    expect(monthFollowRefusal("I-765", "2027-01", state, "2026-12")).toMatch(/doesn't hold I-765s filed in January 2027 yet/);
     expect(monthFollowRefusal("I-765", "2026-10", null, "2026-12")).toBe("We don't have figures for I-765s yet.");
   });
 

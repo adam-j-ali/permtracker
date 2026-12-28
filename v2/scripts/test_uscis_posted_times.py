@@ -40,6 +40,8 @@ check("weeks and days become months", u.months(2, "Weeks") == round(14 / (365.25
 check("a note is no figure", u.months(None, "See notes") is None and u.months(3, "learn more.") is None)
 check("the figure's text keeps its unit", u.text_of(32.5, "Months") == "32.5 Months" and u.text_of(3.0, "Months") == "3 Months")
 
+check("a unit with no number is no text either", u.text_of(None, "Months") is None and u.text_of(None, "See notes") == "See notes")
+
 
 def day_file(path: pathlib.Path, rows: list[tuple], *, table: bool = True) -> None:
     con = sqlite3.connect(path)
@@ -98,6 +100,24 @@ check("the row keeps its first and last day", row[9] == "2026-10-20" and row[10]
 check("the newest copy's figure wins", row[4] == 3.5, str(row))
 u.merge(merged, [["I-140", "136A-E21", "SCD", "2026-10-19", 9.0, "9 Months", None, None, None, "2026-10-01", "2026-10-01"]])
 check("an older copy read later changes the first day, not the figure", row[9] == "2026-10-01" and row[4] == 3.5, str(row))
+
+u.merge(merged, [["I-140", "136A-E21", "SCD", "2026-10-19", None, None, 6.0, "6 Months", "2026-04-20", "2026-10-23", "2026-10-23"]])
+check("a later copy that lost its figure takes nothing away, and still counts as seen",
+      row[4:7] == [3.5, "3.5 Months", 6.0] and row[8] == "2026-04-20" and row[10] == "2026-10-23", str(row))
+
+# The same rule where the row is already stored.
+con = sqlite3.connect(":memory:")
+for ddl in u.DDL:
+    con.execute(ddl)
+stored = u.run_stmts
+u.run_stmts = lambda _db, stmts, **_: [con.execute(s["stmt"]["sql"], [a.get("value") for a in s["stmt"].get("args", [])]) for s in stmts]
+for posted, text, day in ((None, None, "2024-06-25"), (85.0, "85 Months", "2024-06-04"), (None, None, "2024-06-26"), (84.0, "84 Months", "2024-06-05")):
+    u.upsert(None, [["I-130", "134B-F11", "CSC", "2024-06-03", posted, text, None, None, None, day, day]])
+check("a stored blank takes an older day's figure, and a blank never replaces a figure",
+      con.execute(f"SELECT posted, posted_text, first_seen, last_seen FROM {u.TABLE}").fetchall() == [(85.0, "85 Months", "2024-06-04", "2024-06-26")],
+      str(con.execute(f"SELECT * FROM {u.TABLE}").fetchall()))
+u.run_stmts = stored
+con.close()
 
 # The typed fallback, read the way the loader reads it.
 typed = u.hand_figures()

@@ -145,6 +145,20 @@ describe("SiteHeader", () => {
     expect(within(phone()).getByText("Consulate")).toBeTruthy();
   });
 
+  // Every form's processing time sits under the I-140 group's own page of them all, yet belongs to its own step.
+  it.each([
+    ["/uscis-processing-times/i-485", "Step 6: I-485 or consulate"],
+    ["/uscis-processing-times/i-589", "Beside the road"],
+    ["/uscis-processing-times/i-140", "Step 4: I-140"],
+  ])("marks the one part of the menu that holds %s", (at, part) => {
+    pathname.value = at;
+    render(<SiteHeader />);
+    fireEvent.click(menuButton());
+    const sheet = screen.getByRole("navigation", { name: "Menu" });
+    const marked = within(sheet).getAllByRole("button").filter((b) => b.className.includes("border-primary"));
+    expect(marked.map((b) => b.textContent?.trim().replace(/^\d\s*/, ""))).toEqual([part]);
+  });
+
   // Oct 26 2026: on /for-attorneys, two phone visitors tapped "For attorneys" in the menu three times each. The same
   // page changes no route, so the menu stayed open over it and the tap did nothing they could see.
   it("closes the menu when its link is the page already open, and marks that row", () => {

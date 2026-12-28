@@ -115,7 +115,7 @@ const REVIEW_WORDS: Record<CaseSide, (step: PwdReviewStep) => ReviewWords> = {
   firm: ({ key, name }) => ({
     heading: null,
     asked: `${name} requested`,
-    askedHint: key === "redetermination" ? "The day the employer asked DOL to look at the wage again (optional)" : undefined,
+    askedHint: key === "redetermination" ? "The day the employer asked DOL to look at the wage again" : undefined,
     answered: `${name} answered`,
     answeredHint: key === "balca" ? "The date on BALCA's decision" : "The date on DOL's answer. We'll remind you before the last day to ask for the next review",
     outcome: `${name} outcome`,
@@ -178,7 +178,7 @@ export function PwdReviewFields({ open }: { open: boolean }) {
 /** Supervised recruitment's days, in a case manager's words and in the person's own. */
 const SUPERVISED_WORDS: Record<CaseSide, Record<SupervisedField, { label: string; hint: string }>> = {
   firm: {
-    supervisedNoticeDate: { label: SUPERVISED_LABELS.supervisedNoticeDate, hint: "The date on DOL's letter requiring it, if it sent one (optional)" },
+    supervisedNoticeDate: { label: SUPERVISED_LABELS.supervisedNoticeDate, hint: "The date on DOL's letter requiring it, if it sent one" },
     supervisedAdDueDate: { label: SUPERVISED_LABELS.supervisedAdDueDate, hint: "If the letter or an extension names a day. Otherwise it's 30 days from the letter" },
     supervisedAdSentDate: { label: SUPERVISED_LABELS.supervisedAdSentDate, hint: "Stops the reminders" },
     supervisedReportAskedDate: { label: SUPERVISED_LABELS.supervisedReportAskedDate, hint: "The date on DOL's request for the recruitment report" },

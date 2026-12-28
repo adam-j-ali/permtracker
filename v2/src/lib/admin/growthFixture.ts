@@ -61,6 +61,7 @@ export function growthFixture(length = 400): Growth {
       accounts: { all, practice, waiting, other, unsaid, byHour: spread(all, hours) },
       cases: { all: cases, people: Math.round(cases * 0.7), byHour: spread(cases, hours) },
       alerts: { all: alerts, asked: Math.round(alerts * 1.4), stopped: count(1), byKind, byHour: spread(alerts, hours) },
+      receipts: i < length - 40 ? null : { typed: count(60), blocks: count(4) },
       visits,
       people: i < length - 3 ? null : { active7: Math.round(accounts * 0.18), active30: Math.round(accounts * 0.4), quiet30: Math.round(accounts * 0.6), total: accounts },
     });

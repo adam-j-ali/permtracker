@@ -22,6 +22,7 @@ import {
   type DigestDeadline,
 } from "./digestHelpers";
 import { deadlineReminderNote } from "./notificationHelpers";
+import { i140LastDayNote } from "./perm/deadlines/i140LastDay";
 import { givenNameOf } from "./caseLabel";
 import { ownCaseReminder } from "./perm/deadlines/ownCaseWords";
 
@@ -84,7 +85,8 @@ export interface DigestReminderInput {
 /** Map a triggered reminder to a display row (formats type, derives urgency). */
 export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem {
   const own = r.ownWords ? ownCaseReminder(r.deadlineType, r.daysUntil, r.journalAd) : null;
-  const note = own?.note ?? deadlineReminderNote(r.deadlineType, r.early);
+  const lastDay = r.deadlineType === "i140_filing_deadline" ? i140LastDayNote(r.deadlineDate, r.daysUntil) : null;
+  const note = [own?.note ?? deadlineReminderNote(r.deadlineType, r.early), lastDay].filter(Boolean).join(" ");
   return {
     caseId: r.caseId,
     employerName: r.employerName,

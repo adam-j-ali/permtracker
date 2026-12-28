@@ -1,3 +1,4 @@
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
@@ -163,7 +164,8 @@ export default async function Page() {
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           O*NET marks a job Bright Outlook when it&apos;s projected to grow fast, to have many openings, or is new and
           emerging.
-        </p>
+        </p>{" "}
+        <NextTool href="/sponsor-finder">Find a green card sponsor</NextTool>
       </header>{" "}
       {jobs.length > 0 ? (
         <>

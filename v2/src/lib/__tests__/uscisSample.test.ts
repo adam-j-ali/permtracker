@@ -69,7 +69,7 @@ describe("paperBlockWords", () => {
   it("says whose receipts a paper block holds, and labels how its digits are read", () => {
     const lockbox = paperBlockWords("EAC359021");
     expect(lockbox?.where).toBe("Vermont Service Center receipts from fiscal year 2035");
-    expect(lockbox?.reading).toContain("USCIS doesn't say what a paper receipt's digits mean");
+    expect(lockbox?.reading).toContain("USCIS doesn't say what the digits in a service center number mean");
     expect(lockbox?.reading).toContain("a block of 10,000 numbers");
     const day = paperBlockWords("SRC35304");
     expect(day?.where).toBe("Texas Service Center receipts from fiscal year 2035");

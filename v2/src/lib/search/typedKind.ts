@@ -1,5 +1,6 @@
 import { formatMonth } from "@/lib/dolFormat";
 import { readPartialReceipt, receiptProblemLine } from "@/lib/uscis/receipt";
+import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 
 /**
  * What the words in a lookup box are so far, read as they're typed: which agency's number, the month in it, and how many
@@ -67,6 +68,6 @@ export function readTyped(text: string): TypedReading | null {
   if (!receipt.office || !/^[A-Z]{3}\*?\d/.test(typed)) return null;
   const problem = receiptProblemLine(receipt);
   if (problem) return { kind: "receipt", says: `USCIS receipt. ${problem}` };
-  const from = receipt.prefix === "IOE" ? ", filed online" : ` from the ${receipt.office.name}`;
+  const from = receipt.prefix === "IOE" ? `, in ${IOE_SYSTEM}` : ` from the ${receipt.office.name}`;
   return { kind: "receipt", says: `USCIS receipt${from}.${left(receipt.remaining)}` };
 }

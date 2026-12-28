@@ -59,7 +59,7 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
   {
     dataset: "uscis-sample",
     href: "/uscis-receipt-blocks",
-    what: "The share of online (IOE) filings USCIS shows as approved, waiting or asked for more evidence, by receipt month and by block of 100,000 numbers. Paper filings have their own shares by block of 10,000 once the sample covers the block. It also gives, for online filings, the receipt month USCIS has reached for each form and the receipts it issues a day. Each share has its 95% margin and the number of cases behind it.",
+    what: "The share of cases with IOE numbers USCIS shows as approved, waiting or asked for more evidence, by receipt month and by block of 100,000 numbers. Service center numbers (EAC, LIN and the rest) have their own shares by block of 10,000 once the sample covers the block. It also gives, for IOE numbers, the receipt month USCIS has reached for each form and the receipts it issues a day. Each share has its 95% margin and the number of cases behind it.",
   },
   {
     dataset: "uscis-posted-times",
@@ -204,9 +204,9 @@ export const OPEN_DATA_DOIS: ReadonlyArray<{ title: string; doi: string; what: s
     what: "The PERM prevailing wage requests still waiting at DOL, by the month DOL received them, reading by reading.",
   },
   {
-    title: "USCIS online filings decided",
-    doi: "10.5281/zenodo.25214486",
-    what: "For each USCIS form filed online, how many cases from each receipt month are decided, approved or still open, from our large sample of USCIS receipts.",
+    title: "USCIS cases decided",
+    doi: "10.5281/zenodo.25696884",
+    what: "For each USCIS form's cases with IOE numbers, how many from each receipt month are decided, approved or still open, from our large sample of USCIS receipts.",
   },
 ];
 

@@ -1,3 +1,4 @@
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -154,7 +155,8 @@ export default async function OptEmployersPage() {
         lede="The 200 employers with the most F-1 students on practical training each year, as ICE lists them."
         figures={figures}
         aside={optNewest ? <LeaderBar list={optNewest} /> : undefined}
-      />
+      />{" "}
+      <NextTool href="/opt-tracker">Check my OPT status</NextTool>
 
       {lists.length === 0 ? (
         <p className="mt-10 bg-sage p-5 text-base border-2 border-border">

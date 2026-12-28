@@ -33,7 +33,7 @@ import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { DatesYourClientSuggested } from "@/components/cases/shared/SuggestedDates";
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
-import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
+import { isOwnCaseMarked } from "@convex/lib/caseWhose";
 import { i140Filed } from "@convex/lib/perm/filed";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
@@ -47,6 +47,7 @@ import { fmtISODate, fmtCurrency, windowUse } from "./case-detail-utils";
 import { WindowGauge } from "./WindowGauge";
 import { PublicNumber } from "./PublicNumber";
 import { PwdReviewNote } from "./PwdReviewNote";
+import { pwdExpiry } from "./pwdExpiry";
 import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
@@ -92,6 +93,7 @@ export function OverviewTab({
     caseData.offeredWageAmount === undefined;
   // When the step the case is on should end, from the same read as the DOL decision card at the foot.
   const today = easternDay();
+  const expiry = pwdExpiry(caseData as Parameters<typeof pwdExpiry>[0]);
   const estimate = useCaseStepEstimate(caseData);
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   // And for a pending I-140 or I-485, its best window (the same figures as the green card tab's card).
@@ -209,6 +211,7 @@ export function OverviewTab({
                 </div>
               ) : null}
             </div>
+            {nextDeadline?.note ? <p className="border border-t-0 border-border bg-card px-5 py-3 text-base">{keepWhole(nextDeadline.note)}</p> : null}
             {isNextUpExpanded && canExpand ? (
               <div className="border border-t-0 border-border bg-card p-4">
                 <QuickEditFields
@@ -314,10 +317,10 @@ export function OverviewTab({
                       </Fact>
                     ) : null}
                     <div className="field-cell">
-                      <div className="fc-label">Expires</div>
+                      <div className="fc-label">{expiry && expiry.days < 0 ? "Expired" : "Expires"}</div>
                       <div className={`fc-val num ${!caseData.pwdExpirationDate ? "dim" : ""}`}>
                         {caseData.pwdExpirationDate ? (
-                          <span className="text-data-warn-ink">
+                          <span className={expiry?.ink === "late" ? "text-destructive-text" : expiry?.ink === "soon" ? "text-data-warn-ink" : undefined}>
                             {fmtISODate(caseData.pwdExpirationDate)}
                           </span>
                         ) : "-"}

@@ -44,6 +44,7 @@ const USCIS_ABOUT = {
   step_times: "getUscisStepTimes",
   filing_charts: "getUscisFilingCharts",
   i130: "getUscisRelatives",
+  asylum: "getUscisAsylum",
   i140: "getUscisPetitions",
   i485: "getUscisAdjustments",
   month_so_far: "getUscisMonthSoFar",
@@ -180,13 +181,13 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_receipt_sample",
     title: "Get approval shares from our USCIS receipt sample",
     description:
-      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every online receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. ${W.noWholeReceipt}`,
+      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. ${W.noWholeReceipt}`,
     ops: { getReceiptBlocks: { by: "block" }, getReceiptBlock: { by: "block" }, getReceiptMonths: { by: "month" } },
     pick: (a) => (a.block ? "getReceiptBlock" : a.by === "month" ? "getReceiptMonths" : "getReceiptBlocks"),
     selector: { name: "by", required: false, description: "block when left out.", enum: ["block", "month"] },
     words: {
       form: "Like I-485, the default, or I-765.",
-      near: "An online block (IOE09366): only the 10 either side.",
+      near: "An IOE block (IOE09366): only the 10 either side.",
       block: "One block: IOE and five digits, or a center's letters with six digits (EAC359021) or a year and day (SRC25304).",
     },
     example: { form: "I-485" },
@@ -196,7 +197,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. Each part is dated.`,
+      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. asylum: ${W.getUscisAsylum}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. Each part is dated.`,
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },

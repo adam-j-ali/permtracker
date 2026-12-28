@@ -27,16 +27,16 @@ export function DeadlineDigest({ userName, items, baseUrl = SITE_URL, settingsUr
   const words = digestItemWords(items);
   const first = items[0];
   const only = items.length === 1 ? first! : null;
-  // A single hearing or notice has a headline of its own ("An immigration court hearing is coming up"), and so has a
-  // date with its own title; a plain deadline's is only a count, so its own name and distance say more.
-  const counted = /^1 (deadline|case date)\b/.test(words.headline);
+  // A lone deadline's headline is its name and its distance, or its own title; a hearing's or a notice's says neither, so
+  // the day's box and the line under it do.
+  const said = only !== null && (only.title !== undefined || words.headline.endsWith(distance(only.daysUntil)));
   const caseUrl = (i: DeadlineDigestItem) => `${baseUrl}/cases/${i.caseId}`;
   return (
     <EmailLayout
       previewText={words.preview}
       settingsUrl={settingsUrl}
       hero={{
-        title: only && counted ? `${only.deadlineType}: ${distance(only.daysUntil)}` : words.headline,
+        title: words.headline,
         line: only ? caseInSentence(only, "Your case") : first && !first.title ? `Most urgent: ${first.deadlineType}, ${distance(first.daysUntil)}.` : undefined,
         tint: first ? URGENCY_TINT[first.urgency] : "blue",
       }}
@@ -44,8 +44,8 @@ export function DeadlineDigest({ userName, items, baseUrl = SITE_URL, settingsUr
       <Greeting name={userName} />
       {only ? (
         <>
-          <BigDate deadlineDate={only.deadlineDate} daysUntil={counted || only.title ? undefined : only.daysUntil} />
-          {counted || only.title ? null : <Para>{only.deadlineType}</Para>}
+          <BigDate deadlineDate={only.deadlineDate} daysUntil={said ? undefined : only.daysUntil} />
+          {said ? null : <Para>{only.deadlineType}</Para>}
           {only.note ? <Para>{only.note}</Para> : null}
         </>
       ) : (

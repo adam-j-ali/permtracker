@@ -61,9 +61,19 @@ DOL's average is taken over every case it decided in a window. That includes cas
 
 A case that stays in the ordinary queue (analyst review) moves in filing order. Its wait is set by how many cases are ahead of it and how fast DOL is deciding them. That's why a case near the front can be decided well before its filing date plus DOL's average.
 
-DOL's own disclosure files show the gap. In September 2026, the filing month at the middle of DOL's decisions was November 2025. Over the six months to September 2026 the front of the queue gained about 2.2 filing months for every calendar month that passed.
+DOL's own disclosure files show the gap. In September 2026, the filing month at the middle of DOL's decisions was November 2025.
 
-When the front of the line moves faster than one filing month per month, an average of how long finished cases took runs behind it. Across the whole record that rate has run between 0.33 and 2.50 filing months a calendar month, which is why it isn't a rate to plan around. The [processing times page](/perm-queue#wait) charts both.
+<BarsFigure
+  label="Filing months the front of the line gained each calendar month"
+  bars={[
+    { label: "The slowest on record", value: 0.33, text: "0.33", tone: "blue" },
+    { label: "Six months to September 2026", value: 2.2, text: "About 2.2", tone: "green" },
+    { label: "The fastest on record", value: 2.5, text: "2.50", tone: "blue" }
+  ]}
+  counted="From DOL's disclosure files. The rate swings too much to plan around."
+/>
+
+When the front of the line moves faster than one filing month per month, an average of how long finished cases took runs behind it. The [processing times page](/perm-queue#wait) charts both.
 
 ## Where is DOL working right now
 
@@ -154,11 +164,16 @@ At DOL's pace that day, the line was due to reach the end of January 2026 around
 
 The 1,230 cases outside the line didn't follow that date. An RFI or a hold takes a case out of filing order, and [on hold](/guides/perm-application-on-hold-meaning) has no published clock.
 
-Look a case up and there's an estimate below the federal record. It leads with one date, puts the window directly under it, and names the model it came from.
+Look a case up and there's an estimate below the federal record.
 
-It's adjusted for the stage the case is at. It counts only the cases in DOL's normal queue ahead of yours and leaves out the ones on hold, at an RFI or on appeal.
-
-If the estimated date has already gone by, no date is given. An estimate whose window has elapsed isn't an estimate, and the page says so instead.
+<StopsFigure
+  stops={[
+    { picture: "queue", words: "It counts the normal queue", note: "Only the cases ahead of yours in DOL's ordinary line. It's adjusted for the stage your case is at" },
+    { picture: "folder", words: "It leaves some out", note: "Cases on hold, at an RFI or on appeal" },
+    { picture: "month", words: "It gives one date", note: "With the window directly under it, and the name of the model" },
+    { picture: "wait", words: "If that date has passed", note: "No date is given, and the page says so" }
+  ]}
+/>
 
 You can also leave an email address on a pending case and hear when DOL's status changes. Double opt in, one email per change, and it works for wage requests and LCAs too.
 
@@ -166,7 +181,15 @@ You can also leave an email address on a pending case and hear when DOL's status
 
 Near the front of the queue our dates have typically landed within a few days of DOL's decision.
 
-An estimate is only worth reading if it's checked, so the site checks its own. It rebuilds DOL's line as it stood a few weeks earlier and works out the date it would have given each case then. Then it sets each one against the day DOL decided it.
+An estimate is only worth reading if it's checked, so the site checks its own.
+
+<StopsFigure
+  stops={[
+    { picture: "queue", words: "Rebuild DOL's line", note: "As it stood a few weeks earlier" },
+    { picture: "month", words: "Date each case", note: "The date the site would have given it then" },
+    { picture: "stamp", words: "Set it against DOL", note: "The day DOL decided the case" }
+  ]}
+/>
 
 The [estimate scorecard's table of every check](/estimate-scorecard#every-h) shows how the PERM checks have come out so far.
 

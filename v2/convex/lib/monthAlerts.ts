@@ -3,7 +3,7 @@
  *
  * Someone with no receipt number (a lost notice, or one that hasn't come) follows a form and the month they filed it,
  * and hears once, when the sample shows USCIS has reached that month: the one reached rule the pages print
- * (`formReached`, convex/lib/sampleMonths.ts), the newest month whose online cases the sample checked are at least
+ * (`formReached`, convex/lib/sampleMonths.ts), the newest month whose IOE numbers the sample checked are at least
  * half decided. A month that rule has reached is answered; a later one waits.
  *
  * Closed until the Privacy Policy names it: the switch is the Convex env var FILING_MONTH_ALERTS_OPEN, set with
@@ -15,6 +15,7 @@ import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import { SITE_URL } from "./links";
 import { postName, postSlug, POST_SLUG, postNameFromSlug } from "./consularReport";
 import { ISO_MONTH_RE, longDate, monthYear, shiftMonth } from "./months";
+import { withIoeNumbers } from "./receiptWords";
 import { formReached, monthFigures, type BlockFigures, type FormFigure, type SampleMonthsDoc } from "./sampleMonths";
 
 /**
@@ -91,12 +92,12 @@ export interface MonthTarget {
   closed: string;
   /** The day's pool its one email is charged to (convex/lib/alertBudgets.ts). */
   pool: "monthAlert" | "consulateAlert";
-  /** "USCIS reaches I-765s filed online in October 2026" and "USCIS has reached ...", after "when" or on its own. */
+  /** "USCIS reaches I-765s filed in October 2026" and "USCIS has reached ...", after "when" or on its own. */
   reaches: (month: string) => string;
   hasReached: (month: string) => string;
   /** The one email's subject, short enough for an inbox to show whole. */
   subject: (month: string) => string;
-  /** The cases of the month, "I-765s filed online in October 2026". */
+  /** The cases of the month, "I-765s filed in October 2026". */
   what: (month: string) => string;
   /** The parts of `what` the person chose, in its order. */
   picks: (month: string) => string[];
@@ -110,23 +111,23 @@ export interface MonthTarget {
 }
 
 function formTarget(form: string): MonthTarget {
-  const what = (month: string) => `${form}s filed online in ${monthYear(month) ?? month}`;
+  const what = (month: string) => `${form}s filed in ${monthYear(month) ?? month}`;
   return {
     open: filingMonthAlertsOpen(),
     closed: FILING_MONTH_ALERTS_CLOSED,
     pool: "monthAlert",
     what,
-    picks: (m) => [`${form}s`, "online", monthYear(m) ?? m],
+    picks: (m) => [`${form}s`, monthYear(m) ?? m],
     reaches: (m) => `USCIS reaches ${what(m)}`,
     hasReached: (m) => `USCIS has reached ${what(m)}`,
     subject: (m) => `USCIS has reached ${what(m)}`,
-    promise: "We'll send one email, when our large sample of USCIS receipts shows at least half that month's online cases decided. It's about the month as a whole. Your own case may be decided sooner or later.",
+    promise: `We'll send one email, when our large sample of USCIS receipts shows at least half that month's ${withIoeNumbers("cases")} decided. It's about the month as a whole. Your own case may be decided sooner or later.`,
     page: (m) => formMonthPage(form, m),
     news: (m, reached, asOf) => {
       const day = longDate(asOf);
       const later = reached > m ? ` The newest month at least half decided is now ${monthYear(reached)}.` : "";
       return [
-        `USCIS has reached ${what(m)}: our large sample of USCIS receipts shows at least half of that month's online ${form}s decided${day ? `, as of ${day}` : ""}.${later}`,
+        `USCIS has reached ${what(m)}: our large sample of USCIS receipts shows at least half of that month's ${withIoeNumbers(`${form}s`)} decided${day ? `, as of ${day}` : ""}.${later}`,
         "It's about the month as a whole. Some of its cases are still open, and field offices and service centers each move at their own pace.",
       ];
     },
@@ -231,7 +232,7 @@ export function monthStates(doc: SampleMonthsDoc): FormMonthState[] {
 }
 
 /**
- * The months a person may follow for a form, newest first: each month the sample holds the form's online cases in
+ * The months a person may follow for a form, newest first: each month the sample holds the form's IOE numbers in
  * that USCIS hasn't reached yet. A month already reached is the page's own answer, never a follow.
  */
 export function followableMonths(doc: SampleMonthsDoc, form: string): string[] {
@@ -241,7 +242,7 @@ export function followableMonths(doc: SampleMonthsDoc, form: string): string[] {
     .filter((m) => !isReached(m, reached));
 }
 
-/** "I-765s filed online in October 2026": the follow in words, in its email, its pages and the preferences list. */
+/** "I-765s filed in October 2026": the follow in words, in its email, its pages and the preferences list. */
 export function formMonthWords(form: string, month: string): string {
   return monthTarget(form)?.what(month) ?? `${form} in ${monthYear(month) ?? month}`;
 }

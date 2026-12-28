@@ -57,7 +57,7 @@ export function PreferenceCategoryField({ values, errors, onChange, className }:
         className={cn(FIELD_BOX, "w-full shadow-hard-sm disabled:cursor-not-allowed disabled:text-muted-foreground", error && "border-destructive")}
         aria-invalid={!!error}
       >
-        <option value="">Select category (optional)</option>
+        <option value="">Select category</option>
         {shownCategory.startsWith("older-") ? (
           <option value={shownCategory} disabled>
             {`${values.i140Category}, kind not picked yet`}

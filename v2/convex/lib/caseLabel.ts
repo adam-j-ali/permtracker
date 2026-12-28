@@ -123,14 +123,17 @@ export function yourCaseOfKind(caseBasis: unknown): string {
   return `Your ${spoken ?? lowerFirst(greenCardKindName(caseBasis))}`;
 }
 
+/** Whose a thing on a case's page is, before its name: "Your documents", "Your spouse's documents". */
+export const whoseWord = (householdRole: unknown): string =>
+  householdRole === "spouse" ? "Your spouse's" : householdRole === "child" ? "Your child's" : "Your";
+
 /**
  * A family member's case or the person's own, named by whose it is; null for a firm's case. A second case of the
  * person's own beside their road is named by its kind ("Your green card through family"), as its card names it, and a
  * name the person gave either one stays as typed.
  */
 export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string | null {
-  if (c.householdRole === "spouse") return roadNameOf(c, "Your spouse's case");
-  if (c.householdRole === "child") return roadNameOf(c, "Your child's case");
+  if (c.householdRole === "spouse" || c.householdRole === "child") return roadNameOf(c, `${whoseWord(c.householdRole)} case`);
   if (c.ownRoad === true) return roadNameOf(c, "Your case");
   if (c.ownCase === true) {
     if (isCaseType(c.caseType) && c.caseType !== "green-card") return roadNameOf(c, `Your ${CASE_TYPE_LABELS[c.caseType]}`);

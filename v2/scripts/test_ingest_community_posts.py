@@ -148,6 +148,17 @@ def main() -> int:
     eb3 = icp._record("USCIS", msg(63, "EB-3 India. I-485 RD 10/14/2025, GC approved 11/03/2026"), day, {"kind": "mixed"},
                       {**gc, "category": "EB-3"}, "reddit")
     check(eb3.get("category") == "EB-3" and "basis" not in eb3, f"an employment case keeps its category: {eb3}")
+    # An asylum case's "filed" and "approved" are the I-589's, in a chat about any other form: no day of it may join the
+    # listed green card cases. An asylee's green card, or an EB case whose status is a pending asylum, is a green card case.
+    asylum = "Filed 03/14/2023, biometrics 04/20/2023, interview 08/15/2026, approved 11/02/2026"
+    for kind in ("i485", "perm", "mixed"):
+        for text in (f"My asylum timeline: {asylum}", f"I-589. {asylum}. EAD approved 10/01/2023"):
+            rec = icp._record("a-chat", msg(70, text), day, {"kind": kind, "office": "SFV"}, post_dates.read_post(text, day, kind, "mdy") or {})
+            check(set(rec) == {"source", "key", "as_of", "person"}, f"an asylum case's post gives a {kind} chat no day and no office: {rec}")
+    for text in ("Asylum approved in 2021. I-485 RD 10/14/2025, GC approved 11/03/2026",
+                 "EB-2, my status is asylum pending. RD 10/14/2025, approved 11/03/2026", "RD 10/14/2025, approved 11/03/2026",
+                 "We filed our green-card application, my spouse already had an asylum case. RD 10/14/2025, approved 11/03/2026"):
+        check(icp._record("a-chat", msg(71, text), day, {"kind": "i485"}, gc).get("i485_decided") == "2026-11-03", f"still a green card case: {text}")
     try:
         icp._record("a-chat", msg(56, "x"), day, {"kind": "perm"}, {"perm_decided": "11/04/2026"})
         check(False, "refuses a field the merge can't read")
@@ -285,7 +296,8 @@ def main() -> int:
                 "i485_receipt": "2026-02-02", "biometrics": "2026-03-03", "interview": "2026-09-09"}
     v1 = [sheet_row("1", "2026-01-05", "2026-02-10"), sheet_row("2", "2026-02-02", "2026-03-03"),
           sheet_row("3", "2026-04-01", "2026-05-01", "2026-08-08"), sheet_row("5", "2026-03-01", "2026-04-04")]
-    icp.load(db, v1 + [post_row])
+    silent = {"source": "whatsapp", "key": "wa1:99", "person": "s9", "as_of": "2026-12-14"}
+    check(icp.load(db, v1 + [post_row, silent]) == len(v1) + 1, "a record that says nothing of a case is never stored")
     # The updated sheet: a row added above the third person moves them down, the second person's interview came, and
     # the fifth row was taken out.
     v2 = [{**r, "as_of": "2026-12-14"} for r in (sheet_row("1", "2026-01-05", "2026-02-10"),

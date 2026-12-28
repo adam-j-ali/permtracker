@@ -14,7 +14,7 @@ import { programNameRuns } from "../../lib/programNames";
 const NOWRAP = { whiteSpace: "nowrap" as const };
 
 /** A DOL case number or a phone number, whose hyphens a phone would break at. The group makes `split` keep it, at the odd places. */
-const HYPHENED_NUMBER = /\b([A-Z]{1,2}-\d{3}-\d{5}-\d{6}|\d{3}-\d{3}-\d{4})\b/;
+const HYPHENED_NUMBER = /\b((?:JO-)?[A-Z]{1,2}-\d{3}-\d{5}-\d{6}|\d{3}-\d{3}-\d{4})\b/;
 
 export function EmailKeepWhole({ children }: { children: string }) {
   const runs = children.split(HYPHENED_NUMBER).flatMap((text, i) => (i % 2 === 1 ? [{ text, name: true }] : programNameRuns(text)));

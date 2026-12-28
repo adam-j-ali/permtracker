@@ -15,58 +15,79 @@ seoDescription: "How long after filing an I-485 moves to a field office, and how
 published: true
 ---
 
-A transfer to a local field office is one of the most common things to happen to an employment-based I-485, and one of the least explained. PERM Tracker's [I-485 by field office](/i485-by-field-office) pages show what happened at each office, from USCIS's own quarterly counts and from what people posted publicly and shared here, each person counted once.
-
-The move, the green card after it and the approval after an interview each have their days on the [reported green card timelines](/green-card-timelines#stages-h) page.
+A transfer to a local field office happens to a lot of employment-based I-485s, and USCIS explains little about it. PERM Tracker's [I-485 by field office](/i485-by-field-office) pages show what happened at each office, from USCIS's own quarterly counts and from what people posted publicly and shared here, each person counted once.
 
 ## What the transfer means
 
-Many employment-based I-485s are first handled at the National Benefits Center, which does the background work without meeting you. When a case needs a local office, usually to hold an interview or finish the review near where you live, it's sent to a field office, usually the one that covers your address. Your online case status then says the case was transferred and a new office has jurisdiction.
+Your case has gone to the USCIS office that will decide it, usually the one near where you live. The transfer isn't a problem with the case.
 
-A transfer isn't a problem with the case. It's where the decision will be made.
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "The first office", note: "Often the National Benefits Center. It does the background work without meeting you" },
+    { picture: "signpost", words: "The transfer", note: "Your online status says a new office has jurisdiction, which means it now has your case" },
+    { picture: "interview", words: "The field office", note: "It holds an interview, or finishes the review, and decides" }
+  ]}
+/>
 
 ## Which office you get
 
-[How to check which USCIS office has your case](/guides/which-uscis-office-has-your-case) shows where it appears. The office is usually the one that covers your home address, which is why keeping your address current with USCIS matters more after a transfer than before it. USCIS's field office locator, on its own site, finds the office for a ZIP code.
+You usually get the office that covers your home address. That's why keeping your address current with USCIS matters even more after a transfer.
 
-People also report transfers to an office that isn't their local one. USCIS doesn't explain each one. It has said it moves employment-based I-485s "between the National Benefits Center and individual field offices", and that there are "several reasons we might transfer an application between offices" ([USCIS's fiscal year 2022 questions and answers](https://www.uscis.gov/archive/fiscal-year-2022-employment-based-adjustment-of-status-faqs), archived).
+<Fork
+  ask="Where did your case go?"
+  ways={[
+    { when: "To your local office", then: "The usual move", note: "USCIS's field office locator finds yours by ZIP code", tint: "good" },
+    { when: "To another office", then: "People report this too", note: "The interview notice names the office and its address", tint: "flat" },
+    { when: "Nowhere", then: "Also common", note: "Many are approved by the first office, with no transfer and no interview", tint: "flat" }
+  ]}
+/>
 
-If that happens, the interview notice names the office and its address, and the [I-485 by field office](/i485-by-field-office) list shows how that office's cases have moved.
+USCIS doesn't explain each move. It has said it moves employment-based I-485s "between the National Benefits Center and individual field offices", and that there are "several reasons we might transfer an application between offices" ([USCIS's fiscal year 2022 questions and answers](https://www.uscis.gov/archive/fiscal-year-2022-employment-based-adjustment-of-status-faqs), archived).
 
-Not every case moves. Many employment-based I-485s are approved without a transfer or an interview, straight from the office that first handled them.
+[How to check which USCIS office has your case](/guides/which-uscis-office-has-your-case) shows where its name appears.
 
 ## How long it takes
 
-The move came <ReportedMedianNow step="i485-office" /> after the I-485 was filed. After the move, the green card came <ReportedMedianNow step="office-gc" />.
+The wait comes in parts, and these are the middle cases for each: half the people who reported it waited less, and half waited longer.
 
-For the people the new office interviewed, the approval followed <ReportedMedianNow step="interview-gc" /> after the interview.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "month", words: "From filing to the move", note: <ReportedMedianNow step="i485-office" brief /> },
+    { picture: "card", words: "From the move to the green card", note: <ReportedMedianNow step="office-gc" brief /> },
+    { picture: "interview", words: "From the new office's interview to the approval", note: <ReportedMedianNow step="interview-gc" brief /> }
+  ]}
+/>
 
-Offices differ a lot. San Fernando Valley, Los Angeles, Santa Ana and dozens of others have their own figures from the cases people reported there, beside USCIS's own counts. Find yours on the [I-485 by field office](/i485-by-field-office) list.
+<FinePrint summary="The averages, and how long 9 in 10 took">
+
+The move came <ReportedMedianNow step="i485-office" /> after the I-485 was filed. After the move, the green card came <ReportedMedianNow step="office-gc" />. For the people the new office interviewed, the approval followed <ReportedMedianNow step="interview-gc" /> after the interview.
+
+</FinePrint>
+
+Offices differ a lot. Dozens of them, San Fernando Valley, Los Angeles and Santa Ana among them, have their own figures on the [I-485 by field office](/i485-by-field-office) list. Each step's days are also on the [reported green card timelines](/green-card-timelines#stages-h) page.
 
 <UscisSampleNow form="I-485" />
 
 ## What to do after a transfer
 
-Nothing is due from you because of the move itself. Keep your address current with USCIS, watch for an interview notice by mail, and keep the job offer.
+Nothing is due from you because of the move itself. Three things keep the case from stalling.
 
-<StepByStep>
+<StopsFigure
+  loose
+  stops={[
+    { picture: "email", words: "Keep your address current with USCIS", note: "It mails its notices there, and usually picks the office by it" },
+    { picture: "interview", words: "Watch the mail for an interview notice", note: "It names the office and its address. Many cases are approved without one" },
+    { picture: "employer", words: "Keep the job offer", note: "The case rests on the job it was filed for" }
+  ]}
+/>
 
-<Step number={1} title="Keep your address current with USCIS">
-USCIS mails the transfer and interview notices to the address it has for you, and usually picks the office by it.
-</Step>
-
-<Step number={2} title="Watch for an interview notice by mail">
-It names the office and its address. Not every case is interviewed, and many are approved without one.
-</Step>
-
-<Step number={3} title="Keep the job offer">
-The case rests on the job it was filed for. The [medical exam](/guides/i693-medical-exam) needs nothing new: a form signed on or after November 1, 2023 stays valid while the I-485 it was filed with is pending.
-</Step>
-
-</StepByStep>
+The [medical exam](/guides/i693-medical-exam) needs nothing new: a form signed on or after November 1, 2023 stays valid while the I-485 it was filed with is pending.
 
 The [I-485 timeline](/guides/i485-timeline-each-step) shows every step from filing, and the [interview guide](/guides/i485-interview-to-green-card) covers the wait after an interview.
 
 ## What these figures can't tell you
 
-They come from people who chose to report their case, so they aren't a sample of everyone, and nobody can check a date people report after PERM. A transfer date people give is usually the day their online case status changed. Read each median as what the people who reported saw. If your case moved, add your dates on the [green card timelines](/green-card-timelines) page: it takes a minute and needs no account.
+They come from people who chose to report their case, so they aren't a sample of everyone, and nobody can check a date people report after PERM. A transfer date is usually the day their online case status changed.
+
+If your case moved, add your dates on the [green card timelines](/green-card-timelines) page. It takes a minute and needs no account.

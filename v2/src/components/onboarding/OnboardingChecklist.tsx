@@ -10,6 +10,7 @@ import { useOnboarding } from "./OnboardingProvider";
 import { CHECKLIST_ITEMS } from "@/lib/onboarding/constants";
 import { waitingChecklist } from "@/lib/onboarding/waitingChecklist";
 import { homeAlertsFrom } from "@/lib/greenCard/build";
+import { caseDates } from "@/lib/timeline/fitWindow";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -125,11 +126,14 @@ const ROW = "w-full flex items-center gap-3 p-2.5 min-h-[44px] text-left transit
 function ManagingChecklist() {
   const router = useRouter();
   const { completedChecklistItems } = useOnboarding();
-  // Setup ticks the first step for a case added there. One added any other way is read from the account, once the step is
-  // still open, and the sample case never counts.
-  const cases = useQuery(api.cases.list, completedChecklistItems.includes("create_case") ? "skip" : {});
-  const hasCase = (cases ?? []).some((c) => !c.isSample);
-  const isDone = (id: string) => completedChecklistItems.some((done) => done === id) || (id === "create_case" && hasCase);
+  // The two steps about cases are read from the account's own, however one was added; the sample never counts. Setup also
+  // records the first.
+  const cases = useQuery(api.cases.list, {});
+  const own = (cases ?? []).filter((c) => !c.isSample);
+  const isDone = (id: string) =>
+    id === "add_dates"
+      ? own.some((c) => caseDates(c).some(Boolean))
+      : completedChecklistItems.some((done) => done === id) || (id === "create_case" && own.length > 0);
   const completedCount = CHECKLIST_ITEMS.filter((item) => isDone(item.id)).length;
 
   const handleItemClick = (itemId: string, href?: string) => {

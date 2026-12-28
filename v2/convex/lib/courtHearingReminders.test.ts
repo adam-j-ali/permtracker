@@ -104,10 +104,10 @@ describe("the daily email's words with hearings in it", () => {
     expect(deadlineDigestWords(2, 0, 2).subject).toBe("2 immigration court hearings are coming up");
   });
 
-  it("calls them case dates beside a PERM deadline, and keeps the PERM words without one", () => {
+  it("calls them case dates beside a deadline, and deadlines without a hearing", () => {
     expect(deadlineDigestWords(2, 0, 1).subject).toBe("2 case dates need your attention");
     expect(deadlineDigestWords(3, 1, 1).headline).toBe("3 case dates need attention, 1 overdue");
-    expect(deadlineDigestWords(2, 0, 0).subject).toBe("2 PERM deadlines need your attention");
+    expect(deadlineDigestWords(2, 0, 0).subject).toBe("2 deadlines need your attention");
   });
 
   it("counts the hearings from the email's rows", () => {

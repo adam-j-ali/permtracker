@@ -13,9 +13,10 @@ const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
 const getFamilySummary = vi.fn();
 const getOfficeFamilySummary = vi.fn();
+const getAsylumFigures = vi.fn();
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted }));
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getPremiumSpeed }));
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummary, getFamilySummary, getOfficeFamilySummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummary, getFamilySummary, getOfficeFamilySummary, getAsylumFigures }));
 const getN400OfficeQuarters = vi.fn();
 const getUscisFormQuarter = vi.fn();
 vi.mock("@/lib/db/uscisQuarterly", () => ({ getN400OfficeQuarters, getUscisFormQuarter }));
@@ -46,6 +47,19 @@ describe("GET /api/step-estimates", () => {
     const n400Row = (quarter: number, pending: number) => ({ fy: 2026, quarter, quarterEnd: "", sourceFile: "", received: 3710, approved: 1059, denied: 258, pending });
     getN400OfficeQuarters.mockReset().mockResolvedValue({ newest: { fy: 2026, quarter: 3 }, rows: [n400Row(2, 14776), n400Row(3, 17300)] });
     getUscisFormQuarter.mockReset().mockResolvedValue({ fy: 2026, quarter: 3, forms: [{ form: "I-821D", title: "Consideration of Deferred Action for Childhood Arrivals", medianMonths: 4.1 }] });
+  });
+
+  it("hands over the asylum totals alone, and says so when they can't be read", async () => {
+    const figures = { builtOn: "2027-01-04", all: [], offices: [], outcomes: null };
+    getAsylumFigures.mockResolvedValueOnce(figures);
+    const res = await GET(ask("?view=asylum"));
+    expect(await res.json()).toEqual({ ok: true, figures });
+    // A figure taken down can't live on in a copy for an hour.
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=600");
+    expect(getUscisPosted).not.toHaveBeenCalled();
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    getAsylumFigures.mockRejectedValueOnce(new Error("down"));
+    expect((await GET(ask("?view=asylum"))).status).toBe(503);
   });
 
   it("reads USCIS's quarterly counts only for the road whose step shows them", async () => {

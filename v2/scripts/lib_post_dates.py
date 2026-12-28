@@ -328,6 +328,10 @@ FAMILY_PETITION = re.compile(r"\b(?:i-?130|k-?1|ir-?[1-5]|cr-?[12]|f-?2[ab]|f-?[
                              r"citizen|spouse of a (?:us |u\.s\. )?citizen)\b", re.I)
 FAMILY_WORDS = re.compile(r"\b(?:marriage|fianc[eé]e?)\b", re.I)
 EMPLOYMENT_CASE = re.compile(r"\b(?:eb[- ]?[123]\w*|niw|perm|i-?140|employment[- ]based|labou?r cert\w*)\b", re.I)
+# An asylum case, and any word of a green card's road. Beside one of those, "asylum" may only be the status someone held.
+ASYLUM_CASE = re.compile(r"\basylum\b|\bi?[- ]?589\b", re.I)
+GREEN_CARD_ROAD = re.compile(r"\b(?:(?:i[- ]?)?485j?|aos|gc|green[\s-]*cards?|adjust\w*|eb[- ]?[1-5]\w*|pwd|pd|priority\s+date|nvc|ds-?260|"
+                             r"h-?1b|nbc)\b", re.I)
 # Another form's step: a bare "approved" or "filed" beside one is that form's, never the I-140's or the I-485's.
 OTHER_PETITION_FORM = re.compile(r"\bi[- ]?(?:130|129f?|360|526e?|539|751|765|131|601a?)\b|\bsupplement-j\b", re.I)
 # The I-485's Supplement J (I-485J, "485 J", "Supp J"): the job offer's own filing, with its own receipt and approval.
@@ -525,6 +529,13 @@ def post_basis(text: str, category: str | None) -> tuple[str | None, bool]:
     if (FAMILY_PETITION.search(own) or FAMILY_WORDS.search(own)) and not employment and not category:
         return "Family", False
     return category, False
+
+
+def about_asylum(text: str) -> bool:
+    """Whether a post is about an asylum case alone: it names one, and nothing of a green card's road. Its "filed" and
+    "approved" are then the I-589's, whatever the chat is about."""
+    return bool(ASYLUM_CASE.search(text)) and not any(
+        road.search(text) for road in (GREEN_CARD_ROAD, EMPLOYMENT_CASE, FAMILY_PETITION, FAMILY_WORDS))
 
 
 def _category(text: str) -> str | None:

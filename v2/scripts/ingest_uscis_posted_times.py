@@ -19,7 +19,8 @@ check: on Oct 31 2026 all eight I-140 figures matched this file exactly. The sit
 difference is a warning naming each code.
 
 HOW A ROW IS KEPT. One row per (form, subtype, office, USCIS's posting date), with the first and last day the
-project's files carried it. A daily file that repeats a posting changes nothing but `last_seen`. A file that can't
+project's files carried it. A daily file that repeats a posting changes nothing but `last_seen`, and one that lost a
+figure (June 2024: a unit with no number) never takes away the figure an earlier day carried. A file that can't
 be read (not SQLite, no table, too few rows) is recorded as unreadable and skipped; it never removes a row.
 
   posted        months, the figure USCIS's page prints (the project's `range_lower`; Oct 31 2026: the eight I-140
@@ -32,6 +33,7 @@ be read (not SQLite, no table, too few rows) is recorded as unreadable and skipp
 Usage:
     python3 scripts/ingest_uscis_posted_times.py              # newest releases not yet loaded (daily)
     python3 scripts/ingest_uscis_posted_times.py --backfill   # every release back to 2022 (once)
+    python3 scripts/ingest_uscis_posted_times.py --days 2024-06-04,2024-03-01   # read these days' files again
     python3 scripts/ingest_uscis_posted_times.py --dry-run    # read, write nothing
 """
 from __future__ import annotations
@@ -127,8 +129,10 @@ def months(value, unit) -> float | None:
 
 
 def text_of(value, unit) -> str | None:
+    """What the page printed: a figure with its unit, or a note. A unit with no number is a copy that lost its figure."""
     if value is None or value == "":
-        return str(unit).strip() or None if unit else None
+        note = str(unit or "").strip()
+        return None if note.lower() in UNIT_MONTHS else note or None
     v = float(value)
     shown = str(int(v)) if v.is_integer() else str(v)
     return f"{shown} {str(unit or '').strip()}".strip()
@@ -247,6 +251,10 @@ def read_release(path: pathlib.Path, tag: str) -> tuple[list[list], dict[tuple[s
     return out, labels, main
 
 
+# Each figure beside its text, by place in COLS: a copy's figure is taken only with its text.
+FIGURES = (("posted", "posted_text"), ("second", "second_text"))
+
+
 def merge(into: dict[tuple, list], rows: list[list]) -> None:
     """Fold one day's rows into the run's: one row per posting, its first and last day seen, the newest copy's figures."""
     for r in rows:
@@ -256,8 +264,12 @@ def merge(into: dict[tuple, list], rows: list[list]) -> None:
             into[key] = list(r)
             continue
         first, last = min(held[9], r[9]), max(held[10], r[10])
-        if r[10] >= held[10]:
-            held[:9] = r[:9]
+        newer = r[10] >= held[10]
+        for value, text in ((COLS.index(v), COLS.index(t)) for v, t in FIGURES):
+            if r[text] is not None and (newer or held[text] is None):
+                held[value], held[text] = r[value], r[text]
+        if newer:
+            held[8] = r[8]
         held[9], held[10] = first, last
 
 
@@ -266,9 +278,10 @@ def upsert(db: Database, rows: list[list]) -> None:
     mark = "(" + ",".join("?" * len(COLS)) + ")"
     tail = (" ON CONFLICT(form, subtype, office, published) DO UPDATE SET "
             "first_seen = MIN(first_seen, excluded.first_seen), last_seen = MAX(last_seen, excluded.last_seen), "
+            "request_date = CASE WHEN excluded.last_seen >= last_seen THEN excluded.request_date ELSE request_date END, "
             # A posting's figures are USCIS's; a later copy of the same posting wins if USCIS corrected it that day.
-            + ", ".join(f"{c} = CASE WHEN excluded.last_seen >= last_seen THEN excluded.{c} ELSE {c} END"
-                        for c in ("posted", "posted_text", "second", "second_text", "request_date")))
+            + ", ".join(f"{c} = CASE WHEN excluded.{text} IS NOT NULL AND (excluded.last_seen >= last_seen OR {text} IS NULL) "
+                        f"THEN excluded.{c} ELSE {c} END" for value, text in FIGURES for c in (value, text)))
     per = 250
     stmts = (stmt(f"INSERT INTO {TABLE} ({', '.join(COLS)}) VALUES " + ",".join([mark] * len(rows[i:i + per])) + tail,
                   [v for row in rows[i:i + per] for v in row])
@@ -331,6 +344,7 @@ def stall_note(newest_tag: str, today: dt.date) -> str | None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--backfill", action="store_true", help="read every release back to 2022")
+    ap.add_argument("--days", default="", help="read these days' files again (comma-separated)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="read at most this many new releases")
     args = ap.parse_args()
@@ -349,11 +363,12 @@ def main() -> int:
             if "no such table" not in str(exc).lower():
                 raise
             done = set()
-        listed = releases(None if args.backfill else DAILY_PAGES)
+        again = set(filter(None, args.days.split(",")))
+        listed = releases(None if args.backfill or again else DAILY_PAGES)
         if not listed:
             raise RuntimeError("GitHub listed no releases for the project")
         newest_tag = listed[0][0]
-        todo = [(t, u) for t, u in reversed(listed) if t not in done]
+        todo = [(t, u) for t, u in reversed(listed) if (t in again if again else t not in done)]
         if args.limit:
             todo = todo[:args.limit]
         log(f"{len(listed):,} releases listed, newest {newest_tag}; {len(todo):,} to read")

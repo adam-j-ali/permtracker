@@ -9,6 +9,7 @@ import { AccountEstimate } from "@/components/uscis/AccountEstimate";
 import { AccountSteps } from "@/components/uscis/AccountSteps";
 import { accountSteps } from "@/lib/uscis/accountReader";
 import type { PastedCase, PastedLetter, PastedRequest } from "@/lib/uscis/pastedInput";
+import { crowdedDayLine } from "@/lib/uscisCrowdedDays";
 import { officeByCode, officeHref, theOffice } from "@/lib/uscisOffices";
 import { longDate, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
@@ -37,6 +38,7 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
   const place = c.office ? officeByCode(c.office) : null;
   const href = c.office ? officeHref(c.office) : null;
   const name = c.office ? (place ? theOffice(place) : c.office) : null;
+  const crowded = crowdedDayLine(c.form, c.touched?.on);
   const inDays = c.read?.receivedOn ? daysBetween(c.read.receivedOn, today) : null;
   if (!name && !c.read?.receivedOn && !c.touched && !c.read?.status) return null;
   return (
@@ -61,7 +63,8 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
       ) : null}{" "}
       {c.touched ? (
         <Fact label="Last touched by USCIS">
-          {shortDate(c.touched.on)}
+          {shortDate(c.touched.on)}{" "}
+          {crowded ? <span className="block text-sm font-normal text-soft">{keepWhole(crowded)}</span> : null}{" "}
           {c.touched.silent ? (
             <span className="block text-sm font-normal text-soft">
               Newer than its last update below:{" "}

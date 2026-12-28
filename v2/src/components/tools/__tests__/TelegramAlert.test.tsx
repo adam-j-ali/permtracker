@@ -81,7 +81,7 @@ describe("the Telegram choice", () => {
   });
 
   it("sits under the queue and employer forms, beside the browser notification", () => {
-    render(<QueueAlertForm source="test" newestMonth="2026-12" />);
+    render(<QueueAlertForm source="test" newestMonth="2026-12" at={{}} />);
     render(<EmployerFollowForm slug="adobe-inc" source="test" />);
     expect(screen.getAllByText("Or a Telegram message")).toHaveLength(2);
   });

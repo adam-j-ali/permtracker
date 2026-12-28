@@ -1,8 +1,8 @@
 ---
 title: "How to read your priority date history"
-description: "Put an employment-based priority date against every visa bulletin since 2014, see which way the cutoff moved, and get an email when it moves."
+description: "Put an employment-based priority date against visa bulletins back to 2005, see which way the cutoff moved, and get an email when it moves."
 date: "2026-09-03"
-updated: "2026-12-14"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/read-your-priority-date-history.webp"
 imageAlt: "The Harry S Truman Building in Washington, the State Department's headquarters, which publishes the visa bulletin"
@@ -10,20 +10,28 @@ imageCredit: "Photo: U.S. Department of State"
 imageSource: "https://commons.wikimedia.org/wiki/File:Harry_S._Truman_Building_(54731264448).jpg"
 tags: ["priority-date", "visa-bulletin", "retrogression", "green-card", "how-to"]
 category: "green-card"
-seoTitle: "Priority Date History: Cutoffs Since 2014"
+seoTitle: "Priority Date History: Cutoffs Since 2005"
 seoDescription: "See where your priority date cutoff has been, not just where it is, and get an email when the visa bulletin moves past your date."
 published: true
 ---
 
-Your priority date is your place in the queue for a visa number. The visa bulletin says where that queue currently stands. One cutoff in one month doesn't tell you much on its own. The useful part is which way it has been moving, and how fast.
+Your priority date is your place in the line for a visa number, and the State Department's monthly visa bulletin prints a cutoff date for each line. One cutoff in one month doesn't tell you much. Which way it has been moving, and how fast, tells you more.
 
-PERM Tracker holds every bulletin since October 2014, and its free page [Your place in the green card line](/tools/i485-queue-position#bulletin) draws the whole run for the category and country you pick, including the months the cutoff went backwards. Here's how to read it, and what it still can't answer.
+PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position#bulletin) draws that for your category and country, from bulletins going back to June 2005, the months it went backwards included.
 
 ## Where your priority date comes from
 
-For an employment-based case it's the date DOL received your PERM application. If your case didn't need a labor certification, it's the date USCIS received the I-140.
+It comes from the first paper filed for your green card.
 
-If you don't have it written down, your PERM record does. Paste your case number into the [case status lookup](/perm-case-status) and the received date is on the result. No account is needed for that, or for anything else on this page.
+<Fork
+  ask="Did your case need a PERM?"
+  ways={[
+    { when: "Yes", then: "The day DOL received it", note: "DOL is the Department of Labor", tint: "flat", picture: "stamp" },
+    { when: "No", then: "The day USCIS received the I-140", tint: "flat", picture: "folder" }
+  ]}
+/>
+
+If you don't have it written down, your PERM record does. Paste your case number into the [case status lookup](/perm-case-status), which needs no account, and the received date is on the result.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/read-your-priority-date-history-rfi-case.webp"
@@ -37,74 +45,85 @@ If you don't have it written down, your PERM record does. Paste your case number
 
 ## Setting it up
 
-Enter your priority date in the calculator, pick the category and your country of birth, and choose the chart.
+Give the page your date, your line and which of the bulletin's two charts to read.
 
 <StepByStep>
 
 <Step title="Enter the date">
-Open [Your place in the green card line](/tools/i485-queue-position) and put the date in the Priority date box at the top. The comparison runs in your browser against the bulletins already loaded on the page.
+Put it in the Priority date box at the top of [Your place in the green card line](/tools/i485-queue-position). The comparison runs in your browser.
 </Step>
 
 <Step title="Pick the category and country">
-EB-1 through EB-5, including EB-3 other workers. The country field is your country of birth. Your citizenship and where you live or work don't count. That distinction changes the answer more than anything else on the form.
+EB-1 through EB-5, including EB-3 other workers. The country is where you were born. Your citizenship and where you live don't count, and that changes the answer more than anything else you type.
 </Step>
 
 <Step title="Choose the chart">
-Final action dates govern when a green card can be approved. Dates for filing govern when the adjustment application can be submitted, and only in months when USCIS says it's honouring that chart. USCIS announces that separately, month by month.
+Final action dates say when a green card can be approved. Dates for filing say when the I-485 can be sent, in the months USCIS takes that chart. USCIS announces that month by month.
 </Step>
 
 </StepByStep>
 
 ## What the chart is actually showing
 
-Bulletin month runs along the bottom. The cutoff each bulletin published runs up the side. Every month gets its own column, and the shaded part of the column is the range of priority dates that qualified that month, so a taller column is a month more people were current in.
+Bulletin month runs along the bottom, and the cutoff each bulletin printed runs up the side. The higher the line, the later the priority dates that could go ahead that month.
 
 <ScreenshotFigure
   src="/images/content/shots/priority-date.webp"
-  alt="The cutoff history for one category, all 239 bulletins from June 2005 to December 2026, with the months it was closed hatched"
-  caption="Every bulletin since June 2005 in one view, with the months the category was closed hatched rather than drawn as a date."
+  alt="The cutoff history for one category, 239 bulletins from June 2005 to December 2026, with the months it was closed hatched"
+  caption="One line's cutoffs as the page draws them. A drop is a month the cutoff went backwards."
   step={2}
   aspectRatio={1600 / 861}
 />
 
-Not every month has a date to plot, and that's the part most charts get wrong. A category can be **Current**, open to every priority date, or **closed**, with no visa numbers being issued at all. Those two states are opposites, so they're drawn as two different things rather than two shades of one thing.
+Not every month has a date to plot. A line can also be open to everyone, or shut.
 
-The cutoff line breaks at both. Joining a line across a run of closed months would draw a smooth rise through a period when the category was shut and nothing moved. A gap in the series is a break, and the chart doesn't interpolate through it.
+<Fork
+  ask="What did the bulletin print that month?"
+  ways={[
+    { when: "A date", then: "Earlier priority dates could go ahead", note: "Drawn as a point on the line", tint: "flat" },
+    { when: "Current", then: "Every priority date could", note: "No wait for a visa number", tint: "good" },
+    { when: "Closed", then: "None could", note: "No visa numbers were being issued", tint: "bad" }
+  ]}
+/>
+
+The chart draws the last two as different things and breaks its line at both. Joining the line across closed months would show a smooth rise through a time when nothing moved.
 
 ## Why a cutoff moving forward isn't always progress
 
-A cutoff has to advance about thirty days every calendar month just for the queue to stay the same length, because a month of real time passes while it moves. Anyone holding a fixed priority date only gains ground when the cutoff advances faster than that.
+A cutoff has to move forward 12 months a year just for the line to stay the same length, because a year of real time passes while it moves. You only gain ground when it moves faster than that.
 
-The page measures that as a pace figure. At 1.00 the queue is holding station. Below it, the number on the page went up while the wait got longer.
+<BarsFigure
+  label="Months each cutoff moved forward in a year"
+  bars={[
+    { label: "EB-1, most countries", value: 17.1, text: "17.1", tone: "green", sub: "Current in January 2027" },
+    { label: "EB-2, most countries", value: 13.7, text: "13.7", tone: "green", sub: "January 1, 2026" },
+    { label: "EB-3, most countries", value: 12.6, text: "12.6", tone: "green", sub: "August 15, 2024" },
+    { label: "Standing still", value: 12, text: "12", tone: "blue" },
+    { label: "EB-3, India", value: 10.3, text: "10.3", tone: "red", sub: "May 22, 2014" },
+    { label: "EB-2, India", value: 4.7, text: "4.7", tone: "red", sub: "March 1, 2014" },
+    { label: "EB-5, China", value: 4.2, text: "4.2", tone: "red", sub: "June 1, 2017" }
+  ]}
+  counted="Measured from the October 2014 bulletin to January 2027's. The date under each line is its final action cutoff in January 2027."
+/>
 
-| Queue | Cutoff in the November 2026 bulletin | Pace, October 2014 to November 2026 |
-|---|---|---|
-| EB-1, rest of world | Current | 1.43 |
-| EB-2, rest of world | April 1, 2025 | 1.09 |
-| EB-3, rest of world | June 15, 2024 | 1.05 |
-| EB-3, India | January 22, 2014 | 0.84 |
-| EB-2, India | November 1, 2013 | 0.37 |
-| EB-5, China | December 1, 2016 | 0.31 |
+Below 12, the date on the page went up while the wait got longer. That was true of 15 of the 32 lines the page could measure in the January 2027 bulletin.
 
-The table is a reading of the November 2026 bulletin, taken on November 2, 2026. Each month's board on the page is the current one, and it says how many queues lost ground: 13 of the 27 with a pace, in that reading.
-
-A category that's closed in the newest bulletin gets no pace figure at all, because a pace measured up to the month it shut would describe a queue that no longer exists. EB-2 India was closed from July to September 2026. It opened again in October at November 1, 2013, and held there in November.
+A line that's closed in the newest bulletin gets no pace at all, because it would describe a line that no longer moves. EB-2 India was closed from July to September 2026, and opened again in October.
 
 ## Hearing about it without checking
 
-Under the chart there's an alert. Pick a category and a country, leave an email address, and when a new bulletin changes that final-action cutoff you get one email with the before and the after. Nothing arrives in the months it doesn't move.
+There's an email alert on the same page. Pick a category and a country, and when a new bulletin changes that cutoff you get one email with the date before and the date after. Nothing arrives in the months it doesn't move.
 
-It's double opt-in, so you confirm the address first and nobody else can sign you up. One click in any of those emails stops them.
+You confirm the address first, so nobody else can sign you up, and one click in any of those emails stops them.
 
 ## What this can't tell you
 
-- Nobody can say when your date will become current. The State Department sets cutoffs from demand data it doesn't publish, and it revises them monthly. Past movement is a record. The page's "When it should come current" carries the cutoff's past pace forward from the newest bulletin, says so, and gives a range where that pace has run off for dates as far back as yours. It's a pace, and it isn't a forecast.
-- A cutoff won't necessarily keep going forwards. Retrogression is normal. EB-2 India advanced by more than four years across this run and then closed outright.
-- A bulletin published in the last few hours may not be here yet. On publication day it can trail State's site by up to a day. The page names the newest bulletin it holds and links straight to State's own. Check there before acting on anything.
-- The bulletin is about visa numbers, and it says nothing about your case's progress or where your PERM or I-140 sits. Those live on the [case lookup](/perm-case-status) and the [queue pages](/perm-queue).
-- Its date is the past pace, and it's labelled as one. Where the site estimates a decision date, it's labelled as an estimate and graded on the [estimate scorecard](/estimate-scorecard).
+- Nobody can say when your date will become current. The State Department sets cutoffs from demand data it doesn't publish, and it changes them monthly. The page's "When it should come current" carries the past pace forward and says so. It isn't a forecast.
+- A cutoff can go backwards, which is called retrogression, and it's normal. EB-2 India moved forward by more than four years between 2014 and 2026, then closed outright.
+- A bulletin published in the last few hours may not be here yet. The page can trail State's site by up to a day, names the newest bulletin it holds and links to State's own. Check there before acting on anything.
+- The bulletin says nothing about where your own PERM or I-140 is. The [case lookup](/perm-case-status) and the [queue pages](/perm-queue) do, and their estimates are graded on the [estimate scorecard](/estimate-scorecard).
 
-Family-sponsored categories aren't on this page. Everything here is employment-based. The F1 to F4 cutoffs, with every move and every retrogression, are on [Family-sponsored cutoffs](/visa-bulletin/family).
+This guide covers employment categories. The F1 to F4 cutoffs, with every move, are on [Family-sponsored cutoffs](/visa-bulletin/family).
 
 ## Related
 

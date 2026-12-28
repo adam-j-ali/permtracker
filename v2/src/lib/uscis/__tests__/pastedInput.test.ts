@@ -163,6 +163,8 @@ describe("what went wrong, and what to do", () => {
     ['{"message":"Unauthorized"}', "signed-out"],
     ['{"status":401,"error":"x"}', "signed-out"],
     ["<html><title>Sign In | USCIS</title>Sign in to your USCIS account</html>", "signed-out"],
+    ["<html><title>USCIS Online Account | Sign In</title><body>Sign In</body></html>", "signed-out"],
+    ["Email Address\nPassword\nSign In\nForgot your password?", "signed-out"],
     [`https://my.uscis.gov/account/case-service/api/cases/${R}`, "address"],
     [R, "receipt"],
     [`${R}, ${R2}`, "receipt"],

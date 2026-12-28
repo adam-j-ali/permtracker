@@ -14,7 +14,7 @@ import { internal } from "./_generated/api";
 import { internalAction, internalMutation, query, type MutationCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
 import { accountsOf, activeOf, alertsOf, byHour, easternDayBounds, joinWeeks, VISIT_DOMAIN_SQL, visitFrom } from "./lib/growth";
-import type { AlertKind, Growth, GrowthDay, VisitFrom } from "./lib/growthShape";
+import type { AlertFormSteps, AlertKind, Growth, GrowthDay, VisitFrom } from "./lib/growthShape";
 import { visitsValidator } from "./lib/growthTables";
 import { recordError } from "./lib/errorRecording";
 import { dayFromNumber, dayNumber, easternDay, easternHour, MS_PER_DAY } from "./lib/time";
@@ -56,7 +56,14 @@ const STARTED = {
   employerPushAlerts: "browser",
 } as const satisfies Record<string, AlertKind>;
 
-type Counted = Pick<GrowthDay, "accounts" | "cases" | "alerts">;
+type Counted = Pick<GrowthDay, "accounts" | "cases" | "alerts"> & { receipts: NonNullable<GrowthDay["receipts"]> };
+
+async function countReceipts(ctx: MutationCtx, day: string): Promise<Counted["receipts"]> {
+  const { from, to } = easternDayBounds(day);
+  const count = async (table: "uscisTypedReceipts" | "blockRequests") =>
+    (await ctx.db.query(table).withIndex("by_firstAt", (q) => q.gte("firstAt", from).lt("firstAt", to)).take(DAY_READ)).length;
+  return { typed: await count("uscisTypedReceipts"), blocks: await count("blockRequests") };
+}
 
 async function countDay(ctx: MutationCtx, day: string): Promise<Counted> {
   const { from, to } = easternDayBounds(day);
@@ -91,6 +98,7 @@ async function countDay(ctx: MutationCtx, day: string): Promise<Counted> {
     accounts: accountsOf(profiles.map((p) => ({ at: p._creationTime, role: p.jobTitle }))),
     cases: { all: cases.length, people: new Set(cases.map((c) => c.userId)).size, byHour: byHour(cases.map((c) => c._creationTime)) },
     alerts: alertsOf(confirmed, asked, stopped),
+    receipts: await countReceipts(ctx, day),
   };
 }
 
@@ -118,7 +126,7 @@ export const countToday = internalMutation({
   },
 });
 
-/** Once, by hand, after this ships: every day from `from` to yesterday that has no row yet. */
+/** By hand: every day from `from` to yesterday that has no row yet, and the receipts of one counted before they were. */
 export const backfill = internalMutation({
   args: { from: v.string() },
   returns: v.null(),
@@ -127,7 +135,10 @@ export const backfill = internalMutation({
     const last = dayNumber(easternDay(now)) - 1;
     const first = dayNumber(from);
     for (let n = first; n <= Math.min(last, first + BACKFILL_STEP - 1); n++) {
-      if (!(await rowOf(ctx, dayFromNumber(n)))) await store(ctx, dayFromNumber(n), now);
+      const day = dayFromNumber(n);
+      const row = await rowOf(ctx, day);
+      if (!row) await store(ctx, day, now);
+      else if (!row.receipts) await ctx.db.patch(row._id, { receipts: await countReceipts(ctx, day) });
     }
     if (first + BACKFILL_STEP <= last) await ctx.scheduler.runAfter(0, internal.growth.backfill, { from: dayFromNumber(first + BACKFILL_STEP) });
     return null;
@@ -170,21 +181,41 @@ export const countPeople = internalMutation({
   },
 });
 
+/** The kinds the alert forms report (src/lib/alertSignupEvent.ts), by the kind their confirmed alert is counted under. */
+const FORM_KIND: Readonly<Record<string, AlertKind>> = {
+  case: "case",
+  uscis: "receipt",
+  block: "block",
+  employer: "employer",
+  bulletin: "bulletin",
+  queue: "queue",
+  month: "month",
+  posted: "posted",
+  policy: "policy",
+  digest: "newsletter",
+};
+/** The event each step of a form sends. */
+const FORM_STEP = { alert_form_viewed: "seen", alert_form_started: "started", alert_signup: "sent" } as const satisfies Record<string, keyof AlertFormSteps>;
+const isFormStep = (event: string): event is keyof typeof FORM_STEP => event in FORM_STEP;
+const FORM_EVENTS = Object.keys(FORM_STEP).map((event) => `'${event}'`).join(", ");
+
+/** One row for each day, kind of count (a view, a lookup or a form's step) and what it's split by: the referring site, or the alert. */
 const POSTHOG_QUERY = (from: string) => `
   SELECT toString(toDate(toTimeZone(timestamp, 'America/New_York'))) AS day,
-    if(event = '$pageview', 'view', if(properties.shape = 'receipt', 'receipt', 'case')) AS kind,
-    if(event = '$pageview', ${VISIT_DOMAIN_SQL}, '') AS domain,
+    multiIf(event = '$pageview', 'view', event != 'case_lookup_submitted', event, properties.shape = 'receipt', 'receipt', 'case') AS kind,
+    multiIf(event = '$pageview', ${VISIT_DOMAIN_SQL}, event != 'case_lookup_submitted', toString(properties.kind), '') AS split,
     sum(coalesce(toInt(properties.sampled_one_in), 1)) AS n
   FROM events
-  WHERE event IN ('$pageview', 'case_lookup_submitted') AND coalesce(properties.shape, '') != 'empty'
+  WHERE event IN ('$pageview', 'case_lookup_submitted', ${FORM_EVENTS}) AND coalesce(properties.shape, '') != 'empty'
     AND NOT (event = '$pageview' AND ${scripted.sql})
+    AND NOT (event = 'alert_signup' AND coalesce(properties.outcome, '') != 'accepted')
     AND toDate(toTimeZone(timestamp, 'America/New_York')) >= toDate('${from}')
-  GROUP BY day, kind, domain ORDER BY day, n DESC LIMIT 50000`;
+  GROUP BY day, kind, split ORDER BY day, n DESC LIMIT 50000`;
 
 /** The first day the lookup event was whole: before it, a day's lookups are unknown, never none. */
 const LOOKUPS_FROM = "2026-10-07";
 
-/** Page views, where they came from and the lookups, read from PostHog for the days since `from` (yesterday, each hour). */
+/** Page views, where they came from, the lookups and the alert forms' steps, read from PostHog for the days since `from` (yesterday, each hour). */
 export const readVisits = internalAction({
   args: { from: v.optional(v.string()) },
   returns: v.null(),
@@ -204,15 +235,18 @@ export const readVisits = internalAction({
       if (!res.ok) throw new Error(`PostHog answered ${res.status} to the day counts`);
       const { results } = (await res.json()) as { results: [string, string, string, number | string][] };
       const days = new Map<string, NonNullable<GrowthDay["visits"]>>();
-      for (const [day, kind, domain, n] of results) {
+      for (const [day, kind, split, n] of results) {
         const known = day >= LOOKUPS_FROM;
-        const d = days.get(day) ?? { views: 0, lookups: known ? 0 : null, receiptLookups: known ? 0 : null, from: {} };
+        const d = days.get(day) ?? { views: 0, lookups: known ? 0 : null, receiptLookups: known ? 0 : null, from: {}, forms: {} };
         days.set(day, d);
         const count = Number(n);
         if (kind === "view") {
           d.views += count;
-          const source: VisitFrom | null = visitFrom(domain);
+          const source: VisitFrom | null = visitFrom(split);
           if (source) d.from[source] = (d.from[source] ?? 0) + count;
+        } else if (isFormStep(kind)) {
+          const alert = FORM_KIND[split];
+          if (alert) (d.forms![alert] ??= { seen: 0, started: 0, sent: 0 })[FORM_STEP[kind]] += count;
         } else if (known) {
           if (kind === "receipt") d.receiptLookups! += count;
           else d.lookups! += count;
@@ -254,6 +288,7 @@ export const forAdmin = query({
         accounts: d.accounts,
         cases: d.cases,
         alerts: d.alerts,
+        receipts: d.receipts ?? null,
         visits: d.visits ?? null,
         people: d.people ?? null,
       })),

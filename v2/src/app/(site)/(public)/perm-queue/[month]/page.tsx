@@ -22,7 +22,7 @@ import { DecidedList, PendingCensus } from "@/components/queue/PendingCensus";
 import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage } from "@/components/queue/stages";
-import { currentMonthEastern, formatMonth, monthsMoved } from "@/lib/dolFormat";
+import { formatMonth, monthsMoved } from "@/lib/dolFormat";
 import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
 import {
   getAdjacentMonths,
@@ -74,7 +74,7 @@ import { getMonthDays } from "@/lib/db/filingDay";
 import { MonthDays } from "@/components/queue/MonthDays";
 import { easternDay } from "@convex/lib/time";
 import { formatShare, formatShareOf } from "@/lib/format";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { QueueAlert } from "@/components/queue/QueueAlert";
 import { buttonVariants } from "@/components/ui/button";
 import { monthDay, shortDate } from "@convex/lib/months";
 import { CaveatBox } from "@/components/ui/note";
@@ -494,10 +494,8 @@ export default async function CohortPage({
 
       {awaitingDol ? (
         <section id="queue-alert" className="mt-8">
-          <QueueAlertForm
+          <QueueAlert
             source="queue-month-page"
-            newestMonth={currentMonthEastern()}
-            frontierMonth={dolMonth ?? undefined}
             defaultMonth={month}
           />
         </section>

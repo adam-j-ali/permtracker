@@ -21,6 +21,8 @@ export interface StepWindow extends ExpectedWindow {
   likely: string | null;
   /** The step's sentence says these days and nothing more, so it isn't printed under them. */
   sentenceRepeats?: true;
+  /** Whose time it is, where it isn't our own estimate (postedBy). Under a day that's gone by it says enough. */
+  datedBy?: string;
   /**
    * The window is the middle half of what others took from the same first day, and this is what they did ("filed"). It
    * forecasts nothing, so its days are named as theirs and none past it is late.

@@ -588,10 +588,11 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
 /** Of the I-485s that say how biometrics went, how many had none taken, once METRIC_MIN_N say. */
 export function BiometricsLine({ r }: { r: { answered: number; reused: number; waived: number } }) {
   if (r.answered < METRIC_MIN_N) return null;
-  const n = (x: number) => x.toLocaleString("en-US");
+  const n = (x: number) => (x ? x.toLocaleString("en-US") : "none");
+  const went = r.reused || r.waived ? `USCIS reused earlier biometrics for ${n(r.reused)} and waived them for ${n(r.waived)}` : "every one had a new appointment";
   return (
     <p className="mt-3 max-w-3xl text-base leading-relaxed">
-      <KeepWhole>{`Of the ${n(r.answered)} I-485 timelines that say how biometrics went, USCIS reused earlier biometrics for ${n(r.reused)} and waived them for ${n(r.waived)}.`}</KeepWhole>
+      <KeepWhole>{`Of the ${r.answered.toLocaleString("en-US")} I-485 timelines that say how biometrics went, ${went}.`}</KeepWhole>
     </p>
   );
 }
@@ -613,16 +614,6 @@ export function CoveredInterviewLine({ n }: { n: number | undefined }) {
   return (
     <p className="mt-3 max-w-3xl text-base leading-relaxed">
       {keepWhole(`On ${n.toLocaleString("en-US")} family-based timelines, one interview covered both the I-130 and the I-485.`)}
-    </p>
-  );
-}
-
-/** Of the green cards that say how the interview went, how many came without one, once METRIC_MIN_N say. */
-export function InterviewLine({ r }: { r: { answered: number; waived: number } | null }) {
-  if (!r || r.answered < METRIC_MIN_N) return null;
-  return (
-    <p className="max-w-3xl text-base leading-relaxed">
-      {`Of the ${r.answered.toLocaleString("en-US")} green cards whose timelines say how the interview went, ${r.waived.toLocaleString("en-US")} came without one.`}
     </p>
   );
 }

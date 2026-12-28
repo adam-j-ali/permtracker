@@ -1,15 +1,20 @@
 /**
- * What shared asylum timelines add up to, as the server stores it (scripts/lib_reported_summary.py asylum_view, once a
- * week): four waits over everyone, each asylum office's medians, and how cases ended for all offices together.
+ * What the asylum cases people share or save here add up to, as the server stores it (scripts/lib_reported_summary.py
+ * asylum_view, once a week): four waits over everyone, each asylum office's medians, and how cases ended for all offices
+ * together.
  *
  * The rules on when a figure may show are one file (scripts/data/asylum_figure_rules.json), and the build works by it.
  * This reads the stored version by the same file and drops whatever breaks a rule, so a page can't draw a figure the
  * Privacy Policy says it never will, whatever was stored.
  */
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
+import { formatInt } from "@/lib/format";
 import rules from "../../scripts/data/asylum_figure_rules.json";
 
-export const ASYLUM_FIGURE_RULES: Readonly<{ minPeople: number; minDecisions: number; minDecisionsMoved: number; rebuildDays: number }> = rules;
+export const ASYLUM_FIGURE_RULES: Readonly<{ minPeople: number; minOutside: number; minDecisions: number; minDecisionsMoved: number; rebuildDays: number; countsTo: number }> = rules;
+
+/** A count of people or decisions in words. The build stores each rounded down (`countsTo`), so it's "20 or more". */
+export const orMore = (count: number): string => (count === 0 ? `fewer than ${rules.countsTo}` : `${formatInt(count)} or more`);
 
 /** The key the build stores them under (scripts/lib_reported_summary.py ASYLUM_KEY). */
 export const ASYLUM_FIGURES_KEY = "asylum";
@@ -33,6 +38,7 @@ export interface AsylumFigures {
 }
 
 const whole = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0;
+const rounded = (x: unknown): x is number => whole(x) && x % rules.countsTo === 0;
 const isDay = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const list = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter((r) => typeof r === "object" && r !== null) : []);
 
@@ -49,7 +55,7 @@ export function parseAsylumFigures(body: string | null | undefined): AsylumFigur
   const stored = list(doc.all);
   const all = ASYLUM_WAIT_LABELS.flatMap(({ id, label }) => {
     const w = stored.find((x) => x.id === id);
-    return w && whole(w.weeks) && whole(w.people) && w.people >= rules.minPeople ? [{ id, label, weeks: w.weeks, people: w.people }] : [];
+    return w && whole(w.weeks) && rounded(w.people) && w.people >= rules.minPeople ? [{ id, label, weeks: w.weeks, people: w.people }] : [];
   });
   const offices = list(doc.offices).flatMap((o) => {
     const office = ASYLUM_OFFICES.find((x) => x.id === o.id);
@@ -61,9 +67,8 @@ export function parseAsylumFigures(body: string | null | undefined): AsylumFigur
   });
   const o = doc.outcomes as Record<string, unknown> | null | undefined;
   let outcomes: AsylumFigures["outcomes"] = null;
-  if (o && isDay(o.asOf) && whole(o.granted) && whole(o.referred) && whole(o.denied)) {
-    const total = o.granted + o.referred + o.denied;
-    if (total >= rules.minDecisions) outcomes = { asOf: o.asOf, granted: o.granted, referred: o.referred, denied: o.denied, total };
+  if (o && isDay(o.asOf) && rounded(o.granted) && rounded(o.referred) && rounded(o.denied) && rounded(o.total)) {
+    if (o.total >= rules.minDecisions) outcomes = { asOf: o.asOf, granted: o.granted, referred: o.referred, denied: o.denied, total: o.total };
   }
   return all.length > 0 || outcomes ? { builtOn: doc.builtOn, all, offices, outcomes } : null;
 }

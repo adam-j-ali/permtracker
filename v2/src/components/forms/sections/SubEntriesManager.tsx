@@ -127,7 +127,7 @@ export function SubEntriesManager({
           onClick={addEntry}
           className="w-full"
         >
-          <PlusIcon className="h-4 w-4 mr-2" />
+          <PlusIcon className="h-4 w-4" />
           Add entry
         </Button>
       )}

@@ -10,6 +10,8 @@ export const METRIC: Record<ChartMetric, { label: string; unit: string }> = {
   views: { label: "Page views", unit: "page views" },
   lookups: { label: "Case lookups", unit: "case lookups" },
   receipts: { label: "Receipt lookups", unit: "receipt lookups" },
+  typed: { label: "New receipts", unit: "receipts typed for the first time" },
+  blocks: { label: "Blocks asked for", unit: "receipt blocks somebody asked us to check" },
 };
 
 export const ALERT_KIND: Record<AlertKind, string> = {
@@ -36,6 +38,12 @@ export const VISIT_FROM: Record<VisitFrom, string> = {
   search: "Other search",
   other: "Other sites",
 };
+
+/** "12 of every 100", or "for every 100" when this step is bigger than the one it follows. */
+export function perHundred(n: number, of: number): string {
+  const share = Math.round((n / of) * 100);
+  return `${share === 0 && n > 0 ? "under 1" : formatInt(share)} ${n > of ? "for" : "of"} every 100`;
+}
 
 export type Direction = "up" | "down" | "same" | "none";
 

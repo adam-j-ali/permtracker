@@ -2244,5 +2244,73 @@
     "drawing": "court",
     "credit": "Drawing: PERM Tracker",
     "alt": "A courthouse with four columns, one of them green"
+  },
+  "guides/form-i-130a": {
+    "photo": {
+      "file": "form-i-130a.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_couple_is_exchanging_wedding_rings.jpg",
+    "alt": "One person putting a wedding ring on another person's finger"
+  },
+  "guides/o-1b-visa": {
+    "photo": {
+      "file": "o-1b-visa.jpg",
+      "focus": [
+        0.55,
+        0.45
+      ]
+    },
+    "credit": "Photo: Isaacvp / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ensamble_vocal_Cenzontle_de_Tijuana,_Baja_California_en_Festival_Tlaxcala_Canta_2019_01.jpg",
+    "alt": "Dancers in long bright skirts on a lit stage, seen from the audience"
+  },
+  "guides/h-1b1-visa": {
+    "photo": {
+      "file": "h-1b1-visa.jpg",
+      "focus": [
+        0.6,
+        0.5
+      ]
+    },
+    "credit": "Photo: javier / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Costanera_Center_at_evening.jpg",
+    "alt": "Santiago, Chile, at dusk, with its tallest tower in front of the snowy Andes"
+  },
+  "guides/naturalized-or-derived-citizen": {
+    "photo": {
+      "file": "naturalized-or-derived-citizen.jpg",
+      "focus": [
+        0.6,
+        0.55
+      ]
+    },
+    "credit": "Photo: YellowstoneNPS / Wikimedia Commons, Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:2025_Naturalization_Ceremony-_Oath_of_Citizenship_(54813641790).jpg",
+    "alt": "New citizens standing in a row on the grass at Yellowstone, right hands raised for the oath"
+  },
+  "changelog/pick-your-month-see-where-it-stands": {
+    "drawing": "email",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A letter coming out of a blue envelope, with a bell beside it"
+  },
+  "changelog/an-i-140-deadline-on-a-weekend": {
+    "drawing": "bell",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A desk bell"
+  },
+  "changelog/put-the-date-on-your-calendar": {
+    "drawing": "phone",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A phone with a green message popping out of its screen"
+  },
+  "changelog/an-alert-for-the-line-you-picked": {
+    "drawing": "date",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A ruler with a green flag planted partway along it"
   }
 }

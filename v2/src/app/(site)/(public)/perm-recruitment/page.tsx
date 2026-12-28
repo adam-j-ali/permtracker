@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NextTool } from "@/components/tools/NextTool";
 import { MoreText } from "@/components/data/MoreText";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -129,7 +130,8 @@ export default async function PermRecruitmentPage() {
                 <dd className="font-heading text-3xl font-bold tabular-nums">{f.value}</dd>
               </div>
             ))}
-          </dl>
+          </dl>{" "}
+          <NextTool href="/tools/perm-deadline-calculator">Work out my filing window</NextTool>
 
           <section className="mt-12" aria-labelledby="timing">
             <h2 id="timing" className={SECTION_TITLE}>How long before filing</h2>{" "}

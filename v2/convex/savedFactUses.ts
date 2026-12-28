@@ -32,9 +32,11 @@ export const mine = query({
     if (!user || user.deletedAt) return [];
     // The firm's name is a choice only for an account that holds a firm's page.
     const firm = savedFactUseOpen("firmName") && (await accountFirm(ctx, user)) !== null;
-    // Days for the public figures are a choice only for an account whose cases count in them: a no to those stands.
-    const profile = savedFactUseOpen("permReviews") ? await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", user._id)).unique() : null;
-    const offered = { firmName: firm, permReviews: countsFacts({ user, profile }) } as Partial<Record<SavedFactUse, boolean>>;
+    // Days for the public figures, and a person's own beside them, are a choice only for an account whose cases count in
+    // them: a no to those stands.
+    const profile = savedFactUseOpen("permReviews") || savedFactUseOpen("asylumWait") ? await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", user._id)).unique() : null;
+    const counts = countsFacts({ user, profile });
+    const offered = { firmName: firm, permReviews: counts, asylumWait: counts } as Partial<Record<SavedFactUse, boolean>>;
     return SAVED_FACT_USES.filter((use) => savedFactUseOpen(use) && offered[use] !== false).map((use) => ({ use, on: allowsUse(user, use), ask: asksUse(user, use) }));
   },
 });

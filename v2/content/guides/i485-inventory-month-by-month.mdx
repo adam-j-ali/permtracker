@@ -2,7 +2,7 @@
 title: "The I-485 inventory, month by month: how many are ahead of you"
 description: "USCIS counts every pending employment-based I-485 by priority date each month. What the inventory counts, what it leaves out, and how to read your place."
 date: "2026-10-17"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/i485-inventory-month-by-month.webp"
 imageAlt: "Rows of open shelves holding case files at the USCIS National Benefits Center, with shelf labels that read I-485 EB"
@@ -16,11 +16,9 @@ featured: false
 published: true
 ---
 
-If you've filed an employment-based I-485, or you're about to, USCIS publishes the nearest thing to a count of the line you're standing in. Each month it releases a spreadsheet of every pending employment-based adjustment application, by country, category and priority date. This guide explains what it counts and how to read your own place in it. PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position#i485-ahead) reads it for your country, category and priority date, and keeps every release captured since December 2025.
+If you've filed an employment-based I-485, or you're about to, USCIS publishes the nearest thing to a count of the line you're standing in: a spreadsheet, about once a month, of every one still pending.
 
-<Callout type="info" title="In USCIS's own words">
-USCIS says the report gives "our estimate of how many Forms I-485 we have in our inventory" for each category, country and priority date, and it adds that the report holds nothing from the State Department's own inventory, meaning people getting their visas at a consulate abroad. Read on USCIS's [immigration and citizenship data page](https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data), November 2, 2026.
-</Callout>
+PERM Tracker's free page [Your place in the green card line](/tools/i485-queue-position#i485-ahead) reads it for your country, category and priority date, and keeps every release captured since December 2025. USCIS keeps no archive of the earlier ones.
 
 ## The whole inventory, release by release
 
@@ -28,11 +26,9 @@ Each release is one month's count of the pending line, so read the direction acr
 
 <I485ReleasesNow />
 
-Each figure counts the cells USCIS published, across every country and category, so each is a floor. USCIS keeps no archive of earlier releases. [Your place in the green card line](/tools/i485-queue-position#i485-ahead) holds every release captured since December 2025.
-
 ## When USCIS releases it
 
-There's no set day: USCIS counts its pending I-485s about once a month and posts each count weeks or months later. <I485LineNow part="released" /> The table above has the posting day beside each count whose day we have.
+There's no set day: USCIS counts its pending I-485s about once a month and posts each count weeks or months later. <I485LineNow part="released" /> Each count above has its posting day under it, where we have one.
 
 <I485CountFollow />
 
@@ -40,23 +36,41 @@ We check USCIS's [data page](https://www.uscis.gov/tools/reports-and-studies/imm
 
 ## What it counts
 
-It counts every pending employment-based I-485 USCIS holds, by country, category and priority date month, in two states: available and awaiting availability.
+It counts every pending employment-based I-485 USCIS holds, by country, category and the month of the priority date, and sorts each one by whether a visa number is available.
 
-- It counts every pending employment-based I-485 USCIS holds, by country of chargeability, preference category and the month and year of the priority date.
-- It splits them into two pending states. "Available" means a visa number is available and USCIS hasn't decided the application yet. "Awaiting availability" means the bulletin hasn't reached the priority date.
-- It counts applications. A spouse and each child file their own I-485, so a family is counted more than once.
+<Fork
+  ask="Has the visa bulletin reached the priority date?"
+  ways={[
+    { when: "Yes", then: "Available", note: "USCIS can decide the case and hasn't yet", tint: "good" },
+    { when: "No", then: "Awaiting availability", note: "USCIS has to wait for the bulletin", tint: "wait" }
+  ]}
+/>
+
+It counts applications. A spouse and each child file their own I-485, so a family is counted more than once.
+
+USCIS calls it "our estimate of how many Forms I-485 we have in our inventory" for each category, country and priority date ([its immigration and citizenship data page](https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data), read November 2, 2026).
 
 ## What it leaves out
 
-It leaves out anyone who hasn't filed an I-485, people getting their visa abroad, and exact counts for cells of 1 to 10 applications.
+It leaves out anyone who hasn't filed an I-485, people getting their visa abroad, and exact counts for small groups.
 
-- It leaves out anyone who hasn't filed an I-485. Approved I-140s waiting for a visa number aren't in it. For EB-2 India that group is far larger: <I485LineNow part="awaiting" />, against <I485LineNow part="total" />. [I-140s awaiting a visa](/i140-awaiting-visa) shows USCIS's separate count.
-- It leaves out people getting their visa abroad, because consular cases belong to the State Department.
-- It has no exact small counts. USCIS prints the letter D in place of any cell holding 1 to 10 applications, so totals come as a range: every D counted as 1 at the low end and as 10 at the high end.
+<SideBySide
+  sides={[{ name: "In the count" }, { name: "Not in it" }]}
+  rows={[
+    { what: "Who", cells: [{ text: "People who filed an I-485", tint: "good" }, { text: "People with an approved I-140 who can't file one yet", tint: "bad" }] },
+    { what: "Where", cells: [{ text: "Getting the green card inside the U.S.", tint: "good" }, { text: "Getting a visa at a consulate abroad", tint: "bad" }] },
+    { what: "Small groups", cells: [{ text: "11 or more, exactly", tint: "good" }, { text: "1 to 10, printed as D", tint: "bad" }] }
+  ]}
+  note="A group is one country, category and priority date month."
+/>
+
+Because of the letter D, totals come as a range: every D counted as 1 at the low end and as 10 at the high end.
+
+The people who can't file yet are the larger group for EB-2 India: <I485LineNow part="awaiting" />, against <I485LineNow part="total" />. [I-140s awaiting a visa](/i140-awaiting-visa) shows USCIS's separate count.
 
 ## Read your own place
 
-Open Your place in the green card line and read the range ahead of you. Then check whether your date is current, and add the people who can't file yet.
+Give your date, read the range ahead of you, then add the people who can't file yet.
 
 <StepByStep>
 <Step number={1} title="Open the page and give your date">
@@ -66,7 +80,8 @@ Choose your category, country of birth and priority date at the top of [Your pla
 It counts the pending applications with an earlier priority date in your category and country. <I485LineNow part="example" />
 </Step>
 <Step number={3} title="Check whether your date is current">
-The count says how many are ahead. The [visa bulletin](/visa-bulletin) decides when the line moves, and the same page says whether this month's final action date has already passed your date.
+The count says how many are ahead, and the [visa bulletin](/visa-bulletin) decides when the line moves. The same page says whether this month's final action date has already passed yours.
+
 </Step>
 <Step number={4} title="Add the people who can't file yet">
 For the whole line, including approved petitions that can't file and family members, the same page counts [the people ahead of you](/tools/i485-queue-position#people-ahead).
@@ -79,13 +94,13 @@ Some applicants have priority dates earlier than this month's final action date 
 
 <I485LineNow part="current" />
 
-Each count takes the months before the cutoff's own month, so applicants whose date falls earlier in that same month aren't in it.
-
-Those applications are ahead of anyone with a later date in the same line, whatever the next bulletin does.
+Those applications are ahead of anyone with a later date in the same line, whatever the next bulletin does. Each count takes the months before the cutoff's own month, so people whose date falls earlier in that same month aren't in it.
 
 ## How fast USCIS is deciding them
 
-The inventory is a monthly snapshot. USCIS's quarterly performance data shows the flow. <I485LineNow part="flow" /> The [I-485 by field office page](/i485-by-field-office) breaks that down by office, and the two reports count on different dates, which is why their totals differ.
+USCIS's quarterly performance data shows how many it decides, which the monthly count can't. <I485LineNow part="flow" />
+
+The [I-485 by field office page](/i485-by-field-office) breaks that down by office. The two reports count on different dates, which is why their totals differ.
 
 ## What this can't tell you
 

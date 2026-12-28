@@ -20,8 +20,6 @@ import {
   format,
   startOfWeek,
   endOfWeek,
-  isToday,
-  isTomorrow,
   addDays,
 } from "date-fns";
 import { CalendarIcon } from "@phosphor-icons/react/ssr";
@@ -146,11 +144,9 @@ function groupEventsByWeek(
 }
 
 /**
- * Format date for display
+ * A row's day, always as a date: the chip beside it says how far off it is, and says it once.
  */
 function formatEventDate(date: Date): string {
-  if (isToday(date)) return "Today";
-  if (isTomorrow(date)) return "Tomorrow";
   return format(date, date.getFullYear() === new Date().getFullYear() ? "EEE, MMM d" : "EEE, MMM d, yyyy");
 }
 

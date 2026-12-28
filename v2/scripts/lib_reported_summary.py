@@ -833,6 +833,7 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment", quie
             # Under the floor, a work permit from asylum, TPS or parole, an I-130's interview or a consulate's step after its own, isn't named at all, not even as "too few".
             "side": [f for s in SIDE_STEPS if (f := figure(s))["median"] is not None or s not in QUIET_SIDE],
             "waiting": waiting(own, today, hidden), "i140": i140_figures(own, today, hidden),
+            "interviews": interview_share(own, today, hidden),
             **({"i130Months": i130_months(own, today, hidden)} if family else {})}
 
 
@@ -919,7 +920,8 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False, qu
     out = {}
     for code, (group, more, n) in joined(own(cases), own(quiet)).items():
         figure = lambda s: step_figure(group, s, today, more)  # noqa: E731,B023
-        out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today)}
+        out[code] = {"today": today.isoformat(), "cases": n, "steps": [figure(s) for s in steps], "waiting": waiting(group, today),
+                     "interviews": interview_share(group, today, more)}
         if not family:
             out[code]["i140Steps"] = [figure(s) for s in CENTER_STEPS]
     return out
@@ -1712,7 +1714,7 @@ def detail_view(rows: list[dict], today: dt.date) -> dict:
     return out
 
 
-# Shared asylum timelines (convex/lib/asylumTimeline.ts), whose totals follow stricter rules than any other report's. The
+# Asylum cases, shared or saved (convex/lib/asylumTimeline.ts), whose totals follow stricter rules than any other report's. The
 # rules are set once, in scripts/data/asylum_figure_rules.json, with what the Privacy Policy promises.
 ASYLUM_KEY = "asylum"
 ASYLUM_WAITS = ("filedToFingerprints", "filedToInterview", "interviewToDecision", "filedToDecision")
@@ -1721,45 +1723,111 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "asyl
     ASYLUM_RULES = json.load(_f)
 
 
-def _asylum_wait(rows: list[dict], wait: str) -> tuple[int, int] | None:
-    """The median in whole weeks and how many people it's over, or None under the floor. People, never timelines: one
-    connection may have shared up to three."""
-    took = [r for r in rows if isinstance(r.get(wait), int)]
-    people = len({r["person"] for r in took})
-    if people < ASYLUM_RULES["minPeople"]:
+def _asylum_people(rows: list[dict]) -> int:
+    """How many people a figure over these cases is from, or 0 where it may not show. The site's own cases, or one place's
+    posts, must be enough alone: someone who posted in two places, or posted and shared here, may not be told as one person."""
+    by: dict[str | None, list[dict]] = {}
+    for r in rows:
+        by.setdefault(r.get("from"), []).append(r)
+    return len({r["person"] for r in rows}) if any(map(_enough_people, by.values())) else 0
+
+
+def _enough_people(rows: list[dict]) -> bool:
+    """Whether these are `minPeople` or more, `minOutside` of them outside any one account or connection, since a firm's own
+    clients alone are no public figure. People, never timelines: one connection may have shared up to three. Rows from
+    before `heldBy` count an account as one person, so each person is their own holder."""
+    held_by: dict[int | str, set[int | str]] = {}
+    for r in rows:
+        for holder in r.get("heldBy") or [r["person"]]:
+            held_by.setdefault(holder, set()).add(r["person"])
+    people = {r["person"] for r in rows}
+    return len(people) >= ASYLUM_RULES["minPeople"] and all(len(people - own) >= ASYLUM_RULES["minOutside"] for own in held_by.values())
+
+
+def _rounded(count: int) -> int:
+    """A count as it's stored and printed, "this many or more": down to a multiple of `countsTo`, so one report added or
+    taken back under an edge changes no number anywhere."""
+    return count - count % ASYLUM_RULES["countsTo"]
+
+
+def _enough_moved(total: int, last: int) -> bool:
+    """Whether `minDecisionsMoved` decisions or more, net, came or went since the version that gave `last`. `last` is rounded
+    down, so that version may have held up to `countsTo` - 1 more: a rise has to clear those too, or one report that takes
+    24 to 25 would publish a version that shows how its case ended."""
+    moved = ASYLUM_RULES["minDecisionsMoved"]
+    return total <= last - moved or total >= last + moved + ASYLUM_RULES["countsTo"] - 1
+
+
+def _marks(rows: list[dict], inputs: tuple[str, ...]) -> list[str]:
+    """The mark of each fact these rows give a figure made from `inputs` (asylumFactMarks in convex/caseFigures.ts)."""
+    return sorted({m for r in rows for i in inputs for m in r["factMarks"][i]})
+
+
+def _asylum_wait(rows: list[dict], wait: str, *at: str) -> dict | None:
+    """The median in whole weeks over one wait a person, how many people or more that is and the marks it `held`, or None where
+    it may not show. Every row of theirs is held, the one counted or not, so that which one was counted is never seen. `at`
+    names what else the figure reads of a row (its office). A row with no mark for something used counts for nothing: a
+    figure holding it couldn't be taken down once it left."""
+    used = (wait, *at)
+    took = [r for r in rows if isinstance(r.get(wait), int) and all(i in r["factMarks"] for i in used)]
+    people = _asylum_people(took)
+    if not people:
         return None
-    return round(statistics.median(r[wait] for r in took) / 7), people
+    return {"id": wait, "weeks": round(statistics.median(r[wait] for r in _one_each(took)) / 7), "people": _rounded(people), "held": _marks(took, used)}
+
+
+def _one_each(rows: list[dict]) -> list[dict]:
+    """One case for each person, the one that tells most: a connection may have shared three, which would be three of the
+    decisions a count needs."""
+    fullest: dict[int | str, dict] = {}
+    for r in sorted(rows, key=len, reverse=True):
+        fullest.setdefault(r["person"], r)
+    return list(fullest.values())
 
 
 def _asylum_outcomes(rows: list[dict], today: dt.date, stored: dict) -> tuple[dict | None, int]:
-    """How the shared cases ended, and how many decisions the last published version held. A new version is published only
+    """How the cases ended, one decision a person, and the rounded total the last published version gave. A new version is published only
     once the count has moved far enough from that one, up or down, so one report shared or removed never shows as one
-    changed number: a removed one leaves the published count once the total has moved by five (minDecisionsMoved)."""
-    count = {o: sum(1 for r in rows if r.get("outcome") == o) for o in ASYLUM_OUTCOMES}
-    total, last = sum(count.values()), int(stored.get("lastDecisions") or 0)
-    if total < ASYLUM_RULES["minDecisions"]:
+    changed number. Until then the published counts stay, or stay away once a decision they held has left (`_still_held`)."""
+    ended = [r for r in rows if r.get("outcome") in ASYLUM_OUTCOMES and "outcome" in r["factMarks"]]
+    decided = _one_each(ended)
+    count = {o: sum(1 for r in decided if r["outcome"] == o) for o in ASYLUM_OUTCOMES}
+    total, last = len(decided), int(stored.get("lastDecisions") or 0)
+    if total < ASYLUM_RULES["minDecisions"] or not _asylum_people(decided):
         return None, last
-    if last and abs(total - last) < ASYLUM_RULES["minDecisionsMoved"]:
+    if last and not _enough_moved(total, last):
         return stored.get("outcomes"), last
-    return {"asOf": today.isoformat(), **count}, total
+    told = _rounded(total)
+    return {"asOf": today.isoformat(), **{o: _rounded(n) for o, n in count.items()}, "total": told, "held": _marks(ended, ("outcome",))}, told
+
+
+def _still_held(published: dict, here: set[str]) -> dict:
+    """A published version without each figure that a fact it used has left: counting switched off, a case or an account
+    deleted, a shared timeline taken back, or a date, office or ending it used changed or cleared. Such a figure is taken down whole and never worked out again before the
+    next version, because the difference between the two would show what the one that left had said."""
+    stands = lambda figure: bool(figure.get("held")) and here.issuperset(figure["held"])  # noqa: E731
+    offices = [{**o, "waits": waits} for o in published["offices"] if (waits := [w for w in o["waits"] if stands(w)])]
+    ended = published["outcomes"]
+    return {**published, "all": [w for w in published["all"] if stands(w)], "offices": offices, "outcomes": ended if ended and stands(ended) else None}
 
 
 def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
     """The asylum totals: each wait's median over everyone, with how many people; each office's medians alone, with no
     count beside them; and how cases ended, for all offices together. `stored` is the version published before: until it's
-    `rebuildDays` old it's returned as it was, so comparing two versions never shows what one report changed that day."""
-    if stored and today < dt.date.fromisoformat(stored["builtOn"]) + dt.timedelta(days=ASYLUM_RULES["rebuildDays"]):
-        return stored
-    # The same case shared twice from one connection is one case.
-    once = list({json.dumps(r, sort_keys=True): r for r in rows}.values())
-    everyone = [{"id": w, "weeks": got[0], "people": got[1]} for w in ASYLUM_WAITS if (got := _asylum_wait(once, w))]
+    `rebuildDays` old nothing is worked out again, so comparing two versions never shows what one report changed that day, and
+    a figure only ever goes (`_still_held`). A row with no mark, from an older Convex, counts in nothing."""
+    rows = [r for r in rows if r.get("factMarks")]
+    published = _still_held(stored, {m for r in rows for marks in r["factMarks"].values() for m in marks}) if stored else None
+    if published and today < dt.date.fromisoformat(published["builtOn"]) + dt.timedelta(days=ASYLUM_RULES["rebuildDays"]):
+        return published
+    everyone = [got for w in ASYLUM_WAITS if (got := _asylum_wait(rows, w))]
     offices = []
-    for office in sorted({r["office"] for r in once if r.get("office")}):
-        here = [r for r in once if r.get("office") == office]
-        waits = [{"id": w, "weeks": got[0]} for w in ASYLUM_WAITS if (got := _asylum_wait(here, w))]
+    for office in sorted({r["office"] for r in rows if r.get("office")}):
+        here = [r for r in rows if r.get("office") == office]
+        waits = [{k: v for k, v in got.items() if k != "people"} for w in ASYLUM_WAITS if (got := _asylum_wait(here, w, "office"))]
         if waits:
             offices.append({"id": office, "waits": waits})
-    outcomes, last = _asylum_outcomes(once, today, stored or {})
+    outcomes, last = _asylum_outcomes(rows, today, published or {})
     return {"builtOn": today.isoformat(), "all": everyone, "offices": offices, "outcomes": outcomes, "lastDecisions": last}
 
 
@@ -1844,6 +1912,35 @@ def noid_outcomes(cases: list[dict], quiet: list[dict]) -> dict | None:
     known = [e for es in decided for e in es]
     enough = len(decided) >= FLOOR
     return {"reported": sum(map(len, reported)), "decided": len(known) if enough else None, "approved": known.count("approved") if enough else None}
+
+
+# A sheet people join once they're called to an interview (scripts/data/community_sheets.json): none of its rows could be waived.
+INTERVIEWS_ONLY = frozenset({"eb-interview-list"})
+
+
+def interview_share(cases: list[dict], today: dt.date, quiet: list[dict]) -> dict | None:
+    """Of the I-485s approved in the last WIDE_DAYS whose report says how the interview went, how many USCIS approved without
+    one: None until FLOOR people say. `quiet` join each answer by fives, so neither count, nor the one less the other, singles
+    one out. Never drawn by year: most reports of the older approvals come from a survey that asked only for the interview's day."""
+    def waived(c: dict) -> bool | None:
+        """Whether an approval came without an interview, or None when its report doesn't say, couldn't have said so, or gives
+        both answers. One set for after the approval was never held."""
+        decided, met = c.get("i485_decided"), c.get("interview")
+        approved_on = _when(decided)[0] if _approved(c, "i485_decided") else None
+        if not approved_on or not 0 <= (today - approved_on).days < WIDE_DAYS or INTERVIEWS_ONLY.issuperset(c.get("sources") or ("unknown",)):
+            return None
+        if met:
+            size = min(len(met), len(decided))  # a month and a day compare as months
+            return False if c.get("interview_how") != "waived" and met[:size] <= decided[:size] else None
+        return c["interview_how"] == "waived" if c.get("interview_how") else None
+
+    def count(answer: bool) -> int:
+        said = lambda rows: sum(waived(c) is answer for c in rows)  # noqa: E731
+        return said(cases) + whole_fives(said(quiet))
+
+    without = count(True)
+    answered = without + count(False)
+    return {"answered": answered, "waived": without} if answered >= FLOOR else None
 
 
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None,

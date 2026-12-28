@@ -34,6 +34,9 @@ describe("stepAnswer", () => {
       stage: "late",
       note: "A decision was likely by Nov 8, 2026. That day has passed.",
     });
+    // USCIS's posted time: the day stands in the figure, so the note says only whose time it was.
+    const posted = { ...win("2026-07-09", "2026-11-08"), datedBy: "USCIS's posted time (as of Dec 15, 2026)" };
+    expect(stepAnswer({ nowLine: "By USCIS's posted time (as of Dec 15, 2026), a decision was likely by Nov 8, 2026.", nowWindow: posted }, i485)?.note).toBe("USCIS's posted time (as of Dec 15, 2026)");
   });
 
   it("says a span with no likeliest day by its months, or by its end once it's begun, with the sentence it rests on", () => {

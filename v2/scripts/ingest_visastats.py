@@ -35,7 +35,8 @@ KEEP_SHARE = 0.5
 CASE_FLOOR = 100
 OFFICER_FLOOR = 100
 
-# Column by the tracker's own header.
+# Column by the tracker's own header. Every one has to be there: a renamed column would otherwise empty its field for
+# every stored case (its "I-140 DECISION" became "CASE DECISION" on Dec 27 2026).
 CASE_COLUMNS = {
     "petition": "PETITION", "priority_date": "PRIORITY DATE (OR FILING DATE)", "criteria_path": "CRITERIA PATH",
     "filing_assistance": "FILING & CASE ASSISTANCE", "case_basis": "CASE BASIS (FREE FORM)",
@@ -45,14 +46,12 @@ CASE_COLUMNS = {
     "service_center_text": "I-140 SERVICE CENTER", "block": "I-140 BLOCK #", "premium_text": "PP (PREMIUM PROCESSING)",
     "pp_request_date": "PP REQUEST DATE", "rfe_status": "RFE / NOID STATUS", "rfe_dates": "RFE / NOID DATES",
     "rfe_count": "RFE / NOID COUNT", "rfe_details": "RFE / NOID DETAILS", "rfe_responded": "RFE / NOID RESPONDED",
-    "rfe_officer": "RFE OFFICER #", "silent_updates": "SILENT UPDATE DATES", "decision": "I-140 DECISION",
+    "rfe_officer": "RFE OFFICER #", "silent_updates": "SILENT UPDATE DATES", "decision": "CASE DECISION",
     "decision_date": "DECISION DATE", "duration_days": "CASE DURATION (DAYS)", "notes": "NOTES AND THOUGHTS (FREE FORM)",
     "comments": "COMMENTS (ANY USER)", "updated": "UPDATED", "created": "CREATED",
 }
-CASE_REQUIRED = ("petition", "priority_date", "decision", "decision_date", "created")
 OFFICER_COLUMNS = {"petition": "PETITION", "officer": "RFE OFFICER #", "rfe_status": "RFE / NOID STATUS",
-                   "decision": "I-140 DECISION", "details": "RFE / NOID DETAILS", "rfe_dates": "RFE / NOID DATES"}
-OFFICER_REQUIRED = ("petition", "officer")
+                   "decision": "CASE DECISION", "details": "RFE / NOID DETAILS", "rfe_dates": "RFE / NOID DATES"}
 CENTERS = {"tsc": "TSC", "texas": "TSC", "texas service center": "TSC", "nsc": "NSC", "nebraska": "NSC",
            "nebraska service center": "NSC"}
 PLACEHOLDERS = ("be the first to comment",)
@@ -92,19 +91,19 @@ def premium(v: str | None) -> str | None:
     return None
 
 
-def index_of(heads: list[str], wanted: dict[str, str], required: tuple[str, ...], what: str) -> dict[str, int]:
+def index_of(heads: list[str], wanted: dict[str, str], what: str) -> dict[str, int]:
     at = {field: heads.index(h) for field, h in wanted.items() if h in heads}
-    missing = [f for f in required if f not in at]
+    missing = [f for f in wanted if f not in at]
     if missing:
         raise Refused(f"the {what} columns changed: no {', '.join(missing)} in {heads[:12]}")
     return at
 
 
 def parse_cases(bundle: dict) -> list[dict]:
-    at = index_of(bundle["heads"], CASE_COLUMNS, CASE_REQUIRED, "tracker")
+    at = index_of(bundle["heads"], CASE_COLUMNS, "tracker")
     if any(h.upper() == "AUTHOR" for h in bundle["heads"]):
         raise Refused("the bundle carries the author column; the browser read must leave it out")
-    cell = lambda r, f: clean(r[at[f]]) if f in at and at[f] < len(r) else None  # noqa: E731
+    cell = lambda r, f: clean(r[at[f]]) if at[f] < len(r) else None  # noqa: E731
     out = []
     for r in bundle["rows"]:
         if not any(clean(c) for c in r):
@@ -139,8 +138,8 @@ def parse_cases(bundle: dict) -> list[dict]:
 
 
 def parse_officers(bundle: dict) -> list[dict]:
-    at = index_of(bundle["heads"], OFFICER_COLUMNS, OFFICER_REQUIRED, "officer lookup")
-    cell = lambda r, f: clean(r[at[f]]) if f in at and at[f] < len(r) else None  # noqa: E731
+    at = index_of(bundle["heads"], OFFICER_COLUMNS, "officer lookup")
+    cell = lambda r, f: clean(r[at[f]]) if at[f] < len(r) else None  # noqa: E731
     out = []
     for r in bundle["rows"]:
         if not cell(r, "officer"):

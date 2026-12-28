@@ -5,6 +5,7 @@
  */
 import { VISA_STATUSES } from "@convex/lib/visaStatus";
 import { FORM_PAGES } from "@/lib/uscisForms";
+import type { AsylumFigures } from "@/lib/asylumFigures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONSULAR_PAUSE } from "@/lib/consular/facts";
 
@@ -119,12 +120,14 @@ const getStepPlaces = vi.fn(async () => ({
   family: [],
 }));
 const getPostSummary = vi.fn();
+const getAsylumFigures = vi.fn(async (): Promise<AsylumFigures | null> => null);
 vi.mock("@/lib/db/reportedSummary", () => ({
   getReportedSummary: () => getReportedSummary(),
   getOfficeSummary: (...a: unknown[]) => getOfficeSummary(...a),
   getOfficeFamilySummary: (...a: unknown[]) => getOfficeFamilySummary(...a),
   getFamilySummary: () => getFamilySummary(),
   getStepPlaces: () => getStepPlaces(),
+  getAsylumFigures: () => getAsylumFigures(),
   getPostSummary: (...a: unknown[]) => getPostSummary(...a),
 }));
 const getReportedOverview = vi.fn();
@@ -168,6 +171,7 @@ import {
   readStepTimes,
   readTimelines,
   readUscisI140,
+  readUscisAsylum,
   readUscisI130,
   readUscisI485, readUscisProcessingTimes,
   readUscisDecisions,
@@ -632,7 +636,7 @@ describe("the receipt-number sample", () => {
     fits("getReceiptBlock", r);
     if (!r.ok) return;
     expect(r.data).toMatchObject({ block: "EAC359021", series: "lockbox", numbers: 10_000, estimated: false, forms: [], employmentBasedI485: null });
-    expect(r.data.countsNote).toMatch(/hasn't reached this paper block yet/);
+    expect(r.data.countsNote).toMatch(/hasn't reached this one yet/);
     expect(r.data.countsNote).toMatch(/no estimated share/);
     // The neighbours come from the stored counts of the same run: a block with none is passed over.
     expect(r.data).toMatchObject({ before: "EAC359020", after: "EAC359024" });
@@ -1151,6 +1155,39 @@ describe("the H-1B six-year limit", () => {
   });
 });
 
+describe("asylum at USCIS", () => {
+  it("gives USCIS's last day by office, and nothing from people until enough have shared", async () => {
+    const r = await readUscisAsylum();
+    fits("getUscisAsylum", r);
+    expect(r).toMatchObject({ ok: true, data: { reportedWaits: null, unreadable: [], byOffice: { to: "2024-12-31" } }, meta: { asOf: "2024-12-31" } });
+    const { byOffice } = (r as { data: { byOffice: { all: { quarter: Record<string, number> }; offices: { quarter: Record<string, number> }[] } } }).data;
+    expect(byOffice.offices.reduce((n, o) => n + o.quarter.filed!, 0)).toBe(byOffice.all.quarter.filed);
+  });
+
+  it("sends the shared waits as totals, with no count beside an office's, and names them when they can't be read", async () => {
+    getAsylumFigures.mockResolvedValueOnce({
+      builtOn: "2027-01-04",
+      all: [{ id: "filedToInterview", label: "Filing to interview", weeks: 103, people: 24 }],
+      offices: [{ id: "newark", name: "Newark, NJ", waits: { filedToInterview: 98 } }],
+      outcomes: { asOf: "2027-01-04", granted: 10, referred: 9, denied: 2, total: 21 },
+    });
+    const r = await readUscisAsylum();
+    fits("getUscisAsylum", r);
+    expect(r).toMatchObject({
+      data: {
+        reportedWaits: {
+          steps: [{ id: "filedToInterview", medianWeeks: 103, people: 24 }],
+          offices: [{ id: "newark", name: "Newark, NJ", steps: [{ id: "filedToInterview", medianWeeks: 98 }] }],
+          outcomes: { decisions: 21, granted: 10, referredToJudge: 9, denied: 2 },
+        },
+      },
+    });
+    forgetKeptFigures();
+    getAsylumFigures.mockRejectedValueOnce(new Error("down"));
+    expect(await readUscisAsylum()).toMatchObject({ ok: true, data: { reportedWaits: null, unreadable: ["reportedWaits"] } });
+  });
+});
+
 describe("no answer holds a receipt number", () => {
   const reads: [string, () => Promise<ReadResult<unknown>>][] = [
     ["getReceiptBlocks", () => readReceiptBlocks()],
@@ -1170,6 +1207,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
     ["getUscisRelatives", () => readUscisI130()],
+    ["getUscisAsylum", () => readUscisAsylum()],
     ["getUscisQuarterlyFigures", () => readUscisQuarterlyFigures("u_visa")],
   ];
 

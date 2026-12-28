@@ -16,6 +16,7 @@
  * USCIS's, with USCIS's own dates.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { MoreText } from "@/components/data/MoreText";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -266,11 +267,7 @@ export default async function UscisProcessingTimesPage() {
           How long USCIS took to decide a typical case of each form
           {quarter ? ` in ${quarterLabel(quarter.fy, quarter.quarter)}` : " last quarter"}, from its own figures.
         </p>{" "}
-        <p className="mt-1">
-          <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
-            Waiting on one? Get an email when your case changes
-          </Link>
-        </p>
+        <NextTool href="/uscis-case-status">Waiting on one? Email me when my case changes</NextTool>
       </header>
 
       {!quarter ? (

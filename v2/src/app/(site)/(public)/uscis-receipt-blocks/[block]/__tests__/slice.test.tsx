@@ -63,7 +63,7 @@ describe("a range wider than a block", () => {
     const { container } = render(await Page(params("IOE0000")));
     const t = text(container);
     expect(t).toContain("USCIS receipts starting IOE0000");
-    expect(t).toContain("1,000,000 online receipt numbers that start IOE0000");
+    expect(t).toContain("1,000,000 receipt numbers that start IOE0000");
     expect(t).toContain("2 of 10 blocks checked in full, the rest a sample.");
     expect(t).toContain("check the rest: IOE00004 IOE00008");
     expect(t).toContain("Cases checked so far 113");

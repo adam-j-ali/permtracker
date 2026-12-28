@@ -93,7 +93,9 @@ export function CaseAlertForm({
 }) {
   const step = finished ? stepAfter(caseNumber) : null;
   const until = step ? lookFor(step, expires) : "";
-  const { observe, onFocusCapture } = useAlertFormTelemetry("case", program);
+  // One name for where the sign-up was asked, on the server's row and on all three counted steps.
+  const from = source ?? SOURCE[program];
+  const { observe, onFocusCapture } = useAlertFormTelemetry("case", from);
   const noun = programNoun(program);
   const inputId = useId();
   const noteId = useId();
@@ -129,7 +131,7 @@ export function CaseAlertForm({
         body: JSON.stringify({
           email: address,
           caseNumber,
-          source: source ?? SOURCE[program],
+          source: from,
           news: news || undefined,
           newsletter: newsletter || undefined,
         }),
@@ -149,9 +151,9 @@ export function CaseAlertForm({
         rememberAsked(browserStore(), caseNumber, easternDay());
         announceWatchChange();
       }
-      trackAlertSignup("case", res.ok ? "accepted" : "refused", { program, status: res.status });
+      trackAlertSignup("case", res.ok ? "accepted" : "refused", { source: from, program, status: res.status });
     } catch {
-      trackAlertSignup("case", "error", { program });
+      trackAlertSignup("case", "error", { source: from, program });
       setState({
         kind: "refused",
         message: "That didn't go through, which usually means the connection dropped. Try again in a moment.",

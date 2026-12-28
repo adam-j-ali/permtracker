@@ -87,7 +87,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
     );
   };
 
-  const receiptField = (field: ReceiptField, empty = "USCIS receipt number (optional)") => {
+  const receiptField = (field: ReceiptField, empty = "USCIS receipt number") => {
     const read = describeTypedReceipt(values[field] || "");
     const hint = !read
       ? empty
@@ -114,7 +114,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
 
   /** A DOL case number, typed as the agency prints it on the certification. */
   const dolNumberField = (field: DolNumberField, example: string) => (
-    <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint="As DOL prints it on the certification (optional)">
+    <FormField key={field} label={labelOf(field)} name={field} error={errors?.[field]} hint="As DOL prints it on the certification">
       <CharLimit max={50}>
         <Input
           id={field}

@@ -159,4 +159,16 @@ describe("OnboardingChecklist", () => {
     expect(shownList().getByRole("button", { name: /Add your first case/ })).toBeDisabled();
     expect(shownList().getByText(`2/${CHECKLIST_ITEMS.length + 1} complete`)).toBeInTheDocument();
   });
+
+  it("ticks a firm's dates once a case of its own holds one, never for the sample's", () => {
+    state.side = "managing";
+    const dated = { pwdFilingDate: "2026-05-01" };
+    state.answers.set("cases:list", [{ ...SAMPLE, ...dated }]);
+    const { unmount } = render(<OnboardingChecklist />);
+    expect(shownList().getByRole("button", { name: /Add dates to your case/ })).toBeEnabled();
+    unmount();
+    state.answers.set("cases:list", [{ _id: "c", _creationTime: 2, caseStatus: "pwd", ...dated }]);
+    render(<OnboardingChecklist />);
+    expect(shownList().getByRole("button", { name: /Add dates to your case/ })).toBeDisabled();
+  });
 });

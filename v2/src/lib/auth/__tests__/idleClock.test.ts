@@ -6,7 +6,11 @@ const NOW = 1_800_000_000_000;
 const MIN = 60_000;
 
 describe("the idle clock every tab shares", () => {
-  beforeEach(() => localStorage.clear());
+  // The clock also lives in the tab's own memory: both go back to never started, whatever ran before.
+  beforeEach(() => {
+    startIdleClock(0);
+    localStorage.clear();
+  });
 
   it("counts down from the last activity in any tab", () => {
     startIdleClock(NOW);

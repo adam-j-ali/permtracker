@@ -259,7 +259,11 @@ export const LCA_STATUSES: FlagStatusEntry[] = [
  * Cites are 20 CFR part 655, subpart A (H-2B) and subpart B (H-2A), read on
  * eCFR as of Sep 29 2026. `forms` names which of the three the word appears on.
  */
-export const SEASONAL_STATUSES: (FlagStatusEntry & { forms: string })[] = [
+export const SEASONAL_STATUSES: (FlagStatusEntry & {
+  forms: string;
+  /** What it means on a wage request or a job order, where `summary` speaks of the application that follows one. */
+  beforeApplication?: string;
+})[] = [
   {
     status: "AVAILABLE FOR 9142A LINKING",
     label: "Available for 9142A linking",
@@ -289,6 +293,7 @@ export const SEASONAL_STATUSES: (FlagStatusEntry & { forms: string })[] = [
     label: "In process",
     pending: true,
     forms: "Every form",
+    beforeApplication: "Filed and not yet acted on.",
     summary: "Filed and not yet acted on. On an application DOL accepts it or sends a notice of deficiency within 7 days of receipt: calendar days for H-2A, business days for H-2B.",
     cite: { label: "20 CFR 655.33, 655.143", href: CFR("655", "655.143") },
   },

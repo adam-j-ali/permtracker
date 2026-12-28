@@ -340,7 +340,7 @@ export function ExtraSteps() {
           ))}
           {steps.length < ADDITIONAL_STEPS_REQUIRED ? (
             <Button type="button" variant="outline" size="sm" onClick={add} className="w-full">
-              <PlusIcon className="h-4 w-4 mr-2" />
+              <PlusIcon className="h-4 w-4" />
               {words.add} ({steps.length} of {ADDITIONAL_STEPS_REQUIRED})
             </Button>
           ) : (

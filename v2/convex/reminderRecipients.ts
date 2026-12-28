@@ -68,7 +68,7 @@ import { dropReminderRetries, dropRetries } from "./lib/alertOutboxStore";
 import { BUDGETS, REMINDER_INVITES_PER_ACCOUNT, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
-import { formatDateForDisplay, formatRelativeDays } from "./lib/digestHelpers";
+import { formatDateForDisplay } from "./lib/digestHelpers";
 import { deadlineDigestWords } from "./lib/deadlineDigestWords";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isEmailBlocked } from "./lib/emailBlocklist";
@@ -99,7 +99,7 @@ import {
   type CopyItem,
 } from "./lib/reminderRecipients";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { easternDay, emailStamp } from "./lib/time";
+import { easternDay, emailStamp, formatRelativeDays } from "./lib/time";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 
 const log = createLogger("ReminderRecipients");

@@ -289,8 +289,7 @@ export async function getNewestBulletin(): Promise<{ month: string; finalAction:
  */
 export const getFamilyLinePace = unstable_cache(
   async (): Promise<FamilyLinePace | null> => {
-    const [series, check] = await Promise.all([getFamilyBulletinSeries(), getFamilyBulletinCheck()]);
-    const board = summariseBulletins(series);
+    const [board, check] = await Promise.all([getFamilyBoard(), getFamilyBulletinCheck()]);
     if (!board) return null;
     return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`), check };
   },
@@ -308,4 +307,9 @@ export async function getBulletinBoard(): Promise<BulletinBoard | null> {
       datesForFiling: (b.datesForFiling ?? {}) as BulletinMonth["datesForFiling"],
     })),
   );
+}
+
+/** The family charts' board (F1 to F4), by the same measure. Null when the archive holds none. A failed read throws. */
+export async function getFamilyBoard(): Promise<BulletinBoard | null> {
+  return summariseBulletins(await getFamilyBulletinSeries());
 }

@@ -19,8 +19,8 @@ import {
 import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_URGENT_DAYS } from "./userDefaults";
 import { DEADLINE_LABELS } from "./perm/deadlines/types";
 import { requestNoun } from "./perm/rfeForms";
-import { caseInSentence } from "./caseLabel";
-import { upperFirst } from "./format";
+import { caseInSentence, whoseWord } from "./caseLabel";
+import { lowerFirst, upperFirst } from "./format";
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
@@ -128,6 +128,8 @@ export interface NotificationContext {
   early?: boolean;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
+  /** Whose case it is, on the account's own or its family's ("Your", "Your spouse's"): said instead of the employer. */
+  whose?: string;
   /** Days until deadline (negative = overdue) */
   daysUntilDeadline?: number;
   /** New case status (for status_change) */
@@ -418,6 +420,13 @@ function ownReminderOf({ ownWords, deadlineType, daysUntilDeadline: daysUntil, j
   return own && { ...own, daysUntil };
 }
 
+/** What a reminder is about, opening its sentence: "Your passport" on the person's own case, "PWD for Ana at Acme" on a firm's. */
+function subjectOf(noun: string, caseLabel: string, whose: string | undefined): string {
+  // "Day 150 on your asylum clock" says whose already, on the person's own case.
+  if (/\byour\b/.test(noun)) return whose === whoseWord(undefined) ? noun : `${noun} for ${caseLabel}`;
+  return whose ? `${whose} ${lowerFirst(noun)}` : `${noun} for ${caseLabel}`;
+}
+
 /**
  * Generate a notification title based on type and context.
  *
@@ -519,11 +528,11 @@ export function generateNotificationMessage(
 
   switch (type) {
     case "deadline_reminder": {
-      if (context.deadlineType === VISA_LOOK_REMINDER_TYPE) return `${VISA_LOOK_REMINDER_LABEL} for ${caseLabel}. ${VISA_LOOK_REMINDER_NOTE}`;
+      if (context.deadlineType === VISA_LOOK_REMINDER_TYPE) return `${subjectOf(VISA_LOOK_REMINDER_LABEL, caseLabel, context.whose)}. ${VISA_LOOK_REMINDER_NOTE}`;
       if (isNvcDayType(context.deadlineType)) return `For ${caseLabel}, ${NVC_DAY_NEWS[context.deadlineType]}. ${NVC_DAY_NOTES[context.deadlineType]}`;
       if (isCaseNoticeType(context.deadlineType)) return `For ${caseLabel}, ${CASE_NOTICE_WORDS[context.deadlineType].news}. ${CASE_NOTICE_WORDS[context.deadlineType].note}`;
       const phrase = context.deadlineType ? DEADLINE_PHRASES[context.deadlineType] : undefined;
-      const noun = context.journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "The deadline";
+      const about = subjectOf(context.journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "Deadline", caseLabel, context.whose);
       const verb = VERBS[phrase?.verb ?? "due"];
       const days = context.daysUntilDeadline;
       // The I-94's and the visa stamp's line, after the sentence (deadlineReminderNote).
@@ -532,14 +541,14 @@ export function generateNotificationMessage(
 
       if (days !== undefined && days < 0) {
         const n = Math.abs(days);
-        return withNote(`${noun} for ${caseLabel} ${verb.past} ${n} day${n === 1 ? "" : "s"} ago. Review the case now.`);
+        return withNote(`${about} ${verb.past} ${n} day${n === 1 ? "" : "s"} ago. Review the case now.`);
       }
       if (formattedDate) {
-        if (days === 0) return withNote(`${noun} for ${caseLabel} ${verb.now} today (${formattedDate}).`);
-        if (days === 1) return withNote(`${noun} for ${caseLabel} ${verb.now} tomorrow (${formattedDate}).`);
-        return withNote(`${noun} for ${caseLabel} ${verb.now} on ${formattedDate}.`);
+        if (days === 0) return withNote(`${about} ${verb.now} today (${formattedDate}).`);
+        if (days === 1) return withNote(`${about} ${verb.now} tomorrow (${formattedDate}).`);
+        return withNote(`${about} ${verb.now} on ${formattedDate}.`);
       }
-      return withNote(`${noun} for ${caseLabel} is coming up. Review the case for details.`);
+      return withNote(`${about} is coming up. Review the case for details.`);
     }
 
     case "status_change": {
@@ -568,22 +577,22 @@ export function generateNotificationMessage(
     }
 
     case "rfe_alert": {
-      const rfe = requestNoun(context.requestNotice, context.requestForm);
+      const about = subjectOf(`${requestNoun(context.requestNotice, context.requestForm)} response`, caseLabel, context.whose);
       if (context.daysUntilDeadline !== undefined) {
         if (context.daysUntilDeadline < 0) {
-          return `${rfe} response for ${caseLabel} is overdue. USCIS's response deadline has passed. Submit your response immediately.`;
+          return `${about} is overdue. USCIS's response deadline has passed. Submit your response immediately.`;
         }
         if (context.daysUntilDeadline === 0) {
-          return `${rfe} response for ${caseLabel} is due today. Submit your response to USCIS immediately.`;
+          return `${about} is due today. Submit your response to USCIS immediately.`;
         }
         if (context.daysUntilDeadline === 1) {
-          return `${rfe} response for ${caseLabel} is due tomorrow. Prepare and submit your response soon.`;
+          return `${about} is due tomorrow. Prepare and submit your response soon.`;
         }
       }
       if (formattedDate) {
-        return `${rfe} response for ${caseLabel} is due on ${formattedDate}. Prepare your response to USCIS.`;
+        return `${about} is due on ${formattedDate}. Prepare your response to USCIS.`;
       }
-      return `${rfe} response for ${caseLabel} is due soon. Review the case for the response deadline.`;
+      return `${about} is due soon. Review the case for the response deadline.`;
     }
 
     case "auto_closure": {

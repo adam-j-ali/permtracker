@@ -2,7 +2,7 @@
 title: "EB-3 Other Workers: the separate line inside EB-3"
 description: "Other Workers is EB-3 for jobs needing under two years of training. It has its own cutoff, a 10,000 cap, and 60,128 approved petitions waiting in Sep 2026."
 date: "2026-09-26"
-updated: "2026-12-22"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/eb3-other-workers.webp"
 imageAlt: "The employment cutoffs on permtracker.app on December 22, 2026, category by category and country by country, with Other Workers on its own row"
@@ -14,13 +14,27 @@ seoDescription: "What EB-3 Other Workers is, why its cutoff trails the rest of E
 published: true
 ---
 
-EB-3 Other Workers is the part of EB-3 for jobs that need less than two years of training or experience. It shares EB-3's name and its I-140 form, and it has its own line: its own cutoff on the visa bulletin, its own cap, and a much longer wait than the rest of EB-3. Its cutoff for each country is on PERM Tracker's [visa bulletin lines](/visa-bulletin/categories), with each line's history read from the State Department's own bulletins.
+EB-3 Other Workers is the part of EB-3 for jobs that need less than two years of training or experience. It has its own cutoff on the visa bulletin, its own yearly cap, and a much longer wait than the rest of EB-3.
+
+PERM Tracker's [visa bulletin lines](/visa-bulletin/categories) show its cutoff for each country, with the history read from the State Department's own bulletins.
 
 ## What counts as an Other Worker
 
-The definition is in the regulation, [8 CFR 204.5(l)(2)](https://www.ecfr.gov/current/title-8/section-204.5): a worker capable of "performing unskilled labor (requiring less than two years training or experience), not of a temporary or seasonal nature". A skilled worker's job needs at least two years, and a professional's needs a bachelor's degree.
+What the job needs decides the category, whatever your résumé says.
 
-The job decides the category, whatever your résumé says. Section 204.5(l)(4) says the call "will be based on the requirements of training and/or experience placed on the job by the prospective employer, as certified by the Department of Labor." So a worker with a master's degree whose PERM job needs six months of experience is an Other Worker. The PERM's minimum requirements set the category. [EB-2 vs EB-3 on a PERM](/guides/eb2-vs-eb3-perm) covers the same rule one level up.
+<Fork
+  ask="How much training does the job need?"
+  ways={[
+    { when: "Under 2 years", then: "Other Worker", note: "Of training or experience. The rule calls it unskilled labor", tint: "wait" },
+    { when: "2 years or more", then: "Skilled worker", note: "The rest of EB-3", tint: "flat" },
+    { when: "A bachelor's degree", then: "Professional", note: "The rest of EB-3", tint: "flat" }
+  ]}
+  note="8 CFR 204.5(l)(2). The work also can't be temporary or seasonal."
+/>
+
+So a worker with a master's degree whose PERM job needs six months of experience is an Other Worker. The rule says the call "will be based on the requirements of training and/or experience placed on the job by the prospective employer, as certified by the Department of Labor" ([8 CFR 204.5(l)(4)](https://www.ecfr.gov/current/title-8/section-204.5)).
+
+[EB-2 vs EB-3 on a PERM](/guides/eb2-vs-eb3-perm) covers the same rule one level up.
 
 ## Its own cutoff, years behind
 
@@ -28,18 +42,21 @@ The visa bulletin prints Other Workers as its own row under EB-3, beside the res
 
 <BulletinRowsNow categories={["EB3", "EW3"]} />
 
-The gap opened in the Jun 2022 bulletin, when Other Workers went from current to 08MAY19 while the rest of EB-3 stayed current. Each October since, from the archive on this site:
+In October 2021 both rows were current, which means every priority date could go ahead. In June 2022 Other Workers got a cutoff of May 8, 2019, and that October it stood at June 1, 2020, with the rest of EB-3 still current. This is the gap since then, for the rest of the world:
 
-| October bulletin | EB-3, rest of the world | Other Workers, rest of the world |
-|---|---|---|
-| 2021 | C | C |
-| 2022 | C | 01JUN20 |
-| 2023 | 01DEC21 | 01AUG20 |
-| 2024 | 15NOV22 | 01DEC20 |
-| 2025 | 01APR23 | 15JUL21 |
-| 2026 | 15MAY24 | 01JAN22 |
+<BarsFigure
+  label="How far Other Workers sat behind the rest of EB-3"
+  bars={[
+    { label: "October 2023", value: 16, text: "16 months", tone: "yellow", sub: "August 1, 2020, against December 1, 2021" },
+    { label: "October 2024", value: 23.5, text: "23.5 months", tone: "yellow", sub: "December 1, 2020, against November 15, 2022" },
+    { label: "October 2025", value: 20.5, text: "20.5 months", tone: "yellow", sub: "July 15, 2021, against April 1, 2023" },
+    { label: "October 2026", value: 28.5, text: "28.5 months", tone: "yellow", sub: "January 1, 2022, against May 15, 2024" },
+    { label: "January 2027", value: 26.5, text: "26.5 months", tone: "yellow", sub: "June 1, 2022, against August 15, 2024" }
+  ]}
+  counted="Final action cutoffs in the State Department's bulletins, rest of the world."
+/>
 
-"C" means current: every priority date could go ahead. [The visa bulletin page](/visa-bulletin) has every month, and [Your place in the green card line](/tools/i485-queue-position?category=EW3) reads your own date against the Other Workers row.
+[The visa bulletin page](/visa-bulletin) has every month, and [Your place in the green card line](/tools/i485-queue-position?category=EW3) reads your own date against the Other Workers row.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/eb3-other-workers-cutoff.webp"
@@ -52,62 +69,83 @@ The gap opened in the Jun 2022 bulletin, when Other Workers went from current to
 
 ## Why: a small cap and a fast-growing line
 
-Start with the cap. The bulletin's own notes put EB-3 at 28.6% of the employment-based total, "not more than 10,000 of which" go to Other Workers. State's FY2026 limits sheet repeats it: the category "is currently entitled to up to 10,000" of EB-3's numbers. A 1997 law, NACARA, cuts the 10,000 by up to 5,000 a year to offset its own adjustments. The Jul 2026 bulletin says that for FY2026 "this reduction will be limited to approximately 150."
+Far more people are waiting than the line can take in a year.
 
-Here are the visas used in fiscal 2024, from Table V of State's Report of the Visa Office (families included):
+<BarsFigure
+  label="The line against what it can take"
+  bars={[
+    { label: "Approved petitions waiting", value: 60128, text: "60,128", tone: "yellow", sub: "Workers alone, September 2026" },
+    { label: "The most it can get in a year", value: 10000, text: "10,000" },
+    { label: "Visas used in fiscal 2024", value: 8724, text: "8,724", sub: "Families included" }
+  ]}
+  counted="USCIS's count of petitions waiting for a visa number, and the State Department's bulletin notes and Report of the Visa Office, Table V."
+/>
 
-| Chargeability | Other Workers visas, FY2024 |
-|---|---|
-| Rest of the world | 5,281 |
-| Mexico | 2,207 |
-| Philippines | 1,047 |
-| China (mainland born) | 177 |
-| India | 12 |
-| **All** | **8,724** |
+EB-3 gets 28.6% of the employment-based total, "not more than 10,000 of which" go to Other Workers. A 1997 law, NACARA, takes up to 5,000 a year off that. The July 2026 bulletin says that for fiscal 2026 "this reduction will be limited to approximately 150."
 
-Then there's the line behind it. USCIS counts approved petitions whose beneficiary is waiting for a visa number. As of Sep 2026 (https://www.uscis.gov/sites/default/files/document/data/eb_i140_i360_i526_performancedata_fy2026_q4_v1.xlsx):
+Families make the gap wider. In fiscal 2023 and 2024 each Other Worker came with enough family that DHS counted 2.3 to 2.5 green cards per worker ([Yearbook Table 7](https://ohss.dhs.gov/topics/immigration/yearbook/2024)), the highest of the three big employment lines.
 
-| Approved Other Workers petitions waiting, Sep 2026 | Count |
-|---|---|
-| Rest of the world | 45,739 |
-| Mexico | 7,492 |
-| Philippines | 5,705 |
-| China | 964 |
-| India | 228 |
-| **All** | **60,128** |
+<BarsFigure
+  label="Approved petitions waiting, by country of birth"
+  bars={[
+    { label: "Rest of the world", value: 45739, text: "45,739", sub: "5,281 visas used in fiscal 2024" },
+    { label: "Mexico", value: 7492, text: "7,492", sub: "2,207 visas used" },
+    { label: "Philippines", value: 5705, text: "5,705", sub: "1,047 visas used" },
+    { label: "China", value: 964, text: "964", sub: "177 visas used" },
+    { label: "India", value: 228, text: "228", sub: "12 visas used" }
+  ]}
+  counted="Petitions as of September 2026, workers alone. Visas in fiscal 2024, families included."
+/>
 
-Those are primary applicants only. In fiscal 2023 and 2024 each Other Workers principal came with enough family that DHS counted 2.3 to 2.5 green cards per principal ([Yearbook Table 7](https://ohss.dhs.gov/topics/immigration/yearbook/2024)), the highest ratio of the three big employment lines.
+And the line is still growing.
 
-And the line is still growing. USCIS's I-140 file (https://www.uscis.gov/sites/default/files/document/data/i140_rec_by_class_country_fy2026_q4_v1.xlsx) counts approved Other Workers petitions by the fiscal year USCIS received them, as they stood at the end of Sep 2026:
+<BarsFigure
+  label="Approved Other Workers petitions, by the year USCIS received them"
+  bars={[
+    { label: "Fiscal 2016", value: 3435, text: "3,435" },
+    { label: "Fiscal 2019", value: 5433, text: "5,433" },
+    { label: "Fiscal 2022", value: 9087, text: "9,087" },
+    { label: "Fiscal 2024", value: 15065, text: "15,065" },
+    { label: "Fiscal 2025", value: 22950, text: "22,950" },
+    { label: "Fiscal 2026", value: 17226, text: "17,226 so far", sub: "Will rise as USCIS decides the rest" }
+  ]}
+  counted="USCIS's I-140 file, as the petitions stood at the end of September 2026."
+/>
 
-| Received in | Approved as Other Workers |
-|---|---|
-| FY2016 | 3,435 |
-| FY2019 | 5,433 |
-| FY2022 | 9,087 |
-| FY2024 | 15,065 |
-| FY2025 | 22,950 |
-| FY2026, so far | 17,226 |
+Of the fiscal 2025 petitions, 7,074 were for people born in Vietnam, 2,273 in the Philippines and 1,404 in Brazil. Vietnam and Brazil share the rest of the world's row with everyone not listed separately.
 
-Of the FY2025 petitions, 7,074 were for people born in Vietnam, 2,273 in the Philippines and 1,404 in Brazil. FY2026's count will rise as USCIS decides the ones still waiting. Vietnam and Brazil are charged to the rest of the world, so they share that row with everyone not listed separately.
+Both counts are USCIS's own files: [petitions waiting for a visa](https://www.uscis.gov/sites/default/files/document/data/eb_i140_i360_i526_performancedata_fy2026_q4_v1.xlsx) and [petitions by year received](https://www.uscis.gov/sites/default/files/document/data/i140_rec_by_class_country_fy2026_q4_v1.xlsx).
 
 ## Most finish abroad
 
-In fiscal 2024, 27% of Other Workers green cards were adjustments of status inside the US. In 2023 it was 41%. The rest were immigrant visas through a consulate (DHS Yearbook Table 7). That matters for two reasons:
+Most Other Workers get an immigrant visa at a consulate. Few finish inside the US, with an I-485.
 
-- USCIS's I-485 inventory misses most of this line. It only counts people adjusting inside the US, so the I-485s pending on [Your place in the green card line](/tools/i485-queue-position#i485-ahead) are a small slice of the Other Workers queue.
-- The next step is usually the National Visa Center rather than an I-485. USCIS's consular processing page (https://www.uscis.gov/green-card/green-card-processes-and-procedures/consular-processing) says that for someone applying abroad it sends the approved petition to NVC, where it "will remain there until an immigrant visa number is available for you."
+<BarsFigure
+  label="Other Workers green cards finished inside the US"
+  max={100}
+  bars={[
+    { label: "Fiscal 2023", value: 41, text: "41%" },
+    { label: "Fiscal 2024", value: 27, text: "27%" }
+  ]}
+  counted="DHS Yearbook, Table 7."
+/>
+
+So USCIS's I-485 inventory misses most of this line. The I-485s pending on [Your place in the green card line](/tools/i485-queue-position#i485-ahead) are a small slice of it.
+
+It also means the next step is usually the National Visa Center (NVC). For someone applying abroad, USCIS sends the approved petition there, where it "will remain there until an immigrant visa number is available for you" ([USCIS on consular processing](https://www.uscis.gov/green-card/green-card-processes-and-procedures/consular-processing)).
 
 ## Where you stand
 
-[Your place in the green card line](/tools/i485-queue-position?category=EW3&country=worldwide) counts everyone ahead of a priority date in this line, by country. That covers approved petitions waiting (the USCIS count above, spread by priority date), petitions still waiting for approval, and cases already current, with families counted. It's a range. Beside it sit years at the pace the line got green cards in the newest published year. That's arithmetic on a past year, and it isn't a date.
+[Your place in the green card line](/tools/i485-queue-position?category=EW3&country=worldwide) counts everyone ahead of a priority date in this line, by country, families included. The answer is a range.
+
+It covers approved petitions waiting, petitions still waiting for approval, and cases already current. Beside it are the years that would take at the pace of the newest published year. That's arithmetic on a past year, and it isn't a date.
 
 ## What this can't tell you
 
-- This page can't tell you when your date becomes current. The cap shrinks or grows with NACARA and with numbers falling down from EB-1 and EB-2, and the line keeps taking new entrants. Nothing on this site forecasts the bulletin.
-- It can't say how many waiting petitions are the same person. USCIS's notes to the count say it "could contain multiple petitions for a single individual." Nobody publishes how many.
-- It can't say whether your job is really an Other Workers job. That's the PERM's minimum requirements, read against the regulation. An attorney reads your case, and this page doesn't.
-- It can't say whether you can move to skilled EB-3. A new PERM with a job needing two or more years can lead to a new I-140 in the skilled row, and the priority date can carry over under conditions [the priority date retention tool](/tools/job-change-check#exact-days) walks through. Whether that's worth doing is a case decision.
+- When your date becomes current. The cap moves with NACARA and with numbers falling down from EB-1 and EB-2, and new people keep joining the line.
+- How many waiting petitions are the same person. USCIS says its count "could contain multiple petitions for a single individual", and nobody publishes how many.
+- Whether your job is really an Other Workers job. An attorney reads the PERM's minimum requirements against the rule.
+- Whether you can move to skilled EB-3. A new PERM for a job needing two or more years can lead to a new I-140 there, and the priority date can carry over under conditions [the priority date retention tool](/tools/job-change-check#exact-days) walks through.
 
 ## Related
 

@@ -216,6 +216,7 @@ export function TimelineGrid({
                   startDate={startDate}
                   endDate={endDate}
                   months={months}
+                  today={day}
                   rowHeight={rowHeight}
                   onCaseNameClick={onCaseNameClick}
                   onRowClick={onRowClick}

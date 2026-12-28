@@ -39,7 +39,8 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
+import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
+import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
@@ -205,7 +206,7 @@ const SAMPLE_SOURCE =
 const FORM_RE = /^[A-Z]{1,3}-?\d{1,4}[A-Z]{0,3}$/;
 /** What a block is, for a refusal: the one block rule's three runs (convex/lib/receiptBlocks.ts). Never echoes the input. */
 const BLOCK_WORDS =
-  "A block is the start of a receipt number: IOE and five digits online (IOE09366), a center's letters and six digits for paper lockbox numbers (EAC359021), or a center's letters, the year and a day for paper day numbers (SRC25304). Never send a whole receipt number.";
+  "A block is the start of a receipt number: IOE and five digits (IOE09366), a center's letters and six digits for its lockbox numbers (EAC359021), or a center's letters, the year and a day for its day numbers (SRC25304). Never send a whole receipt number.";
 
 /** "i485" or "I-485" as "I-485"; null for anything that isn't shaped like a USCIS form. */
 export function formName(input: string | null | undefined): string | null {
@@ -238,7 +239,7 @@ export async function readReceiptBlocks(formInput?: string | null, nearInput?: s
   if (near && !nearSeries) return bad(`near must be a block. ${BLOCK_WORDS}`);
   // The estimate covers online numbers only; a paper block's own counts are its one-block answer.
   if (near && nearSeries !== "online") {
-    return bad(`The estimate this list draws from covers online blocks only, so near must be IOE and five digits. The cases checked so far in ${near} are at /v1/uscis/receipt-blocks/${near}.`);
+    return bad(`The estimate this list draws from covers IOE blocks only, so near must be IOE and five digits. The cases checked so far in ${near} are at /v1/uscis/receipt-blocks/${near}.`);
   }
   return keep(`blocks:${asked ?? ""}:${near ?? ""}`, async () => {
     const [doc, meta] = await Promise.all([getSampleBlocks(), getSampleMeta().catch(softFail("api/figureReads.sampleMeta", null))]);
@@ -315,7 +316,7 @@ function countsNote(series: string, every: boolean, estimated: boolean): string 
   const why =
     series === "online"
       ? "The estimate holds no form in this block yet"
-      : "PERM Tracker's estimate reaches a paper block once the sample covers it, and it hasn't reached this paper block yet";
+      : "PERM Tracker's estimate reaches a service center block once the sample covers it, and it hasn't reached this one yet";
   return `${why}, so there's no estimated share and no margin. These are counts of the cases checked so far. They aren't a random draw from the block, so they describe those cases only.`;
 }
 
@@ -898,6 +899,54 @@ export async function readUscisI130(): Promise<ReadResult<Record<string, unknown
         source: `${USCIS}: the quarterly I-130 counts by office. decidedPer100Pending is worked out from them.`,
         asOf: newest?.quarterEnd ?? where?.[where.length - 1]?.quarterEnd ?? null,
         url: `${SITE_URL}/uscis-processing-times/i-130#moved-to-field-office`,
+      },
+    };
+  });
+}
+
+const asylumCounts = ({ waiting, quarter }: (typeof ASYLUM_COUNTS)["all"]) => ({
+  waiting: Object.entries(waiting).map(([asOf, cases]) => ({ asOf, cases })),
+  quarter: { filed: quarter.filed, finished: quarter.finished, granted: quarter.granted, deniedOrReferred: quarter.refused, closed: quarter.closed },
+});
+
+/**
+ * Asylum at USCIS (Form I-589): each asylum office's counts up to the last day USCIS published by office, and what the
+ * asylum cases people share or save here add up to. Those are totals alone, by the page's own rules (src/lib/asylumFigures.ts):
+ * a case is never listed or sent by itself.
+ */
+export async function readUscisAsylum(): Promise<ReadResult<Record<string, unknown>>> {
+  return keep("asylum", async () => {
+    const { unreadable, soft } = partsReader("asylum");
+    const shared = await soft("reportedWaits", getAsylumFigures());
+    return {
+      ok: true,
+      data: {
+        byOffice: {
+          from: ASYLUM_COUNTS.from,
+          to: ASYLUM_COUNTS.end,
+          readOn: ASYLUM_COUNTS.readOn,
+          sourceFile: ASYLUM_COUNTS.workbook,
+          all: asylumCounts(ASYLUM_COUNTS.all),
+          offices: ASYLUM_COUNTS.offices.map((o) => ({ id: o.id, name: o.name, ...asylumCounts(o) })),
+        },
+        reportedWaits: shared && {
+          builtOn: shared.builtOn,
+          steps: shared.all.map((w) => ({ id: w.id, label: w.label, medianWeeks: w.weeks, people: w.people })),
+          offices: shared.offices.map((o) => ({ id: o.id, name: o.name, steps: Object.entries(o.waits).map(([id, medianWeeks]) => ({ id, medianWeeks })) })),
+          outcomes: shared.outcomes && {
+            asOf: shared.outcomes.asOf,
+            decisions: shared.outcomes.total,
+            granted: shared.outcomes.granted,
+            referredToJudge: shared.outcomes.referred,
+            denied: shared.outcomes.denied,
+          },
+        },
+        unreadable,
+      },
+      meta: {
+        source: `${USCIS}: the asylum office workbook for October to December 2024, the newest it has published by office. reportedWaits is self-reported, from the asylum cases reported to PERM Tracker.`,
+        asOf: ASYLUM_COUNTS.end,
+        url: `${SITE_URL}/uscis-processing-times/i-589`,
       },
     };
   });

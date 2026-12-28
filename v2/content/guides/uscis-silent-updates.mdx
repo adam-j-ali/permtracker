@@ -53,12 +53,29 @@ An event on your file can move a date without changing your status, in USCIS's o
   ask="Something is recorded on your case. What do you see?"
   ways={[
     { when: "A step USCIS shows", then: "A new status or a new history entry", note: "Everyone with the receipt number sees it", tint: "good", picture: "email" },
-    { when: "Internal or administrative work", then: "Only a date or a code moves", note: "The silent update. It may not affect the outcome at all", tint: "aside", picture: "folder" }
+    { when: "Internal work only", then: "Only a date or a code moves", note: "The silent update. It may not affect the outcome at all", tint: "aside", picture: "folder" }
   ]}
   note="USCIS: the modified date &quot;is updated when an event occurs related to a receiptNumber,&quot; and &quot;Internal or administrative updates that do not impact the outcome of a case may also cause a modifiedDate update.&quot;"
 />
 
 It may be a step toward a decision, or it may be a file moving between offices, a record being touched, or a routine check.
+
+## Why does my case show an update from that day?
+
+USCIS updates many open cases on the same days, so the date alone says nothing about your case.
+
+<BarsFigure
+  label="Open cases carrying an update from the same few days"
+  max={100}
+  bars={[
+    { label: "I-485: July 11 to 13, 2026", sub: "1,446 open cases read", value: 33, text: "About 1 in 3", tone: "blue" },
+    { label: "I-130: February 17 to 21, 2022", sub: "1,133 open cases read", value: 20, text: "About 1 in 5", tone: "blue" },
+    { label: "N-400: May 10 or 11, 2026", sub: "1,490 open cases read", value: 10, text: "About 1 in 10", tone: "blue" }
+  ]}
+  counted="From a random draw in our sample of USCIS receipts, read on December 27, 2026. Each share is give or take about 2 points."
+/>
+
+USCIS hasn't said why it happens. That these were updates made in bulk is our reading of the days.
 
 ## FTA0, IAF, FJ, FTA1 and H008: what the codes are
 
@@ -81,7 +98,11 @@ USCIS has never published a key to the codes in your account. Three of the commo
 
 To see yours laid out by date, paste them into the [USCIS account reader](/uscis-account-reader), and [look up any code](/uscis-account-reader#codes) there, with where each meaning comes from.
 
+<FinePrint summary="Where those two lists are published">
+
 The manual is [a scan USCIS released under the Freedom of Information Act](https://www.uscis.gov/sites/default/files/document/foia/CLAIMS_3_Database_User_Manual.pdf), and its code table is Attachment C. The data standard is [NIEM's list of benefit document statuses](https://niem.github.io/model/5.0/scr/BenefitDocumentStatusCategoryCodeSimpleType/), in that standard's section for screening data.
+
+</FinePrint>
 
 **One caution goes with every row.** The letters match, but USCIS has never said the codes in your account are the ones in that old table. A [DHS privacy filing](https://www.dhs.gov/sites/default/files/2024-07/24_0731_priv_pia-uscis-071a-myuscisaccountexperience-appendixb-update.pdf) says the CLAIMS 3 system updates your account at "each step in the case management process", and the steps it lists include automated background checks. The record stops there.
 
@@ -123,7 +144,11 @@ A receipt number reaches only the public data, and the codes behind silent updat
   ]}
 />
 
+<FinePrint summary="The account terms, word for word">
+
 USCIS's [account terms](https://myaccount.uscis.gov/legal-terms) bar account holders from sharing their password "with anyone else, or any entity or company, for their own use," and from letting another person or company "log into, access, or use" their account. They also bar "Utilizing unauthorized third-party software within the USCIS online electronic immigration system."
+
+</FinePrint>
 
 The API's one signal is the modified date. USCIS doesn't send it at all for receipts that start with IOE: the date is "Not supported where receiptNumber prefix = IOE."
 

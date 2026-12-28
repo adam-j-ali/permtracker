@@ -424,7 +424,7 @@ describe("I140Section: the receipt number read as it's typed (Nov 25 2026)", () 
 
   it("keeps the plain hint for an empty field", () => {
     renderI140Section({});
-    expect(hintOf()).toBe("USCIS receipt number (optional)");
+    expect(hintOf()).toBe("USCIS receipt number");
   });
 
   it("names the office and what's left while a receipt is typed", () => {

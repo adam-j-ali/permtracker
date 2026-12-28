@@ -79,11 +79,23 @@ A denied PERM can go to reconsideration, go to BALCA on a request for review, or
   note="In order: 20 CFR 656.24(g); 20 CFR 656.26(a); 656.24(e)(5). BALCA is the Board of Alien Labor Certification Appeals."
 />
 
-Reconsideration is narrow on purpose. New documents count only if the employer had no earlier chance to submit them, and they existed when the application was filed (656.24(g)(2)).
+Reconsideration is narrow on purpose:
 
-It's refused outright where the denial came from disregarding "a system prompt or other direct instruction" (656.24(g)(3)). The officer can also treat the request as a request for review and send it to the Board (656.24(g)(4)).
+- New documents count only if the employer had no earlier chance to submit them, and they existed when the application was filed (656.24(g)(2)).
+- It's refused outright where the denial came from disregarding "a system prompt or other direct instruction" (656.24(g)(3)).
+- The officer can treat the request as a request for review and send it to the Board (656.24(g)(4)).
 
-A request for review goes to the same officer, who assembles the file and sends it to BALCA. The Board can affirm the denial, direct the officer to grant the certification, or order a hearing, and nothing else (656.26(a)(4)(i) and 656.27(c)).
+A request for review goes to the same officer, who assembles the file and sends it to BALCA.
+
+<Fork
+  ask="What can the Board do with it?"
+  ways={[
+    { when: "Affirm", then: "The denial stands", tint: "bad", picture: "gavel" },
+    { when: "Direct a grant", then: "The officer grants the certification", tint: "good", picture: "stamp" },
+    { when: "Order a hearing", then: "A hearing is held", tint: "wait", picture: "interview" }
+  ]}
+  note="Nothing else. 20 CFR 656.26(a)(4)(i) and 656.27(c)."
+/>
 
 ## What letting the window pass costs
 

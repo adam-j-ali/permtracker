@@ -13,6 +13,7 @@
 import { hasStepTimes, measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { PhonePart } from "@/components/ui/phone-part";
+import { formFacts } from "@/lib/uscisFormFacts";
 import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
@@ -164,7 +165,8 @@ import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
-import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
+import { isMonthForm } from "@convex/lib/monthAlerts";
+import { formFollow } from "@/lib/monthFollow";
 import { queryStatic } from "@/lib/convexStatic";
 import { sampleMix } from "@/lib/uscisMonthShare";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
@@ -180,7 +182,8 @@ import { I130Offices } from "@/components/uscis/I130Offices";
 import { ASYLUM_BY_OFFICE_ID, ASYLUM_BY_OFFICE_LABEL, AsylumByOffice } from "@/components/uscis/AsylumByOffice";
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
-import { ASYLUM_REPORTED_ID, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
+import { ASYLUM_INVITED_LABEL, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
+import { ASYLUM_REPORTED_ID } from "@/components/uscis/AsylumWaits";
 import { openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { upperFirst } from "@convex/lib/format";
@@ -196,6 +199,7 @@ import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
 import { FEE_SCHEDULE, isPremiumForm, PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
+import { CENTER_NUMBERS, withIoeNumbers } from "@convex/lib/receiptWords";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -653,7 +657,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The queue by category and when premium is worth paying for, once a calculator page of their own.
   const isI140 = page.form === "I-140";
   // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
-  const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
+  const follow = monthAlertsOpen && sample ? formFollow(sample, page.form) : null;
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
   // Which filing month USCIS has reached, answered under the lead as well as in the sample's section below.
@@ -896,8 +900,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     sample && sampleShown ? (
       <PageSection foldOnPhone foldOnWide
         id="sample"
-        title={`How far USCIS has got with online ${page.form}s`}
-        foldLine={byMonth ? `At least half of those filed through ${monthWords(byMonth.reached.month)} are decided.` : "Each filing month's share decided, from our sample."}
+        title={`How far USCIS has got with ${page.form}s`}
+        foldLine={byMonth ? `At least half of the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)} are decided.` : "Each filing month's share decided, from our sample."}
       >
         <SampleMonthProgress
           doc={sample}
@@ -964,9 +968,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </div>
           </PhonePart>
         ) : null}{" "}
-        {followMonths.length > 0 ? (
+        {follow ? (
           <MonthFollowForm
-            forms={[{ form: page.form, name: page.form, months: followMonths }]}
+            forms={[follow]}
             source="uscis-form-page"
             className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
           />
@@ -978,8 +982,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           doc={paperDoc}
           form={page.form}
           paper={{
-            source: "From our large sample of USCIS receipts, paper filings only, each counted at its newest status.",
-            how: "The I-129F is filed on paper, and the status page shows the day USCIS received it only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
+            source: `From our large sample of USCIS receipts, ${CENTER_NUMBERS} only, each counted at its newest status.`,
+            how: "The status page shows the day USCIS received an I-129F only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
           }}
         />{" "}
         {yourMonth}
@@ -1227,7 +1231,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(formList?.open ? [{ id: FORM_LIST_ID, label: "Shared timelines" }] : []),
-    ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: ASYLUM_REPORTED_LABEL }] : []),
+    ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: asylumFigures ? ASYLUM_REPORTED_LABEL : ASYLUM_INVITED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(page.form === "I-589" ? [{ id: ASYLUM_BY_OFFICE_ID, label: ASYLUM_BY_OFFICE_LABEL }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
@@ -1508,7 +1512,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 {byMonth && sample ? (
                   <div className="object p-4 sm:p-5">
                     <p className="text-base leading-relaxed">
-                      <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : h1b ? " Every kind of I-129 is counted." : ""}`}</KeepWhole>
+                      <KeepWhole>{`By filing month: USCIS has decided at least half the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : h1b ? " Every kind of I-129 is counted." : ""}`}</KeepWhole>
                     </p>{" "}
                     <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
                       Every filing month
@@ -1549,7 +1553,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <UscisReceiptForm compact />
           </div>{" "}
           {/* A form with no posted time and no filing month to follow still has its receipt to watch. */}
-          {categories.length === 0 && followMonths.length === 0 ? (
+          {categories.length === 0 && !follow ? (
             <div id="receipt-alert" className="mt-5 max-w-3xl scroll-mt-24 border-2 border-border bg-card p-5">
               <UscisWatchForm source="uscis-form-page" />
             </div>
@@ -1696,7 +1700,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </>
           ) : null}{" "}
           {/* Under the answer: the fee, the edition and where to file, each from USCIS's own pages. */}
-          <FormFacts form={page.form} editions={editions} today={easternDay()} />{" "}
+          {formFacts(page.form) ? (
+            <PhonePart title={`Filing the ${page.form}`} line="The fee, the edition date, where to file and what to send." className="mt-8">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h3]:sr-only">
+                <FormFacts form={page.form} editions={editions} today={easternDay()} />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           {page.form === "I-129" ? <H1bPetitionFees /> : null}{" "}
           {counted ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">

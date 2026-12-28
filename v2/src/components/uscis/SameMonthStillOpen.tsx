@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { monthProgress, progressShare } from "@/lib/uscisSample";
 import { longDate } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -33,7 +34,7 @@ export async function SameMonthStillOpen({ form, month }: { form: string; month:
       <p className="mt-2 text-base leading-relaxed">
         {`${range ? "About " : ""}${formatInt(open)} of the ${formatInt(row.counted)} ${form}s our sample checked from that month`}
         {range ? `, 95% range ${Math.round(range.lo)}% to ${Math.round(range.hi)}%` : ""}
-        {`, as of ${longDate(doc.as_of) ?? doc.as_of}. It's a sample of online (IOE) filings, not every case, and USCIS doesn't decide in filing order.`}
+        {`, as of ${longDate(doc.as_of) ?? doc.as_of}. It's a sample of ${withIoeNumbers("cases")}, not every case, and USCIS doesn't decide in filing order.`}
       </p>{" "}
       <p className="mt-2 text-base">
         <Link href="/uscis-processing-times/i-130#sample" className="link inline-flex min-h-11 items-center font-semibold">

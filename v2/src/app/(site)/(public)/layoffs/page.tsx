@@ -1,3 +1,4 @@
+import { NextTool } from "@/components/tools/NextTool";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
@@ -96,7 +97,8 @@ export default async function LayoffsPage() {
             ), so these notices are the only public record of the layoff itself: when, where and how many. Each row is a
             filing as the state printed it.
           </p>
-        </MoreText>
+        </MoreText>{" "}
+        <NextTool href="/tools/job-change-check">What a layoff does to my green card</NextTool>
       </header>
 
       <section className="mt-8" data-answer="" aria-label="The notices held">

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { Fragment, useRef, useState } from "react";
 import { ArrowCounterClockwiseIcon, ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { CaveatBox } from "@/components/ui/note";
 import { CARD_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
 import { START, questionById, resultById, type FormResult } from "@/lib/formChooser";
 
 /**
@@ -59,8 +60,8 @@ const Answer = ({ r, info, headingRef }: { r: FormResult; info: FormInfo; headin
     <ul className="mt-5 flex flex-wrap gap-3">
       {r.forms.map((f) =>
         info[f] ? (
-          <li key={f}>
-            <Link href={info[f].href} className={buttonVariants({ variant: "default", size: "lg" })}>
+          <li key={f} className="max-w-full">
+            <Link href={info[f].href} className={cn(buttonVariants({ variant: "default", size: "lg" }), BUTTON_WRAPS)}>
               {keepWhole(`Our ${f} page`)}
               <ArrowRightIcon aria-hidden="true" className="size-4" />
             </Link>{" "}
@@ -68,8 +69,8 @@ const Answer = ({ r, info, headingRef }: { r: FormResult; info: FormInfo; headin
         ) : null,
       )}
       {r.links?.map((l) => (
-        <li key={l.href}>
-          <Link href={l.href} className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <li key={l.href} className="max-w-full">
+          <Link href={l.href} className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS)}>
             {keepWhole(l.label)}
           </Link>{" "}
         </li>

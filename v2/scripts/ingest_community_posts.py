@@ -8,6 +8,8 @@ status) ever leaves the machine the posts were read on:
     python3 scripts/ingest_community_posts.py prepare --hand-read hand-read.json --out records.json
     # on the server:
     python3 scripts/ingest_community_posts.py load records.json
+    # what people's posts say of their own asylum cases, for the asylum totals alone (scripts/lib_asylum_posts.py):
+    python3 scripts/ingest_community_posts.py load-asylum asylum.json
 
 `prepare` keeps each post's dates and category, and links one person's posts by a salted hash (read_salt), so no one
 can be traced back from it. Text, quotes, notes, links and chat names are dropped. Posts in chats and threads
@@ -47,6 +49,7 @@ import sys
 import time
 from pathlib import Path
 
+import lib_asylum_posts as asylum_posts
 import lib_offices as offices
 import lib_post_dates as post_dates
 import lib_posts as posts
@@ -113,9 +116,12 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
     # A step a reader kept with an empty date ("") says nothing: the merge refused the whole post over it ("perm_audit
     # must be YYYY-MM-DD or YYYY-MM, got ''", Dec 20 2026).
     fields = {k: v for k, v in fields.items() if v != ""}
-    rec = {"source": source, "key": post_key(source, chat, row["id"]), "as_of": posted.isoformat(), **fields}
+    rec = {"source": source, "key": post_key(source, chat, row["id"]), "as_of": posted.isoformat()}
     if row.get("sender"):
         rec["person"] = str(row["sender"])
+    if post_dates.about_asylum(row.get("text") or ""):
+        return rec  # no green card case's days: `load` leaves a record that says nothing out
+    rec.update(fields)
     if spec.get("post"):
         # A consulate's own chat (an embassy's WhatsApp group) names its post: the slug the consulate pages use.
         rec["post"] = spec["post"]
@@ -324,27 +330,43 @@ def read_salt() -> str:
     return salt
 
 
-def ensure_table(db) -> None:
+def ensure_table(db, table: str = TABLE, columns: tuple[str, ...] = COLUMNS) -> None:
     from lib_db import add_missing_columns
-    cols = ", ".join(f"{c} TEXT" for c in COLUMNS if c not in ("source", "key"))
-    # Table and column names are this module's constants, never input.
-    db.execute(f"CREATE TABLE IF NOT EXISTS {TABLE} (source TEXT NOT NULL, key TEXT NOT NULL, {cols}, "  # nosemgrep
+    cols = ", ".join(f"{c} TEXT" for c in columns if c not in ("source", "key"))
+    # Table and column names are constants of this module or lib_asylum_posts, never input.
+    db.execute(f"CREATE TABLE IF NOT EXISTS {table} (source TEXT NOT NULL, key TEXT NOT NULL, {cols}, "  # nosemgrep
                "fetched_at INTEGER NOT NULL, PRIMARY KEY (source, key))")
-    add_missing_columns(db, TABLE, {c: "TEXT" for c in COLUMNS if c not in ("source", "key")})
+    add_missing_columns(db, table, {c: "TEXT" for c in columns if c not in ("source", "key")})
 
 
 def load(db, records: list[dict], force: bool = False) -> int:
+    """Store the green card reports (`replace`), without a record that says nothing of a case; how many were stored."""
+    return replace(db, TABLE, COLUMNS, [r for r in records if any(r.get(f) is not None for f in rc.FIELDS)], force)
+
+
+def load_asylum(db, records: list[dict], force: bool = False) -> int:
+    """Store what people's posts say of their own asylum cases, in a table of their own (lib_asylum_posts), once the Privacy
+    Policy's sentence is live; how many were stored."""
+    if not asylum_posts.OPEN:
+        raise RuntimeError("asylum posts are closed (lib_asylum_posts.OPEN): nothing was stored")
+    for r in records:
+        asylum_posts.check(r)
+    ensure_table(db, asylum_posts.TABLE, asylum_posts.COLUMNS)
+    return replace(db, asylum_posts.TABLE, asylum_posts.COLUMNS, records, force)
+
+
+def replace(db, table: str, columns: tuple[str, ...], records: list[dict], force: bool = False) -> int:
     """Replace each source's rows with these, refusing a source that lost more than half its stored rows."""
     from lib_db import query_rows, stmt
     stamp = int(time.time() * 1000)
     for source in sorted({r["source"] for r in records}):
         mine = [r for r in records if r["source"] == source]
-        stored = int(query_rows(db, f"SELECT count(*) FROM {TABLE} WHERE source = ?", [source])[0][0] or 0)  # nosemgrep
+        stored = int(query_rows(db, f"SELECT count(*) FROM {table} WHERE source = ?", [source])[0][0] or 0)  # nosemgrep
         if stored and len(mine) < stored * KEEP_SHARE and not force:
             raise RuntimeError(f"{source}: {len(mine)} records against {stored} stored, more than half gone")
-        sql = f"INSERT OR REPLACE INTO {TABLE} ({', '.join(COLUMNS)}, fetched_at) VALUES ({', '.join('?' * (len(COLUMNS) + 1))})"  # nosemgrep
-        reqs = [stmt(sql, [*(r.get(c) for c in COLUMNS), stamp]) for r in mine]
-        reqs.append(stmt(f"DELETE FROM {TABLE} WHERE source = ? AND fetched_at < ?", [source, stamp]))  # nosemgrep
+        sql = f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}, fetched_at) VALUES ({', '.join('?' * (len(columns) + 1))})"  # nosemgrep
+        reqs = [stmt(sql, [*(r.get(c) for c in columns), stamp]) for r in mine]
+        reqs.append(stmt(f"DELETE FROM {table} WHERE source = ? AND fetched_at < ?", [source, stamp]))  # nosemgrep
         for i in range(0, len(reqs), 200):
             db.pipeline(reqs[i:i + 200])
     return len(records)
@@ -380,6 +402,22 @@ def stamp_sources(db, records: list[dict], stamp) -> list[str]:
     return sources
 
 
+def store_asylum(db, records: list[dict], force: bool, started: float) -> int:
+    """`load_asylum` with its own run on record, so its failure never hides behind the green card posts' next load."""
+    from lib_db import record_run
+    run = "ingest_community_posts.py load-asylum"
+    try:
+        n = load_asylum(db, records, force)
+    except Exception as e:  # noqa: BLE001
+        msg = f"{type(e).__name__}: {str(e)[:300]}"
+        print(f"::error::{msg}", flush=True)
+        record_run(db, run, status="failed", rows_written=None, note=msg, started_at=started)
+        return 1
+    record_run(db, run, status="ok", rows_written=n, note=f"{n:,} people's asylum cases", started_at=started)
+    print(f"{n:,} people's asylum cases stored")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -395,9 +433,10 @@ def main() -> int:
     p.add_argument("--as-of", help="--sheet-pdf: the day the sheet was saved, YYYY-MM-DD")
     p.add_argument("--forms", help="--sheet-pdf: also write each person's forms and dates here (private)")
     p.add_argument("--out", required=True)
-    l_ = sub.add_parser("load")
-    l_.add_argument("records")
-    l_.add_argument("--force", action="store_true")
+    for name in ("load", "load-asylum"):
+        l_ = sub.add_parser(name)
+        l_.add_argument("records")
+        l_.add_argument("--force", action="store_true")
     a = ap.parse_args()
     if a.cmd == "prepare" and a.sheet_pdf:
         import lib_forms_sheet
@@ -449,6 +488,8 @@ def main() -> int:
     from lib_db import Database, record_run, stamp_freshness
     db = Database()
     records = json.load(open(a.records, encoding="utf-8"))
+    if a.cmd == "load-asylum":
+        return store_asylum(db, records, a.force, started)
     for r in records:
         rc.check_record(r)
     try:

@@ -2,36 +2,31 @@
 
 /**
  * Follow a USCIS form's filing month by email (convex/monthAlerts.ts), for someone with no receipt number: a lost
- * notice, or one that hasn't come. One email when the sample shows USCIS has reached the month, then nothing more.
+ * notice, or one that hasn't come. Picking the month says at once where it stands; then one email when the sample
+ * shows USCIS has reached it, and nothing more.
  *
- * The page passes the forms and, for each, the months it may be followed for (`followableMonths`: months the sample
- * holds that USCIS hasn't reached), so the picker never offers a month that's already answered. On a form's own page
- * there's one form and no form picker. The page renders this only while FILING_MONTH_ALERTS_OPEN is on. Same posture
+ * The page passes the forms and, for each, the months it may be followed for (src/lib/monthFollow.ts: months the
+ * sample holds that USCIS hasn't reached), so the picker never offers a month that's already answered. On a form's
+ * own page there's one form and no form picker. The page renders this only while FILING_MONTH_ALERTS_OPEN is on. Same posture
  * as the other alert forms: a plain POST to the backend's route, double opt-in, the server's own reply shown as it came.
  */
 
 import { useId, useState } from "react";
 
 import { monthYear } from "@convex/lib/months";
-import { Button } from "@/components/ui/button";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { isQueued, replyHeading } from "@/lib/alertReply";
-import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
+import { AlertDone, AlertSend } from "@/components/alerts/AlertParts";
+import { MonthAnswer } from "@/components/alerts/MonthAnswer";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
-
-export interface MonthFollowChoice {
-  form: string;
-  /** The form as people say it ("I-765, work permit"). */
-  name: string;
-  /** The months it may be followed for, newest first, "YYYY-MM". */
-  months: readonly string[];
-}
+import type { MonthFollowChoice } from "@/lib/monthFollow";
 
 /** The form's words where the month isn't a USCIS form's (a consulate's month). */
 export interface MonthFollowWords {
@@ -58,9 +53,7 @@ export function MonthFollowForm({
   const formId = useId();
   const monthId = useId();
   const emailId = useId();
-  const noteId = useId();
-  const choices = forms.filter((f) => f.months.length > 0);
-  const [form, setForm] = useState(choices[0]?.form ?? "");
+  const [form, setForm] = useState(forms[0]?.form ?? "");
   const [month, setMonth] = useState("");
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
@@ -68,8 +61,9 @@ export function MonthFollowForm({
   const [queued, setQueued] = useState(false);
 
   const endpoint = convexSiteUrl("/month-alert/subscribe");
-  const picked = choices.find((c) => c.form === form) ?? choices[0];
+  const picked = forms.find((c) => c.form === form) ?? forms[0];
   if (!endpoint || !picked) return null;
+  const share = picked.decided?.[month];
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -112,14 +106,14 @@ export function MonthFollowForm({
   }
 
   return (
-    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className={cn("print:hidden", className)}>
+    <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} className={cn("print:hidden", className)}>
       <p className="max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${choices.length > 1 ? "your form" : `your ${picked.form}`} online. We'll email you once, when our sample shows USCIS has reached that month: at least half its cases decided.`,
+          words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${forms.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when our sample shows USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
         )}
       </p>{" "}
-      <div className={cn("mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0", choices.length > 1 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-        {choices.length > 1 ? (
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        {forms.length > 1 ? (
           <div>
             <Label htmlFor={formId}>{words?.pick ?? "Form"}</Label>{" "}
             <SelectInput
@@ -130,7 +124,7 @@ export function MonthFollowForm({
                 setForm(e.target.value);
                 setMonth("");
               }}
-              options={choices.map((c) => ({ value: c.form, label: c.name }))}
+              options={forms.map((c) => ({ value: c.form, label: c.name }))}
               className="mt-2 h-12"
             />
           </div>
@@ -153,24 +147,24 @@ export function MonthFollowForm({
               A month that isn&apos;t listed has been reached already, or our sample has no cases from it.
             </p>
           )}
-        </div>{" "}
-        <div>
-          <Label htmlFor={emailId}>Your email address</Label>{" "}
-          <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="mt-2" />
         </div>
       </div>{" "}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button type="submit" size="lg" loading={status === "sending"} data-ph-capture-attribute-cta="month-follow">
-          {words?.button ?? "Email me when USCIS gets there"}
-        </Button>{" "}
-        {status === "error" && message ? (
-          <p id={noteId} className="text-sm font-semibold text-data-warn-ink" role="alert">
-            {message}
-          </p>
-        ) : (
-          <AlertNote id={noteId} />
-        )}
-      </div>
+      <MonthAnswer
+        mine={month}
+        at={picked.at}
+        standing={picked.standing}
+        more={share ? `${share} of its ${withIoeNumbers(`${picked.form}s`)} are decided so far.` : null}
+        link={share && picked.monthHref ? { href: picked.monthHref.replace("{month}", month), label: `More on ${picked.form}s from ${monthYear(month)}` } : null}
+      />{" "}
+      <AlertSend
+        id={emailId}
+        email={email}
+        onEmail={setEmail}
+        error={status === "error" ? message : null}
+        sending={status === "sending"}
+        cta="month-follow"
+        button={words?.button ?? "Email me when USCIS gets there"}
+      />
     </form>
   );
 }

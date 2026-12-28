@@ -19,7 +19,7 @@ export function NoticeOfFilingFields() {
       <SectionDateField
         field="noticeOfFilingEndDate"
         label="Notice end"
-        hint={`Auto-calculated +${NOTICE_MIN_BUSINESS_DAYS} business days`}
+        hint={`Fills in, ${NOTICE_MIN_BUSINESS_DAYS} business days after the start`}
         ownHint={`The day it came down, at least ${NOTICE_MIN_BUSINESS_DAYS} business days later.`}
         min={start ? calculateNoticeOfFilingEnd(start) : undefined}
         workedOut={side === "firm"}

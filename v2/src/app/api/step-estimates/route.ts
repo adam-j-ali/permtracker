@@ -4,7 +4,7 @@ import { easternDay } from "@/lib/time";
 import { buildStepFigures } from "@/lib/caseStepFigures";
 import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
-import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { softFail } from "@/lib/softRead";
 import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { caseMonth } from "@/lib/uscisMonthPace";
@@ -28,6 +28,9 @@ import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
  * `?view=peers`: everyone a case's steps are set beside instead (src/lib/stepPeers.ts), whole, for the case's basis. The
  * browser picks the closest group, so no category, country or date is asked with.
  *
+ * `?view=asylum`: what shared asylum timelines add up to instead (src/lib/asylumFigures.ts), totals alone; null while too
+ * few people have shared.
+ *
  * Each source reads on its own: one that fails is named in `unreadable` and the others still answer. With all three
  * failed it answers 503 and says so, never an empty set of figures.
  */
@@ -43,6 +46,16 @@ export async function GET(request: Request) {
   const { reported, office: known, quarterly } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis") });
   // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
   const kept = { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } };
+  if (params.get("view") === "asylum") {
+    // Ten minutes: a figure is taken down when a case it held leaves, within the hour, and a copy kept for one outlives that.
+    const briefly = { headers: { "Cache-Control": "public, max-age=600" } };
+    try {
+      return NextResponse.json({ ok: true, figures: await getAsylumFigures() }, briefly);
+    } catch (e) {
+      console.error("[step-estimates] asylum read failed", e);
+      return NextResponse.json({ ok: false, message: "The asylum figures couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+  }
   if (params.get("view") === "peers") {
     if (!reported) return NextResponse.json({ ok: true, today: null, steps: {}, dol: null, premium: null }, kept);
     try {

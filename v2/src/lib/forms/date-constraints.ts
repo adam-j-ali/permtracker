@@ -180,24 +180,24 @@ export function getRecruitmentFieldDeadline(
   // Field-specific reasons explaining WHY the deadline is what it is
   const fieldReasons: Record<string, { recruitment: string; pwd: string }> = {
     jobOrderStartDate: {
-      recruitment: 'must be posted 30 days before recruitment deadline',
-      pwd: 'must be posted 30 days + 30-day quiet period before PWD expires',
+      recruitment: 'must be posted 30 days before the recruitment deadline',
+      pwd: `so its ${JOB_ORDER_MIN_DAYS} days and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
     },
     sundayAdFirstDate: {
-      recruitment: `second ad needed ${SUNDAY_ADS_MIN_GAP_DAYS}+ days later before recruitment deadline`,
-      pwd: `second ad needed ${SUNDAY_ADS_MIN_GAP_DAYS}+ days later + ${FILING_WINDOW_WAIT_DAYS}-day quiet period before PWD expires`,
+      recruitment: `so the second ad, ${SUNDAY_ADS_MIN_GAP_DAYS} days later, still makes the recruitment deadline`,
+      pwd: `so the second ad, ${SUNDAY_ADS_MIN_GAP_DAYS} days later, and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`,
     },
     sundayAdSecondDate: {
-      recruitment: 'recruitment deadline',
-      pwd: '30 days before PWD expires',
+      recruitment: 'the recruitment deadline',
+      pwd: '30 days before the PWD expires',
     },
     additionalRecruitmentStartDate: {
-      recruitment: 'recruitment deadline',
-      pwd: '30 days before PWD expires',
+      recruitment: 'the recruitment deadline',
+      pwd: '30 days before the PWD expires',
     },
     additionalRecruitmentEndDate: {
-      recruitment: 'recruitment deadline',
-      pwd: '30 days before PWD expires',
+      recruitment: 'the recruitment deadline',
+      pwd: '30 days before the PWD expires',
     },
   };
 
@@ -252,8 +252,8 @@ export function getPWDDateConstraints(values: Partial<CaseFormData>) {
       max: todayStr,
       happened: true as const,
       hint: pwdFilingDate
-        ? `Must be after filing (${formatDateForDisplay(pwdFilingDate)}). Triggers expiration calculation.`
-        : "Enter filing date first. Triggers auto-calculation of expiration.",
+        ? `Must be after filing (${formatDateForDisplay(pwdFilingDate)}). The expiration date fills in from it.`
+        : "Enter filing date first. The expiration date fills in from this one.",
     },
     pwdExpirationDate: { min: pwdDeterminationDate ? addDaysToDateStr(pwdDeterminationDate, 1) : undefined },
   };
@@ -285,10 +285,10 @@ function getNofStartDeadline(
 
     const hint =
       limitingFactor === 'recruitment'
-        ? `By ${formatDateForDisplay(maxDate)}, must be posted 10 business days before recruitment deadline`
+        ? `By ${formatDateForDisplay(maxDate)}, must be posted 10 business days before the recruitment deadline`
         : limitingFactor === 'pwd-begin'
           ? `By ${formatDateForDisplay(maxDate)}, 10 business days before the PWD expiration, the day recruitment has to begin by`
-          : `By ${formatDateForDisplay(maxDate)}, must be posted 10 business days before PWD-limited deadline`;
+          : `By ${formatDateForDisplay(maxDate)}, so its ${NOTICE_MIN_BUSINESS_DAYS} business days and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period both end before the PWD expires`;
 
     return { maxDate, limitingFactor, hint };
   } catch (error) {
@@ -354,27 +354,27 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
       min: minAfterPwd,
       ...lastDay(deadlines.sundayFirst),
       hint: pwdDet
-        ? buildConstraintHint(`After ${pwdDisplay} (Sunday)`, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
+        ? rangeHint(`After ${pwdDisplay} (Sunday)`, minAfterPwd, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
         : "Must be a Sunday. Enter PWD determination date first.",
     },
     sundayAdSecondDate: secondAdInJournal(values) ? {
       min: minAfterPwd,
       ...lastDay(deadlines.sundaySecond),
       hint: pwdDet
-        ? buildConstraintHint(`Any day after ${pwdDisplay}`, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
+        ? rangeHint(`Any day after ${pwdDisplay}`, minAfterPwd, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
         : "The day the journal came out. Any day of the week.",
     } : {
       min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS) : minAfterPwd,
       ...lastDay(deadlines.sundaySecond),
       hint: sundayAdFirstDate
-        ? buildConstraintHint(`After ${formatDateForDisplay(sundayAdFirstDate)} + ${SUNDAY_ADS_MIN_GAP_DAYS} days (Sunday)`, deadlines.sundaySecond, `Must be a Sunday, at least ${SUNDAY_ADS_MIN_GAP_DAYS} days after ${formatDateForDisplay(sundayAdFirstDate)}`)
+        ? rangeHint(`A Sunday, ${SUNDAY_ADS_MIN_GAP_DAYS} days or more after ${formatDateForDisplay(sundayAdFirstDate)}`, addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS), deadlines.sundaySecond, `Must be a Sunday, at least ${SUNDAY_ADS_MIN_GAP_DAYS} days after ${formatDateForDisplay(sundayAdFirstDate)}`)
         : "Enter first Sunday ad date first. Must be 1+ week apart.",
     },
     jobOrderStartDate: {
       min: minAfterPwd,
       ...lastDay(deadlines.jobOrder),
       hint: pwdDet
-        ? buildConstraintHint(`After ${pwdDisplay}`, deadlines.jobOrder, `After ${pwdDisplay}. Triggers auto-calculation of end date.`)
+        ? rangeHint(`After ${pwdDisplay}`, minAfterPwd, deadlines.jobOrder, `After ${pwdDisplay}. The end date fills in from it.`)
         : "Job order posting start. Enter PWD determination first.",
     },
     jobOrderEndDate: {
@@ -388,19 +388,16 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
       min: minAfterPwd,
       ...lastDay(deadlines.notice, 'notice'),
       hint: pwdDet
-        ? buildConstraintHint(`After ${pwdDisplay}`, deadlines.notice, `After ${pwdDisplay}. Triggers auto-calculation of end date (+10 business days).`)
+        ? rangeHint(`After ${pwdDisplay}`, minAfterPwd, deadlines.notice, `After ${pwdDisplay}. The end date fills in, ${NOTICE_MIN_BUSINESS_DAYS} business days later.`)
         : "Notice posting start. Enter PWD determination first.",
     },
   };
 }
 
-/** Build hint combining min description with deadline info */
-function buildConstraintHint(
-  minDescription: string,
-  deadline: { maxDate: string | undefined; hint: string },
-  defaultHint: string
-): string {
-  return deadline.maxDate && deadline.hint ? `${minDescription}. ${deadline.hint}` : defaultHint;
+/** A step's range as one hint: its first day, then its last with the reason; when the last came before the first, that. */
+function rangeHint(first: string, min: string | undefined, { maxDate, hint }: StepDeadline, noDeadline: string): string {
+  if (!maxDate || !hint) return noDeadline;
+  return min && min > maxDate ? `No day is left for this one. It had to be ${hint.replace(/^By /, "by ")}` : `${first}. ${hint}`;
 }
 
 /**
@@ -437,15 +434,11 @@ export function getProfessionalDateConstraints(values: Partial<CaseFormData>) {
   };
 }
 
-/** Build hint for "after X" with optional deadline info */
-function buildAfterHint(
-  afterDate: string | undefined,
-  deadline: { maxDate: string | undefined; hint: string },
-  defaultHint: string
-): string {
-  if (!afterDate) return deadline.hint || defaultHint;
-  const afterDisplay = `After ${formatDateForDisplay(afterDate)}`;
-  return deadline.maxDate ? `${afterDisplay}. ${deadline.hint}` : afterDisplay;
+/** The same for a step that follows one day: "After Apr 20, 2026. By …". */
+function buildAfterHint(afterDate: string | undefined, deadline: StepDeadline, noAfterDate: string): string {
+  if (!afterDate) return deadline.hint || noAfterDate;
+  const after = `After ${formatDateForDisplay(afterDate)}`;
+  return rangeHint(after, addDaysToDateStr(afterDate, 1), deadline, after);
 }
 
 /**
@@ -539,9 +532,9 @@ function getSpecialMethodDeadline(
   let hint = '';
   if (maxDate) {
     if (limitingFactor === 'recruitment') {
-      hint = `By ${formatDateForDisplay(maxDate)}, may complete during the 30-day quiet period`;
+      hint = `By ${formatDateForDisplay(maxDate)}, which may be inside the 30-day quiet period`;
     } else if (limitingFactor === 'pwd') {
-      hint = `By ${formatDateForDisplay(maxDate)}, may complete up to PWD expiration`;
+      hint = `By ${formatDateForDisplay(maxDate)}, the day the PWD expires`;
     } else if (limitingFactor === 'pwd-begin') {
       hint = `By ${formatDateForDisplay(maxDate)}, ${BEGIN_BY_PWD}`;
     }

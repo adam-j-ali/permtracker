@@ -21,6 +21,7 @@ function wallOf(n: number): Wall {
     sameMonth: last.pending,
     subject: { month: last.month, total: 6000, pending: last.pending, decided: 6000 - last.pending, decidedPct: 80 },
     frontMonth: segments[0]!.month,
+    frontIs: "deciding",
     monthsBehindFront: n - 1,
     isPastFront: false,
   } as unknown as Wall;

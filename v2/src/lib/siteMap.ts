@@ -115,6 +115,7 @@ export type DataSection =
   | "immigration-appeals"
   | "asylum-clock"
   | "annual-asylum-fee"
+  | "i589-time"
   | "unlawful-presence"
   | "green-card-renewal"
   | "pwd-validity"
@@ -343,6 +344,8 @@ export const SECTIONS: DataNavSection[] = [
   // ICE's detention statistics beside the courts (Dec 21 2026): people held each month and each facility.
   s("ice-detention", "Asylum, TPS and DACA", "ICE detention", "/ice-detention"),
   s("border-encounters", "Asylum, TPS and DACA", "Border encounters", "/border-encounters"),
+  // The page about an asylum application itself opens the asylum pages: its times, each asylum office, and what people report.
+  s("i589-time", "Asylum, TPS and DACA", "I-589 processing time", "/uscis-processing-times/i-589"),
   t("asylum-clock", "Asylum, TPS and DACA", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
   t("annual-asylum-fee", "Asylum, TPS and DACA", "Annual asylum fee", "/tools/annual-asylum-fee", "The day your fee falls due, and where to pay it."),
   s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),

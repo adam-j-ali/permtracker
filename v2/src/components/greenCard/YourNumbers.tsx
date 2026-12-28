@@ -80,7 +80,7 @@ export function YourNumbers({
         </Link>{" "}
         {undecided > 1 ? (
           <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
-            Read their silent updates from your USCIS account
+            See the silent updates in your USCIS account
           </Link>
         ) : null}
       </div>{" "}
@@ -150,7 +150,7 @@ function HomeNumberRow({ n, steps, open, readerSaid, control }: { n: HomeNumber;
         </Link>{" "}
         {isUndecided(n) && !readerSaid ? (
           <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
-            Read its silent updates from your USCIS account
+            See the silent updates in your USCIS account
           </Link>
         ) : null}
       </div>

@@ -2,7 +2,7 @@
 title: "How long does an H-4 extension take?"
 description: "USCIS posts its own time for an H-4 extension, Form I-539. What it says now, what it measures, and what filing a work permit with it changes."
 date: "2026-12-24"
-updated: "2026-12-24"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/how-long-does-an-h4-extension-take.webp"
 imageAlt: "Three drawings in a row joined by arrows: a folder with a form in it, a clock, and a stamp on an approved form"
@@ -19,42 +19,61 @@ It depends on whether you file a work permit with it, because USCIS posts a time
 
 <H4PostedNow />
 
+## Which form is it?
+
+It's Form I-539, filed for each H-4 dependent or for a family together. The worker's extension and a work permit each have their own form:
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "employer", words: "The H-1B worker: I-129", note: "The employer files it" },
+    { picture: "family", words: "A spouse or child: I-539", note: "The H-4 extension itself" },
+    { picture: "practice", words: "A work permit: I-765", note: "Only for an H-4 spouse who qualifies" }
+  ]}
+/>
+
+USCIS has [the I-539](https://www.uscis.gov/i-539) on its own page. Dependents can go on the I-129 only when it covers one worker and its form version provides for them ([8 CFR 214.1(c)(1)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1#p-214.1(c)(1))).
+
 ## Where does the time come from?
 
 It comes from USCIS, and it looks back. USCIS publishes the months within which it decided 8 in 10 of the cases it finished over the past six months ([USCIS processing times](https://egov.uscis.gov/processing-times/)).
 
 Your case can finish sooner or later than that. The posted time isn't a promise or a deadline for USCIS.
 
-## Which form is it?
-
-It's Form I-539, filed for each H-4 dependent or for a family together.
-
-The employer files the H-1B worker's own extension on Form I-129. A spouse or child extends their H-4 on [Form I-539](https://www.uscis.gov/i-539). Dependents can go on the I-129 only when it covers one worker and its form version provides for them ([8 CFR 214.1(c)(1)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1#p-214.1(c)(1))).
-
 ## When should you file it?
 
 File before the current status ends.
 
-An extension generally can't be approved if the status had already expired when it was filed. USCIS can excuse a late filing, but only in the cases the rule lists ([8 CFR 214.1(c)(4)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1#p-214.1(c)(4))). Don't plan on it.
+<Fork
+  ask="Was the H-4 status still good on the day you filed?"
+  ways={[
+    { when: "Yes", then: "It can be approved", note: "If the rest of the case is in order", tint: "good", picture: "stamp" },
+    { when: "No", then: "It generally can't be", note: "USCIS can excuse a late filing only in the cases the rule lists. Don't plan on it", tint: "bad", picture: "wait" }
+  ]}
+  note="8 CFR 214.1(c)(4)."
+/>
 
 ## Does the work permit come with it?
 
-No. An H-4 work permit is its own form, the I-765.
+No. An H-4 work permit is its own form, the I-765, and not every H-4 spouse can get one. The H-1B worker needs an approved I-140, or H-1B status granted past six years under a law called AC21 ([8 CFR 214.2(h)(9)(iv)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2#p-214.2(h)(9)(iv))).
 
-Not every H-4 spouse can get one. The H-1B worker needs an approved I-140, or H-1B status granted past six years under AC21 ([8 CFR 214.2(h)(9)(iv)](https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2#p-214.2(h)(9)(iv))). USCIS posts one time for a permit filed with the extension and another for one filed alone, and the [H-4 page](/h-4-visa) shows them side by side.
-
-Renewing a permit is a separate question from getting a first one. The [EAD renewal guide](/guides/ead-renewal-no-automatic-extension) covers whether a renewal extends by itself.
+USCIS posts one time for a permit filed with the extension and another for one filed alone, and the [H-4 page](/h-4-visa) shows them side by side. Renewing one is a separate question: the [EAD renewal guide](/guides/ead-renewal-no-automatic-extension) covers whether a renewal extends by itself.
 
 ## What can you do while you wait?
 
-Check your receipt and keep your dates.
+Keep an eye on your receipt, and know the day your H-4 status ends.
 
-- Look up your receipt number on the [USCIS case status page](/uscis-case-status), and ask for an email when it changes.
-- Compare the date on your receipt notice with the [I-539 posted time](/uscis-processing-times/i-539).
-- Write down the day your current H-4 status ends.
-- Ask the attorney what travel would do to a pending I-539 before you book anything.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "find", words: "Look up your receipt", note: "And ask for an email when it changes" },
+    { picture: "bars", words: "Compare the date on it", note: "With the time USCIS posts for the I-539" },
+    { picture: "date", words: "Write down your last day", note: "The day your current H-4 status ends" },
+    { picture: "plane", words: "Ask before you travel", note: "The attorney can say what a trip does to a pending I-539" }
+  ]}
+/>
 
-Nothing here is legal advice. The attorney on the case has the file and the dates.
+The [USCIS case status page](/uscis-case-status) does the first, and the [I-539 page](/uscis-processing-times/i-539) has the posted time. Nothing here is legal advice. The attorney on the case has the file and the dates.
 
 ## Related
 

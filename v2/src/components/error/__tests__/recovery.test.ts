@@ -12,6 +12,7 @@ describe("isReloadCurable", () => {
     ["TypeError", "Failed to fetch"],
     ["TypeError", "Load failed"],
     ["TypeError", "network error"],
+    ["TypeError", "Error in input stream"],
     ["Error", "Connection closed."],
     ["Error", "An error occurred in the Server Components render."],
     // The same two as production React words them.

@@ -79,6 +79,9 @@ if (!base || !paths.length) {
 const WIDTHS = [390, 320];
 // Covered text depends on where lines break, so it's checked wider too: the 390 page is resized in place.
 const WIDE = [768, 1024, 1440];
+// The build's Linux draws the same font about 4% wider than a Mac: a button that just fitted 320 here ran 11px past it
+// there, and the release was refused (Dec 27 2026). So on a Mac the narrowest width is measured once more like that.
+const BUILD_TEXT = process.platform === "darwin" ? "body, body * { letter-spacing: 0.02em !important }" : null;
 // Safari's or Firefox's engine when asked for; otherwise null, and Chrome as below.
 const ENGINE = { webkit, firefox }[process.env.PT_BROWSER] ?? null;
 // Not the page's own errors: WebKit's words for one of our own requests cancelled as the page is left (a request to the
@@ -263,7 +266,7 @@ async function sweepOne(page, open, errors, width, entry) {
   const covered = (await page.evaluate(coveredText)).map((c) => `${width}: ${c}`);
   const split = (await page.evaluate(splitNames, PROGRAM_NAME_SOURCE)).map((s) => `${width}: ${s}`);
   const pieces = await page.evaluate(sentenceInPieces, PROGRAM_NAME_SOURCE);
-  const spills = []; // at the wide sizes, in Safari's and Firefox's engines
+  const spills = []; // at the wide sizes in Safari's and Firefox's engines, and with the build's text widths
   if (width === WIDTHS[0]) {
     for (const wide of WIDE) {
       await page.setViewportSize({ width: wide, height: 900 });
@@ -277,6 +280,13 @@ async function sweepOne(page, open, errors, width, entry) {
     }
     await page.setViewportSize({ width, height: 844 });
   }
+  if (BUILD_TEXT && width === WIDTHS.at(-1) && r.overflow === 0) {
+    const wider = await page.addStyleTag({ content: BUILD_TEXT });
+    const over = (await page.evaluate(measure)).overflow;
+    if (over > 0) spills.push(`${width}, text as wide as the build draws it: the page runs ${over}px past the edge`);
+    if (over > 0) spills.push(...(await page.evaluate(pastTheEdge, width)).map((s) => `${width}: ${s}`));
+    await wider.evaluate((el) => el.remove());
+  }
   if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || pieces.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
   console.log(
     `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}  pieces=${pieces.length}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
@@ -288,7 +298,7 @@ async function sweepOne(page, open, errors, width, entry) {
   for (const c of covered.slice(0, 6)) console.log(`    covered: ${c}`);
   for (const s of split.slice(0, 6)) console.log(`    split: ${s}`);
   for (const s of pieces.slice(0, 6)) console.log(`    in pieces: ${s}`);
-  for (const s of spills.slice(0, 6)) console.log(`    at a wide size: ${s}`);
+  for (const s of spills.slice(0, 6)) console.log(`    past the edge at ${s}`);
   if (ENGINE) for (const x of errors.slice(0, 4)) console.log(`    script error: ${x}`);
   if (process.env.SHOTS && width === 390) await page.screenshot({ path: `${process.env.SHOTS}/${p.replace(/\W+/g, "_") || "home"}-${width}.png` });
 }

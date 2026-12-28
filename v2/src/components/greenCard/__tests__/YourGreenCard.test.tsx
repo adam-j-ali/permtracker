@@ -114,10 +114,9 @@ describe("Your green card", () => {
     const decided = ["approved", "denied", "withdrawn", "closed", "revoked", "rejected"];
     const one = I485_FIELD_OFFICE.numbers.find((n) => n.kind === "receipt" && !decided.includes(n.grp ?? ""))!;
     const { rerender } = render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [one, { ...one, key: "second" }] }} />);
-    expect(screen.getByRole("link", { name: "Read their silent updates from your USCIS account" })).toHaveAttribute("href", "/uscis-account-reader");
-    expect(screen.queryByRole("link", { name: /Read its silent updates/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the silent updates in your USCIS account" })).toHaveAttribute("href", "/uscis-account-reader");
     rerender(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [one] }} />);
-    expect(screen.getByRole("link", { name: "Read its silent updates from your USCIS account" })).toHaveAttribute("href", "/uscis-account-reader");
+    expect(screen.getByRole("link", { name: "See the silent updates in your USCIS account" })).toHaveAttribute("href", "/uscis-account-reader");
     rerender(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [{ ...one, grp: "approved" }] }} />);
     expect(screen.queryByRole("link", { name: /silent updates/ })).not.toBeInTheDocument();
   });

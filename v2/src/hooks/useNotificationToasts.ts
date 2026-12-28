@@ -31,6 +31,7 @@ import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import type { Id } from "@convex/_generated/dataModel";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import type { NoticeCase } from "@/components/notifications/noticeCase";
 
 // Map notification priority to Sonner toast type
 type ToastVariant = "info" | "warning" | "error" | "success";
@@ -68,12 +69,7 @@ interface NotificationData {
   /** The person's own change: in the bell, never toasted. */
   own?: boolean;
   createdAt: number;
-  caseInfo?: {
-    employerName?: string;
-    beneficiaryIdentifier?: string;
-    roadName?: string;
-    caseStatus?: string;
-  } | null;
+  caseInfo?: NoticeCase | null;
 }
 
 /**

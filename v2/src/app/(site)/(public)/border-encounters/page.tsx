@@ -3,6 +3,7 @@
  * group, with each citizenship's and state's last 12 months, from CBP's own encounter files
  * (perm_docs['cbp_encounters'], scripts/ingest_cbp_encounters.py). Counts of events; no person is named.
  */
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarBlankIcon, FlagIcon, MapPinIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
@@ -144,7 +145,8 @@ export default async function BorderEncountersPage() {
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {answer}
         </p>{" "}
-        <AnswerShare line={answer} path="/border-encounters" />
+        <AnswerShare line={answer} path="/border-encounters" />{" "}
+        <NextTool href="/immigration-courts">Find an immigration court</NextTool>
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure

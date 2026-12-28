@@ -41,8 +41,8 @@ import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
 import { pickGroup } from "@/lib/h2bGroups";
 import { SeasonalTimingPanel } from "@/components/tools/SeasonalTimingPanel";
 import { JobOrderWait } from "@/components/tools/JobOrderWait";
-import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
-import { currentMonthEastern, formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
+import { QueueAlert } from "@/components/queue/QueueAlert";
+import { formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { dolPwdQueue } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
@@ -506,7 +506,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
           </>
         ) : (
           <>
-            {entry ? keepWhole(entry.summary) : null}{" "}
+            {entry ? keepWhole((stepOf(row.caseNumber) && entry.beforeApplication) || entry.summary) : null}{" "}
             {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} drawn={span !== null} /> : null}
           </>
         )}
@@ -539,9 +539,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
 
       {wageVisa && !done ? (
         <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
-          <QueueAlertForm
+          <QueueAlert
             source="seasonal-status"
-            newestMonth={currentMonthEastern()}
             defaultMonth={filedDay?.slice(0, 7)}
             queue={wageVisa === "H-2B" ? "h2b-oews" : "cw1-oews"}
             bare

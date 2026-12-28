@@ -174,7 +174,7 @@ export function ChatHistory({
               }}
               className="w-full shadow-hard-sm"
             >
-              <PlusIcon className="h-4 w-4 mr-2" />
+              <PlusIcon className="h-4 w-4" />
               New conversation
             </Button>
           </div>
@@ -353,12 +353,12 @@ export function ChatHistory({
                 >
                   {deletingAll ? (
                     <>
-                      <CircleNotchIcon aria-hidden="true" weight="bold" className="mr-2 size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+                      <CircleNotchIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
                       Deleting all…
                     </>
                   ) : (
                     <>
-                      <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                       Delete all conversations
                     </>
                   )}

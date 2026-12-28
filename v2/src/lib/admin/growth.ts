@@ -5,7 +5,7 @@
  * week or month earlier, are both counted up to the same Eastern hour. A period that reaches back before the rows
  * do compares with nothing (null), and a figure nobody read is left out, never counted as zero.
  */
-import type { Growth, GrowthDay } from "@convex/lib/growthShape";
+import type { AlertFormSteps, AlertKind, Growth, GrowthDay } from "@convex/lib/growthShape";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { mondayOf } from "@convex/lib/growth";
 import { daysBetween, easternDay, easternHour } from "@convex/lib/time";
@@ -82,7 +82,7 @@ export function headline(growth: Growth, key: HourlyKey): HeadlineFigure {
   };
 }
 
-export type ChartMetric = "accounts" | "cases" | "alerts" | "views" | "lookups" | "receipts";
+export type ChartMetric = "accounts" | "cases" | "alerts" | "views" | "lookups" | "receipts" | "typed" | "blocks";
 export type Grain = "day" | "week" | "month";
 export type Range = 7 | 30 | 90 | 365;
 
@@ -100,6 +100,10 @@ export function metricOf(row: GrowthDay, metric: ChartMetric): number | null {
       return row.visits?.lookups ?? null;
     case "receipts":
       return row.visits?.receiptLookups ?? null;
+    case "typed":
+      return row.receipts?.typed ?? null;
+    case "blocks":
+      return row.receipts?.blocks ?? null;
   }
 }
 
@@ -255,6 +259,27 @@ export const FUNNEL: ReadonlyArray<{ key: string; label: string; of: (row: Growt
   { key: "cases", label: "Cases added", of: (r) => r.cases.all },
 ];
 
+/** One alert over some days: its form's steps, and how many of its alerts were confirmed, by the form or any other way. */
+export interface AlertPath extends AlertFormSteps {
+  kind: AlertKind;
+  confirmed: number;
+}
+
+/** Every alert with a form, the most sent first; null until each of the days has its forms counted. */
+export function alertPaths(rows: readonly GrowthDay[] | null): AlertPath[] | null {
+  if (!rows?.every((r) => r.visits?.forms)) return null;
+  const paths = new Map<AlertKind, AlertPath>();
+  for (const r of rows) {
+    for (const [kind, steps] of Object.entries(r.visits!.forms!) as Array<[AlertKind, AlertFormSteps]>) {
+      const p = paths.get(kind) ?? { kind, seen: 0, started: 0, sent: 0, confirmed: 0 };
+      paths.set(kind, { ...p, seen: p.seen + steps.seen, started: p.started + steps.started, sent: p.sent + steps.sent });
+    }
+  }
+  return [...paths.values()]
+    .map((p) => ({ ...p, confirmed: rows.reduce((n, r) => n + (r.alerts.byKind[p.kind] ?? 0), 0) }))
+    .sort((a, b) => b.sent - a.sent || b.seen - a.seen);
+}
+
 /** The newest reading of who's active, and the one `ago` days before it. */
 export function peopleChange(growth: Growth, ago: number): { now: GrowthDay["people"]; before: GrowthDay["people"] } {
   const newest = [...growth.days].reverse().find((d) => d.people !== null);
@@ -264,7 +289,7 @@ export function peopleChange(growth: Growth, ago: number): { now: GrowthDay["peo
 
 /** One line a day, newest first. A figure nobody read is an empty cell. */
 export function dailyCsv(growth: Growth): string {
-  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Page views", "Case lookups", "Receipt lookups", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
+  const head = ["Day", "Accounts", "Attorney side", "Waiting", "Other", "Did not say", "Cases added", "Alerts asked", "Alerts confirmed", "Alerts stopped", "Page views", "Case lookups", "Receipt lookups", "New receipts typed", "Blocks asked for", "Active 7 days", "Active 30 days", "Quiet 30 days", "Accounts in all"];
   const lines = [...growth.days].reverse().map((d) =>
     [
       d.day,
@@ -280,6 +305,8 @@ export function dailyCsv(growth: Growth): string {
       d.visits?.views,
       d.visits?.lookups,
       d.visits?.receiptLookups,
+      d.receipts?.typed,
+      d.receipts?.blocks,
       d.people?.active7,
       d.people?.active30,
       d.people?.quiet30,

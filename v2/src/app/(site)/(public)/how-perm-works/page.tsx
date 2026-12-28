@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
+import { NextTool } from "@/components/tools/NextTool";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { JourneyNow } from "@/components/content/JourneyNow";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -10,6 +11,7 @@ import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFig
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
 import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
 import { RfiFigure } from "@/components/figures/rfi-path/RfiFigure";
+import { ExplainerFilm } from "@/components/home/ExplainerFilm";
 import { TwoTracks } from "@/components/how-perm/TwoTracks";
 import { WhoDoesWhat } from "@/components/how-perm/WhoDoesWhat";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
@@ -19,6 +21,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 import { bulletinMonthLabel, cutoffLabel } from "@/lib/bulletinNext";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { aboutMonths } from "@/lib/board";
+import { FILM_WAITING } from "@/lib/constants/films";
 import { getBulletinBoard } from "@/lib/db/bulletin";
 import { getPlanReading } from "@/lib/db/planFigures";
 import { doc, getFreshness, type Risk } from "@/lib/db/publicData";
@@ -131,6 +134,7 @@ export default async function HowPermWorksPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
           <KeepWhole>{"An employer asks the Labor Department what the job must pay, advertises it, then files the PERM and I-140. When it's your turn, you file."}</KeepWhole>
         </p>{" "}
+        <NextTool href="/perm-case-status">Check where my case is</NextTool>{" "}
         <p className="mt-3 text-base">
           <Link href={GUIDE} className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"The rules and every date, in the PERM guide"}</KeepWhole>
@@ -285,6 +289,13 @@ export default async function HowPermWorksPage() {
       <PageSection id="road" title="10. The whole road" foldOnPhone foldLine="Every step on one line, with its time and fee today.">
         <JourneyNow />{" "}
         <More href="/methodology">How these figures are made</More>
+      </PageSection>{" "}
+
+      <PageSection id="film" title="Follow your own case">
+        <Lines>
+          <p>This short film shows what a free account does with your dates.</p>
+        </Lines>{" "}
+        <ExplainerFilm film={FILM_WAITING} className="mt-4 max-w-3xl" />
       </PageSection>{" "}
 
       <StageClosingBox stage="perm" source="how-perm-works" className="mt-10" />

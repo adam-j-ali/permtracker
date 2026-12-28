@@ -230,12 +230,12 @@ Click a case anywhere in the app to open its own page. Everything about the case
 
 ## RFIs, RFEs and denials
 
-The app tracks a deadline for each: an RFI from DOL, an RFE from USCIS and a denied ETA 9089.
+The app tracks a deadline for each: an RFI (request for information) from DOL, an RFE (request for evidence) from USCIS and a denied ETA 9089.
 
 <SideBySide
   sides={[
-    { name: "RFI", sub: "Request for information" },
-    { name: "RFE", sub: "Request for evidence" },
+    { name: "RFI" },
+    { name: "RFE" },
     { name: "Denial" }
   ]}
   rows={[
@@ -247,42 +247,49 @@ The app tracks a deadline for each: an RFI from DOL, an RFE from USCIS and a den
 
 ### An RFI from DOL
 
-An RFI (request for information) comes while DOL reviews the ETA 9089.
+An RFI comes while DOL reviews the ETA 9089. The day printed on DOL's letter is the one that counts.
 
-- **The due date**: enter the date it came and the due date fills in as 30 days later. If DOL's letter prints another day, type that one over it.
-- Record when you answered, and the deadline leaves your list.
-- The case card and the dashboard show it as it comes closer.
-
-<Callout type="warning" title="The RFI deadline">
-  The day printed on DOL's letter is the one that counts. Enter the RFI the day it arrives, so the deadline is on your dashboard and in your reminders from the start.
-</Callout>
+<StopsFigure
+  stops={[
+    { picture: "email", words: "Enter the day it came", note: "As soon as it arrives, so the reminders start then" },
+    { picture: "date", words: "Check the due day", note: "It fills in as 30 days later. If the letter prints another day, type that one over it" },
+    { picture: "stamp", words: "Record your answer", note: "The deadline then leaves your list" }
+  ]}
+/>
 
 ### An RFE from USCIS
 
-An RFE (request for evidence) comes while USCIS reviews the I-140.
-
-- **You enter the due date** from the notice: typically 30 to 90 days, 87 as standard.
-- Record when you answered, as with an RFI.
+An RFE comes while USCIS reviews the I-140. You enter the due date from the notice. The longest USCIS allows is 84 days, or 87 if it mailed the notice. Record when you answered, as with an RFI.
 
 ### A denied ETA 9089
 
-Enter the date on DOL's denial letter in the ETA 9089 section, and the case shows the 30 days you have to ask for reconsideration by the Certifying Officer or review by BALCA.
+Enter the date on DOL's denial letter in the ETA 9089 section, and the case shows the 30 days you have to ask for a review.
 
-If you ask for reconsideration and it's upheld, enter the date of that notice and the case shows the 30 days to ask BALCA. The deadline reaches the dashboard, the calendar and your reminders like any other. A certification entered after a denial counts as a reversal.
+<Fork
+  ask="Who looks at it again?"
+  ways={[
+    { when: "The Certifying Officer", then: "A second look", note: "Called reconsideration. If the denial is upheld, enter that notice's date. The case then shows the 30 days to ask BALCA", picture: "interview" },
+    { when: "BALCA", then: "Review by the appeals board", note: "The Board of Alien Labor Certification Appeals", picture: "gavel" }
+  ]}
+/>
 
-
+A certification entered after a denial counts as a reversal.
 
 ## Professional occupations and additional recruitment
 
-For a job that needs a bachelor's degree or higher, the regulations ([20 CFR 656.17(e)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17)) require **3 additional recruitment steps** beyond the standard ones.
-
-### Turning it on
-
-Switch on **Professional occupation** in the Recruitment section when the job needs a bachelor's degree or higher.
+For a job that needs a bachelor's degree or higher, the regulations ([20 CFR 656.17(e)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17)) require **3 additional recruitment steps** beyond the standard ones. Switch on **Professional occupation** in the Recruitment section, and the app asks for them.
 
 ### The 11 steps to choose from
 
-Local or ethnic newspaper ad, radio ad, TV ad, job fair, campus placement office, trade or professional organization, private employment firm, employee referral program, the employer's website, a job website, and on-campus recruitment.
+<StopsFigure
+  loose
+  stops={[
+    { picture: "news", words: "In print and on air", note: "A local or ethnic newspaper ad, a radio ad, a TV ad" },
+    { picture: "globe", words: "Online", note: "The employer's website, a job website" },
+    { picture: "cap", words: "On campus", note: "A campus placement office, on-campus recruitment" },
+    { picture: "family", words: "Through people", note: "A job fair, a trade or professional organization, a private employment firm, an employee referral program" }
+  ]}
+/>
 
 <FinePrint summary="How each step is dated">
 
@@ -302,22 +309,26 @@ Local or ethnic newspaper ad, radio ad, TV ad, job fair, campus placement office
 
 ## Calendar and timeline
 
-The calendar shows every deadline across your cases by month, week or day, and can sync to Google Calendar. The timeline draws each case's stages as bars, every case in one view.
+The calendar shows every deadline across your cases, and can sync to Google Calendar. The timeline draws each case's stages as bars, every case in one view.
 
 ### The calendar
 
-Every deadline across your cases, by month, week or day:
+See it by month, week or day. Click an entry for its details and a link to the case.
 
-- **Coloured by stage** (PWD, recruitment, ETA 9089, I-140), with filters for what to show.
-- **Point at an entry** for a summary, or **click it** for the details and a link to the case.
+<ScreenshotFigure
+  src="/images/for-attorneys/calendar-light.webp"
+  alt="The calendar with sample cases: an RFI response, an I-140 deadline and a filing window opening, each in its stage's colour"
+  caption="Every case's deadlines on one calendar, coloured by stage."
+  credit="The PERM Tracker app, drawn from a sample firm's cases"
+  creditHref="/for-attorneys"
+  aspectRatio={1800 / 1511}
+/>
 
 ### Google Calendar sync
 
-1. Go to **Settings > Calendar sync**.
-2. Click **Connect calendar**.
-3. Choose which kinds of deadline to send.
+Go to **Settings > Calendar sync**, click **Connect calendar** and choose which kinds of deadline to send. Every case syncs once you connect.
 
-Every case syncs once you connect. To leave one case out, switch its sync off on its page or in its **Notes and settings**. **Sync all cases** in Settings, and **Select** on the cases page, change many at once.
+To leave one case out, switch its sync off on its page. **Sync all cases** in Settings, and **Select** on the cases page, change many at once.
 
 ### The timeline
 
@@ -336,27 +347,16 @@ Every case on one timeline, each stage drawn as a bar, so you can see which case
 
 Settings control which emails come, browser notifications and quiet hours, plus auto-close, which is off to start with.
 
-### Email
+<StopsFigure
+  loose
+  stops={[
+    { picture: "email", words: "Email", note: "Deadline reminders, gathered into one email a day. Case updates, and a summary of your active cases on Mondays" },
+    { picture: "bell", words: "In the browser", note: "Turn it on in the same tab and allow it when your browser asks. It reaches you without the app open" },
+    { picture: "wait", words: "Quiet hours", note: "Browser notifications wait during the hours you choose. Urgent ones still come through, and email isn't held" }
+  ]}
+/>
 
-Under **Settings > Notifications**:
-
-- **Deadline reminders** by stage: PWD, recruitment, ETA 9089, I-140, RFI responses and RFE responses. They arrive gathered into one email a day.
-- **When to remind you**: a month, a week and a day before a deadline to start with, and 14 or 3 days before if you add them.
-- **Case updates**, and a **weekly summary** of your active cases on Mondays.
-
-### In the browser
-
-Turn on browser notifications in the same tab and allow them when your browser asks. They reach you without the app open.
-
-### Quiet hours
-
-**Settings > Quiet hours** holds browser push notifications during the hours you choose. Urgent ones still come through, and email isn't held.
-
-### Auto-close
-
-**Settings > Auto-close** is off to start with. Turn it on and a case closes itself when a deadline that can't be met has passed: a PWD that expired before the ETA 9089 was filed (unless recruitment began while it was valid), or a filing window that closed.
-
-You get a notification and a banner on the dashboard, and the case stays readable.
+To start with, reminders come a month, a week and a day before a deadline. You can add 14 or 3 days before, and pick which stages send them.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/getting-started-settings-notifications.webp"
@@ -366,6 +366,10 @@ You get a notification and a banner on the dashboard, and the case stays readabl
   creditHref="/for-attorneys"
   aspectRatio={1600 / 875}
 />
+
+### Auto-close
+
+Turn on **Settings > Auto-close** and a case closes itself when a deadline that can't be met has passed: a PWD that expired before the ETA 9089 was filed (unless recruitment began while it was valid), or a filing window that closed. You get a notification and a banner on the dashboard, and the case stays readable.
 
 ## The assistant
 
@@ -403,7 +407,7 @@ Choose at the top of the chat panel.
 
 ## Tips and common pitfalls
 
-Enter dates as you get them, starting with the PWD determination. The common pitfalls are too few professional steps, an RFI date entered late, recruitment begun after the PWD expires and a forgotten notice of filing.
+Enter dates as you get them, starting with the PWD determination.
 
 <FinePrint summary="Good habits">
 
@@ -423,11 +427,7 @@ Enter dates as you get them, starting with the PWD determination. The common pit
 
 </FinePrint>
 
-### Getting help
-
-- **The assistant**: ask in the app.
-- **Guides and articles**: browse [guides](/guides) and [blog posts](/blog).
-- **Contact**: write to us from the [contact page](/contact).
+**Stuck?** Ask the assistant in the app, or write to us from the [contact page](/contact).
 
 ## What's next
 

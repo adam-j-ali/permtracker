@@ -33,7 +33,7 @@ function FieldRow({ className, children }: { className: string; children: ReactN
 function ApplicantCountField() {
   const { formData, errors, onChange } = useFormSectionContext();
   return (
-    <FormField label="Applicant count" name="recruitmentApplicantsCount" error={errors.recruitmentApplicantsCount} hint="Number of applicants (default 0)">
+    <FormField label="Applicant count" name="recruitmentApplicantsCount" error={errors.recruitmentApplicantsCount} hint="How many people applied, if the case's applicant log is empty">
       <Input
         id="recruitmentApplicantsCount"
         name="recruitmentApplicantsCount"

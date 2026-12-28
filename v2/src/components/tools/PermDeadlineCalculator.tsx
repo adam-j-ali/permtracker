@@ -42,7 +42,7 @@ import {
 } from "@/lib/permShutdown2025";
 import { formatAsOf } from "@/lib/dolFormat";
 import { analytics } from "@/lib/analytics";
-import { deadlinesIcs, deadlinesText, icsStamp } from "@/lib/deadlineExport";
+import { deadlinesIcs, deadlinesText, downloadIcs, icsStamp } from "@/lib/deadlineExport";
 import { cleanCarried } from "@/lib/carriedCase";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/forms/DateInput";
@@ -292,14 +292,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
   function downloadCalendar() {
     if (!result) return;
     const ics = deadlinesIcs(result.rows, exportInputs, icsStamp());
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "perm-deadlines.ics";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    downloadIcs(ics, "perm-deadlines.ics");
     analytics.capture("deadline_calculator_export", { kind: "calendar", dates: result.rows.length });
   }
   const copyState = copied && copied.key === inputKey ? copied : null;

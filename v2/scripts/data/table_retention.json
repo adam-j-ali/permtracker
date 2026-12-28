@@ -106,6 +106,11 @@
    "by": "scripts/ingest_census_geo.py",
    "fresh": "dataset:census-geo"
   },
+  "main:community_asylum_posts": {
+   "kind": "mirror",
+   "rule": "replaced per source each load; a load that loses more than half is refused",
+   "by": "scripts/ingest_community_posts.py"
+  },
   "main:community_case_reports": {
    "kind": "mirror",
    "rule": "replaced per source each load; a load that loses more than half is refused",

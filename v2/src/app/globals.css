@@ -1897,20 +1897,20 @@ html > body[data-scroll-locked] {
   list-style-type: decimal;
 }
 
-/* A checklist's box is its marker: no bullet beside it, and a second line starts under the words. */
+/* A checklist's box is its marker, so no bullet beside it. The label around the box and its words sets the line's height. */
 .prose-article ul.contains-task-list {
   list-style: none;
   padding-left: 0;
 }
 
-.prose-article .contains-task-list > li {
-  padding-left: 1.75em;
-  text-indent: -1.75em;
-}
-
 .prose-article li {
   margin-top: 0.5em;
   margin-bottom: 0.5em;
+}
+
+.prose-article .contains-task-list > li {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .prose-article li > ul,
@@ -2324,7 +2324,8 @@ html.privacy-mask [data-private] ::placeholder {
   .col-slot { @apply relative flex h-full flex-1 items-end; }
   .col-part { @apply relative border-t-2 flex-1; }
   .col-stack { @apply flex w-full flex-col-reverse; }
-  .col-top { @apply absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft; }
+  /* The halo keeps a figure readable where a grid line or a taller neighbour runs behind it. */
+  .col-top { @apply absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft; text-shadow: 0 0 2px var(--card), 0 0 2px var(--card), 0 0 3px var(--card), 0 0 4px var(--card); }
   .month-col { @apply flex h-full min-w-0 flex-1 flex-col justify-end; }
   .month-name { @apply relative min-w-0 flex-1 text-sm tabular-nums text-muted-foreground; }
   .form-chip { @apply inline-flex min-h-11 items-center border-2 border-border px-3 text-sm font-semibold hover:border-foreground; }

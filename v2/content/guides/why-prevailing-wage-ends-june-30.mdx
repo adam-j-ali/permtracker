@@ -69,9 +69,15 @@ A determination issued between July 1 and April 1 runs to the end of that year. 
 
 ## Where 90 days comes from
 
-The 90 days is the regulation's floor. Count back 90 days from June 30 and you land on April 1. So April 1 is the last day of the year when June 30 is still 90 days away.
+The 90 days is the regulation's floor, and it decides which end date you get.
 
-From April 2, ending on June 30 would break the floor. So a determination issued from April 2 to June 30 gets 90 days instead. That's why an April 2 determination expires on July 1, a day past its wage year.
+<Fork
+  ask="Is June 30 still 90 days away when DOL issues it?"
+  ways={[
+    { when: "Yes: up to April 1", then: "It ends on June 30", note: "Count back 90 days from June 30 and you land on April 1", tint: "good", picture: "month" },
+    { when: "No: April 2 to June 30", then: "It gets 90 days instead", note: "Ending June 30 would break the floor, so an April 2 determination expires on July 1, a day past its wage year", tint: "wait", picture: "wait" }
+  ]}
+/>
 
 ## The two seams, a day apart
 

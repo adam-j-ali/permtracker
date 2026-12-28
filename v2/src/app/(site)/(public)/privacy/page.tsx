@@ -9,6 +9,7 @@
 import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
+import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { withSocialCard } from "@/lib/socialCard";
@@ -686,6 +687,12 @@ export default function PrivacyPage() {
               <li>
                 When you switch it off, or delete a case or your account, that case leaves the figures at the next
                 update, within the hour
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you leave it on, we also count the days since your I-589 was filed and show them beside the waits " +
+                    "from shared asylum timelines, on your case's page alone."}
+                </KeepWhole>
               </li>
             </ul>{" "}
 
@@ -977,6 +984,13 @@ export default function PrivacyPage() {
                   "to hear, and the job title and state if you pick them, to email you when it posts new ones. You " +
                   "can stop it from any email or your email settings."}
               </li>{" "}
+              {JOB_SEARCH_TEXT_LIVE ? (
+                <li>
+                  {"If you follow a search of open jobs, we keep your email address, the job title, state and sponsorship " +
+                    "choice you searched with, and how often you want to hear, to email you when an employer posts a job " +
+                    "that matches. You can stop it from any email or your email settings."}
+                </li>
+              ) : null}{" "}
               <li>
                 <KeepWhole>
                   {"If you follow the month the National Visa Center is scheduling at a consulate, we keep your email " +
@@ -2989,7 +3003,10 @@ export default function PrivacyPage() {
                   "We also read people’s posts about a visa held under section 221(g) in a Telegram group about them, " +
                   "for work, student and visitor visas as well as immigrant ones. From those we keep only the kind of " +
                   "visa, the consulate, the dates and the reason, chosen from a fixed list, and we publish only " +
-                  "counts of five people or more."}
+                  "counts of five people or more. " +
+                  "From a post about an asylum case we keep only the I-589’s dates, the asylum office and whether it was " +
+                  "granted, sent to an immigration judge or denied. We use them only in the totals that “Timelines You " +
+                  "Share” describes, and never list them."}
               </KeepWhole>
             </p>{" "}
             <h3 id="uscis-sample" className="font-heading text-lg font-bold mt-6 mb-3">Our sample of USCIS cases</h3>{" "}

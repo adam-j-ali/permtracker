@@ -72,6 +72,7 @@ import { ArrowRightIcon, PencilSimpleIcon, PlusIcon, CaretDownIcon } from "@phos
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { whoseWord } from "@convex/lib/caseLabel";
 import { type CaseReceiptField } from "@convex/lib/caseReceipts";
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate } from "@convex/lib/months";
@@ -101,6 +102,7 @@ import { afterVisa } from "@/lib/afterVisa";
 import { awaitsInterview, finishesAbroad } from "@/lib/nvcOwnDay";
 import { asylumClock } from "@/lib/asylumClock";
 import { AsylumReceiptAlert } from "./AsylumReceiptAlert";
+import { AsylumStepWaits } from "./AsylumStepWaits";
 import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
@@ -207,6 +209,7 @@ export function MyCaseDetails({
   const withVisa = useVisaCurrent([caseData]);
   const roadData = withVisa(caseData);
   const today = easternDay();
+  const whose = whoseWord(caseData.householdRole);
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
   // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
   const citizenship = useCitizenshipOpen();
@@ -256,7 +259,7 @@ export function MyCaseDetails({
     <>
       <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
         <h2 id="your-details-title" className="sr-only">
-          Your case, step by step
+          {`${whose} case, step by step`}
         </h2>{" "}
         {milestone ? <MilestoneCard m={milestone} onClose={close} headingAs="h3" /> : null}{" "}
         {deadlines.length > 0 ? (
@@ -290,13 +293,13 @@ export function MyCaseDetails({
         <section aria-labelledby="your-road">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <h3 id="your-road" ref={roadHeading} tabIndex={-1} className={cn(SECTION_TITLE, "scroll-mt-4 outline-none")}>
-              Your road
+              {`${whose} road`}
             </h3>{" "}
             {/* The question above says how many are in while there's one to ask. */}
             {road.ask || road.filled >= road.total ? null : <Progress filled={road.filled} total={road.total} />}
           </div>{" "}
           {editing > 0 ? <p className="mt-1 text-base">Press any date or number to change it. One with a plus is still to add.</p> : null}{" "}
-          <ol className="mt-5" aria-label="Your case, step by step">
+          <ol className="mt-5" aria-label={`${whose} case, step by step`}>
             {road.steps.map((s, i) => (
               <RoadStep
                 key={s.key}
@@ -386,10 +389,10 @@ export function daysLeftWords(day: string, today: string = easternDay()): string
 }
 
 /** The days the person's own passport, I-94 and visa stamp end, in the words the page asks them by. Never a number. */
-const YOUR_DOCUMENTS: readonly { field: PersonalDocDateField; label: string }[] = [
-  { field: "passportExpirationDate", label: "Your passport ends" },
-  { field: "i94ExpirationDate", label: "Your I-94 ends" },
-  { field: "visaStampExpirationDate", label: "Your visa stamp ends" },
+const YOUR_DOCUMENTS: readonly { field: PersonalDocDateField; ends: string }[] = [
+  { field: "passportExpirationDate", ends: "passport ends" },
+  { field: "i94ExpirationDate", ends: "I-94 ends" },
+  { field: "visaStampExpirationDate", ends: "visa stamp ends" },
 ];
 
 /**
@@ -412,16 +415,17 @@ function YourDocuments({
 }): ReactNode {
   const docsOpen = usePersonalDocDatesOpen();
   if (!docsOpen) return null;
-  const fields: MyCaseField[] = YOUR_DOCUMENTS.map(({ field, label }) => {
+  const whose = whoseWord(caseData.householdRole);
+  const fields: MyCaseField[] = YOUR_DOCUMENTS.map(({ field, ends }) => {
     const value = caseData[field];
-    return { field, label, kind: "date", value: typeof value === "string" && value ? value : null };
+    return { field, label: `${whose} ${ends}`, kind: "date", value: typeof value === "string" && value ? value : null };
   });
   const kept = fields.some((f) => f.value) || fields.some((f) => f.field === open);
   return (
     <details className="group fold-row fold-row-wide" open={kept || undefined} data-fold="your-documents">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
         <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground fold-caret" />
-        <h3 className="font-heading text-lg font-bold">Your documents</h3>
+        <h3 className="font-heading text-lg font-bold">{`${whose} documents`}</h3>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         <KeepWhole>{"Optional. Add the day each one ends and we'll remind you before it does. We never ask for a passport or I-94 number."}</KeepWhole>
@@ -474,13 +478,14 @@ function YourI539({
     .filter((f) => !!facts[f] || f === open || I539_FILING.includes(f) || (filed && !decided))
     .map((field) => ({ field, label: I539_LABELS[field], kind: field === I539_RECEIPT_FIELD ? "number" : "date", value: facts[field] || null }));
   const i94Ends = facts.i94ExpirationDate;
+  const whose = whoseWord(caseData.householdRole);
   const check = ((caseData.receiptChecks ?? {}) as ReceiptChecks)[I539_RECEIPT_FIELD];
   return (
     <details className="group fold-row fold-row-wide" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
         <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-muted-foreground fold-caret" />
         <h3 className="font-heading text-lg font-bold">
-          <KeepWhole>Your I-539</KeepWhole>
+          <KeepWhole>{`${whose} I-539`}</KeepWhole>
         </h3>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -492,7 +497,7 @@ function YourI539({
       </p>{" "}
       {!filed && i94Ends && i94Ends >= today ? (
         <p className="mt-2 max-w-2xl text-base font-semibold">
-          <KeepWhole>{`Your I-94 ends ${longDate(i94Ends) ?? i94Ends}. An I-539 has to be filed before your status ends.`}</KeepWhole>
+          <KeepWhole>{`${whose} I-94 ends ${longDate(i94Ends) ?? i94Ends}. An I-539 has to be filed before ${whose.toLowerCase()} status ends.`}</KeepWhole>
         </p>
       ) : null}{" "}
       <ul className="mt-3 grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3 [&>*]:min-w-0">
@@ -1076,6 +1081,7 @@ function StepExtra({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
   return (
     <>
       <StepFacts step={step} caseData={caseData} answered={answered} />{" "}
+      {step.key === "asylum" && caseData ? <AsylumStepWaits caseData={caseData} own className="mt-4" /> : null}{" "}
       {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {step.key === "asylum" && caseData ? <AsyleeRelativeNote caseData={caseData} today={easternDay()} open={relativeOpen && relative.on} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {asksRelative ? <SavedFactAsk uses={["relativeWindow"]} className="mt-3" /> : null}{" "}

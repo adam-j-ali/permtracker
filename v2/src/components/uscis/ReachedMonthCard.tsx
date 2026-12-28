@@ -11,7 +11,7 @@ import { SplitBar } from "@/components/data/FigureVisual";
 /**
  * One form's "which receipt month USCIS has reached" (`decidedThrough`): the newest month whose cases the sample
  * checked are at least half decided, its share with the range (or, for a month checked number by number, the count's
- * own share), the month after, and the blocks that month's online cases fell in. The blocks page shows one per common
+ * own share), the month after, and the blocks that month's IOE numbers fell in. The blocks page shows one per common
  * form; the signed-in app shows the one for each receipt's form.
  */
 export function ReachedMonthCard({

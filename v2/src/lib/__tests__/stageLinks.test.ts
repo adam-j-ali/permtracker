@@ -104,6 +104,11 @@ describe("every data page", () => {
       ["/uscis-processing-times/n-400", "after"],
       ["/uscis-processing-times/i-130", "family"],
       ["/uscis-processing-times/i-129", "nonimmigrant"],
+      ["/uscis-processing-times/i-589", "asylum"],
+      ["/tools/asylum-clock", "asylum"],
+      ["/uscis-processing-times/i-821d", "protected"],
+      ["/uscis-processing-times/i-829", "after"],
+      ["/uscis-processing-times/i-918", "uscis"],
       ["/o1-visa-processing-time", "nonimmigrant"],
       ["/uscis-receipt-blocks/IOE09360", "uscis"],
       ["/uscis-case-status", "uscis"],
@@ -152,7 +157,12 @@ describe("guides and posts", () => {
   it("reads an update post's step from the page it announces, and court and H-1B guides from their words", () => {
     expect(articleStage("follow-a-receipt-block", "Feature", "/uscis-receipt-blocks")).toBe("uscis");
     expect(articleStage("check-an-immigration-court-case", "case-status")).toBe("protected");
-    expect(articleStage("h1b-worksite-change-amended-petition", "work-visa")).toBe("dol");
+    expect(articleStage("h1b-worksite-change-amended-petition", "work-visas")).toBe("dol");
+    expect(articleStage("h-1b1-visa", "work-visas")).toBe("dol");
+    expect(articleStage("o-1b-visa", "work-visas")).toBe("nonimmigrant");
+    expect(articleStage("form-i-130a", "green-card")).toBe("family");
+    expect(articleStage("naturalized-or-derived-citizen", "green-card")).toBe("after");
+    expect(articleStage("marrying-a-us-citizen", "green-card")).toBe("uscis");
   });
 
   it("every article on a step past PERM ends without the PERM box", () => {
