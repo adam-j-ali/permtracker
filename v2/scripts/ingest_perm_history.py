@@ -19,6 +19,8 @@ and writes two things, chosen for what they answer and what they cost:
                           begin with FY2016; before it they are NULL, and
                           before FY2015 so are the received date and the
                           duration (the files carry no received date).
+                          From FY2015 the recruitment dates, newspapers, extra
+                          steps, notice, headcount and founding year too.
                           Until Oct 3 2026 rows began at FY2016 to spare
                           Turso's per-row bill, which the server move ended.
     perm_country_years    decisions by country of citizenship and year,
@@ -98,6 +100,7 @@ from build_entity_detail import FACET_ROWS, city_key, city_labels, industry_labe
 from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
 from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
+from lib_recruitment import recruitment_fields  # noqa: E402
 from lib_db import (  # noqa: E402
     SLUG_WINDOWS, Database, add_missing_columns, canon, canon_hash, case_update, counted_slices, dicts_of, next_month,
     insert_rows, insert_stmts, month_thirds, months_between, nothing_read, record_run, rows_of, run_stmts, slug_window, stmt,
@@ -150,6 +153,41 @@ CANDIDATES["pw_unit"] = ["PW_UNIT_OF_PAY", "PW_UNIT_OF_PAY_9089"]
 CANDIDATES["pw_level"] = ["PW_SKILL_LEVEL", "PW_LEVEL_9089"]
 CANDIDATES["pw_determined"] = ["PW_DETERMINATION_DATE", "PW_DETERM_DATE"]
 CANDIDATES["pw_expires"] = ["PW_EXPIRATION_DATE", "PW_EXPIRE_DATE"]
+# Where and when the employer recruited, its headcount and founding year: the old form (FY2015 to FY2023; the files to
+# FY2014 carry none of it). Names read off each year's own header row on Dec 28 2026: FY2015 to FY2019 print the RECR_INFO_
+# and RI_ names, FY2020 to FY2023 the long ones. A step is (its FY2015 name before _FROM and _TO, its two later names).
+OLD_STEPS = {
+    "job_fair": ("RECR_INFO_JOB_FAIR", "JOB_FAIR_FROM_DATE", "JOB_FAIR_TO_DATE"),
+    "on_campus": ("RECR_INFO_ON_CAMPUS_RECR", "ON_CAMPUS_RECRUITING_FROM_DATE", "ON_CAMPUS_RECRUITING_TO_DATE"),
+    "employer_website": ("RI_EMPLOYER_WEB_POST", "EMPLOYER_WEBSITE_FROM_DATE", "EMPLOYER_WEBSITE_TO_DATE"),
+    "trade_org": ("RECR_INFO_PRO_ORG_ADVERT", "PRO_ORG_AD_FROM_DATE", "PRO_ORG_ADVERTISEMENT_TO_DATE"),
+    "job_search_website": ("RI_JOB_SEARCH_WEBSITE", "JOB_SEARCH_WEBSITE_FROM_DATE", "JOB_SEARCH_WEBSITE_TO_DATE"),
+    "private_firm": ("RI_PVT_EMPLOYMENT_FIRM", "PVT_EMPLOYMENT_FIRM_FROM_DATE", "PVT_EMPLOYMENT_FIRM_TO_DATE"),
+    "employee_referral": ("RI_EMPLOYEE_REFERRAL_PROG", "EMPLOYEE_REF_PROG_FROM_DATE", "EMPLOYEE_REFERRAL_PROG_TO_DATE"),
+    "campus_placement": ("RI_CAMPUS_PLACEMENT", "CAMPUS_PLACEMENT_FROM_DATE", "CAMPUS_PLACEMENT_TO_DATE"),
+    "local_newspaper": ("RI_LOCAL_ETHNIC_PAPER", "LOCAL_ETHNIC_PAPER_FROM_DATE", "LOCAL_ETHNIC_PAPER_TO_DATE"),
+    "radio_tv": ("RECR_INFO_RADIO_TV_AD", "RADIO_TV_AD_FROM_DATE", "RADIO_TV_AD_TO_DATE"),
+}
+OLD_RECRUITMENT = {
+    "job_order_start": ["RECR_INFO_SWA_JOB_ORDER_START", "SWA_JOB_ORDER_START_DATE"],
+    "job_order_end": ["RECR_INFO_SWA_JOB_ORDER_END", "SWA_JOB_ORDER_END_DATE"],
+    "sunday_edition": ["RECR_INFO_SUNDAY_NEWSPAPER", "SUNDAY_EDITION_NEWSPAPER"],
+    # FY2015 to FY2019 answer RI_2ND_AD_NEWSPAPER_OR_JOURNAL with Y or N, and DOL's layout doesn't say which of the two
+    # Y means, so those years have no ad type.
+    "ad_type": ["SECOND_ADVERTISEMENT_TYPE"],
+    "paper1": ["RI_1ST_AD_NEWSPAPER_NAME", "FIRST_NEWSPAPER_NAME"],
+    "ad1": ["RECR_INFO_FIRST_AD_START", "FIRST_ADVERTISEMENT_START_DATE"],
+    "paper2": ["RI_2ND_AD_NEWSPAPER_NAME", "SECOND_NEWSPAPER_AD_NAME"],
+    "ad2": ["RECR_INFO_SECOND_AD_START", "SECOND_AD_START_DATE"],
+    **{f"step_{s}_from": [f"{old}_FROM", new] for s, (old, new, _) in OLD_STEPS.items()},
+    **{f"step_{s}_to": [f"{old}_TO", new] for s, (old, _, new) in OLD_STEPS.items()},
+    "notice_posted": ["RI_POSTED_NOTICE_AT_WORKSITE", "POSTED_NOTICE_AT_WORKSITE"],
+    "notice_bargaining_rep": ["RECR_INFO_BARG_REP_NOTIFIED", "REC_INFO_BARG_REP_NOTIFIED", "BARGAINING_REP_NOTIFIED"],
+    "emp_payroll": ["EMPLOYER_NUM_EMPLOYEES"],
+    "emp_year": ["EMPLOYER_YR_ESTAB", "EMPLOYER_YEAR_COMMENCED_BUSINESS", "EMP_YEAR_COMMENCED_BUSINESS"],
+}
+for field, names in OLD_RECRUITMENT.items():
+    CANDIDATES[field] = CANDIDATES[field] + names
 REQUIRED = ("case", "status", "decision", "employer")
 
 COLUMNS = [
@@ -164,9 +202,12 @@ COLUMNS = [
     # The wage request: its number as DOL printed it (the older files' own form, P10019059473403, which no page of
     # wage requests holds), the prevailing wage a year, its level and its two dates (sweep item 1, Nov 21 2026).
     "pw_number", "pw_wage", "pw_level", "pw_determined", "pw_expires",
+    # Recruitment (perm_cases' own columns, scripts/lib_recruitment.py), the headcount and the founding year.
+    "job_order_start", "job_order_end", "sunday_edition", "ad_type", "paper1", "ad1", "paper2", "ad2", "recr_steps",
+    "notice", "emp_payroll", "emp_year",
 ]
 # The first CORE columns decide whether a stored row is the same case record;
-# the rest (the worker's fields) can be filled into a row that is otherwise
+# the rest (the worker, the wage request, recruitment, the employer's size) can be filled into a row that is otherwise
 # unchanged with a narrow UPDATE: one row write, where a whole-row replace
 # deletes and reinserts the row and every index entry.
 CORE = 17
@@ -216,7 +257,19 @@ SCHEMA = [
          pw_wage       REAL,
          pw_level      TEXT,
          pw_determined TEXT,
-         pw_expires    TEXT
+         pw_expires    TEXT,
+         job_order_start TEXT,
+         job_order_end TEXT,
+         sunday_edition TEXT,
+         ad_type       TEXT,
+         paper1        TEXT,
+         ad1           TEXT,
+         paper2        TEXT,
+         ad2           TEXT,
+         recr_steps    TEXT,
+         notice        TEXT,
+         emp_payroll   INTEGER,
+         emp_year      INTEGER
        )""",
     # An employer page lists its own cases, newest first: one equality and
     # the ordering column last, so the index supplies the order.
@@ -519,6 +572,9 @@ def parse_workbook(path: str, seen: set[str]) -> dict:
             "pwLevel": clean(rec.get("pw_level"), 20) or None,
             "pwDetermined": ipd.to_iso(rec.get("pw_determined") or "") or None,
             "pwExpires": ipd.to_iso(rec.get("pw_expires") or "") or None,
+            "empPayroll": ipd.payroll_of(rec.get("emp_payroll")),
+            "empYear": ipd.whole_in(rec.get("emp_year"), ipd.YEAR_MIN, int(decided[:4])),
+            **recruitment_fields(rec, ipd.to_iso),
             **worker,
         })
     return {"counts": counts, "countries": countries, "rows": rows,
@@ -640,7 +696,10 @@ def row_tuple(r: dict, emp: dict[str, str], att: dict[str, str], pages: frozense
             r["wage"], r["naics"], r["worksiteCity"],
             r.get("citizenship"), r.get("birthCountry"), r.get("visaClass"), r.get("education"),
             r.get("major"), r.get("institution"), r.get("jobEducation"), r.get("layoff"),
-            r.get("pwNumber"), r.get("pwWage"), r.get("pwLevel"), r.get("pwDetermined"), r.get("pwExpires"))
+            r.get("pwNumber"), r.get("pwWage"), r.get("pwLevel"), r.get("pwDetermined"), r.get("pwExpires"),
+            r.get("jobOrderStart"), r.get("jobOrderEnd"), r.get("sundayEdition"), r.get("adType"), r.get("paper1"),
+            r.get("ad1"), r.get("paper2"), r.get("ad2"), r.get("recrSteps"), r.get("notice"), r.get("empPayroll"),
+            r.get("empYear"))
 
 
 def fingerprint(t: tuple) -> str:
@@ -653,8 +712,9 @@ def extras_of(t: tuple) -> tuple[str, ...]:
 
 
 def ensure_columns(db) -> list[str]:
-    """A table made before the worker's fields existed gains them in place."""
-    return add_missing_columns(db, "perm_cases_history", {c: ("REAL" if c == "pw_wage" else "TEXT") for c in EXTRA})
+    """A table made before the later fields existed gains them in place."""
+    types = {"pw_wage": "REAL", "emp_payroll": "INTEGER", "emp_year": "INTEGER"}
+    return add_missing_columns(db, "perm_cases_history", {c: types.get(c, "TEXT") for c in EXTRA})
 
 
 def stored_fingerprints(db, fy: int) -> dict[str, tuple[str, tuple[str, ...]]]:
@@ -674,7 +734,7 @@ def stored_fingerprints(db, fy: int) -> dict[str, tuple[str, tuple[str, ...]]]:
 
 
 def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None) -> int:
-    """New or changed rows whole; rows whose only change is the worker's fields
+    """New or changed rows whole; rows whose only change is in the fields after CORE
     by a narrow UPDATE."""
     by_fy: dict[int, list[tuple]] = defaultdict(list)
     pages = frozenset(dict.values(att))
@@ -697,7 +757,7 @@ def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None)
         run_stmts(db, stmts, STMTS_PER_REQUEST)
         written += len(whole) + len(narrow)
         log(f"    FY{fy}: {len(tuples):,} case rows, {len(whole):,} written whole, "
-            f"{len(narrow):,} given the worker's fields only")
+            f"{len(narrow):,} given the later fields only")
     return written
 
 

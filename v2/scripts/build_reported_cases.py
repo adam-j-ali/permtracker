@@ -29,6 +29,7 @@ import time
 from typing import NamedTuple
 
 import lib_asylum_posts as asylum_posts
+import lib_listed_timelines
 import lib_posts
 import lib_reported_cases as rc
 import lib_reported_steps as steps
@@ -711,6 +712,8 @@ def export_lists(doc: dict) -> dict[str, list[dict]]:
         out["asylum"] = doc["asylum"]
     if "afterCard" in doc:  # the forms shared on their own, an I-751 or an N-400 first; sent only while one is open
         out["after_card"] = doc["afterCard"]
+    if "listed" in doc:  # the public list's own rows, for the master search (lib_listed_timelines)
+        out["listed"], out["listed_columns"] = doc["listed"], doc.get("listedColumns")
     for name, rows in out.items():
         if not isinstance(rows, list):
             raise RuntimeError(f"Convex's export answered with a {name} list that isn't one: {str(rows)[:200]}")
@@ -973,6 +976,8 @@ def build(a: argparse.Namespace) -> int:
         details = [detail_row(r) for r in raw_details] if raw_details is not None else None
         # The asylum timelines, never merged with anything; None when Convex sent none, open or not.
         asylum = sources.pop("asylum", None)
+        # The listed timelines, their own table and merged with nothing; None without Convex's list.
+        listed, columns = sources.pop("listed", None), sources.pop("listed_columns", None)
         # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
         events = account_events(sources["timelines"]) if sources.get("timelines") else None
         if events is not None:
@@ -1004,6 +1009,8 @@ def build(a: argparse.Namespace) -> int:
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
         from lib_db import et_today
         steps.write_steps(db, steps.step_rows(cases, dt.date.fromisoformat(et_today())))
+        if listed is not None:
+            lib_listed_timelines.write(db, columns, listed)
         bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
         if asylum is not None:
             import lib_reported_summary as rs

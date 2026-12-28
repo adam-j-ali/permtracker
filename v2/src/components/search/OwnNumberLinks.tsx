@@ -4,8 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
-import { ownNumberHref, type OwnKind } from "@/components/search/RecentSearches";
-import { OWN_CASES_HEADING, OWN_RECEIPTS_HEADING, useOwnNumbers } from "@/components/search/useOwnNumbers";
+import { ownNumberHref } from "@/components/search/RecentSearches";
+import {
+  OWN_CASES_HEADING,
+  OWN_CLICK_UNREAD,
+  OWN_RECEIPTS_HEADING,
+  ownNumbersOfKind,
+  useOwnNumbers,
+  type OwnKind,
+} from "@/components/search/useOwnNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** As many as a phone shows without pushing the page away; the box beside them lists every one. */
@@ -27,8 +34,7 @@ export function OwnNumberLinks({
 }) {
   const numbers = useOwnNumbers();
   const headingId = React.useId();
-  if (!numbers) return null;
-  const mine = own === "cases" ? numbers.cases : own === "receipts" ? numbers.receipts : [...numbers.cases, ...numbers.receipts];
+  const mine = ownNumbersOfKind(numbers, own);
   if (mine.length === 0) return null;
   return (
     <nav aria-labelledby={headingId} className={className}>
@@ -38,7 +44,7 @@ export function OwnNumberLinks({
       <ul className="mt-1.5 grid max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
         {mine.slice(0, SHOWN).map((n) => (
           <li key={n.number}>
-            <Link href={`${ownNumberHref(n.number)}${hash}`} prefetch={false} className="object group flex min-h-11 items-center justify-between gap-3 p-3 hover:bg-tint">
+            <Link href={`${ownNumberHref(n.number)}${hash}`} prefetch={false} className={`${OWN_CLICK_UNREAD} object group flex min-h-11 items-center justify-between gap-3 p-3 hover:bg-tint`}>
               <span className="min-w-0" data-private>
                 <span className="block truncate font-mono text-sm font-semibold group-hover:underline" translate="no">
                   {n.number}

@@ -11,6 +11,7 @@ import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
+import { LISTED_SEARCH_OPEN } from "@convex/lib/listedSearchText";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
@@ -284,6 +285,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
       "If you follow a search of open jobs, we keep your email address, the job title, state and sponsorship choice you searched with, and how often you want to hear, " +
         "to email you when an employer posts a job that matches. You can stop it from any email or your email settings.",
     ),
+  },
+  {
+    name: "LISTED_SEARCH_OPEN (listed timelines as rows in the site's search)",
+    on: LISTED_SEARCH_OPEN,
+    heading: "Timelines You Share",
+    says: phrase("it's listed on the green card timelines page and on its USCIS office's page, and can be found in our search,"),
   },
   {
     name: "H4_STATUS_OPEN (a spouse's or child's H-4 status beside the H-1B)",

@@ -7,8 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { OwnLineLinks, OwnLines } from "@/components/search/OwnLines";
 import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
+import { SearchPalette } from "@/components/search/SearchPalette";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { CaseNumberField } from "@/components/tools/CaseNumberField";
 import { RECENT_SEARCHES_KEY } from "@/lib/search/recentSearches";
 import { OWN_NUMBERS_PATH, SIGNED_IN_MARK, forgetSignedIn } from "@/lib/search/ownNumbers";
 
@@ -77,6 +80,43 @@ describe("the case box, signed in", () => {
   });
 });
 
+describe("the estimator's case number box, signed in", () => {
+  it("offers only PERM numbers, and a tap fills the box and reads the month", async () => {
+    fetchMock.mockImplementation(async () =>
+      new Response(
+        JSON.stringify({ ...answer, cases: [...answer.cases, { number: "P-100-23213-654321", label: "Wage request" }] }),
+        { status: 200 },
+      ),
+    );
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    const user = userEvent.setup();
+    const onDecode = vi.fn();
+    render(<CaseNumberField onDecode={onDecode} />);
+    const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Or paste your case number" });
+
+    await user.click(box);
+    const own = await screen.findByRole("list", { name: "Your cases" });
+    expect(within(own).queryByText("P-100-23213-654321")).toBeNull();
+    await user.click(within(own).getByRole("link", { name: /G-100-23213-123456/ }));
+
+    expect(box.value).toBe(OWN);
+    expect(onDecode).toHaveBeenCalledWith(expect.objectContaining({ filingMonth: "2023-08" }));
+  });
+});
+
+describe("the header's search, signed in", () => {
+  it("lists the person's own numbers first, marked private, and keeps none as a recent search", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    render(<SearchPalette open onOpenChange={() => {}} />);
+
+    const row = await screen.findByRole("option", { name: /G-100-23213-123456/ });
+    expect(row.querySelector("[data-private]")).not.toBeNull();
+    expect(screen.getAllByRole("option")[0]).toBe(row);
+    await userEvent.setup().click(row);
+    expect(window.localStorage.getItem(RECENT_SEARCHES_KEY)).not.toContain(OWN);
+  });
+});
+
 describe("the case box, signed out", () => {
   it("asks for nothing and offers only the recent searches", async () => {
     const user = userEvent.setup();
@@ -107,5 +147,40 @@ describe("the lookup pages' own numbers", () => {
     const { container } = render(<OwnNumberLinks own="all" />);
     expect(container).toBeEmptyDOMElement();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("what analytics reads of an own row", () => {
+  // A click's text is kept on public pages: every row that prints the person's own number or label is unread.
+  const unread = (el: HTMLElement) => expect(el.closest(".ph-no-capture")).not.toBeNull();
+
+  it("reads nothing of a row in the case box, the header search or the links under a box", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    const user = userEvent.setup();
+    const box = render(<CaseLookupForm />);
+    await user.click(screen.getByRole("textbox", { name: "Your PERM case number" }));
+    unread(within(await screen.findByRole("list", { name: "Your cases" })).getByRole("link", { name: /G-100/ }));
+    box.unmount();
+
+    const palette = render(<SearchPalette open onOpenChange={() => {}} />);
+    unread(await screen.findByRole("option", { name: /G-100/ }));
+    palette.unmount();
+
+    render(<OwnNumberLinks own="cases" />);
+    unread(await screen.findByRole("link", { name: /G-100/ }));
+  });
+
+  it("reads nothing of a row for the person's own bulletin line", async () => {
+    window.localStorage.setItem(SIGNED_IN_MARK, "1");
+    const line = { category: "EB2", country: "india", priorityDate: "2021-03-03", label: "Acme Robotics" };
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ...answer, lines: [line] }), { status: 200 }));
+    render(
+      <>
+        <OwnLines onPick={() => {}} />
+        <OwnLineLinks />
+      </>,
+    );
+    unread(await screen.findByRole("button", { name: /Acme Robotics/ }));
+    unread(screen.getByRole("link", { name: /Acme Robotics/ }));
   });
 });

@@ -12,6 +12,28 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
+import type { BoardRow } from "@convex/lib/communityTimeline";
+import { LISTED_COLUMNS, listedSearchRows } from "@convex/lib/listedRows";
+
+/** Two listed timelines as the public list's own query returns them: an adjustment case and one finishing abroad. */
+export const LISTED_ROWS: readonly BoardRow[] = [
+  {
+    filedMonth: null, category: "eb2", country: "india", route: "adjustment", applicant: null, interview: "waived", covered: null,
+    contacts: { count: 2, kinds: ["emma", "congressional"] }, h4: null, premium: true,
+    start: { id: "i485FiledOn", month: "2026-01" },
+    stops: [{ id: "i485FiledOn", day: null, fromStart: 0, month: null }, { id: "greenCardOn", day: null, fromStart: 200, month: null }],
+    permVerified: false, rfe: null,
+    rfes: [{ form: "i485", outcome: "approved", issuedDay: 40, answeredDay: 60 }],
+    office: null, center: null, updates: { count: 1, codes: ["FTA0"], lastDay: 120 },
+  },
+  {
+    filedMonth: "2025-03", category: "eb3", country: "row", route: "consular", applicant: "dependent", interview: "held", covered: null,
+    contacts: null, h4: null, premium: null, start: { id: "permFiledOn", month: "2025-03" },
+    stops: [{ id: "greenCardOn", day: 400, fromStart: 400, month: null }, { id: "i140DeniedOn", day: null, fromStart: 90, month: null }],
+    permVerified: true, rfe: null, rfes: [], office: null, center: null, updates: null,
+  },
+];
+
 export function makeRecords(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE perm_entities (kind TEXT NOT NULL, slug TEXT NOT NULL, name TEXT NOT NULL, merge_key TEXT, rank INTEGER NOT NULL,
@@ -716,4 +738,9 @@ function makeUscisFigures(db: DatabaseSync): void {
       WHERE case_id = 'm1';
     UPDATE reported_cases SET consular_admin_processing = '2026-05-01' WHERE case_id = 'ownpost';
   `);
+  // listed_timelines: scripts/lib_listed_timelines.py, with the columns Convex sends (convex/lib/listedRows.ts).
+  db.exec(`CREATE TABLE listed_timelines (${LISTED_COLUMNS.map(([n, k]) => `${n} ${k}`).join(", ")})`);
+  for (const r of listedSearchRows(LISTED_ROWS)) {
+    db.prepare(`INSERT INTO listed_timelines (${Object.keys(r).join(", ")}) VALUES (${Object.keys(r).map(() => "?").join(", ")})`).run(...Object.values(r));
+  }
 }

@@ -4,8 +4,6 @@ import Link from "next/link";
 import {
   CATEGORIES,
   COUNTRIES,
-  DATE_FIELDS,
-  DETAIL_DATES,
   METRIC_MIN_N,
   CONTACT_KINDS,
   RECENT_MIN,
@@ -28,6 +26,7 @@ import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { officeByCode } from "@/lib/uscisOffices";
+import { BOARD_STOPS, rowMarks, rowMonth, rowStart, stopName } from "@convex/lib/listedRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -52,27 +51,6 @@ const monthName = (ym: string) =>
 const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 
 /** The stops a board row can show, in order, with a short name for the key. */
-const STOPS = [
-  { id: "permFiledOn", short: "PERM filed" },
-  { id: "permCertifiedOn", short: "PERM certified" },
-  ...DATE_FIELDS.map((f) => ({ id: f.id as string, short: f.short as string })),
-  ...DETAIL_DATES.map((f) => ({ id: f.id as string, short: f.short as string })),
-  { id: "i140DeniedOn", short: "I-140 denied" },
-  { id: "i485DeniedOn", short: "I-485 denied" },
-  { id: "i130InterviewOn", short: "I-130 interview" },
-  { id: "interviewScheduledOn", short: "Interview scheduled" },
-  // A case finishing abroad: the National Visa Center's steps, then what comes after the interview (the visa's own mark is the green card's).
-  { id: "nvcReceivedOn", short: "NVC case created" },
-  { id: "nvcWelcomeLetterOn", short: "Welcome letter" },
-  { id: "nvcFeesPaidOn", short: "NVC fees paid" },
-  { id: "ds260SubmittedOn", short: "DS-260 submitted" },
-  { id: "nvcDocumentarilyCompleteOn", short: "Documentarily complete" },
-  { id: "consularAdminProcessingOn", short: "On hold under 221(g)" },
-  { id: "consularDocumentsSentOn", short: "Documents sent" },
-  { id: "passportReturnedOn", short: "Passport back" },
-  { id: "usEntryOn", short: "Entered the US" },
-] as const;
-
 /**
  * Tones by stage family (round 3, Oct 15 2026: no black or grey marks). A
  * decision is green, dark for DOL's certification and lime for USCIS's
@@ -209,7 +187,7 @@ export function BesideTheCase({
 /** The marks the board draws: only the steps somebody listed here has. */
 export function BoardKey({ rows }: { rows: readonly BoardRow[] }) {
   const drawn = new Set(rows.flatMap((r) => rowMarks(r).map((m) => m.id)));
-  return <MarkKey marks={STOPS.filter((s) => drawn.has(s.id)).map((s) => ({ id: s.id, look: markLook(s.id), words: s.short }))} />;
+  return <MarkKey marks={BOARD_STOPS.filter((s) => drawn.has(s.id)).map((s) => ({ id: s.id, look: markLook(s.id), words: s.short }))} />;
 }
 
 const dayName = (iso: string) =>
@@ -302,32 +280,6 @@ export function ThirtyDayLine({ month, links, className }: { month: ThirtyDays; 
     </p>
   );
 }
-
-const stopName = (id: string, route: string | null = null): string =>
-  id === "greenCardOn" && route === "consular" ? "Visa issued" : (STOPS.find((s) => s.id === id)?.short ?? id);
-
-/** The first step a row's days count from. A backend older than Dec 26 2026 names only the PERM filing. */
-const rowStart = (r: BoardRow) => r.start ?? (r.filedMonth ? { id: "permFiledOn" as const, month: r.filedMonth } : null);
-
-/** A row's dated steps in the order they happened, each with its days from the row's first one. */
-function rowMarks(r: BoardRow): { id: string; day: number }[] {
-  const start = rowStart(r);
-  if (!start) return [];
-  const dated = r.stops.flatMap((s) => {
-    const day = s.fromStart === undefined ? s.day : s.fromStart;
-    return day !== null && day >= 0 ? [{ id: s.id as string, day }] : [];
-  });
-  // The PERM filing is a row's start and never one of its stops.
-  return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0 }] : []), ...dated].sort((a, b) => a.day - b.day);
-}
-
-/** The row's one month: the I-485's where it has one that shows, else its start's (convex/lib/communityTimeline.ts settled). */
-const rowMonth = (r: BoardRow) => {
-  const start = rowStart(r);
-  if (start?.month) return { id: start.id as string, month: start.month };
-  const stands = start ? r.stops.find((s) => s.month && (s.fromStart ?? null) !== null) : undefined;
-  return stands ? { id: stands.id as string, month: stands.month! } : null;
-};
 
 /** "I-485 filed, Jul 2026", or "I-140 filed (I-485 filed Jul 2026)". */
 const startText = (r: BoardRow) => {

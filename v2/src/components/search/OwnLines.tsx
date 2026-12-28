@@ -11,7 +11,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
-import { OWN_CASES_HEADING, useOwnNumbers } from "@/components/search/useOwnNumbers";
+import { OWN_CASES_HEADING, OWN_CLICK_UNREAD, useOwnNumbers } from "@/components/search/useOwnNumbers";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { placeInLineHref, placeLineName } from "@/lib/placeInLine";
@@ -70,7 +70,7 @@ export function OwnLines({
               type="button"
               aria-pressed={picked}
               onClick={() => onPick(l)}
-              className={cn(choiceVariants({ on: picked }), "h-auto flex-col items-start py-2 text-left")}
+              className={cn(choiceVariants({ on: picked }), OWN_CLICK_UNREAD, "h-auto flex-col items-start py-2 text-left")}
             >
               <span className="font-semibold" data-private>
                 {keepWhole(ownLineName(l))}
@@ -103,7 +103,7 @@ export function OwnLineLinks({ className }: { className?: string }) {
             <Link
               href={placeInLineHref({ category: l.category, country: l.country, priorityDate: l.priorityDate ?? "" })}
               prefetch={false}
-              className="object group flex min-h-11 items-start justify-between gap-3 p-3 hover:bg-tint"
+              className={`${OWN_CLICK_UNREAD} object group flex min-h-11 items-start justify-between gap-3 p-3 hover:bg-tint`}
             >
               <span className="min-w-0" data-private>
                 <span className="block font-semibold group-hover:underline">{keepWhole(ownLineName(l))}</span>{" "}

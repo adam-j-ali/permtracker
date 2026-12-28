@@ -4,7 +4,9 @@ import Link from "next/link";
 
 import { useId, useState } from "react";
 
+import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { Label } from "@/components/ui/label";
+import { normaliseRecordCaseNumber } from "@/lib/flagCaseNumber";
 import {
   CASE_NUMBER_ACCURACY,
   parseCaseNumber,
@@ -28,6 +30,9 @@ import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
  * The date is exact for 89% of cases and a day or two out otherwise, which is
  * immaterial at month grain and must still not be presented as exact.
  */
+
+/** Of the person's saved case numbers, only a PERM filing's number dates a PERM filing. */
+const isPermNumber = (n: string) => normaliseRecordCaseNumber(n)?.program === "perm";
 
 export interface CaseNumberFieldProps {
   /** Fired only for a number that decodes. */
@@ -65,21 +70,24 @@ export function CaseNumberField({ onDecode, warning, className }: CaseNumberFiel
       <Label htmlFor={inputId} className="text-sm font-bold">
         Or paste your case number
       </Label>{" "}
-      <input
-        maxLength={CASE_NUMBER_TEXT_MAX}
-        id={inputId}
-        type="text"
-        value={value}
-        onChange={(e) => handleChange(e.target.value)}
-        onBlur={() => setLeft(true)}
-        // An example, never a label. The label is above.
-        placeholder="G-100-26125-868956"
-        autoComplete="off"
-        spellCheck={false}
-        aria-invalid={showError || undefined}
-        aria-describedby={helpId}
-        className="mt-2 block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 font-mono text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 sm:max-w-sm"
-      />
+      {/* Signed in, the box offers the PERM numbers on the person's own saved cases; a tap fills the box. */}
+      <RecentSearchesField recent={false} own="cases" ownTakes={isPermNumber} ownFills className="mt-2 sm:max-w-sm">
+        <input
+          maxLength={CASE_NUMBER_TEXT_MAX}
+          id={inputId}
+          type="text"
+          value={value}
+          onChange={(e) => handleChange(e.target.value)}
+          onBlur={() => setLeft(true)}
+          // An example, never a label. The label is above.
+          placeholder="G-100-26125-868956"
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={showError || undefined}
+          aria-describedby={helpId}
+          className="block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 font-mono text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+        />
+      </RecentSearchesField>
       <div id={helpId}>
         {showError ? (
           <p className="mt-2 text-sm font-bold text-destructive">
