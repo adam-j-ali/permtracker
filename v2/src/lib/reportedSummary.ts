@@ -11,7 +11,9 @@
 import type { WorkDetailField } from "../../convex/lib/communityTimeline";
 import { formatInt, formatShareOf } from "../../convex/lib/format";
 
-export type StepGroup = "i130" | "h1b" | "pwd" | "perm" | "i140" | "i485" | "consular";
+/** Every step people report dates for: the ones on the road through an employer, and the I-130, which isn't. */
+export const REPORTED_GROUPS = ["i130", "h1b", "pwd", "perm", "i140", "i485", "consular"] as const;
+export type StepGroup = (typeof REPORTED_GROUPS)[number];
 
 export interface StepMonth {
   /** "2026-11". */

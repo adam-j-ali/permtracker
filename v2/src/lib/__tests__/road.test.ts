@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CONSULAR_STAGE, PLAN_STAGES } from "@/lib/perm";
 import { JOURNEY_STEPS } from "@/lib/journey";
 import { GROUPS } from "@/lib/siteMap";
+import { REPORTED_GROUPS } from "@/lib/reportedSummary";
 import { STEP_GROUP_NAMES } from "@/lib/stepSources";
 import { BESIDE_THE_ROAD, ROAD } from "@/lib/road";
 
@@ -44,7 +45,10 @@ describe("the road", () => {
   });
 
   it("names each step's reported cases as the pages always have", () => {
+    // A step with no name breaks the page that draws it: an I-130 receipt's answer, Dec 28 2026.
+    expect(Object.keys(STEP_GROUP_NAMES).sort()).toEqual([...REPORTED_GROUPS].sort());
     expect(STEP_GROUP_NAMES).toEqual({
+      i130: "The I-130",
       h1b: "The H-1B and its LCA",
       pwd: "The wage request",
       perm: "PERM",
