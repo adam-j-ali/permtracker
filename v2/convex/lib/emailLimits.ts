@@ -51,6 +51,12 @@ export function dailyCeilings(): { cap: number; list: number; publicMail: number
 /** Received mail counts toward the quota but isn't in Resend's list of sent mail. */
 export const RECEIVED_MARGIN = 5;
 
+/**
+ * The gap between emails that one event sets off as separate runs. Resend takes 10 requests a second from the whole
+ * account, so runs started together are refused; four a second leaves room for sign-in codes and other mail.
+ */
+export const SEND_SPACING_MS = 250;
+
 /** Failed sends the retry queue holds in all. */
 export const RETRY_MAX_ROWS = 1000;
 /** A failed send is retried for two weeks, then counted as lost and the admin told. */
@@ -91,6 +97,11 @@ const PERMANENT = new Set([
 
 export function isRetryableSendError(error: SendError): boolean {
   return !PERMANENT.has(error.name);
+}
+
+/** Resend's "too many requests this second": the retry queue sends it minutes later, with nothing for anyone to do. */
+export function isRateLimitError(error: SendError): boolean {
+  return /rate.?limit|too many requests/i.test(`${error.name} ${error.message}`) && !isQuotaError(error);
 }
 
 /** A daily or monthly quota refusal: retrying before the count resets is pointless. */

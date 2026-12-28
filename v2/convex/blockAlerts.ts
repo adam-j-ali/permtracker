@@ -34,6 +34,7 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx, type M
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
+import { SEND_SPACING_MS } from "./lib/emailLimits";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
@@ -635,7 +636,7 @@ export const recordUpdate = internalMutation({
       stored++;
       const rows = await ctx.db.query("blockAlerts").withIndex("by_block", (q) => q.eq("block", b.block)).take(FOLLOWS_PER_BLOCK);
       if (rows.some(isLive)) {
-        await ctx.scheduler.runAfter(0, internal.blockAlerts.sendForBlock, { block: b.block, monday: monday ?? undefined });
+        await ctx.scheduler.runAfter(scheduled * SEND_SPACING_MS, internal.blockAlerts.sendForBlock, { block: b.block, monday: monday ?? undefined });
         asked.add("email");
         scheduled++;
         // The same news to API webhooks, here, before the email's send can mark it told (convex/lib/alertWebhooks.ts).

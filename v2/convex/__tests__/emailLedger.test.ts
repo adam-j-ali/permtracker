@@ -103,6 +103,17 @@ describe("the retry queue", () => {
     expect(await adminEmails(t)).toHaveLength(1);
   });
 
+  it("an email refused only for going out too fast is kept and counted, and nobody is told", async () => {
+    const t = trackedTestContext();
+    const r = await t.mutation(internal.emailLedger.enqueueRetry, {
+      kind: "alert", to: "a@example.com", payload: payload(), error: "rate_limit_exceeded: Too many requests.", quota: false, rateLimited: true,
+    });
+    expect(r).toEqual({ ok: true });
+    expect(await retries(t)).toHaveLength(1);
+    expect((await day(t))?.retried).toBe(1);
+    expect(await adminEmails(t)).toHaveLength(0);
+  });
+
   it("a quota refusal waits for Resend's day to turn", async () => {
     const t = trackedTestContext();
     const now = Date.now();

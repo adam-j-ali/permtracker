@@ -26,6 +26,7 @@ import { internalAction, internalMutation, internalQuery, query, type QueryCtx }
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
+import { SEND_SPACING_MS } from "./lib/emailLimits";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
@@ -404,7 +405,7 @@ export const recordReached = internalMutation({
       }
       if (!target.open || f.reached === null) continue;
       if ((await owedFollows(ctx, f.form, f.reached, 1)).rows.length > 0) {
-        await ctx.scheduler.runAfter(0, internal.monthAlerts.sendForForm, { form: f.form });
+        await ctx.scheduler.runAfter(scheduled * SEND_SPACING_MS, internal.monthAlerts.sendForForm, { form: f.form });
         scheduled++;
       }
     }
