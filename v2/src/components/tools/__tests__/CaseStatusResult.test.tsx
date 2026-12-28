@@ -280,9 +280,9 @@ describe("CaseStatusResult, pending case", () => {
     expect(html.indexOf("Likely decided around")).toBeLessThan(html.indexOf("DOL is here"));
   });
 
-  it("marks DOL where our check says it's deciding, the month the homepage names, and keeps the oldest open month as its own fact", () => {
+  it("marks DOL where our check says it's deciding, the month the homepage names, everywhere on the page", () => {
     const month = "2026-05";
-    const wall = buildWall(BACKLOG, month)!;
+    const wall = buildWall(BACKLOG, month, "2026-04")!;
     const { container } = render(
       <CaseStatusResult
         result={PENDING}
@@ -292,7 +292,7 @@ describe("CaseStatusResult, pending case", () => {
         neighbours={neighbourMonths(BACKLOG, month, 2)}
         publishedFront={null}
         publishedAsOf={null}
-        deciding={{ month: "2026-03", asOf: "2026-12-20" }}
+        deciding={{ month: "2026-04", asOf: "2026-12-20" }}
         wage={null}
         duration={null}
         estimator={ESTIMATOR}
@@ -300,12 +300,13 @@ describe("CaseStatusResult, pending case", () => {
       />,
     );
     const answer = container.querySelector("section")!;
-    expect(wall.frontMonth).not.toBe("2026-03");
-    expect(answer.textContent).toMatch(/DOL is deciding cases filed in March 2026, by our check of December 20, 2026/);
-    expect(answer.textContent).not.toMatch(/oldest month/i);
-    expect(document.body.textContent).toMatch(/The oldest month where more than 10% of the cases are still open is/);
-    const flag = within(answer).getByText("DOL is here");
-    expect(flag.parentElement?.textContent).toMatch(/Mar/);
+    // Control: without the check, the counts alone put the front elsewhere.
+    expect(buildWall(BACKLOG, month)!.frontMonth).not.toBe("2026-04");
+    expect(answer.textContent).toMatch(/DOL is deciding cases filed in April 2026, by our check of December 20, 2026/);
+    expect(document.body.textContent).not.toMatch(/oldest month/i);
+    const flags = screen.getAllByText("DOL is here");
+    expect(flags).toHaveLength(2);
+    for (const flag of flags) expect(flag.parentElement?.textContent).toMatch(/Apr/);
   });
 
   it("puts the record's details below the date and the alert form", () => {

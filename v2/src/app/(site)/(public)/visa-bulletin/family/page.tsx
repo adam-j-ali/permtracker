@@ -6,7 +6,8 @@ import { EarlierMonthFolds } from "@/components/bulletin/EarlierMonthFolds";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { FamilyDateCheck } from "@/components/bulletin/FamilyDateCheck";
 import { FamilyAwaiting } from "@/components/bulletin/FamilyAwaiting";
-import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
+import { PickedLineAlertForm } from "@/components/tools/BulletinAlertForm";
+import { PickedLineProvider } from "@/components/bulletin/PickedLine";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
@@ -250,7 +251,7 @@ export default async function FamilyBulletinPage() {
       </header>
 
       {board ? (
-        <>
+        <PickedLineProvider initial={{ category: "F2A", country: "worldwide" }}>
           {newest ? (
             <FamilyDateCheck
               newest={newest}
@@ -275,7 +276,7 @@ export default async function FamilyBulletinPage() {
           </p>{" "}
           {/* The next step for the reader's own line, right under the chart it watches. */}
           <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
-            <BulletinAlertForm source="visa-bulletin/family" initialCategory="F2A" initialCountry="worldwide" channels />
+            <PickedLineAlertForm source="visa-bulletin/family" channels />
           </div>{" "}
           {/* The final action dates first on a phone; which chart USCIS takes and the consulate pause come before the
               dates for filing they qualify. */}
@@ -291,7 +292,7 @@ export default async function FamilyBulletinPage() {
           />
             </div>
           </PhonePart>
-        </>
+        </PickedLineProvider>
       ) : null}
 
       {board ? (

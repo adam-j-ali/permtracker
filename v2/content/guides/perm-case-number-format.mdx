@@ -94,9 +94,16 @@ The five digits after the middle segment are the day it was filed: two for the c
 
 So you can read a filing date straight off the number. It's right about 95% of the time and a day off for the rest, because DOL's count doesn't roll over exactly at midnight.
 
-The last six digits are one running count shared by every program. A PERM filed at 2 PM and a wage request filed at 2:01 PM get neighboring numbers.
+The last six digits are one running count shared by every program. It doesn't start again each day.
 
-It doesn't start again each day. It goes up by roughly 2,000 to 3,000 a day, about a tenth of them PERM (measured in September 2026), and starts over when it fills up. On June 10, 2026 it reached `999997` and restarted at `000001`. Zeros in front count: `070550`, never `70550`.
+<StopsFigure
+  stops={[
+    { picture: "queue", words: "One count for every program", note: "A PERM filed at 2 PM and a wage request filed at 2:01 PM get neighboring numbers" },
+    { picture: "bars", words: "2,000 to 3,000 a day", note: "About a tenth of them PERM, measured in September 2026" },
+    { picture: "date", words: "It fills up", note: "On June 10, 2026 it reached 999997" },
+    { picture: "signpost", words: "It starts over", note: "At 000001. Zeros in front count: 070550, never 70550" }
+  ]}
+/>
 
 ## Where to find your number
 

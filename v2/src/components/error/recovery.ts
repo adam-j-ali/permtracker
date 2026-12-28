@@ -15,7 +15,8 @@ import { analytics } from "@/lib/analytics";
  * Errors a fresh page load cures: code from a previous deploy meeting the new
  * one (a chunk that no longer loads, webpack's "reading 'call'"), or a code or
  * data request that failed mid-navigation. Chrome words a response cut off
- * mid-read as "network error" (an Android sign-in page, Oct 12 2026).
+ * mid-read as "network error" (an Android sign-in page, Oct 12 2026), Firefox
+ * as "Error in input stream" (a case page, Sentry 6G).
  *
  * Production React sends two of these by number alone ("Minified React error
  * #412; visit https://react.dev/errors/412 ..."), so their words never matched
@@ -28,7 +29,7 @@ import { analytics } from "@/lib/analytics";
 // Nov 2 2026). That's a damaged or doubled page-data stream, never our code (nothing here calls either), and a
 // fresh load reads a clean one.
 const RELOAD_CURABLE =
-  /ChunkLoadError|Loading (CSS )?chunk|dynamically imported module|Importing a module script failed|reading 'call'|Failed to fetch|Network ?Error|Load failed|Connection closed|fetch failed|An error occurred in the Server Components render|Minified React error #(412|441)\b|\benqueue(Model|Value)\b/i;
+  /ChunkLoadError|Loading (CSS )?chunk|dynamically imported module|Importing a module script failed|reading 'call'|Failed to fetch|Network ?Error|Load failed|Error in (?:input|body) stream|Connection closed|fetch failed|An error occurred in the Server Components render|Minified React error #(412|441)\b|\benqueue(Model|Value)\b/i;
 
 export function isReloadCurable(error: unknown): boolean {
   if (!error) return false;

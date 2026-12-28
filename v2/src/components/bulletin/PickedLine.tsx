@@ -4,28 +4,41 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 
 import type { CountryKey } from "@/lib/perm";
 
-/** The category and country of birth picked on the visa bulletin page, shared by the answer card and the chart. */
-interface PickedLine {
+/** A bulletin line somebody picked: a category, a country of birth, and their priority date where the page asks it. */
+export interface BulletinLine {
   category: string;
   country: CountryKey;
+  /** YYYY-MM-DD, or "" before the reader gives one. */
+  priorityDate: string;
+}
+
+/** The line picked on a bulletin page, shared by its answer, its chart and its email alert. */
+interface PickedLine extends BulletinLine {
   setCategory: (c: string) => void;
   setCountry: (c: CountryKey) => void;
+  setPriorityDate: (d: string) => void;
 }
+
+const DEFAULT: Pick<BulletinLine, "category" | "country"> = { category: "EB2", country: "worldwide" };
 
 const Picked = createContext<PickedLine | null>(null);
 
-function useOwnPick(): PickedLine {
-  const [category, setCategory] = useState("EB2");
-  const [country, setCountry] = useState<CountryKey>("worldwide");
-  return useMemo(() => ({ category, country, setCategory, setCountry }), [category, country]);
+function useOwnPick(initial = DEFAULT): PickedLine {
+  const [category, setCategory] = useState(initial.category);
+  const [country, setCountry] = useState<CountryKey>(initial.country);
+  const [priorityDate, setPriorityDate] = useState("");
+  return useMemo(
+    () => ({ category, country, priorityDate, setCategory, setCountry, setPriorityDate }),
+    [category, country, priorityDate],
+  );
 }
 
-export function PickedLineProvider({ children }: { children: ReactNode }) {
-  return <Picked.Provider value={useOwnPick()}>{children}</Picked.Provider>;
+export function PickedLineProvider({ initial, children }: { initial?: typeof DEFAULT; children: ReactNode }) {
+  return <Picked.Provider value={useOwnPick(initial)}>{children}</Picked.Provider>;
 }
 
-/** The shared pick, or the caller's own where nothing shares it. */
-export function usePickedLine(): PickedLine {
-  const own = useOwnPick();
+/** The shared pick, or the caller's own (opening on `initial`) where nothing shares it. */
+export function usePickedLine(initial?: typeof DEFAULT): PickedLine {
+  const own = useOwnPick(initial);
   return useContext(Picked) ?? own;
 }

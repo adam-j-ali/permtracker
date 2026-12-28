@@ -1,5 +1,5 @@
 diff --git a/dist/nextjs/client.js b/dist/nextjs/client.js
-index abb411669cd0b35db9300102a1f9ba39f8abfab4..caf4e2fe69830e793c9befa77bbc26bc88e08c18 100644
+index abb411669cd0b35db9300102a1f9ba39f8abfab4..83eae22183f7d1b7797b43b2eaed803fed7ccd71 100644
 --- a/dist/nextjs/client.js
 +++ b/dist/nextjs/client.js
 @@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
@@ -11,7 +11,7 @@ index abb411669cd0b35db9300102a1f9ba39f8abfab4..caf4e2fe69830e793c9befa77bbc26bc
          const params = { action, args };
          const response = await fetch(apiRoute ?? "/api/auth", {
              body: JSON.stringify(params),
-@@ -16,6 +16,19 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
+@@ -16,12 +16,25 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
          }
          return await response.json();
      }, [apiRoute]);
@@ -31,10 +31,30 @@ index abb411669cd0b35db9300102a1f9ba39f8abfab4..caf4e2fe69830e793c9befa77bbc26bc
      const authClient = useMemo(() => ({
          authenticatedCall: call,
          unauthenticatedCall: call,
-@@ -36,6 +49,20 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
+         verbose,
+     }), [call, verbose]);
+-    return (_jsx(AuthProvider, { client: authClient, serverState: serverState, onChange: invalidateCache, storage: 
++    return (_jsx(AuthProvider, { client: authClient, serverState: serverState, onChange: forgetKeptPages, storage: 
+         // Handle SSR, Client, etc.
+         // Pretend we always have storage, the component checks
+         // it in first useEffect.
+@@ -36,6 +49,33 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
              window.history.replaceState({}, "", url);
          }, shouldHandleCode: shouldHandleCode, children: children }));
  }
++/**
++ * Drops the pages the router kept from before a sign-in or a sign-out, asking twice. The change itself is done by then,
++ * so a refusal here doesn't fail it: a right password or code would read as a wrong one, and the code is used up.
++ */
++async function forgetKeptPages() {
++    try {
++        await invalidateCache();
++    }
++    catch {
++        await untilWorthAsking(1000);
++        await invalidateCache().catch(() => { });
++    }
++}
 +/** The wait, cut short when the connection returns or the tab is looked at again. */
 +function untilWorthAsking(ms) {
 +    return new Promise((resolve) => {

@@ -2,7 +2,7 @@
 title: "Section 245(k): filing the I-485 after a status gap"
 description: "Employment-based applicants can file the I-485 with up to 180 days of status or work violations since their last admission. What counts, and what doesn't."
 date: "2026-12-25"
-updated: "2026-12-25"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/section-245k-green-card-after-a-status-gap.webp"
 imageAlt: "A black alarm clock standing on a wooden table outdoors"
@@ -20,6 +20,16 @@ Section 245(k) of the immigration law lets many employment-based applicants file
 
 PERM Tracker's [I-485 page](/uscis-processing-times/i-485) shows how long USCIS says that form takes once it's filed.
 
+<DayLine
+  start="Your last lawful admission, then every day of violations added together"
+  open
+  spans={[
+    { to: 180, tick: "180 days", when: "180 days or fewer", what: "245(k) lifts the three bars below.", tint: "good" },
+    { to: 260, when: "More than 180 days", what: "245(k) can't lift them.", tint: "bad" }
+  ]}
+  note="8 U.S.C. 1255(k)."
+/>
+
 ## What it forgives
 
 It lifts three bars in the law: not keeping lawful status, working without permission, and breaking the terms of your admission, if together they add up to 180 days or less.
@@ -30,13 +40,26 @@ The statute is [8 U.S.C. 1255(k)](https://www.law.cornell.edu/uscode/text/8/1255
 
 You need an employment-based category, you must be in the US on a lawful admission the day you file, and your violations since that admission can't pass 180 days.
 
-USCIS lists EB-1, EB-2, EB-3, EB-5 and religious workers. Other EB-4 applicants aren't covered. Family members who file with you can use it in their own right if they meet the same conditions.
+<SideBySide
+  sides={[{ name: "Covered" }, { name: "Not covered" }]}
+  rows={[
+    { what: "The categories USCIS lists", cells: [{ text: "EB-1, EB-2, EB-3, EB-5 and religious workers", tint: "good" }, { text: "Other EB-4 applicants", tint: "bad" }] }
+  ]}
+/>
+
+Family members who file with you can use it in their own right if they meet the same conditions.
 
 ## Only your last admission counts
 
-Days before your most recent lawful admission aren't counted, however many there were. Leaving and being admitted again starts the count over.
+Days before your most recent lawful admission aren't counted, however many there were.
 
-Parole isn't an admission. If you came back on advance parole, the count still runs from the admission before it.
+<Fork
+  ask="How did you last come back into the US?"
+  ways={[
+    { when: "You were admitted again", then: "The count starts over", note: "From that admission", tint: "good", picture: "passport" },
+    { when: "On advance parole", then: "The count carries on", note: "Parole isn't an admission, so it still runs from the admission before", tint: "wait", picture: "plane" }
+  ]}
+/>
 
 Starting the count over doesn't erase other consequences. USCIS warns that more than 180 days of unlawful presence followed by leaving can bar a person from coming back for three years or more. Don't leave to reset a count without advice. Our [unlawful presence calculator](/tools/unlawful-presence) counts those days from your own dates.
 

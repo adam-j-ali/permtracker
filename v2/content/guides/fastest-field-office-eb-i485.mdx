@@ -2,7 +2,7 @@
 title: "Which field office is fastest for an employment-based I-485"
 description: "USCIS's quarterly file lists employment-based I-485s received, approved, denied and pending per field office. Which hold the least backlog per decision."
 date: "2026-09-22"
-updated: "2026-12-26"
+updated: "2026-12-27"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/fastest-field-office-eb-i485.webp"
 imageAlt: "The first page of Form I-485, the Application to Register Permanent Residence or Adjust Status"
@@ -33,9 +33,17 @@ Footnote 9, on the office column: "Represents the office location. The office lo
 
 ## How the ranking works
 
-For each office, the ranking divides what was pending at the quarter's end by the approvals and denials during the quarter, the same arithmetic as the office page. That's how many quarters of backlog the office holds at the pace it just showed. It isn't a processing time and it isn't either of USCIS's two published measures ([median vs 80%](/guides/uscis-processing-times-median-vs-80-percent) covers those). It's a ratio anyone can recompute from the file.
+For each office, the ranking is a simple ratio that anyone can recompute from the file.
 
-Two exclusions apply. Offices with fewer than 100 approvals in the quarter are left out, because one interview week moves their ratio by half.
+<StopsFigure
+  stops={[
+    { picture: "folder", words: "Pending at the quarter's end", note: "The cases still awaiting a decision" },
+    { picture: "stamp", words: "Divided by decisions", note: "Approvals and denials during the quarter, the same arithmetic as the office page" },
+    { picture: "wait", words: "Quarters of backlog", note: "How many the office holds at the pace it just showed" }
+  ]}
+/>
+
+It isn't a processing time, and it isn't either of USCIS's two published measures ([median vs 80%](/guides/uscis-processing-times-median-vs-80-percent) covers those). Offices with fewer than 100 approvals in the quarter are left out, because one interview week moves their ratio by half.
 
 <FieldOfficeRankingNow part="nbc" />
 

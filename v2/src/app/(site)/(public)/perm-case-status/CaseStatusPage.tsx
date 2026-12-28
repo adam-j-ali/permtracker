@@ -413,7 +413,7 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
     parsed?.filingMonth ??
     null;
 
-  const wall = month ? buildWall(backlog, month) : null;
+  const wall = month ? buildWall(backlog, month, permLine?.month) : null;
   const neighbours = month ? neighbourMonths(backlog, month, 2) : [];
   const cohortRow = month
     ? (backlog.find((m) => m.month === month) ?? null)

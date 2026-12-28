@@ -105,6 +105,20 @@ describe("buildWall", () => {
     expect(wall.ahead).toBe(0);
   });
 
+  it("starts at the month DOL is deciding when that's known, and says so", () => {
+    expect(buildWall(MONTHS, "2026-01")!.frontIs).toBe("oldest-open");
+    const wall = buildWall(MONTHS, "2026-01", "2025-11")!;
+    expect(wall).toMatchObject({ frontMonth: "2025-11", frontIs: "deciding", monthsBehindFront: 2, isPastFront: false });
+    expect(wall.segments[0]).toMatchObject({ month: "2025-11", isFront: true });
+    // The cases left in older months still count as ahead; only the drawing starts later.
+    expect(wall.ahead).toBe(buildWall(MONTHS, "2026-01")!.ahead);
+    expect(wall.ahead).toBeGreaterThan(wall.drawnAhead);
+    // A month DOL has passed is waiting on something else, even with many of its cases still open.
+    expect(buildWall(MONTHS, "2025-10", "2025-11")!.isPastFront).toBe(true);
+    // A month the series doesn't hold is no front.
+    expect(buildWall(MONTHS, "2026-01", "2030-01")!.frontIs).toBe("oldest-open");
+  });
+
   it("returns null when the subject's month is not in the series at all", () => {
     expect(buildWall(MONTHS, "2027-04")).toBeNull();
   });

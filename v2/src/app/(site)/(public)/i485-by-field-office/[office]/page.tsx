@@ -18,13 +18,13 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { PhonePart } from "@/components/ui/phone-part";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { HourglassMediumIcon, UsersIcon } from "@phosphor-icons/react/ssr";
@@ -651,11 +651,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>{"Form I-485 is the application for a green card from inside the United States."}</KeepWhole>
           </p>{" "}
-          <p className="mt-4">
-            <Link href="/uscis-case-status" className={buttonVariants({ size: "lg" })}>
-              Email me when my case changes
-            </Link>
-          </p>{" "}
+          <NextTool href="/uscis-case-status">Email me when my case changes</NextTool>{" "}
           <div className="mt-4">
             <ShareButtons title={`I-485s at ${theOffice(office)}`} url={path} />
           </div>

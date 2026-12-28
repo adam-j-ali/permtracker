@@ -50,7 +50,7 @@ function asylumWait(c: Facts, today: string): StepWords | null {
   if (!c.i589FilingDate && !c.i589ReceiptNumber) return null;
   const next = asylumClaimNext(c, today);
   if (next === "Immigration judge's decision") return say("An immigration judge decides the claim. How long that takes differs by court.", { href: "/immigration-courts", words: "How long each court takes" });
-  if (next) return say(`Next is the ${next.toLowerCase()}. USCIS posts no time for an I-589.`, { href: "/uscis-processing-times/i-589", words: "What the asylum offices decided and what's waiting" });
+  if (next) return say(`Next is the ${next.toLowerCase()}. ${next === "Asylum interview" ? "USCIS can now send a case to court without one, and it posts" : "USCIS posts"} no time for an I-589.`, { href: "/uscis-processing-times/i-589", words: "What the asylum offices decided and what's waiting" });
   return null;
 }
 

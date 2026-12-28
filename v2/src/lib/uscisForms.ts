@@ -379,6 +379,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     lines: [{ key: "all", label: "Every I-589", inSentence: "I-589s", titles: ["Application for Asylum and for Withholding of Removal"] }],
     links: [
       { href: "/tools/asylum-clock", label: "When you can file for a work permit: the asylum clock" },
+      { href: "/guides/asylum-sent-to-court-without-an-interview", label: "Sent to court without an interview: the July 2026 rule" },
       { href: "/tools/annual-asylum-fee", label: "Annual asylum fee: when it's due and how to pay" },
       { href: "/immigration-courts", label: "Asylum cases in immigration court" },
       HUB,

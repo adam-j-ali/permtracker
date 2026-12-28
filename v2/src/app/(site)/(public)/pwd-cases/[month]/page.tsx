@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -105,11 +105,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
               : `DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It still has ${formatInt(waiting)}, and the other ${formatInt(filed - waiting)} ${filed - waiting === 1 ? "is" : "are"} closed: issued, denied, withdrawn or returned.`}
           </KeepWhole>
         </p>{" "}
-        <p className="mt-4">
-          <Link href="/pwd-cases" className={buttonVariants({ size: "lg" })}>
-            Look up a wage request
-          </Link>
-        </p>
+        <NextTool href="/pwd-cases">Look up a wage request</NextTool>
       </header>{" "}
       <section aria-labelledby="by-day-title" className="mt-10">
         <h2 id="by-day-title" className={SECTION_TITLE}>

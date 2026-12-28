@@ -9,7 +9,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
+import { PlaceInLineAlert } from "@/components/tools/placeInLine/PlaceInLineAlert";
 import { FaqList } from "@/components/tools/FaqList";
 import { GreenCardLine } from "@/components/tools/GreenCardLine";
 import { I485QueuePosition } from "@/components/tools/I485QueuePosition";
@@ -313,7 +313,7 @@ export default async function PlaceInLinePage() {
         ) : null}{" "}
         {/* The alert, after the answer: a bulletin watcher's next question is "will you tell me when it moves". */}
         <section className="mt-12">
-          <BulletinAlertForm source="priority-date-calculator" />
+          <PlaceInLineAlert source="priority-date-calculator" />
         </section>{" "}
         <StepBothSources here={PLACE_IN_LINE_PATH} groups={["i485"]} foldOnPhone foldOnWide />{" "}
         <section className="mt-12">
