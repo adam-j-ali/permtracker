@@ -12,7 +12,6 @@
  * needs no floor.
  */
 
-import { GuidesFor } from "@/components/content/GuidesFor";
 import type { Metadata } from "next";
 import { PhonePart } from "@/components/ui/phone-part";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
@@ -311,7 +310,6 @@ export default async function PermByStatePage() {
         Filings newer than DOL&apos;s last published file aren&apos;t in these figures: DOL reports the worksite state only when it publishes the decided case. Those are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
       <GuideNext slug="reading-the-perm-data">{"How to read the PERM data"}</GuideNext>{" "}
-      <GuidesFor page="/perm-by-state" />{" "}
       <GuidesFor page="/perm-by-state" />{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
