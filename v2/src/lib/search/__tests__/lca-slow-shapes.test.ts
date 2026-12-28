@@ -185,9 +185,11 @@ describe("the check for a common word", () => {
     return read(sql, args);
   };
   const walksDates = (sql: string) => sql.includes("+rowid IN");
+  // A search file from before its side table held the filing days: common words walk the dates.
+  const WALKS = { lca_search: new Set<string>() };
 
   it("takes one still counting at its limit as common, and asks again when it never got to run", async () => {
-    const slow = await listFor({ ...search, text: "nobody" }, "lca_search", failing("database query deadline (3000ms, local read ran 3.0 s after waiting 0.0 s): x"));
+    const slow = await listFor({ ...search, text: "nobody" }, "lca_search", failing("database query deadline (3000ms, local read ran 3.0 s after waiting 0.0 s): x"), WALKS);
     expect(walksDates(slow.plan.sql)).toBe(true);
     const waited = await listFor({ ...search, text: "nobody" }, "lca_search", failing("database query deadline (3000ms, local read never started, waited 3.0 s, 9 more waiting): x"));
     expect(walksDates(waited.plan.sql)).toBe(false);
