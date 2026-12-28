@@ -2,7 +2,7 @@
 
 ## 0.9.0
 
-- `calculate_date(calculation, **dates)`: a filing date or deadline from your own dates, including a child's CSPA age (`cspa_age`).
+- `calculate_date(calculation, **dates)`: a filing date or deadline from your own dates, including a child's CSPA age (`cspa_age`), which is sent as a POST so a date of birth is never in an address.
 - `groups(kind)` and `group(kind, slug)`: PERM decisions by city, industry, country of citizenship or worksite state.
 
 ## 0.8.1

@@ -12,7 +12,7 @@
  * Pure and synchronous: no database, no Convex, no network.
  */
 import { lotteryByLevel } from "@/lib/h1bLottery";
-import { calculateDates } from "./dateCalculations";
+import { calculateDates, type DateAsk } from "./dateCalculations";
 import { h1bSixYear, permVerdict } from "@/lib/h1bSixYear";
 import { recordCatalogue } from "./recordCatalogue";
 import { TIME_WORDS } from "./timeAsked";
@@ -932,6 +932,10 @@ function withPeriod(answer: ReadResult<unknown>, url: URL, figures: Record<strin
   const period = { time: timeFrameKey(pick), months: { from: "2026-07", to: "2026-09" }, wholeMonths: true, ...figures };
   return { ...answer, data: { ...(answer.data as Record<string, unknown>), period } };
 }
+
+/** One made-up bulletin month, enough for the sandbox to answer cspa_age by the real rule. */
+const SAMPLE_CUTOFFS = { bulletinMonth: AS_OF.slice(0, 7), finalAction: { EB2: { india: "01JAN13" } }, datesForFiling: { EB2: { india: "01JAN14" } } };
+export const sandboxCspaAge = (ask: DateAsk) => calculateDates("cspa_age", ask, AS_OF, { employment: [SAMPLE_CUTOFFS], family: [] });
 
 /**
  * The sandbox's answer for a /v1 read, by its path (`/v1/...`). Paths the

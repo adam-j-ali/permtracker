@@ -260,7 +260,8 @@ export function apiGet<P extends Record<string, string>>(
 }
 
 /**
- * Wrap a read whose question comes in the body as a POST handler, for a question an address mustn't carry. Nothing
+ * Wrap a read whose question comes in the body as a POST handler, for a question an address mustn't carry. Every one
+ * of `fields` must be sent, any of `optional` may be, and each is a string. Nothing
  * the caller sent is logged or repeated: a failure is logged by the endpoint's documented path and its kind alone.
  */
 export function apiPost(
@@ -268,7 +269,9 @@ export function apiPost(
   fields: readonly string[],
   shape: string,
   run: (caller: KeyCaller, body: Record<string, unknown>) => Promise<ReadResult<unknown>>,
+  optional: readonly string[] = [],
 ) {
+  const takes = new Set([...fields, ...optional]);
   return async function POST(request: Request): Promise<NextResponse> {
     const admitted = await admitKeyed(request);
     if (admitted instanceof NextResponse) return admitted;
@@ -276,7 +279,7 @@ export function apiPost(
       return apiError(400, "bad_request", `${shape} Nothing goes in the address.`, { headers: settle(admitted, false) });
     }
     const body = await readJsonBody(request);
-    if (!body || Object.keys(body).length !== fields.length || !fields.every((f) => typeof body[f] === "string")) {
+    if (!body || !fields.every((f) => Object.hasOwn(body, f)) || !Object.entries(body).every(([name, value]) => takes.has(name) && typeof value === "string")) {
       return apiError(400, "bad_request", shape, { headers: settle(admitted, false) });
     }
     let result: ReadResult<unknown>;
