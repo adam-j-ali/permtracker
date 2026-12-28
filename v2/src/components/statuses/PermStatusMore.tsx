@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DolNow } from "@/components/content/DolNow";
+import { stageMeta } from "@/components/rfi/stageMeta";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import type { ReviewStage } from "@/lib/db/rfi";
 import { formatInt, formatShareOf } from "@/lib/format";
 
 /**
@@ -115,15 +117,34 @@ export function PermStatusMore({ status, queue }: { status: string; queue: Queue
   }
 }
 
-/** The Nov 1 2026 scan of every pending PERM case: how old a case tends to be when it's found at each stage. */
-export const STAGE_AGES = [
-  { status: "ANALYST REVIEW", label: "Analyst review", cases: 80_233, median: 129, from: 27, to: 264 },
-  { status: "APPLICATION ON HOLD", label: "Application on hold", cases: 2_880, median: 276, from: 72, to: 305 },
-  { status: "RFI ISSUED", label: "RFI issued", cases: 623, median: 321, from: 292, to: 358 },
-  { status: "RECONSIDERATION APPEALS", label: "Reconsideration appeals", cases: 2_632, median: 527, from: 404, to: 689 },
-  { status: "NORD ISSUED", label: "NORD issued", cases: 133, median: 683, from: 640, to: 727 },
-  { status: "BALCA APPEALS", label: "BALCA appeals", cases: 898, median: 859, from: 684, to: 1_081 },
+/** The statuses the age table draws, in the ladder's order. */
+const AGE_TABLE_STATUSES = [
+  "ANALYST REVIEW",
+  "APPLICATION ON HOLD",
+  "RFI ISSUED",
+  "RECONSIDERATION APPEALS",
+  "NORD ISSUED",
+  "BALCA APPEALS",
 ] as const;
+
+/**
+ * How old a waiting case is at each status, from the census /perm-rfi-audit draws (perm_docs['review_stages']).
+ * A status with no publishable age band has no row. `day` is the newest day those cases were checked.
+ */
+export function stageAges(stages: readonly ReviewStage[]) {
+  const found = AGE_TABLE_STATUSES.flatMap((status) => stages.filter((s) => s.status === status && s.ageBand));
+  return {
+    day: found.reduce<string | null>((latest, s) => (s.seenTo && (latest === null || s.seenTo > latest) ? s.seenTo : latest), null),
+    rows: found.map((s) => ({
+      status: s.status,
+      label: stageMeta(s.status).label,
+      cases: s.cases,
+      median: s.ageBand!.median,
+      from: s.ageBand!.p10,
+      to: s.ageBand!.p90,
+    })),
+  };
+}
 
 /** What no status word can say, from the page's own limits. */
 export const STATUS_LIMITS = [
