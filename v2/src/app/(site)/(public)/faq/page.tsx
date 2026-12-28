@@ -115,7 +115,7 @@ const faqData = [
       {
         question: "What recruitment steps are required for PERM?",
         answer:
-          "Every PERM case needs a State Workforce Agency (SWA) job order for 30 days, two print newspaper ads and a 30-day internal posting at the company. Professional jobs (those requiring a bachelor's degree or higher) also need three more recruitment steps. They're chosen from a list that includes job fairs, the employer's website, an employee referral program, campus recruiting, trade or professional organizations and private placement agencies.",
+          "Every PERM case needs a State Workforce Agency (SWA) job order for 30 days, two print newspaper ads and a notice of filing posted at the workplace for at least 10 business days in a row. Professional jobs (those requiring a bachelor's degree or higher) also need three more recruitment steps. They're chosen from a list that includes job fairs, the employer's website, an employee referral program, campus recruiting, trade or professional organizations and private placement agencies.",
       },
       {
         question: "What triggers a PERM audit?",
