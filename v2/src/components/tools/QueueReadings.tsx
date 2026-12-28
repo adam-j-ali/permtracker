@@ -1,3 +1,5 @@
+"use client";
+
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -15,6 +17,8 @@ const READING_HEAD = "px-3 py-2 text-sm font-bold";
  * Where DOL's PERM queue stood each time DOL said so: a line through its own readings, the filing month it was deciding
  * against the day it published it, with four points named and the newest in lime. The first line says how many months
  * of filings DOL got through and how long it took. The table is the archive: DOL overwrites its page.
+ * Drawn by the client from the readings (and still in the server's HTML): drawn on the server, the chart and its
+ * table travelled twice, as HTML and as the page's data.
  */
 
 export interface QueueReading {
