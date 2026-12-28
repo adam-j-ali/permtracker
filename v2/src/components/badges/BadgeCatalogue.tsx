@@ -3,7 +3,8 @@
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { CheckIcon, CopyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
-import { BADGE_THEMES, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
+import { BADGE_THEMES, type BadgeSpec, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
+import { renderBadge, renderUnavailable } from "@/lib/badgeRender";
 import { choiceVariants } from "@/components/ui/choice";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -25,17 +26,17 @@ import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
  * and each badge keeps only what is specific to it: the picture, what the
  * number means, and one line to copy.
  *
- * Every preview is the SAME SVG the route serves, rendered inline from the
- * page's own single read. Not `<img src="/badge/...">`: that would be a
- * request per badge per variant for figures the page already has, and it would
- * let the preview drift from the real thing.
+ * Every preview is the SAME SVG the route serves, drawn inline by the route's
+ * own renderer from the figures the page read once. Not `<img src="/badge/...">`:
+ * that would be a request per badge per variant, and it would let the preview
+ * drift from the real thing. The rows carry the figures, never the drawings:
+ * every shape in both themes came to more than half the page.
  */
 
 export type SnippetFormat = "markdown" | "html" | "url";
 
-export interface BadgeVariant {
+interface BadgeVariant {
   style: BadgeStyle;
-  theme: BadgeTheme;
   /** The rendered SVG, exactly as the route serves it. */
   svg: string;
   /** The path segment for this variant, e.g. `perm-queue.card.light`. */
@@ -48,11 +49,10 @@ export interface BadgeRow {
   label: string;
   meaning: string;
   href: string;
-  unavailable: boolean;
+  /** The figure to draw, or null when nothing was published for it. */
+  spec: BadgeSpec | null;
   /** Its publisher stopped printing it and there's no figure: last in its group, off the wall. */
   stopped?: boolean;
-  /** Every shape this figure supports, in both themes. */
-  variants: BadgeVariant[];
   /** The shapes offered, in order, for the picker to fall back through. */
   styles: BadgeStyle[];
 }
@@ -92,6 +92,15 @@ const STYLE_HINTS: Record<BadgeStyle, string> = {
   card: "The figure large, with who published it and when.",
   bar: "The count, and how much of everything pending it is.",
 };
+
+/** One shape of one badge, drawn. */
+function variantOf(row: BadgeRow, style: BadgeStyle, theme: BadgeTheme): BadgeVariant {
+  return {
+    style,
+    path: `${row.kind}.${style}.${theme}`,
+    svg: row.spec ? renderBadge(row.spec, style, theme) : renderUnavailable(row.kind, style, theme),
+  };
+}
 
 function snippet(row: BadgeRow, v: BadgeVariant, format: SnippetFormat, origin: string): string {
   const src = `${origin}/badge/${v.path}.svg`;
@@ -184,7 +193,7 @@ function MatrixGroup({
   theme,
 }: {
   rows: BadgeRow[];
-  variantFor: (row: BadgeRow) => BadgeVariant | null;
+  variantFor: (row: BadgeRow) => BadgeVariant;
   format: SnippetFormat;
   origin: string;
   theme: BadgeTheme;
@@ -197,8 +206,7 @@ function MatrixGroup({
   const work = grid.cats.filter((c) => !c.startsWith("F"));
   const folds = family.length > 0 && work.length > 0;
   const row = rows.find((r) => r.kind === picked) ?? rows[0]!;
-  const v = variantFor(row);
-  const code = v ? snippet(row, v, format, origin) : "";
+  const code = snippet(row, variantFor(row), format, origin);
   const ground = theme === "dark" ? "bg-black" : "bg-white";
   return (
     <div className="mt-5 border-border bg-card border">
@@ -315,14 +323,13 @@ function PickerGroup({
 }: {
   searching: boolean;
   rows: BadgeRow[];
-  variantFor: (row: BadgeRow) => BadgeVariant | null;
+  variantFor: (row: BadgeRow) => BadgeVariant;
   style: BadgeStyle;
   format: SnippetFormat;
   origin: string;
   theme: BadgeTheme;
 }) {
-  // A figure with no renderable variant at all is not shown: half a row would be worse than none.
-  const shown = rows.filter((r) => variantFor(r)).sort((a, b) => Number(Boolean(a.stopped)) - Number(Boolean(b.stopped)));
+  const shown = [...rows].sort((a, b) => Number(Boolean(a.stopped)) - Number(Boolean(b.stopped)));
   const gone = shown.filter((r) => r.stopped).map((r) => r.label);
   const [chosen, setPicked] = useState(shown[0]?.kind);
   // A search can leave the chosen badge out, so the first one shown stands in.
@@ -340,7 +347,7 @@ function PickerGroup({
     <div className="mt-5">
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
         {shown.map((row, i) => {
-          const v = variantFor(row)!;
+          const v = variantFor(row);
           const on = row.kind === picked;
           return (
             <Fragment key={row.kind}>
@@ -381,7 +388,7 @@ function PickerGroup({
         </button>
       ) : null}{" "}
       {shown.map((row) => {
-        const v = variantFor(row)!;
+        const v = variantFor(row);
         const code = snippet(row, v, format, origin);
         return (
           <div key={row.kind} id={`badge-line-${row.kind}`} hidden={row.kind !== picked} className="mt-4 border-2 border-border bg-tint p-4">
@@ -393,7 +400,7 @@ function PickerGroup({
                 doesn&apos;t have.
               </p>
             ) : null}{" "}
-            {row.unavailable ? (
+            {row.spec === null ? (
               <p className="mt-2 text-sm font-bold text-muted-foreground">
                 Nothing was published for this one today, so the badge says so rather than showing an old number.
               </p>
@@ -438,9 +445,8 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
   // The wall: the first two of each group, each figure's strip where it has one, dark, whatever the controls say.
   const wall = rows
     .filter((r, i) => !r.stopped && rows.slice(0, i).filter((x) => x.group === r.group && !x.stopped).length < 2)
-    .map((r) => r.variants.find((v) => v.style === "shield" && v.theme === "dark") ?? r.variants[0])
-    .filter((v): v is BadgeVariant => Boolean(v));
-  const live = rows.filter((r) => !r.unavailable).length;
+    .map((r) => variantOf(r, r.styles.includes("shield") ? "shield" : r.styles[0]!, "dark"));
+  const live = rows.filter((r) => r.spec).length;
 
   // Every shape any figure on the page supports, in a stable order.
   const styles = useMemo(() => {
@@ -450,10 +456,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
 
   /** The chosen shape if the figure has it, otherwise its own first. */
   const variantFor = useCallback(
-    (row: BadgeRow): BadgeVariant | null => {
-      const wanted = row.styles.includes(style) ? style : row.styles[0];
-      return row.variants.find((v) => v.style === wanted && v.theme === theme) ?? row.variants[0] ?? null;
-    },
+    (row: BadgeRow): BadgeVariant => variantOf(row, row.styles.includes(style) ? style : row.styles[0]!, theme),
     [style, theme],
   );
 
