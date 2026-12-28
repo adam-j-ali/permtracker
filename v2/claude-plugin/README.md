@@ -4,15 +4,15 @@ Adds the [PERM Tracker](https://permtracker.app) connector to Claude: track your
 
 ## What you can ask
 
-- A DOL case by number: PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1
+- DOL cases by number, several at once: PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1
 - Find a case without its number, by employer, job or filing day
 - When a pending PERM case is likely to be decided, and where DOL's queue is
 - Visa bulletins, and which chart USCIS accepts
 - USCIS processing times and figures by form and office, including asylum, TPS and DACA
 - Consulate interview waits, NVC and immigration courts and judges
-- Employers, law firms, occupations, cities, industries and countries in DOL's PERM files
+- Employers, law firms, occupations, cities, industries, countries and states in DOL's PERM files
 - H-1B wages and DOL's wage levels
-- Filing dates and deadlines from your own dates: the PERM window, evidence request answers, cap-gap, I-751, N-400, work permit extension and more
+- Filing dates and deadlines from your own dates: the PERM window, evidence request answers, cap-gap, I-751, N-400, work permit extension, whether a child will age out and more
 - People's reported timelines, and how close our estimates have landed
 
 Every answer names its source and day. Dates worked out from yours are estimates, not legal advice.
