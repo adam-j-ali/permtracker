@@ -164,6 +164,24 @@ async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<Offic
   };
 }
 
+/** USCIS prints the I-130 in two rows, a citizen's closest family and everyone else, months apart: both are said. */
+async function i130(): Promise<OfficialHeadline | null> {
+  const [closest, others] = await Promise.all(
+    ["(Immediate Relative)", "(All Other Relative)"].map((title) => getUscisFormMedian("I-130", title).catch(softFail(`officialHeadlines.median.I-130 ${title}`, null))),
+  );
+  const through = closest ? formatDay(closest.quarterEnd) : null;
+  if (!closest || !through) return null;
+  const other = others?.quarterEnd === closest.quarterEnd ? monthsPhrase(others.medianMonths) : null;
+  return {
+    value: monthsPhrase(closest.medianMonths),
+    label: "USCIS's median for a citizen's spouse, parent or unmarried child under 21",
+    note: `Half of the I-130s USCIS decided for them in the quarter that ended ${through} took less time than this.${other ? ` For every other relative, half took less than ${other}.` : ""}`,
+    when: `Quarter ended ${through}${other ? `. Other relatives: ${other}` : ""}`,
+    href: "/uscis-processing-times/i-130",
+    kind: "official",
+  };
+}
+
 async function i485(): Promise<OfficialHeadline | null> {
   const doc = await getUscisMonthly().catch(softFail("officialHeadlines.uscisMonthly", null));
   const line = leadLine(doc, "I-485");
@@ -219,8 +237,7 @@ async function h1b(): Promise<OfficialHeadline | null> {
 }
 
 const READERS: Record<StepGroup, () => Promise<OfficialHeadline | null>> = {
-  // The family petition's step (Dec 14 2026) has no headline on the road band yet.
-  i130: async () => null,
+  i130,
   h1b,
   pwd,
   perm,

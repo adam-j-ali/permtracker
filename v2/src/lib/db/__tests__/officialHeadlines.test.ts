@@ -17,7 +17,7 @@ vi.mock("../pwdCases", async () => ({
 vi.mock("../pwdDayQueue", () => ({ getPwdLine: () => pwdLine(), getPwdNowDocs: async () => null, getPermWaitTrend: async () => null }));
 vi.mock("../recordCounts", () => ({ getRecordCounts: () => recordCounts() }));
 vi.mock("../permLine", () => ({ getPermLine: () => permLine() }));
-vi.mock("../uscisQuarterly", () => ({ getUscisFormMedian: (form: string) => formMedian(form), getUscisFormMedianSeries: async () => [] }));
+vi.mock("../uscisQuarterly", () => ({ getUscisFormMedian: (form: string, title?: string) => formMedian(form, title), getUscisFormMedianSeries: async () => [] }));
 vi.mock("../uscisMonthly", () => ({ getUscisMonthly: () => monthly() }));
 vi.mock("../consularPosts", () => ({ getConsularIndex: () => consular() }));
 vi.mock("../lcaCases", () => ({ getLcaSummary: () => lca() }));
@@ -46,6 +46,17 @@ describe("getOfficialHeadlines", () => {
     expect(h.consular?.value).toBe("1 of 2");
     expect(h.h1b?.span?.steps).toEqual(["h1b-premium", "h1b-regular"]);
     expect(h.h1b).toMatchObject({ value: "2.3 months", href: "/uscis-processing-times/i-129", kind: "official" });
+  });
+
+  it("says both of the I-130's medians, the closest family's first, and never two from different quarters", async () => {
+    const quarters = (others: string) => async (_form: string, title?: string) =>
+      title === "(Immediate Relative)" ? { medianMonths: 9, quarterEnd: "2026-09-30" } : { medianMonths: 28.5, quarterEnd: others };
+    formMedian.mockImplementation(quarters("2026-09-30"));
+    const { i130 } = await getOfficialHeadlines(["i130"]);
+    expect(i130).toMatchObject({ value: "9 months", href: "/uscis-processing-times/i-130", kind: "official" });
+    expect(i130?.when).toBe("Quarter ended September 30, 2026. Other relatives: 28.5 months");
+    formMedian.mockImplementation(quarters("2026-06-30"));
+    expect((await getOfficialHeadlines(["i130"])).i130?.when).toBe("Quarter ended September 30, 2026");
   });
 
   it("leaves out a step whose read failed or has no date, and keeps the rest", async () => {

@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
-import type { ReportedSummary, StepFigure, StepGroup } from "@/lib/reportedSummary";
+import { REPORTED_GROUPS, type ReportedSummary, type StepFigure, type StepGroup } from "@/lib/reportedSummary";
 
 const headlines = vi.fn();
 const summary = vi.fn();
@@ -174,6 +174,12 @@ describe("StepBothSources", () => {
     const noAgency = await draw({ groups: ["i140"] });
     expect(all(noAgency)).toContain("This step's figures can't be read right now.");
     expect(all(noAgency)).toContain("I-140 filed to decided, premium");
+  });
+
+  it("draws every step people report, the family's I-130 included, when nobody has reported it yet", async () => {
+    headlines.mockResolvedValue({});
+    summary.mockResolvedValue({ ...SUMMARY, steps: [] });
+    for (const g of REPORTED_GROUPS) expect(all(await draw({ groups: [g], gate: true, foldOnPhone: true })), g).toContain("go by the figure in the card");
   });
 
   it("links a figure's own page from everywhere but that page", async () => {

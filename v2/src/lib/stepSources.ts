@@ -10,10 +10,14 @@ import type { SourceKind } from "@/lib/sourceKind";
  * ship showing one source.
  */
 
-/** Each step's name, the start of a link's words ("The wage request: our count"). From the road (src/lib/road.ts). */
-export const STEP_GROUP_NAMES = Object.fromEntries(
-  [BESIDE_THE_ROAD, ...ROAD].flatMap((s) => (s.reported ? [[s.reported.group, s.reported.name]] : [])),
-) as Record<StepGroup, string>;
+/**
+ * Each step's name, the start of a link's words ("The wage request: our count"): the road's own (src/lib/road.ts), and
+ * the I-130, which opens the family's road. The cast can't see a missing one, so road.test.ts asks for every group's.
+ */
+export const STEP_GROUP_NAMES = {
+  i130: "The I-130",
+  ...Object.fromEntries([BESIDE_THE_ROAD, ...ROAD].flatMap((s) => (s.reported ? [[s.reported.group, s.reported.name]] : []))),
+} as Record<StepGroup, string>;
 
 /**
  * A step figure's link words, saying whose figure it is: an agency's own ("the agency's figures") or our count of
