@@ -88,6 +88,8 @@ export interface ReadingState {
   lastReadAt: number | null;
   /** What the last save said, for the popup. */
   lastMessage: string | null;
+  /** Why the last try didn't work, or null when it did: "sign-in" when USCIS wants them to sign in again. */
+  failed: "sign-in" | "other" | null;
   nextTryAt: number | null;
   backoff: number;
   nudgeOn: boolean;
@@ -115,6 +117,7 @@ export const OFF: ReadingState = {
   lastVisitAt: null,
   lastReadAt: null,
   lastMessage: null,
+  failed: null,
   nextTryAt: null,
   backoff: 0,
   nudgeOn: true,
@@ -234,6 +237,7 @@ export async function onCapture(deps: Deps, url: string, handed: unknown): Promi
     ...(r.ok ? { lastReadAt: now, backoff: 0, nextTryAt: null } : {}),
     // Refused for good (turned off in Settings, or reading closed): it stops here too.
     ...(r.status === 422 ? { on: false } : {}),
+    failed: r.ok ? null : "other",
     lastMessage: r.message,
   };
   await saveState(deps.store, next);
@@ -276,6 +280,7 @@ export async function refresh(deps: Deps, trigger: Trigger, read: PastPage = BUI
   if (!mayRefresh(s, now, trigger).ok) return s;
   const items: CaptureItem[] = [];
   let stopped = false;
+  let failed: ReadingState["failed"] = "other";
   for (const path of s.urls) {
     let res: Response;
     try {
@@ -286,6 +291,8 @@ export async function refresh(deps: Deps, trigger: Trigger, read: PastPage = BUI
       break;
     }
     if (answerKind(res) !== "json") {
+      // USCIS answering with its sign-in (a redirect, a refusal, a page) rather than a fault of its own.
+      if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403 || res.status === 200) failed = "sign-in";
       stopped = true;
       break;
     }
@@ -299,7 +306,7 @@ export async function refresh(deps: Deps, trigger: Trigger, read: PastPage = BUI
   }
   if (stopped || items.length === 0) {
     const backoff = nextBackoff(s.backoff, s.policy ?? DEFAULT_POLICY);
-    const next = { ...s, backoff, nextTryAt: now + backoff, lastMessage: "Your USCIS account wasn't open. It reads again the next time you open it." };
+    const next = { ...s, backoff, nextTryAt: now + backoff, failed };
     await saveState(deps.store, next);
     return next;
   }
@@ -310,6 +317,7 @@ export async function refresh(deps: Deps, trigger: Trigger, read: PastPage = BUI
     ...(r.policy ? { policy: r.policy } : {}),
     ...(r.ok ? { lastReadAt: now, backoff: 0, nextTryAt: null } : {}),
     ...(r.status === 422 ? { on: false } : {}),
+    failed: r.ok ? null : ("other" as const),
     lastMessage: r.message,
   };
   await saveState(deps.store, next);

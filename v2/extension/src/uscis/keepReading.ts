@@ -46,7 +46,6 @@ export const KEEP_SWITCH_LABEL = "Keep reading while the tab is closed";
 export const SIGNED_OUT_TITLE = "Signed out of USCIS";
 export const SIGNED_OUT_NOTICE = "Sign in to your USCIS account again so we can keep reading your updates.";
 export const SIGNED_OUT_LINE = "Signed out of USCIS. Open your account and sign in, and reading starts again on its own.";
-export const NO_ANSWER_LINE = "USCIS didn't answer the last check. The next one is in 10 minutes.";
 
 /** The Chrome side of the checks: the alarm, the one notification and the badge. */
 export interface KeepOps {
@@ -172,7 +171,7 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
   const full = s.lastFullReadAt === null || now - s.lastFullReadAt >= policyOf(s).fullReadEvery;
   const got = await ask(deps, full ? s.urls : s.urls.slice(0, 1));
   if (got.session === "signed-out") return signOut(deps, ops);
-  if (got.session === "unknown") return update(deps.store, (cur) => ({ ...cur, lastMessage: NO_ANSWER_LINE }));
+  if (got.session === "unknown") return update(deps.store, (cur) => ({ ...cur, failed: "other" }));
 
   // Each listed case's documents, receipt details and estimate, on a check that asks every address only.
   const listed = full ? listedCases(got.items) : [];
@@ -188,7 +187,8 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
       ...cur,
       session: "signed-in",
       sessionAt: now,
-      lastReadAt: now,
+      // A read the site didn't take isn't a good read: the card keeps the day of the last one that was.
+      ...(saved && !saved.ok ? { failed: "other" as const } : { lastReadAt: now, failed: null }),
       ...(full ? { lastFullReadAt: now } : {}),
       // Only the addresses still remembered keep a fingerprint, and a case's documents and receipt details only while
       // their case is listed (a check that asked them sets which; one that didn't leaves them be).
@@ -197,7 +197,7 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
       ...(saved?.policy ? { policy: saved.policy } : {}),
       // Refused for good (turned off in Settings, or reading closed): it stops here too.
       ...(saved?.status === 422 ? { on: false } : {}),
-      lastMessage: saved ? saved.message : cur.lastMessage === NO_ANSWER_LINE ? null : cur.lastMessage,
+      lastMessage: saved ? saved.message : cur.lastMessage,
     };
   });
   await syncSchedule(next, ops, built);

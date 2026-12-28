@@ -1028,3 +1028,9 @@ export function shouldSendPush(
   if (!currentTimeInTimezone) return true;
   return !isWithinQuietHours(currentTimeInTimezone, userPrefs.quietHoursStart, userPrefs.quietHoursEnd);
 }
+
+const NOTIFICATION_REF_PREFIX = "notification:";
+/** The ref a notification's email waits under in the retry queue. */
+export const notificationRef = (id: string): string => `${NOTIFICATION_REF_PREFIX}${id}`;
+/** A notification's ref is account mail, never a subscription's: it follows the account and no list opt-out drops it. */
+export const isNotificationRef = (ref: string): boolean => ref.startsWith(NOTIFICATION_REF_PREFIX);

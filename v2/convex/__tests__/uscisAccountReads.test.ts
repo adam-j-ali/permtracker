@@ -5,6 +5,8 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
 import { USCIS_READING_CONSENT_VERSION } from "../lib/uscisAccountReads";
+import { dropQueued } from "../lib/alertOutboxStore";
+import { notificationRef } from "../lib/notificationHelpers";
 
 // The person's own USCIS account, saved through one path. Off until Convex's switch is on; nothing without the yes;
 // a held receipt finds its case; an empty field on the one open case is filled and given back on delete; a changed
@@ -307,6 +309,45 @@ describe("turning reading off and deleting what it saved", () => {
     const r = await as(t, a).mutation(api.uscisAccountReads.turnOffMine, { deleteSaved: true });
     expect(r.message).toContain("130 receipts");
     expect(await t.run((ctx) => ctx.db.query("uscisAccountReads").collect())).toEqual([]);
+  });
+
+  it("takes the in-app notes reading raised, and a note's waiting email, and no one else's notes", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const b = await makeUser(t, "b@example.com");
+    const note = (userId: Id<"users">, message: string) =>
+      t.run((ctx) =>
+        ctx.db.insert("notifications", { userId, type: "status_change", title: "t", message, priority: "normal", isRead: false, emailSent: false, createdAt: 1, updatedAt: 1 }),
+      );
+    await ownRoadAt(t, a, "i485");
+    const hash = await signIn(t, a);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [read(R1, "Case Was Received")] });
+    await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [read(R1, "Case Was Approved")] });
+    const made = await t.run((ctx) => ctx.db.query("notifications").collect());
+    const raised = made.find((n) => n.message.includes("moved from"))!;
+    expect(raised).toBeDefined();
+    const theirOwn = await note(a, "Your PERM case moved from filed to certified.");
+    const others = await note(b, raised.message);
+    const waiting = await t.run((ctx) =>
+      ctx.db.insert("emailRetries", { kind: "notification:status change", to: "a@example.com", payload: "{}", lastError: "x", refs: [`notification:${raised._id}`], queuedAt: 1, nextAttemptAt: 1, attempts: 0 }),
+    );
+    await t.mutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash: hash, deleteSaved: true });
+    const left = (await t.run((ctx) => ctx.db.query("notifications").collect())).map((n) => n._id);
+    expect(left).not.toContain(raised._id);
+    expect(left).toEqual(expect.arrayContaining([theirOwn, others]));
+    expect(await t.run((ctx) => ctx.db.get(waiting))).toBeNull();
+    await finishScheduledFunctions(t);
+  });
+
+  it("keeps a case note's waiting email when every list's mail is stopped", async () => {
+    const t = createTestContext();
+    const id = await t.run((ctx) =>
+      ctx.db.insert("emailRetries", { kind: "notification:status change", to: "a@example.com", payload: "{}", refs: [notificationRef("n1")], lastError: "x", queuedAt: 1, nextAttemptAt: 1, attempts: 0 }),
+    );
+    await t.run((ctx) => dropQueued(ctx, "a@example.com", "all"));
+    expect(await t.run((ctx) => ctx.db.get(id))).not.toBeNull();
   });
 
   it("stops the receipt alerts reading started, with what was waiting to go, and keeps the ones the person asked for", async () => {

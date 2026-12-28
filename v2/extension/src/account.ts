@@ -50,6 +50,34 @@ export interface TokenStore {
   remove(key: string): Promise<void>;
 }
 
+/** What the popup asks the service worker to do. */
+export const SIGN_IN_MESSAGE = "pt-sign-in";
+/** Set by a finished sign-in, so the next popup opens on the cases (session storage). */
+export const SHOW_ACCOUNT_KEY = "pt-show-account";
+
+/**
+ * The whole sign-in, run by the service worker: Chrome closes the popup as soon as its sign-in window takes focus, so
+ * a popup that ran this itself would be gone before the token came back.
+ */
+export async function signInWith(
+  launch: (url: string) => Promise<string | undefined>,
+  store: TokenStore,
+  extensionId: string,
+  session: Pick<TokenStore, "set">,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  let url: string | undefined;
+  try {
+    url = await launch(connectUrl(extensionId));
+  } catch {
+    url = undefined;
+  }
+  const got = tokenFromRedirect(url, extensionId);
+  if (!got.ok) return got;
+  await store.set({ [TOKEN_KEY]: got.token });
+  await session.set({ [SHOW_ACCOUNT_KEY]: true });
+  return { ok: true };
+}
+
 export async function savedToken(store: TokenStore): Promise<string | null> {
   const got = await store.get(TOKEN_KEY).catch((): Record<string, unknown> => ({}));
   const t = got[TOKEN_KEY];
@@ -308,11 +336,12 @@ function nextFor(c: SavedCase): CaseCard["next"] {
   return first ? { text: `${first.title}: ${first.body}`, urgent: false } : null;
 }
 
-function receiptLine(r: { form: string; receipt: string }, saved: SavedReceipt | undefined): ReceiptLine {
+function receiptLine(r: { form: string; receipt: string }, saved: SavedReceipt | undefined, account: string | null): ReceiptLine {
   const seen = saved?.seen ?? null;
   const parts: string[] = [];
   if (seen) parts.push(`${seen.status}, since ${shortDate(seen.since) ?? seen.since}; checked ${shortDate(seen.checked) ?? seen.checked}`);
-  else parts.push("Not in our sample yet");
+  // The same popup lists what their own account showed further down, so this line never reads as if nothing is known.
+  else parts.push(account ? `Your USCIS account showed: ${account}` : "Not in our sample yet");
   if (saved?.month) {
     parts.push(
       `Received ${monthWords(saved.month.month)}: ${formatShare(saved.month.approved)} of that month's ${saved.form ?? r.form} cases approved, ${formatShare(saved.month.waiting)} waiting`,
@@ -337,6 +366,7 @@ function bulletinWords(line: BulletinData | null | undefined): string | null {
 export function accountView(a: Account): AccountView {
   const side = a.audience === "practice" ? "practice" : a.audience === "own-case" ? "own" : a.cases.length > 1 ? "practice" : "own";
   const byReceipt = new Map(a.receipts.map((r) => [r.receipt, r]));
+  const shownByAccount = new Map(a.uscisReading?.reads.map((r) => [r.receipt, r.status]));
   const cards = a.cases.map((c): CaseCard => {
     const who = c.beneficiary && side === "practice" ? `${c.beneficiary}, ${c.employer}` : c.employer;
     return {
@@ -346,7 +376,7 @@ export function accountView(a: Account): AccountView {
       stage: `${c.stage}, ${c.progress.toLowerCase()}`,
       status: c.dolStatus ? { text: `DOL: ${prettyStatus(c.dolStatus)}`, tint: caseStatusTint(c.dolStatus) } : null,
       next: c.open ? nextFor(c) : null,
-      receipts: c.receipts.map((r) => receiptLine(r, byReceipt.get(r.receipt))),
+      receipts: c.receipts.map((r) => receiptLine(r, byReceipt.get(r.receipt), shownByAccount.get(r.receipt) ?? null)),
       bulletin: c.bulletinLine ? bulletinWords(a.bulletin[`${c.bulletinLine.category}:${c.bulletinLine.country}`]) : null,
       priority: c.priorityDate ? `Priority date ${c.priorityDate}` : null,
       watch: c.watchable ? { watching: c.watching } : null,

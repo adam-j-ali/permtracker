@@ -35,6 +35,13 @@ export interface UscisReading {
 export const ALERTS_LINE =
   "Each receipt your account shows gets a receipt alert by email. After that, its status changes come from our daily check of USCIS's public case status page, with no account involved.";
 
+/** Said in place of "Last read" when the last try didn't work, and what to do when USCIS wants a sign-in. */
+export function failedLine(local: Pick<ReadingState, "failed" | "lastReadAt">): string {
+  const since = local.lastReadAt ? `These details were last read ${checkedLabel(local.lastReadAt)}.` : "Nothing has been read yet.";
+  const todo = local.failed === "sign-in" ? " Open your USCIS account and sign in to read it again." : "";
+  return `The last try didn't work. ${since}${todo}`;
+}
+
 export const NUDGE_LINE = "Your USCIS account details here are over a week old. Open your account and they're read again on their own.";
 
 export interface UscisHandlers {
@@ -146,12 +153,13 @@ export function uscisCardEl(
     return card;
   }
 
-  card.append(
-    el(doc, "p", "sub", local.lastReadAt ? `Last read ${checkedLabel(local.lastReadAt)}.` : "Not read yet. Open your USCIS account in this browser."),
-  );
   const session = keep ? sessionLine(local, checkedLabel) : null;
+  // A signed-out line says why nothing is being read, so it stands alone.
+  const failed = local.failed !== null && !session?.caution;
+  const read = local.lastReadAt ? `Last read ${checkedLabel(local.lastReadAt)}.` : "Not read yet. Open your USCIS account in this browser.";
+  card.append(el(doc, "p", failed ? "notice caution" : "sub", failed ? failedLine(local) : read));
   if (session) card.append(el(doc, "p", session.caution ? "notice caution" : "sub", session.text));
-  if (local.lastMessage) card.append(el(doc, "p", "sub", local.lastMessage));
+  if (local.lastMessage && !failed && !session?.caution) card.append(el(doc, "p", "sub", local.lastMessage));
   if (nudgeDue(local, now)) card.append(el(doc, "p", "notice caution", NUDGE_LINE));
   if (server.view && server.view.length > 0) {
     blocksInto(doc, card, server.view);

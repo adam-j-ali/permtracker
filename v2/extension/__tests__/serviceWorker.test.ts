@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TOKEN_KEY } from "../src/account";
-import { KEEP_MESSAGE } from "../src/uscis/control";
+import { SIGN_IN_MESSAGE, TOKEN_KEY } from "../src/account";
+import { KEEP_MESSAGE, TURN_ON_PENDING } from "../src/uscis/control";
 import { KEEP_ALARM, KEEP_CONSENT_VERSION, KEEP_EVERY_MINUTES, NOTICE_ID } from "../src/uscis/keepReading";
 import { DAY, OFF, STATE_KEY, type ReadingState } from "../src/uscis/reading";
 
@@ -16,13 +16,14 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 type Listener = (...args: never[]) => unknown;
 
-async function startWorker(state: Partial<ReadingState>, uscis: () => Response) {
-  const on = { message: [] as Listener[], alarm: [] as Listener[], startup: [] as Listener[], installed: [] as Listener[], clicked: [] as Listener[], button: [] as Listener[] };
+async function startWorker(state: Partial<ReadingState>, uscis: () => Response, { granted = true, signedIn = true } = {}) {
+  const on = { message: [] as Listener[], alarm: [] as Listener[], startup: [] as Listener[], installed: [] as Listener[], clicked: [] as Listener[], button: [] as Listener[], added: [] as Listener[] };
   const add = (k: keyof typeof on) => ({ addListener: (f: Listener) => void on[k].push(f) });
   const local = new Map<string, unknown>([
     [STATE_KEY, { ...OFF, ...state }],
-    [TOKEN_KEY, `pt_ext_${"a".repeat(40)}`],
+    ...(signedIn ? [[TOKEN_KEY, `pt_ext_${"a".repeat(40)}`] as const] : []),
   ]);
+  const session = new Map<string, unknown>();
   const area = (m: Map<string, unknown>) => ({
     get: async (k: string) => ({ [k]: structuredClone(m.get(k)) }),
     set: async (items: Record<string, unknown>) => void Object.entries(items).forEach(([k, v]) => m.set(k, structuredClone(v))),
@@ -31,7 +32,10 @@ async function startWorker(state: Partial<ReadingState>, uscis: () => Response) 
   const alarms = new Map<string, { periodInMinutes?: number }>();
   const chromeStub = {
     runtime: { id: ID, onMessage: add("message"), onStartup: add("startup"), onInstalled: add("installed"), sendMessage: vi.fn(async () => undefined) },
-    storage: { local: area(local), session: area(new Map()) },
+    storage: { local: area(local), session: area(session) },
+    permissions: { contains: vi.fn(async () => granted), remove: vi.fn(async () => true), onAdded: add("added") },
+    scripting: { registerContentScripts: vi.fn(async () => undefined), unregisterContentScripts: vi.fn(async () => undefined) },
+    identity: { launchWebAuthFlow: vi.fn(async () => `https://${ID}.chromiumapp.org/connected#token=pt_ext_${"b".repeat(40)}`) },
     alarms: {
       create: vi.fn(async (name: string, info: { periodInMinutes?: number }) => void alarms.set(name, info)),
       get: vi.fn(async (name: string) => (alarms.has(name) ? { name, scheduledTime: 0, ...alarms.get(name) } : undefined)),
@@ -49,6 +53,9 @@ async function startWorker(state: Partial<ReadingState>, uscis: () => Response) 
   await import("../src/background");
   const send = (message: unknown, sender: chrome.runtime.MessageSender) => on.message.forEach((f) => (f as (m: unknown, s: unknown, r: () => void) => void)(message, sender, () => undefined));
   return {
+    local,
+    session,
+    added: () => on.added.forEach((f) => (f as () => void)()),
     chrome: chromeStub,
     fetch,
     alarms,
@@ -118,5 +125,36 @@ describe("the service worker, reading while the tab is closed", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(w.fetch).not.toHaveBeenCalled();
     expect(w.alarms.has(KEEP_ALARM)).toBe(false);
+  });
+});
+
+describe("the service worker finishes what a closed popup started", () => {
+  const consented = (w: Awaited<ReturnType<typeof startWorker>>) => w.fetch.mock.calls.filter((c) => String(c[0]).includes("/api/extension/uscis")).length;
+
+  it("records the consent only when the person had clicked Turn on and Chrome gave the access", async () => {
+    const w = await startWorker({}, () => json(ACCOUNT));
+    w.added();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(consented(w)).toBe(0);
+
+    w.session.set(TURN_ON_PENDING, true);
+    w.added();
+    await vi.waitFor(() => expect(w.state().on).toBe(true));
+    expect(consented(w)).toBe(1);
+  });
+
+  it("records nothing when Chrome didn't give the access", async () => {
+    const w = await startWorker({}, () => json(ACCOUNT), { granted: false });
+    w.session.set(TURN_ON_PENDING, true);
+    w.added();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(consented(w)).toBe(0);
+    expect(w.state().on).toBe(false);
+  });
+
+  it("signs in for the popup, keeping the token it gets back", async () => {
+    const w = await startWorker({}, () => json(ACCOUNT), { signedIn: false });
+    w.send({ type: SIGN_IN_MESSAGE }, popup);
+    await vi.waitFor(() => expect(w.local.get(TOKEN_KEY)).toBe(`pt_ext_${"b".repeat(40)}`));
   });
 });

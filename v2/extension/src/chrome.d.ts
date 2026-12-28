@@ -63,6 +63,7 @@ declare namespace chrome {
     function request(p: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
     function remove(p: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
     function contains(p: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
+    const onAdded: { addListener(cb: () => void): void };
   }
   namespace alarms {
     interface Alarm {

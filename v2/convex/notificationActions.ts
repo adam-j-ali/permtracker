@@ -30,6 +30,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
+import { notificationRef } from "./lib/notificationHelpers";
 import { recordError } from "./lib/errorRecording";
 import { htmlAndText } from "./lib/emailRender";
 import { roadTrackValidator } from "./lib/roadTrack";
@@ -127,13 +128,14 @@ async function sendNotificationEmail(
   }
 
   const resend = getResend();
-  const { error } = await sendOrQueue(ctx, `notification:${params.logContext}`, resend, {
-    from: FROM_EMAIL,
-    to: [params.to],
-    subject: params.subject,
-    html: params.html,
-    text: params.text,
-  });
+  const { error } = await sendOrQueue(
+    ctx,
+    `notification:${params.logContext}`,
+    resend,
+    { from: FROM_EMAIL, to: [params.to], subject: params.subject, html: params.html, text: params.text },
+    // So a send waiting to be retried can be taken back with its note.
+    params.notificationId ? { refs: [notificationRef(params.notificationId)] } : {},
+  );
 
   if (error) {
     log.error(`Failed to send ${params.logContext} email`, { error: error.message });

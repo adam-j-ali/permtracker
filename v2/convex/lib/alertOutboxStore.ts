@@ -7,6 +7,7 @@
  * is still waiting for the rows it touched.
  */
 
+import { isNotificationRef } from "./notificationHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { reminderRef } from "./reminderRecipients";
@@ -45,7 +46,7 @@ export async function dropQueued(
   // the day's ceiling or failed): an opt-out drops it there too, by its refs.
   if (opts.retries === false) return dropped;
   dropped += await dropRetries(ctx, email, (r) =>
-    (r.refs ?? []).some((ref) => scope === "all" || ref === scope || ref.startsWith(`${scope}:`)),
+    (r.refs ?? []).some((ref) => (scope === "all" ? !isNotificationRef(ref) : ref === scope || ref.startsWith(`${scope}:`))),
   );
   return dropped;
 }
