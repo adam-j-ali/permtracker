@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import {
-  ArrowsClockwiseIcon,
-  EnvelopeSimpleIcon,
   HourglassMediumIcon,
   LightningIcon,
   QuestionIcon,
-  StampIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
+import { PictureStops } from "@/components/ui/picture-stops";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -37,6 +36,9 @@ import { PagePicture } from "@/components/ui/page-picture";
  * USCIS's words, what the posted time means, the way on and a FAQ of only what the figures answer. The page reads the
  * row (getPostedReadings) and gives its words (src/lib/postedTimePage.ts); the O-1 and NIW pages draw through it.
  */
+
+/** USCIS posts the time within which it finished this many of every ten petitions (80%). */
+const POSTED_WITHIN_IN_TEN = 8;
 
 const day = (iso: string) => formatAsOf(iso) ?? iso;
 const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
@@ -133,7 +135,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
                 icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
                 value={l.last.text}
                 trend={trend ?? undefined}
-                note={`USCIS's figure in its ${day(l.last.published)} posting: 8 in 10 of the ${plural} it decided over the past six months took this long or less.${
+                note={`USCIS's figure in its ${day(l.last.published)} posting: ${POSTED_WITHIN_IN_TEN} in 10 of the ${plural} it decided over the past six months took this long or less.${
                   times!.now.length > 1 && l.last.requestDate ? ` It takes a question about one received before ${day(l.last.requestDate)}.` : ""
                 }`}
               />{" "}
@@ -212,19 +214,15 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
       <PageSection id="premium" title="Premium processing" lede={`What USCIS promises for ${subject.one} when you pay for premium processing, in its own words.`}>
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
           <p>{keepWhole(`USCIS's premium processing page lists ${premium.lists}, with “${premium.quote}”.`)}</p>{" "}
-          {/* The clock's three turns, in order, a drawing each. */}
-          <ol className="grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
-            {[
-              { Icon: EnvelopeSimpleIcon, words: "The clock starts when USCIS receives Form I-907, the premium processing request." },
-              { Icon: StampIcon, words: "Within it, USCIS approves or denies the petition, or sends a request for evidence or a notice of intent to deny." },
-              { Icon: ArrowsClockwiseIcon, words: `A request for evidence stops the clock, and a new ${premium.businessDays} business days starts when USCIS receives your answer.` },
-            ].map(({ Icon, words }) => (
-              <li key={words} className="border-2 border-border bg-tint p-4">
-                <Icon className="size-10" weight="duotone" aria-hidden="true" />{" "}
-                <p className="mt-2">{keepWhole(words)}</p>
-              </li>
-            ))}
-          </ol>{" "}
+          {/* The clock's three turns, in order, a picture each. */}
+          <PictureStops
+            label="How premium processing's clock runs"
+            stops={[
+              { picture: "email", words: "USCIS receives the request", note: "The clock starts when USCIS receives Form I-907, the premium processing request." },
+              { picture: "stamp", words: "USCIS acts", note: "It approves or denies the petition, or sends a request for evidence or a notice of intent to deny." },
+              { picture: "wait", words: "A request for evidence stops it", note: `A new ${premium.businessDays} business days starts when USCIS receives your answer.` },
+            ]}
+          />{" "}
           <p className="text-sm text-soft">
             From USCIS&apos;s{" "}
             <a href={premium.source.href} {...outside} className="link">
@@ -240,8 +238,25 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
       </PageSection>{" "}
 
       <PageSection id="meaning" title="What the posted time means">
+        {only ? (
+          <>
+            {/* The posted time, as the share it covers: 8 in 10 by then, 2 in 10 later. */}
+            <RingChart
+              label={`${only.name}: how many ${plural} were decided by the posted time`}
+              say={(n) => `${n} in 10`}
+              className="max-w-xl"
+              parts={[
+                { key: "within", label: `Decided within ${only.last.text}`, value: POSTED_WITHIN_IN_TEN, color: "var(--chart-blue)" },
+                { key: "longer", label: "Took longer", value: 10 - POSTED_WITHIN_IN_TEN, color: "var(--chart-orange)" },
+              ]}
+            >
+              <RingFigure figure={`${POSTED_WITHIN_IN_TEN} in 10`} words={`within ${only.last.text}`} />
+            </RingChart>{" "}
+            <p className="mt-2 text-sm text-soft">USCIS posted it on {day(only.last.published)}.</p>{" "}
+          </>
+        ) : null}
         <FactRows
-          className="max-w-3xl"
+          className="mt-4 max-w-3xl"
           rows={[
             {
               label: "What it counts",
@@ -249,7 +264,6 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
                 `One time for ${subject.printsOne}: the time within which USCIS finished 80% of the ${plural} it decided over the past six months.`,
               ),
             },
-            ...(only ? [{ label: "In plain words", body: `At ${only.name}, 8 in 10 were decided within ${only.last.text}, and 2 in 10 took longer (posted ${day(only.last.published)}).` }] : []),
             {
               label: "Filing today",
               body: `The time looks back at petitions already decided.${

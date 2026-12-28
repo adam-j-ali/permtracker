@@ -22,6 +22,9 @@ import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { FIRST_REQUESTS, NO_FORECAST, NO_FORECAST_TEST, approvedWithin } from "@/lib/dacaRecord";
 import { FinePrint } from "@/components/data/FinePrint";
+import { SideBySide } from "@/components/content/SideBySide";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { LinkRows } from "@/components/data/LinkRows";
 import { formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
@@ -75,6 +78,20 @@ const STILL_VALID_WORDS = "Current grants of DACA and related Employment Authori
 const WHEN_WORDS =
   "As USCIS has long recommended, we strongly encourage DACA recipients to submit your DACA renewal request to us between 120 and 150 days (4 to 5 months) before the expiration date located on your current Form I-797 DACA approval notice. Filing during this window reduces the risk that your current period of DACA and employment authorization will expire before you receive a decision on your renewal request. Please note that filing earlier than 150 days before your current DACA expiration date will not result in a faster decision.";
 const WHEN_READ = "December 24, 2026";
+
+const TIME_LINKS = [
+  { href: "/uscis-processing-times/i-821d", title: "Every quarter of I-821D processing time and backlog" },
+  { href: "/uscis-processing-times/i-821d#sample", title: "How far USCIS has got with I-821Ds, month by month" },
+  { href: "/uscis-processing-times/i-821d#posted-follow", title: "Email me when USCIS posts a new I-821D time" },
+];
+
+/** What the court's order leaves open, as USCIS describes it (COURT_WORDS and INITIAL_REQUESTS_WORDS). */
+const COURT_SIDES = [{ name: "Renewals" }, { name: "First-time requests" }];
+const courtCell = (text: string, tint: "good" | "bad") => ({ text, tint });
+const COURT_ROWS = [
+  { what: "USCIS accepts them", cells: [courtCell("Yes", "good"), courtCell("Yes", "good")] },
+  { what: "USCIS processes them", cells: [courtCell("Yes", "good"), courtCell("No", "bad")] },
+];
 
 export default async function DacaPage() {
   const today = easternDay();
@@ -218,35 +235,18 @@ export default async function DacaPage() {
         <h2 id="time-title" className={SECTION_TITLE}>
           How long a renewal takes
         </h2>{" "}
-        <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
-          {renewalTime ? (
-            <p>
-              <KeepWhole>{renewalTime}</KeepWhole>
-            </p>
+        <FigureRow className="mt-4">
+          {renewal ? (
+            <Figure kind="official" label="Posted time for a renewal" value={monthsPhrase(renewal.min)} note={`At ${renewal.where}, posted ${day(renewal.postedOn)}.`} />
           ) : null}{" "}
-          {median ? (
-            <p>
-              <KeepWhole>
-                {`${median}${i821d!.pending !== null ? ` ${formatInt(i821d!.pending)} were waiting at the quarter's end, first requests included: USCIS accepts them but doesn't process them.` : ""}`}
-              </KeepWhole>
-            </p>
+          {i821d?.medianMonths ? (
+            <Figure kind="official" label="Median for those decided" value={monthsPhrase(i821d.medianMonths)} note={`I-821Ds USCIS decided in the quarter to ${day(quarter!.quarterEnd)}.`} />
           ) : null}{" "}
-          <p>
-            <Link href="/uscis-processing-times/i-821d" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>Every quarter of I-821D processing time and backlog</KeepWhole>
-            </Link>{" "}
-            <span className="block">
-              <Link href="/uscis-processing-times/i-821d#sample" className="link inline-flex min-h-11 items-center">
-                <KeepWhole>How far USCIS has got with I-821Ds, month by month</KeepWhole>
-              </Link>
-            </span>{" "}
-            <span className="block">
-              <Link href="/uscis-processing-times/i-821d#posted-follow" className="link inline-flex min-h-11 items-center">
-                <KeepWhole>Email me when USCIS posts a new I-821D time</KeepWhole>
-              </Link>
-            </span>
-          </p>
-        </div>{" "}
+          {i821d?.medianMonths && i821d.pending !== null ? (
+            <Figure kind="official" label="Waiting at the quarter's end" value={formatInt(i821d.pending)} note="First requests included: USCIS accepts them but doesn't process them." />
+          ) : null}
+        </FigureRow>{" "}
+        <LinkRows className="mt-4 max-w-2xl" rows={TIME_LINKS} />{" "}
         <div className="mt-6">
           <Link href="/uscis-case-status" className={buttonVariants({ variant: "default", size: "lg" })}>
             <KeepWhole>Check an I-821D receipt</KeepWhole>
@@ -263,13 +263,23 @@ export default async function DacaPage() {
         <h2 id="courts-title" className={SECTION_TITLE}>
           Where the courts leave DACA
         </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base leading-relaxed">
-          <KeepWhole>{`“${COURT_WORDS} ${INITIAL_REQUESTS_WORDS}”`}</KeepWhole>{" "}
-          <a href={DACA_PAGE.url} {...EXTERNAL} className="link">
-            {`USCIS's DACA page, last updated ${PAGE_UPDATED}`}
-          </a>
-          .
-        </p>
+        <SideBySide
+          sides={COURT_SIDES}
+          rows={COURT_ROWS}
+          note={
+            <>
+              <a href={DACA_PAGE.url} {...EXTERNAL} className="link">
+                {`USCIS's DACA page, last updated ${PAGE_UPDATED}`}
+              </a>
+              . The ruling is the U.S. Court of Appeals for the Fifth Circuit&apos;s, issued January 17, 2025.
+            </>
+          }
+        />{" "}
+        <FinePrint summary="USCIS's own words">
+          <p>
+            <KeepWhole>{`“${COURT_WORDS} ${INITIAL_REQUESTS_WORDS}”`}</KeepWhole>
+          </p>
+        </FinePrint>
       </section>{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>Questions</h2>{" "}
