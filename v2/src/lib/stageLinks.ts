@@ -243,7 +243,7 @@ export function articleStage(slug: string, category: string | undefined, href?: 
   if (category === "green-card") return "uscis";
   if (category === "wages") return "pwd";
   // Last, so an article already matched above keeps its step; an address naming PERM stays on PERM.
-  if (has("immigration-court", "court-case", "judge", "asylum", "tps", "daca")) return "protected";
+  if (has("immigration-court", "court-case", "judge", "asylum", "tps", "daca", "border-encounter", "detention")) return "protected";
   if (has("o-1b")) return "nonimmigrant";
   if (has("h1b", "h-1b", "h-1b1", "h4", "l1", "o1", "tn") && !has("perm")) return "dol";
   return "perm";
