@@ -76,6 +76,9 @@ DDL = [
     PRIMARY KEY (title_key, soc7))""",
     # A code page lists the titles filed under it, busiest first.
     f"CREATE INDEX IF NOT EXISTS idx_soc_titles_soc ON {TABLE} (soc7, filings DESC)",
+    # And the twelve busiest titles O*NET gives it (src/lib/db/socTitles.ts titlesForCode), read off the index: each of a
+    # code's titles was opened to be sorted, up to 1,728 places in the file for one wage page (Dec 27 2026).
+    f"CREATE INDEX IF NOT EXISTS idx_soc_titles_top ON {TABLE} (soc7, key_filings DESC, title) WHERE source != 'dol'",
 ]
 
 # A DOL title earns a row when its key has KEY_MIN filings in all, and a code earns a

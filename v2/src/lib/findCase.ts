@@ -132,7 +132,7 @@ const fromSearch = (c: UnifiedCase): FoundCase => ({
 });
 
 /** The case index read through the site's client (its own database; a name withheld at its owner's request masked). */
-const readIndex: Reader = (sql, args, _table, withinMs) => rows(sql, args, withinMs ? { deadlineMs: withinMs } : {});
+const readIndex: Reader = (sql, args, _table, { withinMs } = {}) => rows(sql, args, withinMs ? { deadlineMs: withinMs } : {});
 
 /** A case of the index as a finder's row. */
 const fromIndex = (r: SearchRow): FoundCase => ({
@@ -159,7 +159,7 @@ const fromIndex = (r: SearchRow): FoundCase => ({
  */
 async function byFilingDates(program: FilingProgram, from: string, to: string): Promise<{ cases: FoundCase[]; matched: number }> {
   const query: SearchQuery = { ...EMPTY_QUERY, programs: INDEX_PROGRAMS[program], filedFrom: from, filedTo: to, per: FOUND_MAX };
-  const got = await searchCases(query, readIndex);
+  const got = await searchCases(query, readIndex, await builtFor(tablesFor(query)));
   return { cases: got.rows.map(fromIndex), matched: got.total };
 }
 
@@ -180,7 +180,7 @@ async function byIndexFilters(
   // The search's own protections: withheld names out of every row and count, and a sort whose index isn't built kept
   // in the default order (src/app/api/search/route.ts reads the case index the same way).
   const query = { ...finderSearchQuery(program, ask, f, filed), withheld: await withheldForBuiltIndexes(HIDDEN) };
-  const got = await searchCases(query, readIndex, await builtFor(query, tablesFor(query)));
+  const got = await searchCases(query, readIndex, await builtFor(tablesFor(query)));
   const fits = got.rows.filter((r) => fitsAsk(r, ask, f.city)).map(fromIndex);
   // The day counts are kept for the day lists' kinds; one seasonal program's share of them isn't.
   const period = filed && isDayList(program) ? await periodOf(program, filed.from, filed.to) : null;

@@ -10,10 +10,10 @@ import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "./fixt
 const db = new DatabaseSync(":memory:");
 makeIndex(db, [
   { table: "case_search", rows: ROWS },
-  { table: "uscis_search", rows: RECEIPT_ROWS },
+  { table: "uscis_receipts", rows: RECEIPT_ROWS },
   { table: "lca_search", rows: LCA_ROWS },
 ]);
-makeSortIndexes(db, "uscis_search");
+makeSortIndexes(db, "uscis_receipts");
 const read: Reader = async (sql, args) => db.prepare(sql).all(...(args as never[])) as never;
 
 describe("the day USCIS received a case", () => {
@@ -29,11 +29,14 @@ describe("the day USCIS received a case", () => {
   it("reads a range through the day's own index, the form tested on what it holds, in the day's order", () => {
     const q = { ...EMPTY_QUERY, programs: ["uscis" as const], forms: ["I-130"], receivedDayFrom: "2026-03-01", receivedDayTo: "2026-04-30" };
     for (const walk of [false, true]) {
-      const plan = planList(q, "uscis_search", false, false, false, walk);
+      const plan = planList(q, "uscis_receipts", false, false, false, walk);
       for (const [sql, args] of [[plan.countSql, plan.countArgs], [plan.sql, plan.args]] as const) {
         const steps = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(args as never[])).map((r) => String(r.detail));
-        expect(steps).toHaveLength(1);
-        expect(steps[0]).toMatch(/uscis_search_received \(received_on>\? AND received_on<\?\)/);
+        // The receipts are found on the day's index, and only the page's own are then read, by their numbers.
+        const receipts = steps.filter((s) => /^(?:SEARCH|SCAN) p\b/.test(s));
+        expect(receipts.filter((s) => !/PRIMARY KEY \(number=\?\)/.test(s))).toEqual([expect.stringMatching(/COVERING INDEX uscis_receipts_received \(received>\? AND received<\?\)/)]);
+        // The form's number, and the words of the page's receipts, are each looked up by key.
+        for (const step of steps.filter((s) => s.includes("uscis_receipts_words"))) expect(step).toMatch(/^SEARCH uscis_receipts_words USING/);
       }
     }
   });
@@ -42,7 +45,7 @@ describe("the day USCIS received a case", () => {
     const q = { ...EMPTY_QUERY, programs: ["uscis" as const], receivedDayFrom: "2026-01-01", receivedDayTo: "2026-12-31" };
     for (const sort of ["status-asc", "form-asc", "moved-desc", "decided-desc", "received-asc", "filed-desc"] as const) {
       const [fetched, walked] = [false, true].map((walk) => {
-        const plan = planList({ ...q, sort }, "uscis_search", false, false, false, walk);
+        const plan = planList({ ...q, sort }, "uscis_receipts", false, false, false, walk);
         return db.prepare(plan.sql).all(...(plan.args as never[])).map((r) => r.case_number);
       });
       expect(fetched!.length).toBeGreaterThan(1);

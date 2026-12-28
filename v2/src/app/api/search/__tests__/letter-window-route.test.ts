@@ -16,7 +16,7 @@ const lca = new DatabaseSync(":memory:");
 const OLD = { program: "perm", case_number: "G-100-24061-000099", status_group: "approved", filed_on: "2024-03-01", employer: "Gamma Inc", employer_slug: "gamma-inc", sources: "file" };
 makeIndex(main, [
   { table: "case_search", rows: [...ROWS, OLD] },
-  { table: "uscis_search", rows: RECEIPT_ROWS },
+  { table: "uscis_receipts", rows: RECEIPT_ROWS },
 ]);
 makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
 main.exec("CREATE TABLE ingest_runs (script TEXT, status TEXT, finished_at INTEGER)");

@@ -19,8 +19,11 @@ const KEPT_MS = 900_000;
 type Answer = Awaited<ReturnType<typeof searchCases>>;
 type Counts = { value: string; n: number }[] | null;
 
+type Rows = Record<string, unknown>[];
+
 const LISTS = new ListCache<Answer>(KEPT_MS, 200);
 const COUNTS = new ListCache<Counts>(KEPT_MS, 600);
+const READS = new ListCache<Rows>(KEPT_MS, 600);
 
 const namesACase = (q: SearchQuery): boolean => q.numbers !== null || idOf(q.text) !== null;
 
@@ -38,7 +41,16 @@ export async function keptCounts(q: SearchQuery, field: FacetField, load: () => 
   return got;
 }
 
+/**
+ * One count's rows, read once per window whichever request asks (engine.ts ReadOptions.kept): a search of words sends
+ * the list, the program chips and the status chips as three requests, and one count answers all three.
+ */
+export function keptRead(sql: string, args: readonly (string | number)[], load: () => Promise<Rows>): Promise<Rows> {
+  return READS.get(JSON.stringify([sql, args]), load);
+}
+
 export function clearSearchAnswers(): void {
+  READS.clear();
   LISTS.clear();
   COUNTS.clear();
 }

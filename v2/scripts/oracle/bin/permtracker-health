@@ -472,7 +472,8 @@ def main():
     search_parts = {}
     if search_file.exists():
         wal = search_file.with_name("search.db-wal")
-        search_parts = {"searchDataBytes": search_file.stat().st_size,
+        # What it takes of the disk: shrink_search_file.py gives pages back without shortening the file.
+        search_parts = {"searchDataBytes": search_file.stat().st_blocks * 512,
                         "searchWalBytes": wal.stat().st_size if wal.exists() else 0}
 
     # The watchdog's repairs (bin/permtracker-watchdog), last 24 hours.

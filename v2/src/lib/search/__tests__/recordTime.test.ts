@@ -162,10 +162,10 @@ describe("a comparison", () => {
 
 describe("receipts in case search", () => {
   it("are dated by the month they were received, so bars and comparisons by it count whole months", () => {
-    expect(finestOfSearch(["uscis_search"], "filed")).toBe("month");
-    expect(finestOfSearch(["case_search", "uscis_search"], "filed")).toBe("month");
+    expect(finestOfSearch(["uscis_receipts"], "filed")).toBe("month");
+    expect(finestOfSearch(["case_search", "uscis_receipts"], "filed")).toBe("month");
     // The day our sample first saw a decision is a day, and DOL's filing dates are days.
-    expect(finestOfSearch(["uscis_search"], "decided")).toBe("day");
+    expect(finestOfSearch(["uscis_receipts"], "decided")).toBe("day");
     expect(finestOfSearch(["case_search"], "filed")).toBe("day");
     expect(MONTH_PRESETS).not.toContain("last-30");
   });
