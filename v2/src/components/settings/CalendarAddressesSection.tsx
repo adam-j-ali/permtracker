@@ -8,6 +8,9 @@ import { CopyIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { handleOperationError } from "@/lib/errors";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -21,6 +24,9 @@ import { PagedList } from "@/components/ui/paged-list";
  */
 export function CalendarAddressesSection() {
   const cases = useQuery(api.calendarFeeds.listMine, {});
+  const todosOpen = useQuery(api.todos.remindersOpen, {}) ?? false;
+  const profile = useQuery(api.users.currentUserProfile);
+  const updateProfile = useMutation(api.users.updateUserProfile);
   const create = useAction(api.calendarFeeds.create);
   const turnOff = useMutation(api.calendarFeeds.turnOff);
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,6 +76,18 @@ export function CalendarAddressesSection() {
         Anyone with an address can read that case&apos;s dates, so keep it to yourself. It&apos;s shown once. Make a new
         one any time, and the old one stops working.
       </p>{" "}
+      {todosOpen && profile ? (
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <Label htmlFor="calendar-todos" className="text-sm font-medium text-foreground">
+            Put my to-dos on calendar addresses
+          </Label>{" "}
+          <Switch
+            id="calendar-todos"
+            checked={profile.calendarSyncTodos !== false}
+            onCheckedChange={(on) => void updateProfile({ calendarSyncTodos: on }).catch((error: unknown) => handleOperationError(error, { userMessage: "Couldn’t save that. Try again." }))}
+          />
+        </div>
+      ) : null}{" "}
       {cases === undefined ? (
         <p role="status" className="text-sm text-muted-foreground">
           Loading your cases…

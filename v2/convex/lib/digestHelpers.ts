@@ -8,6 +8,7 @@
  * @module
  */
 
+import { todoLabel } from "./todos";
 import { UNDER_AUDIT } from "./perm/deadlines/auditAnswer";
 import { requestDueLabel } from "./perm/rfeForms";
 import type { Id } from "../_generated/dataModel";
@@ -40,6 +41,8 @@ export interface DigestDeadline {
   deadlineDate: string; // ISO date string
   daysUntil: number;
   urgency: "overdue" | "urgent" | "upcoming" | "later";
+  /** The person's own to-do, so it's never counted as a deadline. */
+  todo?: boolean;
 }
 
 /**
@@ -167,6 +170,8 @@ export interface RawDeadlineData {
   journalAd?: boolean;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
+  /** A to-do's own words (deadlineType "todo"). */
+  todo?: string;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -249,7 +254,8 @@ export function formatDeadlineType(deadlineType: string, requestForm?: string, j
 }
 
 /** A deadline's name on an email's row: the usual one, or the waiting person's own (perm/deadlines/ownCaseWords.ts). */
-export function deadlineRowName(d: Pick<RawDeadlineData, "deadlineType" | "requestForm" | "journalAd" | "requestNotice" | "ownWords">): string {
+export function deadlineRowName(d: Pick<RawDeadlineData, "deadlineType" | "requestForm" | "journalAd" | "requestNotice" | "ownWords" | "todo">): string {
+  if (d.todo !== undefined) return todoLabel(d.todo);
   const usual = formatDeadlineType(d.deadlineType, d.requestForm, d.journalAd, d.requestNotice);
   return d.ownWords ? ownCaseDeadlineLabel(d.deadlineType, usual) : usual;
 }
@@ -318,6 +324,7 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
     urgency: getDeadlineUrgency(raw.daysUntil),
+    ...(raw.todo !== undefined ? { todo: true } : {}),
   };
 }
 
@@ -418,8 +425,8 @@ export function buildDigestContent(params: {
   // Build stats
   const stats: DigestStats = {
     totalActiveCases,
-    overdueCount: overdue.length,
-    urgentCount: next7Days.length,
+    overdueCount: overdue.filter((d) => !d.todo).length,
+    urgentCount: next7Days.filter((d) => !d.todo).length,
     unreadNotificationCount,
   };
 

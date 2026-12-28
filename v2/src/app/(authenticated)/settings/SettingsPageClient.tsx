@@ -110,6 +110,7 @@ export function SettingsPageClient() {
   const optRemindersOpen = useOptRemindersOpen();
   const visaStatusOpen = useQuery(api.visaStatus.isOpen, {}) ?? false;
   const nvcNoticeOpen = useQuery(api.nvcDayNotices.isOpen, {}) ?? false;
+  const todoRemindersOpen = useQuery(api.todos.remindersOpen, {}) ?? false;
   const clientDatesOpen = useQuery(api.suggestedDates.isOpen, {}) ?? false;
 
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
@@ -169,6 +170,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderAsylum: asylumReminderChoice(profile),
               emailDeadlineReminderVisaStatus: profile?.emailDeadlineReminderVisaStatus,
               emailDeadlineReminderNvc: profile?.emailDeadlineReminderNvc,
+              emailDeadlineReminderTodos: profile?.emailDeadlineReminderTodos,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailClientDates: profile?.emailClientDates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
@@ -182,6 +184,7 @@ export function SettingsPageClient() {
             optRemindersOpen={optRemindersOpen}
             visaStatusOpen={visaStatusOpen}
             nvcNoticeOpen={nvcNoticeOpen}
+            todoRemindersOpen={todoRemindersOpen}
             clientDatesOpen={clientDatesOpen}
           />
         );

@@ -20,6 +20,7 @@
  * @module
  */
 
+import { TODO_TYPE, todoRemindersOpen, todosByDay } from "./lib/todos";
 import { petitionFormOf } from "./lib/perm/greenCard";
 import { isOwnFilingRequest } from "./lib/perm/rfeForms";
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
@@ -142,6 +143,8 @@ export interface DeadlineReminder {
   noticeKey?: string;
   /** A passport's or an I-94's one earlier reminder (perm/deadlines/personalDocDeadlines.ts earlyReminderDue). */
   early?: boolean;
+  /** A to-do's own words (deadlineType "todo", lib/todos.ts). */
+  todo?: string;
   employerName: string;
   beneficiaryIdentifier: string;
   /** The name its owner gave the case: the owner's own mail and notifications alone (lib/caseLabel.ts). */
@@ -409,6 +412,18 @@ export const getCasesNeedingReminders = internalQuery({
             deadlineDate: hearing.date,
             daysUntilDeadline: daysUntil,
           });
+        }
+      }
+
+      // The person's own to-dos (lib/todos.ts): one reminder a day of them, on the same reminder days as a deadline,
+      // the day itself and once the day after.
+      if (todoRemindersOpen()) {
+        const today = getTodayInTimezone(userTz);
+        for (const { day, words } of todosByDay(caseDoc)) {
+          const daysUntil = daysBetween(today, day);
+          if (!(reminderDays.map(Number).includes(daysUntil) || daysUntil === 0 || daysUntil === -1)) continue;
+          if (existingKeys.has(`${caseDoc._id}:${TODO_TYPE}:${day}:${daysUntil}`)) continue;
+          reminders.push({ ...ofCase, deadlineType: TODO_TYPE, todo: words, deadlineDate: day, daysUntilDeadline: daysUntil });
         }
       }
 
@@ -1096,6 +1111,24 @@ export const getDeadlinesForDigest = internalQuery({
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
       for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz), switches)) {
         addDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
+      }
+
+      // The person's own to-dos, in the same window, unless they switched them off.
+      if (todoRemindersOpen() && userProfile?.emailDeadlineReminderTodos !== false) {
+        const today = getTodayInTimezone(userTz);
+        for (const { day, words } of todosByDay(caseDoc)) {
+          if (day < pastDateStr || day > futureDateStr) continue;
+          deadlines.push({
+            caseId: caseDoc._id,
+            employerName: caseDoc.employerName,
+            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
+            deadlineType: TODO_TYPE,
+            todo: words,
+            deadlineDate: day,
+            daysUntil: daysBetween(today, day),
+          });
+        }
       }
     }
 

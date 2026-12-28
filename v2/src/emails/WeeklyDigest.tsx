@@ -147,7 +147,7 @@ function journeyOpening(roads: readonly DigestRoad[]): Opening {
 const MOVED = "Here's what moved this week";
 
 const statusOf = (d: Pick<DigestContent, "stats" | "next7DaysDeadlines" | "next14DaysDeadlines">) =>
-  digestStatusLine({ overdue: d.stats.overdueCount, thisWeek: d.next7DaysDeadlines.length, nextWeek: d.next14DaysDeadlines.length });
+  digestStatusLine({ overdue: d.stats.overdueCount, thisWeek: d.next7DaysDeadlines.filter((x) => !x.todo).length, nextWeek: d.next14DaysDeadlines.filter((x) => !x.todo).length });
 
 /** The case manager's part: the week's deadlines, the counts, then what DOL, the visa center and their own cases did. */
 function Summary({ digestContent, baseUrl, reminders }: PartProps) {

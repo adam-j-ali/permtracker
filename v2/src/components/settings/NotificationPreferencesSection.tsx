@@ -110,6 +110,8 @@ const DEADLINE_TYPES = [
     label: "National Visa Center",
     description: "When NVC reaches the day it received a case, or the day its DS-260 went in",
   },
+  // The person's own notes with a day (convex/lib/todos.ts), shown only once they may be emailed.
+  { key: "emailDeadlineReminderTodos", label: "Your to-dos", description: "The to-dos you set on your cases" },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
@@ -130,20 +132,22 @@ const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
   "emailDeadlineReminderAsylum",
   "emailDeadlineReminderVisaStatus",
   "emailDeadlineReminderNvc",
+  "emailDeadlineReminderTodos",
 ]);
 
 /**
  * The deadline switches a side sees: WAITING_DEADLINE_KEYS for the waiting side, every one for a case manager, and the
- * N-400's, OPT's, the visa status's and NVC's only while each is open (`n400Open`, `optOpen`, `visaOpen`, `nvcOpen`).
+ * N-400's, OPT's, the visa status's and NVC's and to-dos only while each is open (`n400Open`, `optOpen`, `visaOpen`, `nvcOpen`, `todosOpen`).
  */
-export function deadlineSwitchesFor(waiting: boolean, n400Open: boolean, optOpen = false, visaOpen = false, nvcOpen = false): readonly (typeof DEADLINE_TYPES)[number][] {
+export function deadlineSwitchesFor(waiting: boolean, n400Open: boolean, optOpen = false, visaOpen = false, nvcOpen = false, todosOpen = false): readonly (typeof DEADLINE_TYPES)[number][] {
   return DEADLINE_TYPES.filter(
     (t) =>
       (!waiting || WAITING_DEADLINE_KEYS.has(t.key)) &&
       (n400Open || t.key !== "emailDeadlineReminderN400") &&
       (optOpen || t.key !== "emailDeadlineReminderOpt") &&
       (visaOpen || t.key !== "emailDeadlineReminderVisaStatus") &&
-      (nvcOpen || t.key !== "emailDeadlineReminderNvc"),
+      (nvcOpen || t.key !== "emailDeadlineReminderNvc") &&
+      (todosOpen || t.key !== "emailDeadlineReminderTodos"),
   );
 }
 
@@ -172,6 +176,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderAsylum: boolean | undefined;
     emailDeadlineReminderVisaStatus: boolean | undefined;
     emailDeadlineReminderNvc: boolean | undefined;
+    emailDeadlineReminderTodos: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailClientDates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
@@ -187,6 +192,8 @@ export interface NotificationPreferencesSectionProps {
   optRemindersOpen?: boolean;
   visaStatusOpen?: boolean;
   nvcNoticeOpen?: boolean;
+  /** Whether to-dos are emailed yet (todos.remindersOpen): their line shows then. */
+  todoRemindersOpen?: boolean;
   /** Whether a client may suggest a date for a case the firm shares yet (suggestedDates.isOpen). */
   clientDatesOpen?: boolean;
 }
@@ -292,10 +299,11 @@ export default function NotificationPreferencesSection({
   optRemindersOpen = false,
   visaStatusOpen = false,
   nvcNoticeOpen = false,
+  todoRemindersOpen = false,
   clientDatesOpen = false,
 }: NotificationPreferencesSectionProps): React.ReactElement {
   const waitingSide = useOnboardingOptional()?.side === "waiting";
-  const shownDeadlines = deadlineSwitchesFor(waitingSide, n400RemindersOpen, optRemindersOpen, visaStatusOpen, nvcNoticeOpen);
+  const shownDeadlines = deadlineSwitchesFor(waitingSide, n400RemindersOpen, optRemindersOpen, visaStatusOpen, nvcNoticeOpen, todoRemindersOpen);
   // Email toggles state
   const [emailEnabled, setEmailEnabled] = useState(profile.emailNotificationsEnabled ?? true);
   const [deadlineReminders, setDeadlineReminders] = useState(profile.emailDeadlineReminders ?? true);
@@ -346,6 +354,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderAsylum: profile.emailDeadlineReminderAsylum ?? true,
     emailDeadlineReminderVisaStatus: profile.emailDeadlineReminderVisaStatus ?? true,
     emailDeadlineReminderNvc: profile.emailDeadlineReminderNvc ?? true,
+    emailDeadlineReminderTodos: profile.emailDeadlineReminderTodos ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.
