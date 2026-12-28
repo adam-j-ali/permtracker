@@ -1979,18 +1979,20 @@ http.route({
       .join(", and ");
     // Someone following only a court, only jobs that are open or a search of them has no PERM case to be offered a watch on.
     const offers = result.courts.length + result.jobs.length + result.searches.length === result.employers.length ? undefined : confirmOffers("employer");
+    // One follow's own page; with several, the emails link each.
+    const page = result.pages.length === 1 ? result.pages[0] : undefined;
     if (result.already) {
       return messagePage(
         "You're already following",
         `Nothing more to do: ${promise}.`,
-        undefined,
+        page,
         offers,
       );
     }
     return messagePage(
       "You're following",
       `${promise.charAt(0).toUpperCase()}${promise.slice(1)}.${result.groups.length + result.everyCase.length > 0 ? " Every figure is on permtracker.app/perm-employers/under-review." : ""}`,
-      undefined,
+      page,
       offers,
     );
   }),

@@ -79,7 +79,7 @@ describe("following an immigration court", () => {
     const page = `/employer-alert/confirm?token=${encodeURIComponent(token)}`;
     expect(await (await t.fetch(page)).text()).toContain("Follow this court?");
     expect(await (await t.fetch(page, { method: "POST" })).text()).toContain(`We'll write when the immigration courts' monthly file moves the figures at the ${NAME}.`);
-    expect(await t.mutation(internal.employerAlerts.confirmByToken, { token })).toMatchObject({ courts: [NAME], groups: [], firms: [], h1b: [], already: true });
+    expect(await t.mutation(internal.employerAlerts.confirmByToken, { token })).toMatchObject({ courts: [NAME], groups: [], firms: [], h1b: [], already: true, pages: [{ label: "See the court's page" }] });
     await settleScheduled();
 
     const same = stub("2026-10-31", 1300, 800);

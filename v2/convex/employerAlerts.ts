@@ -126,13 +126,14 @@ import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import type { PushMessage } from "./lib/uscisPushWords";
-import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, toldByJobsRun, type MovedKind, type ToldInParts } from "./lib/followKinds";
+import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, toldByJobsRun, type FollowKind, type MovedKind, type ToldInParts } from "./lib/followKinds";
 import { NOTHING_STAGED, followStopped, samePicks, stagedPicks } from "./lib/followRow";
 import {
   filterUnread,
   howOften,
   jobSearchKey,
   jobSearchOpen,
+  jobSearchPath,
   jobStateOf,
   jobTitleOf,
   jobsAsked,
@@ -212,12 +213,22 @@ export function employerUrl(slug: string): string {
   return `${SITE_URL}/perm-employers/${slug}`;
 }
 
-/** The page of whatever a follow row follows (convex/lib/followKinds.ts). */
-const followUrl = (key: string): string =>
+/** The page of whatever a follow row follows (convex/lib/followKinds.ts): for a search, the finder with that search picked. */
+const followUrl = (key: string, search: JobFilter = {}): string =>
   followKind(key) === "firm" ? `${SITE_URL}/perm-attorneys/${followedSlug(key)}`
   : followKind(key) === "court" ? `${SITE_URL}/immigration-courts/${followedSlug(key)}`
-  : followKind(key) === "search" ? `${SITE_URL}/sponsor-finder?view=jobs`
+  : followKind(key) === "search" ? `${SITE_URL}${jobSearchPath(search)}`
   : employerUrl(followedSlug(key));
+
+/** The button to that page under a confirmed follow. */
+const FOLLOW_PAGE_LABEL: Record<FollowKind, string> = {
+  employer: "See the employer's page",
+  h1b: "See the employer's page",
+  jobs: "See the employer's page",
+  firm: "See the firm's page",
+  court: "See the court's page",
+  search: "See the jobs open now",
+};
 
 /** For the law firm pages: whether a firm can be followed yet (FIRM_FOLLOW_OPEN). */
 export const firmOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => firmFollowOpen() });
@@ -663,6 +674,8 @@ export const confirmByToken = internalMutation({
       /** The searches of open jobs followed, each in words. */
       searches: v.array(v.string()),
       courts: v.array(v.string()),
+      /** Each one's page and its button's words, in the order of `employers`. */
+      pages: v.array(v.object({ href: v.string(), label: v.string() })),
       already: v.optional(v.boolean()),
     }),
     v.null(),
@@ -670,13 +683,14 @@ export const confirmByToken = internalMutation({
   handler: async (ctx, args) => {
     const all = await rowsForToken(ctx, args.token, "employer-confirm");
     // Kept apart, because one name can be confirmed for its H-1B filings while its PERM cases were followed before.
-    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], jobs: [] as string[], searches: [] as string[], courts: [] as string[] });
+    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], jobs: [] as string[], searches: [] as string[], courts: [] as string[], pages: [] as { href: string; label: string }[] });
     const confirmed = lists();
     const active = lists();
     const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope, picks: { jobTitle?: string; jobState?: string; jobSays?: SearchSays }) => {
       const kind = followKind(key);
       to.employers.push(name);
       const filter: JobFilter = { title: picks.jobTitle, state: picks.jobState, says: picks.jobSays };
+      to.pages.push({ href: followUrl(key, filter), label: FOLLOW_PAGE_LABEL[kind] });
       if (kind === "jobs") return void to.jobs.push(jobsAt(name, scope, filter));
       if (kind === "search") return void to.searches.push(`${searchWords(filter)} at every employer we read, ${howOften(scope)} at most`);
       (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : kind === "court" ? to.courts : scope === "each" ? to.everyCase : to.groups).push(name);
