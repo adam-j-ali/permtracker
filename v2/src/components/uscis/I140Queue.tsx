@@ -1,8 +1,11 @@
+import { formatInt, formatWholeShare, lowerFirst } from "@convex/lib/format";
+
 import { I140QueueEstimator } from "@/components/tools/I140QueueEstimator";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisFormMedian } from "@/lib/db/uscisQuarterly";
 import { softFail } from "@/lib/softRead";
-import { quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { pendingI140s, type I140Snapshot } from "@/lib/uscisI140Shape";
+import { quarterLabel, quarterName } from "@/lib/uscisQuarterlyShape";
 
 /**
  * The I-140 queue by category: USCIS's pending count and its posted time side by side, which disagree for the national
@@ -30,16 +33,20 @@ export async function I140Queue() {
   );
 }
 
+/** "National interest waivers are the largest group: 101,854, or 46%", from USCIS's own quarter. */
+function pendingAnswer(snapshot: I140Snapshot): string {
+  const total = pendingI140s(snapshot);
+  const largest = snapshot.subtypes.reduce((a, b) => (b.pending > a.pending ? b : a));
+  return `${formatInt(total)}, by USCIS's count for ${quarterName(snapshot.asOfQuarter)}. The largest group is ${lowerFirst(largest.label)}: ${formatInt(largest.pending)} petitions, or ${formatWholeShare(largest.pending / total)}. USCIS publishes the count every quarter by category.`;
+}
+
 /** The queue's own questions, answered in the I-140 page's FAQ block (premium's own are in uscisWaits.ts). */
-export const I140_QUEUE_FAQS = [
+export const i140QueueFaqs = (snapshot: I140Snapshot | null) => [
   {
     q: "Why does the queue imply a longer wait than the processing time USCIS publishes?",
     a: "They measure different things. The published time looks backwards at petitions USCIS has already decided. The queue looks at the pile that's still there. When more petitions arrive than leave, as is happening with national interest waivers, the pile grows and a case filed today sits behind more work than the cases that have just finished did.",
   },
-  {
-    q: "How many I-140 petitions are pending?",
-    a: "USCIS publishes the count every quarter by preference category. National interest waivers are consistently the largest single group, at roughly half of all pending I-140 petitions on recent figures.",
-  },
+  ...(snapshot?.subtypes.length ? [{ q: "How many I-140 petitions are pending?", a: pendingAnswer(snapshot) }] : []),
   {
     q: "Can you tell me how many petitions are ahead of mine?",
     a: "No. USCIS publishes pending petitions by category but never by month of receipt, so there's no way to work out where any particular case sits in the order. The prevailing wage queue is different because DOL does publish that breakdown.",

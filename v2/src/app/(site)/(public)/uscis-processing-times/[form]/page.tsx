@@ -12,6 +12,7 @@
 
 import { hasStepTimes, measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
+import { pendingI140s } from "@/lib/uscisI140Shape";
 import { PhonePart } from "@/components/ui/phone-part";
 import { formFacts } from "@/lib/uscisFormFacts";
 import { searchOn } from "@/lib/search/switch";
@@ -194,7 +195,7 @@ import { FormFacts } from "@/components/uscis/FormFacts";
 import { H1bPetitionFees } from "@/components/uscis/H1bPetitionFees";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { PremiumSpeedLine } from "@/components/uscis/PremiumSpeed";
-import { I140Queue, I140_QUEUE_FAQS } from "@/components/uscis/I140Queue";
+import { I140Queue, i140QueueFaqs } from "@/components/uscis/I140Queue";
 import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
 import { FEE_SCHEDULE, isPremiumForm, PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm";
@@ -1205,7 +1206,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...waits,
     ...(slow ? [slow] : []),
     ...(isI130 ? [IR_F2A_FAQ] : []),
-    ...(isI140 ? I140_QUEUE_FAQS : []),
+    ...(isI140 ? i140QueueFaqs(queue) : []),
     ...(moves ? [{ q: postedMovesQuestion(page.form), a: postedMovesAnswer(page.form, moves) }] : []),
     ...(page.form === "I-130" ? [{ q: FAMILY_PAROLE_QUESTION, a: FAMILY_PAROLE_ANSWER }] : []),
     ...(i130Moved ? [{ q: I130_MOVED_QUESTION, a: i130MovedAnswer(i130Moved) }] : []),
@@ -1812,7 +1813,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {postedSection}{" "}
               {irOrF2a}{" "}
               {isI140 ? (
-                <PhonePart row shutOn="both" title="The I-140 queue by category" line={queue?.subtypes.length ? `${formatInt(queue.subtypes.reduce((n, s) => n + s.pending, 0))} pending, USCIS's count for ${queue.asOfQuarter}.` : undefined}>
+                <PhonePart row shutOn="both" title="The I-140 queue by category" line={queue?.subtypes.length ? `${formatInt(pendingI140s(queue))} pending, USCIS's count for ${queue.asOfQuarter}.` : undefined}>
                   <div className="[&>section]:mt-4">
                     <I140Queue />
                   </div>
@@ -2312,7 +2313,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 </li>
               ))}
             </ul>{" "}
-            {isI140 ? <FaqList items={I140_QUEUE_FAQS} /> : null}
+            {isI140 ? <FaqList items={i140QueueFaqs(queue)} /> : null}
           </>
         ) : (
           <p className="mt-2 text-base">{keepWhole(`Each figure's source is under Sources and dates.`)}</p>

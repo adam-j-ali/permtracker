@@ -23,6 +23,9 @@ export interface I140Snapshot {
   computedAt: number;
 }
 
+/** Every I-140 USCIS counted as pending that quarter, over its categories. */
+export const pendingI140s = (snapshot: I140Snapshot): number => snapshot.subtypes.reduce((n, s) => n + s.pending, 0);
+
 const COUNT_FIELDS = ["received", "approved", "denied", "pending"] as const;
 
 function asSubtype(raw: unknown): I140Subtype | null {
