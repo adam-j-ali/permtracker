@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CaveatBox } from "@/components/ui/note";
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
 import { formatInt, formatShare } from "@/lib/format";
 
@@ -35,6 +36,14 @@ export function AsylumOffices({ quarter, granted, refused, completed }: { quarte
         USCIS counts a case sent to a judge as denied and doesn&apos;t publish the two apart. The judge holds a new hearing and makes a
         separate decision.
       </p>{" "}
+      <CaveatBox className="mt-4 max-w-3xl">
+        <KeepWhole>
+          {"Since July 28, 2026, an asylum officer can send a case to a judge without interviewing the person first, cases already waiting included. "}
+        </KeepWhole>
+        <Link href="/guides/asylum-sent-to-court-without-an-interview" className="link">
+          What the rule changes, and what you can still send
+        </Link>
+      </CaveatBox>{" "}
       <h3 className="mt-6 font-heading text-lg font-bold">The asylum offices</h3>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
         The figures above are all offices together, and each office&apos;s own, up to the end of 2024, are further down. Where an office sits in another city, that city is in brackets.

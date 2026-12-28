@@ -2245,6 +2245,18 @@
     "credit": "Drawing: PERM Tracker",
     "alt": "A courthouse with four columns, one of them green"
   },
+  "guides/asylum-sent-to-court-without-an-interview": {
+    "photo": {
+      "file": "asylum-sent-to-court-without-an-interview.jpg",
+      "focus": [
+        0.45,
+        0.6
+      ]
+    },
+    "credit": "Photo: Jim.henderson / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Rodino_Building_Newark_jeh.jpg",
+    "alt": "The entrance of the Peter W. Rodino Jr. Federal Building in Newark, New Jersey, where the Newark Immigration Court sits"
+  },
   "guides/form-i-130a": {
     "photo": {
       "file": "form-i-130a.jpg",
