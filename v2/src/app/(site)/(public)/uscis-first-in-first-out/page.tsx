@@ -18,6 +18,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CaveatFold } from "@/components/ui/note";
 import { PagePicture } from "@/components/ui/page-picture";
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { OpenOdds } from "@/components/uscis/OpenOdds";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
@@ -133,7 +134,8 @@ export default async function FirstInFirstOutPage() {
           <section aria-label="Your form and month" className="mt-6">
             <SearchParamsBoundary>
               <OpenOdds span={{ from: doc.from, to: doc.to }} forms={forms.map((f) => ({ ...f, page: pageOf.get(f.form) }))} />
-            </SearchParamsBoundary>
+            </SearchParamsBoundary>{" "}
+            {forms.some((f) => f.form === "I-130") ? <I130CategoryNote className="mt-3" /> : null}
           </section>{" "}
           <StageClosingBox stage="i485" source="uscis-first-in-first-out" className="mt-8 max-w-5xl" />{" "}
           <PageSection id="by-form" title="Every form" className="mt-12">
