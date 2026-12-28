@@ -102,9 +102,9 @@ export default function GreenCardRenewalPage() {
         </p>
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/renewing-a-green-card", label: "Renewing a green card" }}
         currentHref="/tools/green-card-renewal"
         reading={[
-          { href: "/guides/renewing-a-green-card", label: "Renewing a green card", note: "what to gather and what the receipt covers" },
           { href: "/uscis-processing-times/i-90", label: "I-90 processing times", note: "how long USCIS takes once it's filed" },
           { href: "/tools/i751-filing-window", label: "I-751 filing window", note: "for a two-year card from a marriage" },
           { href: "/tools/n400-early-filing", label: "N-400 early filing date", note: "the first day you can apply for citizenship" },

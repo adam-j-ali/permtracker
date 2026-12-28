@@ -95,9 +95,9 @@ export default function I751FilingWindowPage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/i-751-after-divorce-or-without-your-spouse", label: "After a divorce, or filing alone" }}
         currentHref="/tools/i751-filing-window"
         reading={[
-          { href: "/guides/i-751-after-divorce-or-without-your-spouse", label: "After a divorce, or filing alone", note: "who signs the I-751 and what to send" },
           { href: "/uscis-processing-times/i-751", label: "I-751 processing times", note: "how long USCIS takes once it's filed" },
           { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen", note: "the steps from the wedding to the green card" },
           { href: "/tools/n400-early-filing", label: "N-400 early filing date", note: "when the same card lets you apply for citizenship" },
