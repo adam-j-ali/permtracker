@@ -25,6 +25,7 @@ export type {
   PwdBacklogRow,
   PwdReviewRow,
 } from "@convex/lib/dolProcessingTimes";
+import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
 import type {
   PermQueueRow,
   PermDeterminationRow,
@@ -98,7 +99,7 @@ export async function getProcessingTimesOn(day: string): Promise<ProcessingTimes
  * date, or null when DOL printed "--" (a real state: no position to draw).
  */
 export function analystPositionOf(snapshot: ProcessingTimesSnapshot): { month: string; asOf: string } | null {
-  const analyst = snapshot.permQueues.find((q) => q.queue.toLowerCase().includes("analyst"));
+  const analyst = analystReviewQueue(snapshot.permQueues);
   return analyst?.priorityDate ? { month: analyst.priorityDate.slice(0, 7), asOf: snapshot.permAsOf } : null;
 }
 
