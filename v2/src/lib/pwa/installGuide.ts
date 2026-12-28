@@ -73,8 +73,11 @@ export function installView(f: DeviceFacts): InstallView {
   return { kind: "steps", guide: "computer-chromium" };
 }
 
-/** The display modes an installed copy opens in: the manifest asks for standalone, and a browser may pick another. */
-const INSTALLED_MODES = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"] as const;
+/**
+ * The display modes an installed copy opens in: the manifest asks for standalone, and a browser may pick another. Never
+ * fullscreen: an ordinary browser window reports that on a computer whenever it fills the screen.
+ */
+const INSTALLED_MODES = ["standalone", "minimal-ui", "window-controls-overlay"] as const;
 
 /** Whether this page is open from the home screen, or as an installed app on a computer. */
 export function isRunningInstalled(win: {

@@ -38,16 +38,20 @@ export function outcomeFrom(event: Pick<MessageEvent, "origin" | "data">, origin
 const switchedOn = (win: Window) =>
   process.env.NEXT_PUBLIC_GOOGLE_WINDOW === "on" || new URLSearchParams(win.location.search).get("google") === "window";
 
+/** The narrowest screen with room for Google's window beside the page. */
+const MIN_SCREEN_WIDTH = 768;
+
 /**
- * Whether this browser gets the window: a computer with a mouse and room beside it. A phone or a tablet would open a tab
- * and might not come back, and an installed app's second window may not share its cookies, so both keep the redirect.
+ * Whether this browser gets the window: a computer with a mouse and a screen with room for it, however narrow the page's
+ * own window is. A phone or a tablet would open a tab and might not come back, and an installed app's second window may not
+ * share its cookies, so both keep the redirect.
  */
 export function googleWindowFits(win: Window = window): boolean {
   if (!switchedOn(win) || typeof BroadcastChannel === "undefined" || typeof win.matchMedia !== "function") return false;
   const nav = win.navigator as Navigator & { standalone?: boolean };
   if (/Android/.test(nav.userAgent) || isIos({ userAgent: nav.userAgent, platform: nav.platform || "", maxTouchPoints: nav.maxTouchPoints || 0 })) return false;
   if (isRunningInstalled({ matchMedia: win.matchMedia.bind(win), navigator: nav })) return false;
-  return win.innerWidth >= 768 && win.matchMedia("(hover: hover) and (pointer: fine)")?.matches === true;
+  return win.screen.availWidth >= MIN_SCREEN_WIDTH && win.matchMedia("(hover: hover) and (pointer: fine)")?.matches === true;
 }
 
 export interface GoogleWindow {

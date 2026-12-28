@@ -51,6 +51,7 @@ beforeEach(() => {
   vi.stubGlobal("BroadcastChannel", Channel);
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("pointer: fine") }));
+  vi.stubGlobal("screen", { availWidth: 1440 });
   vi.spyOn(window, "open").mockImplementation(() => popup as unknown as Window);
   signIn.mockReset().mockResolvedValue({ signingIn: false });
   toastError.mockReset();
