@@ -7,6 +7,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { disableForEmail } from "../emailPrefs";
+import { lockedByAdmin } from "./accountLock";
 import { CLIENT_LINK_OPEN, clientReadsWhole, ENDED_KEEP_MS, LIVE_LINKS_PER_CASE, SHARED_CASES_MAX, sharedDatesOpen } from "./clientCaseLinks";
 import { askPurgeAt, clientAsksOpen, keptAsks, openAsks, type ClientAsk } from "./clientAsks";
 import { caseInSentence, givenNameOf } from "./caseLabel";
@@ -28,6 +29,18 @@ export async function linkedCase(
   const owner = await ctx.db.get("users", row.ownerId);
   if (!owner || owner.deletedAt !== undefined) return null;
   return caseDoc;
+}
+
+/**
+ * The link's case while the link may be used to pass something between its two accounts: accepted, not a person's own
+ * share, the case still there, and neither account locked or deleted.
+ */
+export async function usableLink(ctx: QueryCtx | MutationCtx, row: Doc<"clientCaseLinks">): Promise<Doc<"cases"> | null> {
+  if (row.status !== "accepted" || row.ownShare === true || !row.clientId) return null;
+  const client = await ctx.db.get("users", row.clientId);
+  if (!client || client.deletedAt !== undefined) return null;
+  if ((await lockedByAdmin(ctx, row.clientId)) || (await lockedByAdmin(ctx, row.ownerId))) return null;
+  return linkedCase(ctx, row);
 }
 
 /**
@@ -139,9 +152,9 @@ export async function askedOf(ctx: QueryCtx, clientId: Id<"users">): Promise<{ r
     .take(SHARED_CASES_MAX);
   const out: { row: Doc<"clientCaseLinks">; caseDoc: Doc<"cases">; asks: ClientAsk[] }[] = [];
   for (const row of rows) {
-    const asks = row.status === "accepted" && row.ownShare !== true ? openAsks(row) : [];
+    const asks = openAsks(row);
     if (asks.length === 0) continue;
-    const caseDoc = await linkedCase(ctx, row);
+    const caseDoc = await usableLink(ctx, row);
     if (caseDoc) out.push({ row, caseDoc, asks });
   }
   return out;

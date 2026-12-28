@@ -16,7 +16,6 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { myLink } from "./clientCaseLinks";
 import { admitConfirmation } from "./confirmationQueue";
-import { lockedByAdmin } from "./lib/accountLock";
 import { clientAsksWanted } from "./lib/accountMailWanted";
 import { noteRefusal } from "./lib/alertBudgets";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
@@ -24,7 +23,7 @@ import { accessToCase } from "./lib/caseAccount";
 import { caseTitle } from "./lib/caseLabel";
 import { ASK_OPEN_MAX, askProblem, askWords, clientAsksOpen, openAsks, outsideAskWords, type ClientAsk } from "./lib/clientAsks";
 import { CLIENT_LINK_OPEN, sharedCasePath } from "./lib/clientCaseLinks";
-import { ASK_DONE_NOTICE, askedOf, clientLinksOf, firmCaseName, linkedCase, settleAskNotice, storeAsks, tellCaseAccount } from "./lib/clientCaseLinkStore";
+import { ASK_DONE_NOTICE, askedOf, clientLinksOf, firmCaseName, linkedCase, settleAskNotice, storeAsks, tellCaseAccount, usableLink } from "./lib/clientCaseLinkStore";
 import { buildUserNotificationPrefs } from "./lib/notificationHelpers";
 import { easternDay } from "./lib/time";
 import { rateLimiter } from "./rateLimitConfig";
@@ -116,7 +115,7 @@ export const forClient = query({
   handler: async (ctx, { linkId }) => {
     const userId = open() ? await getCurrentUserIdOrNull(ctx) : null;
     const found = userId ? await myLink(ctx, userId, linkId) : null;
-    return found && found.row.ownShare !== true ? shown(found.row) : null;
+    return found && (await usableLink(ctx, found.row)) ? shown(found.row) : null;
   },
 });
 
@@ -128,7 +127,7 @@ export const tick = mutation({
     const userId = await getCurrentUserId(ctx);
     if (!open()) throw new ConvexError(NOT_OPEN);
     const found = await myLink(ctx, userId, linkId);
-    if (!found || found.row.ownShare === true) throw new ConvexError(NOT_SHARED);
+    if (!found || !(await usableLink(ctx, found.row))) throw new ConvexError(NOT_SHARED);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     const { row, caseDoc } = found;
     const asks: ClientAsk[] = row.asks ?? [];
@@ -193,14 +192,14 @@ export const claimEmail = internalMutation({
   returns: v.union(v.null(), v.object({ to: v.string(), path: v.string(), days: v.array(v.string()) })),
   handler: async (ctx, { linkId }) => {
     const row = open() ? await ctx.db.get("clientCaseLinks", linkId) : null;
-    if (!row || row.status !== "accepted" || row.ownShare === true || !row.clientId || !(await linkedCase(ctx, row))) return null;
+    if (!row?.clientId || !(await usableLink(ctx, row))) return null;
     const waiting = openAsks(row);
     if (waiting.length === 0) {
       await ctx.db.patch("clientCaseLinks", linkId, { askMailOn: undefined });
       return null;
     }
     const user = await ctx.db.get("users", row.clientId);
-    if (!user?.email || user.deletedAt !== undefined || (await lockedByAdmin(ctx, row.clientId))) return null;
+    if (!user?.email) return null;
     const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", row.clientId!)).unique();
     if (!clientAsksWanted(buildUserNotificationPrefs(profile), profile)) return null;
     if (!(await admitConfirmation(ctx, "clientAsk")).allowed) {

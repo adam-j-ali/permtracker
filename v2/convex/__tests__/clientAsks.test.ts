@@ -12,6 +12,7 @@ import type { Doc } from "../_generated/dataModel";
 import { BUDGETS } from "../lib/alertBudgets";
 import { ASK_DONE_KEEP_MS, ASK_OPEN_MAX, ASK_OUTSIDE_FALLBACK, ASK_WORDS_MAX, askProblem, outsideAskWords } from "../lib/clientAsks";
 import { ASK_DONE_NOTICE } from "../lib/clientCaseLinkStore";
+import { setSuspension } from "../lib/suspension";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 const WORDS = "Send your new passport page";
@@ -225,6 +226,19 @@ describe("the client's email", () => {
     const s = await setup();
     await s.ask("Call 800 555 0100");
     expect(await s.lines()).toEqual([{ words: ASK_OUTSIDE_FALLBACK, day: "2027-03-03", href: `/cases/shared/${s.linkId}`, from: "Jordan Lee" }]);
+  });
+});
+
+describe("a firm whose account is locked", () => {
+  it("sends and shows nothing of what it asked", async () => {
+    const s = await setup();
+    await s.profile();
+    await s.ask();
+    await s.t.run((ctx) => ctx.db.insert("userProfiles", { ...buildDefaultProfile(s.firm.userId), ...setSuspension({ reason: "test" }) }));
+    expect(await s.t.mutation(internal.clientAsks.claimEmail, { linkId: s.linkId })).toBeNull();
+    expect(await s.lines()).toEqual([]);
+    expect(await s.client.query(api.clientAsks.forClient, { linkId: s.linkId })).toBeNull();
+    expect(await s.client.query(api.clientAsks.mine, {})).toEqual([]);
   });
 });
 
