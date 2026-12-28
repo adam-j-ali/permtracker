@@ -76,6 +76,7 @@ export function PriorityDateRetentionCalculator() {
 
       <DateRuler
         className="mt-6"
+        remind
         from={result?.kind === "ok" ? approved : null}
         to={result?.kind === "ok" ? result.r.withdrawalSafeFrom : null}
         fromLabel="I-140 approved"

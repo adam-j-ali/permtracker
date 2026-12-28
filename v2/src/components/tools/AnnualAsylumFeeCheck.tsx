@@ -101,6 +101,7 @@ export function AnnualAsylumFeeCheck() {
       {where === "uscis" ? (
         <DateRuler
           className="mt-6"
+          remind
           from={next ? (last ?? filed) : null}
           to={next}
           fromLabel={last ? "Last due" : "Filed"}
