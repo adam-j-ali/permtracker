@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { hereBeside } from "../stepBesideRoad";
-import { MARKS, type StepPeersPayload } from "../stepPeers";
+import { MARKS, sampleStanding, type StepPeersPayload } from "../stepPeers";
 
 const TODAY = "2026-12-26";
 const months = [{ month: "2026-07", counted: 15000, share: 0.02, low: 0.01, high: 0.03, open: 0.98 }];
@@ -45,5 +45,12 @@ describe("a road of its own, compared", () => {
   it("says nothing of a month with too few counted", () => {
     const thin = { steps: { n400: { measured: { asOf: "2026-12-25", months: [{ ...months[0]!, counted: 19 }] } } } } as unknown as StepFiguresPayload;
     expect(hereBeside({ caseBasis: "n400", n400FilingDate: "2026-07-10" }, TODAY, { peers: null, corpus: null, figures: thin })).toBeNull();
+  });
+});
+
+describe("what a DACA month counts", () => {
+  it("says it holds renewals and first requests together", () => {
+    expect(sampleStanding({ months }, "I-821D", "2026-07-10")?.who).toContain("renewals and first requests together, filed in July 2026");
+    expect(sampleStanding({ months }, "N-400", "2026-07-10")?.who).not.toContain("first requests");
   });
 });

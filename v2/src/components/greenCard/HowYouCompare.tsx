@@ -89,13 +89,30 @@ export function HowYouCompare({
 }
 
 /**
+ * "How you compare" over the roads with no green card at their end, a card a road (HereCard). A road with nothing honest
+ * to say draws no card, and the section stays away while none has one.
+ */
+export function RoadsCompare({ children }: { children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} data-tour="gc-peers" className="hidden has-[article]:block">
+      <h2 id={headingId} className={SECTION_TITLE}>
+        How you compare
+      </h2>{" "}
+      <div className="mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0">{children}</div>
+    </section>
+  );
+}
+
+/**
  * People like you, at the step they're on: the same comparison the timeline draws, across the whole row, with what the
  * agency, our count and people's reports each say kept under it.
  */
-function HereCard({ here, peers, headingAs: H, moved }: { here: HereBeside; peers: HomePeers | null; headingAs: "h3" | "h4"; moved?: Moved }) {
+export function HereCard({ here, peers, headingAs: H, moved, whose }: { here: HereBeside; peers: HomePeers | null; headingAs: "h3" | "h4"; moved?: Moved; whose?: CaseName | null }) {
   return (
     <article className="object p-5 sm:p-6 lg:col-span-full" data-compare="peers">
       <H className="font-heading text-lg font-bold">People like you</H>{" "}
+      <ForCase whose={whose} />{" "}
       <p className="mt-1 text-base text-soft">
         <KeepWhole>{`Your ${lowerFirst(here.title)}, beside ${here.beside || here.posted?.month ? "other people's" : "USCIS's posted time"}.`}</KeepWhole>
       </p>{" "}

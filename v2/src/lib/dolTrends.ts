@@ -1,7 +1,8 @@
 import type { FigureTrend } from "@/components/data/FigureRow";
-import { analystReviewAverage, analystReviewWindows, windowPhrase } from "@convex/lib/dolProcessingTimes";
+import { analystReviewAverage, analystReviewQueue, analystReviewWindows, windowPhrase } from "@convex/lib/dolProcessingTimes";
 import type { ProcessingTimesSnapshot } from "@/lib/db/processingTimes";
 import { formatMonth, formatMonthDay, monthsMoved } from "@/lib/dolFormat";
+import type { PermLine } from "@/lib/permLine";
 
 /**
  * How DOL's own figures moved, read from the readings this site keeps (DOL
@@ -37,6 +38,9 @@ export function averageTrend(history: readonly ProcessingTimesSnapshot[]): Figur
   return { text: `${Math.abs(d)} days ${d < 0 ? "shorter" : "longer"} than ${then}`, dir: d < 0 ? "down" : "up", tone: d < 0 ? "good" : "bad" };
 }
 
+/** How far back a month's movement is counted from. */
+export const MONTH_MOVE_DAYS = 28;
+
 /**
  * How far a queue's month moved over about a month of readings (DOL's kept
  * tables, or our own checks of the line), newest first: the newest against the
@@ -45,7 +49,7 @@ export function averageTrend(history: readonly ProcessingTimesSnapshot[]): Figur
 export function queueMoveTrend<T>(
   history: readonly T[],
   pick: (s: T) => { month: string | null | undefined; asOf: string | null | undefined },
-  days = 28,
+  days = MONTH_MOVE_DAYS,
 ): FigureTrend | undefined {
   const reads = history
     .map((s) => pick(s))
@@ -65,4 +69,13 @@ export function queueMoveTrend<T>(
     dir: moved > 0 ? "up" : "down",
     tone: moved > 0 ? "good" : "bad",
   };
+}
+
+/**
+ * Which way the PERM month a page shows moved: our check's line against where it was (`before`), else DOL's readings of
+ * its own month (`dolMonth`), so the direction is always of the month beside it. The queue page and each month's page.
+ */
+export function permMonthTrend(line: PermLine | null, before: PermLine | null, dolMonth: string | null, history: readonly ProcessingTimesSnapshot[]): FigureTrend | undefined {
+  if (line) return queueMoveTrend(before ? [line, before] : [line], (l) => l);
+  return dolMonth ? queueMoveTrend(history, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf })) : undefined;
 }

@@ -395,7 +395,9 @@ export function sampleStanding(measured: { months: readonly SampleMonthFigure[] 
   const m = measured?.months.find((x) => x.month === filed.slice(0, 7));
   const said = monthYear(filed.slice(0, 7));
   if (!m || !said || m.open === undefined || m.counted < REPORTED_MIN_PEOPLE) return null;
-  return { who: `${withIoeNumbers(`${form}s`)} filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false };
+  // The sample can't tell a DACA renewal from a first request, which USCIS isn't deciding: the group says it holds both.
+  const both = form === "I-821D" ? ", renewals and first requests together," : "";
+  return { who: `${withIoeNumbers(`${form}s`)}${both} filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false };
 }
 
 export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: { corpus?: Pick<AppCaseCorpus, "backlog"> | null; figures: StepFiguresPayload | null }): MonthStanding | null {

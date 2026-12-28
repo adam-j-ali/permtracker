@@ -19,7 +19,7 @@ import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
 import { JourneyMap, RoadStations, type JourneyLane } from "./JourneyMap";
 import { LaneWhen } from "./LaneWhen";
-import { HowYouCompare } from "./HowYouCompare";
+import { HereCard, RoadsCompare } from "./HowYouCompare";
 import { useHereBeside } from "@/hooks/useHereBeside";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { Fragment, useState, type ReactNode } from "react";
@@ -145,6 +145,7 @@ export function WaitingHome(): ReactNode {
       <SharedWithYouList />
     </ErrorBoundary>
   );
+  const unlike = [road, ...others].filter((c): c is NonNullable<typeof c> => !!c && c.isSample !== true && hasNoGreenCard(c));
   return (
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
@@ -172,13 +173,15 @@ export function WaitingHome(): ReactNode {
       {datesFirst ? yourDates : null}{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} alertsSlot={alertsSlot} /> : null}{" "}
       {/* Every road of their own with no green card at its end: the step it's at, beside others (the green card's is above). */}
-      {[road, ...others].map((c) =>
-        c && c.isSample !== true && hasNoGreenCard(c) ? (
-          <ErrorBoundary key={c._id} fallback={<></>}>
-            <OwnRoadCompare c={c as unknown as Record<string, unknown>} whose={manyCases(rows) ? caseNameOf(c, rows) : null} />
-          </ErrorBoundary>
-        ) : null,
-      )}{" "}
+      {unlike.length > 0 ? (
+        <RoadsCompare>
+          {unlike.map((c) => (
+            <ErrorBoundary key={c._id} fallback={<></>}>
+              <OwnRoadCompare c={c as unknown as Record<string, unknown>} whose={manyCases(rows) ? caseNameOf(c, rows) : null} />
+            </ErrorBoundary>
+          ))}
+        </RoadsCompare>
+      ) : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (
@@ -200,7 +203,7 @@ function OwnRoadCompare({ c, whose }: { c: Record<string, unknown>; whose: CaseN
   const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice : null;
   const { figures } = useStepFigures(needsStepFigures(c), office, c.caseBasis ?? null);
   const here = useHereBeside(c, today, figures);
-  return here ? <HowYouCompare peers={null} here={here} places={[]} said={null} step={null} whose={whose} headingAs="h2" cardAs="h3" /> : null;
+  return here ? <HereCard here={here} peers={null} headingAs="h3" whose={whose} /> : null;
 }
 
 /** A spouse's or child's road: its own lane, named for them ("Your spouse's case"), their own name for it first. */

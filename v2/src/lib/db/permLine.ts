@@ -1,5 +1,6 @@
 import "server-only";
 
+import { MONTH_MOVE_DAYS } from "@/lib/dolTrends";
 import { permLineFrom, type PermLine } from "@/lib/permLine";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { getLatestCensusDayBefore } from "./backlog";
@@ -20,7 +21,7 @@ export async function getPermLine(): Promise<PermLine | null> {
  * DOL's line as our check read it on the newest replayed day at least `days` before `asOf`, by the same rule
  * (permLineFrom): what "moved since" is counted against. Null while the replay holds no day that old.
  */
-export async function getPermLineBefore(asOf: string, days = 28): Promise<PermLine | null> {
+export async function getPermLineBefore(asOf: string, days = MONTH_MOVE_DAYS): Promise<PermLine | null> {
   const day = await getLatestCensusDayBefore(addDaysToISO(asOf, 1 - days));
   if (!day) return null;
   const cells = await rows<{ month: string; status: string; is_final: number | string; n: number | string }>(

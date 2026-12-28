@@ -37,8 +37,7 @@ import { getEstimatorData } from "@/lib/db/estimate";
 import { getCohortDuration, type CohortDuration } from "@/lib/db/caseContext";
 import { canQuoteCohortDuration, cohortMaturity } from "@/lib/casePosition";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
-import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
-import { queueMoveTrend } from "@/lib/dolTrends";
+import { permMonthTrend } from "@/lib/dolTrends";
 import { waitingTrend } from "@/lib/homeTrends";
 import { getLiveRemainderSummary } from "@/lib/db/liveCases";
 import { rows } from "@/lib/db/client";
@@ -279,7 +278,6 @@ export default async function CohortPage({
   const line = await getPermLine().catch(softFail("perm-queue/[month]/page.getPermLine", null));
   const dolMonth = line?.month ?? estimator.frontier?.analystQueueMonth ?? null;
   const dolAsOfIso = line ? line.asOf : (estimator.frontier?.asOf ?? null);
-  // The direction is of the month shown, as on the queue page: our check's line against itself, else DOL's readings.
   const lineBefore = line ? await getPermLineBefore(line.asOf).catch(softFail("perm-queue/[month]/page.getPermLineBefore", null)) : null;
   // The month's share picture says what the page says, from the same census
   // (React-cached, no extra read); without a census day it isn't offered.
@@ -311,13 +309,7 @@ export default async function CohortPage({
           ahead={ahead}
           countedOn={censusDayOf(census)}
           waitingMoved={waitingTrend(makeup.inLine + makeup.outside, pastDay?.month?.pending, pastDay?.day)}
-          dolMoved={
-            line
-              ? queueMoveTrend([line, ...(lineBefore ? [lineBefore] : [])], (l) => l)
-              : dolMonth
-                ? queueMoveTrend(dolHistory, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf }))
-                : undefined
-          }
+          dolMoved={permMonthTrend(line, lineBefore, dolMonth, dolHistory)}
           duration={duration}
         />{" "}
         {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} /> : null}{" "}
