@@ -22,6 +22,7 @@ import { VISA_LOOK_REMINDER_TYPE } from "./visaLooks";
 import { isRoadDayType } from "./roadDayWords";
 import { isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
+import { isK1DeadlineType } from "./perm/deadlines/k1Deadlines";
 import { isN400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { isOptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { isWorkVisaDetailDeadline } from "./workVisaDetails";
@@ -310,6 +311,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (isPersonalDocDeadlineType(r.deadlineType)) continue;
     // And an I-751 case's two days (perm/deadlines/i751Deadlines.ts): its Privacy Policy line names the person alone.
     if (isI751DeadlineType(r.deadlineType)) continue;
+    // And a K-1 case's day to marry by (perm/deadlines/k1Deadlines.ts).
+    if (isK1DeadlineType(r.deadlineType)) continue;
     // And a naturalization case's first day to file (perm/deadlines/n400Deadlines.ts), for the same reason.
     if (isN400DeadlineType(r.deadlineType)) continue;
     // And an OPT case's days (perm/deadlines/optDeadlines.ts), for the same reason.

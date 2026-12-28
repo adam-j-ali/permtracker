@@ -16,6 +16,7 @@ import { withoutOwnFilingRequests, type RequestNotice } from "./perm/rfeForms";
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
+import { isK1DeadlineType, type K1DeadlineType } from "./perm/deadlines/k1Deadlines";
 import type { DeadlineType } from "./perm/deadlines/types";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import {
@@ -34,7 +35,7 @@ import type {
 } from "./calendarTypes";
 
 /** The calendar event each central deadline becomes. */
-export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
+export const CENTRAL_TO_EVENT: Record<Exclude<DeadlineType, K1DeadlineType>, CalendarEventType> = {
   pwd_expiration: "pwd_expiration",
   filing_window_opens: "filing_window_opens",
   filing_window_closes: "filing_window_closes",
@@ -262,7 +263,8 @@ export function extractCalendarEvents(
   // A naturalization case's first day to file goes only while its switch is on (lib/naturalization.ts n400RemindersOpen),
   // and an OPT case's days and an H-1B or H-2 case's switched ones while theirs is (lib/switchedDeadlines.ts).
   for (const d of whileSwitchesOpen(extractActiveDeadlines(input, todayISO), options)) {
-    if (added.has(d.type)) continue;
+    // A K-1 case's day to marry by never leaves the app (perm/deadlines/k1Deadlines.ts).
+    if (isK1DeadlineType(d.type) || added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" || d.type === "rfe_due" ? d.entryId : undefined;
     tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, d.journalAd, d.requestNotice);

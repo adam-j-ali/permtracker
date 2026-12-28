@@ -125,6 +125,16 @@ export {
   type I751DeadlineType,
   type I751InputField,
 } from "./i751Deadlines";
+export {
+  K1_DEADLINE_TYPES,
+  K1_DEADLINE_LABELS,
+  K1_DEADLINE_NOTES,
+  isK1DeadlineType,
+  k1DeadlineDate,
+  k1FieldsOf,
+  type K1DeadlineType,
+  type K1InputField,
+} from "./k1Deadlines";
 
 // A naturalization case's first day to file the N-400, which the central list carries for that kind
 export {

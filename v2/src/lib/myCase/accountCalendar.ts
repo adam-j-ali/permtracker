@@ -4,6 +4,7 @@
  * ownVisaTimeline, seasonalTimeline), its deadlines (roadDeadlines), and the calendar page's own events, which hold the
  * days no timeline step does (OPT's unemployment limit and school reports, day 150 on the asylum clock).
  */
+import { K1_MARRY_LABEL } from "@convex/lib/k1Road";
 import { todoLabel } from "@convex/lib/todos";
 import { format, parseISO } from "date-fns";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
@@ -101,6 +102,7 @@ const PERSON_DAYS: Partial<Record<DeadlineType, boolean>> = {
   stemEvaluationDue: false,
   i751WindowOpens: true,
   conditionalCardEnds: true,
+  marryBy: true,
   n400FilingOpens: true,
   dacaRenewalOpens: true,
   dacaEnds: true,
@@ -115,14 +117,14 @@ const PERSON_DAYS: Partial<Record<DeadlineType, boolean>> = {
   workVisaGraceEnds: false,
 };
 const NEVER_EXPORTED: ReadonlySet<DeadlineType> = new Set<DeadlineType>([
-  "dacaRenewalOpens", "dacaEnds", "tpsReregistrationOpens", "tpsReregistrationCloses", "tpsEnds", "asylumWorkPermitOpens",
+  "marryBy", "dacaRenewalOpens", "dacaEnds", "tpsReregistrationOpens", "tpsReregistrationCloses", "tpsEnds", "asylumWorkPermitOpens",
 ]);
 const PRIVATE_ROADS: ReadonlySet<unknown> = new Set(["asylum", "tps", "daca"]);
 
 /** A last day to act: missed, it isn't something that happened. */
-const LAST_DAY = /^Marry by$|^Last day to |\bdue$/i;
+const isLastDay = (label: string) => label === K1_MARRY_LABEL || /^Last day to |\bdue$/i.test(label);
 /** A day that's still to come on the day itself: a last day, an appointment, an end. A filing dated today has happened. */
-const COMES_ON_THE_DAY = /^Marry by$|^Last day |\bdue$|interview|biometrics|\bends$|\bexpires$/i;
+const comesOnTheDay = (label: string) => label === K1_MARRY_LABEL || /^Last day |\bdue$|interview|biometrics|\bends$|\bexpires$/i.test(label);
 
 /**
  * An event in a few words: "PERM: certified". A label that already names its form ("I-129 filed", "LCA certified",
@@ -212,10 +214,11 @@ export function accountCalendar(
     const dueOn = new Set(deadlines.map((d) => d.due));
     for (const e of events) {
       // A last day that's something to do by then is said once, as that.
-      if (LAST_DAY.test(e.label) && dueOn.has(e.date)) continue;
-      const d = day(e.date, !visa && e.phrase ? e.phrase : eventWords(e));
-      if (e.ahead || (e.date === today && COMES_ON_THE_DAY.test(e.label))) add(ahead, d);
-      else if (!LAST_DAY.test(e.label)) add(past, d);
+      if (isLastDay(e.label) && dueOn.has(e.date)) continue;
+      // The day to marry by stays in the app (convex/lib/perm/deadlines/k1Deadlines.ts).
+      const d = day(e.date, !visa && e.phrase ? e.phrase : eventWords(e), e.label === K1_MARRY_LABEL ? { exportable: false } : {});
+      if (e.ahead || (e.date === today && comesOnTheDay(e.label))) add(ahead, d);
+      else if (!isLastDay(e.label)) add(past, d);
     }
     for (const d of deadlines) add(ahead, day(d.due, d.what, { due: true }));
     const shown = onCalendar.get(id);

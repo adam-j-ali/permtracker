@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accountCalendar, byDay } from "../accountCalendar";
 import { ownVisaTimeline, seasonalTimeline } from "../timeline";
+import { calendarCaseRow } from "@convex/lib/caseDates";
 
 const TODAY = "2026-12-22";
 const at = (n: number) => ({ _creationTime: n });
@@ -27,6 +28,13 @@ describe("every live case of the account on one calendar", () => {
     expect(ahead.map((r) => r.of?.title)).toEqual([
       "Your asylum case", "Your green card through a job", "Your child's case", "Your K-1 fiancé(e) visa", "Your H-1B",
     ]);
+  });
+
+  it("names the day to marry by once, and never offers it to a calendar outside the app", () => {
+    const row = calendarCaseRow({ ...K1, _id: "k1" } as never);
+    const days = accountCalendar([K1], [row as never], TODAY).ahead.filter((d) => d.date === "2027-02-28");
+    expect(seen(days)).toEqual([["k1", "2027-02-28", "Marry by"]]);
+    expect(days[0]!.exportable).toBe(false);
   });
 
   it("lists what happened on every case, newest first", () => {

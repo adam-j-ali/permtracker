@@ -30,6 +30,7 @@ import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import type { DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
 import { EARLY_REMINDER_NOTES, PERSONAL_DOC_DEADLINE_NOTES, hasEarlyReminder, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
+import { K1_DEADLINE_NOTES, isK1DeadlineType, type K1DeadlineType } from "./perm/deadlines/k1Deadlines";
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { ownCaseReminder, ownCaseReminderDay } from "./perm/deadlines/ownCaseWords";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
@@ -107,6 +108,8 @@ export type DeadlineNotificationType =
   | DolReviewDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
   | I751DeadlineType
+  // A K-1 case's day to marry by (perm/deadlines/k1Deadlines.ts)
+  | K1DeadlineType
   // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
   | N400DeadlineType
   // An OPT case's card, unemployment limit and STEM reports (perm/deadlines/optDeadlines.ts)
@@ -232,7 +235,7 @@ export type DeadlineReminderSwitch =
  * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
  * the notification types): the RFE switch Settings showed until then is no longer read.
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType | CaseNoticeType | typeof TODO_TYPE>, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType | CaseNoticeType | typeof TODO_TYPE | K1DeadlineType>, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -787,6 +790,8 @@ const DEADLINE_PHRASES: Record<Exclude<DeadlineNotificationType, CaseNoticeType>
   // An I-751 case's 90 days to file and its conditional card's end (I751_DEADLINE_LABELS)
   i751_window_opens: { noun: "I-751 filing window", verb: "opens" },
   conditional_card_ends: { noun: "Conditional green card", verb: "ends" },
+  // A K-1 case's day to marry by (K1_DEADLINE_LABELS)
+  k1_marry_by: { noun: "The day to marry by", verb: "is" },
   // A naturalization case's first day to file (N400_DEADLINE_LABELS)
   n400_filing_opens: { noun: "N-400 filing", verb: "opens" },
   // An OPT case's days (OPT_DEADLINE_LABELS)
@@ -814,6 +819,7 @@ export function deadlineReminderNote(deadlineType: string | undefined, early = f
   if (isCaseNoticeType(deadlineType)) return CASE_NOTICE_WORDS[deadlineType].note;
   if (isRoadDayType(deadlineType)) return ROAD_DAY_NOTES[deadlineType];
   if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
+  if (isK1DeadlineType(deadlineType)) return K1_DEADLINE_NOTES[deadlineType];
   if (isN400DeadlineType(deadlineType)) return N400_DEADLINE_NOTES[deadlineType];
   if (isOptDeadlineType(deadlineType)) return OPT_DEADLINE_NOTES[deadlineType];
   return isI751DeadlineType(deadlineType) ? I751_DEADLINE_NOTES[deadlineType] : undefined;

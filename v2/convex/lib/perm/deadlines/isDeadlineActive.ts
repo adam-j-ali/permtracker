@@ -41,6 +41,7 @@ import {
   personalDocDeadlineDate,
   type PersonalDocDeadlineType,
 } from "./personalDocDeadlines";
+import { K1_DEADLINE_TYPES, isK1DeadlineType, k1DeadlineDate } from "./k1Deadlines";
 import { I751_DEADLINE_TYPES, i751DeadlineDate, i751Filed, isI751DeadlineType, type I751DeadlineType } from "./i751Deadlines";
 import { N400_DEADLINE_TYPES, isN400DeadlineType, n400DeadlineDate, n400Filed, type N400DeadlineType } from "./n400Deadlines";
 import { OPT_DEADLINE_TYPES, isOptDeadlineType, optDeadlineDate, type OptDeadlineType } from "./optDeadlines";
@@ -141,6 +142,10 @@ export function isDeadlineActive(
   // An I-751 case's two days are its own: no other case has them (one needing no labor certification has no PERM date).
   if (isI751DeadlineType(deadlineType)) {
     return checkI751Active(deadlineType, caseData);
+  }
+  // A K-1 case's day to marry by is its own.
+  if (isK1DeadlineType(deadlineType)) {
+    return checkK1Active(caseData);
   }
   // And a naturalization case's first day to file.
   if (isN400DeadlineType(deadlineType)) {
@@ -500,6 +505,13 @@ function checkI751Active(deadlineType: I751DeadlineType, caseData: CaseDataForDe
   return { isActive: true };
 }
 
+/** A K-1 case's day to marry by holds from the day of entry until the wedding is in (k1Deadlines.ts), a passed one too. */
+function checkK1Active(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  if (caseData.caseBasis !== "k1") return { isActive: false, supersededReason: SUPERSESSION_REASONS.NOT_K1_CASE };
+  if (!k1DeadlineDate(caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  return { isActive: true };
+}
+
 /**
  * A naturalization case's first day to file holds until the N-400 is filed, once the day can be known
  * (n400Deadlines.ts). A closed case was turned away above.
@@ -588,7 +600,7 @@ export function hasAnyActiveDeadline(caseData: CaseDataForDeadlines): boolean {
     return false;
   }
 
-  return [...ALL_DEADLINE_TYPES, ...DOL_REVIEW_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].some(
+  return [...ALL_DEADLINE_TYPES, ...DOL_REVIEW_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...K1_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].some(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }

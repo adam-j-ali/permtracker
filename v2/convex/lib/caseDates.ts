@@ -27,6 +27,7 @@ import { stepDetailsOpen } from "./stepDetails";
 import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
 import { i751FieldsOf, type I751InputField } from "./perm/deadlines/i751Deadlines";
+import { k1FieldsOf } from "./perm/deadlines/k1Deadlines";
 import { n400FieldsOf, type N400Dates } from "./perm/deadlines/n400Deadlines";
 import { optFieldsOf, type OptInputField } from "./perm/deadlines/optDeadlines";
 import { premiumFieldsOf, type PremiumFormDates } from "./perm/calculators/casePremium";
@@ -240,6 +241,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...caseI539Dates(caseDoc),
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),
+    // A K-1 case's day of entry and wedding, on the app's own calendar alone (perm/deadlines/k1Deadlines.ts)
+    ...k1FieldsOf(caseDoc),
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     ...caseN400Dates(caseDoc),
     // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
