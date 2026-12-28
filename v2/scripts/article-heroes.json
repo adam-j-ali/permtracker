@@ -2297,5 +2297,15 @@
     "drawing": "email",
     "credit": "Drawing: PERM Tracker",
     "alt": "A letter coming out of a blue envelope, with a bell beside it"
+  },
+  "changelog/an-i-140-deadline-on-a-weekend": {
+    "drawing": "bell",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A desk bell"
+  },
+  "changelog/put-the-date-on-your-calendar": {
+    "drawing": "phone",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A phone with a green message popping out of its screen"
   }
 }

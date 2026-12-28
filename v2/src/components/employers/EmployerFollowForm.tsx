@@ -17,11 +17,15 @@
  * For an employer's open jobs the form also takes a job title and a state to
  * keep to, both optional, and its tick box is how often: once a week at most,
  * or once a day. What it sends is said here, because it follows the tick.
+ *
+ * A followed search of open jobs is the same fields, filled from the search on the sponsor finder, with what a posting
+ * says about sponsorship; it needs a title or a place.
  */
 
 import { useEffect, useId, useState } from "react";
 import type { FollowKind } from "@convex/lib/followKinds";
-import { JOB_TITLE_MAX, jobsPromise } from "@convex/lib/jobsFollow";
+import { JOB_TITLE_MAX, jobsPromise, searchPromise, searchSaysOf } from "@convex/lib/jobsFollow";
+import { REMOTE } from "@convex/lib/jobMatch";
 import { AlertDone, AlertNote, EmailField, TickRow } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
 import { EVERY_CASE_LABEL, type FollowScope } from "@/lib/employerCaseMoves";
@@ -42,26 +46,33 @@ export function EmployerFollowForm({
   source,
   defaultScope = "group",
   kind = "employer",
+  search,
 }: {
-  slug: string;
+  /** The page's own slug; a followed search has none. */
+  slug?: string;
   source: string;
   /** Whether the form opens with "every case" ticked (`defaultFollowScope`). */
   defaultScope?: FollowScope;
-  /** A law firm (convex/lib/firmFollow.ts), an employer's H-1B filings (h1bFollow.ts) or open jobs (jobsFollow.ts) and a court (courtFollow.ts) are followed one way, by email. */
+  /** A law firm (convex/lib/firmFollow.ts), an employer's H-1B filings (h1bFollow.ts) or open jobs (jobsFollow.ts), a search of them and a court (courtFollow.ts) are followed one way, by email. */
   kind?: FollowKind;
+  /** What the person is searching for now, which the form opens with. */
+  search?: { title: string; place: string | null; says: string | null };
 }) {
   const oneWay = kind !== "employer";
-  const jobs = kind === "jobs";
+  const searching = kind === "search";
+  const jobs = kind === "jobs" || searching;
   const { observe, onFocusCapture } = useAlertFormTelemetry("employer", source);
   const emailId = useId();
   const noteId = useId();
   const everyId = useId();
   const titleId = useId();
   const stateId = useId();
+  const saysId = useId();
   const [email, setEmail] = useState("");
   const [scope, setScope] = useState<FollowScope>(defaultScope);
-  const [title, setTitle] = useState("");
-  const [state, setState] = useState("");
+  const [title, setTitle] = useState(search?.title ?? "");
+  const [state, setState] = useState(search?.place ?? "");
+  const [says, setSays] = useState(searchSaysOf(search?.says ?? "") ?? "");
   // Read after the page has drawn, never on the server: a query string in the render would make every employer
   // page dynamic. Those links mean the PERM follow, on the same page as the others.
   useEffect(() => {
@@ -87,7 +98,7 @@ export function EmployerFollowForm({
       const res = await fetch(endpoint!, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, slug, source, ...(jobs ? { kind, scope, title, state } : oneWay ? { kind } : { scope }) }),
+        body: JSON.stringify({ email: address, slug, source, ...(jobs ? { kind, scope, title, state, ...(searching ? { says } : {}) } : oneWay ? { kind } : { scope }) }),
       });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
@@ -113,11 +124,15 @@ export function EmployerFollowForm({
       )}{" "}
       {jobs ? (
         <>
-          <p className="text-base leading-relaxed">{jobsPromise(scope)}</p>{" "}
+          <p className="text-base leading-relaxed">
+            {searching
+              ? searchPromise({ title: title.trim() || undefined, state: state || undefined, says: searchSaysOf(says) ?? undefined }, scope)
+              : jobsPromise(scope)}
+          </p>{" "}
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
             <div>
               <label htmlFor={titleId} className="block text-base font-semibold">
-                Job title (optional)
+                {searching ? "Job title" : "Job title (optional)"}
               </label>{" "}
               <input
                 id={titleId}
@@ -133,17 +148,30 @@ export function EmployerFollowForm({
             </div>{" "}
             <div>
               <label htmlFor={stateId} className="block text-base font-semibold">
-                State (optional)
+                {searching ? "State" : "State (optional)"}
               </label>{" "}
               <select id={stateId} name="state" value={state} onChange={(e) => setState(e.target.value)} className={cn(FIELD_BOX, "mt-2 h-12 w-full")}>
                 <option value="">Any state, and remote</option>
+                {searching ? <option value={REMOTE}>Remote</option> : null}
                 {STATES.map(([code, name]) => (
                   <option key={code} value={code}>
                     {name}
                   </option>
                 ))}
               </select>
-            </div>
+            </div>{" "}
+            {searching ? (
+              <div>
+                <label htmlFor={saysId} className="block text-base font-semibold">
+                  Visa sponsorship
+                </label>{" "}
+                <select id={saysId} name="says" value={says} onChange={(e) => setSays(e.target.value)} className={cn(FIELD_BOX, "mt-2 h-12 w-full")}>
+                  <option value="">Any answer</option>
+                  <option value="yes">Says it sponsors</option>
+                  <option value="unsaid">Doesn&apos;t say plainly</option>
+                </select>
+              </div>
+            ) : null}
           </div>{" "}
           <TickRow id={everyId} checked={scope === "each"} onChange={(on) => setScope(on ? "each" : "group")} className="mb-1 mt-2">
             Tell me the day one opens
@@ -173,7 +201,7 @@ export function EmployerFollowForm({
         <AlertNote id={noteId} className="mt-2" />
       )}{" "}
       {/* The group follow with no email: the days DOL moves the employer's cases as a group, never every case. */}
-      {oneWay ? null : (
+      {oneWay || !slug ? null : (
         <>
           <EmployerPushAlert slug={slug} className="mt-2" />{" "}
           <EmployerTelegramAlert slug={slug} />

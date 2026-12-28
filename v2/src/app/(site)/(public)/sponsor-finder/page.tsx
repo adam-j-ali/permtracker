@@ -9,6 +9,7 @@ import { shortDate } from "@convex/lib/months";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { buttonVariants } from "@/components/ui/button";
+import { Fold } from "@/components/ui/fold";
 import { ChoiceRadios } from "@/components/ui/choice-radios";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { ROW_LINK } from "@/components/entities/caseRows";
@@ -33,6 +34,7 @@ import {
   RECENT_STEPS,
   SENIOR_SHARE,
   SORTS,
+  DEFAULT_FILTERS,
   TRANSFER_SHARE,
   WAGE_STEPS,
   ANSWER_ID,
@@ -244,6 +246,8 @@ export default async function SponsorFinderPage({
     href: (page: number) => finderHref(f, page),
     sizeHref: (per: number) => finderHref({ ...f, per }, 1),
   };
+  // The narrowing choices beyond the job and the place stand folded until one is set.
+  const extraSet = finderHref({ ...f, job: "", state: null, city: "", per: null }, 1) !== finderHref(DEFAULT_FILTERS, 1);
   const mostFiled = Math.max(0, ...(found?.rows ?? []).map((r) => r.filed));
 
   return (
@@ -294,7 +298,9 @@ export default async function SponsorFinderPage({
             </label>
           ) : null}
         </div>{" "}
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        <div className="mt-2">
+        <Fold name="sponsor-filters" summary="More filters" said="Industry, filings, approval rate, pay, speed and order" filled={extraSet}>
+        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           <label className="block text-sm font-bold">
             Industry
             <select name="sector" defaultValue={f.sector ?? ""} className={`mt-1 ${FIELD}`}>
@@ -380,7 +386,9 @@ export default async function SponsorFinderPage({
             <input type="checkbox" name="debarred" value="1" defaultChecked={f.includeDebarred} className="size-5 shrink-0" />
             Include debarred employers
           </label>
-        </fieldset>{" "}
+        </fieldset>
+        </Fold>
+        </div>{" "}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="submit" className={buttonVariants()}>
             Find sponsors

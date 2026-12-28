@@ -193,7 +193,12 @@ export async function H1bEmployersPage({ state }: { state: string }) {
           {state === NATION ? ", nationally and by state" : ""}, from DOL&apos;s certified LCAs and USCIS&apos;s
           approvals.
         </p>{" "}
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">Each employer links to its full record.</p>
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">Each employer links to its full record.</p>{" "}
+        <p className="mt-4">
+          <Link href="/sponsor-finder" className={buttonVariants({ size: "lg" })}>
+            Find a green card sponsor
+          </Link>
+        </p>
       </header>{" "}
       <section className="mt-8">
         {forClient && view ? (

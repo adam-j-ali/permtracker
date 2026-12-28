@@ -174,7 +174,7 @@ describe('generateRecruitmentResultsText', () => {
           ],
         })
       );
-      expect(text).toContain("Employer's website posting from January 1, 2025 to January 1, 2025");
+      expect(text).toContain("Employer's website posting on January 1, 2025.");
     });
   });
 

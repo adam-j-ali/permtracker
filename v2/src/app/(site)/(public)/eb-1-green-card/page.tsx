@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -171,6 +172,7 @@ export default async function Eb1Page() {
         </a>
         .
       </p>{" "}
+      <PostedFollowForm form="I-140" source="eb-1-green-card" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />{" "}
 
       {approvals.length > 0 ? (
         <PageSection

@@ -485,11 +485,11 @@ describe("which case each line is for, when the account holds more than one", ()
       { [R.own]: month(R.own, "I-485", 0.38), [R.family]: month(R.family, "I-485", 0.9) },
     );
     // Assert
-    expect(h.whose).toEqual({ title: "Your green card through a job", named: false });
+    expect(h.whose).toEqual({ title: "Your EB-2 green card", named: false });
     expect(h.peers!.line).toMatch(/^38% of the I-485s/);
     // The family road's answer due is its own, never the job road's to-do.
     expect(h.doNow).toBeNull();
-    expect(numberOf(h, R.own)?.whose?.title).toBe("Your green card through a job");
+    expect(numberOf(h, R.own)?.whose?.title).toBe("Your EB-2 green card");
     expect(numberOf(h, R.family)?.whose?.title).toBe("Your green card through family");
   });
 
@@ -512,8 +512,8 @@ describe("which case each line is for, when the account holds more than one", ()
   it("an H-1B beside the green card road: the road's lines are named for the green card", () => {
     const visa = { _id: "visa", _creationTime: 3, ownVisa: true, caseType: "h1b", caseStatus: "pwd" };
     const h = build([job, visa], [on(R.own, "I-485", "job", "i485ReceiptNumber")], { [R.own]: month(R.own, "I-485", 0.38) });
-    expect(h.whose?.title).toBe("Your green card through a job");
-    expect(numberOf(h, R.own)?.whose?.title).toBe("Your green card through a job");
+    expect(h.whose?.title).toBe("Your EB-2 green card");
+    expect(numberOf(h, R.own)?.whose?.title).toBe("Your EB-2 green card");
     expect(h.peers!.line).toMatch(/^38% of the I-485s/);
   });
 

@@ -14,6 +14,7 @@ import {
 } from "@/lib/wageLevelEstimate";
 import { formatShare } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { NextTool } from "@/components/tools/NextTool";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useOccupationBasis } from "@/hooks/useOccupationBasis";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -187,7 +188,8 @@ export function LevelEstimator({
                   <Link href="/guides/how-dol-sets-a-prevailing-wage" className="link">
                     How DOL sets a prevailing wage
                   </Link>
-                </p>
+                </p>{" "}
+                <NextTool href="/tools/pwd-calculator">See how long the wage request takes</NextTool>
               </>
             ) : (
               <p className="text-base text-muted-foreground">Enter the months of experience as a whole number from 0 to 600.</p>

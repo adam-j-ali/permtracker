@@ -60,7 +60,7 @@ import { firmFollowKey, firmFollowOpen } from "./lib/firmFollow";
 import { courtFollowKey, courtFollowOpen } from "./lib/courtFollow";
 import { promiseOf, stopWords, type FollowKind } from "./lib/followKinds";
 import { h1bFollowKey, h1bFollowOpen } from "./lib/h1bFollow";
-import { jobStateOf, jobTitleOf, jobsFollowKey, jobsFollowOpen } from "./lib/jobsFollow";
+import { SEARCH_NAME, jobSearchKey, jobSearchOpen, jobStateOf, jobTitleOf, jobsFollowKey, jobsFollowOpen, searchPlaceOf, searchSaysOf } from "./lib/jobsFollow";
 import { jobsCanBeFollowed } from "./jobFollows";
 import { followPromise, followScope, type FollowScope } from "../src/lib/employerCaseMoves";
 import { FIRM_SLUG_RE, firmNameFor, verdictFor } from "./firmClaims";
@@ -1841,7 +1841,7 @@ http.route({
     }
     const { email, slug, source, news, newsletter, scope, kind } = body as Record<string, unknown>;
     // A law firm (convex/lib/firmFollow.ts), an employer's H-1B filings (convex/lib/h1bFollow.ts) or open jobs
-    // (convex/lib/jobsFollow.ts) and a court (convex/lib/courtFollow.ts) are the same follow, each under its own key;
+    // (convex/lib/jobsFollow.ts), a search of open jobs and a court (convex/lib/courtFollow.ts) are the same follow, each under its own key;
     // anything else is an employer's PERM cases.
     const firm = kind === "firm";
     if (firm && !firmFollowOpen()) return json({ ok: false, message: "Law firms can't be followed yet." }, 400);
@@ -1851,13 +1851,36 @@ http.route({
     if (court && !courtFollowOpen()) return json({ ok: false, message: "Courts can't be followed yet." }, 400);
     const jobs = kind === "jobs";
     if (jobs && !jobsFollowOpen()) return json({ ok: false, message: "Open jobs can't be followed yet." }, 400);
-    const { title, state } = body as Record<string, unknown>;
-    const typed = jobs && typeof title === "string" ? title.slice(0, 200).trim() : "";
+    const search = kind === "search";
+    if (search && !jobSearchOpen()) return json({ ok: false, message: "A search of open jobs can't be followed yet." }, 400);
+    const { title, state, says } = body as Record<string, unknown>;
+    const typed = (jobs || search) && typeof title === "string" ? title.slice(0, 200).trim() : "";
     const jobTitle = typed ? jobTitleOf(typed) : null;
     if (typed && !jobTitle) return json({ ok: false, message: "Type the job title in letters or numbers, or leave it empty." }, 400);
-    const picked = jobs && typeof state === "string" ? state.slice(0, 40).trim() : "";
-    const jobState = picked ? jobStateOf(picked) : null;
+    const picked = (jobs || search) && typeof state === "string" ? state.slice(0, 40).trim() : "";
+    const jobState = picked ? (search ? searchPlaceOf(picked) : jobStateOf(picked)) : null;
     if (picked && !jobState) return json({ ok: false, message: "Pick a state from the list, or leave it on any state." }, 400);
+    const sponsorship = search && typeof says === "string" ? says : "";
+    const jobSays = sponsorship ? searchSaysOf(sponsorship) : null;
+    if (sponsorship && !jobSays) return json({ ok: false, message: "Pick a sponsorship choice from the list." }, 400);
+    if (search) {
+      if (typeof email !== "string") return json({ ok: false, message: "An email address is required." }, 400);
+      if (!jobTitle && !jobState) return json({ ok: false, message: "Type a job title or pick a state." }, 400);
+      const result = await ctx.runMutation(internal.employerAlerts.subscribe, {
+        email: email.slice(0, 320),
+        slug: jobSearchKey({ title: jobTitle ?? undefined, state: jobState ?? undefined, says: jobSays ?? undefined }),
+        employerName: SEARCH_NAME,
+        source: typeof source === "string" ? source.slice(0, 64) : undefined,
+        scope: followScope(scope),
+        jobTitle: jobTitle ?? undefined,
+        jobState: jobState ?? undefined,
+        jobSays: jobSays ?? undefined,
+        news: news === true,
+        newsletter: newsletter === true,
+        ip: callerIp(req),
+      });
+      return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+    }
     const thing = firm ? "law firm" : court ? "court" : "employer";
     if (typeof email !== "string" || typeof slug !== "string") {
       return json({ ok: false, message: `An email address and ${firm ? "a law firm" : court ? "a court" : "an employer"} are both required.` }, 400);
@@ -1908,13 +1931,16 @@ http.route({
     const sizes: (FollowScope | Exclude<FollowKind, "employer">)[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
     const only = (k: FollowKind) => sizes.every((s) => s === k);
     // The one place a title typed into the form is printed before the address confirms, so it's escaped here.
-    const jobs = sizes.includes("jobs") ? await ctx.runQuery(internal.employerAlerts.pendingJobsForToken, { token }) : [];
-    const promises = sizes.flatMap((s) => (s === "jobs" ? jobs.map(escapeHtml) : [s === "group" || s === "each" ? followPromise(s) : promiseOf(s, "group")]));
+    const ofJobs = sizes.filter((s) => s === "jobs" || s === "search");
+    const jobs = ofJobs.length > 0 ? await ctx.runQuery(internal.employerAlerts.pendingJobsForToken, { token }) : [];
+    // One answer holds every open-jobs promise, so it's printed once however many of those kinds wait.
+    const promises = sizes.flatMap((s) => (s === ofJobs[0] ? jobs.map(escapeHtml) : s === "jobs" || s === "search" ? [] : [s === "group" || s === "each" ? followPromise(s) : promiseOf(s, "group")]));
     return messagePage(
       only("firm") ? "Follow this law firm?"
       : only("court") ? "Follow this court?"
       : only("jobs") ? "Follow new jobs at this employer?"
-      : sizes.includes("firm") || sizes.includes("court") || sizes.includes("jobs") ? "Confirm these follows?"
+      : only("search") ? "Follow this search?"
+      : sizes.includes("firm") || sizes.includes("court") || sizes.includes("jobs") || sizes.includes("search") ? "Confirm these follows?"
       : "Follow this employer?",
       promises.join(" "),
       {
@@ -1944,12 +1970,13 @@ http.route({
       result.firms.length > 0 ? `we'll write when DOL's quarterly file adds PERM cases filed by ${at(result.firms)}` : "",
       result.h1b.length > 0 ? `we'll write after a week with new H-1B applications from ${at(result.h1b)}` : "",
       result.jobs.length > 0 ? `we'll write when there are new jobs at ${escapeHtml(result.jobs.join("; and at "))}` : "",
+      result.searches.length > 0 ? `we'll write when there are ${escapeHtml(result.searches.join("; and "))}` : "",
       result.courts.length > 0 ? `we'll write when the immigration courts' monthly file moves the figures at the ${at(result.courts)}` : "",
     ]
       .filter(Boolean)
       .join(", and ");
-    // Someone following only a court, or only jobs that are open, has no PERM case to be offered a watch on.
-    const offers = result.courts.length + result.jobs.length === result.employers.length ? undefined : confirmOffers("employer");
+    // Someone following only a court, only jobs that are open or a search of them has no PERM case to be offered a watch on.
+    const offers = result.courts.length + result.jobs.length + result.searches.length === result.employers.length ? undefined : confirmOffers("employer");
     if (result.already) {
       return messagePage(
         "You're already following",

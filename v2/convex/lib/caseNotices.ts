@@ -32,7 +32,7 @@ import { awaitsInterview, finishesAbroad } from "../../src/lib/nvcOwnDay";
 import { TRAVEL_BAN_CHANGES, type TravelBanChange } from "../../src/lib/travelBan";
 import type { CaseNoticeType } from "./caseNoticeWords";
 import { citizenshipOpen } from "./citizenship";
-import { isOwnCaseMarked } from "./clientCaseLinks";
+import { isOwnCaseMarked } from "./caseWhose";
 import { isValidISODate } from "./dateValidation";
 import { savedFactUseFor, type SavedFactAccount } from "./savedFactUses";
 import { daysBetween } from "./time";

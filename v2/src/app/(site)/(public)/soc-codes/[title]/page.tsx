@@ -15,6 +15,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { SocCodeText } from "@/components/data/SocCodeText";
 import { PageSection } from "@/components/data/PageSection";
+import { buttonVariants } from "@/components/ui/button";
 import { SplitColumns } from "@/components/data/SplitColumns";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -185,8 +186,8 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
               </h2>{" "}
               <ul className="mt-2 space-y-1 text-base">
                 <li>
-                  <Link href={`/tools/wage-levels?soc=${top.soc}`} className="link inline-flex min-h-11 items-center">
-                    DOL&apos;s four wage levels for {top.soc} in your area
+                  <Link href={`/tools/wage-levels?soc=${top.soc}`} className={buttonVariants({ className: "mb-1" })}>
+                    DOL&apos;s wage levels for {top.soc}
                   </Link>{" "}
                 </li>{" "}
                 {top.slug ? (

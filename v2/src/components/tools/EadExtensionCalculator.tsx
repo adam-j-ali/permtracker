@@ -151,6 +151,7 @@ export function EadExtensionCalculator() {
             {result.through ? (
               <DateRuler
                 className="mt-5"
+                remind
                 from={expires}
                 to={result.through}
                 fromLabel="The card expires"

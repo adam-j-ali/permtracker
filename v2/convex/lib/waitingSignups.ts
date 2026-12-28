@@ -10,8 +10,9 @@
  * The words are the ones the next-day reminder uses (convex/confirmReminder.ts), so the two name a request one way.
  */
 import { followKind } from "./followKinds";
+import { upperFirst } from "./format";
 import { NOTHING_STAGED, samePicks, stagedPicks } from "./followRow";
-import { filterUnread } from "./jobsFollow";
+import { filterUnread, searchWordsUnread } from "./jobsFollow";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
@@ -57,6 +58,7 @@ export const SIGNUP_WORDS = {
     const kind = followKind(r.pendingSlug ?? r.slug);
     // The next-day reminder prints these too, and its address isn't confirmed: the typed title stays out of it.
     if (kind === "jobs") return `New jobs at ${name}${filterUnread({ titled: r.pendingJobTitle !== undefined, state: r.pendingJobState })}`;
+    if (kind === "search") return upperFirst(`${searchWordsUnread({ titled: r.pendingJobTitle !== undefined, state: r.pendingJobState, says: r.pendingJobSays })} at every employer we read`);
     return kind === "firm" ? `DOL's quarterly results for ${name}` : kind === "h1b" ? `New H-1B filings by ${name}` : kind === "court" ? `The cases waiting at the ${name}` : `Case updates at ${name}`;
   },
   block: (r: Doc<"blockAlerts">) => {

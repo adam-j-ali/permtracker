@@ -68,6 +68,7 @@ export function GreenCardRenewalCalculator() {
       {card === "ten" ? (
         <DateRuler
           className="mt-6"
+          remind
           from={r ? r.opens : null}
           to={r ? r.expires : null}
           fromLabel="You can renew from"

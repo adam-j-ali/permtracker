@@ -112,7 +112,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
               <li key={c._id} className={family && families > 1 ? "relative" : "relative md:col-span-2"}>
                 <PickBox id={c._id} name={pickName(c)} />
                 {/* A road beside another case of the person's own (a second road, their H-1B) is headed by its kind
-                    ("Your green card through a job"), never a bare "Your case" (src/lib/myCase/whose.ts). */}
+                    ("Your EB-2 green card"), never a bare "Your case" (src/lib/myCase/whose.ts). */}
                 <RoadCard c={c} today={today} compact={family} kind={caseKindOf(c, cases)} name={caseNameOf(c, cases)} window={family && rows ? null : windowHere(c, windows[c._id])} heading={rows ? "h3" : "h2"} />
               </li>
             );

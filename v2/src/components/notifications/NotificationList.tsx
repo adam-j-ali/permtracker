@@ -46,7 +46,7 @@ import { NOTIFICATION_ICONS } from "./notificationIcons";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
-import { caseOneLine, shownWorker } from "@convex/lib/caseLabel";
+import { noticeCaseLine, type NoticeCase } from "./noticeCase";
 
 // Types
 type NotificationType =
@@ -77,13 +77,7 @@ interface Notification {
   emailSentAt?: number;
   createdAt: number;
   updatedAt: number;
-  caseInfo?: {
-    employerName?: string;
-    beneficiaryIdentifier?: string;
-    roadName?: string;
-    positionTitle?: string;
-    caseStatus?: string;
-  } | null;
+  caseInfo?: NoticeCase | null;
 }
 
 interface NotificationListProps {
@@ -169,14 +163,7 @@ function NotificationListItem({
   onDelete: (id: Id<"notifications">) => void;
   onNavigate: (caseId?: Id<"cases">) => void;
 }) {
-  // A case its owner named goes by that name (convex/lib/caseLabel.ts), a firm's by its employer.
-  const caseLine = notification.caseInfo?.roadName
-    ? caseOneLine(notification.caseInfo)
-    : notification.caseInfo?.employerName
-      ? [notification.caseInfo.employerName, notification.caseInfo.positionTitle || shownWorker(notification.caseInfo.beneficiaryIdentifier)]
-          .filter(Boolean)
-          .join(" - ")
-      : null;
+  const caseLine = noticeCaseLine(notification.caseInfo);
 
   const handleClick = () => {
     if (!notification.isRead) {
@@ -227,8 +214,8 @@ function NotificationListItem({
         </p>
       </div>
 
-      {/* Always there on a phone; on a desk, shown on hover or keyboard focus */}
-      <div className="-my-2 flex shrink-0 flex-col md:flex-row md:items-center md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-has-[:focus-visible]:opacity-100">
+      {/* Always there on a phone; on a desk, shown on hover or keyboard focus, in the width of both so every row's day lines up */}
+      <div className="-my-2 flex shrink-0 flex-col md:w-22 md:flex-row md:items-center md:justify-end md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-has-[:focus-visible]:opacity-100">
         {!notification.isRead && (
           <button
             type="button"

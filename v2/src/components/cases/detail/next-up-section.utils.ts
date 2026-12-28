@@ -37,6 +37,7 @@ import {
   filingShut,
   getReadyToFileDate,
   extractActiveDeadlines,
+  i140LastDayNote,
   buildDeadlineInput,
   denialStanding,
   denialReviewDeadline,
@@ -150,6 +151,8 @@ export interface Deadline {
   daysUntil: number;
   /** The filing window this day ends: when it opened and what it's for. */
   window?: { opens: string | null | undefined; to: string };
+  /** One line on what the day means, where the day alone would mislead. */
+  note?: string | null;
 }
 
 // Note: UrgencyLevel is re-exported from @/lib/status as UrgencyLevelExtended
@@ -740,5 +743,6 @@ export function calculateNextDeadline(caseData: NextUpCaseData): Deadline | null
     date: first.date,
     daysUntil: first.daysUntil,
     window: windows[first.type],
+    note: first.type === "i140_filing_deadline" ? i140LastDayNote(first.date, first.daysUntil) : null,
   };
 }

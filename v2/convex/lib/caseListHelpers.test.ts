@@ -1141,7 +1141,7 @@ describe("filterBySearch", () => {
       const cards = mine.map((c) => listedCard(c, mine, "2025-01-15"));
       expect(filterBySearch(cards, "daca").map((c) => c._id)).toEqual(["o2"]);
       expect(filterBySearch(cards, "my green card")).toHaveLength(0);
-      expect(filterBySearch(cards, "green card through a job").map((c) => c._id)).toEqual(["o1"]);
+      expect(filterBySearch(cards, "eb-2 green card").map((c) => c._id)).toEqual(["o1"]);
     });
 
     it("needs four characters before a number can match", () => {

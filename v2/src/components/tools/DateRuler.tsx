@@ -4,6 +4,7 @@ import { formatInt } from "@/lib/format";
 import { daysBetween } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { RemindDate } from "@/components/tools/RemindDate";
 
 /**
  * A deadline drawn as a ruler: the date that starts the clock at one end, the
@@ -68,6 +69,7 @@ export function DateRuler({
   leftFill = "var(--primary)",
   inclusive = false,
   settled = false,
+  remind = false,
   className,
 }: {
   /** The date that starts the clock; null until the reader enters it. */
@@ -88,6 +90,8 @@ export function DateRuler({
   inclusive?: boolean;
   /** What the end date decides is already decided: the bar is all behind the reader and no days are counted down. */
   settled?: boolean;
+  /** A calculator's answer the reader acts on: offer the next date still to come to their calendar. */
+  remind?: boolean;
   className?: string;
 }) {
   const ready = from !== null && to !== null && to >= from;
@@ -101,6 +105,11 @@ export function DateRuler({
   const inAll = formatInt(inclusive ? span + 1 : span);
   const shown = ready ? marks.filter((m) => m.at >= from && m.at <= to) : [];
   const usual = ready && band && band.from >= from && band.to <= to ? band : null;
+  // The first date still to come: a window's opening, a date along the way, or the end.
+  const upcoming =
+    remind && ready && !settled && today
+      ? [{ at: from, label: fromLabel }, ...shown.filter((m) => m.tone === "warn" || m.tone === "good"), { at: to, label: toLabel }].find((d) => d.at > today)
+      : undefined;
   const placeholder = <span aria-hidden="true" className="inline-block h-6 w-28 bg-foreground/10 align-middle" />;
 
   return (
@@ -199,7 +208,8 @@ export function DateRuler({
             </>
           )}
         </p>
-      ) : null}
+      ) : null}{" "}
+      {upcoming ? <RemindDate date={upcoming.at} label={upcoming.label} /> : null}
     </figure>
   );
 }

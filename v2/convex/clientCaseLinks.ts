@@ -102,7 +102,6 @@ import {
   hashClientLinkKey,
   inviteText,
   isClientLinkKey,
-  isOwnCaseMarked,
   newClientLinkKey,
   ownCaseSharingOpen,
   ownShareRefusal,
@@ -112,6 +111,7 @@ import {
   sharedVisaStepOpen,
   CLIENT_CASE_FIELDS,
 } from "./lib/clientCaseLinks";
+import { isOwnCaseMarked } from "./lib/caseWhose";
 import { ROWS_PER_CASE, accountAlertAddress, casesSharedIn, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { isEmailBlocked } from "./lib/emailBlocklist";

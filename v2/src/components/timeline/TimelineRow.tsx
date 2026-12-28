@@ -18,7 +18,7 @@
 import { parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { CaseStatus, GreenCardDates, ProgressStatus } from "@/lib/perm";
-import { extractMilestones, extractRangeBars } from "@/lib/timeline/milestones";
+import { extractMilestones, extractRangeBars, extractStepSpans } from "@/lib/timeline/milestones";
 import {
   calculatePosition,
   calculateRangePosition,
@@ -103,6 +103,8 @@ interface TimelineRowProps {
   startDate: Date;
   endDate: Date;
   months: Date[];
+  /** The reader's day (YYYY-MM-DD), where a step still waiting ends for now. */
+  today: string;
   /** Dynamic row height (52-80px) */
   rowHeight?: number;
   /** Callback when case name is clicked (navigate to detail) */
@@ -111,6 +113,18 @@ interface TimelineRowProps {
   onRowClick?: (caseId: string) => void;
   /** Callback when a milestone is clicked for navigation */
   onNavigate?: (caseId: string) => void;
+}
+
+/** Half of a band, where two steps wait at once: an I-140 and the I-485 filed with it. */
+const HALF_BAND_PX = 7;
+
+/** How a row draws a bar: a step solid, on the band's upper or lower half while another step runs beside it. */
+function bandOf(bar: RangeBar, steps: readonly RangeBar[], rowHeight: number): { solid?: boolean; centerY?: number; className?: string } {
+  if (!steps.includes(bar)) return {};
+  const beside = steps.find((s) => s !== bar && s.startDate < bar.endDate && bar.startDate < s.endDate);
+  if (!beside) return { solid: true };
+  const offset = steps.indexOf(bar) < steps.indexOf(beside) ? -HALF_BAND_PX / 2 : HALF_BAND_PX / 2;
+  return { solid: true, centerY: rowHeight / 2 + offset, className: "h-[7px]" };
 }
 
 // ============================================================================
@@ -122,6 +136,7 @@ export function TimelineRow({
   startDate,
   endDate,
   months,
+  today,
   rowHeight = 52,
   onCaseNameClick,
   onRowClick,
@@ -147,7 +162,10 @@ export function TimelineRow({
 
   // Extract milestones and range bars
   const milestones = extractMilestones(caseWithDates);
-  const rangeBars = extractRangeBars(caseWithDates);
+  // Each step at DOL or USCIS from its filing to its decision, or to today, over the lighter periods something is valid
+  // for. Recruitment's own postings are periods already.
+  const steps = extractStepSpans(caseWithDates, today).filter((s) => s.stage !== "recruitment");
+  const rangeBars = [...extractRangeBars(caseWithDates), ...steps];
 
   // Calculate visible milestones with positions
   const visibleMilestones = milestones
@@ -224,8 +242,9 @@ export function TimelineRow({
           type="button"
           onClick={handleCaseNameClick}
           className={cn(
-            // A row with no line under it has room for the whole name: two lines, three in a phone's narrow column.
-            hasWho(caseData) ? "truncate leading-tight" : "line-clamp-2 leading-tight max-sm:line-clamp-3 max-sm:leading-[1.2]",
+            // A row with no line under it has room for the whole name: two lines, three in a phone's narrow column. With one,
+            // a computer's wide column holds the name on a line and a phone's takes two.
+            hasWho(caseData) ? "truncate leading-tight max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:leading-[1.2]" : "line-clamp-2 leading-tight max-sm:line-clamp-3 max-sm:leading-[1.2]",
             "font-semibold text-sm text-foreground text-left",
             // The whole cell is the button, so a finger can't miss it.
             "after:absolute after:inset-0",
@@ -267,6 +286,7 @@ export function TimelineRow({
             rangeBar={item.rangeBar}
             startPosition={item.startPosition}
             endPosition={item.endPosition}
+            {...bandOf(item.rangeBar, steps, rowHeight)}
           />
         ))}
 

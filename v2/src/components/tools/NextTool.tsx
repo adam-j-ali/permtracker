@@ -1,0 +1,18 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+
+import { Button } from "@/components/ui/button";
+
+/** A calculator's next step: the one tool that uses the figure just worked out. Lime, under the answer. */
+export function NextTool({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <div data-embed-hide className="mt-5 print:hidden">
+      <Button asChild className="h-auto min-h-11 w-full whitespace-normal py-2 text-center sm:w-auto">
+        <Link href={href}>
+          {children} <ArrowRightIcon aria-hidden="true" />
+        </Link>
+      </Button>
+    </div>
+  );
+}

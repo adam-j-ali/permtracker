@@ -255,7 +255,7 @@ export interface SubscriptionState {
   }[];
   bulletinAlerts: { id: string; category: string; country: string; chart?: AlertChart; active: boolean }[];
   /** Employers followed, law firms, employers' H-1B filings and open jobs, and immigration courts (a `slug` under its kind's key, followKinds.ts). */
-  employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each"; jobTitle?: string; jobState?: string }[];
+  employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each"; jobTitle?: string; jobState?: string; jobSays?: "yes" | "unsaid" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
   /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */

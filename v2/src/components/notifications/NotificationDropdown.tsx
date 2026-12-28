@@ -41,7 +41,7 @@ import { NOTIFICATION_ICONS } from "./notificationIcons";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
-import { caseOneLine, shownWorker } from "@convex/lib/caseLabel";
+import { noticeCaseLine, type NoticeCase } from "./noticeCase";
 
 // Type for notification from getRecentNotifications
 type NotificationType =
@@ -72,13 +72,7 @@ interface Notification {
   emailSentAt?: number;
   createdAt: number;
   updatedAt: number;
-  caseInfo?: {
-    employerName?: string;
-    beneficiaryIdentifier?: string;
-    roadName?: string;
-    positionTitle?: string;
-    caseStatus?: string;
-  } | null;
+  caseInfo?: NoticeCase | null;
 }
 
 /**
@@ -124,6 +118,8 @@ function NotificationItem({
     // Navigate to case if exists
     onNavigate(notification.caseId);
   };
+
+  const caseLine = noticeCaseLine(notification.caseInfo);
 
   const handleDelete = (e: React.MouseEvent) => {
     // Stop propagation to prevent triggering the row click
@@ -193,17 +189,11 @@ function NotificationItem({
         </p>
 
         {/* Case info if available */}
-        {notification.caseInfo?.roadName ? (
-          <p data-private className="text-sm text-muted-foreground truncate" title={caseOneLine(notification.caseInfo)}>
-            {caseOneLine(notification.caseInfo)}
+        {caseLine ? (
+          <p data-private className="text-sm text-muted-foreground truncate" title={caseLine}>
+            {caseLine}
           </p>
-        ) : notification.caseInfo?.employerName && (
-          <p data-private className="text-sm text-muted-foreground truncate" title={`${notification.caseInfo.employerName}${notification.caseInfo.positionTitle ? ` - ${notification.caseInfo.positionTitle}` : notification.caseInfo.beneficiaryIdentifier ? ` - ${shownWorker(notification.caseInfo.beneficiaryIdentifier)}` : ""}`}>
-            {notification.caseInfo.employerName}
-            {(notification.caseInfo.positionTitle || notification.caseInfo.beneficiaryIdentifier) &&
-              ` - ${notification.caseInfo.positionTitle || shownWorker(notification.caseInfo.beneficiaryIdentifier)}`}
-          </p>
-        )}
+        ) : null}
       </div>
 
       {/* Time and Delete button container */}

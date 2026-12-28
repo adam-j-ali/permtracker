@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NextTool } from "@/components/tools/NextTool";
 import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -138,6 +139,7 @@ export default function UscisFilingFeesPage() {
           </p>
         </MoreText>
       </header>{" "}
+      <NextTool href="/tools/green-card-fees">Add up what you&apos;d pay</NextTool>{" "}
       <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <nav aria-label="Fees by kind of form" className="mt-6">
         <ul className="flex flex-wrap gap-2">

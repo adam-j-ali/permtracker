@@ -35,6 +35,7 @@ import { rateLimiter } from "./rateLimitConfig";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { UNREAD_COUNT_CAP } from "./lib/notificationHelpers";
 import { givenNameOf } from "./lib/caseLabel";
+import { caseNameAlone, isOwnCaseMarked } from "./lib/caseWhose";
 import { openMoveFrom } from "./lib/movedFrom";
 
 const log = createLogger("Notifications");
@@ -62,6 +63,8 @@ interface CaseInfo {
   beneficiaryIdentifier?: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
+  /** The account's own case or its family's, by the name its own page gives it (lib/caseWhose.ts). */
+  ownName?: string;
   positionTitle?: string;
   caseStatus?: string;
 }
@@ -83,6 +86,7 @@ async function enrichNotificationWithCase<T extends Doc<"notifications">>(
         employerName: caseDoc.employerName,
         beneficiaryIdentifier: caseDoc.beneficiaryIdentifier,
         ...givenNameOf(caseDoc),
+        ...(isOwnCaseMarked(caseDoc) ? { ownName: caseNameAlone(caseDoc).title } : {}),
         positionTitle: caseDoc.positionTitle,
         caseStatus: caseDoc.caseStatus,
       };

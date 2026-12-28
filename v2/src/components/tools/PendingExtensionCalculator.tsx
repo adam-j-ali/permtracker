@@ -50,6 +50,7 @@ export function PendingExtensionCalculator() {
       </div>{" "}
       <DateRuler
         className="mt-6"
+        remind
         from={r ? end : null}
         to={r ? r.lastDay : null}
         fromLabel="Stay ends"

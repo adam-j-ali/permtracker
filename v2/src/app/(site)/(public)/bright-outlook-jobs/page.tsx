@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
@@ -163,6 +164,11 @@ export default async function Page() {
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           O*NET marks a job Bright Outlook when it&apos;s projected to grow fast, to have many openings, or is new and
           emerging.
+        </p>{" "}
+        <p className="mt-4">
+          <Link href="/sponsor-finder" className={buttonVariants({ size: "lg" })}>
+            Find a green card sponsor
+          </Link>
         </p>
       </header>{" "}
       {jobs.length > 0 ? (

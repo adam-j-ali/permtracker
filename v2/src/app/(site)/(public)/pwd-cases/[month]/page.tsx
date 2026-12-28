@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -97,10 +98,17 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
       <header className="pt-10 sm:pt-12">
         <PagePicture name="month" />{" "}
         <h1 className={PAGE_TITLE}>{`Wage requests filed in ${label}`}</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>
-            {`DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It still has ${formatInt(waiting)}, and the other ${formatInt(filed - waiting)} are closed: issued, denied, withdrawn or returned.`}
+            {filed === 1
+              ? `DOL's record holds 1 wage request filed in ${label}. ${waiting ? "It's still open." : "It's closed: issued, denied, withdrawn or returned."}`
+              : `DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It still has ${formatInt(waiting)}, and the other ${formatInt(filed - waiting)} ${filed - waiting === 1 ? "is" : "are"} closed: issued, denied, withdrawn or returned.`}
           </KeepWhole>
+        </p>{" "}
+        <p className="mt-4">
+          <Link href="/pwd-cases" className={buttonVariants({ size: "lg" })}>
+            Look up a wage request
+          </Link>
         </p>
       </header>{" "}
       <section aria-labelledby="by-day-title" className="mt-10">

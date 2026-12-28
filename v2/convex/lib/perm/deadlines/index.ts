@@ -141,6 +141,9 @@ export {
   type N400LooseDates,
 } from "./n400Deadlines";
 
+// What a weekend or holiday on the I-140's last day is worth
+export { i140LastDayNote } from "./i140LastDay";
+
 // An OPT case's card, unemployment limit and STEM reports, which the central list carries for that kind
 export {
   OPT_DEADLINE_TYPES,

@@ -49,6 +49,7 @@ import { one } from "./lib/publicMirror";
 import { VISA_LOOK_REMINDER_TYPE } from "./lib/visaLooks";
 import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
+import { lowerFirst } from "./lib/format";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { savingEmail } from "./lib/emailAllowance";
 import { MS_PER_HOUR, MS_PER_MINUTE, easternDay } from "./lib/time";
@@ -230,7 +231,8 @@ export const runDeadlineReminders = internalAction({
       ) continue;
       const notificationType = reminderNotificationType(reminder.deadlineType);
 
-      const caseLabel = caseInSentence(reminder, "your case");
+      // The account's own case and its family's are said by whose they are ("your spouse's case"), a client's by its person and employer.
+      const caseLabel = reminder.whose ? `${lowerFirst(reminder.whose)} case` : caseInSentence(reminder, "your case");
       const plainTitle = generateNotificationTitle(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
@@ -248,6 +250,7 @@ export const runDeadlineReminders = internalAction({
         journalAd: reminder.journalAd,
         ownWords: reminder.ownWords,
         early: reminder.early,
+        whose: reminder.whose,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
         deadlineDate: reminder.deadlineDate,

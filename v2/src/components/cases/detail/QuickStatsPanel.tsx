@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
-import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
+import { buildDeadlineInput, caseRoadOf, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
 import { daysBetween, easternDay } from "@convex/lib/time";
+import { pwdExpiry } from "./pwdExpiry";
 import { denialStands } from "@convex/lib/road/caseRoadView";
-import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "./case-detail-types";
 
 interface QuickStatsPanelProps {
@@ -68,16 +68,8 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
   // long the filing has been with DOL.
   const input = buildDeadlineInput(caseData as LooseDeadlineCaseData);
   const pwdMatters = isDeadlineActive("pwd_expiration", input).isActive;
-  // The central list's own count, so this matches the dashboard to the day.
-  // (Subtracting now from a midnight date dropped a day after midnight.)
-  const pwdDeadline = extractActiveDeadlines(input).find((d) => d.type === "pwd_expiration");
-  // Once recruitment began inside the PWD's validity, the central list drops its expiry (it no longer limits the
-  // case), and the panel read "0 days left" on a determination good for months: the day's own count then, unwarned.
-  const pwdExpiryDays = pwdDeadline
-    ? Math.max(0, pwdDeadline.daysUntil)
-    : caseData.pwdExpirationDate
-      ? Math.max(0, daysBetween(readerToday(), caseData.pwdExpirationDate))
-      : 0;
+  const expiry = pwdExpiry(caseData as Parameters<typeof pwdExpiry>[0]);
+  const expired = !!expiry && expiry.days < 0;
   // Each wait stops at its decision: a certified ETA 9089 is no longer with DOL, nor an approved petition with USCIS.
   const todayStr = easternDay(now);
   const waited = (from: string | null | undefined, ...ends: (string | null | undefined)[]): number | null => {
@@ -137,10 +129,10 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
           <CountUpStat target={etaFiledDays} color="var(--stage-eta9089-ink)" label="ETA 9089 filed" sub="days with DOL" />
         ) : (
           <CountUpStat
-            target={caseData.pwdExpirationDate ? pwdExpiryDays : null}
-            color={caseData.pwdExpirationDate && pwdMatters && pwdExpiryDays <= 30 ? "var(--data-warn-ink)" : "var(--stage-pwd-ink)"}
-            label="PWD expires"
-            sub={caseData.pwdExpirationDate ? "days left" : "no date yet"}
+            target={expiry ? Math.abs(expiry.days) : null}
+            color={expiry?.ink === "late" ? "var(--destructive-text)" : expiry?.ink === "soon" ? "var(--data-warn-ink)" : "var(--stage-pwd-ink)"}
+            label={expired ? "PWD expired" : "PWD expires"}
+            sub={expired ? "days ago" : expiry ? "days left" : "no date yet"}
           />
         )}
         <CountUpStat

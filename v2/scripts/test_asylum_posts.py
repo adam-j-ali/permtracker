@@ -34,7 +34,7 @@ def reads(text: str, **facts: str) -> None:
 
 
 print("a post, read")
-check(ap.OPEN is False, "closed until the policy's sentence is read back on the live page")
+check(ap.OPEN is True, "open: the policy's sentence is on the live page")
 WHOLE = {"filed": "2019-03-14", "fingerprints": "2019-04-20", "interview": "2024-08-15", "decided": "2024-11-02", "outcome": "granted"}
 reads("My asylum timeline: Filed I-589: 03/14/2019, Biometrics: 04/20/2019, Interview: 08/15/2024, Approved: 11/02/2024. Newark asylum office",
       **WHOLE, office="newark")
@@ -108,9 +108,10 @@ full = ap.records([post("My name is Jordan Example, from Eritrea, persecuted for
 check([{k: v for k, v in r.items() if k != "key"} for r in full] == [{"source": "reddit", "filed": "2023-02-02", "interview": "2025-01-05", "office": "newark"}],
       f"a name, a country and a reason in a post leave no trace: {full}")
 
-print("stored apart, and only once open")
+print("stored apart, and only while open")
 db = SqliteTurso()
 FIVE = [told(i) for i in range(5)]
+ap.OPEN = False
 refused("nothing is stored while it's closed", lambda: icp.load_asylum(db, FIVE))
 check(not b.table_exists(db, ap.TABLE) and b.read_asylum_posts(db) == [], "and no table is made")
 ap.OPEN = True

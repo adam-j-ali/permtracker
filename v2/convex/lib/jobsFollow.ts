@@ -16,8 +16,9 @@
  */
 import type { FollowScope } from "../../src/lib/employerCaseMoves";
 import { stateInWords, US_STATE_NAMES } from "../../src/lib/usStateNames";
-import { formatInt } from "./format";
-import { titleMatches, type JobPlace } from "./jobMatch";
+import { formatInt, upperFirst } from "./format";
+import { REMOTE, jobSearchParams, titleMatches, type JobPick, type JobPlace } from "./jobMatch";
+import { JOB_SEARCH_TEXT_LIVE } from "./jobSearchText";
 import { MS_PER_DAY, dayNumber, easternDay } from "./time";
 
 const JOBS_KEY = "jobs:";
@@ -31,13 +32,49 @@ export const jobsFollowKey = (slug: string): string => `${JOBS_KEY}${slug}`;
 /** The employer's page slug when a follow is of its open jobs, else null. */
 export const jobsOfFollow = (key: string): string | null => (key.startsWith(JOBS_KEY) ? key.slice(JOBS_KEY.length) : null);
 
+// ---- A followed search: the new jobs that match it, at every employer whose list we read ----
+
+const SEARCH_KEY = "search:";
+/** The end of the range an index holds those keys in: ";" is the character after ":". */
+export const SEARCH_KEYS = { from: SEARCH_KEY, to: "search;" } as const;
+
+export const jobSearchOpen = (): boolean => JOB_SEARCH_TEXT_LIVE && process.env.JOB_SEARCH_FOLLOW_OPEN === "on";
+
+/** What a followed search of postings can ask about sponsorship: yes, or no plain word. Leaving it out is any. */
+export type SearchSays = "yes" | "unsaid";
+export const searchSaysOf = (picked: string): SearchSays | null => (picked === "yes" || picked === "unsaid" ? picked : null);
+
+/**
+ * The row's key: one per search, so two searches by one address are two follows. A digest, not the words: the typed
+ * title stays out of anything that carries the key.
+ */
+export function jobSearchKey(f: JobFilter): string {
+  let hash = 0x811c9dc5;
+  for (const c of JSON.stringify([f.title?.toLowerCase() ?? "", f.state ?? "", f.says ?? ""])) hash = Math.imul(hash ^ c.codePointAt(0)!, 0x01000193);
+  return `${SEARCH_KEY}${(hash >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+/** The part of a search's key after its prefix, or null when a follow isn't a search. */
+export const searchOfFollow = (key: string): string | null => (key.startsWith(SEARCH_KEY) ? key.slice(SEARCH_KEY.length) : null);
+
+/** The name a search's row carries where an employer's follow carries the employer's. */
+export const SEARCH_NAME = "open jobs";
+
+/** What a follow of a search is asked to match, as the finder reads it. */
+export const searchPick = (f: JobFilter): JobPick => ({ title: f.title, place: f.state, says: f.says });
+
+/** The finder's page for a search. */
+export const jobSearchPath = (f: JobFilter): string => `/sponsor-finder?${jobSearchParams(searchPick(f))}`;
+
 // ---- What the reader picked ----
 
 export interface JobFilter {
   /** Words the job's title has to hold. */
   title?: string;
-  /** A state's code. */
+  /** A state's code, or for a followed search also REMOTE. */
   state?: string;
+  /** For a followed search: what the posting says about sponsorship. */
+  says?: SearchSays;
 }
 
 export const JOB_TITLE_MAX = 60;
@@ -54,6 +91,9 @@ export function jobStateOf(picked: string): string | null {
   return US_STATE_NAMES[code] ? code : null;
 }
 
+/** A search's place: a state's code, or REMOTE. */
+export const searchPlaceOf = (picked: string): string | null => (picked.trim().toLowerCase() === REMOTE ? REMOTE : jobStateOf(picked));
+
 /** " matching “nurse” in Texas", or "" when the follow is of every job: for the person who picked them. */
 export const filterWords = (f: JobFilter): string => `${f.title ? ` matching “${f.title}”` : ""}${f.state ? ` in ${stateInWords(f.state)}` : ""}`;
 
@@ -61,12 +101,58 @@ export const filterWords = (f: JobFilter): string => `${f.title ? ` matching “
 export interface UnreadFilter {
   titled: boolean;
   state?: string;
+  says?: SearchSays;
 }
 export const TITLE_PICKED = "the job title you picked";
 export const filterUnread = (f: UnreadFilter): string =>
   `${f.state ? ` in ${stateInWords(f.state)}` : ""}${f.titled ? ` with ${TITLE_PICKED}` : ""}`;
 
 export const howOften = (scope: FollowScope): string => (scope === "each" ? "once a day" : "once a week");
+
+// ---- A search's words ----
+
+const SAYS_WORDS: Record<SearchSays, string> = {
+  yes: " whose posting says it sponsors visas",
+  unsaid: " whose posting doesn't say plainly about sponsorship",
+};
+
+/** "new remote jobs matching “nurse”", "new jobs in Texas whose posting says it sponsors visas". */
+export function searchWords(f: JobFilter): string {
+  const remote = f.state === REMOTE;
+  const words = filterWords({ title: f.title, state: remote ? undefined : f.state });
+  return `new ${remote ? "remote " : ""}jobs${words}${f.says ? SAYS_WORDS[f.says] : ""}`;
+}
+/** "1 new job matching “nurse”", "4 new jobs in Texas". */
+export const searchCount = (n: number, f: JobFilter): string => {
+  const words = searchWords(f);
+  return `${formatInt(n)} ${n === 1 ? words.replace(/\bjobs\b/, "job") : words}`;
+};
+/** The same for an address that hasn't confirmed: the typed words aren't repeated. */
+export function searchWordsUnread(f: UnreadFilter): string {
+  const remote = f.state === REMOTE;
+  return `new ${remote ? "remote " : ""}jobs${filterUnread({ titled: f.titled, state: remote ? undefined : f.state })}${f.says ? SAYS_WORDS[f.says] : ""}`;
+}
+/** The parts of that sentence the reader picked, in its order. */
+export const searchPicked = (f: UnreadFilter): string[] => [
+  ...(f.state ? [f.state === REMOTE ? "remote" : stateInWords(f.state)] : []),
+  ...(f.titled ? [TITLE_PICKED] : []),
+  ...(f.says ? [SAYS_WORDS[f.says].trim()] : []),
+];
+
+const AT_EVERY = ", at every employer we read";
+export const searchAsked = (f: UnreadFilter): string => `You asked for an email about ${searchWordsUnread(f)}${AT_EVERY}.`;
+/** What a follow of a search sends, on the form. */
+export const searchPromise = (f: JobFilter, scope: FollowScope): string =>
+  f.title || f.state
+    ? `${upperFirst(searchWords(f))}${AT_EVERY}. ${searchLimit(scope)}`
+    : "Type a job title or pick a state, and we'll email you the new jobs that match.";
+/** The same on the page a confirm link opens. */
+export const searchPromiseFor = (f: JobFilter, scope: FollowScope): string =>
+  `We'll email you about ${searchWords(f)}${AT_EVERY}. ${searchLimit(scope)}`;
+/** A search's follow as every list of follows names it. */
+export const searchFollowName = (scope: FollowScope, f: JobFilter): string => `${upperFirst(searchWords(f))}, ${howOften(scope)} at most`;
+export const searchFooter = (scope: FollowScope, f: JobFilter): string =>
+  `You follow ${searchWords(f)} on PERM Tracker. We write ${howOften(scope)} at most, when there are some.`;
 
 // ---- The words ----
 
@@ -77,6 +163,12 @@ export const jobsLimit = (scope: FollowScope): string =>
   scope === "each"
     ? "That's one email a day at most, and none on a day it posts nothing new."
     : "That's one email a week at most, and none in a week it posts nothing new.";
+
+/** The same for a search, which no one employer posts for. */
+export const searchLimit = (scope: FollowScope): string =>
+  scope === "each"
+    ? "That's one email a day at most, and none on a day with no new match."
+    : "That's one email a week at most, and none in a week with no new match.";
 
 /** What a follow sends, on the form and wherever the employer is named above it. */
 export const jobsPromise = (scope: FollowScope): string =>

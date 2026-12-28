@@ -14,7 +14,7 @@
  */
 
 import { sideOf } from "./lib/audience";
-import { isOwnCaseMarked } from "./lib/clientCaseLinks";
+import { isOwnCaseMarked } from "./lib/caseWhose";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
