@@ -7,7 +7,7 @@
  */
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery_experimental as useQueryState } from "convex/react";
-import { HandIcon } from "@phosphor-icons/react";
+import { CheckIcon, HandIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -40,6 +40,7 @@ function Words({ ask }: { ask: Ask }) {
     <>
       <p className="text-base font-semibold [overflow-wrap:anywhere]" data-private>{ask.words}</p>{" "}
       <p className="text-sm text-muted-foreground">
+        {ask.doneAt === null ? null : <CheckIcon weight="bold" className="mr-1 inline-block size-4 align-[-3px] text-data-good-ink" aria-hidden="true" />}
         {byDay(ask.day)}
         {ask.doneAt === null ? "" : `. ${doneOn(ask.doneAt)}.`}
       </p>

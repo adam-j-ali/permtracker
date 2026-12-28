@@ -343,7 +343,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         </div>
       </div>
 
-      <NextDue deadlines={deadlines} />
+      <NextDue deadlines={deadlines.filter((e) => !e.ask)} />
 
       {/* Filters */}
       {noCase ? null : (

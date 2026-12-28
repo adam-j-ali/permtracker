@@ -213,7 +213,7 @@ export function caseToCalendarEvents(
     if (event) events.push(event);
   }
 
-  const pushDay = (deadlineType: DeadlineType, date: string, title: string, id = generateEventId(caseId as string, deadlineType, date), stage: CalendarEvent["stage"] = "i485") => {
+  const pushDay = (deadlineType: DeadlineType, date: string, title: string, id = generateEventId(caseId as string, deadlineType, date), stage: CalendarEvent["stage"] = "i485", ask = false) => {
     const at = parseISO(date);
     if (isNaN(at.getTime())) return;
     events.push(
@@ -232,6 +232,7 @@ export function caseToCalendarEvents(
         ...(caseData.roadName ? { roadName: caseData.roadName } : {}),
         positionTitle: caseData.positionTitle,
         caseStatus: caseData.caseStatus,
+        ...(ask ? { ask } : {}),
       }),
     );
   };
@@ -257,7 +258,7 @@ export function caseToCalendarEvents(
   // A firm's ask is the reader's own thing to do, drawn and filtered as their to-dos are: never a legal deadline.
   for (const { id, words, day } of caseData.asks ?? []) {
     const label = askLabel(words);
-    pushDay(TODO_TYPE, day, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, TODO_TYPE, day)}-${id}`, "other");
+    pushDay(TODO_TYPE, day, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, TODO_TYPE, day)}-${id}`, "other", true);
   }
 
   // A closed case has no progress to show, as on its card.

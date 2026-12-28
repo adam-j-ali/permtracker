@@ -454,6 +454,8 @@ export interface CalendarEvent {
   ownStep?: string;
   /** Where it opens, for a case a firm shares with the account; any other opens its own page */
   href?: string;
+  /** What a law firm asked for (convex/clientAsks.ts): never counted or named as a deadline */
+  ask?: boolean;
   /** @internal Brand to prevent direct construction */
   readonly [CalendarEventBrand]: true;
 }
@@ -477,6 +479,7 @@ export interface CalendarEventInput {
   roadName?: string;
   positionTitle?: string;
   caseStatus?: string;
+  ask?: boolean;
 }
 
 /**
