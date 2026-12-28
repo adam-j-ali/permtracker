@@ -57,7 +57,7 @@ import {
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
 import { EntityStateMap } from "@/components/entities/EntityStateMap";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import type { MapState } from "@/lib/stateMap";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { SITE_URL } from "@/lib/constants/site";
@@ -90,6 +90,8 @@ export const metadata: Metadata = withSocialCard({
 }, "i485-by-field-office");
 
 export const revalidate = 604800;
+
+const FAMILY_HEAD = "py-1.5 pr-3 font-bold";
 
 const FAQS = [
   {
@@ -458,17 +460,19 @@ export default async function I485ByFieldOfficePage() {
                   eras={[{ id: "quarter", label: `waiting on ${longDate(data.quarterEnd) ?? data.quarterEnd}`, choice: "Newest quarter", total: familyTotal, states: familyStates }]}
                 />{" "}
                 <FinePrint summary={`${familyTop[0]!.office} holds the most, ${fmt(familyTop[0]!.famPending)}: the fifteen busiest offices and their decisions`} className="mt-4">
-                  <ScrollBox label="Family-based I-485s at the fifteen offices holding the most">
-                    <table className="w-full sm:min-w-[32rem] border-collapse text-left text-base">
-                      <thead>
-                        <tr className="border-b-2 border-border text-sm">
-                          {["Office", "Waiting", "Approved", "Denied", "Years at this pace"].map((h) => (
-                            <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${h === "Approved" || h === "Denied" ? "max-sm:hidden" : ""}`}>{`${h} `}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {familyTop.map((o) => {
+                  <PagedTable
+                    label="Family-based I-485s at the fifteen offices holding the most"
+                    tableClassName="w-full sm:min-w-[32rem] border-collapse text-left text-base"
+                    headClassName="border-b-2 border-border text-sm"
+                    noun="offices"
+                    columns={[
+                      { label: "Office", className: FAMILY_HEAD, keys: familyTop.map((o) => `${o.office}, ${o.state}`) },
+                      { label: "Waiting", className: FAMILY_HEAD, keys: familyTop.map((o) => o.famPending), descending: true },
+                      { label: "Approved", className: FAMILY_HEAD, keys: familyTop.map((o) => o.famApproved), descending: true, fold: true },
+                      { label: "Denied", className: FAMILY_HEAD, keys: familyTop.map((o) => o.famDenied), descending: true, fold: true },
+                      { label: "Years at this pace", className: FAMILY_HEAD, keys: familyTop.map((o) => quartersOfWork(o, "fam")), descending: true },
+                    ]}
+                    rows={familyTop.map((o) => {
                           const q = quartersOfWork(o, "fam");
                           const href = officeHref(o.code);
                           return (
@@ -495,9 +499,7 @@ export default async function I485ByFieldOfficePage() {
                             </tr>
                           );
                         })}
-                      </tbody>
-                    </table>
-                  </ScrollBox>
+                  />
                 </FinePrint>
               </FigurePlate>
             </section>
