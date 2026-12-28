@@ -29,6 +29,7 @@ import {
 } from "./lib/caseListTypes";
 import { filterBySearch, listedCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
 import { groupsOf, groupsToStore, importedGroups, inGroup, spellingsOf } from "./lib/groups";
+import { keepTodoPeople } from "./lib/todos";
 import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
   calculateDerivedDates,
@@ -1188,6 +1189,7 @@ export const create = mutation({
     }
 
     if (args.tags?.length) args.tags = await savedGroups(ctx, userId, args.tags, []);
+    if (args.notes) args.notes = keepTodoPeople(args.notes, []);
 
     const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase", await givenToWhoeverAdds(ctx, account));
 
@@ -1728,6 +1730,7 @@ export const update = mutation({
     // the choice existed keeps reading as employment-based without it.
     delete updates.caseBasis;
 
+    if (args.notes !== undefined) updates.notes = keepTodoPeople(args.notes, caseDoc!.notes ?? []);
     if (args.tags !== undefined) updates.tags = await savedGroups(ctx, caseDoc!.userId, args.tags, caseDoc!.tags);
 
     // Encrypt FEIN if being updated
@@ -3024,7 +3027,9 @@ const importedRfeEntry = importedRequestEntry.extend({
 
 /** A note as an import file carries it: the table's own, its status optional. */
 const caseNoteFields = caseTable.fields.notes.element.fields;
-const importedNote = v.object({ ...caseNoteFields, status: v.optional(caseNoteFields.status) });
+// A file never says who a to-do is given to (teamCases.giveTodo).
+const { assignedTo: _todoPerson, ...importedNoteFields } = caseNoteFields;
+const importedNote = v.object({ ...importedNoteFields, status: v.optional(caseNoteFields.status) });
 
 /** One case as an import file carries it: every field here is stored, but `jobTitle` (createKeepsEveryField.test.ts). */
 export const importedCase = v.object({

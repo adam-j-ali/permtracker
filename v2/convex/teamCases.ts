@@ -117,6 +117,35 @@ export const assign = mutation({
   },
 });
 
+/**
+ * Give a to-do on a case to one person on the team, or to nobody (null). No date moves, and the person is told in the
+ * app, never by email, with no case name in the notice. Reminders stay the account holder's.
+ */
+export const giveTodo = mutation({
+  args: { caseId: v.id("cases"), noteId: v.string(), to: v.union(v.null(), v.id("users")) },
+  returns: v.null(),
+  handler: async (ctx, { caseId, noteId, to }) => {
+    const c = await ctx.db.get("cases", caseId);
+    const { accountId, actorId } = await verifyCaseAccess(ctx, c);
+    const notes = c!.notes ?? [];
+    const note = notes.find((n) => n.id === noteId && n.status !== "deleted");
+    if (!note || c!.deletedAt !== undefined) throw new ConvexError("That to-do isn't on the case anymore.");
+    if (to !== null) {
+      if (!(await peopleOn(ctx, accountId)).some((p) => p.id === to)) throw new ConvexError("That person isn't on the team anymore.");
+      if (isOwnCaseMarked(c!) && to !== c!.userId) throw new ConvexError("A case marked as your own has to-dos for you alone.");
+    }
+    if ((note.assignedTo ?? null) === to) return null;
+    const given = { notes: notes.map((n) => (n.id === noteId ? { ...n, assignedTo: to ?? undefined } : n)) };
+    await ctx.db.patch("cases", caseId, given);
+    await logUpdate(ctx, "cases", caseId, c!, { ...c!, ...given });
+    if (to !== null && to !== actorId) {
+      const from = inviterAtStart(await nameOf(ctx, { id: actorId }));
+      await noticeOwnChange(ctx, { userId: to, caseId, type: "system", title: "A to-do was given to you", message: `${from} gave you a to-do.`, priority: "normal" });
+    }
+    return null;
+  },
+});
+
 const loadV = v.object({
   /** The person, or null for the cases nobody has. */
   id: v.union(v.null(), v.id("users")),
@@ -140,18 +169,22 @@ export const load = query({
     for (const p of await named(ctx, team)) rows.set(p.id, { id: p.id, name: p.name, open: 0, late: 0, thisWeek: 0 });
     rows.set(null, { id: null, name: null, open: 0, late: 0, thisWeek: 0 });
     const today = easternDay();
-    for (const c of (await readAccountCases(ctx, account)).cases) {
-      if (!isCaseOpen(c)) continue;
-      const row = rows.get(caseHolder(c, team))!;
-      row.open += 1;
-      const due = groupDeadlinesByUrgency([
-        ...extractDeadlines(c, today).map(({ daysUntil }) => ({ daysUntil })),
-        ...openTodosOf(c).map((t) => ({ daysUntil: daysBetween(today, t.day) })),
-      ]);
+    const count = (who: Id<"users"> | null, days: { daysUntil: number }[]) => {
+      const row = rows.get(who)!;
+      const due = groupDeadlinesByUrgency(days);
       row.late += due.overdue.length;
       row.thisWeek += due.thisWeek.length;
+    };
+    for (const c of (await readAccountCases(ctx, account)).cases) {
+      if (!isCaseOpen(c)) continue;
+      const holder = caseHolder(c, team);
+      rows.get(holder)!.open += 1;
+      count(holder, extractDeadlines(c, today));
+      // A to-do counts for the person it's given to, and one given to nobody here for whoever has the case.
+      for (const t of openTodosOf(c)) count(team.find((p) => p.id === t.assignedTo)?.id ?? holder, [{ daysUntil: daysBetween(today, t.day) }]);
     }
-    if (rows.get(null)!.open === 0) rows.delete(null);
+    const unheld = rows.get(null)!;
+    if (unheld.open === 0 && unheld.late === 0 && unheld.thisWeek === 0) rows.delete(null);
     return { show: await teamShowOf(ctx, account.actorId, team), rows: [...rows.values()] };
   },
 });

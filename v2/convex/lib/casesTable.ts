@@ -615,6 +615,8 @@ export const casesTable = defineTable({
           )
         ),
         dueDate: v.optional(v.string()), // ISO date string
+        /** Which colleague a to-do is given to, read against the team as it is now. Only teamCases.giveTodo sets it. */
+        assignedTo: v.optional(v.id("users")),
       })
     )
   ),

@@ -140,7 +140,7 @@ import { toolsAskedFor } from './asked-tools';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
-import { withoutGroups } from '@convex/lib/groups';
+import { withoutFirmDetails } from '@convex/lib/firmDetails';
 import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
 import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
@@ -744,7 +744,7 @@ AUTONOMOUS: No confirmation needed.`,
                 { token }
               );
               // Never the immigration court or its hearings: they're kept for the reminders and the calendar alone.
-              result.currentCaseData = caseData ? withoutPersonalOnlyDetails(withoutCourtDetails(withoutGroups(caseData))) : caseData;
+              result.currentCaseData = caseData ? withoutPersonalOnlyDetails(withoutCourtDetails(withoutFirmDetails(caseData))) : caseData;
             } catch (e) {
               console.error('[Chat API] Error fetching current case data:', e);
               captureError(e);

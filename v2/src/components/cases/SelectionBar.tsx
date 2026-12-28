@@ -89,7 +89,7 @@ export function SelectionBar({
     >
       <div className="container mx-auto px-6 py-4">
         {/* Desktop Layout */}
-        <div className="hidden md:flex items-center justify-between gap-4">
+        <div className="hidden md:flex flex-wrap items-center justify-between gap-4">
           {/* Left: Count + Cancel */}
           <div className="flex items-center gap-3">
             <span className="font-heading font-bold text-lg">
@@ -129,7 +129,7 @@ export function SelectionBar({
           </div>
 
           {/* Right: Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {giveMenu}
             <Button
               variant="secondary"

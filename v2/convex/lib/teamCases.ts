@@ -16,6 +16,7 @@ import { readAccountCases, type CaseAccount } from "./caseAccount";
 import { isOwnCaseMarked } from "./caseWhose";
 import { NOBODY, teamOpen, type TeamShow } from "./team";
 import { teamOf } from "./teamStore";
+import { openTodosOf, type Todo } from "./todos";
 import type { UserCasesRead } from "./userCases";
 
 /** The people a firm's cases can be given to: the account holder, then each colleague in. Empty until one has joined. */
@@ -46,23 +47,29 @@ export async function teamShowOf(ctx: QueryCtx | MutationCtx, actorId: Id<"users
 type Person = Awaited<ReturnType<typeof peopleOn>>[number];
 
 /** Whether a list shows a case, by whose cases the person chose to see, and the team it was read against. */
-export async function shownBy(ctx: QueryCtx, account: CaseAccount): Promise<{ people: Person[]; keeps: (c: Doc<"cases">) => boolean }> {
+export async function shownBy(ctx: QueryCtx, account: CaseAccount): Promise<{ people: Person[]; show: TeamShow; keeps: (c: Doc<"cases">) => boolean }> {
   const people = await peopleOn(ctx, account.accountId);
   const show = await teamShowOf(ctx, account.actorId, people);
-  return { people, keeps: (c) => show === null || (caseHolder(c, people) ?? NOBODY) === show };
+  return { people, show, keeps: (c) => show === null || (caseHolder(c, people) ?? NOBODY) === show };
 }
 
 export interface ShownCases extends UserCasesRead {
   /** Every case of the account the person may see, the ones their choice leaves out included: what a row is named by. */
   held: Doc<"cases">[];
   people: Person[];
+  /** To-dos given to the person whose cases are shown, on cases that aren't theirs: lists count them too. */
+  others: { c: Doc<"cases">; todos: Todo[] }[];
 }
 
 /** The cases a list shows: the account's, less any the person's choice of whose to see leaves out. */
 export async function readShownCases(ctx: QueryCtx, account: CaseAccount): Promise<ShownCases> {
   const read = await readAccountCases(ctx, account);
-  const { people, keeps } = await shownBy(ctx, account);
-  return { ...read, cases: read.cases.filter(keeps), held: read.cases, people };
+  const { people, show, keeps } = await shownBy(ctx, account);
+  const others = read.cases.filter((c) => !keeps(c)).flatMap((c) => {
+    const todos = openTodosOf(c).filter((t) => t.assignedTo === show);
+    return todos.length > 0 ? [{ c, todos }] : [];
+  });
+  return { ...read, cases: read.cases.filter(keeps), held: read.cases, people, others };
 }
 
 /** What a case added by this person starts with: on a team, it's theirs. */

@@ -88,6 +88,8 @@ describe("every field a new case accepts is stored", () => {
     // An id of another row has no made-up value, and the FEIN is stored encrypted.
     const leave = ["duplicateOf", "jobDescriptionTemplateId", "employerFein"];
     const sent = samplesOf(Object.fromEntries(CASE_CREATE_FIELDS.map((f) => [f, CASE_COLUMNS[f]])), leave);
+    // Who a to-do is given to is never a new case's to say (teamCases.giveTodo).
+    for (const note of sent.notes as Record<string, unknown>[]) delete note.assignedTo;
     const stored = await t.run(async (ctx) => {
       const id = await insertCaseByCreateRules(ctx, userId, sent as never, planCaseCreate(sent as never), "test");
       return (await ctx.db.get(id)) as Record<string, unknown> | null;

@@ -843,6 +843,7 @@ export default function PrivacyPage() {
                     "invitation or a place on the team ends, and its record 30 days after."}
                 </KeepWhole>
               </li>
+              <li>We also keep which colleague each to-do is given to.</li>
             </ul>{" "}
 
             <h3 id="shared-recruitment-records" className="font-heading text-lg font-bold mt-6 mb-3">

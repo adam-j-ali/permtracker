@@ -19,12 +19,6 @@ export interface GroupedCase {
 
 export const groupsOf = (c: GroupedCase): readonly string[] => (c.isSample === true ? [] : (c.tags ?? []));
 
-/** A case as something outside the account's own screens may read it. */
-export function withoutGroups<T extends object>(c: T): Omit<T, "tags"> {
-  const { tags: _groups, ...rest } = c as T & { tags?: unknown };
-  return rest;
-}
-
 const squeeze = (name: string): string => name.trim().replace(/\s+/g, " ");
 
 /** What two spellings of one group share. */
