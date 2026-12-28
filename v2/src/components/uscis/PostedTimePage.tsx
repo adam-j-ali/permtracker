@@ -250,7 +250,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
                 { key: "longer", label: "Took longer", value: 10 - POSTED_WITHIN_IN_TEN, color: "var(--chart-orange)" },
               ]}
             >
-              <RingFigure figure={`${POSTED_WITHIN_IN_TEN} in 10`} words={`within ${only.last.text}`} />
+              <RingFigure figure={`${POSTED_WITHIN_IN_TEN} in 10`} words="in time" />
             </RingChart>{" "}
             <p className="mt-2 text-sm text-soft">USCIS posted it on {day(only.last.published)}.</p>{" "}
           </>
