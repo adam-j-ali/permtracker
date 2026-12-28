@@ -244,7 +244,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
                 label: "Ready to file the ETA-9089",
                 date: window.opens,
                 detail:
-                  "The filing window opens thirty days after the last recruitment step, the quiet period. Filing before this is an automatic denial.",
+                  "The filing window opens 30 days after the last required recruitment step, the quiet period. Filing before this is an automatic denial.",
               });
             }
             rows.push({

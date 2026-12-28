@@ -143,10 +143,10 @@ def case_papers(row: dict) -> dict[str, str]:
 
 
 # ---------------------------------------------------------------------------
-# The quiet period: 30 days after the last recruitment step, before the PERM may be filed
+# The quiet period: 30 days after the last required recruitment step, before the PERM may be filed
 # (20 C.F.R. § 656.17(e)). Held equal to FILING_WINDOW_WAIT_DAYS in convex/lib/perm/constants.ts,
-# and the rule below to getLastRecruitmentDate, by test_recruitment_dates.py and the shared
-# fixture scripts/fixtures/last_recruitment.json.
+# and the rules below to getLastRecruitmentDate and getReadyToFileDate, by test_recruitment_dates.py
+# and the shared fixture scripts/fixtures/last_recruitment.json.
 # ---------------------------------------------------------------------------
 
 QUIET_PERIOD_DAYS = 30
@@ -170,19 +170,45 @@ def _method_latest(m: dict) -> str | None:
     return max(got) if got else None
 
 
-def last_recruitment_date(d: dict, professional: bool = False) -> str | None:
-    """The last recruitment step before the quiet period: the later of the two ads once both ran,
-    the job order's end and the notice's end, and for a professional job the additional steps,
-    the latest-dated one excepted (one may finish inside the quiet period, 656.17(e)(1)(ii))."""
+def _method_begun(m: dict) -> str | None:
+    """The day a method began: the earliest of its start, its one date and its sub-entries. With only its last
+    day recorded, that one, the stricter reading."""
+    got = [_iso(m.get("startDate")), _iso(m.get("date"))]
+    got += [_iso(e.get("date")) for e in m.get("subEntries") or []]
+    got = [d for d in got if d]
+    return min(got) if got else _method_latest(m)
+
+
+def _latest_step(d: dict, professional: bool, methods: list[str | None]) -> str | None:
+    """The latest of the steps every case needs (the later of the two ads once both ran, the job order's end and
+    the notice's end) and, for a professional job, the additional steps' days as the caller counts them."""
     dates = [_iso(d.get(k)) for k in ("sundayAdSecondDate", "jobOrderEndDate", "noticeOfFilingEndDate")]
     if d.get("sundayAdSecondDate"):
         dates.append(_iso(d.get("sundayAdFirstDate")))
     if professional:
         dates.append(_iso(d.get("additionalRecruitmentEndDate")))
-        methods = sorted((x for x in (_method_latest(m) for m in d.get("additionalRecruitmentMethods") or []) if x), reverse=True)
-        dates += methods[1:]
+        dates += methods
     dates = [x for x in dates if x]
     return max(dates) if dates else None
+
+
+def last_recruitment_date(d: dict, professional: bool = False) -> str | None:
+    """The day the 30-day wait counts from. An additional step counts by its first day, and the last one to begin
+    doesn't count: 656.17(e)(1)(ii) lets one "consist solely of activity that took place within 30 days of the
+    filing", and the others need only to have begun before those days."""
+    begun = [x for x in (_method_begun(m) for m in d.get("additionalRecruitmentMethods") or []) if x]
+    return _latest_step(d, professional, sorted(begun)[:-1])
+
+
+def ready_to_file_date(d: dict, professional: bool = False) -> str | None:
+    """The first day the PERM could be filed: the wait's end, or the day after the last additional step came down
+    when one was still up then."""
+    last = last_recruitment_date(d, professional)
+    if not last:
+        return None
+    opens = dt.date.fromisoformat(last) + dt.timedelta(days=QUIET_PERIOD_DAYS)
+    over = _latest_step(d, professional, [_method_latest(m) for m in d.get("additionalRecruitmentMethods") or []])
+    return max(opens, dt.date.fromisoformat(over) + dt.timedelta(days=1)).isoformat()
 
 
 def case_recruitment_dates(row: dict) -> tuple[dict, bool]:
@@ -202,7 +228,6 @@ def case_recruitment_dates(row: dict) -> tuple[dict, bool]:
     )
 
 
-def quiet_period_end(row: dict) -> str | None:
-    """The first day a case could have been filed: the last recruitment step plus the quiet period."""
-    last = last_recruitment_date(*case_recruitment_dates(row))
-    return (dt.date.fromisoformat(last) + dt.timedelta(days=QUIET_PERIOD_DAYS)).isoformat() if last else None
+def first_filing_day(row: dict) -> str | None:
+    """The first day a decided case could have been filed, from DOL's own columns."""
+    return ready_to_file_date(*case_recruitment_dates(row))

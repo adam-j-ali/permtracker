@@ -229,7 +229,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     waitingInfo: {
       estimatedTime: "Check deadline countdown",
       tips: [
-        "30 days have to pass after the last recruitment step",
+        "30 days have to pass after the last required recruitment step",
         "We count the days and show when the filing window opens",
         "Get the ETA 9089 ready while you wait",
       ],

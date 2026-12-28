@@ -17,7 +17,7 @@ import { shortDate } from "@convex/lib/months";
 export const FILING_WINDOW_RULE_LIMITED = `Opens ${FILING_WINDOW_WAIT_DAYS} days after the last ad. Closes ${FILING_WINDOW_CLOSE_DAYS} days after the first, or sooner when the wage determination expires first.`;
 
 /** The filing window when only the recruitment dates set it. */
-export const FILING_WINDOW_RULE = `The filing window opens ${FILING_WINDOW_WAIT_DAYS} days after the last recruitment step, which is the quiet period, and closes ${FILING_WINDOW_CLOSE_DAYS} days after the first recruitment step.`;
+export const FILING_WINDOW_RULE = `The filing window opens ${FILING_WINDOW_WAIT_DAYS} days after the last required recruitment step, which is the quiet period, and closes ${FILING_WINDOW_CLOSE_DAYS} days after the first recruitment step.`;
 
 export const QUIET_PERIOD_RULE = `The ETA 9089 can be filed once ${FILING_WINDOW_WAIT_DAYS} days have passed since the last mandatory recruitment step, the quiet period, and every step is over.`;
 

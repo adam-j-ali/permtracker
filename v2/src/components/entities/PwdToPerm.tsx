@@ -69,7 +69,7 @@ export function PwdToPerm({
           Decided PERM cases that name their wage request, for wage requests DOL determined from {from} to {to}, early
           enough that their PERMs have been decided
           {mine.clients !== null ? `; ${formatInt(mine.clients)} employers among them` : ""}. The quiet period ends 30
-          days after the last recruitment step, the first day a PERM may be filed.
+          days after the last required recruitment step, the first day a PERM may be filed. A case with a posting still up then counts from the day after it came down.
         </p>
       </FinePrint>
     </section>

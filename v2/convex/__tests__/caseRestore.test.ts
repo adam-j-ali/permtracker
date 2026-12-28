@@ -91,8 +91,9 @@ describe("restoring a deleted case's fields", () => {
     expect(doc!.isPinned).toBe(true);
     // The owner's re-entered title is never touched.
     expect(doc!.positionTitle).toBe("Senior DevOps Engineer");
-    // Derived from the restored recruitment, as cases.update would.
-    expect(doc!.recruitmentEndDate).toBe("2026-07-29");
+    // Derived from the restored recruitment, as cases.update would: the ad began last, so the wait runs from the
+    // first day of the later of the two postings.
+    expect(doc!.recruitmentEndDate).toBe("2026-06-29");
     expect(doc!.filingWindowOpens).toBeDefined();
     // The restore itself is in the change log.
     const updates = await t.run(async (ctx) =>

@@ -28,7 +28,7 @@ const average = estimateQueueDecision({
   today: "2026-03-10",
   frontier: { analystQueueMonth: "2025-09", officialAvgDays: 30, asOf: "2026-03-09" },
 }).models.find((m) => m.id === "dol-average");
-// First step Feb 1 2024: a method's last day is 150 days on (Jun 30), the latest method's 180 (Jul 30).
+// First step Feb 1 2024: a method begins within 150 days (Jun 30), and the last to begin has 180 (Jul 30).
 const pastWindow = validateProfessionalMethods({
   pwdDeterminationDate: "2024-01-15",
   pwdExpirationDate: "2025-01-15",
@@ -36,6 +36,7 @@ const pastWindow = validateProfessionalMethods({
   methods: [
     { method: "private_employment_firm", date: "", startDate: "2024-02-15", endDate: "2024-08-01" },
     { method: "radio_ad", date: "", subEntries: [{ date: "2024-07-15", description: "" }] },
+    { method: "tv_ad", date: "", subEntries: [{ date: "2024-07-10", description: "" }] },
   ],
 }).errors.map((e) => e.message);
 console.log(JSON.stringify({

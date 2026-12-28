@@ -24,7 +24,7 @@ const day = (d: string) => shortDate(d) ?? d;
 
 /**
  * A decided case from its wage request to DOL's decision, every date DOL's two files print,
- * with the quiet period's end and how soon after it the case went in. The wage request links
+ * with the first day it could be filed and how soon after it the case went in. The wage request links
  * to its own page.
  */
 export function DecidedTimeline({ read }: { read: DecidedTimelineRead | null }) {

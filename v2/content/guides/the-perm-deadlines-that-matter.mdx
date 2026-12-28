@@ -75,14 +75,14 @@ It's the window for filing the application: it opens 30 days after the last requ
 
 <FilingWindowFigure />
 
-The two edges are measured from two different events, and that's the part that trips people. Every step has to be finished by day 150, or the 30-day wait won't fit before the window shuts. Recruitment that runs long delays the filing, and it can close the window entirely.
+The two edges are measured from two different events, and that's the part that trips people. Every required step has to be finished by day 150, or the 30-day wait won't fit before the window shuts. Recruitment that runs long delays the filing, and it can close the window entirely.
 
 ## Why the quiet period denies cases
 
 The 30 days after the last required recruitment step are the quiet period. Every other date on this page punishes being late, and this one punishes being early.
 
 <DayLine
-  start="The last recruitment step ends"
+  start="The last required step ends"
   open
   spans={[
     { to: 30, tick: "Day 30", when: "The quiet period", what: "Filing now draws a denial, with no warning or request for evidence first.", tint: "bad" },
