@@ -6,7 +6,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Spark } from "@/components/data/FigureVisual";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { classRows, nivClass, WORK_CLASSES } from "@/lib/consular/niv";
 import type { PostNiv } from "@/lib/db/nivIssuances";
 import { sparkInk } from "@/lib/figureTrend";
@@ -163,19 +163,21 @@ export function WorkVisasView({
           {"Work visas first, then everything else, visitors, students and K-1 fiancé(e) visas among them."}
         </KeepWhole>
       </p>
-      <ScrollBox cue label={`Nonimmigrant visas issued in ${name}, by class`} className="mt-3 border-t-2 border-[var(--object-border)] bg-card">
-        <table className="w-full text-left sm:min-w-[36rem] text-base">
-          <caption className="sr-only">Nonimmigrant visas issued in {name} by class, {monthName(newest)} and {span} to it{" "}</caption>
-          <thead className="border-b-2 border-border bg-sage">
-            <tr>
-              <th scope="col" className="px-3 py-3 font-bold sm:px-4">Visa{" "}</th>
-              <th scope="col" className="hidden px-4 py-3 font-bold sm:table-cell">What it is{" "}</th>
-              <th scope="col" className="px-2 py-3 text-right font-bold sm:px-4">{monthName(newest)}{" "}</th>
-              <th scope="col" className="px-2 py-3 text-right font-bold sm:px-4">{data.held.length} {data.held.length === 1 ? "month" : "months"}{" "}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
+      <PagedTable
+        label={`Nonimmigrant visas issued in ${name}, by class`}
+        className="mt-3"
+        boxClassName="border-t-2 border-[var(--object-border)] bg-card"
+        tableClassName="w-full text-left sm:min-w-[36rem] text-base"
+        caption={<caption className="sr-only">Nonimmigrant visas issued in {name} by class, {monthName(newest)} and {span} to it{" "}</caption>}
+        headClassName="border-b-2 border-border bg-sage"
+        noun="visa classes"
+        columns={[
+          { label: "Visa", className: "px-3 py-3 font-bold sm:px-4", keys: rows.map((r) => r.symbol) },
+          { label: "What it is", className: "px-4 py-3 font-bold", keys: rows.map((r) => r.what), fold: true },
+          { label: monthName(newest), className: "px-2 py-3 text-right font-bold sm:px-4", keys: rows.map((r) => r.newest), descending: true },
+          { label: `${data.held.length} ${data.held.length === 1 ? "month" : "months"}`, className: "px-2 py-3 text-right font-bold sm:px-4", keys: rows.map((r) => r.year), descending: true },
+        ]}
+        rows={rows.map((r) => (
               <tr key={r.symbol} className="border-b border-border last:border-b-0">
                 <th scope="row" className="px-3 py-3 font-bold sm:whitespace-nowrap sm:px-4">
                   {keepWhole(r.symbol === "K1" ? "K-1 fiancé(e)" : r.name)}{" "}
@@ -189,9 +191,7 @@ export function WorkVisasView({
                 <td className="px-2 py-3 text-right align-top font-mono tabular-nums sm:px-4">{formatInt(r.year)}{" "}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>
+      />
       <p className="mt-3 text-sm text-muted-foreground">
         Why a visa is refused, worldwide and year by year:{" "}
         <Link href="/visa-refusals" className="link">

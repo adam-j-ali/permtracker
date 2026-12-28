@@ -3,8 +3,7 @@ import Link from "next/link";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import { ListPages } from "@/components/ui/list-pages";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatMonth, formatMonthShort } from "@/lib/dolFormat";
 import type { VolumeAnomaly } from "@/lib/queueAhead";
 import { cn } from "@/lib/utils";
@@ -125,19 +124,24 @@ export function BacklogWall({
             <FoldCaret />
           </summary>
           {/* A table, not bars: beside the months DOL is working, a few dozen cases draw as nothing. */}
-          <ScrollBox label="Older filing months and the cases still pending" className="border-t-2 border-border px-4">
-            <table className="w-full text-left text-sm tabular-nums">
-              <thead className="border-b-2 border-border">
-                <tr>
-                  <th scope="col" className="py-2 pr-2 font-bold">Filed{" "}</th>
-                  <th scope="col" className="py-2 pr-2 text-right font-bold">Still pending{" "}</th>
-                  <th scope="col" className="py-2 pr-2 text-right font-bold">Held or appealed{" "}</th>
-                  {outline ? <th scope="col" className="py-2 pr-2 text-right font-bold">{keepWhole(outline.label)}{" "}</th> : null}
-                  <th scope="col" className="py-2 text-right font-bold">Decided{" "}</th>
-                </tr>
-              </thead>
-              <tbody id="earlier-months">
-                {passed.map((m) => {
+          <PagedTable
+            label="Older filing months and the cases still pending"
+            boxClassName="border-t-2 border-border px-4"
+            tableClassName="w-full text-left text-sm tabular-nums"
+            headClassName="border-b-2 border-border"
+            noun="months"
+            perPage={12}
+            phonePerPage={12}
+            columns={[
+              { label: "Filed", className: "py-2 pr-2 font-bold", keys: passed.map((m) => m.month), date: true },
+              { label: "Still pending", className: "py-2 pr-2 text-right font-bold", keys: passed.map((m) => m.pending), descending: true },
+              { label: "Held or appealed", className: "py-2 pr-2 text-right font-bold", keys: passed.map((m) => offLine(m)), descending: true },
+              ...(outline
+                ? [{ label: keepWhole(outline.label), sortLabel: outline.label, className: "py-2 pr-2 text-right font-bold", keys: passed.map((m) => outline.pending.get(m.month) ?? 0), descending: true }]
+                : []),
+              { label: "Decided", className: "py-2 text-right font-bold", keys: passed.map((m) => (m.total > 0 ? m.decided / m.total : 0)), descending: true },
+            ]}
+            rows={passed.map((m) => {
                   const label = formatMonth(m.month) ?? m.month;
                   const anomaly = anomalyByMonth.get(m.month);
                   return (
@@ -163,12 +167,7 @@ export function BacklogWall({
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </ScrollBox>{" "}
-          <div className="px-4 pb-4">
-            <ListPages listId="earlier-months" total={passed.length} perPage={12} phonePerPage={12} paramKey="earlier" noun="months" />
-          </div>
+          />{" "}
         </details>
       ) : null}
 

@@ -31,7 +31,7 @@ import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { BlockFormBars } from "@/components/uscis/BlockFormBars";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
 import { BlockPremium } from "@/components/uscis/BlockPremium";
@@ -96,6 +96,8 @@ export const revalidate = 3600;
 
 
 /** The forms a green card timeline has a date for, so only their blocks ask for one. */
+const HEAD_NUMBER = "px-4 py-2 text-right";
+
 const GREEN_CARD_FORMS = new Set(["I-130", "I-140", "I-485", "I-765", "I-131"]);
 
 /** The reported-timeline stages that are a form's own step. */
@@ -386,21 +388,22 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <BlockFormBars forms={forms} block={block} exact={exact} />{" "}
             <details className="group/fold mt-4">
               <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base gap-1.5">The same figures as a table{" "}<FoldCaret /></summary>{" "}
-              <ScrollBox cue className="mt-4" label={`Each form in ${block}`}>
-                <table className="w-full border-2 border-border text-left text-base sm:min-w-[560px]">
-                  <thead className="bg-tint">
-                    <tr>
-                      <th scope="col" className="px-4 py-2">Form{" "}</th>
-                      <th scope="col" className="px-4 py-2 text-right max-sm:hidden">{exact ? "Cases" : "Sampled"}{" "}</th>
-                      <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
-                      {exact ? null : <th scope="col" className="px-4 py-2 max-sm:hidden">Margin{" "}</th>}
-                      <th scope="col" className="px-4 py-2 text-right max-sm:hidden">Evidence request{" "}</th>
-                      <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {forms.map((f) => (
-                      <tr key={f.form} className="border-t-2 border-border max-sm:[&>td]:align-top">
+              <PagedTable
+                className="mt-4"
+                label={`Each form in ${block}`}
+                tableClassName="w-full border-2 border-border text-left text-base sm:min-w-[560px]"
+                headClassName="bg-tint"
+                noun="forms"
+                columns={[
+                  { label: "Form", className: "px-4 py-2", keys: forms.map((f) => f.form) },
+                  { label: exact ? "Cases" : "Sampled", className: HEAD_NUMBER, keys: forms.map((f) => f.counted), descending: true, fold: true },
+                  { label: "Approved", className: HEAD_NUMBER, keys: forms.map((f) => f.approved.share), descending: true },
+                  ...(exact ? [] : [{ label: "Margin", className: "px-4 py-2", fold: true }]),
+                  { label: "Evidence request", className: HEAD_NUMBER, keys: forms.map((f) => f.figure.groups.rfe.share), descending: true, fold: true },
+                  { label: "Still waiting", className: HEAD_NUMBER, keys: forms.map((f) => f.figure.groups.waiting.share), descending: true },
+                ]}
+                rows={forms.map((f) => (
+                  <tr key={f.form} className="border-t-2 border-border max-sm:[&>td]:align-top">
                         <th scope="row" className="px-4 py-2 font-mono font-bold max-sm:align-top min-[360px]:max-sm:w-3/5">
                           {keepWhole(f.form)}{" "}
                           <FoldedFigures
@@ -423,10 +426,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                         <td className="px-4 py-2 text-right tabular-nums max-sm:hidden">{formatWholeShare(f.figure.groups.rfe.share)}{" "}</td>
                         <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.figure.groups.waiting.share)}{" "}</td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </ScrollBox>
+                ))}
+              />
             </details>
             {/* The sample's figures above stay open to all. People's reported days sit behind the same ask as the office
                 pages: share or skip. */}

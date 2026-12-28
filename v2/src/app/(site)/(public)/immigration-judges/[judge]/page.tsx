@@ -17,7 +17,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { eoirShare } from "@/lib/eoirShare";
@@ -39,6 +39,9 @@ import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
+
+const HEAD_CELL = "px-3 py-2 max-sm:px-2 font-bold";
+const HEAD_NUMBER = `${HEAD_CELL} text-right`;
 
 export async function generateStaticParams() {
   const doc = await getEoirJudges().catch(softFail("immigrationJudges.params", null));
@@ -100,6 +103,8 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
   const yearShares = judgeYears(j);
   const allYears = judgeAllYears(j);
   const asylum = judgeAsylum(j);
+  const asylumAll = asylum.find((y) => y.fy === "all");
+  const asylumYears = asylum.filter((y) => y.fy !== "all");
   const asylumDecided = asylum[0]?.decided ?? 0;
   const share = eoirShare({ subject: `Immigration Judge ${j.display}`, title: `How decisions by Judge ${j.display} ended`, fy, outcomes: j.outcomes, asOf, address: `${SITE_URL}${judgeHref(j)}` });
   const colleagues = judgesAt(judges, j.court).filter((x) => x.slug !== j.slug).slice(0, 8);
@@ -224,21 +229,24 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <ScrollBox cue label={`Each fiscal year's outcomes for Judge ${j.display}`} className="border-t-2 border-[var(--object-border)] bg-card">
-            <table className="w-full text-left text-base max-[359px]:text-sm sm:min-w-[640px]">
-              <thead className="border-b-2 border-border bg-sage">
-                <tr>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 font-bold">Fiscal year{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Decisions{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Ordered removed{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Relief or protection{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Voluntary departure{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Removed in absentia{" "}</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums max-sm:[&_td]:align-top">
-                {allYears ? (
-                  <tr className="border-b-2 border-border bg-tint font-bold">
+          <PagedTable
+            label={`Each fiscal year's outcomes for Judge ${j.display}`}
+            boxClassName="border-t-2 border-[var(--object-border)] bg-card"
+            tableClassName="w-full text-left text-base max-[359px]:text-sm sm:min-w-[640px]"
+            headClassName="border-b-2 border-border bg-sage"
+            bodyClassName="tabular-nums max-sm:[&_td]:align-top"
+            noun="fiscal years"
+            columns={[
+              { label: "Fiscal year", className: HEAD_CELL, keys: yearShares.map((y) => y.fy), descending: true },
+              { label: "Decisions", className: HEAD_NUMBER, keys: yearShares.map((y) => y.decisions), descending: true },
+              { label: "Ordered removed", className: HEAD_NUMBER, keys: yearShares.map((y) => y.removed), descending: true },
+              { label: "Relief or protection", className: HEAD_NUMBER, keys: yearShares.map((y) => y.reliefOrProtection), descending: true, fold: true },
+              { label: "Voluntary departure", className: HEAD_NUMBER, keys: yearShares.map((y) => y.voluntaryDeparture), descending: true, fold: true },
+              { label: "Removed in absentia", className: HEAD_NUMBER, keys: yearShares.map((y) => y.inAbsentia), descending: true, fold: true },
+            ]}
+            pinned={
+              allYears ? (
+                <tr className="border-b-2 border-border bg-tint font-bold">
                     <th scope="row" className="px-3 py-2 max-sm:px-2 max-sm:align-top min-[360px]:max-sm:w-3/5">All these years{" "}<FoldedFigures across wrap items={outcomeFigures(allYears)} /></th>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(allYears.decisions)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(allYears.removed)}{" "}</td>
@@ -246,9 +254,10 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(allYears.voluntaryDeparture)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(allYears.inAbsentia)}{" "}</td>
                   </tr>
-                ) : null}
-                {yearShares.map((y) => (
-                  <tr key={y.fy} className="border-b border-border last:border-b-0">
+              ) : null
+            }
+            rows={yearShares.map((y) => (
+              <tr key={y.fy} className="border-b border-border last:border-b-0">
                     <th scope="row" className="px-3 py-2 max-sm:px-2 font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">{`FY${y.fy}`}{" "}<FoldedFigures across wrap items={outcomeFigures(y)} /></th>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(y.decisions)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(y.removed)}{" "}</td>
@@ -256,10 +265,8 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.voluntaryDeparture)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.inAbsentia)}{" "}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+            ))}
+          />
         </FigurePlate>
       ) : null}{" "}
       {asylumDecided > 0 ? (
@@ -270,30 +277,41 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <ScrollBox cue label={`Asylum applications decided by Judge ${j.display}, by fiscal year`} className="border-t-2 border-[var(--object-border)] bg-card">
-            <table className="w-full text-left text-base max-[359px]:text-sm sm:min-w-[520px]">
-              <thead className="border-b-2 border-border bg-sage">
-                <tr>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 font-bold">Fiscal year{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Decided{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Asylum granted{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Other relief{" "}</th>
-                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Denied{" "}</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums max-sm:[&_td]:align-top">
-                {asylum.map((y) => (
-                  <tr key={y.fy} className={y.fy === "all" ? "border-b-2 border-border bg-tint font-bold" : "border-b border-border last:border-b-0"}>
-                    <th scope="row" className={y.fy === "all" ? "px-3 py-2 max-sm:px-2" : "px-3 py-2 max-sm:px-2 font-normal"}>{y.fy === "all" ? "All these years" : `FY${y.fy}`}{" "}<FoldedFigures across wrap items={[{ key: "other", label: "Other relief", value: shareCell(y.otherRelief) }, { key: "denied", label: "Denied", value: shareCell(y.denied) }]} /></th>
+          <PagedTable
+            label={`Asylum applications decided by Judge ${j.display}, by fiscal year`}
+            boxClassName="border-t-2 border-[var(--object-border)] bg-card"
+            tableClassName="w-full text-left text-base max-[359px]:text-sm sm:min-w-[520px]"
+            headClassName="border-b-2 border-border bg-sage"
+            bodyClassName="tabular-nums max-sm:[&_td]:align-top"
+            noun="fiscal years"
+            columns={[
+              { label: "Fiscal year", className: HEAD_CELL, keys: asylumYears.map((y) => y.fy as number), descending: true },
+              { label: "Decided", className: HEAD_NUMBER, keys: asylumYears.map((y) => y.decided), descending: true },
+              { label: "Asylum granted", className: HEAD_NUMBER, keys: asylumYears.map((y) => y.granted), descending: true },
+              { label: "Other relief", className: HEAD_NUMBER, keys: asylumYears.map((y) => y.otherRelief), descending: true, fold: true },
+              { label: "Denied", className: HEAD_NUMBER, keys: asylumYears.map((y) => y.denied), descending: true, fold: true },
+            ]}
+            pinned={
+              asylumAll ? (
+                <tr key="all" className="border-b-2 border-border bg-tint font-bold">
+                    <th scope="row" className="px-3 py-2 max-sm:px-2">All these years{" "}<FoldedFigures across wrap items={[{ key: "other", label: "Other relief", value: shareCell(asylumAll.otherRelief) }, { key: "denied", label: "Denied", value: shareCell(asylumAll.denied) }]} /></th>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(asylumAll.decided)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(asylumAll.granted)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(asylumAll.otherRelief)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(asylumAll.denied)}{" "}</td>
+                  </tr>
+              ) : null
+            }
+            rows={asylumYears.map((y) => (
+              <tr key={y.fy} className="border-b border-border last:border-b-0">
+                    <th scope="row" className="px-3 py-2 max-sm:px-2 font-normal">{`FY${y.fy}`}{" "}<FoldedFigures across wrap items={[{ key: "other", label: "Other relief", value: shareCell(y.otherRelief) }, { key: "denied", label: "Denied", value: shareCell(y.denied) }]} /></th>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(y.decided)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(y.granted)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.otherRelief)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.denied)}{" "}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+            ))}
+          />
         </FigurePlate>
       ) : null}{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">

@@ -69,7 +69,7 @@ describe("QueueReadings", () => {
     expect(queueCleared(at("2026-01-05", "2024-08"), at("2026-06-05", "2024-08"))).toBeNull();
     expect(queueCleared(at("2026-08-20", "2025-09"), at("2026-08-28", "2025-11"))).toBeNull();
     const { container } = render(<QueueReadings points={[at("2026-01-05", "2024-08"), at("2026-06-05", "2024-08")]} />);
-    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector('svg[preserveAspectRatio="none"]')).toBeNull(); // the chart, not a header's sort mark
     expect(container.querySelector("table")).not.toBeNull();
   });
 

@@ -12,7 +12,7 @@ import { UNDER_AUDIT } from "./perm/deadlines/auditAnswer";
 import { requestDueLabel } from "./perm/rfeForms";
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
-import { formatCaseStatus } from "./notificationHelpers";
+import { formatCaseStatus, formatProgressStatus } from "./notificationHelpers";
 import { DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL, type DeadlineType } from "./perm/deadlines/types";
 import { ownCaseDeadlineLabel } from "./perm/deadlines/ownCaseWords";
 import { digestItemWords } from "./deadlineDigestWords";
@@ -263,23 +263,10 @@ export function formatCaseStatusChange(
   petitionForm?: string,
   underAudit?: boolean,
 ): string {
-  // The real status keys (convex/lib/perm/statusTypes.ts) and the words the
-  // app's badges use. The old map keyed "eta_9089" and six progress states
-  // that do not exist, so a digest printed "eta9089" and never the progress.
-  const progressDisplay: Record<string, string> = {
-    working: "Working on it",
-    waiting_intake: "Waiting for intake",
-    waiting_period: "Waiting period",
-    filed: "Filed",
-    approved: "Approved",
-    under_review: "Under review",
-    rfi_rfe: "RFI/RFE",
-  };
-
   const statusText = caseStatus === "closed" || caseStatus === "complete" ? formatCaseStatus(caseStatus) : `${formatCaseStatus(caseStatus, petitionForm)} stage`;
   if (underAudit) return `${statusText}: ${UNDER_AUDIT}`;
-  if (progressStatus && progressDisplay[progressStatus]) {
-    return `${statusText}: ${progressDisplay[progressStatus]}`;
+  if (progressStatus) {
+    return `${statusText}: ${formatProgressStatus(progressStatus)}`;
   }
   return statusText;
 }

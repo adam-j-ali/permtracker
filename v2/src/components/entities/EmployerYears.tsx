@@ -1,5 +1,4 @@
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { ROW_LINK } from "@/components/entities/caseRows";
 import type { EmployerYear, HistoryCase } from "@/lib/db/employerHistory";
@@ -10,7 +9,7 @@ import { fiscalYearOf, shortDate } from "@convex/lib/months";
 import { CASE_STATUS_FILL, caseStatusTint } from "@/lib/statusTone";
 
 import { YearBars, fillYears } from "./YearBars";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 
 /**
  * An employer's PERM record by fiscal year, FY2008 onward (the shared
@@ -92,50 +91,34 @@ export function EmployerYears({
               ? `The ${formatInt(cases.length)} most recent of ${formatInt(historyTotal)}.`
               : `All ${formatInt(cases.length)}.`}
           </p>
-          <CaseTable cases={cases.slice(0, SHOWN_CASES)} span={casesSpan} />{" "}
-          {cases.length > SHOWN_CASES ? (
-            <details className="group mt-3">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 fold-caret" />
-                The other {formatInt(cases.length - SHOWN_CASES)}{" "}
-              </summary>
-              <CaseTable cases={cases.slice(SHOWN_CASES)} span={casesSpan} head={false} />
-            </details>
-          ) : null}
+          <CaseTable cases={cases} span={casesSpan} />
         </div>
       ) : null}
     </section>
   );
 }
 
-/** Rows shown before the fold: the newest decisions, then the rest on a click. */
-const SHOWN_CASES = 8;
+/** Rows a page, newest decisions first. */
+const CASES_A_PAGE = 8;
 
-function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: string; head?: boolean }) {
+function CaseTable({ cases, span }: { cases: HistoryCase[]; span: string }) {
   return (
-    <ScrollBox cue label={head ? `Cases decided in ${span}` : `The other cases decided in ${span}`} className="mt-4">
-      {/* Fixed columns, so the folded rows line up under the shown ones. */}
-      <table className="w-full xl:min-w-[44rem] xl:table-fixed border-collapse text-left text-sm tabular-nums">
-        <colgroup className="max-xl:hidden">
-          <col className="w-[9.5rem]" />
-          <col className="w-[6.5rem]" />
-          <col className="w-[7rem]" />
-          <col />
-          <col className="w-[7rem]" />
-        </colgroup>
-        {head ? (
-          <thead>
-            <tr className="border-b-2 border-border">
-              <th className="py-1.5 pr-4 font-bold">Case </th>
-              <th className="py-1.5 pr-4 font-bold">Outcome </th>
-              <th className="py-1.5 pr-4 font-bold max-xl:hidden">Decided </th>
-              <th className="py-1.5 pr-4 font-bold max-xl:hidden">Job </th>
-              <th className="py-1.5 text-right font-bold">Offered wage </th>
-            </tr>
-          </thead>
-        ) : null}
-        <tbody>
-          {cases.map((c) => (
+    <PagedTable
+      label={`Cases decided in ${span}`}
+      className="mt-4"
+      tableClassName="w-full xl:min-w-[44rem] xl:table-fixed border-collapse text-left text-sm tabular-nums"
+      headClassName="border-b-2 border-border"
+      noun="cases"
+      perPage={CASES_A_PAGE}
+      phonePerPage={CASES_A_PAGE}
+      columns={[
+        { label: "Case", className: "py-1.5 pr-4 font-bold xl:w-[9.5rem]", keys: cases.map((c) => c.caseNumber) },
+        { label: "Outcome", className: "py-1.5 pr-4 font-bold xl:w-[6.5rem]", keys: cases.map((c) => c.status) },
+        { label: "Decided", className: "py-1.5 pr-4 font-bold max-xl:hidden xl:w-[7rem]", keys: cases.map((c) => c.decisionDate ?? null), date: true, descending: true },
+        { label: "Job", className: "py-1.5 pr-4 font-bold max-xl:hidden", keys: cases.map((c) => c.jobTitle ?? null) },
+        { label: "Offered wage", className: "py-1.5 text-right font-bold xl:w-[7rem]", keys: cases.map((c) => c.wage ?? null), descending: true },
+      ]}
+      rows={cases.map((c) => (
             <tr key={c.caseNumber} className="border-b border-border/30 align-top">
               <td className="py-1.5 pr-4 font-mono max-sm:pr-2">
                 <a
@@ -166,8 +149,6 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
               </td>
             </tr>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+    />
   );
 }

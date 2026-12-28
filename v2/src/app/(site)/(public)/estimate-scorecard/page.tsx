@@ -19,6 +19,7 @@ import {
 import { BarRows } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FoldedFigures } from "@/components/ui/phone-table";
+import { PagedTable } from "@/components/ui/paged-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf, formatDay } from "@/lib/dolFormat";
 import { daysBetween, easternDay } from "@convex/lib/time";
@@ -95,6 +96,8 @@ const longNoYear = (iso: string) =>
 const long = (iso: string) => formatDay(iso) ?? iso;
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const pct = (x: number | null) => (x === null ? "none yet" : formatWholeShare(x));
+const GRADED_HEAD = "py-2 pr-3 font-bold";
+
 /** A figure over graded predictions, or that there are too few of them to read it from. */
 const earlyOr = (graded: number, text: string) => (graded > 0 && tooEarly(graded) ? "Too early to read" : text);
 /** A share that came out right, as a bar: green for the part that did. No share yet draws nothing. */
@@ -409,21 +412,23 @@ export default async function EstimateScorecardPage() {
               </>
             ) : null}
             {sample && sample.recent.length > 0 ? (
-              <ScrollBox cue label="Newest graded estimates" className="mt-6">
-                <table className="w-full sm:min-w-[40rem] border-collapse text-left text-base">
-                  <caption className="mb-2 text-left text-sm font-bold text-muted-foreground">Newest graded</caption>
-                  <thead>
-                    <tr className="border-b-2 border-border">
-                      <th scope="col" className="py-2 pr-3 font-bold">{"Case "}</th>
-                      <th scope="col" className="py-2 pr-3 text-right font-bold">{"Miss "}</th>
-                      <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">{"Recorded "}</th>
-                      <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">{"Predicted "}</th>
-                      <th scope="col" className="py-2 pr-3 font-bold">{"Decided "}</th>
-                    </tr>
-                  </thead>
-                  <tbody id="newest-graded" translate="no">
-                    {sample.recent.map((r) => (
-                      <tr key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40 max-sm:[&>td]:align-top">
+              <PagedTable
+                className="mt-6"
+                label="Newest graded estimates"
+                tableClassName="w-full sm:min-w-[40rem] border-collapse text-left text-base"
+                caption={<caption className="mb-2 text-left text-sm font-bold text-muted-foreground">Newest graded</caption>}
+                headClassName="border-b-2 border-border"
+                phonePerPage={4}
+                noun="graded estimates"
+                columns={[
+                  { label: "Case", className: GRADED_HEAD, keys: sample.recent.map((r) => r.caseNumber) },
+                  { label: "Miss", className: `${GRADED_HEAD} text-right`, keys: sample.recent.map((r) => daysBetween(r.predicted, r.decidedOn)) },
+                  { label: "Recorded", className: GRADED_HEAD, keys: sample.recent.map((r) => r.recordedOn), date: true, descending: true, fold: true },
+                  { label: "Predicted", className: GRADED_HEAD, keys: sample.recent.map((r) => r.predicted), date: true, descending: true, fold: true },
+                  { label: "Decided", className: GRADED_HEAD, keys: sample.recent.map((r) => r.decidedOn), date: true, descending: true },
+                ]}
+                rows={sample.recent.map((r) => (
+                      <tr translate="no" key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40 max-sm:[&>td]:align-top">
                         <td className="py-2 pr-3 font-mono text-sm">
                           <Link href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={ROW_LINK}>
                             {r.caseNumber}
@@ -446,13 +451,8 @@ export default async function EstimateScorecardPage() {
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
-              </ScrollBox>
+              />
             ) : null}{" "}
-            {sample && sample.recent.length > 0 ? (
-              <ListPages listId="newest-graded" total={sample.recent.length} phonePerPage={4} paramKey="graded" noun="graded estimates" />
-            ) : null}
             {permNow.graded > 0 ? null : (
               <p className="mt-4 text-base text-soft">
                 None graded yet. The nearest sampled cases are due within weeks, and the grades appear here the morning

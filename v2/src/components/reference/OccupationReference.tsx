@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PagedTable } from "@/components/ui/paged-table";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows } from "@/components/data/BarRows";
@@ -142,22 +143,19 @@ export async function OccupationReference({
           className="mt-10"
         >
           <PayBands bands={bands} label={`${name}: market pay and DOL wage levels`} />
-          <ScrollBox cue label="Market pay and DOL wage levels, by area" className="mt-6">
-            <table className="pin-first w-full text-left text-base max-sm:text-sm xl:min-w-[40rem] sm:max-xl:text-sm sm:max-xl:[&_th]:pr-2 sm:max-xl:[&_td]:pr-2">
-              <caption className="sr-only">Market pay and DOL wage levels, by area{" "}</caption>
-              <thead>
-                <tr className="border-b-2 border-border text-sm text-muted-foreground">
-                  <th className="py-2 pr-4 font-bold">Area{" "}</th>
-                  {anyBlsMedian ? <th className="py-2 pr-4 text-right font-bold">BLS median{" "}</th> : null}
-                  {LEVELS.map((l, i) => (
-                    <th key={l} className={`py-2 pr-4 text-right font-bold ${anyBlsMedian || i > 0 ? "max-sm:hidden" : ""}`}>
-                      {`Level ${l}`}{" "}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {bands.map((b) => (
+          <PagedTable
+            label="Market pay and DOL wage levels, by area"
+            className="mt-6"
+            tableClassName="pin-first w-full text-left text-base max-sm:text-sm xl:min-w-[40rem] sm:max-xl:text-sm sm:max-xl:[&_th]:pr-2 sm:max-xl:[&_td]:pr-2"
+            caption={<caption className="sr-only">Market pay and DOL wage levels, by area{" "}</caption>}
+            headClassName="border-b-2 border-border text-sm text-muted-foreground"
+            noun="areas"
+            columns={[
+              { label: "Area", className: "py-2 pr-4 font-bold", keys: bands.map((b) => String(b.label)) },
+              ...(anyBlsMedian ? [{ label: "BLS median", className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.median ?? null), descending: true }] : []),
+              ...LEVELS.map((l, i) => ({ label: `Level ${l}`, className: "py-2 pr-4 text-right font-bold", keys: bands.map((b) => b.levels?.[i] ?? null), descending: true, fold: anyBlsMedian || i > 0 })),
+            ]}
+            rows={bands.map((b) => (
                   <tr key={b.key} className="border-b border-border/60">
                     <td className="py-2 pr-4 max-sm:w-3/5 max-sm:pr-2">
                       {keepWhole(b.label)}
@@ -175,9 +173,7 @@ export async function OccupationReference({
                     ))}
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+          />
           <FinePrint summary="How these figures fit together" className="mt-3">
             <p>
               BLS surveys employers on what they pay everyone in a job. DOL builds its four levels from the same survey a

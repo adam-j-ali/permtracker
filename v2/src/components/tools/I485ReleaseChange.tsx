@@ -7,11 +7,14 @@
  */
 import { useMemo } from "react";
 
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatAsOf, formatAsOfShort } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { lineChange, type I485ChangeTable, type I485Moved, type Range } from "@/lib/i485/change";
 
+
+/** A header cell of this table. */
+const YEAR_CELL = "px-2 py-2 sm:px-3 font-bold";
 /** "Oct 5, 2026" as "Oct 5": the sentence above the table names the full dates. */
 const dayOnly = (d: string | null): string | null => (d ? d.replace(/, \d{4}$/, "") : d);
 
@@ -68,31 +71,25 @@ export function I485ReleaseChange({
           , so most of this change is how USCIS counted that month rather than applications moving.
         </p>
       ) : null}{" "}
-      <ScrollBox label={`${categoryLabel}, ${country}: pending by priority date year, ${prevShort} and ${nowShort}`} className="mt-4">
-        <table className="w-full text-left text-sm sm:text-base">
+      <PagedTable
+        label={`${categoryLabel}, ${country}: pending by priority date year, ${prevShort} and ${nowShort}`}
+        className="mt-4"
+        tableClassName="w-full text-left text-sm sm:text-base"
+        caption={
           <caption className="sr-only">
             {categoryLabel} applications pending for {country} by priority date year, in USCIS&apos;s {prev} and {now}{" "}
             releases{" "}
           </caption>
-          <thead className="border-b-2 border-[var(--object-border)]">
-            <tr>
-              <th scope="col" className="px-2 py-2 sm:px-3 font-bold">
-                <span aria-hidden="true">Year</span>{" "}
-                <span className="sr-only">Priority date year</span>{" "}
-              </th>
-              <th scope="col" className="px-2 py-2 sm:px-3 text-right font-bold">
-                {prevShort}{" "}
-              </th>
-              <th scope="col" className="px-2 py-2 sm:px-3 text-right font-bold">
-                {nowShort}{" "}
-              </th>
-              <th scope="col" className="px-2 py-2 sm:px-3 text-right font-bold">
-                Change{" "}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {line.years.map((y) => (
+        }
+        headClassName="border-b-2 border-[var(--object-border)]"
+        noun="years"
+        columns={[
+          { label: <><span aria-hidden="true">Year</span>{" "}<span className="sr-only">Priority date year</span></>, sortLabel: "Priority date year", className: YEAR_CELL, keys: line.years.map((y) => y.year), descending: true },
+          { label: prevShort, className: `${YEAR_CELL} text-right`, keys: line.years.map((y) => y.prev[0]), descending: true },
+          { label: nowShort, className: `${YEAR_CELL} text-right`, keys: line.years.map((y) => y.now[0]), descending: true },
+          { label: "Change", className: `${YEAR_CELL} text-right`, keys: line.years.map((y) => y.moved.onlyWithheld ? null : y.moved.counted), descending: true },
+        ]}
+        rows={line.years.map((y) => (
               <tr key={y.year} className="border-b border-border">
                 <th scope="row" className="px-2 py-2 sm:px-3 font-normal">
                   {y.year === 0 ? (earliest ? `Before ${earliest}` : "Earlier years") : y.year}{" "}
@@ -102,9 +99,8 @@ export function I485ReleaseChange({
                 <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{changeWords(y.moved)}{" "}</td>
               </tr>
             ))}
-          </tbody>
-          <tfoot className="border-t-2 border-[var(--object-border)] font-bold">
-            <tr>
+        foot={
+          <tr className="border-t-2 border-[var(--object-border)] font-bold">
               <th scope="row" className="px-2 py-2 sm:px-3">
                 All years{" "}
               </th>
@@ -112,9 +108,8 @@ export function I485ReleaseChange({
               <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{span(line.total.now)}{" "}</td>
               <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{changeWords(line.total.moved)}{" "}</td>
             </tr>
-          </tfoot>
-        </table>
-      </ScrollBox>{" "}
+        }
+      />{" "}
       <p className="mt-4 text-sm text-muted-foreground">
         A year goes down when its applications are approved, denied or withdrawn faster than new ones are filed, and up
         when filings outpace decisions. USCIS withholds any cell of 1 to 10 applications, so a count with withheld cells

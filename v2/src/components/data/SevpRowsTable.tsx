@@ -1,14 +1,13 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { LinkPending } from "@/components/ui/pending-link";
 
 /**
@@ -47,33 +46,38 @@ export function SevpRowsTable({
   /** What the list is ("ICE's top employers for CPT, 2024"), for the chart's tab stop and the pager. */
   label: string;
 }) {
-  const top = useRef<HTMLDivElement>(null);
   const rows: SevpTableRow[] = useMemo(() => packed.map(([rank, employer, total, o, stemOpt]) => ({ rank, employer, total, opt: o, stemOpt })), [packed]);
-  const paged = usePagedRows(rows);
   // Every bar is drawn against the list's leader, whichever page is showing.
   const lead = rows[0]?.total || 1;
   return (
-    <div ref={top} className="scroll-mt-24">
+    <div>
       {/* The tooltip sits outside the scrolling table, which would clip it. */}
       <ChartTips label={label}>
-        {/* A card ground of its own, so the sage bar tracks read on any panel. */}
-        <ScrollBox cue label={opt ? "Employers of OPT and STEM OPT students" : "Employers of CPT students"} className="border-t-2 border-[var(--object-border)] bg-card">
-          <table className={cn("w-full text-left text-base", opt ? "min-w-[560px]" : "sm:min-w-[560px]")}>
-            <thead className="border-b-2 border-border bg-sage">
-              <tr>
-                <th scope="col" className="w-12 px-3 py-2 font-bold">#{" "}</th>
-                <th scope="col" className="px-3 py-2 font-bold">Employer, as ICE names it{" "}</th>
-                <th scope="col" className="px-3 py-2 text-right font-bold">{opt ? "OPT or STEM OPT" : "CPT"}{" "}</th>
-                {opt ? <th scope="col" className="px-3 py-2 text-right font-bold">OPT{" "}</th> : null}
-                {opt ? <th scope="col" className="px-3 py-2 text-right font-bold">STEM OPT{" "}</th> : null}
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {paged.shown.map((r, i) => (
+        <PagedTable
+          label={opt ? "Employers of OPT and STEM OPT students" : "Employers of CPT students"}
+          boxClassName="border-t-2 border-[var(--object-border)] bg-card"
+          tableClassName={cn("w-full text-left text-base", opt ? "min-w-[560px]" : "sm:min-w-[560px]")}
+          headClassName="border-b-2 border-border bg-sage"
+          bodyClassName="tabular-nums"
+          noun="employers"
+          pagerLabel={label}
+          drawPageOnly
+          columns={[
+            { label: "#", sortLabel: "Rank", className: "w-12 px-3 py-2 font-bold", keys: rows.map((r) => r.rank) },
+            { label: "Employer, as ICE names it", className: "px-3 py-2 font-bold", keys: rows.map((r) => r.employer) },
+            { label: opt ? "OPT or STEM OPT" : "CPT", className: "px-3 py-2 text-right font-bold", keys: rows.map((r) => r.total), descending: true },
+            ...(opt
+              ? [
+                  { label: "OPT", className: "px-3 py-2 text-right font-bold", keys: rows.map((r) => r.opt), descending: true },
+                  { label: "STEM OPT", className: "px-3 py-2 text-right font-bold", keys: rows.map((r) => r.stemOpt), descending: true },
+                ]
+              : []),
+          ]}
+          rows={rows.map((r) => (
                 // The whole row reads its figures: the bar alone is a few pixels tall, with the name's link just over it.
                 <tr
                   key={r.rank}
-                  className={cn("border-b border-border last:border-b-0", paged.hide(i))}
+                  className="border-b border-border last:border-b-0"
                   data-tip={[
                     r.employer,
                     `#${r.rank} of ${rows.length}`,
@@ -104,22 +108,8 @@ export function SevpRowsTable({
                   {opt ? <td className="px-3 py-2 text-right">{fmt(r.stemOpt)}{" "}</td> : null}
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </ScrollBox>
-      </ChartTips>{" "}
-      <Pagination
-        page={paged.page}
-        pageCount={paged.pageCount}
-        onPage={paged.setPage}
-        total={rows.length}
-        perPage={paged.perPage}
-        noun="employers"
-        label={`Pages of ${label}`}
-        scrollTo={top}
-        per={paged.per}
-        className="mt-4"
-      />
+        />
+      </ChartTips>
     </div>
   );
 }

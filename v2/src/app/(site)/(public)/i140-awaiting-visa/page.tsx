@@ -60,6 +60,7 @@ import {
 import { SITE_URL } from "@/lib/constants/site";
 import { formatInt } from "@/lib/format";
 import { FoldedFigures } from "@/components/ui/phone-table";
+import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -173,6 +174,18 @@ export default async function I140AwaitingVisaPage() {
   const indiaYears = classCountry ? yearsFor(classCountry.cells, "India", "ALL") : [];
   const allYears = classCountry ? yearsFor(classCountry.cells, "All Countries", "ALL") : [];
   const latestFullFy = allYears.length ? Math.max(...allYears.map((y) => y.fy)) - 1 : null;
+
+  const indiaNewest = [...indiaYears].reverse();
+  const allOf = (fy: number) => allYears.find((a) => a.fy === fy);
+  const indiaColumns: PagedColumn[] = [
+    { label: "Received in", keys: indiaNewest.map((y) => y.fy), descending: true },
+    { label: "Petitions", keys: indiaNewest.map((y) => y.total), descending: true },
+    { label: "Of every country's", keys: indiaNewest.map((y) => { const all = allOf(y.fy); return all && all.total > 0 ? y.total / all.total : null; }), descending: true, fold: true },
+    { label: "Approved", keys: indiaNewest.map((y) => y.approved), descending: true },
+    { label: "Denied", keys: indiaNewest.map((y) => y.denied), descending: true, fold: true },
+    { label: "Pending", keys: indiaNewest.map((y) => y.pending), descending: true, fold: true },
+    { label: "Denied, of decided", keys: indiaNewest.map((y) => y.denialRate), descending: true, fold: true },
+  ].map((c, i) => ({ ...c, className: `py-1.5 pr-3 font-bold ${i ? "text-right" : ""}` }));
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
@@ -375,17 +388,14 @@ export default async function I140AwaitingVisaPage() {
                 ))}
               </ul>{" "}
               <FinePrint summary="Every year in figures" className="mt-3">
-                <ScrollBox cue label="I-140 petitions for India by fiscal year">
-                  <table className="w-full text-sm sm:min-w-[560px]">
-                    <thead>
-                      <tr className="border-b border-border text-left">
-                        {["Received in", "Petitions", "Of every country's", "Approved", "Denied", "Pending", "Denied, of decided"].map((h, i) => (
-                          <th key={h} scope="col" className={`py-1.5 pr-3 font-bold ${i ? "text-right" : ""} ${[2, 4, 5, 6].includes(i) ? "max-sm:hidden" : ""}`}>{h}{" "}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="tabular-nums">
-                      {[...indiaYears].reverse().map((y) => {
+                <PagedTable
+                  label="I-140 petitions for India by fiscal year"
+                  tableClassName="w-full text-sm sm:min-w-[560px]"
+                  headClassName="border-b border-border text-left"
+                  bodyClassName="tabular-nums"
+                  noun="fiscal years"
+                  columns={indiaColumns}
+                  rows={indiaNewest.map((y) => {
                         const all = allYears.find((a) => a.fy === y.fy);
                         return (
                           <tr key={y.fy} className="border-b border-border/50 max-sm:[&>td]:align-top">
@@ -410,9 +420,7 @@ export default async function I140AwaitingVisaPage() {
                           </tr>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </ScrollBox>
+                />
               </FinePrint>{" "}
               {latestFullFy !== null ? (
                 <div className="mt-6 border-t border-border/60 pt-4">

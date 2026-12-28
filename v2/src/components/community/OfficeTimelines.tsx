@@ -4,7 +4,7 @@ import type { api } from "@convex/_generated/api";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { NoteBanner } from "@/components/ui/note";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, DETAIL_DATES, FIGURE_DATES, OFFICE_STOPS, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
 import type { StepFigure } from "@/lib/reportedSummary";
 import { formatInt } from "@/lib/format";
@@ -49,30 +49,36 @@ const stopText = (day: number | null): string => (day === null ? "" : `${formatI
 
 const place = (o: UscisOffice) => (isCenter(o) ? `the ${o.name}` : `the ${o.name} office`);
 
+const TIMELINE_HEAD = "px-3 py-3 text-sm font-bold";
+
 /** One group's shared timelines: the month each I-485 was filed, then the days to each step. */
 function TimelineRows({ office, name, rows }: { office: UscisOffice; name: string; rows: readonly OfficeTimelineRow[] }) {
   return (
-    <ScrollBox cue label={`${name} timelines shared from ${place(office)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
-      <table className="w-full min-w-[880px] border-collapse text-left text-base">
+    <PagedTable
+      label={`${name} timelines shared from ${place(office)}`}
+      className="mt-6"
+      boxClassName="border-t-2 border-[var(--object-border)]"
+      tableClassName="w-full min-w-[880px] border-collapse text-left text-base"
+      caption={
         <caption className="sr-only">
           {`${name} timelines people shared from ${place(office)}`}
           <KeepWhole>{": the month the I-485 was filed, then the days to each step"}</KeepWhole>
         </caption>
-        <thead className="bg-sage">
-          <tr>
-            <th scope="col" className="px-3 py-3 text-sm font-bold"><KeepWhole>{"I-485 filed"}</KeepWhole>{" "}</th>
-            <th scope="col" className="px-3 py-3 text-sm font-bold">Category{" "}</th>
-            <th scope="col" className="px-3 py-3 text-sm font-bold">Country{" "}</th>
-            {OFFICE_STOPS.map((id) => (
-              <th key={id} scope="col" className="px-3 py-3 text-sm font-bold">
-                {`${STOP_NAME[id] ?? id} `}
-              </th>
-            ))}
-            <th scope="col" className="px-3 py-3 text-sm font-bold">Account updates{" "}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
+      }
+      headClassName="bg-sage"
+      noun="timelines"
+      columns={[
+        { label: <KeepWhole>{"I-485 filed"}</KeepWhole>, sortLabel: "I-485 filed", className: TIMELINE_HEAD, keys: rows.map((r) => r.filedMonth), date: true, descending: true },
+        { label: "Category", className: TIMELINE_HEAD, keys: rows.map((r) => label(CATEGORIES, r.category)) },
+        { label: "Country", className: TIMELINE_HEAD, keys: rows.map((r) => label(COUNTRIES, r.country)) },
+        ...OFFICE_STOPS.map((id) => ({
+          label: STOP_NAME[id] ?? id,
+          className: TIMELINE_HEAD,
+          keys: rows.map((r) => r.stops.find((s) => s.id === id)?.day ?? null),
+        })),
+        { label: "Account updates", className: TIMELINE_HEAD },
+      ]}
+      rows={rows.map((r, i) => (
             <tr key={i} className="border-t-2 border-border/40 align-top">
               <th scope="row" className="px-3 py-3 text-left font-normal tabular-nums">
                 {r.filedMonth ? `${monthName(r.filedMonth)} ` : "No month yet "}
@@ -106,9 +112,7 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
               <td className="px-3 py-3">{`${updatesText(r.updates)} `}</td>
             </tr>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+    />
   );
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
 import { PagedTable } from "@/components/ui/paged-table";
 import type { PostIssuedMonths, PostSummary } from "@/lib/db/consularPosts";
 import { formatInt } from "@/lib/format";
@@ -47,7 +48,7 @@ export function NewestMonthByPost({ posts, byMonth, className }: { posts: readon
         tableClassName="w-full"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
         columns={[
-          { key: "consulate", label: "Consulate", className: "py-1.5 pr-3 text-left font-bold", keys: rows.map((r) => r.name) },
+          { key: "consulate", label: GREEN_CARD_FIELD_LABELS.consularPost, className: "py-1.5 pr-3 text-left font-bold", keys: rows.map((r) => r.name) },
           { key: "employment", label: "Employment", className: "py-1.5 pr-3 text-right font-bold", keys: rows.map((r) => r.employment), descending: true },
           { key: "all", label: "All immigrant visas", className: "py-1.5 text-right font-bold", keys: rows.map((r) => r.all), descending: true },
         ]}

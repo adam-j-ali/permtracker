@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PagedTable } from "@/components/ui/paged-table";
 import { FinePrint } from "@/components/data/FinePrint";
 import { mostlyScheduleA, startsScale, startsSentence, worthShowing, type EmployerStarts } from "@/lib/employerStarts";
 import { formatInt } from "@/lib/format";
@@ -82,22 +83,19 @@ export function StartYears({
           ).
         </p>
       ) : null}{" "}
-      <table aria-labelledby={headingId} className="mt-4 w-full max-w-2xl table-fixed border-collapse text-left tabular-nums">
-        <thead>
-          <tr className="border-b-2 border-border text-sm text-muted-foreground">
-            <th scope="col" className="w-[7rem] py-1.5 pr-4 font-bold">
-              Year{" "}
-            </th>
-            <th scope="col" className="py-1.5 pr-4 font-bold">
-              Wage requests{" "}
-            </th>
-            <th scope="col" className="py-1.5 font-bold">
-              PERM applications{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {years.map((r) => (
+      <PagedTable
+        label={HEADING}
+        className="mt-4 max-w-2xl"
+        caption={<caption className="sr-only">{HEADING}</caption>}
+        tableClassName="w-full table-fixed border-collapse text-left tabular-nums"
+        headClassName="border-b-2 border-border text-sm text-muted-foreground"
+        noun="years"
+        columns={[
+          { label: "Year", className: "w-[7rem] py-1.5 pr-4 font-bold", keys: years.map((r) => r.year), descending: true },
+          { label: "Wage requests", className: "py-1.5 pr-4 font-bold", keys: years.map((r) => r.wageRequests), descending: true },
+          { label: "PERM applications", className: "py-1.5 font-bold", keys: years.map((r) => r.permFiled), descending: true },
+        ]}
+        rows={years.map((r) => (
             <tr key={r.year} className="border-b border-border/60">
               <th scope="row" className="whitespace-nowrap py-2.5 pr-4 align-top text-base font-bold">
                 {r.year}{" "}
@@ -107,8 +105,7 @@ export function StartYears({
               <Count value={r.permFiled} max={max} tone="bg-chart-blue" last />
             </tr>
           ))}
-        </tbody>
-      </table>{" "}
+      />{" "}
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
         A wage request comes months before its PERM application, so a year&apos;s requests can show up as the next
         year&apos;s applications.

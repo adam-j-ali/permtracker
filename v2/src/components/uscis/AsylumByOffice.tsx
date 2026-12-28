@@ -2,7 +2,7 @@ import { BarRows } from "@/components/data/BarRows";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { PendingLink } from "@/components/ui/pending-link";
 import { ASYLUM_COUNTS as history, ASYLUM_COUNTS_SET } from "@/lib/asylumOfficeCounts";
 import { formatInt } from "@/lib/format";
@@ -34,6 +34,20 @@ const COLUMNS = [
 ] as const;
 // The narrowest phones have no room for these two beside the decisions; they print under the office.
 const NARROW_FOLDED = new Set<string>(["filed", "closed"]);
+
+function officeRow(o: { id: string; name: string; quarter: Record<(typeof COLUMNS)[number]["id"], number> }) {
+  return (
+    <tr key={o.id} className="border-b border-border">
+      <th scope="row" className="py-3 pr-2 text-left font-semibold sm:whitespace-nowrap sm:px-3">
+        {o.name}{" "}
+        <FoldedFigures wrap className="min-[360px]:hidden" items={COLUMNS.filter((c) => NARROW_FOLDED.has(c.id)).map((c) => ({ key: c.id, label: c.label, value: formatInt(o.quarter[c.id]) }))} />
+      </th>
+      {COLUMNS.map((c) => (
+        <td key={c.id} className={`px-1 py-3 text-right tabular-nums sm:px-3 ${NARROW_FOLDED.has(c.id) ? "max-[359px]:hidden" : ""}`}>{formatInt(o.quarter[c.id])}{" "}</td>
+      ))}
+    </tr>
+  );
+}
 
 /**
  * I-589s waiting at each asylum office on the last day USCIS published, with FY2022's last day beside each, then what
@@ -74,31 +88,26 @@ export function AsylumByOffice() {
           {`The offices finished ${formatInt(total.quarter.finished)} I-589s, and closed ${formatInt(total.quarter.closed)} of those without deciding on asylum, for example because the application was withdrawn, the person missed the interview, or the case wasn't USCIS's to decide.`}
         </KeepWhole>
       </p>{" "}
-      <ScrollBox cue label="I-589s at each asylum office, October to December 2024" className="mt-3 max-w-4xl">
-        <table className="w-full border-collapse text-sm sm:text-base" aria-labelledby="asylum-office-quarter">
-          <thead>
-            <tr className="border-b-2 border-border text-left">
-              <th scope="col" className="py-2 pr-2 align-bottom sm:px-3">Office{" "}</th>
-              {COLUMNS.map((c) => (
-                <th key={c.id} scope="col" className={`px-1 py-2 text-right align-bottom sm:px-3 ${NARROW_FOLDED.has(c.id) ? "max-[359px]:hidden" : ""}`}>{c.label}{" "}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[...OFFICES, { id: "all", name: "All offices", quarter: total.quarter }].map((o) => (
-              <tr key={o.id} className="border-b border-border">
-                <th scope="row" className="py-3 pr-2 text-left font-semibold sm:whitespace-nowrap sm:px-3">
-                  {o.name}{" "}
-                  <FoldedFigures wrap className="min-[360px]:hidden" items={COLUMNS.filter((c) => NARROW_FOLDED.has(c.id)).map((c) => ({ key: c.id, label: c.label, value: formatInt(o.quarter[c.id]) }))} />
-                </th>
-                {COLUMNS.map((c) => (
-                  <td key={c.id} className={`px-1 py-3 text-right tabular-nums sm:px-3 ${NARROW_FOLDED.has(c.id) ? "max-[359px]:hidden" : ""}`}>{formatInt(o.quarter[c.id])}{" "}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollBox>{" "}
+      <PagedTable
+        label="I-589s at each asylum office, October to December 2024"
+        className="mt-3 max-w-4xl"
+        tableClassName="w-full border-collapse text-sm sm:text-base"
+        caption={<caption className="sr-only">What each office did, October to December 2024</caption>}
+        headClassName="border-b-2 border-border text-left"
+        noun="offices"
+        unpaged
+        columns={[
+          { label: "Office", className: "py-2 pr-2 align-bottom sm:px-3", keys: OFFICES.map((o) => o.name) },
+          ...COLUMNS.map((c) => ({
+            label: c.label,
+            className: `px-1 py-2 text-right align-bottom sm:px-3 ${NARROW_FOLDED.has(c.id) ? "max-[359px]:hidden" : ""}`,
+            keys: OFFICES.map((o) => o.quarter[c.id]),
+            descending: true,
+          })),
+        ]}
+        rows={OFFICES.map((o) => officeRow(o))}
+        foot={officeRow({ id: "all", name: "All offices", quarter: total.quarter })}
+      />{" "}
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         One application can cover a whole family, and the cases an office finished may have been filed years before. USCIS says these counts may not match its other reports.
       </p>{" "}

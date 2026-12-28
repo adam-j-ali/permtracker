@@ -1,8 +1,7 @@
 import Link from "next/link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { ListPages } from "@/components/ui/list-pages";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formPage } from "@/lib/uscisForms";
 import { cn } from "@/lib/utils";
 
@@ -17,26 +16,19 @@ export interface PostedFormRow {
 
 /** USCIS's posted time at one place, a row a form and category; where it prints a note instead, the note. */
 export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow[]; label: string }) {
-  const bodyId = `posted-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
-    <>
-    <ScrollBox className="mt-4 max-w-3xl" label={label}>
-      <table className="w-full text-left text-base">
-        <thead>
-          <tr>
-            <th scope="col" className="py-2 pr-2 font-semibold sm:pr-4">
-              Form{" "}
-            </th>
-            <th scope="col" className="py-2 pr-2 font-semibold sm:pr-4">
-              What it is{" "}
-            </th>
-            <th scope="col" className="whitespace-nowrap py-2 font-semibold">
-              Posted time{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody id={bodyId}>
-          {rows.map((r) => (
+    <PagedTable
+      className="mt-4 max-w-3xl"
+      label={label}
+      tableClassName="w-full text-left text-base"
+      perPage={rows.length}
+      noun="forms and categories"
+      columns={[
+        { label: "Form", className: "py-2 pr-2 font-semibold sm:pr-4", keys: rows.map((r) => r.form) },
+        { label: "What it is", className: "py-2 pr-2 font-semibold sm:pr-4", keys: rows.map((r) => r.label ?? r.subtype) },
+        { label: "Posted time", className: "whitespace-nowrap py-2 font-semibold", keys: rows.map((r) => r.posted), descending: true },
+      ]}
+      rows={rows.map((r) => (
             <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
               <td className="whitespace-nowrap py-2 pr-2 font-mono sm:pr-4">
                 {formPage(r.form.toLowerCase()) ? (
@@ -54,10 +46,6 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
               </td>
             </tr>
           ))}
-        </tbody>
-      </table>
-    </ScrollBox>{" "}
-      <ListPages listId={bodyId} total={rows.length} perPage={rows.length} phonePerPage={10} paramKey="posted" noun="forms and categories" />
-    </>
+    />
   );
 }

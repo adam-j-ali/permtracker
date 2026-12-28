@@ -63,7 +63,8 @@ describe("SevpEmployerTable, a page at a time", () => {
     expect(html).toContain("Employer 25<");
     expect(html).not.toContain("Employer 26<");
     // The rows a phone's page leaves out are hidden there before scripts run.
-    expect((html.match(/<tr class="[^"]*max-sm:hidden/g) ?? []).length).toBe(15);
+    expect(html).toContain("@media (max-width: 639px)");
+    expect(html).toContain(":nth-child(n+11)");
   });
 
   it("keeps every rank a pager away, with the place said and a rows-per-page choice", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
 import { monthSpanWords, timeFrameMonths } from "@/lib/timeFrame";
@@ -53,27 +53,27 @@ export function IssuedByCategory({
           label={`Pick the months of visas by ${noun.toLowerCase()}`}
         />
       </div>{" "}
-      <ScrollBox cue label={`Immigrant visas issued abroad, by ${noun.toLowerCase()}`} className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
-        <table className="w-full text-left text-base sm:min-w-[32rem]">
-          <caption className="sr-only">{`Immigrant visas issued abroad by ${noun.toLowerCase()}`}{" "}</caption>
-          <thead className="border-b-2 border-border bg-sage">
-            <tr>
-              <th scope="col" className="px-2 py-3 sm:px-4 font-bold">{noun}{" "}</th>
-              <th scope="col" className="px-2 py-3 sm:px-4 text-right font-bold">{monthName(newest)}{" "}</th>
-              <th scope="col" className="px-2 py-3 sm:px-4 text-right font-bold">{period}{" "}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([c, n]) => (
+      <PagedTable
+        label={`Immigrant visas issued abroad, by ${noun.toLowerCase()}`}
+        className="mt-4"
+        boxClassName="border-t-2 border-[var(--object-border)] bg-card"
+        tableClassName="w-full text-left text-base sm:min-w-[32rem]"
+        caption={<caption className="sr-only">{`Immigrant visas issued abroad by ${noun.toLowerCase()}`}{" "}</caption>}
+        headClassName="border-b-2 border-border bg-sage"
+        noun={noun === "Category" ? "categories" : "visa classes"}
+        columns={[
+          { label: noun, className: "px-2 py-3 sm:px-4 font-bold", keys: rows.map(([c]) => c) },
+          { label: monthName(newest), className: "px-2 py-3 sm:px-4 text-right font-bold", keys: rows.map(([, n]) => n[n.length - 1] ?? 0), descending: true },
+          { label: period, className: "px-2 py-3 sm:px-4 text-right font-bold", keys: rows.map(([, n]) => sum(n, counted.from, counted.to)), descending: true },
+        ]}
+        rows={rows.map(([c, n]) => (
               <tr key={c} className="border-b border-border last:border-b-0">
                 <th scope="row" className="px-2 py-3 sm:px-4 font-bold">{c}{" "}</th>
                 <td className="px-2 py-3 sm:px-4 text-right tabular-nums">{formatInt(n[n.length - 1] ?? 0)}{" "}</td>
                 <td className="px-2 py-3 sm:px-4 text-right tabular-nums">{formatInt(sum(n, counted.from, counted.to))}{" "}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </ScrollBox>
+      />
     </>
   );
 }

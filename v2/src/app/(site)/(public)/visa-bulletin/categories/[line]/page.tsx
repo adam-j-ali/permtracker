@@ -46,14 +46,14 @@ import {
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import type { BulletinMonth, CountryKey } from "@/lib/perm";
+import type { BulletinMonth, CountryKey, Cutoff } from "@/lib/perm";
 import { getFamilyLineCounts, getLineCounts } from "@/lib/db/bulletinLine";
 import { categoriesIn, getFamilyLinePace, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
 import { getFamilyBulletinSeries, getVisaBulletins } from "@/lib/db/publicData";
 import { DAYS_PER_MONTH, easternDay } from "@/lib/time";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
@@ -66,6 +66,10 @@ import { GuidesFor } from "@/components/content/GuidesFor";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
+
+const YEAR_HEAD = "px-4 py-3 font-bold max-sm:px-2";
+/** A cutoff orders by its date; "current" and "unavailable" have none, so they sit last. */
+const cutoffKey = (c: Cutoff) => (c.kind === "date" ? c.iso : null);
 export const dynamicParams = true;
 
 /** Lines the green card line calculator covers. */
@@ -341,20 +345,22 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
               State Department plans visa numbers for. Newest first.
             </p>{" "}
             {/* A phone's "More" button sits at the box's top, so the table starts under it and no heading is covered. */}
-            <ScrollBox cue label="Cutoffs a fiscal year at a time" className="mt-4 max-sm:pt-14">
-              <table className="w-full sm:min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-base">
-                <thead className="border-b-2 border-border bg-sage">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 font-bold max-sm:px-2">Fiscal year{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold max-sm:px-2">Moved{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold max-sm:hidden">First bulletin{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold max-sm:px-2">Last bulletin{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold max-sm:hidden">Steps back{" "}</th>
-                  </tr>
-                </thead>
-                <tbody translate="no">
-                  {years.map((y) => (
-                    <tr key={y.fy} className="border-b border-border last:border-b-0">
+            <PagedTable
+              label="Cutoffs a fiscal year at a time"
+              className="mt-4"
+              boxClassName="max-sm:pt-14"
+              tableClassName="w-full sm:min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-base"
+              headClassName="border-b-2 border-border bg-sage"
+              noun="fiscal years"
+              columns={[
+                { label: "Fiscal year", className: YEAR_HEAD, keys: years.map((y) => y.fy), descending: true },
+                { label: "Moved", className: YEAR_HEAD, keys: years.map((y) => y.movedDays), descending: true },
+                { label: "First bulletin", className: YEAR_HEAD, keys: years.map((y) => cutoffKey(y.start.cutoff)), date: true, descending: true, fold: true },
+                { label: "Last bulletin", className: YEAR_HEAD, keys: years.map((y) => cutoffKey(y.end.cutoff)), date: true, descending: true },
+                { label: "Steps back", className: YEAR_HEAD, keys: years.map((y) => y.backwards), descending: true, fold: true },
+              ]}
+              rows={years.map((y) => (
+                    <tr translate="no" key={y.fy} className="border-b border-border last:border-b-0">
                       <th scope="row" className="px-4 py-3 font-bold tabular-nums max-sm:px-2 max-sm:align-top">
                         FY{y.fy}
                         {y.partial ? <span className="font-normal text-muted-foreground"> (part)</span> : null}{" "}
@@ -388,9 +394,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
                       <td className="px-4 py-3 tabular-nums max-sm:hidden">{y.backwards}{" "}</td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </ScrollBox>
+            />
           </section>
         </div>
       </PhonePart>

@@ -26,7 +26,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { getNvcReadings } from "@/lib/db/nvcTimes";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { formatDays } from "@/lib/format";
@@ -215,18 +215,24 @@ export default async function NvcProcessingTimesPage() {
           <StepBothSources groups={["consular"]} here={NVC_TIMES_PATH} foldOnPhone />
 
           <PageSection id="every-week" title="Every week" foldOnPhone foldLine={`${readings.length} weeks, newest first`}>
-            <ScrollBox label="The National Visa Center's dates, week by week" cue className="border-2 border-border">
-              <table className="w-full text-left text-base">
-                <thead className="border-b-2 border-border">
-                  <tr>
-                    <th scope="col" className="px-3 py-3">Week{" "}</th>
-                    {steps.map((s) => (
-                      <th key={s.key} scope="col" className="min-w-44 px-3 py-3 max-sm:hidden">{s.doing}{" "}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {readings.map((r) => (
+            <PagedTable
+              label="The National Visa Center's dates, week by week"
+              boxClassName="border-2 border-border"
+              tableClassName="w-full text-left text-base"
+              headClassName="border-b-2 border-border"
+              noun="weeks"
+              columns={[
+                { label: "Week", className: "px-3 py-3", keys: readings.map((r) => r.asOf), date: true, descending: true },
+                ...steps.map((s) => ({
+                  label: s.doing,
+                  className: "min-w-44 px-3 py-3",
+                  keys: readings.map((r) => s.through(r) ?? null),
+                  date: true,
+                  descending: true,
+                  fold: true,
+                })),
+              ]}
+              rows={readings.map((r) => (
                     <tr key={r.asOf} className="border-t border-border">
                       <th scope="row" className="px-3 py-3 font-semibold sm:whitespace-nowrap">
                         {day(r.asOf)}{" "}
@@ -257,9 +263,7 @@ export default async function NvcProcessingTimesPage() {
                       })}
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </ScrollBox>
+            />
           </PageSection>
 
           <PageSection id="questions" title="Common questions" foldOnPhone foldLine={`${questions.length} questions, answered.`}>

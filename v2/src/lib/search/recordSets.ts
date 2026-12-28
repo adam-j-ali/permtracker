@@ -9,6 +9,7 @@
  * (perm_entities), the law firm rankings (firm_ranks) and each firm's work outside PERM (firm_programs).
  */
 
+import { GREEN_CARD_FIELD_LABELS } from "@convex/lib/perm/greenCard";
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { CATEGORIES, COUNTRIES, RFE_NOTICES, RFE_OUTCOMES, ROUTES } from "@convex/lib/communityTimeline";
@@ -1491,7 +1492,7 @@ const IV_ISSUED: RecordSet = {
       label: "Counted by",
       kind: "choice",
       sql: "dim",
-      choices: { fsc: "Country charged to", post: "Consulate" },
+      choices: { fsc: "Country charged to", post: GREEN_CARD_FIELD_LABELS.consularPost },
       note: "State counts every visa twice: once under the country it's charged to, once under the consulate that issued it.",
     },
     { key: "place", label: "Country or consulate", kind: "text", sql: "key", words: true, group: true },
@@ -1524,7 +1525,7 @@ const NIV_ISSUED: RecordSet = {
   table: "niv_issuances",
   fields: [
     { key: "month", label: "Month", kind: "date", sql: "month", grain: "month", stored: "month" },
-    { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },
+    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
     // "+" keeps SQLite off the class's own index (visa_class, month) for a count by class: walking it fetched every
     // row of every month to test the consulate (10.8 s for one consulate's 24 months, Dec 14 2026), where the key's
     // month range reads only those months.
@@ -1588,7 +1589,7 @@ const IV_SCHEDULING: RecordSet = {
   table: "iv_scheduling",
   fields: [
     { key: "as_of", label: "State's update", kind: "date", sql: "as_of" },
-    { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },
+    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
     { key: "category", label: "Category", kind: "choice", sql: "category", choices: IV_CATEGORY_LABEL },
     {
       key: "month",
@@ -1664,7 +1665,7 @@ const VISA_WAITS: RecordSet = {
   base: `post_key <> '${DEPARTMENT_KEY}'`,
   fields: [
     { key: "reading", label: "State's update", kind: "date", sql: "reading" },
-    { key: "post", label: "Consulate", kind: "text", sql: "post", words: true, group: true },
+    { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
     { key: "column", label: "Visa and wait", kind: "choice", sql: WAIT_COLUMN, choices: Object.fromEntries(WAIT_COLUMNS.map((c) => [waitKey(c.key), c.label])) },
     { key: "interview", label: "Interview", kind: "choice", sql: "interview", choices: { required: "Interview required", waiver: "Interview waived" } },
     { key: "wait_text", label: "As State printed it", kind: "text", sql: "wait_text" },
@@ -3105,7 +3106,7 @@ const REPORTED_WHO: readonly RecordField[] = [
   { key: "country", label: "Country of chargeability", kind: "text", sql: "country", words: true, group: true, none: "Country not said" },
   { key: "office", label: "USCIS office", kind: "text", sql: "office_name", words: true, group: true, none: "Office not said" },
   { key: "center", label: "Service center for the I-140", kind: "choice", sql: "center", choices: { NSC: "Nebraska", TSC: "Texas" }, none: "Center not said" },
-  { key: "consulate", label: "Consulate", kind: "text", sql: "post_name", words: true, group: true, none: "Consulate not said" },
+  { key: "consulate", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post_name", words: true, group: true, none: "Post not said" },
 ];
 const FOUND_IN: RecordField = { key: "found", label: "Posted in", kind: "text", sql: "found_in", group: true };
 

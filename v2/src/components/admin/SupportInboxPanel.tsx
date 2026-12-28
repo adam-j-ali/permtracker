@@ -57,8 +57,8 @@ export function SupportInboxPanel() {
       openRow={list?.rows.find((r) => r.key === open?.key) ?? open}
       onOpen={setOpen}
       messages={read === undefined ? undefined : (read?.messages ?? null)}
-      onSetRead={(keys, value) => void setRead({ keys, read: value })}
-      onAllRead={() => void setAllRead({})}
+      onSetRead={(keys, value) => setRead({ keys, read: value })}
+      onAllRead={() => setAllRead({})}
       onNotSpam={(id) => release(email(id))}
       onSpam={(id) => markSpam(email(id))}
       onDelete={(id) => deleteHeld(email(id))}

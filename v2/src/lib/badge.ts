@@ -1,6 +1,7 @@
 import { longDate, MONTH_ABBR, monthYear } from "@convex/lib/months";
 import { ISO_MONTH_RE } from "@convex/lib/months";
-import type { MedianKey } from "@/lib/badgeFigures";
+import { WAIT_FORMS, type FormWait, type MedianKey } from "@/lib/badgeFigures";
+import type { FormPage } from "@/lib/uscisForms";
 import { NVC_TIMES_PATH, type NvcStepKey } from "@/lib/nvcTimes";
 import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 /**
@@ -86,6 +87,8 @@ export interface BadgeData {
   medians?: Partial<Record<MedianKey, { months: number; asOf: string }>>;
   nvc?: Partial<Record<NvcStepKey, { through: string; asOf: string }>>;
   daca?: { months: number; asOf: string } | null;
+  /** How long each other USCIS form takes, by its page's slug (lib/badgeFigures formWaits). */
+  formWaits?: Partial<Record<string, FormWait>>;
 
   /** The first and last fiscal year of the DOL files the PERM decision count comes from. */
   permYears?: { first: number; last: number } | null;
@@ -138,6 +141,8 @@ export interface BadgeDef {
   styles: readonly BadgeStyle[];
   /** A figure its publisher stopped printing: listed last in its group and left off the wall while it has none. */
   stopped?: true;
+  /** Listed on the catalogue only while it has a figure: USCIS posts no time and prints no median for some forms. */
+  optional?: true;
   resolve: (d: BadgeData) => BadgeFigure | null;
 }
 
@@ -238,6 +243,33 @@ function median(key: MedianKey, label: string, slug: string, what: string): Badg
     resolve: (d) => {
       const m = d.medians?.[key];
       return m ? { value: monthsPhrase(m.months), asOf: m.asOf, source: USCIS } : null;
+    },
+  };
+}
+
+/** How long one of USCIS's other forms takes: its posted time, or the quarter's median where it posts none. */
+function formWait(page: FormPage): BadgeDef {
+  return {
+    id: `uscis-wait-${page.slug}`,
+    group: "USCIS",
+    label: page.form,
+    href: `/uscis-processing-times/${page.slug}`,
+    meaning: `How long USCIS takes on Form ${page.form}, ${page.name}.`,
+    styles: ["card", "shield"],
+    optional: true,
+    alt: (v) => `USCIS time for Form ${page.form}: ${v}`,
+    resolve: (d) => {
+      const w = d.formWaits?.[page.slug];
+      if (!w) return null;
+      return {
+        value: w.value,
+        asOf: w.asOf,
+        source: USCIS,
+        meaning:
+          w.from === "posted"
+            ? `The time USCIS posts for Form ${page.form}, ${page.name}, across its categories and offices: it finished 80% of cases within it.`
+            : `The median months USCIS took to decide Form ${page.form}, ${page.name}, in its newest quarter: half took less.`,
+      };
     },
   };
 }
@@ -424,6 +456,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
   median("i765", "I-765 with I-485", "i-765", "a work permit filed with a pending I-485"),
   median("i90", "I-90", "i-90", "an I-90"),
   median("n400", "N-400", "n-400", "an N-400"),
+  ...WAIT_FORMS.map(formWait),
   {
     id: "daca-renewal",
     group: "USCIS",

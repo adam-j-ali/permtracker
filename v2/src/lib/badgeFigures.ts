@@ -4,10 +4,10 @@
  */
 import { dacaPostedTimes } from "@/lib/caseStepFigures";
 import { NVC_STEPS, type NvcReading, type NvcStepKey } from "@/lib/nvcTimes";
-import { FORM_PAGES } from "@/lib/uscisForms";
+import { FORM_PAGES, type FormPage } from "@/lib/uscisForms";
 import { KEY_FORMS, leadRow } from "@/lib/uscisKeyForms";
-import type { UscisPosted } from "@/lib/uscisPosted";
-import { pickFormRow } from "@/lib/uscisQuarterlyShape";
+import { isCurrent, postedByCategory, type UscisPosted } from "@/lib/uscisPosted";
+import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 
 export const MEDIAN_KEYS = ["i140", "i485", "i130", "i765", "i90", "n400"] as const;
 export type MedianKey = (typeof MEDIAN_KEYS)[number];
@@ -39,6 +39,42 @@ export function medianFigures(quarter: { quarterEnd: string; forms: readonly For
   for (const key of MEDIAN_KEYS) {
     const months = MEDIAN_LINE[key](quarter.forms)?.medianMonths;
     if (typeof months === "number") out[key] = { months, asOf: quarter.quarterEnd };
+  }
+  return out;
+}
+
+/** The forms with no badge of their own above (a median's, or DACA's renewal). */
+const OWN_BADGE: ReadonlySet<string> = new Set([...MEDIAN_KEYS, "i821d"]);
+export const WAIT_FORMS: readonly FormPage[] = FORM_PAGES.filter((p) => !OWN_BADGE.has(p.slug.replace("-", "")));
+
+export interface FormWait extends Dated {
+  value: string;
+  from: "posted" | "median";
+}
+
+/**
+ * How long each of those forms takes, by slug: USCIS's posted time while its posting is current (the shortest to the
+ * longest across the form's categories and offices), else the median of the form page's lead line in the newest
+ * quarter. A form with neither is left out.
+ */
+export function formWaits(
+  posted: UscisPosted | null,
+  quarter: { quarterEnd: string; forms: readonly FormRow[] } | null,
+  today: string,
+): Partial<Record<string, FormWait>> {
+  const out: Partial<Record<string, FormWait>> = {};
+  const current = posted && isCurrent(posted, today) ? posted : null;
+  for (const page of WAIT_FORMS) {
+    const categories = current ? postedByCategory(current, page.form) : [];
+    const months = categories.flatMap((c) => (c.min === null || c.max === null ? [] : [c.min, c.max]));
+    if (current && months.length > 0) {
+      const min = Math.min(...months);
+      const max = Math.max(...months);
+      out[page.slug] = { value: min === max ? monthsPhrase(min) : `${min} to ${monthsPhrase(max)}`, asOf: current.published, from: "posted" };
+      continue;
+    }
+    const median = quarter ? leadRow(quarter.forms.filter((f) => f.form === page.form), page)?.medianMonths : null;
+    if (quarter && typeof median === "number") out[page.slug] = { value: monthsPhrase(median), asOf: quarter.quarterEnd, from: "median" };
   }
   return out;
 }
