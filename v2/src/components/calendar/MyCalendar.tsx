@@ -1,5 +1,6 @@
 "use client";
 
+import { isTodoLabel } from "@convex/lib/todos";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
@@ -118,13 +119,13 @@ function EstimateCard({ cases, w, step, first, today }: CaseWindow & { first: bo
 
 function DayCard({ d, first, today }: { d: CalendarDayGroup; first: boolean; today: string }) {
   const n = daysBetween(today, d.date);
-  const when = n === 0 ? (d.due ? "Due today" : "Today") : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
+  const when = n === 0 ? (d.due ? "Due today" : "Today") : n < 0 ? `${dayCount(-n)} late` : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
   return (
     <DatedCard className={d.due ? "object object-todo" : first ? "object object-mine" : undefined}>
       <p className="font-mono text-sm font-bold text-muted-foreground">{when}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(d.date)}</p>{" "}
       {d.all.map((words) => (
-        <p key={words} className="mt-1 text-base font-semibold">
+        <p key={words} className="mt-1 text-base font-semibold" data-private={isTodoLabel(words) ? true : undefined}>
           <KeepWhole>{words}</KeepWhole>{" "}
         </p>
       ))}{" "}

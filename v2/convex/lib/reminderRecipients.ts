@@ -5,6 +5,7 @@
  *
  * @module
  */
+import { TODO_TYPE } from "./todos";
 import { getDeadlineUrgency, formatDeadlineType } from "./digestHelpers";
 import { deadlineDigestWords } from "./deadlineDigestWords";
 import { canonicalAddress } from "./canonicalAddress";
@@ -293,6 +294,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
   for (const r of reminders) {
     // A court hearing is reminded to the account alone: the Privacy Policy names no other use (lib/courtHearings.ts).
     if (r.deadlineType === HEARING_REMINDER_TYPE) continue;
+    // And a to-do, the owner's own note (lib/todos.ts).
+    if (r.deadlineType === TODO_TYPE) continue;
     // So is an asylum interview (lib/asylumInterview.ts).
     if (r.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) continue;
     // And the reminder to look at a visa status again (lib/visaLooks.ts).

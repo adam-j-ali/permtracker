@@ -410,6 +410,8 @@ const digestDeadlineValidator = v.object({
   // To the person waiting on the case, what the subject says and who does the step (perm/deadlines/ownCaseWords.ts).
   title: v.optional(v.string()),
   close: v.optional(v.string()),
+  // The person's own to-do, not a legal deadline (lib/todos.ts).
+  todo: v.optional(v.boolean()),
 });
 
 /**

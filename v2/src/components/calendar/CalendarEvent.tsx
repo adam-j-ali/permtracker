@@ -15,6 +15,7 @@ import { CheckIcon } from "@phosphor-icons/react/ssr";
 
 import { type CalendarEvent as CalendarEventType, STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
 import { isUrgent } from "@/lib/calendar/dayCounts";
+import { TODO_TYPE } from "@convex/lib/todos";
 import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
@@ -83,7 +84,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-3 border-t border-border bg-muted px-3 py-2">
-        <span className="text-sm font-semibold">{event.title.split(":")[0]}</span>{" "}
+        <span className="text-sm font-semibold" data-private={event.deadlineType === TODO_TYPE ? true : undefined}>{event.deadlineType === TODO_TYPE ? splitEventTitle(event).what : event.title.split(":")[0]}</span>{" "}
         <span
           className={cn(
             "shrink-0 text-sm font-semibold tabular-nums",
@@ -105,6 +106,8 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
   urgent: string | null;
   /** What's due ("PWD expires"). */
   title: string;
+  /** It's the person's own words (a to-do), which the privacy mask blurs. */
+  ownWords?: boolean;
   /** Whose it is: the person, then the employer where the grid has room for both, so a narrow square still tells two
    *  cases at one employer apart. The privacy mask blurs them alone. */
   person?: string;
@@ -114,7 +117,7 @@ interface EventPillProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEleme
 }
 
 /** A link to the case, so a keyboard reaches it (the grid's own event box takes no focus). */
-const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, person, employer, done, style, className, ...rest }, ref) => (
+const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, urgent, title, ownWords, person, employer, done, style, className, ...rest }, ref) => (
   <Link
     ref={ref}
     href={href}
@@ -126,7 +129,7 @@ const EventPill = forwardRef<HTMLAnchorElement, EventPillProps>(({ href, color, 
     <span className="event-title">
       <span className="event-line">
         {done ? <CheckIcon aria-hidden="true" weight="bold" className="mr-1 inline-block size-3.5 align-[-2px] text-muted-foreground" /> : null}
-        {title}
+        {ownWords ? <span data-private>{title}</span> : title}
       </span>{" "}
       {urgent || person || employer ? (
         <span className="event-line event-whose font-normal">
@@ -172,6 +175,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
             color={STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
             urgent={urgent}
             title={what}
+            ownWords={event.deadlineType === TODO_TYPE}
             person={event.person}
             employer={employer}
             done={event.urgency === "done"}

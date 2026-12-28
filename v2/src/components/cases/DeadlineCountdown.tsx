@@ -40,7 +40,7 @@ export function DaysChip({ days, className }: { days: number; className?: string
   );
 }
 
-export function DeadlineCountdown({ deadline, label, className }: { deadline: string; label: string; className?: string }) {
+export function DeadlineCountdown({ deadline, label, ownWords = false, className }: { deadline: string; label: string; ownWords?: boolean; className?: string }) {
   const days = getDaysUntilDeadline(deadline);
   const { value, unit } = countdownParts(days);
   const urgency = getUrgencyLevel(days);
@@ -56,7 +56,7 @@ export function DeadlineCountdown({ deadline, label, className }: { deadline: st
         <span className="text-xs font-semibold leading-tight">{unit}</span>
       </div>{" "}
       <div className="flex min-w-0 flex-col justify-center">
-        <span className="break-words font-semibold leading-tight">
+        <span className="break-words font-semibold leading-tight" data-private={ownWords ? true : undefined}>
           {label}
         </span>{" "}
         <span className="font-mono text-sm text-soft">{formatDeadlineDate(deadline)}</span>

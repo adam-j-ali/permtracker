@@ -47,9 +47,9 @@ export default function UrgencyGroup({ title, items, urgency, maxItems = 5, keep
       </h3>
       {/* An empty group is its zero alone, with no line saying nothing is due: nothing to say, say nothing. */}
       {items.length === 0 ? null : (
-        <div className="space-y-1.5 px-2 pb-2 [&>a]:bg-card [&>a]:px-3">
+        <div className="space-y-1.5 px-2 pb-2 [&>a]:bg-card [&>a]:px-3 [&>div>a]:px-3">
           {shown.map((item) => (
-            <DeadlineItemCard key={`${item.caseId}-${item.type}-${item.dueDate}`} deadline={item} />
+            <DeadlineItemCard key={`${item.caseId}-${item.type}-${item.dueDate}-${item.noteId ?? ""}`} deadline={item} />
           ))}
           {hidden > 0 ? (
             <button

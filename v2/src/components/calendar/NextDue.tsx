@@ -10,7 +10,8 @@ import { NavLink } from "@/components/ui/nav-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import type { CalendarEvent } from "@/lib/calendar/types";
-import { deadlineLine } from "@/lib/cases/deadlineRows";
+import { boardLine } from "@/lib/cases/deadlineRows";
+import { TODO_TYPE } from "@convex/lib/todos";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const SHOWN = 3;
@@ -23,7 +24,7 @@ const SHOWN = 3;
 export function NextDue({ deadlines }: { deadlines: readonly CalendarEvent[] }) {
   const [allLate, setAllLate] = useState(false);
   const sorted = useMemo(() => [...deadlines].sort((a, b) => a.start.getTime() - b.start.getTime()), [deadlines]);
-  const line = deadlineLine(deadlines);
+  const line = boardLine(deadlines.map((e) => ({ daysUntil: e.daysUntil, todo: e.deadlineType === TODO_TYPE })));
   if (line === null) return null;
   const late = sorted.filter((e) => e.daysUntil < 0).length;
   const shown = sorted.slice(0, allLate ? Math.max(SHOWN, late) : SHOWN);
@@ -43,7 +44,7 @@ export function NextDue({ deadlines }: { deadlines: readonly CalendarEvent[] }) 
                 showLoading={false}
                 className="flex h-full flex-col gap-3 border-2 border-border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <DeadlineCountdown deadline={format(e.start, "yyyy-MM-dd")} label={what} />{" "}
+                <DeadlineCountdown deadline={format(e.start, "yyyy-MM-dd")} label={what} ownWords={e.deadlineType === TODO_TYPE} />{" "}
                 {employer || e.positionTitle ? (
                   <span className="mt-auto block min-w-0 border-t border-border pt-2 text-sm">
                     {employer ? (

@@ -26,6 +26,7 @@ import { CalendarIcon } from "@phosphor-icons/react/ssr";
 
 import type { CalendarEvent } from "@/lib/calendar/types";
 import { STAGE_COLORS, RECORDED_EVENT_TYPES } from "@/lib/calendar/types";
+import { TODO_TYPE } from "@convex/lib/todos";
 import { splitEventTitle } from "@/lib/calendar/event-mapper";
 import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
@@ -220,7 +221,7 @@ export function CalendarMobileList({
                   >
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-3 font-semibold leading-snug">
-                        {keepWhole(what)}
+                        {event.deadlineType === TODO_TYPE ? <span data-private>{keepWhole(what)}</span> : keepWhole(what)}
                         {employer ? (
                           <>
                             {": "}

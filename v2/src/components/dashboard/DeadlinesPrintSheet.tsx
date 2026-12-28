@@ -23,14 +23,14 @@ export function DeadlinesPrintSheet({ items, printedOn }: { items: readonly Dead
             const name = caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, d.ownTitle);
             const who = [d.positionTitle, shownWorker(d.beneficiaryName)].filter((s) => s && s !== name).join(", ");
             return (
-              <tr key={`${d.caseId}-${d.type}-${d.dueDate}`} className="break-inside-avoid border-b border-black/30 align-top">
+              <tr key={`${d.caseId}-${d.type}-${d.dueDate}-${d.noteId ?? ""}`} className="break-inside-avoid border-b border-black/30 align-top">
                 <td className="py-1.5"><span aria-hidden="true" className="inline-block size-3.5 border border-black" /></td>
                 <td className="py-1.5 pr-3 font-semibold tabular-nums">{d.daysUntil < 0 ? `${formatDeadlineDate(d.dueDate)}, overdue` : formatDeadlineDate(d.dueDate)}</td>
                 <td className="py-1.5 pr-3" data-private>
                   <span className="block font-semibold">{name}</span>{" "}
                   {who ? <span className="block text-xs">{who}</span> : null}
                 </td>
-                <td className="py-1.5">{keepWhole(d.label)}</td>
+                <td className="py-1.5" data-private={d.noteId ? true : undefined}>{keepWhole(d.label)}</td>
               </tr>
             );
           })}

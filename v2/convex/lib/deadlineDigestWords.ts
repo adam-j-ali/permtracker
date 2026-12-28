@@ -33,7 +33,7 @@ const needs = (n: number) => (n === 1 ? "needs" : "need");
  * The words for a digest's rows: how many are overdue, how many are court hearings, visa statuses to look at and NVC's
  * news (by their rows' names). A most urgent row with a title of its own (perm/deadlines/ownCaseWords.ts) opens the email.
  */
-export function digestItemWords(items: readonly { urgency: string; deadlineType: string; daysUntil: number; title?: string; note?: string }[]): DeadlineDigestWords {
+export function digestItemWords(items: readonly { urgency: string; deadlineType: string; daysUntil: number; title?: string; note?: string; todo?: boolean }[]): DeadlineDigestWords {
   const lead = items[0];
   if (lead?.title) {
     const more = items.length - 1;
@@ -53,7 +53,8 @@ export function digestItemWords(items: readonly { urgency: string; deadlineType:
     const line = `${lead.deadlineType}${lead.daysUntil >= 0 && ENDS_IN_A_VERB.test(lead.deadlineType) ? "" : ":"} ${formatRelativeDays(lead.daysUntil).toLowerCase()}`;
     return { subject: line, headline: line, preview: lead.note ?? line };
   }
-  return deadlineDigestWords(items.length, items.filter((i) => i.urgency === "overdue").length, hearings, looks, nvc, notices.filter((n) => n !== null).length);
+  const todos = items.filter((i) => i.todo).length;
+  return deadlineDigestWords(items.length, items.filter((i) => i.urgency === "overdue").length, hearings, looks, nvc, notices.filter((n) => n !== null).length + todos);
 }
 
 export function deadlineDigestWords(total: number, overdue: number, hearings: number = 0, looks: number = 0, nvc: number = 0, notices: number = 0): DeadlineDigestWords {

@@ -7,6 +7,7 @@ import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
 import { caseTitle } from "@convex/lib/caseLabel";
 
 import { PrintWeek } from "@/components/dashboard/PrintWeek";
+import { TodoTick } from "@/components/todos/TodoTick";
 import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
@@ -79,15 +80,16 @@ function Rows({ dates, nameOf, className }: { dates: readonly DeadlineItem[]; na
         // A case the page can't name yet is named as its own row on the cases page is.
         const title = own?.title ?? caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, d.ownTitle);
         return (
-          <li key={`${d.caseId}:${d.type}:${d.label}:${d.dueDate}`}>
+          <li key={`${d.caseId}:${d.type}:${d.label}:${d.dueDate}:${d.noteId ?? ""}`} className={d.noteId ? "flex items-center gap-1 pl-2" : undefined}>
+            {d.noteId ? <TodoTick caseId={d.caseId} noteId={d.noteId} words={d.label} /> : null}
             <Link
               href={`/cases/${d.caseId}`}
-              className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-tint focus-visible:-outline-offset-4 motion-reduce:transition-none sm:px-5 @xl:grid-cols-[9rem_minmax(0,1fr)_auto] @xl:gap-x-6"
+              className="grid min-h-11 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-tint focus-visible:-outline-offset-4 motion-reduce:transition-none sm:px-5 @xl:grid-cols-[9rem_minmax(0,1fr)_auto] @xl:gap-x-6"
             >
               <span className={cn("font-heading text-lg font-bold @xl:col-start-1 @xl:row-start-1", late && "text-destructive-text")}>{formatDeadlineDate(d.dueDate)}</span>{" "}
               {/* On a phone how far it is sits beside the date, and what it is runs the width under both. */}
               <span className="col-span-2 row-start-2 min-w-0 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
-                <span className="block text-base font-semibold">
+                <span className="block text-base font-semibold" data-private={d.noteId ? true : undefined}>
                   <KeepWhole>{d.label}</KeepWhole>
                 </span>{" "}
                 <span className="block text-base text-muted-foreground" data-private={own && !own.named ? undefined : true}>

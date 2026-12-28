@@ -1,5 +1,6 @@
 import type { DeadlineItem } from "@convex/lib/dashboardTypes";
 import { lowerFirst } from "@convex/lib/format";
+import { TODO_TYPE } from "@convex/lib/todos";
 
 /** Rows under one key as one: the first of them, its words joined to the others' ("PWD expires and ETA window closes"). A row with no key stays its own. */
 export function joinedByKey<T>(items: readonly T[], keyOf: (d: T) => string | null, wordsOf: (d: T) => string, withWords: (d: T, words: string) => T): T[] {
@@ -23,7 +24,8 @@ export function joinedByKey<T>(items: readonly T[], keyOf: (d: T) => string | nu
  * due reads together: "PWD expiration and ETA 9089 filing window closes".
  */
 export function oneRowADay(items: readonly DeadlineItem[]): DeadlineItem[] {
-  return joinedByKey(items, (d) => `${d.caseId}|${d.dueDate}`, (d) => d.label, (d, label) => ({ ...d, label }));
+  // A to-do keeps its own row: it's ticked on its own, and it isn't a deadline.
+  return joinedByKey(items, (d) => (d.type === TODO_TYPE ? null : `${d.caseId}|${d.dueDate}`), (d) => d.label, (d, label) => ({ ...d, label }));
 }
 
 /** "today", "tomorrow", "in 7 days". */
@@ -47,4 +49,15 @@ export function deadlineLine(deadlines: readonly { daysUntil: number }[]): strin
   if (next === null) return null;
   if (week > 1) return `${week.toLocaleString("en-US")} deadlines this week, the first ${inDays(next)}`;
   return `${week === 1 ? "1 deadline this week," : "The next deadline is"} ${inDays(next)}`;
+}
+
+/**
+ * The dashboard's and the calendar's opening line for a board that holds the person's own to-dos too: the deadlines'
+ * line, then how many to-dos are due, never counted as deadlines.
+ */
+export function boardLine(items: readonly { daysUntil: number; todo: boolean }[]): string | null {
+  const deadlines = deadlineLine(items.filter((d) => !d.todo));
+  const due = items.filter((d) => d.todo && d.daysUntil <= WEEK_DAYS).length;
+  const todos = due > 0 ? `${due.toLocaleString("en-US")} ${due === 1 ? "to-do is" : "to-dos are"} due this week or late` : null;
+  return deadlines && todos ? `${deadlines}. ${todos}` : (deadlines ?? todos);
 }

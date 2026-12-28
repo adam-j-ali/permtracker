@@ -42,6 +42,8 @@ export interface DeadlineDigestItem {
   /** To the person waiting on the case, what the subject says and who does the step (perm/deadlines/ownCaseWords.ts). */
   title?: string;
   close?: string;
+  /** The person's own to-do, not a legal deadline (lib/todos.ts). */
+  todo?: boolean;
 }
 
 /** A single user's consolidated daily digest. */
@@ -78,6 +80,8 @@ export interface DigestReminderInput {
   early?: boolean;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
+  /** A to-do's own words. */
+  todo?: string;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -98,6 +102,7 @@ export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem
     urgency: getDeadlineUrgency(r.daysUntil),
     ...(note ? { note } : {}),
     ...(own ? { title: own.title, close: own.close } : {}),
+    ...(r.todo !== undefined ? { todo: true } : {}),
   };
 }
 

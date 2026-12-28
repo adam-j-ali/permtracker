@@ -45,6 +45,7 @@ import { GreenCardTab } from "@/components/cases/detail/GreenCardTab";
 import { DocumentsTab } from "@/components/cases/detail/DocumentsTab";
 import { CaseEmployerLine, useEmployerPage } from "@/components/cases/detail/CaseEmployerLine";
 import { onTimeline } from "@convex/lib/timelineShow";
+import { CaseTodos } from "@/components/todos/CaseTodos";
 import { NotesTab } from "@/components/cases/detail/NotesTab";
 import { permNumberOf } from "@/lib/cases/dolFilingDay";
 import { CertificationDayHint } from "@/components/cases/detail/CertificationDayHint";
@@ -805,6 +806,10 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             kindOpen={kindOpen}
           />
           )}
+          {/* The case's to-dos, both sides: what the person set themselves, with a day. */}
+          <div className="mt-6 empty:hidden">
+            <CaseTodos caseId={caseId} caseData={caseData as unknown as Parameters<typeof CaseTodos>[0]["caseData"]} mine={mine} onUpdateNotes={handleUpdateNotes} />
+          </div>
           {/* A firm's other cases for possibly the same person, and the groups this one waits in. */}
           {mine || isSample || caseData.colleague || isOwnCaseMarked(caseData) ? null : (
             <div className="mt-6 empty:hidden">

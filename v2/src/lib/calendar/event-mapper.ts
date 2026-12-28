@@ -12,6 +12,7 @@
  *   show here as overdue while every other surface calls it done.
  */
 
+import { todoLabel, TODO_TYPE } from "@convex/lib/todos";
 import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
@@ -222,7 +223,7 @@ export function caseToCalendarEvents(
         allDay: true,
         caseId: caseId as CalendarEvent["caseId"],
         deadlineType,
-        stage: caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : stage,
+        stage: stage !== "other" && caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : stage,
         isFilingWindow: false,
         daysUntil: daysBetween(easternDay(), date),
         employerName: caseData.employerName,
@@ -245,6 +246,10 @@ export function caseToCalendarEvents(
   for (const { label, date, field } of caseData.ownDates ?? []) {
     if (!field || field in FIELD_TO_DEADLINE_TYPE || marked.has(date)) continue;
     pushDay("ownDate", date, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, "ownDate", date)}-${field}`);
+  }
+  for (const { noteId, words, day } of caseData.todos ?? []) {
+    const label = todoLabel(words);
+    pushDay(TODO_TYPE, day, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, TODO_TYPE, day)}-${noteId}`, "other");
   }
 
   // A closed case has no progress to show, as on its card.

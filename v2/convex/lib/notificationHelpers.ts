@@ -12,6 +12,8 @@
  * @module
  */
 
+import { todoLabel, TODO_TYPE } from "./todos";
+import { formatRelativeDays } from "./time";
 import {
   generateClosureTitle,
   type DeadlineViolation,
@@ -110,7 +112,9 @@ export type DeadlineNotificationType =
   // An OPT case's card, unemployment limit and STEM reports (perm/deadlines/optDeadlines.ts)
   | OptDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
-  | WorkVisaDeadlineType;
+  | WorkVisaDeadlineType
+  // The person's own to-do on a case, never a legal deadline (lib/todos.ts)
+  | typeof TODO_TYPE;
 
 /**
  * Context for generating notification titles and messages.
@@ -122,6 +126,8 @@ export interface NotificationContext {
   requestForm?: string;
   /** It's a notice of intent to deny or revoke instead (perm/rfeForms.ts) */
   requestNotice?: string;
+  /** A to-do's own words (deadlineType "todo"). */
+  todo?: string;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
   /** A passport's or an I-94's earlier reminder (perm/deadlines/personalDocDeadlines.ts earlyReminderDue). */
@@ -194,6 +200,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderOpt?: boolean;
   /** An immigration court hearing: a day the person has to appear. */
   emailDeadlineReminderCourt?: boolean;
+  /** The person's own to-dos on their cases. */
+  emailDeadlineReminderTodos?: boolean;
   /** An asylum interview, its own switch; unset, it reads the court's (asylumReminderChoice). */
   emailDeadlineReminderAsylum?: boolean;
   /** The weekly reminder to look at a visa status again. */
@@ -212,6 +220,7 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderRfi"
   | "emailDeadlineReminderWorkVisa"
   | "emailDeadlineReminderEadAp"
+  | "emailDeadlineReminderTodos"
   | "emailDeadlineReminderI751"
   | "emailDeadlineReminderN400"
   | "emailDeadlineReminderOpt"
@@ -227,6 +236,7 @@ export type DeadlineReminderSwitch =
  * the notification types): the RFE switch Settings showed until then is no longer read.
  */
 export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType | CaseNoticeType>, DeadlineReminderSwitch> = {
+  todo: "emailDeadlineReminderTodos",
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -401,6 +411,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderI751: userProfile?.emailDeadlineReminderI751,
     emailDeadlineReminderN400: userProfile?.emailDeadlineReminderN400,
     emailDeadlineReminderOpt: userProfile?.emailDeadlineReminderOpt,
+    emailDeadlineReminderTodos: userProfile?.emailDeadlineReminderTodos,
     emailDeadlineReminderCourt: userProfile?.emailDeadlineReminderCourt,
     emailDeadlineReminderAsylum: asylumReminderChoice(userProfile),
     emailDeadlineReminderVisaStatus: userProfile?.emailDeadlineReminderVisaStatus,
@@ -441,12 +452,20 @@ function subjectOf(noun: string, caseLabel: string, whose: string | undefined): 
  * });
  * // "PWD expires in 7 days"
  */
+/** A to-do's title, never worded as a legal deadline. */
+function todoTitle(daysUntil: number | undefined): string {
+  if (daysUntil === undefined) return "Your to-do";
+  if (daysUntil < 0) return "Your to-do is late";
+  return `Your to-do is due ${formatRelativeDays(daysUntil).toLowerCase()}`;
+}
+
 export function generateNotificationTitle(
   type: NotificationType,
   context: NotificationContext
 ): string {
   const own = ownReminderOf(context);
   if (own) return own.title;
+  if (context.todo !== undefined) return todoTitle(context.daysUntilDeadline);
   switch (type) {
     case "deadline_reminder": {
       if (context.daysUntilDeadline === undefined) {
@@ -522,6 +541,8 @@ export function generateNotificationMessage(
         }
       )
     : undefined;
+
+  if (context.todo !== undefined) return `${upperFirst(caseLabel)}: ${todoLabel(context.todo)}${formattedDate ? `, due ${formattedDate}` : ""}. It's your own to-do, not a legal deadline.`;
 
   const own = ownReminderOf(context);
   if (own && formattedDate) return `${upperFirst(caseLabel)}: ${ownCaseReminderDay(context.deadlineType, own.daysUntil, formattedDate)}. ${own.note} ${own.close}`;
@@ -711,6 +732,7 @@ export function getNotificationIcon(type: NotificationType): NotificationIcon {
  * case.
  */
 const DEADLINE_PHRASES: Record<Exclude<DeadlineNotificationType, CaseNoticeType>, { noun: string; verb: keyof typeof VERBS }> = {
+  todo: { noun: "To-do", verb: "due" },
   pwd_expiration: { noun: "PWD", verb: "expires" },
   eta9089_expiration: { noun: "ETA 9089 certification", verb: "expires" },
   filing_window_opens: { noun: "ETA 9089", verb: "ready" },
@@ -851,6 +873,8 @@ export function formatDeadlineType(
   if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
   if (isCaseNoticeType(deadlineType)) return CASE_NOTICE_WORDS[deadlineType].label;
   switch (deadlineType) {
+    case TODO_TYPE:
+      return "To-do";
     case "pwd_expiration":
       return "PWD expiration";
     case "eta9089_expiration":

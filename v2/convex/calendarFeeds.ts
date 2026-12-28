@@ -11,6 +11,8 @@
  * Served at /cal/<token>.ics through the site's relay to this deployment (nginx, next.config), never indexed: a GET
  * that only reads, as an emailed link may be fetched by a mail scanner and a calendar app fetches on its own schedule.
  */
+import { outsideTodoWords } from "./lib/calendarNames";
+import { openTodosOf, todoLabel, todoRemindersOpen } from "./lib/todos";
 import { v } from "convex/values";
 import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 
@@ -137,6 +139,28 @@ export const turnOff = mutation({
   },
 });
 
+/**
+ * The case's open to-dos on its calendar address, only once switched on in Settings (an address handed out before
+ * to-dos never gains them by itself). A late one stays on its day. `employer` is the name already cleared to leave.
+ */
+async function todoEvents(ctx: QueryCtx, userId: Id<"users">, c: Doc<"cases">, employer: string): Promise<{ uid: string; date: string; summary: string; description: string }[]> {
+  if (!todoRemindersOpen()) return [];
+  const profile = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_user_id", (q) => q.eq("userId", userId))
+    .first();
+  if (profile?.calendarSyncTodos !== true) return [];
+  return openTodosOf(c).map((t) => {
+    const words = outsideTodoWords(c, t.words);
+    return {
+      uid: `${c._id}-todo-${t.noteId}@permtracker.app`,
+      date: t.day,
+      summary: words && employer ? `${todoLabel(words)}: ${employer}` : todoLabel(words),
+      description: "Your own to-do on this case, not a legal deadline.",
+    };
+  });
+}
+
 /** The events behind an address, or null when it's off, its case is gone or changed hands, or the account is locked by hand. */
 export const feedEvents = internalQuery({
   args: { tokenHash: v.string() },
@@ -158,10 +182,13 @@ export const feedEvents = internalQuery({
     const { events } = extractCalendarEvents(data, prefs, undefined, { appointments: APPOINTMENT_SYNC_OPEN });
     return {
       name: `PERM Tracker: ${data.employerName || "a case"}`,
-      events: events.map((e) => {
-        const f = formatCalendarEvent(e);
-        return { uid: `${c._id}-${e.eventType}${e.entryId ? `-${e.entryId}` : ""}@permtracker.app`, date: e.date, summary: f.summary, description: f.description };
-      }),
+      events: [
+        ...events.map((e) => {
+          const f = formatCalendarEvent(e);
+          return { uid: `${c._id}-${e.eventType}${e.entryId ? `-${e.entryId}` : ""}@permtracker.app`, date: e.date, summary: f.summary, description: f.description };
+        }),
+        ...(await todoEvents(ctx, feed.userId, c, data.employerName)),
+      ],
     };
   },
 });
