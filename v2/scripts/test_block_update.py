@@ -72,12 +72,12 @@ def test_a_case_counts_once_on_the_day_it_moved_into_approved():
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE uscis_sample_events (receipt TEXT, from_grp TEXT, to_grp TEXT, form TEXT, decided_on TEXT)")
     rows = [
-        ("IOE0936612345", "waiting", "approved", "I-485", "2026-11-26"),
-        ("IOE0936612345", "approved", "approved", "I-485", "2026-11-27"),  # card mailed
-        ("IOE0936612346", "waiting", "approved", "I-485", "2026-11-25"),
-        ("IOE0936612347", "waiting", "approved", "I-765", "2026-11-25"),
-        ("IOE0936612348", "waiting", "approved", "I-765", None),  # its notice isn't read yet
-        ("IOE0936612349", None, "approved", "I-765", "2026-11-19"),  # before the window
+        ("IOE0000000045", "waiting", "approved", "I-485", "2026-11-26"),
+        ("IOE0000000045", "approved", "approved", "I-485", "2026-11-27"),  # card mailed
+        ("IOE0000000046", "waiting", "approved", "I-485", "2026-11-25"),
+        ("IOE0000000047", "waiting", "approved", "I-765", "2026-11-25"),
+        ("IOE0000000048", "waiting", "approved", "I-765", None),  # its notice isn't read yet
+        ("IOE0000000049", None, "approved", "I-765", "2026-11-19"),  # before the window
         ("EAC3590211234", "waiting", "denied", "I-485", "2026-11-26"),
         ("EAC3590211235", "rfe", "approved", "I-485", "2026-11-26"),
     ]
@@ -96,7 +96,7 @@ def test_a_case_counts_once_on_the_day_it_moved_into_approved():
     finally:
         lib_db.Database = real
     assert got == {
-        "IOE09366": {"I-485": {"2026-11-26": 1, "2026-11-25": 1}, "I-765": {"2026-11-25": 1}},
+        "IOE00000": {"I-485": {"2026-11-26": 1, "2026-11-25": 1}, "I-765": {"2026-11-25": 1}},
         "EAC359021": {"I-485": {"2026-11-26": 1}},
     }
 
