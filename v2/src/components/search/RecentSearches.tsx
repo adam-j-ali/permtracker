@@ -417,11 +417,11 @@ export function RecentSearchesField({
               return (
                 <li key={s.href}>
                   {pathOf(s.href) === here ? (
-                    <a href={s.href} data-recent-search="" onClick={(e) => pick(e, s)} className={ROW}>
+                    <a href={s.href} data-recent-search="" onClick={(e) => pick(e, s)} className={cn(ROW, OWN_CLICK_UNREAD)}>
                       {label}
                     </a>
                   ) : (
-                    <Link href={s.href} prefetch={false} data-recent-search="" onClick={(e) => pick(e, s)} className={ROW}>
+                    <Link href={s.href} prefetch={false} data-recent-search="" onClick={(e) => pick(e, s)} className={cn(ROW, OWN_CLICK_UNREAD)}>
                       {label}
                     </Link>
                   )}{" "}

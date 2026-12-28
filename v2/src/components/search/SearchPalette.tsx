@@ -730,9 +730,9 @@ export function SearchPalette({
                     key={r.href}
                     value={`recent ${r.href}`}
                     onSelect={() => go(r.href, r.label, r.label)}
-                    className={ROW}
+                    className={cn(ROW, OWN_CLICK_UNREAD)}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex min-w-0 items-center gap-2" data-private>
                       <ClockCounterClockwiseIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />{" "}
                       <span className="min-w-0 truncate" translate="no">
                         {r.label}

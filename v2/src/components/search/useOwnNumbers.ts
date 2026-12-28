@@ -15,8 +15,8 @@ export const OWN_CASES_HEADING = "Your cases";
 export const OWN_RECEIPTS_HEADING = "Your receipts";
 
 /**
- * On every pressable thing that prints a person's own number, label, employer or name on a public page: analytics
- * reads no click inside it (a click's text is kept on public pages, numbers and addresses aside).
+ * On every pressable thing that prints a person's own number, label, employer, name or recent search on a public page:
+ * analytics reads no click inside it (a click's text is kept on public pages, numbers and addresses aside).
  */
 export const OWN_CLICK_UNREAD = "ph-no-capture";
 

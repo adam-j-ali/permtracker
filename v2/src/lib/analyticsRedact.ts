@@ -291,10 +291,19 @@ export function isAppPath(path: string): boolean {
 /** `text="..."` and `attr__x="..."` pairs in an elements chain; values escape `"` as `\"`. */
 const TEXT_AND_ATTRIBUTES = /(?:text|attr__[\w-]+)="(?:\\.|[^"\\])*"/g;
 
+/** The mark on a part that shows a person's own details (`data-private`), as an elements chain prints it. */
+const PRIVATE_PART = /attr__data-private=/;
+
+/** Whether the click landed inside a part marked as a person's own details. */
+function onPrivatePart(props: Record<string, unknown>): boolean {
+  if (typeof props.$elements_chain === "string" && PRIVATE_PART.test(props.$elements_chain)) return true;
+  return Array.isArray(props.$elements) && props.$elements.some((el) => el && typeof el === "object" && "attr__data-private" in el);
+}
+
 /**
- * Scrub one event's click fields in place. App pages lose all element text and
- * attributes (the tag, classes, position and link stay, so a click still says which
- * control it was); every page loses identifiers. Never throws (a throw in before_send
+ * Scrub one event's click fields in place. App pages, and parts of any page marked
+ * `data-private`, lose all element text and attributes (the tag, classes, position and
+ * link stay, so a click still says which control it was); every page loses identifiers. Never throws (a throw in before_send
  * would drop the event); if scrubbing fails, the click fields go and the event stays.
  */
 export function scrubClickEvent(props: Record<string, unknown> | undefined): void {
@@ -303,8 +312,8 @@ export function scrubClickEvent(props: Record<string, unknown> | undefined): voi
     "$el_text" in props || "$elements_chain" in props || "$elements" in props || "$selected_content" in props;
   if (!hasClick) return;
   try {
-    const app = isAppPath(pathOf(props));
-    if (app) {
+    const wordless = isAppPath(pathOf(props)) || onPrivatePart(props);
+    if (wordless) {
       delete props.$el_text;
       delete props.$selected_content;
       if (typeof props.$elements_chain === "string") {
@@ -320,7 +329,7 @@ export function scrubClickEvent(props: Record<string, unknown> | undefined): voi
         if (!el || typeof el !== "object") continue;
         for (const k of Object.keys(el)) {
           const isTextOrAttr = k === "$el_text" || k === "text" || (k.startsWith("attr__") && k !== "attr__href" && k !== "attr__class" && k !== "attr__id");
-          if (app && isTextOrAttr) {
+          if (wordless && isTextOrAttr) {
             delete el[k];
           } else if (typeof el[k] === "string") {
             el[k] = redactIdentifiers(el[k] as string);

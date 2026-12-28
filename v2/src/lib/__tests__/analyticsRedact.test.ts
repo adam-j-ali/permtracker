@@ -44,6 +44,22 @@ describe("click events never carry a client's details or a filing's identifiers"
     expect(chain).toContain("href=\"/perm-case-status?case=[redacted]\"");
   });
 
+  it("reads no words from a part marked as a person's own details, on a public page too", () => {
+    const props: Record<string, unknown> = {
+      $current_url: "https://permtracker.app/perm-queue",
+      $el_text: "Acme Robotics",
+      $elements_chain:
+        'span.min-w-0:attr__data-private="true"text="Acme Robotics"nth-child="2"nth-of-type="1";' +
+        'a.row:text="Acme Robotics"href="/perm-employers/acme-robotics"nth-child="1"nth-of-type="1"',
+      $elements: [{ tag_name: "span", "attr__data-private": "true", $el_text: "Acme Robotics" }],
+    };
+    scrubClickEvent(props);
+    expect(props.$el_text).toBeUndefined();
+    expect(String(props.$elements_chain)).not.toContain("Acme Robotics");
+    expect(String(props.$elements_chain)).toContain("a.row:");
+    expect(props.$elements).toEqual([{ tag_name: "span" }]);
+  });
+
   it("leaves an event with no click fields alone", () => {
     const props = { $current_url: "https://permtracker.app/dashboard", $pathname: "/dashboard" };
     scrubClickEvent(props);
