@@ -862,8 +862,14 @@ def alert_text(page: str, words: str) -> str:
     return " | ".join(found)
 
 
+def sentence_text(page: str, words: str) -> str:
+    """Every sentence of a page that holds these words, in page order; "" when none does."""
+    sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", listing_text(page)))
+    return " | ".join(s[s.index(words):] for s in sentences if words in s)
+
+
 def read_alerts(held: dict | None, fetch=fetch_url, sleep=time.sleep, watched: list[dict] | None = None) -> Outcome:
-    """The alerts our own copy rests on, as USCIS words them today (scripts/data/watched_alerts.json).
+    """The official words our own copy rests on, as they read today (scripts/data/watched_alerts.json).
     check_ingest_health.py says when one stops matching the wording a person read."""
     out = Outcome("watched alerts", ALERTS_KEY)
     today, before = et_today(), (held or {}).get("alerts") or {}
@@ -875,7 +881,7 @@ def read_alerts(held: dict | None, fetch=fetch_url, sleep=time.sleep, watched: l
             page = fetch(w["url"])
             if w["title"] not in listing_text(" ".join(re.findall(r"(?is)<h1.*?</h1>", page))):
                 raise LostStructure(f"{w['url']} isn't headed {w['title']}")
-            text = alert_text(page, w["holds"])
+            text = (sentence_text if w.get("sentence") else alert_text)(page, w["holds"])
             was = before.get(w["key"]) or {}
             out.doc["alerts"][w["key"]] = {"text": text, "since": was["since"] if was.get("text") == text else today}
             out.items.append({"day": today, "title": w["key"]})

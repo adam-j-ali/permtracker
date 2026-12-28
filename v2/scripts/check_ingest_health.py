@@ -1701,8 +1701,9 @@ def check_watched_alerts(db, today: datetime.date | None = None) -> int:
         now = doc["alerts"].get(w["key"])
         if now is None or now["text"] == w["text"]:
             continue
-        what = "changed the words of its alert" if now["text"] else "took down its alert"
-        print(f"::warning::USCIS {what} holding \"{w['holds']}\" (first seen {now['since']}): read {w['url']}, correct "
+        kind = "sentence" if w.get("sentence") else "alert"
+        what = f"changed the words of its {kind}" if now["text"] else f"took down its {kind}"
+        print(f"::warning::{w.get('agency', 'USCIS')} {what} holding \"{w['holds']}\" (first seen {now['since']}): read {w['url']}, correct "
               f"{', '.join(w['used_by'])}, then update scripts/data/watched_alerts.json")
     return 0
 

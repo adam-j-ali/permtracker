@@ -49,6 +49,16 @@ def http(code: int) -> urllib.error.HTTPError:
     return urllib.error.HTTPError("https://www.uscis.gov/x", code, "x", {}, None)
 
 
+def check_watched_sentences() -> None:
+    """A sentence our copy rests on is read whole, so a number changed inside it changes the text; no such sentence is ""."""
+    w = next(x for x in u.watched_alerts() if x.get("sentence"))
+    page = lambda words: f"<h1>{w['title']}</h1><p>Before it. {words} After it.</p>"  # noqa: E731
+    check("the watched sentence alone, word for word", u.sentence_text(page(w["text"]), w["holds"]) == w["text"])
+    changed = w["text"].replace("30 calendar days", "10 calendar days")
+    check("a changed deadline reads as new words", u.sentence_text(page(changed), w["holds"]) == changed != w["text"])
+    check("a sentence that's gone reads as nothing", u.sentence_text(page("Another rule."), w["holds"]) == "")
+
+
 def alert_page(title: str, *alerts: str) -> str:
     """A USCIS page with its alert boxes, in the markup of Dec 25 2026."""
     return f'<h1 class="page-title js-page-title"><span>{title}</span></h1>' + "".join(
@@ -524,6 +534,7 @@ def main() -> int:
 
     check_form_updates()
     check_alerts()
+    check_watched_sentences()
 
     # --- a defect here crashes ----------------------------------------------
     try:
