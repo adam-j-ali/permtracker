@@ -26,7 +26,7 @@ export function prepareStartFamilyCase(params: StartFamilyCaseInput): Prepared {
     kind: 'plan',
     toolName: 'startFamilyCase',
     args: { ...params },
-    description: `Start your ${who}'s case${params.statusOnly ? ' (H-4 status)' : ''}, linked to yours`,
+    description: `Start a case for your ${who}${params.statusOnly ? ' (H-4 status)' : ''}, linked to yours`,
     changes: [
       `A new case for your ${who} shows beside yours. You fill in its dates and numbers on its page.`,
       'To undo it, delete the new case.',
@@ -45,7 +45,7 @@ export async function runStartFamilyCase(args: Args, token: string): Promise<Act
     },
     { token },
   );
-  return outcome(true, `Started the ${args.whose}'s case. Open it to fill in its dates.`, { caseId, action: 'family_case_started' });
+  return outcome(true, `Started a case for your ${args.whose}. Open it to fill in its dates.`, { caseId, action: 'family_case_started' });
 }
 
 /**
