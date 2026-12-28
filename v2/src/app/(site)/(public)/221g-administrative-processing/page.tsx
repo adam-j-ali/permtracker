@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NextTool } from "@/components/tools/NextTool";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { ArrowSquareOutIcon, CheckCircleIcon, FilesIcon } from "@phosphor-icons/react/ssr";
 
@@ -109,7 +110,8 @@ export default async function AdministrativeProcessingPage() {
           <KeepWhole>
             {"A 221(g) means the officer couldn't approve the visa at the interview and needs a document from you or a check of their own. The case shows as Refused while it's open."}
           </KeepWhole>
-        </p>
+        </p>{" "}
+        <NextTool href="/consular-posts">What my consulate&apos;s waits look like</NextTool>
       </header>
 
       {holds ? <HoldFigureRow holds={holds} className="mt-8" /> : null}

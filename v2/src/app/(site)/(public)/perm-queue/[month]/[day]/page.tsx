@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { NextTool } from "@/components/tools/NextTool";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FiledOnDay } from "@/components/queue/FiledOnDay";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -92,6 +93,7 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
           </div>
         ))}
       </dl>{" "}
+      {waiting > 0 ? <NextTool href={`/perm-queue/${day.slice(0, 7)}`}>See where DOL is with this month</NextTool> : null}{" "}
       <section aria-label="The cases" className="mt-10">
         {/* The list reads its filters from the address, so it needs a boundary whose fallback is the list itself. */}
         <SearchParamsBoundary>

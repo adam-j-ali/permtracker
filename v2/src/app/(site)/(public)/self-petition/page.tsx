@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NextTool } from "@/components/tools/NextTool";
 import { PhonePart } from "@/components/ui/phone-part";
 import { FinePrint } from "@/components/data/FinePrint";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
@@ -166,7 +167,8 @@ export default async function SelfPetitionPage() {
         <h1 className={PAGE_TITLE}>Green card without an employer</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(lead)}
-        </p>
+        </p>{" "}
+        <NextTool href="/tools/which-green-card">Which of these fits me?</NextTool>
       </header>
 
       {paths.length ? (

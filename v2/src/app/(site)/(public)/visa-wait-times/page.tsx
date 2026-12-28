@@ -14,6 +14,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { CalendarCheckIcon, HourglassMediumIcon, ProhibitIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
+import { NextTool } from "@/components/tools/NextTool";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -146,7 +147,8 @@ export default async function VisaWaitTimesPage() {
             see where each consulate stands
           </Link>
           .
-        </p>
+        </p>{" "}
+        <NextTool href="/consular-posts">Find my consulate</NextTool>
       </header>{" "}
       <p className="mt-8 text-sm font-semibold text-soft">Work visas (H, L, O, P and Q): the next interview</p>{" "}
       <FigureRow className="mt-2">
