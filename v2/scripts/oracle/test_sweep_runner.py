@@ -175,6 +175,8 @@ def scripts_run(calls: list[str]) -> list[str]:
 
 BUILDERS = ["build_entity_detail.py --live-recent-only", "build_employer_map.py", "build_sponsor_index.py",
             "build_lca_cities.py", "build_wage_sources.py"]
+# A pass by day keeps an employer map made in the last eight hours; the night's full pass and a release always make it.
+DAY_BUILDERS = [f"{b} --unless-newer-than 8" if b == "build_employer_map.py" else b for b in BUILDERS]
 DERIVED = ["build_straggler_rates.py", "build_census_days.py", "build_wait_trends.py"]
 
 
@@ -260,12 +262,12 @@ def main() -> int:
           and "ingest_case_status_direct.py --pending" in scripts_run(calls), str(scripts_run(calls)))
     code, calls, out = run("case-status-pending", fail="ingest_case_status_direct.py")
     check("a pass that failed after answers still runs the builders",
-          code != 0 and all(b in scripts_run(calls) for b in BUILDERS), str(scripts_run(calls)))
+          code != 0 and all(b in scripts_run(calls) for b in DAY_BUILDERS), str(scripts_run(calls)))
 
     # 1. The passes keep their order.
     code, calls, out = run("case-status-pending")
     check("a pending pass runs the pass, the builders, the filings by day, in that order",
-          scripts_run(calls) == ["ingest_case_status_direct.py --pending", *BUILDERS, "build_filings_by_day.py", "follow_changes.py --overlap 200"],
+          scripts_run(calls) == ["ingest_case_status_direct.py --pending", *DAY_BUILDERS, "build_filings_by_day.py", "follow_changes.py --overlap 200"],
           str(scripts_run(calls)))
     check("then expires the sweep's pages and ends clean",
           code == 0 and expired(calls) == ["revalidate-sweep"] and "every step finished clean" in out, f"{code} {out[-200:]}")
