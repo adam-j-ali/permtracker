@@ -83,7 +83,8 @@ DECIDED_INDEX = "CREATE INDEX IF NOT EXISTS uscis_sample_events_decided ON uscis
 DECIDED_WINDOW_DAYS = 45
 REFINE_DAYS = 30
 REDATE_BUDGET_S = 20 * 60
-# How many days before today a load's changes are read again from the history file (sync_moves): a file can miss a day.
+# How many days before the last whole run a load's changes are read again from the history file (sync_moves): a file can
+# miss a day, and a run that was late or missed reads back to where the last one ended, at most REFINE_DAYS.
 MOVES_BACK_DAYS = 2
 # A block's day is whole when it missed no more than this share of its approvals, or this few (BlockApprovals).
 MISSED_SHARE = 0.05
@@ -814,11 +815,14 @@ def sync_moves(db, path: str, today: dt.date, budget_s: float = REDATE_BUDGET_S)
     night only, so a day's approvals reached no page until the next morning (Dec 28 2026); and its changes are the last
     status against the one held, so an approval and its card in one night read as a single change. Keyed writes, a few
     hundred a request. Returns how many it wrote and why it stopped, if it did."""
-    from lib_db import query_rows, stmt, write_doc
+    from lib_db import query_rows, read_doc, stmt, write_doc
 
-    since = (today - dt.timedelta(days=MOVES_BACK_DAYS)).isoformat()
+    last = (read_doc(db, WHOLE_FROM_KEY) or {}).get("as_of")
+    missed = max(0, (today - dt.date.fromisoformat(last)).days) if last else REFINE_DAYS
+    back = min(REFINE_DAYS, missed + MOVES_BACK_DAYS)
+    since = (today - dt.timedelta(days=back)).isoformat()
     held = {}
-    for i in range(MOVES_BACK_DAYS + 1):
+    for i in range(back + 1):
         day = (today - dt.timedelta(days=i)).isoformat()
         for receipt, status, was in query_rows(db, "SELECT receipt, to_status, from_status FROM uscis_sample_events "
                                                    "WHERE on_day = ?", [day]):

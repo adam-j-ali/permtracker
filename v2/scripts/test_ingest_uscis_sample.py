@@ -1412,6 +1412,11 @@ def test_the_last_days_moves_follow_the_history_file():
         got = db.conn.execute("SELECT receipt, decided_on FROM uscis_sample_events WHERE to_grp = 'approved' AND from_grp IS NOT 'approved' ORDER BY 1").fetchall()
         check([tuple(r) for r in got] == [(one, "2026-12-27"), (two, "2026-12-28")], f"each approval once, on USCIS's day: {got}")
         check(m.sync_moves(db, path, today) == (0, None), "a second run writes nothing")
+        # A run that comes a week late still takes the changes since the last one, and no older ones.
+        db.execute("DELETE FROM uscis_sample_events")
+        check(m.sync_moves(db, path, dt.date(2027, 1, 4)) == (3, None), "a late run reads back to where the last one ended")
+        db.execute("DELETE FROM uscis_sample_events")
+        check(m.sync_moves(db, path, dt.date(2027, 1, 4)) == (0, None), "and the run after it only the last days")
     # A block first read whole this month held approvals nobody saw happen: its days count from the one after the last of them.
     tally = m.BlockApprovals("2026-11-28")
     for i in range(10):
