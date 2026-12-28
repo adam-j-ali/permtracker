@@ -2384,5 +2384,17 @@
     "credit": "Photo: Carol M. Highsmith / Library of Congress, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:East_courtroom,_Judge%27s_bench_and_Jury_box,_Howard_M._Metzenbaum_U.S._Courthouse,_Cleveland,_Ohio_LCCN2010719484.tif",
     "alt": "A federal courtroom in the Howard M. Metzenbaum U.S. Courthouse in Cleveland, with the judge's bench and the flag"
+  },
+  "guides/what-your-receipt-block-shows": {
+    "photo": {
+      "file": "boxes.jpg",
+      "focus": [
+        0.5,
+        0.62
+      ]
+    },
+    "credit": "Photo: Jerry Kiesewetter / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Numbers_and_Letters_(Unsplash).jpg",
+    "alt": "Two banks of numbered mailboxes, from B105 to B304, under a patterned wall"
   }
 }

@@ -264,6 +264,12 @@
       "b": "/immigration-appeals",
       "verdict": "distinct",
       "reason": "The guide is the deadline and what to file; the page is how long the Board takes."
+    },
+    {
+      "a": "/guides/what-your-receipt-block-shows",
+      "b": "/uscis-receipt-blocks",
+      "verdict": "distinct",
+      "reason": "The guide explains how to read a block's figures; the page shows which block USCIS has reached."
     }
   ]
 }
