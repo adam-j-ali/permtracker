@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 /**
  * The browser extension: what its toolbar popup looks up, what it shows on a
  * job posting, where it works, and exactly what it sends. The store listing's
@@ -209,6 +210,20 @@ const POPUP: Array<{ src: string; alt: string; caption: string }> = [
   },
 ];
 
+/** The job sites one way of working covers, each a tile the eye can find its own in. */
+function SiteTiles({ names }: { names: readonly string[] }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {names.map((n) => (
+        <Fragment key={n}>
+          {" "}
+          <li className="border-2 border-border bg-card px-2.5 py-1 font-heading text-sm font-bold">{n}</li>
+        </Fragment>
+      ))}
+    </ul>
+  );
+}
+
 export default async function ExtensionPage() {
   const model = await examplePanel();
   const sites = SITES.map((s) => s.label);
@@ -309,9 +324,10 @@ export default async function ExtensionPage() {
             <BriefcaseIcon weight="bold" className="size-7 shrink-0 text-primary-text" aria-hidden="true" />{" "}
             <div>
               <p className="font-heading text-lg font-bold">On its own</p>{" "}
-              <p className="mt-1 text-base leading-relaxed text-soft">
-                {sites.slice(0, -1).join(", ")} and {sites.at(-1)}. The panel opens at the bottom right of a posting, and
-                quotes the posting when it says it won&rsquo;t sponsor or wants U.S. citizens.
+              <SiteTiles names={sites} />{" "}
+              <p className="mt-3 text-base leading-relaxed text-soft">
+                The panel opens at the bottom right of a posting, and quotes the posting when it says it won&rsquo;t
+                sponsor or wants U.S. citizens.
               </p>
             </div>
           </li>{" "}
@@ -319,11 +335,11 @@ export default async function ExtensionPage() {
             <CursorClickIcon weight="bold" className="size-7 shrink-0 text-primary-text" aria-hidden="true" />{" "}
             <div>
               <p className="font-heading text-lg font-bold">With a click</p>{" "}
-              <p className="mt-1 text-base leading-relaxed text-soft">
-                Any other job page that names its employer for search engines, which covers Greenhouse, Lever, Ashby,
-                Workday and most company career sites. Click PERM Tracker in the toolbar, then Check the employer on this
-                page. It reads a job open in Google&rsquo;s results the same way, and only on that click, never while you
-                search.
+              <SiteTiles names={["Greenhouse", "Lever", "Ashby", "Workday", "Most company career sites"]} />{" "}
+              <p className="mt-3 text-base leading-relaxed text-soft">
+                Any other job page that names its employer for search engines.
+                Click PERM Tracker in the toolbar, then Check the employer on this page. It reads a job open in
+                Google&rsquo;s results the same way, and only on that click, never while you search.
               </p>
             </div>
           </li>
