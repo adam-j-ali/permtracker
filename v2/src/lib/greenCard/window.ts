@@ -44,7 +44,7 @@ export interface WindowPicture {
   last: string;
   /** Where today stands: before the window, inside it, or past it. */
   where: "before" | "inside" | "past";
-  /** True when the time gone takes a fixed share of the bar and only what's from today on is to scale. */
+  /** True when the days before today or the window take a fixed share of the bar and only what follows is to scale. */
   squeezed: boolean;
 }
 
@@ -73,9 +73,10 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
  * Lays a window out along a bar that runs from the step's start (or the window, or today, whichever comes first) to the
  * window's end (or today, when the window has passed). Null for a window that isn't one: missing or reversed days.
  *
- * One straight scale would leave the likely days a sliver after a long wait, so when the time gone is more than twice
- * what's left to the window's end, the time gone takes PAST_SHARE of the bar and the rest is to scale. One likely day has
- * no span to make room for, so its bar is always to scale: a case 9 months into 10 looks it.
+ * One straight scale would leave the likely days a sliver after a long wait, so when the days gone before today or the
+ * window, whichever is first, are more than twice the days from there to the window's end, they take PAST_SHARE of the
+ * bar and the rest is to scale: today always stands in the window where it is. One likely day has no span to make room
+ * for, so its bar is always to scale: a case 9 months into 10 looks it.
  */
 export function windowPicture(w: StepWindow, today: string): WindowPicture | null {
   if (!ISO.test(w.from) || !ISO.test(w.to) || !ISO.test(today) || w.to < w.from) return null;
@@ -83,15 +84,16 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
   const first = [started ?? w.from, w.from, today].sort()[0]!;
   const last = [w.to, today].sort()[1]!;
   const span = Math.max(1, daysBetween(first, last));
-  const gone = started ? daysBetween(started, today) : 0;
-  const ahead = daysBetween(today, w.to);
-  const squeezed = started !== null && w.from < w.to && ahead > 0 && gone > 2 * ahead;
+  const near = today < w.from ? today : w.from;
+  const gone = started ? daysBetween(started, near) : 0;
+  const ahead = daysBetween(near, w.to);
+  const squeezed = started !== null && w.from < w.to && today < w.to && gone > 2 * ahead;
   const clamp = (n: number) => Math.min(100, Math.max(0, n));
   const at = (d: string) => {
     if (!squeezed) return clamp((daysBetween(first, d) / span) * 100);
-    return d <= today
+    return d <= near
       ? clamp((daysBetween(first, d) / gone) * PAST_SHARE)
-      : clamp(PAST_SHARE + (daysBetween(today, d) / ahead) * (100 - PAST_SHARE));
+      : clamp(PAST_SHARE + (daysBetween(near, d) / ahead) * (100 - PAST_SHARE));
   };
   const likely = w.likely && ISO.test(w.likely) && w.likely >= w.from && w.likely <= w.to ? at(w.likely) : null;
   return {

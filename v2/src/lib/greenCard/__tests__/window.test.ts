@@ -59,6 +59,18 @@ describe("a long wait with a near window", () => {
     expect(pic.to - pic.from).toBeGreaterThanOrEqual(20);
   });
 
+  it("puts today halfway through the window when it is, squeezed or not", () => {
+    const inside = (before: number) => {
+      const w = { step: "i485" as const, started, from: addDaysToISO(started, before), to: addDaysToISO(started, before + 120), likely: null };
+      const pic = windowPicture(w, addDaysToISO(started, before + 60))!;
+      return { squeezed: pic.squeezed, along: (pic.today - pic.from) / (pic.to - pic.from) };
+    };
+    for (const before of [130, 480]) {
+      expect(inside(before).squeezed).toBe(before === 480);
+      expect(inside(before).along).toBeCloseTo(0.5);
+    }
+  });
+
   it("keeps one straight scale for a short wait", () => {
     const now = addDaysToISO(started, 30);
     const w = { step: "i485" as const, started, from: addDaysToISO(now, 20), to: addDaysToISO(now, 40), likely: null };
