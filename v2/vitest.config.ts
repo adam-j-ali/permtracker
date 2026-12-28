@@ -48,6 +48,8 @@ const sharedConfig = {
 const ISOLATED_UNIT_FILES = [
   // Listing a relative's case in the chat, the Convex client mocked (Dec 28 2026).
   "src/lib/ai/__tests__/familyActions.test.ts",
+  // The API's refusal of a date of birth in an address, server-only mocked (Dec 28 2026).
+  "src/lib/api/__tests__/cspaByPost.test.ts",
   // The API's state figures, the database client mocked (Dec 28 2026).
   "src/lib/api/__tests__/stateReads.test.ts",
   // The records search with a source's switch set either way (Dec 28 2026).

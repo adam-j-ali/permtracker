@@ -59,6 +59,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getUscisMonthSoFar: { js: "monthSoFar", py: "month_so_far" },
   getUscisPremium: { js: "premium", py: "premium" },
   calculateDate: { js: "calculateDate", py: "calculate_date" },
+  calculateCspaAge: { js: "calculateDate", py: "calculate_date" },
   searchGroups: { js: "groups", py: "groups" },
   getGroup: { js: "group", py: "group" },
   getSixYearLimit: { js: "h1bLimit", py: "h1b_limit" },

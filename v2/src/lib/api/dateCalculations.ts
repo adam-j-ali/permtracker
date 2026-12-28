@@ -67,6 +67,9 @@ export interface Bulletins {
   family: readonly BulletinMonth[];
 }
 
+/** What cspa_age reads. A birth date is among them, so /v1 takes them in a POST's body and never in an address. */
+export const CSPA_FIELDS = ["birthDate", "category", "country", "priorityDate", "petitionFiled", "petitionApproved", "childFiled", "chart"] as const;
+
 interface Calculation {
   /** The page that calculates it. */
   path: string;
@@ -305,7 +308,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/cspa-age-calculator",
     rules: [],
     source: "Worked out from the dates sent and the State Department's visa bulletins, by INA 203(h) and the USCIS Policy Manual",
-    takes: ["birthDate", "category", "country", "priorityDate", "petitionFiled", "petitionApproved", "childFiled", "chart"],
+    takes: CSPA_FIELDS,
     work: (a, today, bulletins) => {
       // The sandbox and any caller without the archive: nothing is assumed about the line.
       if (!bulletins) throw new Unreadable("The CSPA age reads the visa bulletin archive, which this key can't reach.");
@@ -393,8 +396,9 @@ export function calculateDates(calculation: string, get: DateAsk, today = easter
     worked = c.work(asked((name) => get(name) || packed.get(name) || ""), today, bulletins);
   } catch (err) {
     if (err instanceof Unreadable) return bad(err.message);
-    // Anything else is a fault: recorded, and answered without its own words.
-    return softFail("api.calculateDates", { ok: false as const, status: 503 as const, code: "unavailable", message: FAILED })(err);
+    // Anything else is a fault: recorded by its calculation and kind alone, since its own words could hold a date sent.
+    const fault = new Error(`${calculation}: ${err instanceof Error ? err.name : typeof err}`);
+    return softFail("api.calculateDates", { ok: false as const, status: 503 as const, code: "unavailable", message: FAILED })(fault);
   }
   return {
     ok: true,

@@ -334,7 +334,11 @@ class PermTracker:
         """A filing date or deadline from your own dates, by the site's calculator rules: perm_filing, pwd_validity,
         perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing,
         work_permit_extension, annual_asylum_fee or cspa_age. dates takes that calculation's parameters, such as
-        determined="2026-03-10". A calculated estimate, not legal advice."""
+        determined="2026-03-10". cspa_age takes a date of birth, so its dates go in a POST's body, never the address.
+        A calculated estimate, not legal advice."""
+        if calculation == "cspa_age":
+            body = {name: str(value) for name, value in dates.items() if value is not None and value != ""}
+            return self.request("/dates/cspa_age", method="POST", payload=body)
         return self.get("/dates/" + urllib.parse.quote(calculation, safe=""), dates)
 
     def rfe_rates(self, visa: Optional[str] = None, time: Optional[str] = None) -> Answer:
