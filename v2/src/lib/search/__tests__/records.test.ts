@@ -47,6 +47,15 @@ const page = (a: RecordAsk, text: string | null = null, newest: number | string 
   readRecordPage(a, text, p, per, read, newest);
 const names = (got: Awaited<ReturnType<typeof page>>, key = "name") => got.rows.map((r) => r.values[key]);
 
+describe("the filing month USCIS has reached", () => {
+  it("gives each ended month's receipts checked and the share decided, never the month still filling", async () => {
+    const got = await page(ask("uscis-receipt-months"));
+    expect(got.rows.map((r) => [r.values.form, r.values.month, r.values.counted, r.values.decided, r.values.as_of])).toEqual([
+      ["I-485", "2026-10", 200, 55, "2026-12-20"],
+    ]);
+  });
+});
+
 describe("PERM employers as rows", () => {
   it("list every employer in its own order, with the totals over all of them", async () => {
     const got = await page(ask("perm-employers"));
