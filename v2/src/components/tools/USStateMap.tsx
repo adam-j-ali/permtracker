@@ -561,11 +561,11 @@ export function USStateMap({
         ) : (
           <div>
             <h2 className={CARD_TITLE}>The whole country</h2>{" "}
-            <MoreText gist={`${formatInt(national.total)} PERM ${picked ? "cases" : "filings"}, ${formatInt(national.certified)} certified.`} className="mt-2">
+            <MoreText gist={`${formatInt(national.total)} PERM ${picked ? "cases" : "filings"} name a state, ${formatInt(national.certified)} certified.`} className="mt-2">
             <p className="text-base leading-relaxed text-muted-foreground">
               {picked
-                ? `${formatInt(national.total)} PERM cases DOL closed ${picked.closed} across ${states.length} states and territories, `
-                : `${formatInt(national.total)} PERM filings across ${states.length} states and territories in the current disclosure window, `}
+                ? `${formatInt(national.total)} PERM cases DOL closed ${picked.closed} name one of ${states.length} states and territories, `
+                : `${formatInt(national.total)} PERM filings in the current disclosure window name one of ${states.length} states and territories, `}
               {formatInt(national.certified)}{" "}
               certified. Hovering or tapping a state shows its own numbers.
             </p>
