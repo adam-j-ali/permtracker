@@ -14,6 +14,7 @@ import { undoUrl } from "../emailMove";
 import { buildDefaultProfile } from "../lib/userDefaults";
 import { EMAIL_TABLES } from "../lib/addressMove";
 import { hashPassword } from "../lib/passwordHash";
+import { notificationRef } from "../lib/notificationHelpers";
 import { consentKey } from "../lib/policyConsentStore";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
 import { addWatcher } from "../lib/uscisWatchStore";
@@ -288,6 +289,32 @@ describe("the change", () => {
 
 describe("undoing it", () => {
   const press = (t: T, link: { token: string; id: string }) => t.mutation(internal.emailMove.undo, link);
+
+  it("takes a case note's waiting email to the new address, and back again", async () => {
+    const t = trackedTestContext();
+    const a = await account(t, { password: true });
+    const id = await t.run((ctx) =>
+      ctx.db.insert("emailRetries", {
+        kind: "notification:status change",
+        to: OLD,
+        payload: JSON.stringify({ to: [OLD], subject: "s" }),
+        refs: [notificationRef("n1")],
+        lastError: "x",
+        queuedAt: Date.now(),
+        nextAttemptAt: Date.now() + DAY,
+        attempts: 1,
+      }),
+    );
+    const waiting = async () => {
+      const row = (await t.run((ctx) => ctx.db.get(id)))!;
+      return [row.to, (JSON.parse(row.payload) as { to: string[] }).to[0]];
+    };
+    await moveTo(t, a, NEW);
+    expect(await waiting()).toEqual([NEW, NEW]);
+    await press(t, linkIn(OLD));
+    await finishScheduledNow(t);
+    expect(await waiting()).toEqual([OLD, OLD]);
+  });
 
   it("puts the address and its follows back, signs everyone out, and leaves no password or newer Google", async () => {
     const t = trackedTestContext();

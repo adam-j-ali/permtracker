@@ -5,6 +5,8 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
 import { USCIS_READING_CONSENT_VERSION } from "../lib/uscisAccountReads";
+import { dropQueued } from "../lib/alertOutboxStore";
+import { notificationRef } from "../lib/notificationHelpers";
 
 // The person's own USCIS account, saved through one path. Off until Convex's switch is on; nothing without the yes;
 // a held receipt finds its case; an empty field on the one open case is filled and given back on delete; a changed
@@ -337,6 +339,15 @@ describe("turning reading off and deleting what it saved", () => {
     expect(left).toEqual(expect.arrayContaining([theirOwn, others]));
     expect(await t.run((ctx) => ctx.db.get(waiting))).toBeNull();
     await finishScheduledFunctions(t);
+  });
+
+  it("keeps a case note's waiting email when every list's mail is stopped", async () => {
+    const t = createTestContext();
+    const id = await t.run((ctx) =>
+      ctx.db.insert("emailRetries", { kind: "notification:status change", to: "a@example.com", payload: "{}", refs: [notificationRef("n1")], lastError: "x", queuedAt: 1, nextAttemptAt: 1, attempts: 0 }),
+    );
+    await t.run((ctx) => dropQueued(ctx, "a@example.com", "all"));
+    expect(await t.run((ctx) => ctx.db.get(id))).not.toBeNull();
   });
 
   it("stops the receipt alerts reading started, with what was waiting to go, and keeps the ones the person asked for", async () => {

@@ -8,6 +8,7 @@
  *
  * Two rows that say the same thing become one, and a stop at either address stays a stop.
  */
+import { isNotificationRef } from "./notificationHelpers";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
@@ -285,8 +286,8 @@ async function moveWaitingMail(ctx: MutationCtx, m: Move, mine: (id: string) => 
   }
 
   for (const row of await ctx.db.query("emailRetries").withIndex("by_to", (q) => q.eq("to", m.from)).collect()) {
-    // Account mail carries no alert's ref and always goes with the account.
-    if (STAYS_QUEUED.has(row.kind) || (row.refs?.length && !row.refs.some(about))) continue;
+    // Account mail carries no alert's ref (a notification's own aside) and always goes with the account.
+    if (STAYS_QUEUED.has(row.kind) || (row.refs?.length && !row.refs.some((r) => isNotificationRef(r) || about(r)))) continue;
     const params = JSON.parse(relink(row.payload)) as { to: string | string[] };
     const swap = (to: string) => (to.trim().toLowerCase() === m.from ? m.to : to);
     params.to = Array.isArray(params.to) ? params.to.map(swap) : swap(params.to);
