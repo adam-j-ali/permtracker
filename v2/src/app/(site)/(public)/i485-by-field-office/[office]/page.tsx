@@ -55,10 +55,11 @@ import ShareButtons from "@/components/content/ShareButtons";
 import { Neighbours } from "@/components/content/Neighbours";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { countVs } from "@/lib/uscisTrends";
 import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
+import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
+import { cn } from "@/lib/utils";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { OfficeFormSection } from "@/components/uscis/OfficeFormSection";
@@ -171,6 +172,18 @@ export async function generateMetadata({ params }: { params: Promise<{ office: s
 
 /** USCIS withholds a small cell; it prints as "withheld", never as 0. */
 const count = (n: number | null) => (n === null ? "withheld" : formatInt(n));
+
+/** The quarter tables' columns, from one row of figures a quarter: the period, then received, approved, denied and pending. */
+function quarterColumns(quarters: (number | null)[][]): PagedColumn[] {
+  return ["Quarter", "Received", "Approved", "Denied", "Pending"].map((label, i) => ({
+    label,
+    className: cn("px-3 py-3 text-sm font-bold", i > 0 && "text-right"),
+    keys: quarters.map((q) => q[i] ?? null),
+    descending: true,
+    date: i === 0,
+    fold: i > 0 && i < 4,
+  }));
+}
 
 /** A quarter's other counts, under its name on a phone, where the table keeps only the quarter and who's pending. */
 function FoldedCounts({ received, approved, denied }: { received: number | null; approved: number | null; denied: number | null }) {
@@ -981,20 +994,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               ) : null}{" "}
               {pile && !decidesOnly ? <p className="mt-4 max-w-2xl text-base leading-relaxed">{trendSentence(pile)}</p> : null}{" "}
               <div id="quarters-table" className="scroll-mt-24">
-                <ScrollBox cue label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
-                  <table className="w-full border-collapse text-left text-base sm:min-w-[640px]">
-                    <caption className="sr-only"><KeepWhole>{"Employment-based I-485s received, approved, denied and pending at "}</KeepWhole>{theOffice(office)}, by quarter</caption>
-                    <thead className="dark border-b border-black bg-[#141414] text-foreground">
-                      <tr>
-                        <th scope="col" className="px-3 py-3 text-sm font-bold">Quarter{" "}</th>
-                        <th scope="col" className="hidden px-3 py-3 text-right text-sm font-bold sm:table-cell">Received{" "}</th>
-                        <th scope="col" className="hidden px-3 py-3 text-right text-sm font-bold sm:table-cell">Approved{" "}</th>
-                        <th scope="col" className="hidden px-3 py-3 text-right text-sm font-bold sm:table-cell">Denied{" "}</th>
-                        <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Pending{" "}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-card">
-                      {[...year].reverse().map((p) => (
+                <PagedTable
+                  label={`I-485s at ${theOffice(office)}, by quarter`}
+                  caption={<caption className="sr-only"><KeepWhole>{"Employment-based I-485s received, approved, denied and pending at "}</KeepWhole>{theOffice(office)}, by quarter</caption>}
+                  className="mt-4"
+                  boxClassName="border-t-2 border-[var(--object-border)]"
+                  tableClassName="w-full border-collapse text-left text-base sm:min-w-[640px]"
+                  headClassName="dark border-b border-black bg-[#141414] text-foreground"
+                  bodyClassName="bg-card"
+                  noun="quarters"
+                  columns={quarterColumns([...year].reverse().map((p) => [p.fy * 10 + p.quarter, p.row.empReceived, p.row.empApproved, p.row.empDenied, p.row.empPending]))}
+                  rows={[...year].reverse().map((p) => (
                         <tr key={`${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">
                           <th scope="row" className="px-3 py-3 font-semibold">
                             {quarterWords(p.fy, p.quarter)}{" "}
@@ -1006,9 +1016,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                           <td className="px-3 py-3 text-right font-bold tabular-nums max-sm:align-top">{count(p.row.empPending)}{" "}</td>
                         </tr>
                       ))}
-                    </tbody>
-                  </table>
-                </ScrollBox>
+                />
               </div>{" "}
               <FinePrint summary="What these counts mean, and their source" className="mt-3">
                 {work !== null && decided ? (
@@ -1051,37 +1059,29 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                       </p>
                     ) : null}{" "}
                     <div id="family-quarters" className="scroll-mt-24">
-                      <ScrollBox cue label={`Family-based I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
-                        <table className="w-full border-collapse text-left text-base sm:min-w-[560px]">
-                          <caption className="sr-only">
-                            <KeepWhole>{"Family-based I-485s received, approved, denied and pending at "}</KeepWhole>
-                            {theOffice(office)}, by quarter
-                          </caption>
-                          <thead className="dark border-b border-black bg-[#141414] text-foreground">
-                            <tr>
-                              <th scope="col" className="px-3 py-3 text-sm font-bold">Quarter{" "}</th>
-                              <th scope="col" className="hidden px-3 py-3 text-right text-sm font-bold sm:table-cell">Received{" "}</th>
-                              <th scope="col" className="hidden px-3 py-3 text-right text-sm font-bold sm:table-cell">Approved{" "}</th>
-                              <th scope="col" className="hidden px-3 py-3 text-right text-sm font-bold sm:table-cell">Denied{" "}</th>
-                              <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Pending{" "}</th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-card">
-                            {[...famYear].reverse().map((p) => (
-                              <tr key={`fam-${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">
-                                <th scope="row" className="px-3 py-3 font-semibold">
-                                  {quarterWords(p.fy, p.quarter)}{" "}
-                                  <FoldedCounts received={p.row.famReceived ?? null} approved={p.row.famApproved ?? null} denied={p.row.famDenied ?? null} />
-                                </th>
-                                <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">{count(p.row.famReceived ?? null)}{" "}</td>
-                                <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">{count(p.row.famApproved ?? null)}{" "}</td>
-                                <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">{count(p.row.famDenied ?? null)}{" "}</td>
-                                <td className="px-3 py-3 text-right font-bold tabular-nums max-sm:align-top">{count(p.row.famPending ?? null)}{" "}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </ScrollBox>
+                      <PagedTable
+                        label={`Family-based I-485s at ${theOffice(office)}, by quarter`}
+                        caption={<caption className="sr-only"><KeepWhole>{"Family-based I-485s received, approved, denied and pending at "}</KeepWhole>{theOffice(office)}, by quarter</caption>}
+                        className="mt-4"
+                        boxClassName="border-t-2 border-[var(--object-border)]"
+                        tableClassName="w-full border-collapse text-left text-base sm:min-w-[560px]"
+                        headClassName="dark border-b border-black bg-[#141414] text-foreground"
+                        bodyClassName="bg-card"
+                        noun="quarters"
+                        columns={quarterColumns([...famYear].reverse().map((p) => [p.fy * 10 + p.quarter, p.row.famReceived ?? null, p.row.famApproved ?? null, p.row.famDenied ?? null, p.row.famPending ?? null]))}
+                        rows={[...famYear].reverse().map((p) => (
+                                    <tr key={`fam-${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">
+                                      <th scope="row" className="px-3 py-3 font-semibold">
+                                        {quarterWords(p.fy, p.quarter)}{" "}
+                                        <FoldedCounts received={p.row.famReceived ?? null} approved={p.row.famApproved ?? null} denied={p.row.famDenied ?? null} />
+                                      </th>
+                                      <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">{count(p.row.famReceived ?? null)}{" "}</td>
+                                      <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">{count(p.row.famApproved ?? null)}{" "}</td>
+                                      <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">{count(p.row.famDenied ?? null)}{" "}</td>
+                                      <td className="px-3 py-3 text-right font-bold tabular-nums max-sm:align-top">{count(p.row.famPending ?? null)}{" "}</td>
+                                    </tr>
+                                  ))}
+                      />
                     </div>
                   </>
                 ) : null}{" "}

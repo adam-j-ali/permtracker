@@ -22,7 +22,7 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -420,20 +420,24 @@ export default async function ImmigrationAppealsPage() {
           <p className={LEAD}>
             {`Decided within a year counts the appeals filed in the last 12 months, waiting ones included. Median days counts only the ones decided in ${fy}.`}
           </p>{" "}
-          <ScrollBox cue label="Each kind of appeal" className="mt-5 border-2 border-border bg-card">
-            <table className="w-full sm:min-w-[720px] text-left text-base">
-              <thead className="border-b-2 border-border bg-sage">
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-bold">What&apos;s appealed{" "}</th>
-                  <th scope="col" className={TH}>Waiting{" "}</th>
-                  <th scope="col" className={`${TH} max-sm:hidden`}>{`Filed in ${fy}`}{" "}</th>
-                  <th scope="col" className={`${TH} max-sm:hidden`}>{`Decided in ${fy}`}{" "}</th>
-                  <th scope="col" className={`${TH} max-sm:hidden`}>Decided within a year{" "}</th>
-                  <th scope="col" className={TH}>Median days{" "}</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {kinds.map(({ key, label, group }) => (
+          <PagedTable
+            label="Each kind of appeal"
+            className="mt-5"
+            boxClassName="border-2 border-border bg-card"
+            tableClassName="w-full sm:min-w-[720px] text-left text-base"
+            headClassName="border-b-2 border-border bg-sage"
+            bodyClassName="tabular-nums"
+            noun="kinds"
+            unpaged
+            columns={[
+              { label: "What's appealed", className: "px-3 py-2 font-bold", keys: kinds.map((k) => k.label) },
+              { label: "Waiting", className: TH, keys: kinds.map((k) => k.group.waiting), descending: true },
+              { label: `Filed in ${fy}`, className: TH, keys: kinds.map((k) => k.group.filed_fy), descending: true, fold: true },
+              { label: `Decided in ${fy}`, className: TH, keys: kinds.map((k) => k.group.decided_fy), descending: true, fold: true },
+              { label: "Decided within a year", className: TH, keys: kinds.map((k) => k.group.within["365"]), descending: true, fold: true },
+              { label: "Median days", className: TH, keys: kinds.map((k) => k.group.decided_days?.median ?? null), descending: true },
+            ]}
+            rows={kinds.map(({ key, label, group }) => (
                   <tr key={key} className="border-b border-border last:border-b-0">
                     <th scope="row" className="px-3 py-2 font-normal max-sm:align-top min-[360px]:max-sm:w-1/2">
                       {label}{" "}
@@ -453,9 +457,7 @@ export default async function ImmigrationAppealsPage() {
                     <td className={TD}>{group.decided_days ? formatInt(group.decided_days.median) : "Too few"}{" "}</td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+          />
         </PhonePart>{" "}
         {bond ? (
           <div id="bond" className="mt-10 max-w-3xl scroll-mt-24">

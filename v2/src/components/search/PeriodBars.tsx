@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { FoldCaret } from "@/components/data/Fold";
 import { useSecondTap } from "@/components/data/useSecondTap";
+import { PagedTable } from "@/components/ui/paged-table";
 import { formatInt } from "@/lib/format";
 import { GRAIN_LABEL } from "@/lib/search/address";
 import type { Grain, Period } from "@/lib/search/periods";
@@ -122,6 +123,7 @@ export function PeriodBars({
   const phoneEvery = every * Math.max(1, Math.ceil(shown.length / every / PHONE_TICKS));
   const figure = (n: number | null) => (n === null ? "Not published" : formatInt(n));
   const split = legend.length > 1;
+  const newestFirst = [...shown].reverse();
 
   return (
     <section aria-label={title} aria-busy={busy || undefined}>
@@ -228,29 +230,25 @@ export function PeriodBars({
               {" "}
               <FoldCaret />
             </summary>{" "}
-            <div className="scroll-box relative mt-2 max-h-96 overflow-auto" role="region" aria-label="The figures by period" tabIndex={0}>
-              <table className="w-full border-collapse text-sm">
-                <thead className="border-b-2 border-foreground">
-                  <tr>
-                    <th scope="col" className="px-2 py-2 text-left">
-                      {verb}{" "}
-                    </th>
-                    <th scope="col" className="px-2 py-2 text-right">
-                      {split ? "Cases" : noun}{" "}
-                    </th>
-                    {split
-                      ? legend.map((g) => (
-                          <Fragment key={g.key}>
-                            <th scope="col" className="px-2 py-2 text-right">
-                              {g.label}{" "}
-                            </th>
-                          </Fragment>
-                        ))
-                      : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...shown].reverse().map((p) => (
+            <PagedTable
+              label="The figures by period"
+              className="mt-2"
+              tableClassName="w-full border-collapse text-sm"
+              headClassName="border-b-2 border-foreground"
+              noun="periods"
+              columns={[
+                { label: verb, className: "px-2 py-2 text-left", keys: newestFirst.map((p) => p.period.start), descending: true, date: true },
+                { label: split ? "Cases" : noun, className: "px-2 py-2 text-right", keys: newestFirst.map((p) => p.total), descending: true },
+                ...(split
+                  ? legend.map((g) => ({
+                      label: g.label,
+                      className: "px-2 py-2 text-right",
+                      keys: newestFirst.map((p) => p.parts.find((x) => x.key === g.key)?.n ?? null),
+                      descending: true,
+                    }))
+                  : []),
+              ]}
+              rows={newestFirst.map((p) => (
                     <tr key={p.period.start} className="border-b border-border">
                       <th scope="row" className="px-2 py-1 text-left font-normal">
                         {onPick ? (
@@ -272,9 +270,7 @@ export function PeriodBars({
                         : null}
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+            />
           </details>
         </figure>
       )}
