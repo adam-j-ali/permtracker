@@ -11,7 +11,6 @@ import {
   KEEP_CONSENT_TEXT,
   KEEP_CONSENT_VERSION,
   KEEP_EVERY_MINUTES,
-  NO_ANSWER_LINE,
   SEND_UNCHANGED_EVERY,
   USCIS_IDLE_MINUTES,
   keepActive,
@@ -300,7 +299,7 @@ describe("signed out", () => {
       await tick(w.deps, w.ops, true);
       expect(w.ops.notifySignedOut).not.toHaveBeenCalled();
       expect(w.ops.unschedule).not.toHaveBeenCalled();
-      expect(w.store.state()).toMatchObject({ session: null, lastMessage: NO_ANSWER_LINE });
+      expect(w.store.state()).toMatchObject({ session: null, failed: "other" });
     });
   }
 
