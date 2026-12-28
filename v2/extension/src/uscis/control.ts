@@ -41,10 +41,33 @@ export interface ControlDeps {
   version: string;
 }
 
+/**
+ * Chrome's permission prompt can close the popup that asked for it, so the popup only asks; the service worker finishes
+ * the job (finishTurnOn), from the popup's message or, if the popup has gone, from Chrome saying the access was given.
+ */
+export const TURN_ON_MESSAGE = "pt-uscis-turn-on";
+export const TURN_ON_PENDING = "pt-uscis-turning-on";
+export const REFUSED_LINE = "Chrome didn't let the extension read your USCIS account, so it's still off.";
+const ON_LINE = "On. Open your USCIS account in this browser, and what it shows is read and saved.";
+
 /** Must run inside the click on Turn on: Chrome asks for the permission only from a person's own gesture. */
-export async function turnOn(deps: ControlDeps, token: string): Promise<{ ok: boolean; message: string }> {
+export async function askToTurnOn(): Promise<{ ok: boolean; message: string }> {
+  void chrome.storage.session.set({ [TURN_ON_PENDING]: true });
   const granted = await chrome.permissions.request({ origins: [USCIS_MATCH] }).catch(() => false);
-  if (!granted) return { ok: false, message: "Chrome didn't let the extension read your USCIS account, so it's still off." };
+  if (!granted) {
+    await chrome.storage.session.remove(TURN_ON_PENDING).catch(() => undefined);
+    return { ok: false, message: REFUSED_LINE };
+  }
+  const r = (await chrome.runtime.sendMessage({ type: TURN_ON_MESSAGE }).catch(() => null)) as { ok: boolean; message: string } | null;
+  return r ?? { ok: false, message: "That didn't finish. Try again." };
+}
+
+/** The service worker's half: records the consent with the site, registers the account-page scripts and the check. Safe to run twice. */
+export async function finishTurnOn(deps: ControlDeps, token: string): Promise<{ ok: boolean; message: string }> {
+  await chrome.storage.session.remove(TURN_ON_PENDING).catch(() => undefined);
+  const s = await loadState(deps.store);
+  if (s.on) return { ok: true, message: ON_LINE };
+  if (!(await chrome.permissions.contains({ origins: [USCIS_MATCH] }).catch(() => false))) return { ok: false, message: REFUSED_LINE };
   const r = await sendJson(deps.fetch, "/api/extension/uscis", "POST", { do: "consent", version: USCIS_READING_CONSENT_VERSION }, { version: deps.version, token });
   if (!r.ok) {
     await chrome.permissions.remove({ origins: [USCIS_MATCH] }).catch(() => false);
@@ -53,9 +76,8 @@ export async function turnOn(deps: ControlDeps, token: string): Promise<{ ok: bo
   await chrome.scripting.unregisterContentScripts({ ids: SCRIPT_IDS }).catch(() => undefined);
   await chrome.scripting.registerContentScripts(SCRIPTS);
   await chrome.alarms.create(ALARM, { periodInMinutes: 360 });
-  const s = await loadState(deps.store);
   await saveState(deps.store, { ...s, on: true });
-  return { ok: true, message: "On. Open your USCIS account in this browser, and what it shows is read and saved." };
+  return { ok: true, message: ON_LINE };
 }
 
 export async function turnOff(deps: ControlDeps, token: string | null, deleteSaved: boolean): Promise<{ ok: boolean; message: string }> {

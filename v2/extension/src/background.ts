@@ -11,11 +11,11 @@
  * reads a posting on any other site, once, using the access Chrome grants for
  * that one click (activeTab); nothing runs on other sites otherwise.
  */
-import { savedToken } from "./account";
+import { SIGN_IN_MESSAGE, savedToken, signInWith } from "./account";
 import { createLookup } from "./lookup";
 import { pageFor } from "./pageFor";
 import { EXTENSION_VERSION } from "./manifest";
-import { ALARM, KEEP_MESSAGE, keepOps, openAccountFromNotice, updateBadge } from "./uscis/control";
+import { ALARM, KEEP_MESSAGE, TURN_ON_MESSAGE, TURN_ON_PENDING, finishTurnOn, keepOps, openAccountFromNotice, updateBadge } from "./uscis/control";
 import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "./uscis/flags";
 import { KEEP_ALARM, keepActive, needsSignIn, probe, setConsent, setSwitch, signedIn, syncSchedule, tick } from "./uscis/keepReading";
 import { VISA_READ_MESSAGE, VISA_STATUS_READING } from "./visa/flags";
@@ -58,6 +58,12 @@ function serial<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
+async function turnOnNow(): Promise<{ ok: boolean; message: string }> {
+  const token = await reading.token();
+  if (!token) return { ok: false, message: "Sign in to PERM Tracker in the extension first." };
+  return serial(() => finishTurnOn({ store: reading.store, fetch: reading.fetch, version: reading.version }, token));
+}
+
 /** A message from the person's USCIS account page, and only from there. */
 const fromAccount = (sender: chrome.runtime.MessageSender) => (sender.origin ?? new URL(sender.url ?? "about:blank").origin) === USCIS_ACCOUNT_ORIGIN;
 /** A message from the extension's own popup: never a tab, so never a content script on a site. */
@@ -87,6 +93,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     void lookup(m.name).then(sendResponse);
     return true;
   }
+  if (m?.type === SIGN_IN_MESSAGE && fromPopup(sender)) {
+    void signInWith((url) => chrome.identity.launchWebAuthFlow({ url, interactive: true }), chrome.storage.local, chrome.runtime.id, chrome.storage.session).then(sendResponse);
+    return true;
+  }
   if (VISA_STATUS_READING && m?.type === VISA_READ_MESSAGE && fromVisaPage(sender)) {
     const raw = (message as { read?: unknown }).read;
     if (isVisaPageNote(raw)) {
@@ -103,6 +113,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return;
   }
   if (!USCIS_READING_ENABLED) return;
+  if (m?.type === TURN_ON_MESSAGE && fromPopup(sender)) {
+    void turnOnNow().then(sendResponse);
+    return true;
+  }
   if (m?.type === "pt-uscis-capture" && typeof m.url === "string" && fromAccount(sender)) {
     const url = m.url;
     void serial(async () => {
@@ -147,6 +161,10 @@ if (VISA_STATUS_READING) {
 }
 
 if (USCIS_READING_ENABLED) {
+  // Chrome's prompt closed the popup before it could ask for the rest: the access arriving says to finish.
+  chrome.permissions?.onAdded?.addListener(() => {
+    void chrome.storage.session.get(TURN_ON_PENDING).then((got) => (got[TURN_ON_PENDING] ? turnOnNow() : undefined));
+  });
   chrome.runtime.onStartup.addListener(() => void serial(wake));
   chrome.alarms.onAlarm.addListener((a) => {
     if (a.name === ALARM) void serial(wake);

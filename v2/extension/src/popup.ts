@@ -8,11 +8,11 @@
 import {
   accountView,
   changeAlert,
-  connectUrl,
   loadAccount,
   savedToken,
   signOutRemote,
-  tokenFromRedirect,
+  SHOW_ACCOUNT_KEY,
+  SIGN_IN_MESSAGE,
   TOKEN_KEY,
   type AccountDeps,
 } from "./account";
@@ -25,7 +25,7 @@ import { readSaved, removeNumber, saveNumber, type SavedNumber } from "./saved";
 import { blocksEl } from "./blocks";
 import type { Answer } from "./lookups";
 import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
-import { clearBadge, forgetOnSignOut, keepConsent, keepSwitch, turnOff, turnOn } from "./uscis/control";
+import { clearBadge, forgetOnSignOut, keepConsent, keepSwitch, turnOff, askToTurnOn } from "./uscis/control";
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
 import { uscisCardEl, type UscisReading } from "./uscis/view";
@@ -45,7 +45,7 @@ const lookups = createLookups({ fetch: deps.fetch, store: chrome.storage.session
 /* ---------------- tabs: arrow keys move between them, as a tab list does ---------------- */
 
 const tabs = Array.from(doc.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-function select(tab: HTMLButtonElement, focus = true): void {
+function select(tab: HTMLButtonElement, focus = true, load = true): void {
   for (const t of tabs) {
     const on = t === tab;
     t.setAttribute("aria-selected", String(on));
@@ -53,7 +53,7 @@ function select(tab: HTMLButtonElement, focus = true): void {
     $(t.getAttribute("aria-controls")!).hidden = !on;
   }
   if (focus) tab.focus();
-  if (tab.id === "tab-account") void showAccount();
+  if (load && tab.id === "tab-account") void showAccount();
 }
 for (const t of tabs) {
   t.addEventListener("click", () => select(t));
@@ -197,17 +197,12 @@ $("bulletin-form").addEventListener("submit", (e) => {
 /* ---------------- signing in, and the account ---------------- */
 
 async function signIn(): Promise<void> {
-  select($("tab-account"), false);
-  let url: string | undefined;
-  try {
-    url = await chrome.identity.launchWebAuthFlow({ url: connectUrl(chrome.runtime.id), interactive: true });
-  } catch {
-    url = undefined;
-  }
-  const got = tokenFromRedirect(url, chrome.runtime.id);
-  if (!got.ok) return signedOut(got.message);
-  token = got.token;
-  await chrome.storage.local.set({ [TOKEN_KEY]: got.token });
+  select($("tab-account"), false, false);
+  show($("account-out"), el(doc, "p", "hint", "Sign in using the window that opened. If this box closes, open PERM Tracker from the toolbar again."));
+  const r = (await chrome.runtime.sendMessage({ type: SIGN_IN_MESSAGE }).catch(() => null)) as { ok: true } | { ok: false; message: string } | null;
+  if (!r?.ok) return signedOut(r?.message ?? "Sign-in didn't finish. Try again.");
+  await chrome.storage.session.remove(SHOW_ACCOUNT_KEY).catch(() => undefined);
+  token = await savedToken(chrome.storage.local);
   await showAccount();
 }
 
@@ -339,7 +334,7 @@ async function showUscis(out: HTMLElement, reading: UscisReading): Promise<void>
     onTurnOn: (button, status) => {
       if (!token) return;
       button.disabled = true;
-      void turnOn(control, token).then((res) => {
+      void askToTurnOn().then((res) => {
         status.textContent = res.message;
         button.disabled = false;
         if (res.ok) void showAccount();
@@ -369,6 +364,11 @@ async function showUscis(out: HTMLElement, reading: UscisReading): Promise<void>
   if (nudgeDue(local, now)) void chrome.runtime.sendMessage({ type: "pt-uscis-nudge-seen" }).catch(() => undefined);
 }
 
-void savedToken(chrome.storage.local).then((t) => {
+void savedToken(chrome.storage.local).then(async (t) => {
   token = t;
+  // Just signed in from a popup Chrome had closed: open on the cases, not the lookup.
+  const got = await chrome.storage.session.get(SHOW_ACCOUNT_KEY).catch((): Record<string, unknown> => ({}));
+  if (!got[SHOW_ACCOUNT_KEY]) return;
+  await chrome.storage.session.remove(SHOW_ACCOUNT_KEY).catch(() => undefined);
+  if (t) select($("tab-account"), false);
 });
