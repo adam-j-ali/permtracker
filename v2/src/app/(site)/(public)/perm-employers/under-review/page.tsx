@@ -8,7 +8,6 @@ import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { buttonVariants } from "@/components/ui/button";
 
-import { FactRows } from "@/components/data/FactRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CitedBy } from "@/components/press/CitedBy";
 import { BehindMonths } from "@/components/employers/BehindMonths";
@@ -48,7 +47,8 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
-import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
+import { OCTOBER_HOLDS_DAY, SUSPENSION_FIRST_DAYS, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
+import { DayLine } from "@/components/content/DayLine";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
@@ -159,31 +159,38 @@ function OctoberSuspensions() {
       <h2 id="october-suspensions" className={CARD_TITLE}>
         {`The ${longDate(OCTOBER_HOLDS_DAY)} suspensions and the 180-day mark`}
       </h2>{" "}
-      <FactRows
-        className="mt-3"
-        rows={[
-          {
-            label: "What happened",
-            body: `On ${longDate(OCTOBER_HOLDS_DAY)}, DOL put the pending PERM cases of several large employers on hold, 598 at Microsoft and 169 at Capgemini among them. News reports and law firms call it a suspension.`,
-          },
-          {
-            label: "The rule",
-            body: (
-              <>
-                DOL hasn&apos;t named the one it used. Law firms point to{" "}
-                <a href={SUSPENSION_RULE_URL} className="link" rel="noopener" target="_blank">
-                  20 CFR 656.31(b)
-                </a>
-                , which says a suspension &ldquo;may last initially for up to 180 days&rdquo;.
-              </>
-            ),
-          },
-          {
-            label: suspensionCheckpoint(OCTOBER_HOLDS_DAY),
-            body: "The 180th day. By then DOL's National Certifying Officer may resume processing some or all of the applications, or extend the suspension. The regulation promises no end date.",
-          },
-        ]}
-      />{" "}
+      <p className="mt-3 text-base">
+        {`On ${longDate(OCTOBER_HOLDS_DAY)}, DOL put the pending PERM cases of several large employers on hold, 598 at Microsoft and 169 at Capgemini among them. News reports and law firms call it a suspension.`}
+      </p>{" "}
+      <div className="mt-4">
+        <DayLine
+          start={`${longDate(OCTOBER_HOLDS_DAY)}: the holds`}
+          open
+          spans={[
+            {
+              to: SUSPENSION_FIRST_DAYS,
+              tick: `Day ${SUSPENSION_FIRST_DAYS}`,
+              when: `The first ${SUSPENSION_FIRST_DAYS} days`,
+              what: (
+                <>
+                  DOL hasn&apos;t named the rule it used. Law firms point to{" "}
+                  <a href={SUSPENSION_RULE_URL} className="link" rel="noopener" target="_blank">
+                    20 CFR 656.31(b)
+                  </a>
+                  , which says a suspension &ldquo;may last initially for up to 180 days&rdquo;.
+                </>
+              ),
+              tint: "wait",
+            },
+            {
+              to: SUSPENSION_FIRST_DAYS * 1.4,
+              when: suspensionCheckpoint(OCTOBER_HOLDS_DAY),
+              what: "The 180th day. By then DOL's National Certifying Officer may resume processing some or all of the applications, or extend the suspension. The regulation promises no end date.",
+              tint: "aside",
+            },
+          ]}
+        />
+      </div>{" "}
       <p className="mt-3 text-base">
         <Link href="/guides/employer-suspended-from-perm" className="link inline-flex min-h-11 items-center">
           What a suspension means for a case, stage by stage
