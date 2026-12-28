@@ -251,6 +251,8 @@ const DESTROYED = "Contact the USCIS Contact Center. The approval stands, but wh
 const REVOKED = "The approval has ended. The notice says why, and whether you can appeal or file a motion, and by when. Ask a lawyer before that day.";
 const UPDATED = "Nothing, unless you didn't ask for the change. Then contact the USCIS Contact Center.";
 // The asylum lines were read against USCIS's asylum interview and process pages and ASAP's list on Dec 27 2026.
+// 8 CFR 208.10 excuses a missed appointment whose notice never went to the address USCIS had on file.
+const OLD_ADDRESS = "If the notice went to an old address though you'd told USCIS the new one, say so and show proof.";
 const DECISION_LETTER = "Read the decision letter. It says whether USCIS granted asylum, denied it or sent the case to immigration court.";
 
 /**
@@ -306,8 +308,8 @@ const STATUS_NEXT: Readonly<Record<string, string>> = {
   "Interview Is Scheduled": "Go on the day and time the interview notice gives, with the notice, a photo ID and the original papers. Bring an interpreter if you don't speak English.",
   "Request to Reschedule Was Received": "Wait for USCIS's written answer. Until it says the interview is moved, plan to go on the original day.",
   "Interview Is Being Rescheduled": "Watch the mail for the new interview notice.",
-  "Failure to Appear for Biometrics Appointment": "Ask for a new appointment within 10 days of the missed one, with proof of exceptional circumstances, or USCIS can dismiss the application or send it to immigration court.",
-  "Failure to Appear for Interview": "Call the USCIS Contact Center at 1-800-375-5283 and ask to reschedule within 10 days of the missed date, with proof of exceptional circumstances. Otherwise USCIS can dismiss the application or send it to immigration court. Ask a lawyer.",
+  "Failure to Appear for Biometrics Appointment": `Ask for a new appointment within 10 days of the missed one, with proof of exceptional circumstances, or USCIS can dismiss the application or send it to immigration court. ${OLD_ADDRESS}`,
+  "Failure to Appear for Interview": `Call the USCIS Contact Center at 1-800-375-5283 and ask to reschedule within 10 days of the missed date, with proof of exceptional circumstances. Otherwise USCIS can dismiss the application or send it to immigration court. Ask a lawyer. Someone who came to the US as a child on their own has a different rule, so ask a lawyer first. ${OLD_ADDRESS}`,
   "Application Was Closed": "Read the notice USCIS mailed, which says why. A closed case can have been dismissed or sent to immigration court, so read it the day it comes and ask a lawyer.",
   "Decision Was Mailed": DECISION_LETTER,
   "Decision Was Picked Up": DECISION_LETTER,
