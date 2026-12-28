@@ -54,6 +54,8 @@ export const TOOL_DISPLAY_NAMES: Record<(typeof CHAT_TOOL_NAMES)[number], string
   restoreCase: 'Restore a case',
   setBulletinAlert: 'Visa bulletin alert',
   linkFamilyCase: 'Link a family case',
+  startFamilyCase: 'Start a family case',
+  answerSuggestedDate: "A client's suggested date",
   changeClientLink: 'Change who sees a case',
 
   // Other action tools

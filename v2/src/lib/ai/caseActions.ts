@@ -56,6 +56,7 @@ import {
   runRestoreCase,
   runSetBulletinAlert,
 } from './undoActions';
+import { prepareAnswerSuggestedDate, prepareStartFamilyCase, runAnswerSuggestedDate, runStartFamilyCase } from './familyActions';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
 import { formatCaseStatus, formatProgressStatus } from '@convex/lib/notificationHelpers';
@@ -128,6 +129,8 @@ import type {
   RestoreCaseInput,
   SetBulletinAlertInput,
   ChangeClientLinkInput,
+  StartFamilyCaseInput,
+  AnswerSuggestedDateInput,
   LinkFamilyCaseInput,
 } from './tools';
 
@@ -1517,6 +1520,8 @@ export const ACTION_TOOLS = [
   'restoreCase',
   'setBulletinAlert',
   'linkFamilyCase',
+  'startFamilyCase',
+  'answerSuggestedDate',
   'changeClientLink',
   'bulkUpdateStatus',
   'bulkArchiveCases',
@@ -1597,6 +1602,10 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
       return prepareLinkFamilyCase(params as LinkFamilyCaseInput, token);
     case 'changeClientLink':
       return prepareChangeClientLink(params as ChangeClientLinkInput, token, said);
+    case 'startFamilyCase':
+      return prepareStartFamilyCase(params as StartFamilyCaseInput);
+    case 'answerSuggestedDate':
+      return prepareAnswerSuggestedDate(params as AnswerSuggestedDateInput, token);
     case 'bulkUpdateStatus':
       return prepareBulkStatus(params as BulkUpdateStatusInput, token);
     case 'bulkArchiveCases':
@@ -1826,6 +1835,10 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       return runSetBulletinAlert(args, token);
     case 'linkFamilyCase':
       return runLinkFamilyCase(args, token);
+    case 'startFamilyCase':
+      return runStartFamilyCase(args, token);
+    case 'answerSuggestedDate':
+      return runAnswerSuggestedDate(args, token);
     case 'changeClientLink':
       return runChangeClientLink(args, token);
     case 'updateSettings': {

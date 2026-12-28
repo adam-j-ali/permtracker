@@ -49,6 +49,8 @@ import {
   SetBulletinAlertInputSchema,
   ChangeClientLinkInputSchema,
   LinkFamilyCaseInputSchema,
+  StartFamilyCaseInputSchema,
+  AnswerSuggestedDateInputSchema,
   GetSettingsInputSchema,
   BulkUpdateStatusInputSchema,
   BulkArchiveCasesInputSchema,
@@ -320,9 +322,13 @@ Use for: going to dashboard, cases list, calendar, settings, or creating a new c
 To import cases from a file, or export (download) them: path "/cases" with list.open "import" or "export". The person picks the file or presses the download: say so, never that it's done. An export holds the cases the list shows, so add the filter they asked for. When exportCases is offered, use it for an export instead.
 Parameters: path or publicPage (one of them), list (with path "/cases" only: sort or filter it when they ask), reason (optional).`;
 
+const START_FAMILY_CASE_DESCRIPTION = `Start a spouse's or child's case beside the person's own, linked to it.`;
+
+const ANSWER_SUGGESTED_DATE_DESCRIPTION = `Dates a client suggested for a case the firm shares with them: list what waits, or add one to the case (or leave it out).`;
+
 const VIEW_CASE_DESCRIPTION = `Navigate to view a specific PERM case's detail page.
 Use for: showing case details after finding a case via queryCases, editing a case.
-Parameters: caseId (required), section (optional: overview, edit).`;
+Parameters: caseId (required), section (optional: a tab of the case page, or edit).`;
 
 const SCROLL_TO_DESCRIPTION = `Scroll to a specific section on the current page.
 Use for: highlighting deadlines section, jumping to form sections, navigating within long pages.
@@ -1058,6 +1064,9 @@ AUTONOMOUS: No confirmation needed.`,
     restoreCase: actionTool('restoreCase', RESTORE_CASE_DESCRIPTION, RestoreCaseInputSchema),
     setBulletinAlert: actionTool('setBulletinAlert', SET_BULLETIN_ALERT_DESCRIPTION, SetBulletinAlertInputSchema),
     linkFamilyCase: actionTool('linkFamilyCase', LINK_FAMILY_CASE_DESCRIPTION, LinkFamilyCaseInputSchema),
+    // A case manager starts a family member's case on the case form; a person waiting on their own has it made at once.
+    ...(side === 'waiting' ? { startFamilyCase: actionTool('startFamilyCase', START_FAMILY_CASE_DESCRIPTION, StartFamilyCaseInputSchema) } : {}),
+    ...(side === 'waiting' ? {} : { answerSuggestedDate: actionTool('answerSuggestedDate', ANSWER_SUGGESTED_DATE_DESCRIPTION, AnswerSuggestedDateInputSchema) }),
     changeClientLink: actionTool('changeClientLink', CHANGE_CLIENT_LINK_DESCRIPTION, ChangeClientLinkInputSchema),
 
     // =========================================================================

@@ -277,6 +277,9 @@ const ACTION_RULES = `## Changing Cases
 const ACCOUNT_LIMITS = `## Account Actions You Can't Do
 
 - You can't disconnect Google Calendar yourself. It's done in Settings, Calendar sync: say so and offer to open it (navigate to /settings?tab=calendar-sync).
+- You never make or show a secret link or key. Open where it's made and say so: a recruitment record's share link is on the case's Recruitment tab (viewCase section "recruitment"); a private calendar address is in /settings?tab=calendar-sync; API keys and webhooks are in /settings?tab=api-keys; connecting Telegram is in /settings?tab=notifications.
+- You can't read or enter a visa status from the State Department. It's added on the case's page: open it.
+- You can sort the case list, but the order someone drags their cases into is theirs to set.
 - You can't sign anyone out yourself. "Sign out" is in the account menu at the top of the page (in the menu button on a phone).`;
 
 // =============================================================================

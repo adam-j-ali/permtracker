@@ -28,6 +28,8 @@ import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
 import { LIST_PANELS, LIST_SORTS } from '@/lib/cases/caseListAddress';
+import { CASE_TAB_IDS } from '@/lib/cases/caseTabs';
+import { SUGGESTED_DATE_FIELDS } from '@convex/lib/suggestedDateFields';
 import type { CaseListFilters } from '@convex/lib/caseListTypes';
 import { VISA_STATUSES, type VisaStatusKey } from '@convex/lib/visaStatus';
 import { WHICH_CASES } from './pageForAssistant';
@@ -177,9 +179,9 @@ export type NavigateInput = z.infer<typeof NavigateInputSchema>;
 export const ViewCaseInputSchema = z.object({
   caseId: z.string().describe('The Convex ID of the case to view'),
   section: z
-    .enum(['overview', 'edit'])
+    .enum([...CASE_TAB_IDS, 'edit'])
     .optional()
-    .describe('Which section to show (defaults to overview)'),
+    .describe('Which tab of the case page to open, or "edit" (defaults to overview)'),
 });
 
 export type ViewCaseInput = z.infer<typeof ViewCaseInputSchema>;
@@ -521,6 +523,21 @@ export const InviteInputSchema = z.object({
   email: z.string().max(EMAIL_MAX).describe('One address, exactly as the person typed it in this chat'),
 });
 export type InviteInput = z.infer<typeof InviteInputSchema>;
+
+export const StartFamilyCaseInputSchema = z.object({
+  whose: z.enum(['spouse', 'child']),
+  onMyPetition: z.boolean().optional().describe('True: on your petition, with its category and priority date; false: a case of their own. Ask when unknown'),
+  statusOnly: z.boolean().optional().describe("H-1B only: the spouse's H-4 status alone, with no work permit"),
+  mainCaseId: z.string().optional().describe("The main applicant's case; left out, the person's own"),
+});
+export type StartFamilyCaseInput = z.infer<typeof StartFamilyCaseInputSchema>;
+
+export const AnswerSuggestedDateInputSchema = z.object({
+  caseId: z.string(),
+  field: z.enum(SUGGESTED_DATE_FIELDS).optional().describe('Which step, when more than one waits'),
+  add: z.boolean().optional().describe('true adds it, false leaves it out; left out, the waiting dates are listed'),
+});
+export type AnswerSuggestedDateInput = z.infer<typeof AnswerSuggestedDateInputSchema>;
 
 export const RemoveReminderRecipientInputSchema = z.object({ caseId: z.string() });
 export type RemoveReminderRecipientInput = z.infer<typeof RemoveReminderRecipientInputSchema>;
