@@ -263,6 +263,14 @@ describe("the MCP server at /mcp", () => {
     });
   });
 
+  it("leaves the quota untouched when 26 case numbers are sent", async () => {
+    authenticate.mockResolvedValue({ ok: true, caller: { kind: "key", keyId: "KEY00001", account: "acct_a", plan: API_PLANS.free, accountPlan: "free", paywall: true } });
+    const caseNumbers = Array.from({ length: 26 }, (_, i) => `G-100-26045-${String(i).padStart(6, "0")}`).join(",");
+    const { body } = await rpc("tools/call", { name: "get_case", arguments: { caseNumbers } }, { authorization: "Bearer x" });
+    expect(body.result.content[0].text).toContain("1 to 25 case numbers");
+    for (const f of [chargeCalls, countCall, takeMinute, readCases]) expect(f).not.toHaveBeenCalled();
+  });
+
   it("refuses a sandbox key's tool call, reading and counting nothing", async () => {
     authenticate.mockResolvedValue({
       ok: true,

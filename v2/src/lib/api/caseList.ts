@@ -23,12 +23,15 @@ export function askedNumbers(numbers: readonly string[]) {
 /** The case numbers in one argument, however they were separated. */
 export const caseNumbersIn = (v: string | number | undefined) => String(v ?? "").split(/[\s,;"'[\]]+/).filter(Boolean);
 
+/** Why a list is too short or too long to read, or null. Asked before anything is charged. */
+export const listRefusal = (numbers: readonly string[]) =>
+  numbers.length < 1 || numbers.length > CASE_BATCH_MAX ? `Send 1 to ${CASE_BATCH_MAX} case numbers in caseNumbers.` : null;
+
 /** get_case with caseNumbers: each number answered as /v1/cases/batch answers it. */
 export async function readCaseList(sent: string | number | undefined): Promise<ReadResult<CaseBatch>> {
   const numbers = caseNumbersIn(sent);
-  if (numbers.length < 1 || numbers.length > CASE_BATCH_MAX) {
-    return { ok: false, status: 400, code: "bad_request", message: `Send 1 to ${CASE_BATCH_MAX} case numbers in caseNumbers.` };
-  }
+  const refusal = listRefusal(numbers);
+  if (refusal) return { ok: false, status: 400, code: "bad_request", message: refusal };
   const { asked, refs } = askedNumbers(numbers);
   const answers = await readCases(refs);
   const unread = [...answers.values()].filter((r) => !r.ok && r.status === 503).length;
