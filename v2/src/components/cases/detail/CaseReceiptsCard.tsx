@@ -101,7 +101,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
       <div className="detail-card-head ch-i485">
         <h2 id="case-receipts-title" className="flex items-center gap-1.5">
           <ReceiptIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          Your receipts at USCIS
+          Receipts at USCIS
         </h2>
       </div>
       <div className="space-y-4 p-4">
@@ -127,7 +127,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
         {[...blocks].map(([block, at]) => (
           <div key={block} className="border-2 border-border bg-tint p-4">
             <h3 className="font-heading text-lg font-bold">{`Follow ${block}`}</h3>{" "}
-            <p className="mt-1 text-base">{keepWhole(`It holds your ${andList(at.forms)}.`)}</p>{" "}
+            <p className="mt-1 text-base">{keepWhole(`It holds this case's ${andList(at.forms)}.`)}</p>{" "}
             <div className="mt-3">
               <BlockFollowAndCheck bare block={block} again={at.every} source="app-case" defaultEmail={list.email ?? ""} />
             </div>

@@ -33,7 +33,7 @@ export function AroundNumbers({
         ))}
       </div>{" "}
       <p className="mt-2 text-base leading-relaxed">
-        {`Of the ${formatInt(span * 2)} numbers around yours, ${formatInt(span)} on each side, our sample checked ${formatInt(form?.ofChecked ?? checked)}`}
+        {`Of the ${formatInt(span * 2)} numbers around this one, ${formatInt(span)} on each side, our sample checked ${formatInt(form?.ofChecked ?? checked)}`}
         {form ? keepWhole(`, and ${formatInt(checked)} are ${form.name}s`) : ""}:{" "}
         {counts.map((c, i) => (
           <span key={c.grp}>
