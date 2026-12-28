@@ -48,7 +48,7 @@ export function I751WindowCalculator() {
       </div>{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="I-751"
         from={r ? r.opens : null}
         to={r ? r.lastDay : null}
         fromLabel="Window opens"

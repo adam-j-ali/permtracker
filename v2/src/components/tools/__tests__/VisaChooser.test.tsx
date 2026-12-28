@@ -223,8 +223,9 @@ describe("VisaChooser's answer", () => {
     render(<VisaChooser />);
     walk(answers({ sponsor: "self" }));
     expect(screen.getByRole("heading", { name: "No employment category matches these answers" })).toBeInTheDocument();
-    // The note keeps program names whole (KeepWhole spans), so it is read by its item's whole text.
-    expect(screen.getAllByRole("listitem").some((li) => /EB-1A and the national interest waiver/.test(li.textContent ?? ""))).toBe(true);
+    // The note keeps program names whole (KeepWhole spans), so it's read by its paragraph's whole text.
+    expect([...document.querySelectorAll("p")].some((p) => /EB-1A and the national interest waiver/.test(p.textContent ?? ""))).toBe(true);
+    expect(screen.getByRole("link", { name: /Find an employer that sponsors/ })).toHaveAttribute("href", "/sponsor-finder");
   });
 
   it("shows each fit's line for the chosen country from the newest bulletin: a date, current, or unavailable", () => {
