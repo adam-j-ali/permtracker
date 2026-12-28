@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { caseListFilterArgs, parseURLFilters, parseURLPage, parseURLSort } from "@/app/(authenticated)/cases/cases-storage";
 
+import { NavigateInputSchema } from "@/lib/ai/tools";
+import type { CaseListFilters } from "@convex/lib/caseListTypes";
+
 import { caseListHref, caseListParams, DEFAULT_SORT } from "../caseListAddress";
 
 const read = (href: string) => new URLSearchParams(href.split("?")[1]);
@@ -35,5 +38,21 @@ describe("the case list's view as an address", () => {
     for (const status of ["closed", "complete"] as const) expect(parseURLFilters(read(caseListHref({ status }))).activeOnly).toBe(false);
     expect(parseURLFilters(read(caseListHref({ status: "pwd" }))).activeOnly).toBe(true);
     expect(parseURLFilters(read(caseListHref({ includeClosed: true }))).activeOnly).toBe(false);
+  });
+
+  it("lets the assistant ask for every filter the list has, and each reaches the address", () => {
+    // Typed to the list's filters: a new one fails the typecheck here until it's given a value.
+    const every: Required<Omit<CaseListFilters, "activeOnly">> = {
+      status: "pwd",
+      progressStatus: "filed",
+      searchQuery: "A",
+      favoritesOnly: true,
+      duplicatesOnly: true,
+      atNvc: true,
+      visaStatus: "refused",
+      kind: "h1b",
+    };
+    expect(NavigateInputSchema.parse({ path: "/cases", list: every }).list).toEqual(every);
+    expect(parseURLFilters(read(caseListHref(every)))).toEqual({ ...every, activeOnly: true });
   });
 });

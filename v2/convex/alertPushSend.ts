@@ -1,5 +1,6 @@
 "use node";
 
+import type { FunctionReturnType } from "convex/server";
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -16,11 +17,13 @@ import { queuePush } from "./lib/queueReachedWords";
 import { easternDay } from "./lib/time";
 import { employerPush, freshMoves, groupMoveRows, readDoc, unheard } from "./employerAlerts";
 import { queueValidator } from "./queuePushAlerts";
-import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { topicValidator } from "./followPushAlerts";
+import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, QUEUE_CHANNELS_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 
 /**
- * The sends for a USCIS receipt's, a receipt block's, DOL's queue's and an employer's browser notifications
- * (convex/uscisPushAlerts.ts, convex/blockPushAlerts.ts, convex/queuePushAlerts.ts, convex/employerPushAlerts.ts),
+ * The sends for a USCIS receipt's, a receipt block's, DOL's queue's, an employer's and the other follows' browser
+ * notifications (convex/uscisPushAlerts.ts, blockPushAlerts.ts, queuePushAlerts.ts, employerPushAlerts.ts,
+ * followPushAlerts.ts),
  * through the one delivery path (convex/lib/pushDelivery.ts). Node only, because `web-push` is; the tables' functions
  * stay in their own files.
  *
@@ -161,6 +164,61 @@ export const sendForQueue = internalAction({
     return out;
   },
 });
+
+/** Every browser following a filing month, a posted time or policy kinds that has news (convex/followPushAlerts.ts). */
+export const sendForFollows = internalAction({
+  args: { topic: topicValidator, target: v.optional(v.string()) },
+  returns: counts,
+  handler: async (ctx, a): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!FOLLOW_PUSH_ON) return out;
+    const day = easternDay();
+    let cursor: string | null = null;
+    let held = 0;
+    let ready = false;
+    for (let pages = 0; pages < FOLLOW_PAGES && held === 0; pages++) {
+      const page: FollowPage = await ctx.runQuery(internal.followPushAlerts.due, { ...a, day, cursor });
+      for (const row of page.owed) {
+        if (out.sent >= PUSH_SEND_CAP) {
+          log.error("follow push send reached its cap; the rest wait for the next run", out);
+          held = 1;
+          break;
+        }
+        if (row.message === null) {
+          await ctx.runMutation(internal.followPushAlerts.claim, { id: row.id, told: row.told });
+          continue;
+        }
+        if (!ready && !(ready = await pushKeysReady(ctx, "alertPushSend.sendForFollows"))) return out;
+        const previous = await ctx.runMutation(internal.followPushAlerts.claim, { id: row.id, told: row.told, day });
+        if (previous === null) continue;
+        const outcome = await sendPush(row.subscription, row.message);
+        if (outcome.outcome === "sent") {
+          out.sent++;
+          await ctx.runMutation(internal.followPushAlerts.delivered, { id: row.id });
+        } else if (outcome.outcome === "gone") {
+          out.closed++;
+          await ctx.runMutation(internal.followPushAlerts.gone, { id: row.id });
+        } else {
+          out.failed++;
+          await ctx.runMutation(internal.followPushAlerts.unclaim, { id: row.id, ...previous });
+          await noteFailure(ctx, "alertPushSend.sendForFollows.delivery", outcome);
+        }
+      }
+      if (page.isDone) break;
+      cursor = page.cursor;
+    }
+    if (out.sent + out.closed + out.failed > 0) {
+      log.info("follow push send", out);
+      await countRun(ctx, "push", { ...out, held });
+    }
+    return out;
+  },
+});
+
+/** Pages of follow rows read per run. */
+const FOLLOW_PAGES = 50;
+
+type FollowPage = FunctionReturnType<typeof internal.followPushAlerts.due>;
 
 /** Pages of open employer rows read per run. */
 const EMPLOYER_PAGES = 20;

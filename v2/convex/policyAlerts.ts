@@ -32,6 +32,7 @@ import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { cleanGroups, confirmWords, followsItem, i485FollowOpen, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
+import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("PolicyAlerts");
 
@@ -263,6 +264,7 @@ export const recordNews = internalMutation({
       await ctx.db.delete(old._id);
     }
     await ctx.scheduler.runAfter(0, internal.policyAlerts.sendOwed, {});
+    if (FOLLOW_PUSH_ON) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForFollows, { topic: "policy" });
     return { stored };
   },
 });

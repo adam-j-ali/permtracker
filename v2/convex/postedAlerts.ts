@@ -47,6 +47,7 @@ import {
   type PostedChange,
   type PostedTarget,
 } from "./lib/postedAlerts";
+import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("PostedAlerts");
 
@@ -69,7 +70,7 @@ export const isLive = (r: Doc<"postedAlerts">) => r.confirmedAt !== undefined &&
 const targetOf = (r: { form: string; office?: string }): PostedTarget => (r.office !== undefined ? { form: r.form, office: r.office } : { form: r.form });
 
 /** USCIS's newest posting the figures hold, or "" before the first. A follow confirmed now hears about later ones. */
-async function newestPosting(ctx: Pick<QueryCtx, "db">): Promise<string> {
+export async function newestPosting(ctx: Pick<QueryCtx, "db">): Promise<string> {
   return (await ctx.db.query("postedReadings").withIndex("by_published").order("desc").first())?.published ?? "";
 }
 
@@ -355,6 +356,7 @@ export const recordPosting = internalMutation({
       stored++;
     }
     await ctx.scheduler.runAfter(0, internal.postedAlerts.sendOwed, {});
+    if (FOLLOW_PUSH_ON) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForFollows, { topic: "posted" });
     return { stored, changed };
   },
 });
@@ -430,6 +432,33 @@ function changeSince(r: Doc<"postedReadings">, toldThrough: string): PostedChang
   };
 }
 
+/** The figures a follow covers that changed since it was last told through `told`, in an email's order. */
+export async function changesSince(ctx: Pick<QueryCtx, "db">, f: PostedTarget, told: string): Promise<PostedChange[]> {
+  const readings: Doc<"postedReadings">[] = [];
+  if (f.office !== undefined) {
+    const office = f.office;
+    const subtype = officeRow(f.form)?.subtype;
+    if (subtype === undefined) return [];
+    const row = await ctx.db
+      .query("postedReadings")
+      .withIndex("by_form_office", (q) => q.eq("form", f.form).eq("office", office).eq("subtype", subtype))
+      .first();
+    if (row) readings.push(row);
+  } else {
+    for (const code of formsCovered(f.form)) {
+      readings.push(
+        ...(await ctx.db
+          .query("postedReadings")
+          .withIndex("by_form_office", (q) => q.eq("form", code).eq("office", undefined))
+          .take(200)),
+      );
+    }
+  }
+  return readings
+    .flatMap((r) => changeSince(r, told) ?? [])
+    .sort((a, b) => a.form.localeCompare(b.form) || (a.label ?? a.subtype).localeCompare(b.label ?? b.subtype));
+}
+
 /**
  * One address's live follows owed an email, each with the figures that changed since it last heard, and whether the
  * address was already sent this kind's email on `day`.
@@ -444,29 +473,7 @@ export const owedFor = internalQuery({
     for (const f of rows) {
       if (!isLive(f) || f.toldThrough === undefined) continue;
       const told = f.toldThrough;
-      const readings: Doc<"postedReadings">[] = [];
-      if (f.office !== undefined) {
-        const office = f.office;
-        const subtype = officeRow(f.form)?.subtype;
-        if (subtype === undefined) continue;
-        const row = await ctx.db
-          .query("postedReadings")
-          .withIndex("by_form_office", (q) => q.eq("form", f.form).eq("office", office).eq("subtype", subtype))
-          .first();
-        if (row) readings.push(row);
-      } else {
-        for (const code of formsCovered(f.form)) {
-          readings.push(
-            ...(await ctx.db
-              .query("postedReadings")
-              .withIndex("by_form_office", (q) => q.eq("form", code).eq("office", undefined))
-              .take(200)),
-          );
-        }
-      }
-      const changes = readings
-        .flatMap((r) => changeSince(r, told) ?? [])
-        .sort((a, b) => a.form.localeCompare(b.form) || (a.label ?? a.subtype).localeCompare(b.label ?? b.subtype));
+      const changes = await changesSince(ctx, targetOf(f), told);
       if (changes.length === 0) continue;
       const through = changes.reduce((a, c) => (c.changedOn > a ? c.changedOn : a), told);
       follows.push({ id: f._id, form: f.form, ...(f.office !== undefined ? { office: f.office } : {}), through, changes });

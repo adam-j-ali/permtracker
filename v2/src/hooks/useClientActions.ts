@@ -17,6 +17,7 @@ import { useCallback } from 'react';
 import { captureError } from '@/lib/sentry';
 import type { ClientAction, AnyClientAction } from '@/lib/ai/client-actions';
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { caseTabPath, isTabId } from "@/lib/cases/caseTabs";
 import { plainError } from "@/lib/caseWriteErrors";
 
 // =============================================================================
@@ -123,11 +124,10 @@ export function useClientActions(
               caseId: string;
               section?: string;
             };
-            // Only two case routes exist: the detail page and its edit page.
-            // A `timeline` section used to map to /cases/<id>/timeline, which
-            // has never existed, so the assistant navigated to a 404.
+            // Two case routes exist: the detail page, whose tabs are in its address, and its edit page.
+            // Any other section opens the overview, so a made-up one can't lead to a 404.
             const path =
-              section === 'edit' ? `/cases/${caseId}/edit` : `/cases/${caseId}`;
+              section === 'edit' ? `/cases/${caseId}/edit` : caseTabPath(caseId, isTabId(section) ? section : 'overview');
             pushWithProgress(router, path);
             result = { success: true };
             break;

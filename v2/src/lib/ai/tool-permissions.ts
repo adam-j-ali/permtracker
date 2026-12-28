@@ -98,6 +98,8 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   followReceipt: 'confirm', // The same
   setBulletinAlert: 'confirm', // The same
   linkFamilyCase: 'confirm', // Unlinking undoes it
+  startFamilyCase: 'confirm', // Deleting the new case undoes it
+  answerSuggestedDate: 'confirm', // Saving or leaving out one date the firm can edit
   restoreCase: 'confirm', // Deleting it again undoes it
   exportCases: 'confirm', // A link to the person's own file
 

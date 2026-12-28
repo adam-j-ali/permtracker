@@ -9,7 +9,7 @@
  * - Colors follow semantic meaning
  */
 
-import { ArchiveIcon, BookmarkSimpleIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, PathIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
+import { ArchiveIcon, BookmarkSimpleIcon, CalendarCheckIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, PathIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
   MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, DownloadSimpleIcon, EnvelopeSimpleIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2, UserMinusIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
@@ -66,6 +66,8 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   restoreCase: RotateCcw,
   setBulletinAlert: BellIcon,
   linkFamilyCase: UsersThreeIcon,
+  startFamilyCase: UsersThreeIcon,
+  answerSuggestedDate: CalendarCheckIcon,
   changeClientLink: UserMinusIcon,
 
   // Other action tools
@@ -136,6 +138,8 @@ export const TOOL_COLORS: Record<string, string> = {
   restoreCase: 'text-primary ',
   setBulletinAlert: 'text-primary ',
   linkFamilyCase: 'text-primary ',
+  startFamilyCase: 'text-primary ',
+  answerSuggestedDate: 'text-primary ',
   changeClientLink: 'text-primary ',
 
   // Other action tools
@@ -222,6 +226,8 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   restoreCase: 'Bringing it back...',
   setBulletinAlert: 'Changing the alert...',
   linkFamilyCase: 'Linking the cases...',
+  startFamilyCase: 'Starting the case...',
+  answerSuggestedDate: 'Checking the dates...',
   changeClientLink: 'Changing who sees it...',
 
   // Other action tools

@@ -213,6 +213,7 @@ export const PUSH_BUDGETS = {
   blockSubscribe: { key: "block-push-subscribe-global", limit: 1000, label: "Browser notifications for receipt blocks" },
   queueSubscribe: { key: "queue-push-subscribe-global", limit: 1000, label: "Browser notifications for DOL's queue" },
   employerSubscribe: { key: "employer-push-subscribe-global", limit: 1000, label: "Browser notifications for employers" },
+  followSubscribe: { key: "follow-push-subscribe-global", limit: 1000, label: "Browser notifications for months, posted times and policy" },
 } as const;
 export const PUSH_SUBSCRIBE_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const RECEIPTS_PER_BROWSER = 25;

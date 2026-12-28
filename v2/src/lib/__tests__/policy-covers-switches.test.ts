@@ -7,7 +7,7 @@ import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { CASE_LIST_CONTEXT_OPEN } from "@/lib/ai/pageForAssistant";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
@@ -59,6 +59,15 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "FOLLOW_PUSH_ON (browser notifications for a filing month, a posted time and policy changes)",
+    on: FOLLOW_PUSH_ON,
+    heading: "Without an Account",
+    says: phrase(
+      "If you turn on a browser notification for a filing month, a USCIS processing time or policy changes, we keep " +
+        "what you follow and the address your browser gives us for notifications",
+    ),
+  },
   {
     name: "AFTER_CARD_TIMELINES_OPEN (an I-751 or an N-400 shared on its own)",
     on: AFTER_CARD_TIMELINES_OPEN,

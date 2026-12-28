@@ -27,7 +27,8 @@ import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
+import { CaseDetailTabs, TabPanel, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
+import { caseTabPath, isTabId, type TabId } from "@/lib/cases/caseTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { PersonCasesCard } from "@/components/cases/detail/PersonCasesCard";
 import { ClientRoad } from "@/components/cases/detail/ClientRoad";
@@ -494,7 +495,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const setActiveTab = useCallback(
     (tab: TabId) => {
       setActiveTabState(tab);
-      router.replace(tab === "overview" ? `/cases/${caseId}` : `/cases/${caseId}?tab=${tab}`, { scroll: false });
+      router.replace(caseTabPath(caseId, tab), { scroll: false });
     },
     [router, caseId],
   );

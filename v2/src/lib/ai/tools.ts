@@ -28,6 +28,10 @@ import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
 import { LIST_PANELS, LIST_SORTS } from '@/lib/cases/caseListAddress';
+import { CASE_TAB_IDS } from '@/lib/cases/caseTabs';
+import { SUGGESTED_DATE_FIELDS } from '@convex/lib/suggestedDateFields';
+import type { CaseListFilters } from '@convex/lib/caseListTypes';
+import { VISA_STATUSES, type VisaStatusKey } from '@convex/lib/visaStatus';
 import { WHICH_CASES } from './pageForAssistant';
 import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
@@ -103,6 +107,24 @@ export type SearchWebOutput = z.infer<typeof SearchWebOutputSchema>;
 // =============================================================================
 
 /**
+ * Every filter the Cases page has, but the Active and All tabs (`includeClosed` says that). Typed to the list's own
+ * filters, so a filter added to the page fails the typecheck until the assistant can ask for it.
+ */
+const LIST_FILTER_SHAPE = {
+  status: z.enum(CASE_STATUSES).optional().describe('Stage'),
+  progressStatus: z.enum(PROGRESS_STATUSES).optional(),
+  searchQuery: z.string().max(100).optional().describe('Words to look for in the list'),
+  favoritesOnly: z.boolean().optional().describe('Bookmarked cases only'),
+  duplicatesOnly: z.boolean().optional().describe('Only cases marked as duplicates'),
+  atNvc: z.boolean().optional().describe('Only cases waiting on the National Visa Center'),
+  visaStatus: z
+    .enum(VISA_STATUSES.map((s) => s.key) as [VisaStatusKey, ...VisaStatusKey[]])
+    .optional()
+    .describe("Only cases whose visa status on State's page was this at the last look"),
+  kind: z.enum([...CASE_TYPES, 'work-visa']).optional().describe('Kind of case'),
+} satisfies Record<keyof Omit<CaseListFilters, 'activeOnly'>, z.ZodType>;
+
+/**
  * Schema for navigate tool input
  * Defines all valid navigation paths in the application
  */
@@ -125,18 +147,20 @@ export const NavigateInputSchema = z.object({
       '/settings?tab=api-keys',
       '/settings?tab=support',
     ])
-    .describe('The page path to navigate to'),
+    .optional()
+    .describe('A signed-in page of the app. Give this or publicPage'),
+  publicPage: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('A public page of the site by its name, such as "Visa bulletin" or "I-485 processing time". Give this or path'),
   reason: z
     .string()
     .optional()
     .describe('Why navigating (shown to user in transition message)'),
   list: z
     .object({
-      status: z.enum(CASE_STATUSES).optional().describe('Stage'),
-      progressStatus: z.enum(PROGRESS_STATUSES).optional(),
-      searchQuery: z.string().max(100).optional().describe('Words to look for in the list'),
-      favoritesOnly: z.boolean().optional().describe('Bookmarked cases only'),
-      kind: z.enum([...CASE_TYPES, 'work-visa']).optional().describe('Kind of case'),
+      ...LIST_FILTER_SHAPE,
       includeClosed: z.boolean().optional().describe('Closed and completed cases too'),
       sortBy: z.enum(LIST_SORTS).optional(),
       sortOrder: z.enum(['asc', 'desc']).optional(),
@@ -144,7 +168,7 @@ export const NavigateInputSchema = z.object({
     })
     .optional()
     .describe('With path "/cases" only: open the list on this filter and order'),
-});
+}).refine((input) => Boolean(input.path) !== Boolean(input.publicPage), { message: 'Give one of path or publicPage' });
 
 export type NavigateInput = z.infer<typeof NavigateInputSchema>;
 
@@ -155,9 +179,9 @@ export type NavigateInput = z.infer<typeof NavigateInputSchema>;
 export const ViewCaseInputSchema = z.object({
   caseId: z.string().describe('The Convex ID of the case to view'),
   section: z
-    .enum(['overview', 'edit'])
+    .enum([...CASE_TAB_IDS, 'edit'])
     .optional()
-    .describe('Which section to show (defaults to overview)'),
+    .describe('Which tab of the case page to open, or "edit" (defaults to overview)'),
 });
 
 export type ViewCaseInput = z.infer<typeof ViewCaseInputSchema>;
@@ -499,6 +523,21 @@ export const InviteInputSchema = z.object({
   email: z.string().max(EMAIL_MAX).describe('One address, exactly as the person typed it in this chat'),
 });
 export type InviteInput = z.infer<typeof InviteInputSchema>;
+
+export const StartFamilyCaseInputSchema = z.object({
+  whose: z.enum(['spouse', 'child']),
+  onMyPetition: z.boolean().optional().describe('True: on your petition, with its category and priority date; false: a case of their own. Ask when unknown'),
+  statusOnly: z.boolean().optional().describe("H-1B only: the spouse's H-4 status alone, with no work permit"),
+  mainCaseId: z.string().optional().describe("The main applicant's case; left out, the person's own"),
+});
+export type StartFamilyCaseInput = z.infer<typeof StartFamilyCaseInputSchema>;
+
+export const AnswerSuggestedDateInputSchema = z.object({
+  caseId: z.string(),
+  field: z.enum(SUGGESTED_DATE_FIELDS).optional().describe('Which step, when more than one waits'),
+  add: z.boolean().optional().describe('true adds it, false leaves it out; left out, the waiting dates are listed'),
+});
+export type AnswerSuggestedDateInput = z.infer<typeof AnswerSuggestedDateInputSchema>;
 
 export const RemoveReminderRecipientInputSchema = z.object({ caseId: z.string() });
 export type RemoveReminderRecipientInput = z.infer<typeof RemoveReminderRecipientInputSchema>;

@@ -12,6 +12,8 @@ import { getChangeDay } from "@/lib/db/changes";
 import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getNewestBulletin } from "@/lib/db/bulletin";
+import { getSchedulingMoves } from "@/lib/db/consularPosts";
+import { getNvcReadings } from "@/lib/db/nvcTimes";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getDayDecisions, getWholeDecisionDay } from "@/lib/db/uscisDecisions";
 import { getLcaDayReading } from "@/lib/db/lcaBoard";
@@ -39,7 +41,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const day = easternDay();
-  const [feed, times, permLine, uscisDay, bulletin, notices, spans] = await Promise.all([
+  const [feed, times, permLine, uscisDay, bulletin, notices, spans, nvc, consulate] = await Promise.all([
     getChangeDay(day).catch(softFail("telegram-daily.changes", null)),
     getProcessingTimes().catch(softFail("telegram-daily.processingTimes", null)),
     getPermLine().catch(softFail("telegram-daily.permLine", null)),
@@ -48,6 +50,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     getNewestBulletin().catch(softFail("telegram-daily.bulletin", UNREAD)),
     listPolicyNotices(60).catch(softFail("telegram-daily.policy", null)),
     getBlockReceivedSpans().catch(softFail("telegram-daily.blockSpans", null)),
+    getNvcReadings().catch(softFail("telegram-daily.nvc", null)),
+    getSchedulingMoves().catch(softFail("telegram-daily.consulate", UNREAD)),
   ]);
   // A program's counts only when the feed holds all its rows: a capped day would undercount, so it's left out.
   const whole = (p: ChangeProgram) => !!feed && (feed.byProgram[p] ?? 0) <= feed.changes.filter((c) => c.program === p).length;
@@ -102,6 +106,8 @@ export async function POST(request: Request): Promise<NextResponse> {
           .map((x) => ({ type: x.type, title: x.title, url: explainers.get(x.documentNumber) ? `${SITE_URL}${explainers.get(x.documentNumber)}` : `${SITE_URL}/policy-changes#doc-${encodeURIComponent(x.documentNumber)}` }))
       : null,
     employers: feed && whole("perm") ? topCertifiers(feed.changes) : null,
+    nvc,
+    consulate: consulate === UNREAD ? null : consulate,
   });
   // The parts whose figures couldn't be read (a failed reading, or a program the feed capped), so a chat asking for
   // them at once (/today) hears that instead of a day with nothing. The evening message leaves them out.
@@ -110,6 +116,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     ...(uscisRows === null ? (["uscis"] as const) : []),
     ...(bulletin === UNREAD ? (["bulletin"] as const) : []),
     ...(notices === null ? (["policy"] as const) : []),
+    ...(nvc === null ? (["nvc"] as const) : []),
+    ...(consulate === UNREAD ? (["consulate"] as const) : []),
     ...(!feed || !whole("perm") ? (["employers"] as const) : []),
   ];
   const asOf = new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });

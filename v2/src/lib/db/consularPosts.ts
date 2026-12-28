@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { embassyForPost, noticeRange, type Embassy } from "@/lib/consular/embassies";
-import { caughtUpByReading, IV_CATEGORIES, postName, postSlug, type IvCategory, type IvCell, type SchedulingRow } from "@/lib/consular/scheduling";
+import { caughtUpByReading, IV_CATEGORIES, postName, postSlug, schedulingMoves, type IvCategory, type IvCell, type SchedulingMoves, type SchedulingRow } from "@/lib/consular/scheduling";
 import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
 import { shiftMonth } from "@convex/lib/months";
 
@@ -76,6 +76,20 @@ export async function getCaughtUpHistory(): Promise<{ asOf: string; caughtUp: nu
     );
   } catch (e) {
     if (missing(e)) return [];
+    throw e;
+  }
+}
+
+/** How many posts moved between State's two newest updates (`schedulingMoves`); null before two are held. */
+export async function getSchedulingMoves(): Promise<SchedulingMoves | null> {
+  try {
+    return schedulingMoves(
+      await rows<SchedulingRow>(
+        "SELECT as_of, post_key, category, month FROM iv_scheduling WHERE as_of IN (SELECT DISTINCT as_of FROM iv_scheduling ORDER BY as_of DESC LIMIT 2)",
+      ),
+    );
+  } catch (e) {
+    if (missing(e)) return null;
     throw e;
   }
 }

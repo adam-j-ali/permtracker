@@ -49,6 +49,8 @@ import {
   SetBulletinAlertInputSchema,
   ChangeClientLinkInputSchema,
   LinkFamilyCaseInputSchema,
+  StartFamilyCaseInputSchema,
+  AnswerSuggestedDateInputSchema,
   GetSettingsInputSchema,
   BulkUpdateStatusInputSchema,
   BulkArchiveCasesInputSchema,
@@ -136,6 +138,7 @@ import { executeWithCache, createCacheStats, type CacheableToolName } from '@/li
 import { captureError } from '@/lib/sentry';
 import { toolsAskedFor } from './asked-tools';
 import { caseListHref } from '@/lib/cases/caseListAddress';
+import { findPublicPage } from '@/lib/ai/publicPage';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
 import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
 import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
@@ -315,13 +318,17 @@ Use for: "does March 14 work as a Sunday ad", "when can we file if the last ad r
 Parameters: the dates they gave (ask for the year if it isn't clear), and caseId when it's about a saved case.`;
 
 const NAVIGATE_DESCRIPTION = `Navigate to a specific page in the PERM Tracker application.
-Use for: going to dashboard, cases list, calendar, settings, or creating a new case.
+Use for: going to dashboard, cases list, calendar, settings, or creating a new case; or opening a public page of the site (publicPage, by name).
 To import cases from a file, or export (download) them: path "/cases" with list.open "import" or "export". The person picks the file or presses the download: say so, never that it's done. An export holds the cases the list shows, so add the filter they asked for. When exportCases is offered, use it for an export instead.
-Parameters: path (required), list (with "/cases" only: sort or filter it when they ask), reason (optional).`;
+Parameters: path or publicPage (one of them), list (with path "/cases" only: sort or filter it when they ask), reason (optional).`;
+
+const START_FAMILY_CASE_DESCRIPTION = `Start a spouse's or child's case beside the person's own, linked to it.`;
+
+const ANSWER_SUGGESTED_DATE_DESCRIPTION = `Dates a client suggested for a case the firm shares with them: list what waits, or add one to the case (or leave it out).`;
 
 const VIEW_CASE_DESCRIPTION = `Navigate to view a specific PERM case's detail page.
 Use for: showing case details after finding a case via queryCases, editing a case.
-Parameters: caseId (required), section (optional: overview, edit).`;
+Parameters: caseId (required), section (optional: a tab of the case page, or edit).`;
 
 const SCROLL_TO_DESCRIPTION = `Scroll to a specific section on the current page.
 Use for: highlighting deadlines section, jumping to form sections, navigating within long pages.
@@ -970,10 +977,26 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: NavigateInputSchema,
       execute: async (params: NavigateInput) => {
         chatDebug(`[Chat API] navigate called with:`, truncateForLog(params));
+        let target: { href: string; name: string };
+        if (params.publicPage) {
+          const found = findPublicPage(params.publicPage);
+          if ('near' in found) {
+            return {
+              success: false,
+              error: `No page of the site has the name "${params.publicPage}".`,
+              suggestion: found.near.length > 0 ? `Pages with near names: ${found.near.join('; ')}.` : 'Ask the person which page they mean.',
+            };
+          }
+          target = found;
+        } else {
+          // The schema holds that one of the two is there.
+          const path = params.path!;
+          target = { href: path === '/cases' && params.list ? caseListHref(params.list) : path, name: path };
+        }
         return {
           success: true,
-          clientAction: { type: 'navigate' as const, payload: { path: params.path === '/cases' && params.list ? caseListHref(params.list) : params.path, reason: params.reason } },
-          message: params.reason || `Navigating to ${params.path}`,
+          clientAction: { type: 'navigate' as const, payload: { path: target.href, reason: params.reason } },
+          message: params.reason || `Navigating to ${target.name}`,
         };
       },
     },
@@ -1041,6 +1064,9 @@ AUTONOMOUS: No confirmation needed.`,
     restoreCase: actionTool('restoreCase', RESTORE_CASE_DESCRIPTION, RestoreCaseInputSchema),
     setBulletinAlert: actionTool('setBulletinAlert', SET_BULLETIN_ALERT_DESCRIPTION, SetBulletinAlertInputSchema),
     linkFamilyCase: actionTool('linkFamilyCase', LINK_FAMILY_CASE_DESCRIPTION, LinkFamilyCaseInputSchema),
+    // A case manager starts a family member's case on the case form; a person waiting on their own has it made at once.
+    ...(side === 'waiting' ? { startFamilyCase: actionTool('startFamilyCase', START_FAMILY_CASE_DESCRIPTION, StartFamilyCaseInputSchema) } : {}),
+    ...(side === 'waiting' ? {} : { answerSuggestedDate: actionTool('answerSuggestedDate', ANSWER_SUGGESTED_DATE_DESCRIPTION, AnswerSuggestedDateInputSchema) }),
     changeClientLink: actionTool('changeClientLink', CHANGE_CLIENT_LINK_DESCRIPTION, ChangeClientLinkInputSchema),
 
     // =========================================================================

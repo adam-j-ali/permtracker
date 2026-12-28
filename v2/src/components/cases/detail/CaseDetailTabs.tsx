@@ -7,15 +7,7 @@ import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import type { CaseBasis, CaseRoad, CaseType } from "@/lib/perm";
-
-export type TabId =
-  | "overview"
-  | "recruitment"
-  | "eta9089"
-  | "i140"
-  | "greenCard"
-  | "documents"
-  | "notes";
+import type { TabId } from "@/lib/cases/caseTabs";
 
 interface TabConfig {
   id: TabId;
@@ -51,11 +43,6 @@ export function tabsHiddenFor(road: CaseRoad, kind: CaseType = "green-card"): re
   // A client's asylum, TPS or other personal kind of case: its overview holds every step (ClientRoad).
   if (PERSONAL_ONLY_BASES.has(road as CaseBasis)) return GREEN_CARD_TABS;
   return road === "family" ? PERM_ONLY_TABS : road === "petition" ? LABOR_CERTIFICATION_TABS : undefined;
-}
-
-/** True for a tab this page has, so a value read from the address can be trusted. */
-export function isTabId(value: string | null | undefined): value is TabId {
-  return ALL_TABS.some((t) => t.id === value);
 }
 
 interface CaseDetailTabsProps {

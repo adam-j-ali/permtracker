@@ -2422,6 +2422,27 @@ export default defineSchema({
     .index("by_endpoint", ["endpointHash"])
     .index("by_endpoint_queue", ["endpointHash", "queue"]),
 
+  /** Browser push for a followed filing month, posted processing time or policy kinds (convex/followPushAlerts.ts). */
+  followPushAlerts: defineTable({
+    topic: v.union(v.literal("month"), v.literal("posted"), v.literal("policy")),
+    /** A month's form or consulate key; a posted follow's "form|office"; a policy follow's kinds, comma separated. */
+    target: v.string(),
+    /** The filing month followed, for a month follow. */
+    month: v.optional(v.string()),
+    /** Told through: the reached month, the newest posting's date, or the newest policy item's time. */
+    told: v.string(),
+    /** The Eastern day it was last notified: one a day. */
+    lastSentDay: v.optional(v.string()),
+    subscription: v.string(),
+    endpointHash: v.string(),
+    createdAt: v.number(),
+    closedAt: v.optional(v.number()),
+    failures: v.number(),
+  })
+    .index("by_closed", ["closedAt"])
+    .index("by_due", ["closedAt", "topic", "target", "month"])
+    .index("by_endpoint", ["endpointHash", "topic"]),
+
   /**
    * Browser push when DOL moves one employer's PERM cases as a group (convex/employerPushAlerts.ts), beside the email
    * follow's group size (`employerAlerts`): the same moves from the census, each told once through `toldMoves`.
@@ -2473,8 +2494,10 @@ export default defineSchema({
     closedAt: v.optional(v.number()),
     /** The Eastern day of the last message sent (YYYY-MM-DD). */
     lastSentDay: v.optional(v.string()),
-    /** The newest bulletin month already told (YYYY-MM). */
+    /** The bulletin month told before `told` held every such part; read for old rows, never written. */
     lastBulletin: v.optional(v.string()),
+    /** By part, the news already told that isn't a day's count: a bulletin's month, NVC's or State's update day. */
+    told: v.optional(v.record(v.string(), v.string())),
     failures: v.number(),
   })
     .index("by_chat", ["chatId"])

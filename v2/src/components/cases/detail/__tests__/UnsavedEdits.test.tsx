@@ -9,7 +9,8 @@ import type { Id } from "@convex/_generated/dataModel";
 vi.mock("convex/react", () => ({ useMutation: () => vi.fn(), useQuery: () => undefined }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContext: () => ({ isSigningOut: false }) }));
 
-import { CaseDetailTabs, TabPanel, type TabId } from "../CaseDetailTabs";
+import type { TabId } from "@/lib/cases/caseTabs";
+import { CaseDetailTabs, TabPanel } from "../CaseDetailTabs";
 import { CaseNameEditor } from "../CaseNameEditor";
 import { NotesTab } from "../NotesTab";
 import { UnsavedEdits, useLeaveTab } from "../UnsavedEdits";

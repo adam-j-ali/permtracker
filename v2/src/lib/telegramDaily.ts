@@ -13,12 +13,14 @@
  */
 
 import { daysBetween } from "@convex/lib/time";
-import { monthYear } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 import { DAILY_PART_TITLES, type DailyPart, type DailyPartWords } from "@convex/lib/telegramDailyParts";
 import { SITE_URL } from "@/lib/constants/site";
 import { isLcaWorkday } from "@/lib/perm";
 import { closedLine } from "@/lib/todaySoFar";
 import type { DecisionRow } from "@/lib/uscisDecisions";
+import { IV_CATEGORIES, IV_CATEGORY_LABEL, type SchedulingMoves } from "@/lib/consular/scheduling";
+import { nvcAnswer, type NvcReadingLike } from "@/lib/telegramLookup";
 
 export { DAILY_DEFAULTS, DAILY_PARTS, parseDailyArgs, type DailyArgs, type DailyPart } from "@convex/lib/telegramDailyParts";
 
@@ -72,6 +74,10 @@ export interface DailyInputs {
   bulletinMonth: string | null;
   /** New in the policy feed today: its kind, its title and our page for it. */
   policy?: { type: string; title: string; url: string }[] | null;
+  /** State's weekly NVC Timeframes readings, newest first; null when they couldn't be read. */
+  nvc: readonly NvcReadingLike[] | null;
+  /** Consulates' moves at State's newest update; null before two are held or when they couldn't be read. */
+  consulate: SchedulingMoves | null;
   /** The employers with the most PERM certifications today, names as the site prints them. */
   employers?: { name: string; url: string; n: number }[] | null;
 }
@@ -250,6 +256,35 @@ function bulletinPart(i: DailyInputs): DailyPartText | null {
   return part("bulletin", [`The ${month} bulletin is out.`], [{ label: "Its cutoffs", url: `${SITE_URL}/visa-bulletin` }], { key: i.bulletinMonth });
 }
 
+/** NVC's newest reading, worded as /nvc words it; nothing moved since the week before leaves it out of the evening. */
+function nvcPart(i: DailyInputs): DailyPartText | null {
+  const [now, before] = i.nvc ?? [];
+  if (!now) return null;
+  const moved =
+    !!before &&
+    (now.createdThrough !== before.createdThrough || now.reviewedThrough !== before.reviewedThrough || now.inquiriesThrough !== before.inquiriesThrough);
+  const answer = nvcAnswer(now);
+  return part("nvc", answer.lines, [{ label: answer.link.label, url: `${SITE_URL}${answer.link.path}` }], { key: now.asOf, empty: !moved });
+}
+
+/** Where consulates' scheduling moved at State's newest update. */
+function consulatePart(i: DailyInputs): DailyPartText | null {
+  const m = i.consulate;
+  if (!m) return null;
+  const lines = IV_CATEGORIES.flatMap((c) => {
+    const { forward, back } = m.moved[c];
+    const said = [forward ? `forward at ${plural(forward, "consulate")}` : null, back ? `back at ${plural(back, "consulate")}` : null].filter(Boolean);
+    return said.length ? [`${IV_CATEGORY_LABEL[c]} cases moved ${said.join(" and ")}.`] : [];
+  });
+  const when = longDate(m.asOf) ?? m.asOf;
+  return part(
+    "consulate",
+    [`State's update of ${when}:`, ...(lines.length ? lines : ["No consulate's month moved."])],
+    [{ label: "Consulates", url: `${SITE_URL}/consular-posts` }],
+    { key: m.asOf, empty: lines.length === 0 },
+  );
+}
+
 const POLICY_SHOWN = 6;
 
 function policyPart(i: DailyInputs): DailyPartText | null {
@@ -283,6 +318,8 @@ export function composeDailyParts(i: DailyInputs): DailyPartText[] {
     lcaLike("seasonal", i.seasonal, i.day, i.seasonalDay, `${SITE_URL}/seasonal-cases`, "H-2A, H-2B and CW-1 cases"),
     uscisPart(i),
     bulletinPart(i),
+    nvcPart(i),
+    consulatePart(i),
     policyPart(i),
     employersPart(i),
   ].filter((p): p is DailyPartText => p !== null);

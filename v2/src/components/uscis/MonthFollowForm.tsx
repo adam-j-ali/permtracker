@@ -26,6 +26,7 @@ import { isQueued, replyHeading } from "@/lib/alertReply";
 import { AlertDone, AlertSend } from "@/components/alerts/AlertParts";
 import { MonthAnswer } from "@/components/alerts/MonthAnswer";
 import { Choices } from "@/components/alerts/Choices";
+import { FollowPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { SearchParamsBoundary, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { FILED_PARAM } from "@/lib/filedMonths";
 import { formText } from "@/lib/forms/formText";
@@ -201,7 +202,8 @@ function MonthFollow({
         sending={status === "sending"}
         cta="month-follow"
         button={words?.button ?? "Email me when USCIS gets there"}
-      />
+      />{" "}
+      <FollowPushAlert topic="month" fields={{ form: picked.form, month }} className="mt-3" />
     </form>
   );
 }

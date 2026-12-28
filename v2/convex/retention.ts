@@ -191,6 +191,7 @@ export const pruneOperationalLogs = internalMutation({
       "blockPushAlerts",
       "queuePushAlerts",
       "employerPushAlerts",
+      "followPushAlerts",
       "telegramFollows",
       "telegramDaily",
     ] as const) {

@@ -101,7 +101,7 @@ describe("/daily in a chat", () => {
     await chatSays(t, "/daily +h1b");
     expect((await rows(t))[0]!.parts).toEqual(["lca", "uscis"]);
     await chatSays(t, "/daily +weather");
-    expect(sent().pop()).toBe('I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.');
+    expect(sent().pop()).toBe('I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, nvc, consulate, policy, employers, timelines.');
     expect((await rows(t))[0]!.parts).toEqual(["lca", "uscis"]);
     await chatSays(t, "/daily off");
     expect((await rows(t))[0]!.closedAt).toEqual(expect.any(Number));
@@ -251,7 +251,7 @@ describe("/today and /daily now: the figures at once", () => {
     await chatSays(t, "/daily only perm bulletin");
     await t.action(internal.telegramSend.sweepDaily, {});
     const before = await rows(t);
-    expect(before[0]).toMatchObject({ lastSentDay: "2026-12-07", lastBulletin: "2026-12" });
+    expect(before[0]).toMatchObject({ lastSentDay: "2026-12-07", told: { bulletin: "2026-12" } });
     calls = [];
     // Act
     await chatSays(t, "/daily now uscis bulletin");
@@ -287,7 +287,7 @@ describe("/today and /daily now: the figures at once", () => {
   it("answers a word it doesn't know as /daily does, asking the site nothing and charging nothing", async () => {
     const t = createTestContext();
     await chatSays(t, "/today weather");
-    expect(sent()).toEqual(['I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.']);
+    expect(sent()).toEqual(['I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, nvc, consulate, policy, employers, timelines.']);
     expect(siteAsked).toBe(0);
     expect(await pool(t, TELEGRAM_BUDGETS.dailyNow.key)).toBe(0);
   });
@@ -454,7 +454,7 @@ describe("the evening send when the site doesn't answer: a few tries over the ho
 
 describe("one chat's message", () => {
   it("is headed by the day, carries each part's link, and ends with how to change it", () => {
-    const msg = dailyMessage("2026-12-07", [PERM, USCIS], ["perm", "uscis"], null)!;
+    const msg = dailyMessage("2026-12-07", [PERM, USCIS], ["perm", "uscis"], {})!;
     const blocks = plain(msg).split("\n\n");
     expect(blocks[0]).toBe("<b>PERM Tracker</b>, Monday, December 7, 2026");
     expect(blocks[1]).toBe(`<b>PERM</b>\n${PERM.text}\n<a href="${PERM.url}">Open the page</a>`);
@@ -468,11 +468,11 @@ describe("one chat's message", () => {
       links: [{ label: "Today's PERM decisions", url: "https://permtracker.app/perm-updates/2026-12-07" }, { label: "Bad", url: "javascript:alert(1)" }],
     };
     const empty = { part: "uscis" as const, title: "USCIS, in our sample", lines: ["No decisions dated today yet in our sample."], links: [], empty: true, text: "y", url: "https://permtracker.app/y" };
-    const msg = dailyMessage("2026-12-07", [worded, empty], ["perm", "uscis"], null)!;
+    const msg = dailyMessage("2026-12-07", [worded, empty], ["perm", "uscis"], {})!;
     expect(msg.split("\n\n")[1]).toBe(
       '<b>PERM</b>\nDOL decided <u>2</u> cases today: all certified.\nA &amp; B &lt;Co&gt;: <u>2</u>\n<a href="https://permtracker.app/perm-updates/2026-12-07">Today\'s PERM decisions</a>',
     );
     expect(msg).not.toContain("USCIS");
-    expect(dailyMessage("2026-12-07", [empty], ["uscis"], null)).toBeNull();
+    expect(dailyMessage("2026-12-07", [empty], ["uscis"], {})).toBeNull();
   });
 });

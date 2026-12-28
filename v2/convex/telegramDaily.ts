@@ -4,7 +4,7 @@
  * convex/telegramSend.ts) reads the day's worded parts from the site once (/api/telegram-daily), adds the green card
  * timelines and consulate reports counted here, and sends each chat the parts it chose, claimed and charged before it
  * goes (its own daily pool, TELEGRAM_BUDGETS.daily, so it never spends what the alerts need), so overlapping runs
- * send once. A new bulletin is told once a chat; a day with nothing in a chat's parts sends
+ * send once. A new bulletin, NVC reading or consulate update is told once a chat; a day with nothing in a chat's parts sends
  * nothing. /daily off, /stop, a blocked bot and five failed sends in a row close a row.
  */
 import { v } from "convex/values";
@@ -30,7 +30,7 @@ const openRow = v.object({
   chatId: v.string(),
   parts: v.array(v.string()),
   lastSentDay: v.union(v.string(), v.null()),
-  lastBulletin: v.union(v.string(), v.null()),
+  told: v.record(v.string(), v.string()),
 });
 
 /** One page of the open rows, for the evening sweep. */
@@ -48,7 +48,7 @@ export const openRows = internalQuery({
         chatId: r.chatId,
         parts: r.parts,
         lastSentDay: r.lastSentDay ?? null,
-        lastBulletin: r.lastBulletin ?? null,
+        told: { ...(r.lastBulletin ? { bulletin: r.lastBulletin } : {}), ...r.told },
       })),
       cursor: page.continueCursor,
       isDone: page.isDone,
@@ -59,13 +59,13 @@ export const openRows = internalQuery({
 /** Claim a chat's message for the day before sending: false when it already went today, the row closed, or the day's
  * Telegram budget is spent (charged here, before the send). */
 export const claimDaily = internalMutation({
-  args: { id: v.id("telegramDaily"), day: v.string(), bulletin: v.union(v.string(), v.null()) },
+  args: { id: v.id("telegramDaily"), day: v.string(), told: v.record(v.string(), v.string()) },
   returns: v.object({ send: v.boolean(), spent: v.boolean() }),
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.id);
     if (!row || row.closedAt !== undefined || row.lastSentDay === a.day) return { send: false, spent: false };
     if (!(await chargeDailySend(ctx))) return { send: false, spent: true };
-    await ctx.db.patch(a.id, { lastSentDay: a.day, ...(a.bulletin ? { lastBulletin: a.bulletin } : {}) });
+    await ctx.db.patch(a.id, { lastSentDay: a.day, told: { ...row.told, ...a.told } });
     return { send: true, spent: false };
   },
 });
@@ -76,7 +76,7 @@ export const unclaimDaily = internalMutation({
     id: v.id("telegramDaily"),
     day: v.string(),
     lastSentDay: v.union(v.string(), v.null()),
-    lastBulletin: v.union(v.string(), v.null()),
+    told: v.record(v.string(), v.string()),
     count: v.boolean(),
   },
   returns: v.null(),
@@ -86,7 +86,7 @@ export const unclaimDaily = internalMutation({
     const failures = row.failures + (a.count ? 1 : 0);
     await ctx.db.patch(a.id, {
       lastSentDay: a.lastSentDay ?? undefined,
-      lastBulletin: a.lastBulletin ?? undefined,
+      told: a.told,
       failures,
       ...(failures >= CLOSE_AFTER_FAILURES ? { closedAt: Date.now() } : {}),
     });

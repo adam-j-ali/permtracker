@@ -26,6 +26,9 @@ export const STOP_PATHS = [
   "/block-alert/push/stop",
   "/queue-alert/push/stop",
   "/employer-alert/push/stop",
+  "/month-alert/push/stop",
+  "/posted-alert/push/stop",
+  "/policy-alert/push/stop",
 ] as const;
 
 /** A permission prompt and a subscribe call answer well inside this; a service worker that never starts doesn't. */
