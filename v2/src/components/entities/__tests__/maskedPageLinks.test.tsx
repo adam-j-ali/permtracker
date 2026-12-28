@@ -99,6 +99,7 @@ const ALLOWED: [string, string, string][] = [
   ["components/tools/EntityContext.tsx", "\"https://www.dol.gov/agencies/eta/foreign-labor/performance\"", PLACE],
   ["components/tools/TelegramAlert.tsx", "{state.url}", "the alert bot's sign-up link"],
   ["components/ui/new-tab-link.tsx", "{href}", "the part itself; its callers are listed"],
+  ["components/ui/open-mailbox.tsx", "{box.href}", "the reader's own mailbox (Gmail, Outlook), from the address they typed"],
 ];
 
 describe("links on an employer page", () => {
