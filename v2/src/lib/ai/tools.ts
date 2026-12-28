@@ -62,9 +62,13 @@ export type QueryCasesOutput = z.infer<typeof QueryCasesOutputSchema>;
 /**
  * Schema for queryCases countOnly output
  */
-/** The choice of a professional journal ad (convex/lib/perm/recruitment/journalAd.ts), as the chat may record it. */
+/** The choice of a professional journal ad (convex/lib/perm/recruitment/adChoices.ts), as the chat may record it. */
 const SECOND_AD_JOURNAL =
   'true only when the person says the second ad runs in a professional journal in place of a Sunday ad. A professional occupation only, and only where the job needs experience and an advanced degree and a professional journal would normally advertise it. Ask; never work it out from a date';
+
+/** A rural area with no Sunday paper (the same file), as the chat may record it. */
+const NO_SUNDAY_PAPER =
+  'true only when the person says the job is in a rural area whose newspaper has no Sunday edition, so the ads run in the edition with the widest circulation and need not be on a Sunday. Ask; never work it out from a date or a place';
 
 export const QueryCasesCountOutputSchema = z.object({
   count: z.number(),
@@ -866,12 +870,13 @@ export const CreateCaseInputSchema = z.object({
   ),
   jobOrderEndDate: ISODateString.optional().describe('Job order end date (YYYY-MM-DD)'),
   sundayAdFirstDate: ISODateString.optional().describe(
-    'First Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday)'
+    'First Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday unless noSundayPaper is true)'
   ),
   sundayAdSecondDate: ISODateString.optional().describe(
-    'Second Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday, after first), or the professional journal ad\'s date when sundayAdSecondInJournal is true'
+    'Second Sunday newspaper ad date (YYYY-MM-DD, after the first, a Sunday unless noSundayPaper is true), or the professional journal ad\'s date when sundayAdSecondInJournal is true'
   ),
   sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
+  noSundayPaper: z.boolean().optional().describe(NO_SUNDAY_PAPER),
   sundayAdNewspaper: z.string().optional().describe('Newspaper name for Sunday ads'),
   sundayAdJournalName: z.string().max(200).optional().describe('The professional journal\'s name, when the second ad ran in one'),
   noticeOfFilingStartDate: ISODateString.optional().describe(
@@ -1081,9 +1086,10 @@ export const UpdateCaseInputSchema = z.object({
   jobOrderStartDate: ISODateString.optional(),
   jobOrderEndDate: ISODateString.optional(),
   jobOrderState: z.string().max(2).optional().describe('Two-letter state code'),
-  sundayAdFirstDate: ISODateString.optional().describe('Must be a Sunday'),
-  sundayAdSecondDate: ISODateString.optional().describe('Must be a later Sunday, or any day when sundayAdSecondInJournal is true'),
+  sundayAdFirstDate: ISODateString.optional().describe('Must be a Sunday unless noSundayPaper is true'),
+  sundayAdSecondDate: ISODateString.optional().describe('Must be later than the first, and a Sunday unless noSundayPaper is true; any day when sundayAdSecondInJournal is true'),
   sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
+  noSundayPaper: z.boolean().optional().describe(NO_SUNDAY_PAPER),
   sundayAdNewspaper: z.string().max(500).optional(),
   sundayAdJournalName: z.string().max(200).optional(),
   noticeOfFilingStartDate: ISODateString.optional(),
@@ -1577,6 +1583,7 @@ export const RecruitmentDatesInputSchema = z.object({
   noticeOfFilingEndDate: planned,
   isProfessionalOccupation: z.boolean().optional(),
   sundayAdSecondInJournal: z.boolean().optional().describe("True only when they said the second ad runs in a professional journal"),
+  noSundayPaper: z.boolean().optional().describe("True only when they said the area has no Sunday newspaper"),
 });
 export type RecruitmentDates = Omit<z.infer<typeof RecruitmentDatesInputSchema>, 'caseId'>;
 export const H1bSixYearLimitInputSchema = z.object({

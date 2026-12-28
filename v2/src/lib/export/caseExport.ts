@@ -170,6 +170,7 @@ export interface ExportedCase extends WorkVisaStored {
   sundayAdSecondDate?: string;
   sundayAdNewspaper?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   sundayAdJournalName?: string;
 
   // Recruitment - Additional Methods
@@ -384,6 +385,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     sundayAdSecondDate: caseData.sundayAdSecondDate,
     sundayAdNewspaper: caseData.sundayAdNewspaper,
     sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
+    noSundayPaper: caseData.noSundayPaper,
     sundayAdJournalName: caseData.sundayAdJournalName,
 
     // Recruitment - Additional Methods
@@ -678,6 +680,8 @@ const FULL_CSV_COLUMNS = [
   "sundayAdJournalName",
   // The day USCIS sent the petition to the National Visa Center, after every older column
   "nvcSentDate",
+  // A rural area with no Sunday newspaper, after every older column
+  "noSundayPaper",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The columns of a file of these cases: the fixed ones, then each other kind of case's fields at least one of them holds. */

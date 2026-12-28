@@ -729,7 +729,23 @@ export {
 
 export { cantFileLine, filingShut, notBegunLine, type FilingShut } from './recruitment/filingShut';
 
-export { secondAdInJournal, JOURNAL_AD_RULE, type SecondAdChoice } from './recruitment/journalAd';
+export {
+  secondAdInJournal,
+  adOnSunday,
+  AD_OF_FIELD,
+  dayMustBeSunday,
+  secondAdMinGapDays,
+  adWords,
+  adName,
+  otherAdName,
+  shortAdName,
+  JOURNAL_AD_NAME,
+  JOURNAL_AD_RULE,
+  NO_SUNDAY_PAPER_RULE,
+  NO_SUNDAY_PAPER_LABEL,
+  type Ad,
+  type AdChoices,
+} from './recruitment/adChoices';
 
 // ============================================================================
 // METHOD CATEGORIES
@@ -774,7 +790,6 @@ export {
   type SupersessionReason,
   type TimezoneRule,
   DEADLINE_LABELS,
-  JOURNAL_AD_DEADLINE_LABEL,
   SUPERSESSION_REASONS,
   // Supersession logic
   isDeadlineActive,

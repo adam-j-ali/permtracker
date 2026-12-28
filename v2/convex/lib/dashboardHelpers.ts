@@ -62,6 +62,7 @@ type DeadlineItemInput = {
   type: DeadlineItem["type"];
   noteId?: string;
   label: string;
+  adName?: string;
   dueDate: string;
   daysUntil: number;
   caseStatus: DeadlineItem["caseStatus"];
@@ -147,8 +148,8 @@ export interface ExtractedDeadline {
   label: string;
   date: string;
   daysUntil: number;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: true;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   /** What's to answer is a notice of intent to deny or revoke (perm/rfeForms.ts). */
   requestNotice?: RequestNotice;
 }
@@ -191,7 +192,7 @@ export function extractDeadlines(
     label: d.label,
     date: d.date,
     daysUntil: d.daysUntil,
-    ...(d.journalAd ? { journalAd: d.journalAd } : {}),
+    ...(d.adName ? { adName: d.adName } : {}),
     ...(d.requestNotice ? { requestNotice: d.requestNotice } : {}),
   }));
 }

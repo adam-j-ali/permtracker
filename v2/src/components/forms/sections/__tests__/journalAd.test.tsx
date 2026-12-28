@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A professional journal ad in place of the second Sunday ad (convex/lib/perm/recruitment/journalAd.ts), on the case
+ * A professional journal ad in place of the second Sunday ad (convex/lib/perm/recruitment/adChoices.ts), on the case
  * form and everywhere the app reads the choice back. The rule itself is tested beside it.
  */
 import { act, renderHook, screen } from "@testing-library/react";
@@ -50,6 +50,14 @@ describe("the form's checks", () => {
       expect(schemaSays({ ...journal, sundayAdSecondDate: day })).toEqual([]);
       expect(liveCheck(journal, day)).toBeUndefined();
     }
+  });
+  it("takes weekday ads where the area has no Sunday paper, the second still after the first", () => {
+    const rural = { ...base, noSundayPaper: true, sundayAdFirstDate: BEFORE } as CaseFormData;
+    expect(schemaSays({ ...rural, sundayAdSecondDate: WEDNESDAY })).toEqual([]);
+    expect(liveCheck(rural, WEDNESDAY)).toBeUndefined();
+    expect(schemaSays({ ...rural, sundayAdSecondDate: BEFORE })).toEqual(["sundayAdSecondDate: Second newspaper ad must be after first newspaper ad"]);
+    // The same day as the first: the box's earliest day is the one after it.
+    expect(liveCheck(rural, BEFORE)).toBe("Date must be on or after Jan 11, 2024.");
   });
   it("refuses it again when the professional box is unticked", () => {
     const unticked = { ...journal, isProfessionalOccupation: false } as CaseFormData;

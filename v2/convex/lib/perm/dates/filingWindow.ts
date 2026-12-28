@@ -377,6 +377,7 @@ export function calculateRecruitmentWindowFromCase(caseData: {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   jobOrderStartDate?: string;
   noticeOfFilingStartDate?: string;
   additionalRecruitmentStartDate?: string;
@@ -467,6 +468,7 @@ export function getFirstRecruitmentDate(data: {
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   jobOrderStartDate?: string | null;
   noticeOfFilingStartDate?: string | null;
   isProfessionalOccupation?: boolean | null;
@@ -575,7 +577,7 @@ function latestStepDay(
   // Base recruitment dates (required for all cases)
   const dates = [
     data.sundayAdSecondDate,
-    // The Sunday ad may run after a professional journal ad (recruitment/journalAd.ts); alone it ends nothing.
+    // The Sunday ad may run after a professional journal ad (recruitment/adChoices.ts); alone it ends nothing.
     data.sundayAdSecondDate ? data.sundayAdFirstDate : undefined,
     data.jobOrderEndDate,
     data.noticeOfFilingEndDate,
@@ -613,6 +615,7 @@ export function calculateFilingWindowFromCase(caseData: {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;
@@ -644,6 +647,7 @@ export function getFilingWindowStatusFromCase(
     sundayAdFirstDate?: string;
     sundayAdSecondDate?: string;
     sundayAdSecondInJournal?: boolean;
+    noSundayPaper?: boolean;
     jobOrderStartDate?: string;
     jobOrderEndDate?: string;
     noticeOfFilingStartDate?: string;

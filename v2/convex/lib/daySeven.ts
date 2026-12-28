@@ -164,7 +164,7 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
 
 /** The soonest deadline on or after today across the live cases, by the central rules. */
 function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: string | undefined, switches: EmailedDeadlineSwitches): DaySevenDeadline | null {
-  let best: { date: string; type: string; form?: string; journalAd?: boolean; notice?: string; c: DaySevenCase } | null = null;
+  let best: { date: string; type: string; form?: string; adName?: string; notice?: string; c: DaySevenCase } | null = null;
   for (const c of cases) {
     if (c.caseStatus === "closed") continue;
     // The case as stored: the central rules read its date fields by name. Its id is a plain string here and a typed
@@ -172,12 +172,12 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
     // The personal document days and an N-400's first day only while their switches are on (personalDocDates.ts, naturalization.ts).
     for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone), switches)) {
       if (d.date < today) continue;
-      if (!best || d.date < best.date) best = { date: d.date, type: d.type, form: d.requestForm, journalAd: d.journalAd, notice: d.requestNotice, c };
+      if (!best || d.date < best.date) best = { date: d.date, type: d.type, form: d.requestForm, adName: d.adName, notice: d.requestNotice, c };
     }
   }
   if (!best) return null;
   return {
-    what: deadlineRowName({ deadlineType: best.type, requestForm: best.form, journalAd: best.journalAd, requestNotice: best.notice, ownWords: switches.ownWords }),
+    what: deadlineRowName({ deadlineType: best.type, requestForm: best.form, adName: best.adName, requestNotice: best.notice, ownWords: switches.ownWords }),
     caseName: caseInSentence(best.c, "your case"),
     day: formatWeekdayDay(best.date) ?? best.date,
     href: `/cases/${String(best.c._id)}`,

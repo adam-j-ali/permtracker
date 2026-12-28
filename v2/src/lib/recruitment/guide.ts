@@ -9,7 +9,7 @@ import type { RecruitmentStepKey } from "@convex/lib/perm/recruitment/steps";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { PERM_AUDIT_DAYS, PERM_DENIAL_DAYS } from "@/lib/myCase/permDays";
-import { ADDITIONAL_STEPS_REQUIRED, JOB_ORDER_MIN_DAYS, NOTICE_MIN_BUSINESS_DAYS, type RecruitmentPartKey } from "@/lib/perm";
+import { ADDITIONAL_STEPS_REQUIRED, adWords, JOB_ORDER_MIN_DAYS, NOTICE_MIN_BUSINESS_DAYS, type AdChoices, type RecruitmentPartKey } from "@/lib/perm";
 
 export type GuidePageKey = "the-job" | "wage-request" | "job-order" | "sunday-ads" | "notice" | "extra-steps" | "filing-days" | "perm";
 
@@ -18,6 +18,8 @@ export interface GuidePage {
   title: string;
   /** What this is, for someone who has never heard of it. */
   about: string;
+  /** `about` where the area has no Sunday paper, for the page whose sentence names Sundays. */
+  aboutNoSundayPaper?: string;
   picture: BoldPictureName;
   /** Whether the recruitment step lists the page among its rows: the wage request has a step of its own on the road. */
   row?: true;
@@ -27,6 +29,12 @@ export interface GuidePage {
   proof?: readonly RecruitmentStepKey[];
   /** The case fields that are this page's to fill in: a mistake in one of them opens it. */
   fields: readonly (keyof CaseFormData)[];
+}
+
+/** A page in this case's words: its ads aren't Sunday ones where the area has no Sunday paper. */
+export function guidePageFor(page: GuidePage, c: AdChoices): GuidePage {
+  if (!c.noSundayPaper) return page;
+  return { ...page, title: adWords(page.title, c), about: page.aboutNoSundayPaper ?? page.about };
 }
 
 /** The guide's name in a case page's address (recruitmentGuide/useGuideAddress.ts). */
@@ -65,6 +73,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     key: "sunday-ads",
     title: "Sunday ads",
     about: "Your employer runs the job in a newspaper on two different Sundays.",
+    aboutNoSundayPaper: "Your employer runs the job in a newspaper twice, in the edition with the widest circulation in the area.",
     picture: "news",
     row: true,
     part: "sundayAds",

@@ -131,8 +131,8 @@ export interface DeadlineReminder {
   requestNotice?: string;
   /** The request is on a filing of the person's own (lib/perm/rfeForms.ts isOwnFilingRequest). */
   ownFiling?: boolean;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
   /** Whose case it is, on the account's own or its family's, unless its owner named it (lib/caseLabel.ts whoseWord). */
@@ -324,7 +324,7 @@ export const getCasesNeedingReminders = internalQuery({
         deadlineType: DeadlineNotificationType,
         tzDeadlineType: DeadlineType,
         requestForm?: string,
-        journalAd?: boolean,
+        adName?: string,
         requestNotice?: string
       ) => {
         if (!deadlineDate) return;
@@ -359,7 +359,7 @@ export const getCasesNeedingReminders = internalQuery({
               ...(requestForm ? { requestForm } : {}),
               ...(requestNotice ? { requestNotice } : {}),
               ...((requestForm || requestNotice) && isOwnFilingRequest(caseDoc.caseBasis, { form: requestForm, notice: requestNotice }) ? { ownFiling: true } : {}),
-              ...(journalAd ? { journalAd } : {}),
+              ...(adName ? { adName } : {}),
               ...(switches.ownWords ? { ownWords: true } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,
@@ -374,7 +374,7 @@ export const getCasesNeedingReminders = internalQuery({
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
       for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz), switches)) {
-        checkDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
+        checkDeadline(d.date, d.type, d.type, d.requestForm, d.adName, d.requestNotice);
 
         // A passport's or an I-94's one earlier reminder, months ahead of those days (earlyReminderDue).
         if (
@@ -1089,7 +1089,7 @@ export const getDeadlinesForDigest = internalQuery({
     const switches = emailedDeadlineSwitches(user, userProfile);
 
     for (const caseDoc of cases) {
-      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string, journalAd?: boolean, requestNotice?: string) => {
+      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string, adName?: string, requestNotice?: string) => {
         if (!date) return;
         if (date >= pastDateStr && date <= futureDateStr) {
           const daysUntil = daysUntilDeadline(date, tzType, userTz);
@@ -1101,7 +1101,7 @@ export const getDeadlinesForDigest = internalQuery({
             deadlineType: type,
             ...(requestForm ? { requestForm } : {}),
             ...(requestNotice ? { requestNotice } : {}),
-            ...(journalAd ? { journalAd } : {}),
+            ...(adName ? { adName } : {}),
             ...(switches.ownWords ? { ownWords: true } : {}),
             deadlineDate: date,
             daysUntil,
@@ -1111,7 +1111,7 @@ export const getDeadlinesForDigest = internalQuery({
 
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
       for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz), switches)) {
-        addDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
+        addDeadline(d.date, d.type, d.type, d.requestForm, d.adName, d.requestNotice);
       }
 
       // The person's own to-dos, in the same window, where they allow it.

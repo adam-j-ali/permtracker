@@ -74,8 +74,8 @@ export interface DigestReminderInput {
   requestForm?: string;
   /** It's a notice of intent to deny or revoke instead (perm/rfeForms.ts). */
   requestNotice?: string;
-  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
-  journalAd?: boolean;
+  /** The ad's name where it isn't the usual Sunday ad's (perm/recruitment/adChoices.ts). */
+  adName?: string;
   /** A passport's or an I-94's earlier reminder, which says what to do now (perm/deadlines/personalDocDeadlines.ts). */
   early?: boolean;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
@@ -88,7 +88,7 @@ export interface DigestReminderInput {
 
 /** Map a triggered reminder to a display row (formats type, derives urgency). */
 export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem {
-  const own = r.ownWords ? ownCaseReminder(r.deadlineType, r.daysUntil, r.journalAd) : null;
+  const own = r.ownWords ? ownCaseReminder(r.deadlineType, r.daysUntil, r.adName) : null;
   const lastDay = r.deadlineType === "i140_filing_deadline" ? i140LastDayNote(r.deadlineDate, r.daysUntil) : null;
   const note = [own?.note ?? deadlineReminderNote(r.deadlineType, r.early), lastDay].filter(Boolean).join(" ");
   return {

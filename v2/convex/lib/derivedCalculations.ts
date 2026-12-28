@@ -60,8 +60,9 @@ export interface DerivedCalculationInput {
   // Basic recruitment dates (required for all cases)
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
-  /** The second ad ran in a professional journal (perm/recruitment/journalAd.ts). */
+  /** The second ad ran in a professional journal (perm/recruitment/adChoices.ts). */
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
   noticeOfFilingStartDate?: string | null;
@@ -126,7 +127,7 @@ export function calculateRecruitmentStartDate(
     Partial<
       Pick<
         DerivedCalculationInput,
-        "isProfessionalOccupation" | "sundayAdSecondInJournal" | "additionalRecruitmentStartDate" | "additionalRecruitmentMethods"
+        "isProfessionalOccupation" | "sundayAdSecondInJournal" | "noSundayPaper" | "additionalRecruitmentStartDate" | "additionalRecruitmentMethods"
       >
     >
 ): string | null {

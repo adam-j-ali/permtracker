@@ -38,7 +38,9 @@ import {
   calculateStepDeadlineUnderPwd,
   stepDeadlineConfigFor,
   secondAdInJournal,
-  type SecondAdChoice,
+  adOnSunday,
+  secondAdMinGapDays,
+  type AdChoices,
   pwdStepLimitFromCase,
   pwdFilingLimitFromCase,
   type PwdStepLimit,
@@ -154,7 +156,7 @@ export function getRecruitmentFieldDeadline(
   field: string,
   firstRecruitmentDate: string | undefined,
   pwdLimit: PwdStepLimit,
-  ads: SecondAdChoice = {}
+  ads: AdChoices = {}
 ): StepDeadline {
   // Map form field names to step config from central STEP_DEADLINE_CONFIGS
   // [0]=job_order, [1]=notice_of_filing, [2]=first_sunday_ad, [3]=second_sunday_ad
@@ -324,13 +326,19 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
   const minAfterPwd = pwdDet ? addDaysToDateStr(pwdDet, 1) : undefined;
   const pwdDisplay = pwdDet ? formatDateForDisplay(pwdDet) : '';
 
+  const firstOnSunday = adOnSunday("first", values);
+  const secondGap = secondAdMinGapDays(values);
+  const secondMin = sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, secondGap) : undefined;
+
   return {
     sundayAdFirstDate: {
       min: minAfterPwd,
       ...lastDay(deadlines.sundayFirst),
-      hint: pwdDet
-        ? rangeHint(`After ${pwdDisplay} (Sunday)`, minAfterPwd, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
-        : "Must be a Sunday. Enter PWD determination date first.",
+      hint: !pwdDet
+        ? `${firstOnSunday ? "Must be a Sunday. " : ""}Enter PWD determination date first.`
+        : firstOnSunday
+          ? rangeHint(`After ${pwdDisplay} (Sunday)`, minAfterPwd, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
+          : rangeHint(`After ${pwdDisplay}`, minAfterPwd, deadlines.sundayFirst, `After ${pwdDisplay}`),
     },
     sundayAdSecondDate: secondAdInJournal(values) ? {
       min: minAfterPwd,
@@ -339,11 +347,15 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
         ? rangeHint(`Any day after ${pwdDisplay}`, minAfterPwd, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
         : "The day the journal came out. Any day of the week.",
     } : {
-      min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS) : minAfterPwd,
+      min: secondMin ?? minAfterPwd,
       ...lastDay(deadlines.sundaySecond),
-      hint: sundayAdFirstDate
-        ? rangeHint(`A Sunday, ${SUNDAY_ADS_MIN_GAP_DAYS} days or more after ${formatDateForDisplay(sundayAdFirstDate)}`, addDaysToDateStr(sundayAdFirstDate, SUNDAY_ADS_MIN_GAP_DAYS), deadlines.sundaySecond, `Must be a Sunday, at least ${SUNDAY_ADS_MIN_GAP_DAYS} days after ${formatDateForDisplay(sundayAdFirstDate)}`)
-        : "Enter first Sunday ad date first. Must be 1+ week apart.",
+      hint: !sundayAdFirstDate
+        ? values.noSundayPaper
+          ? "Enter first newspaper ad date first."
+          : "Enter first Sunday ad date first. Must be 1+ week apart."
+        : !adOnSunday("second", values)
+          ? rangeHint(`After ${formatDateForDisplay(sundayAdFirstDate)}`, secondMin, deadlines.sundaySecond, `After ${formatDateForDisplay(sundayAdFirstDate)}`)
+          : rangeHint(`A Sunday, ${secondGap} days or more after ${formatDateForDisplay(sundayAdFirstDate)}`, secondMin, deadlines.sundaySecond, `Must be a Sunday, at least ${secondGap} days after ${formatDateForDisplay(sundayAdFirstDate)}`),
     },
     jobOrderStartDate: {
       min: minAfterPwd,

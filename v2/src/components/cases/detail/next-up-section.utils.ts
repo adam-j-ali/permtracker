@@ -29,6 +29,7 @@ import {
   type GreenCardFields,
   type ProgressStatus,
   secondAdInJournal,
+  adWords,
 } from "@/lib/perm";
 import {
   additionalStepsTaken,
@@ -77,6 +78,7 @@ export interface NextUpCaseData extends GreenCardFields {
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   noticeOfFilingStartDate?: string | null;
   noticeOfFilingEndDate?: string | null;
   // ETA 9089
@@ -168,6 +170,7 @@ function buildFilingWindowInput(caseData: NextUpCaseData) {
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
     sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
     sundayAdSecondInJournal: !!caseData.sundayAdSecondInJournal,
+    noSundayPaper: !!caseData.noSundayPaper,
     jobOrderStartDate: caseData.jobOrderStartDate || undefined,
     jobOrderEndDate: caseData.jobOrderEndDate || undefined,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate || undefined,
@@ -415,8 +418,10 @@ function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextActi
     return {
       action: "Place Sunday ads",
       description: secondAdInJournal(caseData)
-        ? "Publish one Sunday newspaper ad and the professional journal ad"
-        : "Publish two newspaper ads on consecutive Sundays",
+        ? adWords("Publish one Sunday newspaper ad and the professional journal ad", caseData)
+        : caseData.noSundayPaper
+          ? "Publish two newspaper ads in the edition with the widest circulation"
+          : "Publish two newspaper ads on consecutive Sundays",
       icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
       urgency: "normal",
     };

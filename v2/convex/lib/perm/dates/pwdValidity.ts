@@ -27,7 +27,7 @@
  */
 
 import type { MethodDateFields } from "./filingWindow";
-import { secondAdInJournal } from "../recruitment/journalAd";
+import { secondAdInJournal } from "../recruitment/adChoices";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -48,7 +48,7 @@ export function methodFirstDay(m: MethodDateFields): string | undefined {
 /**
  * The first 20 CFR 656.17(e) recruitment step: the job order, the earlier of
  * the two ads (a professional journal ad may run before the Sunday ad it
- * stands beside, recruitment/journalAd.ts) and, for a professional
+ * stands beside, recruitment/adChoices.ts) and, for a professional
  * occupation, the additional steps. Never the Notice of Filing.
  */
 export function getFirstRecruitmentStepForPwd(data: {
@@ -56,6 +56,7 @@ export function getFirstRecruitmentStepForPwd(data: {
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   additionalRecruitmentStartDate?: string | null;
   additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields> | null;
   isProfessionalOccupation?: boolean | null;
@@ -130,6 +131,7 @@ export function pwdFilingLimitFromCase(c: {
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
   sundayAdSecondInJournal?: boolean | null;
+  noSundayPaper?: boolean | null;
   additionalRecruitmentStartDate?: string | null;
   additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields> | null;
   isProfessionalOccupation?: boolean | null;

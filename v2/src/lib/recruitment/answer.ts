@@ -3,12 +3,13 @@
  * which day is still missing. Every date comes from the one reading of the rules (convex/lib/perm/recruitment/standing.ts);
  * these are only the words. The employer and its law firm do these steps, so nothing here tells the person to do one.
  */
+import { lowerFirst } from "@convex/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { andList } from "@/lib/describe";
 import { inDays } from "@/lib/greenCard/doNow";
-import { ADDITIONAL_STEPS_REQUIRED, filingShut, recruitmentDaysOf, recruitmentStanding, secondAdInJournal, type FilingShut, type RecruitmentDays, type RecruitmentPart } from "@/lib/perm";
+import { ADDITIONAL_STEPS_REQUIRED, filingShut, recruitmentDaysOf, recruitmentStanding, shortAdName, adName, type FilingShut, type RecruitmentDays, type RecruitmentPart } from "@/lib/perm";
 
 export interface RecruitmentAnswer {
   /**
@@ -35,8 +36,8 @@ export function stillNeeded(part: RecruitmentPart, days: RecruitmentDays): strin
       return needs("jobOrderStartDate") ? ["the job order"] : needs("jobOrderEndDate") ? ["the job order's last day"] : [];
     case "sundayAds":
       return [
-        ...(needs("sundayAdFirstDate") ? ["the first Sunday ad"] : []),
-        ...(needs("sundayAdSecondDate") ? [secondAdInJournal(days) ? "the journal ad" : "the second Sunday ad"] : []),
+        ...(needs("sundayAdFirstDate") ? [`the ${lowerFirst(shortAdName(adName("first", days)))}`] : []),
+        ...(needs("sundayAdSecondDate") ? [`the ${lowerFirst(shortAdName(adName("second", days)))}`] : []),
       ];
     case "notice":
       return needs("noticeOfFilingStartDate") ? ["the notice of filing"] : needs("noticeOfFilingEndDate") ? ["the notice of filing's last day"] : [];

@@ -74,7 +74,7 @@ function deadlinesInWords(c: CaseDoc, todayISO: string, waiting: boolean, within
   return assistantDeadlines(c, todayISO)
     .filter((d) => withinDays === undefined || d.daysUntil <= withinDays)
     .sort((a, b) => a.daysUntil - b.daysUntil)
-    .map((d) => ({ what: plain ? DEADLINE_LABELS[d.type] : waiting ? ownCaseDeadlineLabel(d.type, d.label) : d.label, date: d.date, weekday: weekdayName(d.date), daysLeft: d.daysUntil }));
+    .map((d) => ({ what: plain ? DEADLINE_LABELS[d.type] : waiting ? ownCaseDeadlineLabel(d.type, d.label, d.adName) : d.label, date: d.date, weekday: weekdayName(d.date), daysLeft: d.daysUntil }));
 }
 
 /** The days to a case's nearest deadline, an overdue one below zero; a case with none sorts last. */

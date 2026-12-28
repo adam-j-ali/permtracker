@@ -57,6 +57,8 @@ import {
   lastStepToBegin,
   methodFirstDay,
   secondAdInJournal,
+  adWords,
+  dayMustBeSunday,
   isISODateString,
   RECRUITMENT_WINDOW_DAYS,
   PWD_RECRUITMENT_BUFFER_DAYS,
@@ -102,7 +104,6 @@ function createOptionalDateSchema(
 const isoDateSchema = z.string().refine(isISODateString, { message: ISO_DATE_MESSAGE });
 const optionalIsoDateSchema = createOptionalDateSchema();
 const SUNDAY_MESSAGE = 'Date must be a Sunday';
-const sundayDateSchema = createOptionalDateSchema(isSunday, SUNDAY_MESSAGE);
 
 // ============================================================================
 // Schema Definitions
@@ -292,11 +293,11 @@ export const caseFormSchema = z
     jobOrderStartDate: optionalIsoDateSchema,
     jobOrderEndDate: optionalIsoDateSchema,
 
-    // Recruitment - Sunday Ads (with Sunday validation)
-    sundayAdFirstDate: sundayDateSchema,
-    // A Sunday too, unless it's a professional journal ad: validateSecondAd, below, knows which
+    // Recruitment - newspaper ads. Which of them must be Sundays depends on the case's choices: validateAds, below
+    sundayAdFirstDate: optionalIsoDateSchema,
     sundayAdSecondDate: optionalIsoDateSchema,
     sundayAdSecondInJournal: z.boolean().optional(),
+    noSundayPaper: z.boolean().optional(),
     sundayAdJournalName: z.string().max(PUBLICATION_NAME_MAX, `Journal name must be ${PUBLICATION_NAME_MAX} characters or less`).optional(),
     sundayAdNewspaper: z.string().max(PUBLICATION_NAME_MAX, `Newspaper name must be ${PUBLICATION_NAME_MAX} characters or less`).optional(),
 
@@ -472,7 +473,7 @@ export const caseFormSchema = z
     jobDescriptionTemplateId: z.custom<Id<"jobDescriptionTemplates">>().optional(), // Template ID reference
   })
   .superRefine((data, ctx) => {
-    validateSecondAd(data, ctx);
+    validateAds(data, ctx);
     if (data.isProfessionalOccupation) {
       validateRecruitmentMethodRequiredDates(data, ctx);
       validateProfessionalRecruitment(data, ctx);
@@ -488,6 +489,7 @@ interface CrossValidationData {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
   sundayAdSecondInJournal?: boolean;
+  noSundayPaper?: boolean;
   additionalRecruitmentStartDate?: string;
   additionalRecruitmentEndDate?: string;
   additionalRecruitmentMethods?: Array<{
@@ -506,19 +508,22 @@ interface CrossValidationData {
 type ValidationContext = z.RefinementCtx;
 
 /**
- * The second ad: a Sunday, and after the first. A professional journal ad in its place needs neither
- * (convex/lib/perm/recruitment/journalAd.ts).
+ * The ads' days and their order, by the case's choices (convex/lib/perm/recruitment/adChoices.ts). A journal ad has no
+ * order to the other.
  */
-function validateSecondAd(data: CrossValidationData, ctx: ValidationContext): void {
-  if (secondAdInJournal(data)) return;
-  if (data.sundayAdSecondDate && !isSunday(data.sundayAdSecondDate)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: SUNDAY_MESSAGE, path: ['sundayAdSecondDate'] });
+function validateAds(data: CrossValidationData, ctx: ValidationContext): void {
+  for (const field of ['sundayAdFirstDate', 'sundayAdSecondDate'] as const) {
+    const day = data[field];
+    if (day && dayMustBeSunday(field, data) && !isSunday(day)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: SUNDAY_MESSAGE, path: [field] });
+    }
   }
+  if (secondAdInJournal(data)) return;
   if (!data.sundayAdFirstDate || !data.sundayAdSecondDate) return;
   if (new Date(data.sundayAdSecondDate) <= new Date(data.sundayAdFirstDate)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Second Sunday ad must be after first Sunday ad',
+      message: adWords('Second Sunday ad must be after first Sunday ad', data),
       path: ['sundayAdSecondDate'],
     });
   }
@@ -1110,6 +1115,7 @@ function formDataToValidationData(data: CaseFormData) {
     ...rfeValidatorDates(data.rfeEntries, (own) => getActiveEntry(own, requestsLeft(data, own))),
     is_professional_occupation: data.isProfessionalOccupation,
     sunday_ad_second_in_journal: data.sundayAdSecondInJournal ?? false,
+    no_sunday_paper: data.noSundayPaper ?? false,
     // The basis and a family case's I-130
     case_basis: data.caseBasis || null,
     family_category: data.familyCategory || null,

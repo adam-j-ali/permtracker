@@ -9,7 +9,7 @@
  */
 import { isISODateString } from "../types";
 import type { ApplicantEntry, ApplicantOutcome, ContactMethod } from "./applicantReport";
-import { RECRUITMENT_STEPS, recruitmentStep, type CaseRecruitmentFields, type RecruitmentStepKey } from "./steps";
+import { RECRUITMENT_STEPS, recruitmentStep, stepAsOnCase, type CaseRecruitmentFields, type RecruitmentStepKey } from "./steps";
 
 /** One date, or a run of dates, a step took place on. */
 export interface SharedDates {
@@ -94,7 +94,7 @@ export function sharedRecruitmentRecord(c: SharedCaseFields, applicants: readonl
 
   const steps = RECRUITMENT_STEPS.filter((s) => s.kind === "every" || listed.has(s.key)).map((s) => ({
     key: s.key,
-    label: s.label,
+    label: stepAsOnCase(s, c).label,
     dates: [...(dates.get(s.key) ?? [])].sort((a, b) => a.start.localeCompare(b.start)),
   }));
 

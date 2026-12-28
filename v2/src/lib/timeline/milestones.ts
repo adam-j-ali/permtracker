@@ -34,7 +34,9 @@ import {
   recruitmentStanding,
   requestNoun,
   rfeFormOf,
-  secondAdInJournal,
+  AD_OF_FIELD,
+  otherAdName,
+  shortAdName,
 } from "../perm";
 
 /** The stages of a labor certification, DOL's RFI with them: a case whose category needs none shows nothing from them. */
@@ -93,15 +95,16 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
     // Only include if date exists and is a non-empty string
     if (typeof dateValue === "string" && dateValue) {
       const stage = config.field === "petitionRevokedDate" && caseBasisOf(caseData) === "family" ? "i130" : config.stage;
+      const ad = AD_OF_FIELD[config.field];
+      const adName = ad && otherAdName(ad, caseData);
       milestones.push({
         field: config.field,
-        label:
-          config.field === "sundayAdSecondDate" && secondAdInJournal(caseData)
-            ? "Journal ad"
-            : // An EB-4's petition is the I-360 and an EB-5's the I-526.
-              config.stage === "i140"
-              ? config.label.replace("I-140", petitionFormOf(caseData))
-              : config.label,
+        label: adName
+          ? shortAdName(adName)
+          : // An EB-4's petition is the I-360 and an EB-5's the I-526.
+            config.stage === "i140"
+            ? config.label.replace("I-140", petitionFormOf(caseData))
+            : config.label,
         date: dateValue,
         stage,
         color: STAGE_COLORS[stage],

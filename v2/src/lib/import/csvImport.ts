@@ -47,6 +47,7 @@ const ALIASES: Record<string, readonly string[]> = {
   sundayAdSecondDate: ["sundayadseconddate", "secondsundayad", "sundayad2", "secondad"],
   sundayAdNewspaper: ["sundayadnewspaper", "newspaper"],
   sundayAdSecondInJournal: ["sundayadsecondinjournal", "secondadinjournal", "journalad"],
+  noSundayPaper: ["nosundaypaper", "nosundaynewspaper"],
   sundayAdJournalName: ["sundayadjournalname", "journalname", "professionaljournal", "journal"],
   noticeOfFilingStartDate: ["noticeoffilingstartdate", "noticeoffilingstart", "nofstart", "noticestart", "noticeposted"],
   noticeOfFilingEndDate: ["noticeoffilingenddate", "noticeoffilingend", "nofend", "noticeend", "noticeremoved"],
@@ -142,7 +143,7 @@ const FIELD_BY_KEY: ReadonlyMap<string, string> = new Map(
 );
 
 const NUMBER_FIELDS = new Set(["pwdWageAmount", "offeredWageAmount", "recruitmentApplicantsCount", "h1bRecapturedDays"]);
-const BOOLEAN_FIELDS = new Set(["isProfessionalOccupation", "sundayAdSecondInJournal", "isFavorite", "isPinned", "calendarSyncEnabled", "showOnTimeline", "i140PremiumProcessing"]);
+const BOOLEAN_FIELDS = new Set(["isProfessionalOccupation", "sundayAdSecondInJournal", "noSundayPaper", "isFavorite", "isPinned", "calendarSyncEnabled", "showOnTimeline", "i140PremiumProcessing"]);
 export const CSV_DATE_FIELDS = new Set([
   "pwdFilingDate", "pwdDeterminationDate", "pwdExpirationDate", "pwdRfiReceivedDate", "pwdRfiDueDate", "pwdRfiSubmittedDate", "jobOrderStartDate", "jobOrderEndDate",
   "sundayAdFirstDate", "sundayAdSecondDate", "noticeOfFilingStartDate", "noticeOfFilingEndDate",

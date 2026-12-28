@@ -119,7 +119,8 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
 };
 
 /** The second ad's deadline when that ad is a professional journal's. */
-export const JOURNAL_AD_DEADLINE_LABEL = "Professional journal ad by";
+/** An ad's deadline under the name the case's choices give it (recruitment/adChoices.ts). */
+export const adDeadlineLabel = (name: string): string => `${name} by`;
 
 // ============================================================================
 // RFI/RFE ENTRY TYPES (re-exported from shared types)
@@ -235,8 +236,10 @@ export interface CaseDataForDeadlines
   // Recruitment dates (for filing window calculation fallback)
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
-  /** The second ad is a professional journal's (recruitment/journalAd.ts). */
+  /** The second ad is a professional journal's (recruitment/adChoices.ts). */
   sundayAdSecondInJournal?: boolean;
+  /** The area has no Sunday newspaper (recruitment/adChoices.ts). */
+  noSundayPaper?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;
@@ -298,8 +301,8 @@ export interface ExtractedDeadline {
   /** The form USCIS's premium day is on, when it isn't the I-140's (calculators/casePremium.ts). */
   premiumForm?: PremiumForm;
 
-  /** The second ad due is a professional journal's (recruitment/journalAd.ts): every name for the deadline says so. */
-  journalAd?: true;
+  /** The ad's name where it isn't the usual Sunday ad's (recruitment/adChoices.ts): every name for the deadline says it. */
+  adName?: string;
 }
 
 // ============================================================================

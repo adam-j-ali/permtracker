@@ -7,7 +7,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { PWD_REVIEW_FIELDS, SUPERVISED_FIELDS } from "@convex/lib/dolReviewSteps";
 import { shortDate } from "@convex/lib/months";
 import { PWD_RFI_FIELDS } from "@convex/lib/perm/deadlines/pwdRfi";
-import { caseRecruitmentSteps, RECRUITMENT_STEPS, type RecruitmentStep } from "@convex/lib/perm/recruitment/steps";
+import { caseRecruitmentSteps, RECRUITMENT_STEPS, stepAsOnCase, type RecruitmentStep } from "@convex/lib/perm/recruitment/steps";
 import { CarriedDatesLine } from "@/components/cases/CarriedDatesLine";
 import { DraftOffer } from "@/components/forms/DraftOffer";
 import { ErrorSummary } from "@/components/forms/ErrorSummary";
@@ -23,7 +23,7 @@ import { AuditDays, DenialDays, DenialLine, DolRequests, PermDay } from "@/compo
 import { SectionDateField } from "@/components/forms/sections/SectionDateField";
 import { PwdDays, PwdNumberField, PwdWageFields } from "@/components/forms/sections/PwdFields";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
-import { JournalAdFields, NewspaperField, SundayAdDates } from "@/components/forms/sections/SundayAdsFields";
+import { AdChoiceFields, NewspaperField, SundayAdDates } from "@/components/forms/sections/SundayAdsFields";
 import { Fold } from "@/components/ui/fold";
 import { JobDescriptionText } from "@/components/job-description/JobDescriptionText";
 import { BoldPicture } from "@/components/ui/bold-picture";
@@ -43,7 +43,7 @@ import { tileId } from "@/lib/myCase/fields";
 import { PERM_AUDIT_DAYS, PERM_DENIAL_DAYS } from "@/lib/myCase/permDays";
 import { PERM_SUBJECTS, permRows, type PermFacts, type PermSubject } from "@/lib/myCase/permRows";
 import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
-import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePage, guidePageOf, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
+import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePage, guidePageFor, guidePageOf, WAGE_PAGE, type GuidePage, type GuidePageKey } from "@/lib/recruitment/guide";
 import { easternDay } from "@/lib/time";
 
 import { NoticeCalendar } from "../recruitment/NoticeCalendar";
@@ -115,10 +115,10 @@ function SundayAdsPage() {
       <div className={PAIR}>
         <SundayAdDates />
       </div>
-      <Fold name="sunday-ads-more" summary={formData.isProfessionalOccupation ? "The newspaper, or a journal ad" : "The newspaper"}>
+      <Fold name="sunday-ads-more" summary={formData.isProfessionalOccupation ? "The newspaper, a journal ad, or no Sunday paper" : "The newspaper, or no Sunday paper"}>
         <div className="mt-2">
           <NewspaperField />
-          <JournalAdFields />
+          <AdChoiceFields />
         </div>
       </Fold>
     </div>
@@ -270,7 +270,13 @@ function PageBody({ page, onOpen }: { page: GuidePage; onOpen: (key: GuidePageKe
   return (
     <>
       <Fields onOpen={onOpen} />
-      <KeptProof steps={page.part === "extraSteps" ? chosenExtraSteps(formData) : RECRUITMENT_STEPS.filter((step) => page.proof?.includes(step.key))} />
+      <KeptProof
+        steps={
+          page.part === "extraSteps"
+            ? chosenExtraSteps(formData)
+            : RECRUITMENT_STEPS.filter((step) => page.proof?.includes(step.key)).map((step) => stepAsOnCase(step, formData))
+        }
+      />
     </>
   );
 }
@@ -382,6 +388,7 @@ export function GuidePanel({
   const wrongElsewhere = Object.fromEntries(Object.entries(fields.errors).filter(([field]) => guidePageOf(field)?.key !== at));
   const elsewhereCount = Object.keys(wrongElsewhere).length;
   const filled = page.fields.some((field) => holds(fields.formData[field]));
+  const said = guidePageFor(page, fields.formData);
   const forward = unsaved.isDirty ? (next ? "Save and next" : "Save") : !next ? "Done" : filled ? "Next" : "Skip";
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -431,10 +438,10 @@ export function GuidePanel({
                   <BoldPicture name={page.picture} flat framed eager className="w-16 shrink-0 p-1" />{" "}
                   <div className="min-w-0">
                     <DialogTitle ref={title} tabIndex={-1} className="text-2xl outline-none">
-                      <KeepWhole>{page.title}</KeepWhole>
+                      <KeepWhole>{said.title}</KeepWhole>
                     </DialogTitle>{" "}
                     <DialogDescription className="mt-1 text-base text-foreground">
-                      <KeepWhole>{page.about}</KeepWhole>
+                      <KeepWhole>{said.about}</KeepWhole>
                     </DialogDescription>
                   </div>
                 </div>{" "}
@@ -455,7 +462,7 @@ export function GuidePanel({
                 ) : null}{" "}
                 {carried && (page.key === WAGE_PAGE || page.part) ? <CarriedDatesLine dates={carried} className="mt-5 border-2 border-border bg-tint p-3 text-base" /> : null}{" "}
                 <fieldset disabled={save.isSubmitting} className="mt-6 min-w-0">
-                  <legend className="sr-only">{page.title}</legend>
+                  <legend className="sr-only">{said.title}</legend>
                   <PageBody page={page} onOpen={onOpen} />
                 </fieldset>
               </div>

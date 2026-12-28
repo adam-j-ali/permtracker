@@ -13,7 +13,7 @@ import { isSunday, isISODateString } from "@/lib/forms/case-form-schema";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { GREEN_CARD_DATE_FIELDS } from "@convex/lib/perm/greenCard";
-import { JOB_ORDER_MIN_DAYS, secondAdInJournal, SUNDAY_ADS_MIN_GAP_DAYS } from "@/lib/perm";
+import { JOB_ORDER_MIN_DAYS, secondAdInJournal, adWords, dayMustBeSunday, secondAdMinGapDays } from "@/lib/perm";
 
 export interface FieldValidation {
   error?: string;
@@ -97,9 +97,9 @@ export function validateDateField(
 
   const date = new Date(value + "T00:00:00");
 
-  // Sunday ad fields must be on Sunday, unless the second is a professional journal ad (perm/recruitment/journalAd.ts)
+  // Which ads have to run on a Sunday is perm/recruitment/adChoices.ts's rule
   const journal = secondAdInJournal(formValues);
-  if ((field === "sundayAdFirstDate" || (field === "sundayAdSecondDate" && !journal)) && !isSunday(value)) {
+  if (dayMustBeSunday(field, formValues) && !isSunday(value)) {
     return { error: NOT_A_SUNDAY };
   }
 
@@ -111,8 +111,12 @@ export function validateDateField(
   if (field === "sundayAdSecondDate" && !journal && formValues.sundayAdFirstDate) {
     const first = new Date(formValues.sundayAdFirstDate + "T00:00:00");
     const calendarDays = differenceInCalendarDays(date, first);
-    if (calendarDays < SUNDAY_ADS_MIN_GAP_DAYS) {
-      return { error: "Second Sunday ad must be at least 1 week after the first." };
+    if (calendarDays < secondAdMinGapDays(formValues)) {
+      return {
+        error: formValues.noSundayPaper
+          ? "Second newspaper ad must be after the first."
+          : "Second Sunday ad must be at least 1 week after the first.",
+      };
     }
   }
 
@@ -151,7 +155,7 @@ export function checkFieldDisabled(
 
   if (missingDeps.length === 0) return { disabled: false };
 
-  const missingNames = missingDeps.map(dep => FIELD_NAME_MAP[dep] || dep).join(', ');
+  const missingNames = missingDeps.map(dep => adWords(FIELD_NAME_MAP[dep] || dep, formValues)).join(', ');
   return { disabled: true, reason: `Enter ${missingNames} first` };
 }
 

@@ -3,7 +3,7 @@
 import { easternDay } from "@/lib/time";
 import { recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { partDays, recruitmentAnswer } from "@/lib/recruitment/answer";
-import { FILING_DAYS_PAGE, GUIDE_PAGES, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
+import { FILING_DAYS_PAGE, GUIDE_PAGES, guidePageFor, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { stateName } from "@/lib/usStateNames";
 
 import { GUIDE_ROWS, GuideRow } from "./GuideRow";
@@ -36,7 +36,7 @@ export function RecruitmentRows({ caseData }: { caseData: Record<string, unknown
             <GuideRow
               key={page.key}
               picture={page.picture}
-              title={page.title}
+              title={guidePageFor(page, caseData).title}
               filled={!!said}
               isPrivate={!page.part}
               onOpen={() => open(page.key)}

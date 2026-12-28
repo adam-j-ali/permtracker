@@ -17,7 +17,7 @@ import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { differenceInDays, parseISO } from "date-fns";
-import {
+import { AD_OF_FIELD,
   I751_DEADLINE_NOTES,
   K1_DEADLINE_NOTES,
   N400_DEADLINE_NOTES,
@@ -72,9 +72,10 @@ function formatEventTitle(
   deadlineType: DeadlineType,
   employerName: string,
   petitionForm = "I-140",
+  usual = DEADLINE_TYPE_LABELS[deadlineType],
 ): string {
   // The petition's own form: the I-360 for an EB-4, the I-526 for an EB-5 (petitionFormOf).
-  const label = DEADLINE_TYPE_LABELS[deadlineType].replace("I-140", petitionForm);
+  const label = usual.replace("I-140", petitionForm);
   if (!employerName) {
     return label;
   }
@@ -160,6 +161,7 @@ export function caseToCalendarEvents(
     sundayAdFirstDate: caseData.sundayAdFirstDate,
     sundayAdSecondDate: caseData.sundayAdSecondDate,
     sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
+    noSundayPaper: caseData.noSundayPaper,
     jobOrderStartDate: caseData.jobOrderStartDate,
     jobOrderEndDate: caseData.jobOrderEndDate,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate,
@@ -387,12 +389,12 @@ function deadlineToCalendarEvent(
   // A petition's request is kept as the I-140's, whichever form the petition is.
   const rfeForm = named === "I-140" ? petitionFormOf(caseData) : named;
   const notice = type === "rfeDue" ? deadline.requestNotice : undefined;
-  const usual = deadline.journalAd ? deadline.label : DEADLINE_TYPE_LABELS[type];
+  const usual = deadline.adName ? deadline.label : DEADLINE_TYPE_LABELS[type];
   const label = notice
     ? entryTitle ? `${entryTitle} (${requestNoun(notice, rfeForm)})` : requestDueLabel(notice, rfeForm)
     : rfeForm
     ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
-    : entryTitle || (caseData.ownCase ? ownCaseDeadlineLabel(deadline.type, usual) : usual);
+    : entryTitle || (caseData.ownCase ? ownCaseDeadlineLabel(deadline.type, usual, deadline.adName) : usual);
 
   return createCalendarEvent({
     id: generateEventId(caseData._id as string, type, deadline.date),
@@ -501,7 +503,8 @@ function milestoneToCalendarEvent(
       ? `${milestone.label}: ${employerLabel}`
       : milestone.label;
   } else {
-    title = formatEventTitle(deadlineType, employerLabel, petitionForm);
+    // An ad the case's choices renamed keeps its own name.
+    title = formatEventTitle(deadlineType, employerLabel, petitionForm, AD_OF_FIELD[milestone.field] ? milestone.label : undefined);
   }
 
   // Use factory function to ensure urgency/daysUntil consistency
