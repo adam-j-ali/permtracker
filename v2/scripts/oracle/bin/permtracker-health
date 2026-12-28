@@ -77,15 +77,42 @@ def disk_hours_to_full(samples: list, now: float, window_s: int = 6 * 3600):
     return round(pts[-1][1] / per_hour, 1)
 
 
+# The files that only grow with what the site holds, by the name each sample records them under. The page cache is
+# recorded beside them and left out: it's cut to fit.
+GROWING_FILES = ("main", "lca", "search")
+
+
 def disk_hourly_lows(samples: list) -> list:
     """The lowest free GB in each hour the samples cover, as [hour's start, GB], oldest first. The morning report
-    takes its Eastern-day lows from these (scripts/daily_monitor.py, disk_forecast)."""
+    takes its Eastern-day lows from these (scripts/daily_monitor.py, disk_room)."""
     lows: dict[int, float] = {}
     for s in samples:
         if s.get("disk") is not None:
             hour = int(s["t"] // 3600) * 3600
             lows[hour] = min(s["disk"], lows.get(hour, s["disk"]))
     return [[hour, lows[hour]] for hour in sorted(lows)]
+
+
+def disk_hourly_files(samples: list) -> list:
+    """The smallest total of the database and search files in each hour the samples cover, as [hour's start, GB],
+    oldest first. The morning report reads how fast the disk fills from these (scripts/daily_monitor.py, disk_pace):
+    free room alone reads flat while the page cache gives way to the databases."""
+    lows: dict[int, float] = {}
+    for s in samples:
+        files = s.get("files") or {}
+        if all(files.get(name) is not None for name in GROWING_FILES):
+            hour = int(s["t"] // 3600) * 3600
+            total = round(sum(files[name] for name in GROWING_FILES), 2)
+            lows[hour] = min(total, lows.get(hour, total))
+    return [[hour, lows[hour]] for hour in sorted(lows)]
+
+
+def cache_gives_back(releases: list) -> float | None:
+    """GB the page caches would give up before the disk runs short: what each folder holds above the floor
+    permtracker-prune records for it. None when a floor isn't on record."""
+    if not releases or any("floorGB" not in r for r in releases):
+        return None
+    return round(sum(max(0.0, r["gb"] - r["floorGB"]) for r in releases), 1)
 
 
 # A release whose .next/server holds this much more than the cap counted is a
@@ -369,12 +396,6 @@ def main():
     samples = [s for s in samples if now - s["t"] <= WEEK_S]
     # Free disk in GB per sample since Oct 10 2026, so the report can say when
     # the disk will be full instead of saying it is full (disk_hours_to_full).
-    samples.append({"t": round(now), "cpu": cpu, "mem": mem, "net": net,
-                    "disk": round(disk.free / 1024 ** 3, 1)})
-    tmp = SAMPLES.with_suffix(".tmp")
-    tmp.write_text("".join(json.dumps(s) + "\n" for s in samples))
-    tmp.replace(SAMPLES)
-
     backups = sorted((APP / "backups").glob("db-*.sql.zst"))
     last_ok = None
     try:
@@ -475,6 +496,27 @@ def main():
         search_parts = {"searchDataBytes": search_file.stat().st_size,
                         "searchWalBytes": wal.stat().st_size if wal.exists() else 0}
 
+    # What the page cache holds, from the cap's own report; None until it has run.
+    try:
+        pruned = json.loads((HERE / "prune.json").read_text())["releases"]
+        pages_gb = round(sum(r["gb"] for r in pruned), 2)
+    except (OSError, ValueError, KeyError):
+        pages_gb = None
+
+    def gib(*sizes):
+        return None if None in sizes else round(sum(sizes) / 1024 ** 3, 2)
+
+    files = {"main": gib(data_bytes, snapshot_bytes, log_bytes or 0),
+             "lca": gib(*(lca_parts.get(k) or 0 for k in ("lcaDataBytes", "lcaSnapshotBytes", "lcaLogBytes")))
+             if lca_parts else None,
+             "search": gib(*search_parts.values()) if search_parts else None,
+             "pages": pages_gb}
+    samples.append({"t": round(now), "cpu": cpu, "mem": mem, "net": net,
+                    "disk": round(disk.free / 1024 ** 3, 1), "files": files})
+    tmp = SAMPLES.with_suffix(".tmp")
+    tmp.write_text("".join(json.dumps(s) + "\n" for s in samples))
+    tmp.replace(SAMPLES)
+
     # The watchdog's repairs (bin/permtracker-watchdog), last 24 hours.
     repairs = []
     try:
@@ -499,6 +541,7 @@ def main():
             "freedGB": round(sum(r.get("freedGB", 0) for r in pr.get("releases", [])), 2),
             "tight": bool(pr.get("tight")),
             "headroomGB": cache_headroom(pr.get("releases", [])),
+            "givesBackGB": cache_gives_back(pr.get("releases", [])),
         }
     except (OSError, ValueError, KeyError):
         pass
@@ -513,6 +556,7 @@ def main():
             "diskFreeGB": round(disk.free / 1024 ** 3, 1),
             "diskHoursToFull": disk_hours_to_full(samples, now),
             "diskHourlyLows": disk_hourly_lows(samples),
+            "diskHourlyFiles": disk_hourly_files(samples),
             "dbBytes": db_bytes,
             "dbDataBytes": data_bytes,
             "dbSnapshotBytes": snapshot_bytes,

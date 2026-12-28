@@ -84,6 +84,15 @@ check("an unreadable budget makes the headroom unknown", health.cache_headroom([
 check("pages the cap can't see make it unknown",
       health.cache_headroom([{"gb": 2.0, "budgetGB": 30.0, "serverGB": 40.0}]) is None)
 check("no releases on record is unknown, never zero", health.cache_headroom([]) is None)
+check("the caches give back what each holds above its floor",
+      health.cache_gives_back([{"gb": 30.0, "floorGB": 4.0}, {"gb": 1.0, "floorGB": 4.0}]) == 26.0)
+check("a floor not on record is unknown", health.cache_gives_back([{"gb": 30.0}]) is None)
+_at = 1_000_000 * 3600
+check("an hour's files total is its smallest, and a sample without every file is left out",
+      health.disk_hourly_files([{"t": _at, "files": {"main": 10.0, "lca": 5.0, "search": 1.0, "pages": 9.0}},
+                                {"t": _at + 600, "files": {"main": 9.0, "lca": 5.0, "search": 1.0}},
+                                {"t": _at + 1200, "files": {"main": 1.0, "lca": None, "search": 1.0}},
+                                {"t": _at + 1800}]) == [[_at, 15.0]])
 
 # The LCA database's newest backup (Oct 19 2026: read before the live
 # signature existed, every run failed once the first copy was written).

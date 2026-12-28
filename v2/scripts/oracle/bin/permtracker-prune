@@ -452,6 +452,8 @@ def run(kept: dict | None = None) -> int:
     for name, rel, role, pages, total, other in found:
         base = os.path.join(rel, ".next", "server")
         removed = freed = planned = 0
+        # The least `fit` or TIGHT leaves this folder: what it holds above this it can still give back.
+        floor = TIGHT[role]
         turn = oldest_first(pages)
         while total - planned > budgets[role] and (page := next(turn, None)):
             _used, size, stem = page
@@ -467,7 +469,7 @@ def run(kept: dict | None = None) -> int:
         report["releases"].append({
             "release": name, "role": role, "pages": len(pages) - removed,
             "gb": round((total - freed) / GB, 2), "removed": removed,
-            "freedGB": round(freed / GB, 2), "budgetGB": round(budgets[role] / GB, 1),
+            "freedGB": round(freed / GB, 2), "floorGB": round(floor / GB, 1), "budgetGB": round(budgets[role] / GB, 1),
             "serverGB": round((total - freed + other) / GB, 2)})
         print(f"{name} {role}: {len(pages) - removed} pages, {(total - freed) / GB:.2f} GB"
               f" (removed {removed}, freed {freed / GB:.2f} GB, budget {budgets[role] / GB:.0f} GB)")
