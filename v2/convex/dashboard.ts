@@ -26,7 +26,7 @@ import {
 } from "./lib/dashboardHelpers";
 import { readShownCases, shownBy } from "./lib/teamCases";
 import { daysBetween, easternDay } from "./lib/time";
-import { openTodosOf, todoLabel, TODO_TYPE } from "./lib/todos";
+import { openTodosOf, todoLabel, TODO_TYPE, type Todo } from "./lib/todos";
 import { lastStepOf } from "./lib/lastStep";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { waitingCaseRow, waitsOnDecision } from "./lib/waitingCase";
@@ -71,7 +71,7 @@ export const getDeadlines = query({
 
     // Fetch non-deleted cases for user with reasonable limit
     // Most users have <100 cases, limit prevents unbounded growth
-    const { cases, held } = await readShownCases(ctx, account);
+    const { cases, held, others: givenTodos } = await readShownCases(ctx, account);
 
     // Filter out closed cases
     const activeCases = cases.filter((c) => c.caseStatus !== "closed");
@@ -80,6 +80,33 @@ export const getDeadlines = query({
     // Extract deadlines from all active cases
     const todayISO = easternDay();
     const allDeadlines: DeadlineItem[] = [];
+
+    // The person's own to-dos on a case (lib/todos.ts), in the same groups, marked as theirs.
+    const pushTodos = (caseDoc: Doc<"cases">, todos: Todo[]) => {
+      const ownTitle = unnamedRowName(caseDoc, named);
+      for (const todo of todos) {
+        allDeadlines.push(
+          createDeadlineItem({
+            caseId: caseDoc._id,
+            caseNumber: caseDoc.caseNumber,
+            employerName: caseDoc.employerName,
+            beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
+            ...(ownTitle ? { ownTitle } : {}),
+            positionTitle: caseDoc.positionTitle,
+            type: TODO_TYPE,
+            noteId: todo.noteId,
+            label: todoLabel(todo.words),
+            dueDate: todo.day,
+            daysUntil: daysBetween(todayISO, todo.day),
+            caseStatus: caseDoc.caseStatus as CaseStatus,
+            progressStatus: caseDoc.progressStatus as ProgressStatus,
+          }),
+        );
+      }
+    };
+    // A to-do given to the person shown counts for them, whoever has its case.
+    for (const { c, todos } of givenTodos) pushTodos(c, todos);
 
     for (const caseDoc of activeCases) {
       try {
@@ -108,27 +135,7 @@ export const getDeadlines = query({
           allDeadlines.push(deadline);
         }
 
-        // The person's own to-dos on the case (lib/todos.ts), in the same groups, marked as theirs.
-        for (const todo of openTodosOf(caseDoc)) {
-          allDeadlines.push(
-            createDeadlineItem({
-              caseId: caseDoc._id,
-              caseNumber: caseDoc.caseNumber,
-              employerName: caseDoc.employerName,
-              beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
-              ...givenNameOf(caseDoc),
-              ...(ownTitle ? { ownTitle } : {}),
-              positionTitle: caseDoc.positionTitle,
-              type: TODO_TYPE,
-              noteId: todo.noteId,
-              label: todoLabel(todo.words),
-              dueDate: todo.day,
-              daysUntil: daysBetween(todayISO, todo.day),
-              caseStatus: caseDoc.caseStatus as CaseStatus,
-              progressStatus: caseDoc.progressStatus as ProgressStatus,
-            }),
-          );
-        }
+        pushTodos(caseDoc, openTodosOf(caseDoc));
       } catch (error) {
         // Log error but continue processing other cases - don't fail entire query
         log.error('Failed to extract deadlines for case', {

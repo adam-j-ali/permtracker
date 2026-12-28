@@ -90,6 +90,7 @@ export interface CaseListFilters {
   readonly favoritesOnly?: boolean;
   readonly duplicatesOnly?: boolean; // Show only cases marked as duplicates
   readonly atNvc?: boolean; // Show only cases waiting on the National Visa Center
+  readonly group?: string; // One of the firm's groups (./groups.ts)
   readonly visaStatus?: VisaStatusKey; // Show only cases whose last look at State's page showed this
   readonly activeOnly?: boolean; // Exclude closed and complete (the green card received) cases
   /** One kind of case, or a group of them (matchesKind, ./road/caseRoadView.ts); a stage filter reads green card cases only. */
@@ -261,6 +262,8 @@ export interface CaseCardData {
   readonly visa?: ListedVisaStatus;
   /** Who on the firm's team has it, added by the list query (convex/lib/teamCases.ts); absent when nobody does. */
   readonly holder?: Id<"users">;
+  /** The firm's groups it's in (lib/groups.ts), added by the list query; absent when it's in none. */
+  readonly groups?: readonly string[];
   readonly calendarSyncEnabled?: boolean;
   readonly showOnTimeline?: boolean;
   readonly notes?: string; // Concatenated notes for preview

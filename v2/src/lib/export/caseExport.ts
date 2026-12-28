@@ -20,6 +20,7 @@
  */
 
 import { shownWorker, WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
+import { withoutFirmDetails } from "@convex/lib/firmDetails";
 import type { Id } from "@convex/_generated/dataModel";
 import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { PERSONAL_ONLY_FIELDS, type CaseBasis, type EbCategory, type FamilyCategory, type GreenCardPath } from "@convex/lib/perm/greenCard";
@@ -499,7 +500,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     priorityLevel: caseData.priorityLevel,
     isFavorite: caseData.isFavorite,
     isPinned: caseData.isPinned,
-    notes: caseData.notes,
+    notes: withoutFirmDetails(caseData).notes,
     tags: caseData.tags || [],
 
     // Calendar integration

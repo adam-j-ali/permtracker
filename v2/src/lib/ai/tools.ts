@@ -126,7 +126,7 @@ const LIST_FILTER_SHAPE = {
     .optional()
     .describe("Only cases whose visa status on State's page was this at the last look"),
   kind: z.enum([...CASE_TYPES, 'work-visa']).optional().describe('Kind of case'),
-} satisfies Record<keyof Omit<CaseListFilters, 'activeOnly'>, z.ZodType>;
+} satisfies Record<keyof Omit<CaseListFilters, 'activeOnly' | 'group'>, z.ZodType>;
 
 /**
  * Schema for navigate tool input
@@ -1213,7 +1213,7 @@ export const UpdateCaseInputSchema = z.object({
     .optional()
     .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765), the travel document (I-131), or an H-1B or H-2 case\'s petition (I-129). Ask when the case has more than one pending; without it, the I-140 (the I-129 on an H-1B or H-2 case)'),
 
-  // Notes and tags
+  // Notes
   addNote: z
     .object({
       content: z.string().min(1).max(5000),
@@ -1227,8 +1227,6 @@ export const UpdateCaseInputSchema = z.object({
     .max(50)
     .optional()
     .describe('Mark notes done or deleted by their id'),
-  addTags: z.array(z.string().min(1).max(50)).max(20).optional(),
-  removeTags: z.array(z.string().min(1).max(50)).max(20).optional(),
 
   clearFields: z
     .array(z.enum(CLEARABLE_CASE_FIELDS))
@@ -1353,7 +1351,7 @@ The case's stage (caseStatus, progressStatus) is worked out from its dates. To m
 If you send only a stage, the tool answers with the date it needs; ask the person for it. Set setStageByHand only when they explicitly want the stage set without the date. To close a case use archiveCase.
 
 ## LISTS ARE CHANGED, NEVER REPLACED
-addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges, addTags / removeTags. Everything already on the case stays.
+addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges. Everything already on the case stays.
 
 ## WHAT IT DOES FOR YOU
 - PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days, unless the day on DOL's letter is given).

@@ -20,12 +20,17 @@ import { JobTitleField } from "@/components/forms/sections/JobFields";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
 import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
+import { GroupsFormField } from "@/components/groups/GroupsFormField";
+import type { Id } from "@convex/_generated/dataModel";
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
 export interface BasicInfoSectionProps {
+  /** The case being edited, so its account's groups are the ones offered. */
+  caseId?: Id<"cases">;
+
   /**
    * Form field values (optional when using FormSectionProvider context)
    */
@@ -300,6 +305,8 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
               />
             </CharLimit>
           </FormField>
+
+          <GroupsFormField caseId={props.caseId} className="md:col-span-2" />
 
           {/* Position Title (Full Width) and its SOC code: a PERM's job, so a family case has neither */}
           {personOnly ? null : (

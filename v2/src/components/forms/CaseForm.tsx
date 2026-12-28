@@ -513,7 +513,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         </div>
 
         {/* Basic Info Section - uses context, no props needed */}
-        <BasicInfoSection />
+        <BasicInfoSection caseId={caseId} />
 
         {workVisa ? (
           /* An H-1B or H-2 case: its labor filing, its petition and its time in status */
