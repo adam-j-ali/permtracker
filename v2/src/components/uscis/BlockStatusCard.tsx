@@ -2,11 +2,13 @@ import { Fragment, type ReactNode } from "react";
 
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ChartTips } from "@/components/data/ChartTips";
+import { ApprovedEachDay } from "@/components/uscis/ApprovedEachDay";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { NOT_UPDATED_LABEL, receivedSpan, type BlockMix } from "@/lib/uscisSample";
+import type { ApprovalDay } from "@convex/lib/blockApprovals";
 
 /**
  * One receipt block's cases by status, as one bar: what people pass around in group chats as a picture, drawn from
@@ -35,6 +37,7 @@ export function BlockStatusCard({
   blockCases,
   blockNumbers = 100_000,
   estimated = true,
+  days = [],
   note,
   noun = "block",
 }: {
@@ -53,6 +56,8 @@ export function BlockStatusCard({
   blockNumbers?: number;
   /** The page shows each form's estimated share below the card (the sample's estimate reaches this block). */
   estimated?: boolean;
+  /** The approvals each day, oldest first, for the forms shown; none when the block's days can't be counted yet. */
+  days?: readonly ApprovalDay[];
   /** A word on how to read this form's figures, inside the frame so a screenshot carries it. */
   note?: ReactNode;
   /** What the numbers are called in the caption: a block, or a range of receipt numbers that isn't one (a slice). */
@@ -94,6 +99,7 @@ export function BlockStatusCard({
           </Fragment>
         ))}
       </ul>{" "}
+      <ApprovedEachDay days={days} form={form} />{" "}
       {mix.waiting.length > 1 ? (
         <div className="mt-6">
           <p className="text-base font-bold">

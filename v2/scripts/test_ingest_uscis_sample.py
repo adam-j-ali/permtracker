@@ -1412,8 +1412,13 @@ def test_the_last_days_moves_follow_the_history_file():
         got = db.conn.execute("SELECT receipt, decided_on FROM uscis_sample_events WHERE to_grp = 'approved' AND from_grp IS NOT 'approved' ORDER BY 1").fetchall()
         check([tuple(r) for r in got] == [(one, "2026-12-27"), (two, "2026-12-28")], f"each approval once, on USCIS's day: {got}")
         check(m.sync_moves(db, path, today) == (0, None), "a second run writes nothing")
-    check(m.held_since({"IOE00000": {"2026-11-26": 95, "2026-12-20": 5}, "IOE00001": {"2026-11-26": 10, "2026-12-20": 90}}, "2026-11-28")
-          == {"IOE00001": "2026-12-20"}, "a block first read whole this month has a first day to count from")
+    # A block first read whole this month held approvals nobody saw happen: its days count from the one after the last of them.
+    tally = m.BlockApprovals("2026-11-28")
+    for i in range(10):
+        tally.add(f"IOE00001000{i:02d}".encode(), b"approved", None, b"2026-12-20", b"2026-12-22")
+        tally.add(f"IOE00000000{i:02d}".encode(), b"approved", b"waiting", b"2026-12-20", b"2026-12-21")
+    tally.add(b"IOE0000000050", b"approved", None, b"2026-12-20", b"2026-12-22")
+    check(tally.whole_from() == {"IOE00001": "2026-12-21"}, f"a block with days it missed says from when it's whole: {tally.whole_from()}")
 
 
 def test_a_load_dates_its_own_moves():

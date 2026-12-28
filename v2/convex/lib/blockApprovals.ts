@@ -30,18 +30,21 @@ export function approvedInDays(days: readonly ApprovalDay[], asOf: string): numb
  * "Approved: 0 so far today, 2 yesterday, 16 on Thu, Dec 24." Today, yesterday, and the newest earlier day with any.
  * `asOf` is the day the counts run through and `today` the Eastern day now: a day the counts don't reach yet is left
  * out, never read as none. All zero: "None approved in the last 7 days." Null when the counts are too old to say
- * anything about the last days.
+ * anything about the last days. A page drawn ahead of its reader has no "today" (null): every day is named by its date.
  */
-export function approvalDaysLine(days: readonly ApprovalDay[], asOf: string, today: string): string | null {
-  const t = dayNumber(today);
-  const yesterday = dayFromNumber(t - 1);
+export function approvalDaysLine(days: readonly ApprovalDay[], asOf: string, today: string | null): string | null {
+  const newest = today ?? asOf;
+  const before = dayFromNumber(dayNumber(newest) - 1);
   const counts = inWindow(days, asOf);
   const any = [...counts.values()].some((n) => n > 0);
-  if (!any) return asOf >= yesterday ? `None approved in the last ${APPROVAL_DAYS} days.` : null;
+  if (!any) {
+    if (asOf < before) return null;
+    return today ? `None approved in the last ${APPROVAL_DAYS} days.` : `None approved in the ${APPROVAL_DAYS} days to ${label(asOf)}.`;
+  }
   const parts: string[] = [];
-  if (asOf >= today) parts.push(`${formatInt(counts.get(today) ?? 0)} so far today`);
-  if (asOf >= yesterday) parts.push(`${formatInt(counts.get(yesterday) ?? 0)} yesterday`);
-  const earlier = [...counts].filter(([day, n]) => day < yesterday && n > 0).sort(([a], [b]) => (a < b ? 1 : -1))[0];
+  if (asOf >= newest) parts.push(`${formatInt(counts.get(newest) ?? 0)} so far ${today ? "today" : `on ${label(newest)}`}`);
+  if (asOf >= before) parts.push(`${formatInt(counts.get(before) ?? 0)} ${today ? "yesterday" : `on ${label(before)}`}`);
+  const earlier = [...counts].filter(([day, n]) => day < before && n > 0).sort(([a], [b]) => (a < b ? 1 : -1))[0];
   if (earlier) parts.push(`${formatInt(earlier[1])} on ${label(earlier[0])}`);
   return parts.length ? `Approved: ${parts.join(", ")}.` : null;
 }

@@ -15,7 +15,7 @@
 import { useEffect, useId, useState } from "react";
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
-import { BLOCK_FORM_EVENT } from "@/components/uscis/BlockStatusChooser";
+import { useBlockForm } from "@/components/uscis/useBlockForm";
 import type { BlockCheck } from "@/components/uscis/blockCheck";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
@@ -62,19 +62,10 @@ export function BlockFollowForm({
   const noteId = useId();
   const [email, setEmail] = useState(defaultEmail);
   const [typed, setTyped] = useState("");
-  const [form, setForm] = useState("all");
+  const form = useBlockForm();
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
   const [alsoCheck, setAlsoCheck] = useState(true);
-
-  useEffect(() => {
-    if (!block) return;
-    const m = /(?:^|[#&])form=([A-Za-z0-9-]+)/.exec(window.location.hash);
-    if (m?.[1]) setForm(m[1].toUpperCase());
-    const on = (e: Event) => setForm(String((e as CustomEvent<string>).detail || "all"));
-    window.addEventListener(BLOCK_FORM_EVENT, on);
-    return () => window.removeEventListener(BLOCK_FORM_EVENT, on);
-  }, [block]);
 
   const endpoint = convexSiteUrl("/block-alert/subscribe");
   if (!endpoint) return null;

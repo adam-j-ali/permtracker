@@ -113,15 +113,18 @@ function coverageWords(slice: ParsedSlice, c: SliceCoverage): string {
 /** The range's page, drawn by the route's page (page.tsx) once its name reads as a range and not a block. */
 export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
   const { prefix } = slice;
-  const [{ figures, asOf }, blockFigures, moves] = await Promise.all([
+  const [{ figures, asOf }, blockFigures, moves, approvals] = await Promise.all([
     figuresOf(slice),
     // Whether its blocks were checked in full: a failed read throws, so the page never says "a sample" by mistake.
     getSliceBlockFigures(prefix),
     getBlockMoves(prefix).catch(softFail("getBlockMoves", [])),
+    // A range inside a block has its days as its block does; a wider one mixes blocks whose days start apart.
+    slice.block ? readBlockDays(prefix, slice.block) : null,
   ]);
   const coverage = sliceCoverage(slice, blockFigures, figures.byBlock);
   const complete = coverage.complete;
   const choices = blockFormChoices(figures.byForm);
+  const daysView = complete && approvals ? blockDaysView(approvals.days, approvals.whole, approvals.weeks, choices.map((c) => c.key), (d) => formatAsOf(d) ?? d) : NO_BLOCK_DAYS;
   const hasCases = figures.total > 0;
   if (!hasCases && yearNotStarted(slice.prefix)) notFound();
   const online = slice.series === "online";
@@ -203,6 +206,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
             blockNumbers={slice.size}
             estimated={false}
             noun="range"
+            days={daysView.days}
           />{" "}
           {coverage.toWalk.length && slice.kind === "wide" ? (
             <SliceCheckRequest blocks={coverage.toWalk} others={coverage.walked.length > 0} />

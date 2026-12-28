@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
-import { BLOCK_FORM_EVENT } from "@/components/uscis/BlockStatusChooser";
+import { useBlockForm } from "@/components/uscis/useBlockForm";
 import { formatInt } from "@/lib/format";
 import { BLOCK_MIX_GROUPS, NOT_UPDATED_LABEL, decidedOn, type BlockFormChoice } from "@/lib/uscisSample";
 
@@ -21,14 +20,7 @@ export interface NeighbourBlock {
  * side was passed around a group). It follows the card's form choice; each row opens that block on the same form.
  */
 export function BlockNeighbours({ block, rows }: { block: string; rows: NeighbourBlock[] }) {
-  const [form, setForm] = useState("all");
-  useEffect(() => {
-    const m = /(?:^|[#&])form=([A-Za-z0-9-]+)/.exec(window.location.hash);
-    if (m?.[1]) setForm(m[1].toUpperCase());
-    const on = (e: Event) => setForm(String((e as CustomEvent<string>).detail || "all"));
-    window.addEventListener(BLOCK_FORM_EVENT, on);
-    return () => window.removeEventListener(BLOCK_FORM_EVENT, on);
-  }, []);
+  const form = useBlockForm();
   const hash = form === "all" ? "" : `#form=${form}`;
   return (
     <div className="mt-4">

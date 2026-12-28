@@ -71,6 +71,12 @@ export function weekSentence(p: Pick<WeekPair, "form" | "approved">, through: st
 }
 
 /** The day the earlier of the two weeks begins. */
+/** A block's approvals in the last finished week and the one before; `every` when it counts every case. */
+export interface BlockWeek {
+  approved: WeekPair["approved"];
+  every: boolean;
+}
+
 export const weeksBegin = (doc: Pick<TwoWeeksDoc, "from">): string => addDaysToISO(doc.from, -7);
 
 /**
@@ -78,7 +84,7 @@ export const weeksBegin = (doc: Pick<TwoWeeksDoc, "from">): string => addDaysToI
  * were checking before the earlier week began (getBlockApprovalDays), so both weeks are the same cases. Null when there
  * are too few to compare.
  */
-export function blockWeek(days: readonly { day: string; n: number; held: number }[], doc: TwoWeeksDoc | null): { approved: WeekPair["approved"]; every: boolean } | null {
+export function blockWeek(days: readonly { day: string; n: number; held: number }[], doc: TwoWeeksDoc | null): BlockWeek | null {
   if (!doc) return null;
   const first = weeksBegin(doc);
   const counted = days.filter((d) => d.day >= first && d.day <= doc.to);

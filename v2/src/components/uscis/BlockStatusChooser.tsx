@@ -11,6 +11,7 @@ import { splitShareLine } from "@/lib/shareWords";
 import { BlockFormsCard } from "@/components/uscis/BlockFormsCard";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
 import { BlockStatusKey } from "@/components/uscis/BlockStatusKey";
+import { BLOCK_FORM_EVENT } from "@/components/uscis/useBlockForm";
 import {
   BLOCK_FORM_WORDS,
   blockShareLineMany,
@@ -20,6 +21,7 @@ import {
   togglePick,
   type BlockFormChoice,
 } from "@/lib/uscisSample";
+import { formDays, type ApprovalDays } from "@/lib/blockDays";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 // The card as a picture, drawn only when asked for, so the block pages don't carry the drawing code.
@@ -27,9 +29,6 @@ const BlockPicture = dynamic(() => import("@/components/uscis/BlockPicture").the
   ssr: false,
   loading: () => <p className="text-base">Drawing the picture&hellip;</p>,
 });
-
-/** The event a form choice sends, so other parts of the page follow it: its detail is the first form picked. */
-export const BLOCK_FORM_EVENT = "pt-block-form";
 
 /** The commonest forms that get a button of their own beside every form together. */
 const QUICK = 5;
@@ -51,6 +50,7 @@ export function BlockStatusChooser({
   estimated,
   noun,
   stepLinks,
+  days,
 }: {
   block: string;
   asOf: string;
@@ -69,6 +69,8 @@ export function BlockStatusChooser({
   noun?: "block" | "range";
   /** The status pages the key's waiting steps link to, by the step's name. */
   stepLinks?: Readonly<Record<string, string>>;
+  /** The approvals each day by form (packApprovalDays), when the block's days can be counted. */
+  days?: ApprovalDays | null;
 }) {
   const [picks, setPicks] = useState<string[]>(["all"]);
   const [missing, setMissing] = useState<string[]>([]);
@@ -168,6 +170,7 @@ export function BlockStatusChooser({
           received={received}
           blockNumbers={blockNumbers}
           noun={noun}
+          daysOf={(form) => formDays(days, form)}
           notes={Object.fromEntries(shown.flatMap((c) => (decidedOn(c.key) ? [[c.key, noteFor(c.key)]] : [])))}
         />
       ) : (
@@ -182,6 +185,7 @@ export function BlockStatusChooser({
           blockNumbers={blockNumbers}
           estimated={estimated}
           noun={noun}
+          days={formDays(days, first.key)}
           note={noteFor(first.key)}
         />
       )}{" "}

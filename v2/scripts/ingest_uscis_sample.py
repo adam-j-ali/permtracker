@@ -85,9 +85,10 @@ REFINE_DAYS = 30
 REDATE_BUDGET_S = 20 * 60
 # How many days before today a load's changes are read again from the history file (sync_moves): a file can miss a day.
 MOVES_BACK_DAYS = 2
-# A block's days are counted from the day this share of its cases was being read (held_since).
-HELD_SHARE = 0.95
-HELD_SINCE_KEY = "uscis_block_held_since"
+# A block's day is whole when it missed no more than this share of its approvals, or this few (BlockApprovals).
+MISSED_SHARE = 0.05
+MISSED_FEW = 2
+WHOLE_FROM_KEY = "uscis_block_whole_from"
 # This many moves (or 1 in 100) may be missing from the history file before the dating step counts as failed.
 UNDATED_FLOOR = 200
 RECEIPT_LEN = 13
@@ -752,44 +753,59 @@ def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S)
     return f", DECISIONS NOT ALL DATED ({stopped}): their days read late until the next load", False
 
 
-def history_moves(path: str, since: str, first_read: dict[str, dict[str, int]]):
+class BlockApprovals:
+    """An online block's approvals by day, from the history file: the ones seen as a change, and the ones already there
+    when the case was first read, which no count of changes holds."""
+
+    def __init__(self, since: str):
+        self.since, self.seen, self.missed = since, {}, {}
+
+    def add(self, line: bytes, grp: bytes, was: bytes | None, usc_on: bytes, first: bytes) -> None:
+        """One row of the file: `was` is the group before it, None on a case's first row."""
+        if grp != b"approved" or was == b"approved" or first < self.since.encode() or line[:3] != b"IOE":
+            return
+        day = decided_day(first.decode(), usc_on.decode()) or first.decode()
+        if was is None and usc_on:
+            # A first reading comes any time after the approval: its notice's own day, however old, is the day missed.
+            day = usc_on.decode()
+        if day >= self.since:
+            days = (self.missed if was is None else self.seen).setdefault(line[:8].decode(), {})
+            days[day] = days.get(day, 0) + 1
+
+    def whole_from(self) -> dict[str, str]:
+        """The first day each block's approvals are all but wholly seen from, for a block with a day that missed more than
+        MISSED_SHARE of them (and more than a stray few): counted before it, a day would read too low."""
+        out = {}
+        for block, missed in self.missed.items():
+            seen = self.seen.get(block, {})
+            short = [day for day, n in missed.items() if n > max(MISSED_FEW, MISSED_SHARE * (n + seen.get(day, 0)))]
+            if short:
+                out[block] = (dt.date.fromisoformat(max(short)) + dt.timedelta(days=1)).isoformat()
+        return out
+
+
+def history_moves(path: str, since: str, tally: BlockApprovals):
     """Each change first seen since `since`, as the history file tells it: (the row before it, the row), in the file's
     order. A case that changed twice between two loads is two changes here, where the cases file shows only the last.
-    Fills `first_read` with how many of each online block's cases were first read on each day ({block: {day: n}}).
-    One pass; only the rows of a recent change are taken apart."""
-    before, day_from = b"", since.encode()
+    Every row also goes to `tally`. One pass; only the rows of a recent change are taken apart in full."""
+    before, group, day_from = b"", b"", since.encode()
     with open_plain(path) as f:
         if tuple(next(f, b"").decode().strip().split(",")) != HISTORY_FIELDS:
             raise SampleError("sample-history.csv hasn't the columns the site knows")
         for line in f:
-            # An office can hold a comma, in quotes: that row is taken apart to find its days.
-            quoted = line.rstrip().endswith(b'"')
-            day = next(csv.reader([line.decode()]))[5].encode() if quoted else line.rsplit(b",", 3)[1]
-            if line[:RECEIPT_LEN] != before[:RECEIPT_LEN]:
-                if line[:3] == b"IOE":
-                    days = first_read.setdefault(line[:8].decode(), {})
-                    days[day.decode()] = days.get(day.decode(), 0) + 1
-            elif day >= day_from:
+            if line.rstrip().endswith(b'"'):
+                # An office can hold a comma, in quotes: that row is taken apart to find its days.
+                was_group, (group, usc_on, day) = group, (part.encode() for part in next(csv.reader([line.decode()]))[3:6])
+            else:
+                was_group, (group, usc_on, day) = group, line.rsplit(b",", 5)[1:4]
+            same = line[:RECEIPT_LEN] == before[:RECEIPT_LEN]
+            tally.add(line, group, was_group if same else None, usc_on, day)
+            if same and day >= day_from:
                 was, now = (next(csv.reader([part.decode()])) for part in (before, line))
                 if len(now) != len(HISTORY_FIELDS) or now[3] not in GROUPS or not DAY.match(now[5]):
                     raise SampleError("sample-history.csv holds a change that isn't a status, a group and a day")
                 yield was, now
             before = line
-
-
-def held_since(first_read: dict[str, dict[str, int]], after: str) -> dict[str, str]:
-    """The day each block's cases were nearly all being read (HELD_SHARE of them), for blocks where it's later than
-    `after`: an approval before it was mostly never seen as a change, so a count of that day would read too low."""
-    out = {}
-    for block, days in first_read.items():
-        total, got = sum(days.values()), 0
-        for day in sorted(days):
-            got += days[day]
-            if got >= HELD_SHARE * total:
-                if day > after:
-                    out[block] = day
-                break
-    return out
 
 
 def sync_moves(db, path: str, today: dt.date, budget_s: float = REDATE_BUDGET_S) -> tuple[int, str | None]:
@@ -807,12 +823,12 @@ def sync_moves(db, path: str, today: dt.date, budget_s: float = REDATE_BUDGET_S)
         for receipt, status, was in query_rows(db, "SELECT receipt, to_status, from_status FROM uscis_sample_events "
                                                    "WHERE on_day = ?", [day]):
             held[(str(receipt), day, str(status))] = was
-    first_read: dict[str, dict[str, int]] = {}
+    tally = BlockApprovals((today - dt.timedelta(days=REFINE_DAYS)).isoformat())
     wrote = 0
 
     def statements():
         nonlocal wrote
-        for was, (receipt, form, status, grp, usc_on, first, _last, _office) in history_moves(path, since, first_read):
+        for was, (receipt, form, status, grp, usc_on, first, _last, _office) in history_moves(path, since, tally):
             key = (receipt, first, status)
             if held.get(key, "") == was[2]:
                 continue
@@ -829,8 +845,7 @@ def sync_moves(db, path: str, today: dt.date, budget_s: float = REDATE_BUDGET_S)
     stmts = Drained(statements())
     stopped = run_guarded(db, stmts, time.time(), per_request=500, budget_s=budget_s)
     if stmts.done:
-        recent = (today - dt.timedelta(days=REFINE_DAYS)).isoformat()
-        write_doc(db, HELD_SINCE_KEY, {"as_of": today.isoformat(), "blocks": held_since(first_read, recent)})
+        write_doc(db, WHOLE_FROM_KEY, {"as_of": today.isoformat(), "from": tally.since, "blocks": tally.whole_from()})
     return wrote, None if stmts.done else stopped
 
 

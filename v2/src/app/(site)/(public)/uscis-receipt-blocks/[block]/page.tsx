@@ -188,10 +188,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     online ? Promise.resolve({} as Record<string, number>) : getMixBlockTotals(parsed.head).catch(softFail("getMixBlockTotals", {} as Record<string, number>)),
     // A paper lockbox block's own estimate, kept apart from the online blocks' (Nov 29 2026).
     online ? Promise.resolve(null) : getPaperBlockFigures(block).catch(softFail("getPaperBlockFigures", null)),
-    getTwoWeeks()
-      .catch(softFail("uscis-receipt-blocks/[block].getTwoWeeks", null))
-      .then(async (weeks) => ({ weeks, days: await getBlockApprovalDays(block, 28, weeks ? weeksBegin(weeks) : "") }))
-      .catch(softFail("getBlockApprovalDays", { weeks: null, days: [] })),
+    readBlockDays(block, block),
     getReportedSummary().catch(softFail<ReportedSummary | null>("getReportedSummary", null)),
     getPetitionDays(block).catch(softFail("getPetitionDays", null)),
     getSampleNext().catch(softFail("uscis-receipt-blocks/[block]/page.getSampleNext", null)),
@@ -207,6 +204,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const mix = choices[0]?.mix ?? null;
   const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
   const coverage = blockCoverage(figs, block);
+  const daysView = coverage.every && approvals ? blockDaysView(approvals.days, approvals.whole, approvals.weeks, choices.map((c) => c.key), (d) => formatAsOf(d) ?? d) : NO_BLOCK_DAYS;
   const forms = coverage.every && mixRows ? countedForms(mixRows.byForm) : figs ? blockForms(figs) : [];
   // Every share is a count of every number: a margin column would repeat each share as its own range.
   // Counted in full only: in a sample the piles are the draw's.
@@ -297,6 +295,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             blockNumbers={parsed.size}
             estimated={forms.length > 0}
             stepLinks={stepLinks}
+            days={daysView.days}
           />{" "}
           {online ? (
             <p className="mt-3 text-base">
@@ -480,7 +479,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       ) : null}
 
       {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
-      <BlockApprovalDays block={block} days={approvals.days} weeks={approvals.weeks} />
+      <BlockApprovalDays block={block} {...daysView} />
 
       {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the

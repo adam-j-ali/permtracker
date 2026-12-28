@@ -114,7 +114,7 @@ export interface BlockApprovalDay {
   n: number;
   /** Of `n`, the cases we'd been checking since before `heldBefore`: only these compare from week to week. */
   held: number;
-  forms: { form: string | null; n: number }[];
+  forms: { form: string | null; n: number; held: number }[];
 }
 
 /**
@@ -141,10 +141,26 @@ export const getBlockApprovalDays = cache(async (block: string, days = 28, heldB
     const held = byDay.get(day) ?? { day, n: 0, held: 0, forms: [] };
     held.n += Number(r.n);
     held.held += Number(r.held ?? 0);
-    held.forms.push({ form: r.form ? String(r.form) : null, n: Number(r.n) });
+    held.forms.push({ form: r.form ? String(r.form) : null, n: Number(r.n), held: Number(r.held ?? 0) });
     byDay.set(day, held);
   }
   return [...byDay.values()].slice(0, days);
+});
+
+/** From when each block's approvals by day are whole ('uscis_block_whole_from', written after every load). */
+interface WholeFromDoc {
+  /** The day the changes run through. */
+  as_of: string;
+  /** The first day the check looked at. */
+  from: string;
+  /** Only the blocks whose days are whole from later than that. */
+  blocks: Record<string, string>;
+}
+
+/** The days a block's approvals can be counted over: the newest day counted, and the first whole one. Null before the first load. */
+export const getBlockWholeDays = cache(async (block: string): Promise<{ from: string; to: string } | null> => {
+  const d = await doc<WholeFromDoc>("uscis_block_whole_from");
+  return d ? { from: d.blocks[block] ?? d.from, to: d.as_of } : null;
 });
 
 export interface ReceiptLastStatus {

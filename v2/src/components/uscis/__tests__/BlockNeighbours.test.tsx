@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 
 import { BlockNeighbours } from "../BlockNeighbours";
-import { BLOCK_FORM_EVENT } from "../BlockStatusChooser";
+import { BLOCK_FORM_EVENT } from "../useBlockForm";
 import { blockFormChoices } from "@/lib/uscisSample";
 
 const byForm = (approved: number, waiting: number) => ({
