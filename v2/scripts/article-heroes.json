@@ -2396,5 +2396,17 @@
     "credit": "Photo: Jerry Kiesewetter / Wikimedia Commons, CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Numbers_and_Letters_(Unsplash).jpg",
     "alt": "Two banks of numbered mailboxes, from B105 to B304, under a patterned wall"
+  },
+  "guides/three-counts-of-the-green-card-line": {
+    "photo": {
+      "file": "passport-soft.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Jon Rawlinson / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Passport_pages_26-27.jpg",
+    "alt": "An open passport with entry and departure stamps from several countries"
   }
 }
