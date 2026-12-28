@@ -115,7 +115,16 @@ A row with a pending status means DOL has the case. No row is harder to read, an
 
 With a row, open its own page for an estimate of your wait. [The backlog page](/perm-queue) shows which filing month DOL is deciding now, and [PERM processing times](/perm-queue#wait) shows its posted average.
 
-With no row, there are three possibilities and the search can't tell them apart: the filing hasn't gone in yet, it went in within the last day or two, or the employer filed under a spelling you didn't type.
+With no row, there are three possibilities, and the search can't tell them apart.
+
+<StopsFigure
+  loose
+  stops={[
+    { picture: "folder", words: "Not filed yet", note: "The filing hasn't gone in" },
+    { picture: "date", words: "Just filed", note: "It went in within the last day or two" },
+    { picture: "find", words: "Another spelling", note: "The employer filed under a spelling you didn't type" }
+  ]}
+/>
 
 DOL's index returns pending cases, so a number that brings back nothing is mistyped, or belongs to a program the lookup doesn't cover. Otherwise DOL never issued it.
 
