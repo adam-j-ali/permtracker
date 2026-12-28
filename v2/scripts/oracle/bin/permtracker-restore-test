@@ -20,6 +20,21 @@ import json, sys
 rows = [r for r in json.load(sys.stdin) if r["Name"].endswith((".sql.zst", ".sql.zst.cms"))]
 print(max(rows, key=lambda r: r["ModTime"])["Name"] if rows else "")'; }
 
+# The free space the server keeps whatever runs (permtracker-prune's FREE_FLOOR, the same bytes).
+KEEP_FREE=$((20 * 1024 ** 3))
+
+# Load a dump into a scratch database, only when it leaves KEEP_FREE free. The indexes are left out: they're rebuilt from
+# the rows, and with them the LCA copy alone took 20 GB. The dump's own text is the room asked for, since a table is
+# smaller than the statements that fill it; reading it to the end is also the check that the file is whole.
+load(){  # <dump.zst> <scratch.db>
+  local need free
+  need=$(zstd -dc "$1" | wc -c) || return 1
+  free=$(df --output=avail -B1 "$work" | tail -1)
+  [ $((free - need)) -ge "$KEEP_FREE" ] || {
+    echo "restore test: ${1##*/} needs $((need / 1000000)) MB and $((free / 1000000)) MB are free, of which $((KEEP_FREE / 1000000)) stay free"; return 1; }
+  zstd -dc "$1" | sed -E '/^CREATE (UNIQUE )?INDEX /d' | sqlite3 "$2"
+}
+
 restore_lca(){
   lnew=$(newest_in lca)
   if [ -z "$lnew" ]; then
@@ -27,8 +42,7 @@ restore_lca(){
     echo "restore test: the LCA database runs but R2 holds no copy of it"; return 1
   fi
   rclone copyto "r2:permtracker-backups/lca/$lnew" "$work/$lnew" -q
-  zstd -q -t "$work/$lnew"
-  zstd -dc "$work/$lnew" | sqlite3 "$work/lca.db"
+  load "$work/$lnew" "$work/lca.db" || return 1
   lrows=$(sqlite3 "$work/lca.db" 'SELECT count(*) FROM lca_cases')
   rm -f "$work/lca.db" "$work/$lnew"
   # 3,754,961 LCA filings at the split (Oct 19 2026); the table only grows.
@@ -58,8 +72,7 @@ case "$newest" in
     [ -f "$dump" ] || { echo "restore test: no local copy of ${newest%.cms} to load"; exit 1; }
     ;;
 esac
-zstd -q -t "$dump"
-zstd -dc "$dump" | sqlite3 "$work/restore.db"
+load "$dump" "$work/restore.db"
 
 read -r tables rows < <(python3 - "$work/restore.db" <<'PY'
 import sqlite3, sys
