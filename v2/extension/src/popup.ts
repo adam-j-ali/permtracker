@@ -346,9 +346,12 @@ async function showUscis(out: HTMLElement, reading: UscisReading): Promise<void>
       });
     },
     onTurnOff: (deleteSaved, status) => {
-      void turnOff(control, token, deleteSaved).then((res) => {
+      void turnOff(control, token, deleteSaved).then(async (res) => {
         status.textContent = res.message;
-        void showAccount();
+        await showAccount();
+        // The card is drawn again as off, so what was done (and what was deleted) is said on the new one.
+        const after = out.querySelector('[aria-labelledby="uscis-h"] [role="status"]');
+        if (after) after.textContent = res.message;
       });
     },
     onOpenAccount: () => void chrome.tabs.create({ url: USCIS_ACCOUNT_HOME }),
