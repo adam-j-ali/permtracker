@@ -110,6 +110,8 @@ export const enqueueRetry = internalMutation({
     payload: v.string(),
     error: v.string(),
     quota: v.boolean(),
+    /** Refused only for going out too fast. It's counted and retried, and nobody is told. */
+    rateLimited: v.optional(v.boolean()),
     refs: v.optional(v.array(v.string())),
     idempotencyKey: v.optional(v.string()),
   },
@@ -139,6 +141,7 @@ export const enqueueRetry = internalMutation({
       ...(args.idempotencyKey ? { idempotencyKey: args.idempotencyKey.slice(0, 256) } : {}),
     });
     const row = await countOnDay(ctx, "retried");
+    if (args.rateLimited) return { ok: true };
     await alertOnce(
       ctx,
       row,

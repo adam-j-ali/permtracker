@@ -21,6 +21,7 @@ import { internal } from "../_generated/api";
 import {
   dailyCeilings,
   isQuotaError,
+  isRateLimitError,
   isRetryableSendError,
 } from "./emailLimits";
 
@@ -126,9 +127,7 @@ export async function sendEmailWithRetry(
       return { data: result.data!, quota: quotaHeader(result) };
     }
 
-    const msg = result.error.message.toLowerCase();
-    const isRetryable = msg.includes("too many requests") || msg.includes("rate limit");
-    if (!isRetryable || attempt === maxRetries) {
+    if (!isRateLimitError(result.error) || attempt === maxRetries) {
       return { error: { message: result.error.message, name: result.error.name } };
     }
 
@@ -191,6 +190,7 @@ export async function sendOrQueue(
       payload: JSON.stringify(params),
       error: `${error.name}: ${error.message}`,
       quota,
+      ...(isRateLimitError(error) ? { rateLimited: true } : {}),
       ...(opts.refs?.length ? { refs: opts.refs } : {}),
       ...(opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {}),
     });
