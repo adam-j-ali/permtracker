@@ -26,6 +26,7 @@ import { US_STATE_NAMES, stateName } from "@/lib/usStateNames";
 
 import { ResultPages } from "./ResultPages";
 import { FinderViews, SponsorFinderFrame, SponsorFinderHead } from "./SponsorFinderShell";
+import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
 
 /**
  * The finder's second view: the jobs open now at employers that have filed PERM, read each day from the job list each
@@ -111,7 +112,7 @@ function SearchForm({ f }: { f: OpenJobsFilters }) {
         <RecentSearchesField record="submit" field="title">
           <label className="block text-sm font-bold">
             Job title
-            <input type="search" name="title" defaultValue={f.title} placeholder="Engineer, nurse..." autoComplete="off" className={FIELD} />
+            <input maxLength={SUGGEST_MAX_LENGTH} type="search" name="title" defaultValue={f.title} placeholder="Engineer, nurse..." autoComplete="off" className={FIELD} />
           </label>
         </RecentSearchesField>{" "}
         <label className="block text-sm font-bold">

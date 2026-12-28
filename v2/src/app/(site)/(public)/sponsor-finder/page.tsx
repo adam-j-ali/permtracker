@@ -50,6 +50,7 @@ import { PendingLink } from "@/components/ui/pending-link";
 import { GuideNext } from "@/components/content/GuideNext";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
 
 /**
  * Find a green card sponsor by job, place and what its record shows: the
@@ -263,6 +264,7 @@ export default async function SponsorFinderPage({
             <label className="block text-sm font-bold">
               Job
               <input
+                maxLength={SUGGEST_MAX_LENGTH}
                 type="search"
                 name="job"
                 defaultValue={pick.kind === "job" ? pick.title : asked.job}
@@ -289,6 +291,7 @@ export default async function SponsorFinderPage({
             <label className="block text-sm font-bold">
               City of the job
               <input
+                maxLength={SUGGEST_MAX_LENGTH}
                 type="text"
                 name="city"
                 defaultValue={f.city}

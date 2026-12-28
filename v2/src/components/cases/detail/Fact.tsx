@@ -137,7 +137,8 @@ export function FactEditor({ caseData, field, label, kind = "date", onDone }: Fa
             <Input
               id={id}
               type={kind === "money" || kind === "days" ? "number" : "text"}
-              {...(kind === "money" ? { min: 0, step: "0.01", inputMode: "decimal" as const } : kind === "days" ? { min: 0, step: 1, inputMode: "numeric" as const } : { maxLength: kind === "number" ? 50 : 200 })}
+              {...(kind === "money" ? { min: 0, step: "0.01", inputMode: "decimal" as const } : kind === "days" ? { min: 0, step: 1, inputMode: "numeric" as const } : {})}
+              maxLength={kind === "number" ? 50 : 200}
               value={typed}
               onChange={(e) => type(e.target.value)}
               aria-invalid={!!says}

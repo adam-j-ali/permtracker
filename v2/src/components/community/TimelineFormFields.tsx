@@ -74,6 +74,7 @@ import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 /**
  * The boxes of a shared timeline, ONE field list: each part here (a date, a pick, the account updates, the RFEs, a
@@ -1126,6 +1127,7 @@ export function TimelineFormFields({
           <div className="sm:col-span-2">
             <Label htmlFor={`${uid}-case`}>PERM case number, if the case has one</Label>
             <Input
+              maxLength={CASE_NUMBER_TEXT_MAX}
               id={`${uid}-case`}
               value={caseNumber ?? ""}
               onChange={(e) => onCaseNumber?.(e.target.value)}

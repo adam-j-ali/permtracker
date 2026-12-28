@@ -30,6 +30,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { CASE_TYPES, CASE_TYPE_LABELS, WORK_VISA_CASES_OPEN, type CaseType } from "@convex/lib/perm/workVisa";
 import { visaStatusLabel } from "@convex/lib/visaLooks";
 import { VISA_STATUSES, type VisaStatusKey } from "@convex/lib/visaStatus";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 // ============================================================================
 // TYPES
@@ -362,6 +363,7 @@ export function CaseFilterBar({
           {/* Every recent search, the app's own included; the page opens a search from `search` in its address. */}
           <RecentSearchesField record="filter" scope="app" field="search" value={searchInput} onRestore={setSearchInput}>
             <Input
+              maxLength={SEARCH_TEXT_MAX}
               type="search"
               aria-label="Search cases"
               autoComplete="off"

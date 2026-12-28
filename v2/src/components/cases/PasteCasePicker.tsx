@@ -8,6 +8,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 const SHOWN = 6;
 
@@ -23,6 +24,7 @@ export function PasteCasePicker({ form, busy, onPick }: { form: string | null; b
         {keepWhole(`Which case is this ${form ?? "receipt"} for?`)}
       </Label>{" "}
       <input
+        maxLength={SEARCH_TEXT_MAX}
         id={id}
         value={text}
         onChange={(e) => setText(e.target.value)}

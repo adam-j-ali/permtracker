@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { PagedTable } from "@/components/ui/paged-table";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
+import { IP_TEXT_MAX, ADMIN_REASON_MAX } from "@convex/lib/validation";
 
 type TabId = "events" | "blocked" | "flagged" | "settings";
 
@@ -338,6 +340,7 @@ function BlockedIpsTab() {
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-col gap-3 sm:flex-row">
             <Input
+              maxLength={IP_TEXT_MAX}
               placeholder="IP address"
               value={newIp}
               onChange={(e) => setNewIp(e.target.value)}
@@ -345,6 +348,7 @@ function BlockedIpsTab() {
               disabled={pending === "add"}
             />
             <Input
+              maxLength={ADMIN_REASON_MAX}
               placeholder="Reason (e.g. manual-review)"
               value={newReason}
               onChange={(e) => setNewReason(e.target.value)}
@@ -472,11 +476,11 @@ function SuspendByEmailForm() {
         <form method="post" onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end [&>*]:min-w-0">
           <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Email{" "}
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+            <Input maxLength={EMAIL_MAX} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
           </label>{" "}
           <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Reason{" "}
-            <Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+            <Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={ADMIN_REASON_MAX} />
           </label>{" "}
           <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
             Days (empty: until lifted){" "}

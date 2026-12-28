@@ -33,6 +33,7 @@ import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_P
 import { isCenter, officeByCode, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { cn } from "@/lib/utils";
 import { useUnsavedEdit } from "./UnsavedEdits";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 /** The look of every input a case's facts are typed in. */
 export const CONTROL =
@@ -208,7 +209,7 @@ export function FieldInput({
       />
     );
   if (f.kind === "money")
-    return <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} inputMode="decimal" maxLength={16} placeholder="95,000" autoComplete="off" autoFocus={autoFocus} data-private aria-describedby={describedBy} />;
+    return <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} inputMode="decimal" maxLength={AMOUNT_TEXT_MAX} placeholder="95,000" autoComplete="off" autoFocus={autoFocus} data-private aria-describedby={describedBy} />;
   if (f.kind === "text")
     return (
       <input

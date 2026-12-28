@@ -17,6 +17,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { ADMIN_SUBJECT_MAX, ADMIN_BODY_MAX } from "@convex/lib/validation";
+import { CharLimit } from "@/components/ui/char-limit";
 
 interface SendEmailModalProps {
   user: {
@@ -107,6 +109,7 @@ export function SendEmailModal({ user, onClose }: SendEmailModalProps) {
               Subject
             </label>
             <Input
+              maxLength={ADMIN_SUBJECT_MAX}
               id="subject"
               type="text"
               value={subject}
@@ -120,15 +123,17 @@ export function SendEmailModal({ user, onClose }: SendEmailModalProps) {
             <label htmlFor="body" className="text-sm font-bold">
               Message
             </label>
-            <Textarea
-              id="body"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Enter email message..."
-              required
-              rows={8}
-              className="text-sm"
-            />
+            <CharLimit max={ADMIN_BODY_MAX}>
+              <Textarea
+                id="body"
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder="Enter email message..."
+                required
+                rows={8}
+                className="text-sm"
+              />
+            </CharLimit>
             <p className="text-sm text-muted-foreground">
               This will be sent as a branded HTML email from notifications@permtracker.app
             </p>

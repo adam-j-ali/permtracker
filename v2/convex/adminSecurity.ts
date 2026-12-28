@@ -11,6 +11,7 @@ import { getAdminEmail, requireAdmin } from "./lib/admin";
 import { endSessions, recheckKeys } from "./lib/accountLock";
 import { getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
+import { ADMIN_REASON_MAX } from "./lib/validation";
 
 /**
  * Aggregate summary numbers for the dashboard's top-of-page KPI cards.
@@ -235,7 +236,7 @@ export const adminSuspendByEmail = mutation({
       .unique();
     if (!profile) throw new Error("That account has no profile to suspend");
     const now = Date.now();
-    const why = reason.trim().slice(0, 200) || "Suspended by the admin";
+    const why = reason.trim().slice(0, ADMIN_REASON_MAX) || "Suspended by the admin";
     await ctx.db.patch(
       profile._id,
       setSuspension({ atMs: now, reason: why, untilMs: days && days > 0 ? now + days * MS_PER_DAY : undefined }),

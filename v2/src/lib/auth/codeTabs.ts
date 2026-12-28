@@ -6,6 +6,7 @@
  */
 import type { CodeUse } from "@convex/lib/codeLink";
 import { safeReturnPath } from "@/lib/auth/returnTo";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 const CHANNEL = "pt-code-tabs";
 /** How long the second tab listens: a tab that is there answers in a few milliseconds. */
@@ -31,7 +32,7 @@ const isAsk = (data: unknown, use: CodeUse) => typeof data === "object" && data 
 function answerIn(data: unknown): WaitingTab | null {
   if (typeof data !== "object" || data === null) return null;
   const { email, page, onward } = data as Record<string, unknown>;
-  if (typeof email !== "string" || !email || email.length > 254) return null;
+  if (typeof email !== "string" || !email || email.length > EMAIL_MAX) return null;
   if (page !== "login" && page !== "signup" && page !== "reset") return null;
   return { email, page, onward: safeReturnPath(typeof onward === "string" ? onward : null) ?? "/dashboard" };
 }

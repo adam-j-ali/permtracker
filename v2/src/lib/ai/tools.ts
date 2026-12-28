@@ -33,6 +33,7 @@ import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
 import { INPUT_LIMITS } from '@convex/lib/validation';
 import { DAYS_OUTSIDE_MAX } from '@/lib/h1bSixYear';
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 /**
  * The server's own job-description limit (cases and templates both). The chat
@@ -492,7 +493,7 @@ export type ExportCasesInput = z.infer<typeof ExportCasesInputSchema>;
 /** One case and one address: a card never writes to two people. */
 export const InviteInputSchema = z.object({
   caseId: z.string(),
-  email: z.string().max(254).describe('One address, exactly as the person typed it in this chat'),
+  email: z.string().max(EMAIL_MAX).describe('One address, exactly as the person typed it in this chat'),
 });
 export type InviteInput = z.infer<typeof InviteInputSchema>;
 
@@ -518,7 +519,7 @@ export type LinkFamilyCaseInput = z.infer<typeof LinkFamilyCaseInputSchema>;
 export const ChangeClientLinkInputSchema = z.object({
   caseId: z.string(),
   change: z.enum(['end', 'resend']).describe('end stops sharing or withdraws the invitation; resend emails it once more'),
-  email: z.string().max(254).optional().describe('Only an address the person typed in this chat'),
+  email: z.string().max(EMAIL_MAX).optional().describe('Only an address the person typed in this chat'),
 });
 export type ChangeClientLinkInput = z.infer<typeof ChangeClientLinkInputSchema>;
 

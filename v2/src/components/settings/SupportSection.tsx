@@ -328,6 +328,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
 
           <div className="py-4">
             <Input
+              maxLength={DELETE_CONFIRMATION_TEXT.length}
               id="delete-confirmation"
               type="text"
               value={deleteConfirmation}

@@ -18,6 +18,7 @@ import { checkedLine } from "@/lib/statusDates";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * One filing day's cases, every program (owner, Oct 27 2026: a month opened down to the
@@ -194,6 +195,7 @@ export function FiledOnDay({
               <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
                 Search the day
                 <input
+                  maxLength={SEARCH_TEXT_MAX}
                   type="search"
                   name="q"
                   autoComplete="off"

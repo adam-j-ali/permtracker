@@ -9,6 +9,7 @@ import { levelName, levelReached, type LevelReached } from "@/lib/wageLevels";
 import { PagedList } from "@/components/ui/paged-list";
 import { cn } from "@/lib/utils";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
 
 /**
  * Where one yearly wage reaches each of DOL's four levels, in every wage area of a state: how many areas at each
@@ -154,6 +155,7 @@ export function WageAcrossAreas({
       <div className="mt-4 max-w-xs">
         <Label htmlFor={wageId}>A yearly wage</Label>{" "}
         <input
+          maxLength={AMOUNT_TEXT_MAX}
           id={wageId}
           name="wage"
           value={wageText}

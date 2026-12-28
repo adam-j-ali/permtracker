@@ -97,6 +97,7 @@ import {
   interviewAnswered,
   pickInterview,
 } from "./TimelineFormFields";
+import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 /**
  * The share form, one question a screen, the way the signed-in setup asks (the bar and the choices are its parts,
@@ -818,6 +819,7 @@ export function TimelineQuestions({
               <KeepWhole>{"It lets us add DOL's own PERM dates. It never shows on any page. Leave it empty for EB-1 or a waiver."}</KeepWhole>
             </p>{" "}
             <Input
+              maxLength={CASE_NUMBER_TEXT_MAX}
               id={`${uid}-case`}
               data-q
               value={caseNumber}

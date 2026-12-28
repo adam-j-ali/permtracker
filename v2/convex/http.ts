@@ -84,6 +84,7 @@ import { serveFeed } from "./calendarFeeds";
 import { serveCaseFile } from "./documents";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
 import { reviewViaOf, type ReviewVia } from "./lib/reviewSources";
+import { EMAIL_MAX } from "./lib/emailShape";
 
 const http = httpRouter();
 
@@ -193,7 +194,7 @@ http.route({
           // oversized strings. These caps bound storage growth + DB write cost.
           await ctx.runMutation(internal.marketingWebhook.recordContactEvent, {
             svixId,
-            email: String(data.email ?? "").slice(0, 254), // RFC 5321 max
+            email: String(data.email ?? "").slice(0, EMAIL_MAX), // RFC 5321 max
             contactId: String(data.id ?? "").slice(0, 200),
             audienceId: data.audience_id
               ? String(data.audience_id).slice(0, 200)
@@ -1187,7 +1188,7 @@ http.route({
     if (cleanName.length === 0 || cleanName.length > 120) {
       return json({ ok: false, message: "Give us a name up to 120 characters." }, 400);
     }
-    if (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+    if (cleanEmail.length > EMAIL_MAX || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
       return json({ ok: false, message: "That email address doesn't look right." }, 400);
     }
     if (cleanMessage.length < 10 || cleanMessage.length > 4000) {
@@ -4116,9 +4117,9 @@ http.route({
     const text = (x: unknown, max: number) => (typeof x === "string" && x.length > 0 ? x.slice(0, max) : undefined);
     const messageId = text(body.messageId, 500) ?? `cloudflare-${Date.now()}`;
     const stored = await ctx.runMutation(internal.supportEmail.storeCloudflareInbound, {
-      fromEmail: text(body.from, 254) ?? "",
+      fromEmail: text(body.from, EMAIL_MAX) ?? "",
       fromName: text(body.fromName, 200),
-      toEmail: text(body.to, 254) ?? "",
+      toEmail: text(body.to, EMAIL_MAX) ?? "",
       subject: text(body.subject, 500) ?? "(No subject)",
       bodyHtml: text(body.html, 300_000),
       bodyText: text(body.text, 200_000),
@@ -4160,12 +4161,12 @@ http.route({
     const text = (x: unknown, max: number) => (typeof x === "string" && x.length > 0 ? x.slice(0, max) : undefined);
     const ai = body.ai === "spam" || body.ai === "not_spam" || body.ai === "unsure" ? body.ai : undefined;
     const verdict = await ctx.runQuery(internal.inboundFilter.verdict, {
-      from: text(body.from, 254) ?? "",
+      from: text(body.from, EMAIL_MAX) ?? "",
       fromName: text(body.fromName, 200),
       subject: text(body.subject, 500) ?? "",
       text: text(body.text, 20_000),
       listUnsubscribe: text(body.listUnsubscribe, 1000),
-      replyTo: text(body.replyTo, 254),
+      replyTo: text(body.replyTo, EMAIL_MAX),
       spamFlag: text(body.spamFlag, 100),
       thread: text(body.thread, 4000),
       ai,

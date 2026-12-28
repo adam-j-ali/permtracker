@@ -18,6 +18,7 @@ import { captureError } from "@/lib/sentry";
 import { toast } from "@/lib/toast";
 import { api } from "@convex/_generated/api";
 import { GoogleAgain } from "./GoogleAgain";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 interface EmailFieldProps {
   email: string;
@@ -204,7 +205,7 @@ function ChangeEmail({ email, hasPassword, linked, onDone }: { email: string; ha
     <form method="post" onSubmit={sendCode} className="space-y-4 border-2 border-border p-4">
       <p className="text-sm">Your cases, alerts and settings move with you. For 7 days, a link sent to your old address can undo the change.</p>{" "}
       <FormField label="New email" name="newEmail" required error={on("email")}>
-        <Input id="newEmail" type="email" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="email" maxLength={254} autoFocus required data-private />
+        <Input id="newEmail" type="email" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="email" maxLength={EMAIL_MAX} autoFocus required data-private />
       </FormField>{" "}
       {hasPassword && (
         <FormField label="Your password" name="currentPassword" required error={on("password")}>

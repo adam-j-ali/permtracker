@@ -9,6 +9,7 @@ import { formatInt } from "@/lib/format";
 import { LIST_MAX } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * The filter panel's parts, shared by DOL's filters (FilterPanel), the immigration courts' (CourtFilters) and the
@@ -59,6 +60,7 @@ export function PickNames({
       <label htmlFor={`${id}-find`} className="mt-1 block text-sm">
         Find {article} {noun}{" "}
         <input
+          maxLength={SEARCH_TEXT_MAX}
           id={`${id}-find`}
           type="search"
           autoComplete="off"

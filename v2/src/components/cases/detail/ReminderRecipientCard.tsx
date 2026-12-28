@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { easternDay } from "@/lib/time";
 import { toast } from "@/lib/toast";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 const BADGE = { waiting: "Waiting to confirm", confirmed: "On", stopped: "Stopped" } as const;
 
@@ -133,7 +134,7 @@ export function ReminderRecipientCard({ caseId, closed = false, employer = true 
                 inputMode="email"
                 autoComplete="off"
                 spellCheck={false}
-                maxLength={254}
+                maxLength={EMAIL_MAX}
                 data-private
                 value={email}
                 onChange={(e) => {

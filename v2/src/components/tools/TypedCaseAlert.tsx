@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
 import { cn } from "@/lib/utils";
+import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 
 /**
  * The email alert on a page about a whole program, where no case has been looked up yet: the reader types their own
@@ -44,6 +45,7 @@ export function TypedCaseAlert({
         {unread ? `That isn't a whole DOL case number. One looks like ${example}.` : "Type its case number to start."}
       </p>{" "}
       <input
+        maxLength={CASE_NUMBER_TEXT_MAX}
         id={id}
         value={text}
         onChange={(e) => {

@@ -10,6 +10,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * The catalogue: pick a shape, a theme and a snippet format once, and every
@@ -469,6 +470,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
             <MagnifyingGlassIcon size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />{" "}
             <span className="sr-only">Find a badge </span>{" "}
             <input
+              maxLength={SEARCH_TEXT_MAX}
               type="search"
               autoComplete="off"
               value={query}

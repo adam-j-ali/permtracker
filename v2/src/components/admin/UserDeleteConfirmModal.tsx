@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 interface UserDeleteConfirmModalProps {
   user: {
@@ -95,6 +96,7 @@ export function UserDeleteConfirmModal({ user, onClose }: UserDeleteConfirmModal
               Type <span className="text-destructive">{user.email}</span> to confirm
             </label>
             <Input
+              maxLength={EMAIL_MAX}
               id="confirmEmail"
               type="text"
               value={confirmEmail}

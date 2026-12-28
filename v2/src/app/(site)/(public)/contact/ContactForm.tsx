@@ -6,6 +6,7 @@ import { AuthTurnstile } from "@/components/auth/AuthTurnstile";
 import { CharLimit } from "@/components/ui/char-limit";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { buttonVariants } from "@/components/ui/button";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 /**
  * The contact form. Posts to the Convex HTTP route, which owns the shape
@@ -101,7 +102,7 @@ export function ContactForm() {
           <span className="text-sm font-bold text-muted-foreground">
             Email
           </span>{" "}
-          <CharLimit max={254}>
+          <CharLimit max={EMAIL_MAX}>
             <input
               type="email"
               name="email"

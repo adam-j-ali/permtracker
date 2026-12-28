@@ -33,6 +33,7 @@ import { useOwnCaseSharingOpen } from "@/hooks/useOwnCaseSharingOpen";
 import { easternDay } from "@/lib/time";
 import { toast } from "@/lib/toast";
 import { SavedFactAsk } from "./SavedFactAsk";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 /** One link as the case's own account sees it (convex/clientCaseLinks.ts, forCase): never the client's account. */
 export interface ClientLinkRow {
@@ -270,7 +271,7 @@ export function ClientLinkCard({ caseId, own = false, caseData }: { caseId: Id<"
                 inputMode="email"
                 autoComplete="off"
                 spellCheck={false}
-                maxLength={254}
+                maxLength={EMAIL_MAX}
                 data-private
                 value={email}
                 onChange={(e) => {

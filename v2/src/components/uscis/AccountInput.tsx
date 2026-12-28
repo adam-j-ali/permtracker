@@ -6,9 +6,10 @@ import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-ic
 import { Label } from "@/components/ui/label";
 import { easternDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { PASTE_PROBLEM_LINE, type PasteSource } from "@/lib/uscis/pastedAnswers";
+import { PASTE_PROBLEM_LINE, type PasteSource, MAX_SOURCE } from "@/lib/uscis/pastedAnswers";
 import { MAX_FILES, readPastedFiles, shownName } from "@/lib/uscis/pastedFiles";
 import type { PasteReading } from "@/lib/uscis/pastedInput";
+import { CharLimit } from "@/components/ui/char-limit";
 
 /**
  * The one way in for what a USCIS account shows: paste it, choose files, or drop them, in any mix and any number. Every
@@ -75,25 +76,27 @@ export function AccountInput({ sources, onSources, problems, label = "Paste what
       <Label htmlFor={`${uid}-paste`} className="text-base font-semibold">
         {label}
       </Label>{" "}
-      <textarea
-        id={`${uid}-paste`}
-        value={typed}
-        onChange={(e) => setTyped(e.target.value)}
-        onPaste={(e) => {
-          if (e.clipboardData.files.length === 0 || e.clipboardData.types.includes("text/plain")) return;
-          e.preventDefault();
-          void take(e.clipboardData.files);
-        }}
-        rows={rows}
-        autoComplete="off"
-        spellCheck={false}
-        aria-describedby={`${uid}-hint`}
-        className={cn(
-          "ph-no-capture mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          over && "border-data-info bg-soft-info",
-        )}
-        placeholder={'{"data":{"receiptNumber": ...}}\nor lines like: I-485  FTA0  06/01/2026'}
-      />{" "}
+      <CharLimit max={MAX_SOURCE}>
+        <textarea
+          id={`${uid}-paste`}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onPaste={(e) => {
+            if (e.clipboardData.files.length === 0 || e.clipboardData.types.includes("text/plain")) return;
+            e.preventDefault();
+            void take(e.clipboardData.files);
+          }}
+          rows={rows}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby={`${uid}-hint`}
+          className={cn(
+            "ph-no-capture mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            over && "border-data-info bg-soft-info",
+          )}
+          placeholder={'{"data":{"receiptNumber": ...}}\nor lines like: I-485  FTA0  06/01/2026'}
+        />
+      </CharLimit>{" "}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <label
           htmlFor={`${uid}-files`}

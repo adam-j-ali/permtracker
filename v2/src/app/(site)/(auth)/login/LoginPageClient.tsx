@@ -68,6 +68,7 @@ import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
 import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { askToKeep, dropOldAsk, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 type LoginStep = "login" | "verification";
 
@@ -428,6 +429,7 @@ export function LoginPageClient() {
             {linkCode !== null && asker === null ? (
               <>
                 <AuthField
+                  maxLength={EMAIL_MAX}
                   id="linkEmail"
                   name="email"
                   label="Email"
@@ -531,6 +533,7 @@ export function LoginPageClient() {
         {signedOutWhy && !lockedOut && <SignedOutNote reason={signedOutWhy} />}
         <form method="post" ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
           <AuthField
+            maxLength={EMAIL_MAX}
             id="email"
             label="Email"
             type="email"

@@ -96,6 +96,7 @@ import {
   type ProfileField,
 } from "../src/lib/firmProfile";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { EMAIL_MAX } from "./lib/emailShape";
 
 const log = createLogger("FirmClaims");
 
@@ -149,7 +150,7 @@ function secret(): string {
 function normalEmail(raw: string): string | null {
   // The length cap runs before the pattern.
   const email = raw.trim().toLowerCase();
-  if (email.length > 254) return null;
+  if (email.length > EMAIL_MAX) return null;
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && emailDomain(email) ? email : null;
 }
 

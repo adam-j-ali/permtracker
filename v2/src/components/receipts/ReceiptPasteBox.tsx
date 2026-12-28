@@ -17,6 +17,8 @@ import { Label } from "@/components/ui/label";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { cn } from "@/lib/utils";
 import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
+import { CharLimit } from "@/components/ui/char-limit";
+import { LIST_TEXT_MAX } from "@/lib/caseList";
 
 type Room = NonNullable<FunctionReturnType<typeof api.receiptPaste.room>>;
 type Reply = FunctionReturnType<typeof api.receiptPaste.add>;
@@ -84,21 +86,23 @@ export function ReceiptPasteBox({
           <Label htmlFor={boxId} className="text-base font-semibold">
             Paste your receipt numbers
           </Label>{" "}
-          <textarea
-            id={boxId}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setSaid(null);
-            }}
-            rows={5}
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={hintId}
-            placeholder={`${EXAMPLE_ONLINE_RECEIPT}\n${EXAMPLE_RECEIPT}`}
-            data-private
-            className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />{" "}
+          <CharLimit max={LIST_TEXT_MAX}>
+            <textarea
+              id={boxId}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setSaid(null);
+              }}
+              rows={5}
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={hintId}
+              placeholder={`${EXAMPLE_ONLINE_RECEIPT}\n${EXAMPLE_RECEIPT}`}
+              data-private
+              className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </CharLimit>{" "}
           <p id={hintId} className="mt-2 text-sm text-muted-foreground">
             {found.length === 0
               ? `Up to ${MAX_RECEIPTS_A_PASTE} at a time and ${MAX_PASTED_RECEIPTS} in all. You have room for ${room.left} more.`

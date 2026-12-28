@@ -75,6 +75,7 @@ import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
 import { dropOldAsk } from "@/lib/auth/keepSignedIn";
+import { EMAIL_MAX } from "@convex/lib/emailShape";
 
 type SignupStep = "credentials" | "verification";
 
@@ -578,6 +579,7 @@ export function SignupPageClient() {
 
         <form method="post" ref={credentialsFormRef} onSubmit={handleCredentialsSubmit} className="space-y-5" noValidate>
           <AuthField
+            maxLength={EMAIL_MAX}
             id="email"
             label="Email"
             type="email"

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { CASE_STATUS_ORDER, isCaseComplete, type CaseStatus } from "@/lib/perm";
 import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 // Re-export for consumers
 export type { CaseForSelection };
@@ -230,6 +231,7 @@ export function CaseSelectionModal({
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           {/* Search */}
           <Input
+            maxLength={SEARCH_TEXT_MAX}
             type="search"
             autoComplete="off"
             placeholder="Search cases..."

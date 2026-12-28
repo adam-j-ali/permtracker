@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/popover";
 import { TemplateManagementModal } from "./TemplateManagementModal";
 import type { JobDescriptionTemplate } from "@/hooks/useJobDescriptionTemplates";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 // ============================================================================
 // TYPES
@@ -118,7 +119,7 @@ export function TemplateSelector({
         </PopoverTrigger>
         <PopoverContent className="w-[calc(100vw-2rem)] max-w-[300px] p-0 border-2 border-border" align="start">
           <Command>
-            <CommandInput placeholder="Search templates..." />
+            <CommandInput maxLength={SEARCH_TEXT_MAX} placeholder="Search templates..." />
             <CommandList>
               <CommandEmpty>
                 <div className="flex flex-col items-center gap-2 py-4">

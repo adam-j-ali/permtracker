@@ -8,6 +8,7 @@ import { filterOptions, nextActive, type ComboboxOption } from "@/lib/comboboxFi
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 export type { ComboboxOption };
 
@@ -201,6 +202,7 @@ export function FilterCombobox({
           className="w-[var(--radix-popover-trigger-width)] min-w-[min(18rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] border-2 border-foreground p-0"
         >
           <input
+            maxLength={SEARCH_TEXT_MAX}
             ref={searchRef}
             type="text"
             role="combobox"

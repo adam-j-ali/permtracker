@@ -1,3 +1,6 @@
+/** The longest address mail can carry (RFC 5321). */
+export const EMAIL_MAX = 254;
+
 /**
  * Conservative address check, shared by every subscribe and link form.
  * Rejects the obvious, defers the rest to Resend.
@@ -11,5 +14,5 @@
  * it had been written out in six files.
  */
 export function isPlausibleEmail(email: string): boolean {
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  return email.length <= EMAIL_MAX && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }

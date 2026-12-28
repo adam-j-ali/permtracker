@@ -30,6 +30,7 @@ import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent
 import { isUserSuspended } from "./lib/suspension";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { firstNameOf } from "./lib/replyName";
+import { ADMIN_SUBJECT_MAX, ADMIN_BODY_MAX, INPUT_LIMITS, validateStringLength } from "./lib/validation";
 
 /**
  * Copy all data from one user to another.
@@ -625,6 +626,7 @@ export const updateUserAdmin = mutation({
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
+    validateStringLength(args.fullName, "Full Name", INPUT_LIMITS.SHORT);
 
     const profile = await ctx.db
       .query("userProfiles")
@@ -823,6 +825,9 @@ export const sendAdminEmail = action({
     const user = await ctx.runQuery(internal.admin.getUserEmail, { userId });
     if (!user || user.email !== getAdminEmail()) {
       throw new Error("Unauthorized: Admin access required");
+    }
+    if (args.subject.length > ADMIN_SUBJECT_MAX || args.body.length > ADMIN_BODY_MAX) {
+      throw new Error(`A letter holds a subject of ${ADMIN_SUBJECT_MAX} characters and ${ADMIN_BODY_MAX} of words.`);
     }
 
     const recipientName = firstNameOf(args.toName) ?? args.toEmail.split("@")[0] ?? args.toEmail;

@@ -11,6 +11,7 @@ import type { CodeAnswer, TitleAnswer } from "@/lib/socFinder";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * A box that takes a SOC code or a job title and hands back a code: type "data scientist" and pick
@@ -229,6 +230,7 @@ export function SocPicker({
       >
         <PopoverAnchor asChild>
           <input
+            maxLength={SEARCH_TEXT_MAX}
             ref={inputRef}
             id={id}
             name={name}

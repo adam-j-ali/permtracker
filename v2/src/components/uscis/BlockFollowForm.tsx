@@ -25,6 +25,7 @@ import { BlockPushAlert } from "@/components/tools/UscisPushAlerts";
 import { BlockTelegramAlert } from "@/components/tools/TelegramAlert";
 import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE } from "@convex/lib/blockUpdate";
+import { RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
 
 /**
  * "9366", "09366", "IOE09366", a service center's block ("EAC359021") or a whole receipt number, read as its
@@ -138,6 +139,7 @@ export function BlockFollowForm({
             Receipt block or receipt number
           </label>{" "}
           <input
+            maxLength={RECEIPT_TEXT_MAX}
             id={blockId}
             name="block"
             value={typed}

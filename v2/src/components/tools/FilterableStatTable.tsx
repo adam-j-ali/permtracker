@@ -612,6 +612,7 @@ export function FilterableStatTable<T>({
                 Search
               </span>{" "}
               <input
+                maxLength={SEARCH_TEXT_MAX}
                 type="search"
                 autoComplete="off"
                 value={query}

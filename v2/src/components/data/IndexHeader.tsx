@@ -14,6 +14,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
  * The top of a list page: what the list is, its headline figures, and the
@@ -160,6 +161,7 @@ export function IndexSearch({
       <div className={cn(BOX_ROW, "mt-3")}>
         <RecentSearchesField record="submit" className={BOX_FIELD}>
           <input
+            maxLength={SEARCH_TEXT_MAX}
             id="index-search"
             name={name}
             type="search"

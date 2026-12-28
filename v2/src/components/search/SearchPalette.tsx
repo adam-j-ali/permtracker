@@ -67,6 +67,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { lookupNames } from "@/lib/search/nameLookup";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 
 export interface SearchArticle {
   title: string;
@@ -632,6 +633,7 @@ export function SearchPalette({
             <MagnifyingGlassIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           )}
           <Command.Input
+            maxLength={NUMBERS_TEXT_MAX}
             ref={inputRef}
             autoFocus
             value={query}
