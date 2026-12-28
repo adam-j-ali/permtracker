@@ -53,7 +53,7 @@ export const revalidate = 86400;
 export default async function BadgesPage() {
   const data = await getBadgeData();
 
-  const rows: BadgeRow[] = BADGE_DEFS.map((def) => {
+  const rows: BadgeRow[] = BADGE_DEFS.filter((def) => !def.optional || badgeSpec(def.id, data)).map((def) => {
     const spec = badgeSpec(def.id, data);
     const variants = def.styles.flatMap((style) =>
       BADGE_THEMES.map((theme) => ({

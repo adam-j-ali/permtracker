@@ -1,3 +1,5 @@
+import { BADGE_DEFS } from "@/lib/badge";
+
 /**
  * The pages that print USCIS's posted processing times (`lib/db/uscisPosted`), expired the run the posted-times
  * loader finishes, so a new USCIS posting shows the day it's copied instead of waiting out a page's weekly window.
@@ -22,6 +24,7 @@ export const USCIS_TIMES_PAGES = [
   // The badge catalogue and the DACA renewal badge print the renewal time.
   "/badges",
   "/badge/daca-renewal.svg",
+  ...BADGE_DEFS.filter((d) => d.optional).map((d) => `/badge/${d.id}.svg`),
   "/tps",
   "/daca",
   "/tools/ead-extension",

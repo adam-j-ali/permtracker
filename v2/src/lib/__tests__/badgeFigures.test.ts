@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { BADGE_KINDS, badgeSpec, type BadgeData } from "../badge";
-import { dacaFigure, medianFigures, nvcFigures } from "../badgeFigures";
+import { dacaFigure, formWaits, medianFigures, nvcFigures } from "../badgeFigures";
 import { dacaPostedTimes } from "../caseStepFigures";
 import { NVC_STEPS, type NvcReading } from "../nvcTimes";
 import { counts, programDays, waitingSince } from "../seasonalBoard";
 import type { UscisPosted } from "../uscisPosted";
-import { pickFormRow } from "../uscisQuarterlyShape";
+import { formPage } from "../uscisForms";
+import { monthsPhrase, pickFormRow } from "../uscisQuarterlyShape";
 
 const base: BadgeData = {
   permQueueMonths: {}, analystReviewDays: null, pwdMonths: {}, dolAsOf: null, pwdAsOf: null,
@@ -76,5 +77,27 @@ describe("the newer badges", () => {
     expect(BADGE_KINDS.filter((k) => k.startsWith("bulletin-filing-")).sort()).toEqual([
       "bulletin-filing-eb2-china", "bulletin-filing-eb2-india", "bulletin-filing-eb3-china", "bulletin-filing-eb3-india",
     ]);
+  });
+});
+
+describe("formWaits", () => {
+  const row = (form: string, subtype: string, posted: number | null) => ({ form, subtype, office: "X", posted, label: null, requestDate: null, postedText: null });
+  const posted = { published: "2026-12-15", newest: [row("I-131", "a", 3), row("I-131", "b", 14.5), row("I-539", "a", 6), row("I-589", "a", null)] } as never;
+  const quarter = {
+    quarterEnd: "2026-09-30",
+    forms: [{ form: "I-751", title: formPage("i-751")!.lines[0]!.titles[0]!, medianMonths: 20 }],
+  };
+
+  it("takes the posted time while current, the quarter's median where none is posted, and nothing where neither is", () => {
+    const got = formWaits(posted, quarter, "2026-12-20");
+    expect(got["i-131"]).toEqual({ value: "3 to 14.5 months", asOf: "2026-12-15", from: "posted" });
+    expect(got["i-539"]?.value).toBe(monthsPhrase(6));
+    expect(got["i-751"]).toEqual({ value: monthsPhrase(20), asOf: "2026-09-30", from: "median" });
+    expect(got["i-589"]).toBeUndefined();
+    expect(got["i-140"]).toBeUndefined(); // it has a median badge of its own
+  });
+
+  it("drops a posting that's out of date", () => {
+    expect(formWaits(posted, null, "2027-12-20")).toEqual({});
   });
 });

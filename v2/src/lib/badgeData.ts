@@ -9,7 +9,7 @@ import { getBulletinBoard, summariseBulletins } from "@/lib/db/bulletin";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getSampleMeta } from "@/lib/db/uscisSample";
-import { dacaFigure, medianFigures, nvcFigures } from "@/lib/badgeFigures";
+import { formWaits, dacaFigure, medianFigures, nvcFigures } from "@/lib/badgeFigures";
 import { getEoirAppeals } from "@/lib/db/eoirAppeals";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getLcaSummary } from "@/lib/db/lcaCases";
@@ -170,6 +170,7 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
     medians: medianFigures(forms),
     nvc: nvcFigures(nvc),
     daca: dacaFigure(posted, easternDay()),
+    formWaits: formWaits(posted, forms, easternDay()),
     permYears: firstFy && lastFy ? { first: firstFy, last: lastFy } : null,
     filing: cells(board?.datesForFiling ?? []),
     published,
