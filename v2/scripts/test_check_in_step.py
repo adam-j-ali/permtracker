@@ -68,6 +68,14 @@ db.script([
     "INSERT INTO visa_bulletins VALUES ('2026-12'), ('2027-01')", "INSERT INTO iv_scheduling VALUES ('2026-11-05'), ('2026-12-08')",
     "INSERT INTO visa_issuances VALUES ('post','2026-02'), ('country','2026-03')",
     "INSERT INTO uscis_sample_block_rows VALUES ('online','IOE09000','2026-12-22','{}'), ('online','IOE09100','2026-12-22','{}'), ('paper','LIN24','2026-12-22','{}')",
+    "CREATE TABLE uscis_posted_times (published TEXT)", "CREATE TABLE processing_times (perm_as_of TEXT)",
+    "CREATE TABLE policy_notices (document_number TEXT, correction_of TEXT, type TEXT, status TEXT, publication_date TEXT)", "CREATE TABLE warn_notices (notice_date TEXT)",
+    "INSERT INTO uscis_posted_times VALUES ('2026-11-15'), ('2026-12-15')", "INSERT INTO processing_times VALUES ('2026-10-31'), ('2026-11-30')",
+    "INSERT INTO policy_notices VALUES ('2026-1',NULL,'Rule',NULL,'2026-12-11'), ('2026-2',NULL,'Rule','off-subject','2026-12-20'),"
+    " ('2026-3',NULL,'Proposed Rule','published','2026-12-15'), ('2026-4',NULL,'Notice',NULL,'2026-12-18'), ('2026-5',NULL,'Notice','public-inspection','2026-12-20'),"
+    " ('C1-2026-4',NULL,'Notice',NULL,'2026-12-22')",
+    "INSERT INTO warn_notices VALUES ('2026-12-01'), ('2026-12-21'), ('2099-01-01')",
+    "INSERT INTO perm_docs VALUES ('uscis_posted_times', '{\"published\":\"2026-12-15\"}'), ('eoir_courts', '{\"as_of\":\"2026-12-01\"}'), ('eoir_judges', '{\"as_of\":\"2026-12-01\"}')",
     *(f"INSERT INTO perm_docs VALUES ('{k}', '{{\"as_of\":\"{d}\"}}')" for k, d in [
         ("uscis_sample", "2026-12-22"), *((k, "2026-12-22") for k in cs.NIGHTLY), *((k, "2026-12-21") for k in cs.HISTORY)]),
 ])
@@ -81,12 +89,25 @@ SITE = {
     "/visa-issuances": "<p>consulates issued 26,483 immigrant visas in February 2026</p>",
     "/uscis-receipt-blocks": "<h2>Where the sample sees approvals, <!-- -->December 22, 2026</h2>",
     "/uscis-receipt-blocks/IOE09100": "<h2>How receipt numbers that start IOE09100 are moving, December 22, 2026</h2>",
+    "/uscis-processing-times": "<p>The dot is USCIS&#x27;s newest posting, December 15, 2026.</p>",
+    "/perm-queue": "<p>DOL FLAG queue page: November 30, 2026</p>",
+    "/faq": "<p>the cases it decided in the last 30 days, as of November 30, 2026.</p>",
+    "/open-data/dol-processing-times.json": '{"readings":[{"permAsOf":"2026-10-31"},{"permAsOf":"2026-11-30"}]}',
+    "/immigration-courts": "<p>cases were waiting in the immigration courts on December 1, 2026.</p>",
+    "/immigration-judges": "<p>1,029 in EOIR&#x27;s file dated December 1, 2026</p>",
+    "/policy-changes": "<dd>19 final rules in the Federal Register</dd><dd>newest Dec 11 2026</dd><dd>13 proposed rules, 2 open for comment</dd>"
+                       "<dd>newest Dec 15 2026</dd><dd>12 notices</dd><dd>newest Dec 18 2026</dd>",
+    "/layoffs": "<p>Notices held, to December 21, 2026</p>",
 }
 
 
 def behind(**change: str) -> dict[str, list[str]]:
     pages = {**SITE, **{k.replace("__", "/").replace("_", "-"): v for k, v in change.items()}}
-    return {k: v for k, v in cs.sources_behind(db, lambda p: pages.get(p, "")).items() if v}
+    return behind_on(pages.get)
+
+
+def behind_on(get) -> dict[str, list[str]]:
+    return {k: v for k, v in cs.sources_behind(db, lambda p: get(p, ""), wait=lambda _s: None).items() if v}
 
 
 check("every copy and page on its source's newest day is in step", behind() == {}, behind())
@@ -95,6 +116,26 @@ check("a page still on last month's bulletin is named, and one that couldn't be 
       got == {"the bulletin pages": ["/visa-bulletin says December 2026, not January 2027"], "the consulate pages": ["/consular-posts couldn't be read"]}, got)
 got = behind(__today="<p>reworded</p>")
 check("a page whose words changed says so instead of passing", got == {"the bulletin pages": ["/today doesn't say its day where this looks for it"]}, got)
+for path, stale, name, said in [
+    ("/uscis-processing-times", "<p>USCIS&#x27;s newest posting, November 15, 2026</p>", "USCIS's posted times", "November 15, 2026, not December 15, 2026"),
+    ("/faq", "<p>decided in the last 30 days, as of October 31, 2026</p>", "DOL's posted times", "October 31, 2026, not November 30, 2026"),
+    ("/immigration-judges", "<p>EOIR&#x27;s file dated November 1, 2026</p>", "the court figures", "November 1, 2026, not December 1, 2026"),
+    ("/layoffs", "<p>Notices held, to December 1, 2026</p>", "the layoff page", "December 1, 2026, not December 21, 2026"),
+]:
+    got = behind_on({**SITE, path: stale}.get)
+    check(f"{name}: a page on an older day is named", got == {name: [f"{path} says {said}"]}, got)
+got = behind_on({**SITE, "/policy-changes": SITE["/policy-changes"].replace("Dec 18", "Dec 9")}.get)
+check("the policy page's older newest notice is named", got == {"the policy page": ["/policy-changes says Dec 9 2026, not Dec 18 2026"]}, got)
+got = behind_on({**SITE, "/open-data/dol-processing-times.json": '{"readings":[{"permAsOf":"2026-10-31"}]}'}.get)
+check("the open-data file short of the newest reading is named", got == {"DOL's posted times": ["/open-data/dol-processing-times.json ends at 2026-10-31, not 2026-11-30"]}, got)
+reads = iter(["<p>Notices held, to December 1, 2026</p>"])
+got = {k: v for k, v in cs.sources_behind(db, lambda p: next(reads, SITE[p]) if p == "/layoffs" else SITE.get(p, ""), wait=lambda _s: None).items() if v}
+check("a page only due a rebuild is read once more, not named", got == {}, got)
+db.script(["UPDATE perm_docs SET json = '{\"as_of\":\"2026-11-01\"}' WHERE key = 'eoir_judges'"])
+check("the judges' copy behind the courts' file is named", behind() == {"the court figures": ["eoir_judges is from 2026-11-01, not 2026-12-01"]}, behind())
+db.script(["UPDATE perm_docs SET json = '{\"as_of\":\"2026-12-01\"}' WHERE key = 'eoir_judges'", "DELETE FROM warn_notices"])
+check("a source with nothing stored never passes", behind() == {"the layoff page": ["the database holds no newest day for it"]}, behind())
+db.script(["INSERT INTO warn_notices VALUES ('2026-12-21')"])
 db.script(["UPDATE uscis_sample_block_rows SET as_of = '2026-12-21' WHERE kind = 'paper'",
            "UPDATE perm_docs SET json = '{\"as_of\":\"2026-12-19\"}' WHERE key IN ('uscis_sample_months', 'uscis_sample_next')"])
 got = behind()

@@ -11,8 +11,9 @@ own copy. follow_changes.py moves them together; this reads them back and fails 
 A case that moved in the last SETTLE_MIN minutes is left out: the next run reads it.
 
 The sources beside DOL's cases are read the same way, once their own loads are done (--sources, twice a day after the
-posted times): the receipt sample, the visa bulletin and the consulates. Each has one newest day or month in the
-database, and every copy and page of it has to say that one.
+posted times): the receipt sample, the visa bulletin, the consulates, USCIS's and DOL's posted times, the immigration
+court figures, the policy feed and the layoff notices. Each has one newest day or month in the database, and every copy
+and page of it has to say that one. Emails and the API read the database itself, so they have no copy to fall behind.
 
     python3 scripts/check_in_step.py [--no-pages] [--sources]
 """
@@ -22,6 +23,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import json
 import os
 import pathlib
 import re
@@ -31,13 +33,17 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_case_index import canonical_status  # noqa: E402
+from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_rows, record_run  # noqa: E402
+from lib_policy_feed import HIDDEN  # noqa: E402
 from site_audit import BASE, Upstream, fetch_page  # noqa: E402 - the site's own front door, as the audit reads it
 
 SCRIPT = "check_in_step.py"
 SETTLE_MIN = 8
 DAY_MS = 86_400_000
 PAGES = 3
+# A cached page past its time answers once more with the old render while it builds the new one.
+REBUILD_S = 20
 # A case and its status as a filing-day page carries them to the browser.
 ON_PAGE = re.compile(r'caseNumber\\?":\\?"([A-Z]-\d{3}-\d{5}-\d+)\\?",\\?"status\\?":\\?"([^"\\]+)')
 
@@ -97,6 +103,8 @@ def page_html(up: Upstream, path: str) -> str:
 
 
 SOURCES = "check_in_step.py:sources"
+# A notice kept but shown nowhere is never a newest.
+SHOWN = f"status IS NOT '{HIDDEN}'"
 # The exit of a run that found something behind and wrote its own row naming it; a crash exits 1 and has no row.
 RECORDED = 3
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -112,6 +120,15 @@ BULLETIN_PAGES = (("/visa-bulletin", rf"{MONTH} visa bulletin"), ("/visa-bulleti
                   ("/embed/visa-bulletin", rf"published between [A-Z][a-z]+ \d{{4}} and {MONTH}"), ("/today", rf"in the {MONTH} bulletin"))
 CONSULATE_PAGES = (("/consular-posts", rf"State.s update of {DAY}"), ("/consular-posts/mumbai", rf"State.s update of {DAY}"))
 ISSUED_PAGES = (("/visa-issuances", rf"immigrant visas in {MONTH}"),)
+USCIS_TIMES_PAGES = (("/uscis-processing-times", rf"USCIS.s newest posting, {DAY}"),)
+DOL_TIMES_PAGES = (("/perm-queue", rf"DOL FLAG queue page: {DAY}"), ("/faq", rf"decided in the last 30 days, as of {DAY}"))
+DOL_TIMES_FILE = "/open-data/dol-processing-times.json"
+COURT_PAGES = (("/immigration-courts", rf"courts on {DAY}"), ("/immigration-judges", rf"EOIR.s file dated {DAY}"))
+LAYOFF_PAGES = (("/layoffs", rf"Notices held, to {DAY}"),)
+# The policy page's record names the newest of each kind of Register document, the month shortened.
+SHORT_DAY = rf"((?:{'|'.join(m[:3] for m in MONTHS)}) \d{{1,2}},? \d{{4}})"
+POLICY_KINDS = (("Rule", "final rules in the Federal Register"), ("Proposed Rule", r"proposed rules?(?:, \d+ open for comment)?"),
+                ("Notice", r"\d notices?"))
 
 
 def in_words(day: str) -> str:
@@ -126,9 +143,16 @@ def words_of(page: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page)))
 
 
-def day_behind(read, pages, newest: str) -> list[str]:
-    """Each page that names another day or month than the source's newest, names none, or couldn't be read."""
-    want = in_words(newest)
+def short_words(day: str) -> str:
+    """2026-12-08 as the policy page prints it, "Dec 8 2026"."""
+    y, m, d = day.split("-")
+    return f"{MONTHS[int(m) - 1][:3]} {int(d)} {y}"
+
+
+def day_behind(read, pages, newest: str, say=in_words, wait=time.sleep) -> list[str]:
+    """Each page that names another day or month than the source's newest, names none, or couldn't be read. A page on
+    another day is read once more, so one that was only due a rebuild isn't named."""
+    want = say(newest)
     out = []
     for path, pattern in pages:
         page = read(path)
@@ -136,9 +160,12 @@ def day_behind(read, pages, newest: str) -> list[str]:
             out.append(f"{path} couldn't be read")
             continue
         said = re.search(pattern, words_of(page))
+        if said and said.group(1).replace(",", "") != want.replace(",", ""):
+            wait(REBUILD_S)
+            said = re.search(pattern, words_of(read(path)))
         if not said:
             out.append(f"{path} doesn't say its day where this looks for it")
-        elif said.group(1) != want:
+        elif said.group(1).replace(",", "") != want.replace(",", ""):
             out.append(f"{path} says {said.group(1)}, not {want}")
     return out
 
@@ -160,10 +187,26 @@ def sample_copies_behind(db) -> list[str]:
     return out
 
 
-def sources_behind(db, read) -> dict[str, list[str]]:
+def dol_file_behind(read, newest: str) -> list[str]:
+    """The open-data file of DOL's posted times, when its newest reading isn't the database's."""
+    try:
+        said = max(str(r["permAsOf"]) for r in json.loads(read(DOL_TIMES_FILE))["readings"])[:10]
+    except (ValueError, KeyError, TypeError):
+        return [f"{DOL_TIMES_FILE} couldn't be read"]
+    return [] if said == newest else [f"{DOL_TIMES_FILE} ends at {said}, not {newest}"]
+
+
+def copy_day_behind(db, key: str, field: str, newest: str) -> list[str]:
+    """A stored figure (perm_docs) that holds another day than its source's newest."""
+    got = query_rows(db, f"SELECT json_extract(json, '$.{field}') FROM perm_docs WHERE key = ?", [key])
+    held = str(got[0][0] or "")[:10] if got else ""
+    return [] if held == newest else [f"{key} is from {held or 'no load'}, not {newest}"]
+
+
+def sources_behind(db, read, wait=time.sleep) -> dict[str, list[str]]:
     """What's behind, by source. A source with nothing stored is behind: every one of them has been loaded."""
-    def newest(sql: str) -> str:
-        got = query_rows(db, sql)
+    def newest(sql: str, args: list | None = None) -> str:
+        got = query_rows(db, sql, args or [])
         return str(got[0][0] or "") if got else ""
     out = {"the receipt sample's copies": sample_copies_behind(db)}
     sample = newest("SELECT json_extract(json, '$.as_of') FROM perm_docs WHERE key = 'uscis_sample'")[:10]
@@ -179,7 +222,29 @@ def sources_behind(db, read) -> dict[str, list[str]]:
         ("the consulate pages", newest("SELECT MAX(as_of) FROM iv_scheduling")[:10], CONSULATE_PAGES),
         ("the visas issued page", newest("SELECT MAX(month) FROM visa_issuances WHERE dim = 'post'")[:7], ISSUED_PAGES),
     ):
-        out[name] = day_behind(read, pages, day) if day else ["the database holds no newest day for it"]
+        out[name] = day_behind(read, pages, day, wait=wait) if day else ["the database holds no newest day for it"]
+
+    none = ["the database holds no newest day for it"]
+    uscis = newest("SELECT MAX(published) FROM uscis_posted_times")[:10]
+    out["USCIS's posted times"] = (copy_day_behind(db, "uscis_posted_times", "published", uscis)
+                                   + day_behind(read, USCIS_TIMES_PAGES, uscis, wait=wait)) if uscis else none
+    dol = newest("SELECT MAX(perm_as_of) FROM processing_times")[:10]
+    out["DOL's posted times"] = day_behind(read, DOL_TIMES_PAGES, dol, wait=wait) + dol_file_behind(read, dol) if dol else none
+    court = newest("SELECT json_extract(json, '$.as_of') FROM perm_docs WHERE key = 'eoir_courts'")[:10]
+    out["the court figures"] = (copy_day_behind(db, "eoir_judges", "as_of", court)
+                                + day_behind(read, COURT_PAGES, court, wait=wait)) if court else none
+    policy: list[str] = []
+    for kind, words in POLICY_KINDS:
+        # The page's own list (lib/policyFeed): nothing still on public inspection, a correction folded into its parent.
+        day = newest(f"SELECT MAX(publication_date) FROM policy_notices n WHERE type = ? AND {SHOWN} AND status IS NOT 'public-inspection' "
+                     "AND publication_date <= ? AND NOT EXISTS (SELECT 1 FROM policy_notices p WHERE p.document_number = "
+                     "COALESCE(n.correction_of, CASE WHEN n.document_number GLOB 'C[0-9]-*' THEN substr(n.document_number, 4) END))",
+                     [kind, today_et().isoformat()])[:10]
+        pages = (("/policy-changes", rf"{words} newest {SHORT_DAY}"),)
+        policy += day_behind(read, pages, day, short_words, wait) if day else [f"the database holds no {kind}"]
+    out["the policy page"] = policy
+    layoff = newest("SELECT MAX(notice_date) FROM warn_notices WHERE notice_date <= ?", [today_et().isoformat()])[:10]
+    out["the layoff page"] = day_behind(read, LAYOFF_PAGES, layoff, wait=wait) if layoff else none
     return out
 
 
@@ -188,7 +253,7 @@ def check_sources(base: str) -> int:
     started = time.time()
     upstream = Upstream(base)
     bad = {k: v for k, v in sources_behind(db, lambda path: page_html(upstream, path)).items() if v}
-    note = "; ".join(f"{k}: {'; '.join(v)}" for k, v in bad.items()) or "the receipts, the bulletin and the consulates, every copy in step"
+    note = "; ".join(f"{k}: {'; '.join(v)}" for k, v in bad.items()) or "every source's copies and pages in step"
     print(note)
     record_run(db, SOURCES, status="error" if bad else "ok", rows_written=0, note=note[:500], started_at=started)
     return RECORDED if bad else 0
@@ -198,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", default=BASE, help="the front door to read through (nginx on the server)")
     ap.add_argument("--no-pages", action="store_true", help="the stored copies only")
-    ap.add_argument("--sources", action="store_true", help="the receipts, the bulletin and the consulates, not DOL's cases")
+    ap.add_argument("--sources", action="store_true", help="the other sources' newest days, not DOL's cases")
     a = ap.parse_args(argv)
     if a.sources:
         return check_sources(a.base)
