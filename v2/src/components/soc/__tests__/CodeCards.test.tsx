@@ -28,14 +28,14 @@ describe("CodeCards", () => {
     expect(container.textContent).not.toContain("What 11-2011 does.");
     expect(container.textContent).toContain("Job Zone 1-2: Very little to some preparation needed");
     expect(container.textContent).toContain("BLS median $120,000 a year");
-    expect(container.querySelector("summary")?.textContent).toBe("1 more code, 4.8% of filings or fewer each");
+    expect(container.querySelector("section > details > summary")?.textContent).toBe("1 more code, 4.8% of filings or fewer each");
     expect(container.textContent).toContain("CC BY 4.0 license");
   });
 
   it("names the one code when there is one, and nothing when none is described", () => {
     const one = render(<CodeCards title="Nurse" codes={[code("29-1141", 90)]} summaries={new Map([["29-1141", summary("29-1141")]])} total={90} payOf={new Map()} />);
     expect(one.getByRole("heading", { level: 2 }).textContent).toBe("What 29-1141 covers");
-    expect(one.container.querySelector("details")).toBeNull();
+    expect(one.container.querySelector("section > details")).toBeNull();
     one.unmount();
     const none = render(<CodeCards title="Nurse" codes={[code("29-1141", 90)]} summaries={new Map()} total={90} payOf={new Map()} />);
     expect(none.container.innerHTML).toBe("");

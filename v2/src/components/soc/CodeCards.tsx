@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { OnetCredit } from "@/components/reference/OnetCredit";
+import { FinePrint } from "@/components/data/FinePrint";
 import { formatDollars, formatShareOf } from "@/lib/format";
 import type { CodeSummary } from "@/lib/db/reference";
 import { codeHref, type TitleCode } from "@/lib/socFinder";
@@ -10,8 +11,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
- * What each SOC code a title was filed under covers, side by side: O*NET's description, its three most
- * important tasks and how much preparation it takes, under the code's share of the title's filings. The
+ * What each SOC code a title was filed under covers, side by side: O*NET's three most important tasks (its full
+ * description behind a line, or in the open when the code lists no tasks) and how much preparation it takes, under the code's share of the title's filings. The
  * reader's question on a title page is which code fits the job, and the duties answer it (the code follows
  * the work, not the title). The most-filed codes show; the rest fold, in the same cards.
  */
@@ -35,7 +36,7 @@ function Card({ code, summary, total, top, pay }: { code: TitleCode; summary: Co
           </span>
         </Link>
       </h3>{" "}
-      <p className="mt-3 text-base leading-relaxed">{keepWhole(summary.description)}</p>{" "}
+      {summary.tasks.length ? null : <p className="mt-3 text-base leading-relaxed">{keepWhole(summary.description)}</p>}{" "}
       {summary.tasks.length ? (
         <>
           <p className="mt-4 text-sm font-bold text-muted-foreground">Main tasks</p>{" "}
@@ -46,7 +47,10 @@ function Card({ code, summary, total, top, pay }: { code: TitleCode; summary: Co
                 <span className="min-w-0">{t}</span>
               </li>
             ))}
-          </ul>
+          </ul>{" "}
+          <FinePrint summary="O*NET's full description" className="mt-2">
+            <p>{keepWhole(summary.description)}</p>
+          </FinePrint>
         </>
       ) : null}{" "}
       <div className="mt-auto flex flex-wrap gap-2 pt-5">
