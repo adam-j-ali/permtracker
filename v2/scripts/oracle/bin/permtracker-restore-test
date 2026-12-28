@@ -23,6 +23,9 @@ print(max(rows, key=lambda r: r["ModTime"])["Name"] if rows else "")'; }
 # The free space the server keeps whatever runs (permtracker-prune's FREE_FLOOR, the same bytes).
 KEEP_FREE=$((20 * 1024 ** 3))
 
+# The dump without its CREATE INDEX statements, each to its closing semicolon: some are written over several lines.
+without_indexes(){ sed -E -e '/^CREATE (UNIQUE )?INDEX /{' -e ':more' -e '/;[[:space:]]*$/d' -e 'N' -e 'b more' -e '}'; }
+
 # Load a dump into a scratch database, only when it leaves KEEP_FREE free. The indexes are left out: they're rebuilt from
 # the rows, and with them the LCA copy alone took 20 GB. The dump's own text is the room asked for, since a table is
 # smaller than the statements that fill it; reading it to the end is also the check that the file is whole.
@@ -32,7 +35,7 @@ load(){  # <dump.zst> <scratch.db>
   free=$(df --output=avail -B1 "$work" | tail -1)
   [ $((free - need)) -ge "$KEEP_FREE" ] || {
     echo "restore test: ${1##*/} needs $((need / 1000000)) MB and $((free / 1000000)) MB are free, of which $((KEEP_FREE / 1000000)) stay free"; return 1; }
-  zstd -dc "$1" | sed -E '/^CREATE (UNIQUE )?INDEX /d' | sqlite3 "$2"
+  zstd -dc "$1" | without_indexes | sqlite3 "$2"
 }
 
 restore_lca(){
