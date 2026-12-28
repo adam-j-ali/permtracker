@@ -37,8 +37,7 @@ import { getEstimatorData } from "@/lib/db/estimate";
 import { getCohortDuration, type CohortDuration } from "@/lib/db/caseContext";
 import { canQuoteCohortDuration, cohortMaturity } from "@/lib/casePosition";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
-import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
-import { queueMoveTrend } from "@/lib/dolTrends";
+import { permMonthTrend } from "@/lib/dolTrends";
 import { waitingTrend } from "@/lib/homeTrends";
 import { getLiveRemainderSummary } from "@/lib/db/liveCases";
 import { rows } from "@/lib/db/client";
@@ -78,7 +77,7 @@ import { monthDay, shortDate } from "@convex/lib/months";
 import { CaveatBox } from "@/components/ui/note";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { statusCasesHref } from "@/components/queue/statusLinks";
-import { getPermLine } from "@/lib/db/permLine";
+import { getPermLine, getPermLineBefore } from "@/lib/db/permLine";
 import { getRangeCoverage } from "@/lib/db/rangeCoverage";
 import { softFail } from "@/lib/softRead";
 import { NextStartLine } from "@/components/queue/NextMonthStart";
@@ -279,6 +278,7 @@ export default async function CohortPage({
   const line = await getPermLine().catch(softFail("perm-queue/[month]/page.getPermLine", null));
   const dolMonth = line?.month ?? estimator.frontier?.analystQueueMonth ?? null;
   const dolAsOfIso = line ? line.asOf : (estimator.frontier?.asOf ?? null);
+  const lineBefore = line ? await getPermLineBefore(line.asOf).catch(softFail("perm-queue/[month]/page.getPermLineBefore", null)) : null;
   // The month's share picture says what the page says, from the same census
   // (React-cached, no extra read); without a census day it isn't offered.
   const census = await getLiveCensus().catch(softFail("perm-queue/[month]/page.getLiveCensus", null));
@@ -309,7 +309,7 @@ export default async function CohortPage({
           ahead={ahead}
           countedOn={censusDayOf(census)}
           waitingMoved={waitingTrend(makeup.inLine + makeup.outside, pastDay?.month?.pending, pastDay?.day)}
-          dolMoved={dolMonth ? queueMoveTrend(dolHistory, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf })) : undefined}
+          dolMoved={permMonthTrend(line, lineBefore, dolMonth, dolHistory)}
           duration={duration}
         />{" "}
         {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} /> : null}{" "}

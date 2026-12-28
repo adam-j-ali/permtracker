@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { hereBeside } from "../stepBesideRoad";
-import { MARKS, type StepPeersPayload } from "../stepPeers";
+import { MARKS, sampleStanding, type StepPeersPayload } from "../stepPeers";
 
 const TODAY = "2026-12-26";
 const months = [{ month: "2026-07", counted: 15000, share: 0.02, low: 0.01, high: 0.03, open: 0.98 }];
@@ -30,5 +30,27 @@ describe("the step a case is at, compared", () => {
   it("says nothing of a road that's over, denied, or not begun", () => {
     expect(at({ caseBasis: "k1", k1FilingDate: "2026-02-10", k1DenialDate: "2026-11-02" })).toBeNull();
     expect(at({ caseBasis: "k1" })).toBeNull();
+  });
+});
+
+describe("a road of its own, compared", () => {
+  const daca = { steps: { i821d: { measured: { asOf: "2026-12-25", months } } }, daca: { i821d: { initial: null, renewal: null }, ead: null } } as unknown as StepFiguresPayload;
+  const h = (dacaRequestType: string) => hereBeside({ caseBasis: "daca", dacaRequestType, i821dFilingDate: "2026-07-10", i821dBiometricsDate: "2026-08-05" }, TODAY, { peers: null, corpus: null, figures: daca });
+
+  it("sets a renewal beside its filing month, and a first request beside nobody", () => {
+    expect(h("renewal")?.posted?.month).toMatchObject({ who: expect.stringContaining("July 2026"), counted: 15000 });
+    expect(h("initial")).toBeNull();
+  });
+
+  it("says nothing of a month with too few counted", () => {
+    const thin = { steps: { n400: { measured: { asOf: "2026-12-25", months: [{ ...months[0]!, counted: 19 }] } } } } as unknown as StepFiguresPayload;
+    expect(hereBeside({ caseBasis: "n400", n400FilingDate: "2026-07-10" }, TODAY, { peers: null, corpus: null, figures: thin })).toBeNull();
+  });
+});
+
+describe("what a DACA month counts", () => {
+  it("says it holds renewals and first requests together", () => {
+    expect(sampleStanding({ months }, "I-821D", "2026-07-10")?.who).toContain("renewals and first requests together, filed in July 2026");
+    expect(sampleStanding({ months }, "N-400", "2026-07-10")?.who).not.toContain("first requests");
   });
 });
