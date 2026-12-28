@@ -20,7 +20,7 @@ import type { ReactElement } from "react";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
@@ -58,6 +58,8 @@ import { PagePicture } from "@/components/ui/page-picture";
 /** A share as the site prints one, an exact none as "0%". */
 const share = (n: number, total: number) => (n <= 0 || total <= 0 ? "0%" : formatShareOf(n, total));
 const groupN = (mix: BlockMix, key: string) => mix.groups.find((g) => g.key === key)?.n ?? 0;
+const HEAD_NUMBER = "px-4 py-2 text-right";
+const GROUP_HEADS = { approved: "Approved", denied: "Denied", rfe: "Evidence request", waiting: "Still waiting" } as const;
 
 /** The range's figures: its own cases inside a block, its blocks' stored counts when it holds several. */
 async function figuresOf(slice: ParsedSlice): Promise<{ figures: SliceFigures; asOf: string | null }> {
@@ -252,21 +254,24 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           <h2 id="forms-title" className={SECTION_TITLE}>
             Each form in {prefix}
           </h2>{" "}
-          <ScrollBox cue className="mt-4" label={`Each form in ${prefix}`}>
-            <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
-              <thead className="bg-tint">
-                <tr>
-                  <th scope="col" className="px-4 py-2">Form{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">{complete ? "Cases" : "Checked"}{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">Denied{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
-                  <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {forms.map((f) => (
-                  <tr key={f.form} className="border-t-2 border-border">
+          <PagedTable
+            className="mt-4"
+            label={`Each form in ${prefix}`}
+            tableClassName="w-full min-w-[560px] border-2 border-border text-left text-base"
+            headClassName="bg-tint"
+            noun="forms"
+            columns={[
+              { label: "Form", className: "px-4 py-2", keys: forms.map((f) => f.form) },
+              { label: complete ? "Cases" : "Checked", className: HEAD_NUMBER, keys: forms.map((f) => f.mix.total), descending: true },
+              ...(["approved", "denied", "rfe", "waiting"] as const).map((group) => ({
+                label: GROUP_HEADS[group],
+                className: HEAD_NUMBER,
+                keys: forms.map((f) => groupN(f.mix, group) / f.mix.total),
+                descending: true,
+              })),
+            ]}
+            rows={forms.map((f) => (
+              <tr key={f.form} className="border-t-2 border-border">
                     <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
                     <td className="px-4 py-2 text-right tabular-nums">{formatInt(f.mix.total)}{" "}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "approved"), f.mix.total)}{" "}</td>
@@ -274,10 +279,8 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
                     <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "rfe"), f.mix.total)}{" "}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "waiting"), f.mix.total)}{" "}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+            ))}
+          />
         </section>
       ) : null}
 

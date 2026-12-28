@@ -222,9 +222,11 @@ export function PagedTable({
   headClassName,
   sortParam,
   rows,
+  pinned,
   noun,
   sorts,
   drawPageOnly,
+  unpaged,
   perPage,
   phonePerPage,
   tableClassName,
@@ -248,6 +250,8 @@ export function PagedTable({
   sortParam?: string;
   /** One `<tr>` a row, each with its key. */
   rows: ReactNode[];
+  /** Rows above the list (a total over every row): always shown, never sorted and never paged away. */
+  pinned?: ReactNode;
   /** What a row is, plural ("law firms"), for "26 to 50 of 75 law firms". */
   noun: string;
   /**
@@ -260,6 +264,8 @@ export function PagedTable({
    * rows), where drawing them all weighs the page down. Leave it out where an off-page row holds a link to be found.
    */
   drawPageOnly?: boolean;
+  /** Every row at once and no pager, for a short table where a row's own note travels with it (one entry, two `<tr>`s). */
+  unpaged?: boolean;
   /** Rows a page on a wide screen until the reader picks a size, for a short table above other things (25 otherwise). */
   perPage?: number;
   /** Rows a page on a phone until the reader picks a size (10 otherwise), for rows several lines tall there. */
@@ -294,7 +300,9 @@ export function PagedTable({
 
   return (
     <div ref={top} className={cn("scroll-mt-24", className)}>
-      <style dangerouslySetInnerHTML={{ __html: pageRule(bodyId, skipped, paged.perPage, paged.page === 1 && !paged.picked ? paged.narrow : null) }} />
+      {unpaged ? null : (
+        <style dangerouslySetInnerHTML={{ __html: pageRule(bodyId, skipped, paged.perPage, paged.page === 1 && !paged.picked ? paged.narrow : null) }} />
+      )}
       {choices.length > 0 ? (
         <ChoiceRow
           className="mb-3 flex flex-wrap items-center gap-2"
@@ -318,23 +326,26 @@ export function PagedTable({
           ) : (
             head
           )}
+          {pinned ? <tbody className={bodyClassName}>{pinned}</tbody> : null}
           <tbody id={bodyId} className={bodyClassName}>
             {drawPageOnly ? ordered.slice(paged.start, paged.start + paged.perPage) : ordered}
           </tbody>
         </table>
       </ScrollBox>{" "}
-      <Pagination
-        page={paged.page}
-        pageCount={paged.pageCount}
-        onPage={paged.setPage}
-        total={rows.length}
-        perPage={paged.perPage}
-        noun={noun}
-        label={`Pages of ${noun}`}
-        scrollTo={top}
-        per={{ ...paged.per, options: offered }}
-        className="mt-4"
-      />
+      {unpaged ? null : (
+        <Pagination
+          page={paged.page}
+          pageCount={paged.pageCount}
+          onPage={paged.setPage}
+          total={rows.length}
+          perPage={paged.perPage}
+          noun={noun}
+          label={`Pages of ${noun}`}
+          scrollTo={top}
+          per={{ ...paged.per, options: offered }}
+          className="mt-4"
+        />
+      )}
     </div>
   );
 }

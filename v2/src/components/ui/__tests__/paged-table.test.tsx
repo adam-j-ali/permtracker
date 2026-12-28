@@ -135,3 +135,41 @@ describe("PagedTable", () => {
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 });
+
+describe("PagedTable's column sort", () => {
+  const names = ["b", "a", "c", "d"];
+  const typed = [
+    ["numbers as numbers", [9, 100, null, 20], ["b", "d", "a", "c"], ["a", "d", "b", "c"]],
+    ["dates as dates", ["2026-02-01", "2025-12-31", null, "2026-01-15"], ["a", "d", "b", "c"], ["b", "d", "a", "c"]],
+  ] as const;
+
+  it.each(typed)("orders %s, a blank last both ways, and marks the header", (_what, keys, up, down) => {
+    screenIs(false);
+    const { container } = render(
+      <PagedTable
+        label="Values"
+        noun="rows"
+        columns={[{ label: "Value", keys }]}
+        rows={names.map((n) => (
+          <tr key={n}>
+            <td>{n}</td>
+          </tr>
+        ))}
+        pinned={
+          <tr>
+            <td>total</td>
+          </tr>
+        }
+      />,
+    );
+    const shown = () => [...container.querySelectorAll("tbody:last-of-type td")].map((td) => td.textContent);
+    const press = () => fireEvent.click(screen.getByRole("button", { name: "Value" }));
+    expect(shown()).toEqual(names);
+    press();
+    expect(shown()).toEqual(up);
+    expect(screen.getByRole("columnheader", { name: "Value" }).getAttribute("aria-sort")).toBe("ascending");
+    press();
+    expect(shown()).toEqual(down);
+    expect(container.querySelector("tbody")!.textContent).toBe("total");
+  });
+});

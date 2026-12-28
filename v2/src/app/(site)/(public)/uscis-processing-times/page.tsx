@@ -69,7 +69,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { FoldedFigures } from "@/components/ui/phone-table";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { FORM_PAGES, slotNamed, type FormPage } from "@/lib/uscisForms";
 import { KEY_FORMS, leadRow } from "@/lib/uscisKeyForms";
 import { monthsVs, pointBefore } from "@/lib/uscisTrends";
@@ -120,6 +120,9 @@ const DACA_LINES: ReadonlyArray<{ form: string; contains?: string; suffix: strin
 function dacaLine(r: UscisFormRow) {
   return DACA_LINES.find((d) => r.form === d.form && (d.contains ? r.title.includes(d.contains) : true)) ?? null;
 }
+
+const atQuarter = <T extends { fy: number; quarter: number }>(history: readonly T[], key: string): T | undefined =>
+  history.find((p) => `${p.fy}-${p.quarter}` === key);
 
 const pick = (forms: readonly UscisFormRow[], spec: { form: string; contains?: string; equals?: string }): UscisFormRow | null =>
   pickFormRow(forms, spec);
@@ -244,6 +247,7 @@ export default async function UscisProcessingTimesPage() {
       }).filter((s): s is { label: string; months: number[] } => s !== null)
     : [];
   const i485ebHistory = i485History.filter((p) => p.title.includes("(Employment)"));
+  const quarterKeys = [...new Set([...i140History, ...i485ebHistory].map((p) => `${p.fy}-${p.quarter}`))].sort();
   // What two parts shut on a phone say under their titles: the figure people open them for.
   const niw = postedSeries.find((s) => s.code === "NIW") ?? postedSeries[0];
   const niwNow = niw?.points.at(-1)?.[1];
@@ -442,31 +446,30 @@ export default async function UscisProcessingTimesPage() {
                       ].filter(Boolean).join(", ")}.`}
                       shutOn="both"
                     >
-                      <ScrollBox label="Medians by quarter since the factsheet" className="mt-2">
-                        <table className="w-full max-w-lg text-sm">
-                          <thead>
-                            <tr className="border-b-2 border-border text-left">
-                              <th className="py-1.5 pr-4 font-bold">Quarter{" "}</th>
-                              <th className="py-1.5 pr-4 text-right font-bold"><KeepWhole>{"I-140"}</KeepWhole>{" "}</th>
-                              <th className="py-1.5 text-right font-bold"><KeepWhole>{"I-485, employment"}</KeepWhole>{" "}</th>
+                      <PagedTable
+                        className="mt-2"
+                        label="Medians by quarter since the factsheet"
+                        tableClassName="w-full max-w-lg text-sm"
+                        headClassName="border-b-2 border-border text-left"
+                        noun="quarters"
+                        columns={[
+                          { label: "Quarter", className: "py-1.5 pr-4 font-bold", keys: quarterKeys, date: true },
+                          { label: <KeepWhole>{"I-140"}</KeepWhole>, sortLabel: "I-140", className: "py-1.5 pr-4 text-right font-bold", keys: quarterKeys.map((k) => atQuarter(i140History, k)?.medianMonths ?? null), descending: true },
+                          { label: <KeepWhole>{"I-485, employment"}</KeepWhole>, sortLabel: "I-485, employment", className: "py-1.5 text-right font-bold", keys: quarterKeys.map((k) => atQuarter(i485ebHistory, k)?.medianMonths ?? null), descending: true },
+                        ]}
+                        rows={quarterKeys.map((k) => {
+                          const [fy, qn] = k.split("-").map(Number) as [number, number];
+                          const a = atQuarter(i140History, k);
+                          const b = atQuarter(i485ebHistory, k);
+                          return (
+                            <tr key={k} className="border-b border-border/60">
+                              <td className="py-1.5 pr-3">{quarterLabel(fy, qn)}{" "}</td>
+                              <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono tabular-nums">{a ? `${monthsLabel(a.medianMonths)} mo` : "n/a"}{" "}</td>
+                              <td className="whitespace-nowrap py-1.5 text-right font-mono tabular-nums">{b ? `${monthsLabel(b.medianMonths)} mo` : "n/a"}{" "}</td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {[...new Set([...i140History, ...i485ebHistory].map((p) => `${p.fy}-${p.quarter}`))].sort().map((k) => {
-                              const [fy, qn] = k.split("-").map(Number) as [number, number];
-                              const a = i140History.find((p) => p.fy === fy && p.quarter === qn);
-                              const b = i485ebHistory.find((p) => p.fy === fy && p.quarter === qn);
-                              return (
-                                <tr key={k} className="border-b border-border/60">
-                                  <td className="py-1.5 pr-3">{quarterLabel(fy, qn)}{" "}</td>
-                                  <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono tabular-nums">{a ? `${monthsLabel(a.medianMonths)} mo` : "n/a"}{" "}</td>
-                                  <td className="whitespace-nowrap py-1.5 text-right font-mono tabular-nums">{b ? `${monthsLabel(b.medianMonths)} mo` : "n/a"}{" "}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </ScrollBox>
+                          );
+                        })}
+                      />
                     </PhonePart>
                   ) : null}
                 </FigurePlate>
@@ -512,20 +515,22 @@ export default async function UscisProcessingTimesPage() {
                         {" "}
                         <FoldCaret />
                       </summary>{" "}
-                      <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
-                        <table className="w-full text-sm max-[359px]:[&_td]:px-1.5 max-[359px]:[&_th]:px-1.5 sm:min-w-[760px]">
-                          <thead>
-                            <tr className="border-b border-border text-left">
-                              <th className="px-4 py-2 font-bold">Form{" "}</th>
-                              <th className="px-2 py-2 text-right font-bold">Median{" "}</th>
-                              <th className="px-2 py-2 font-bold max-sm:hidden">Title{" "}</th>
-                              <th className="px-2 py-2 text-right font-bold max-sm:hidden">Received{" "}</th>
-                              <th className="px-2 py-2 text-right font-bold max-sm:hidden">Decided{" "}</th>
-                              <th className="px-4 py-2 text-right font-bold">Pending{" "}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {rowsIn.map((r) => {
+                      <PagedTable
+                        unpaged
+                        label="Every form USCIS reports"
+                        boxClassName="@container border-t border-border"
+                        tableClassName="w-full text-sm max-[359px]:[&_td]:px-1.5 max-[359px]:[&_th]:px-1.5 sm:min-w-[760px]"
+                        headClassName="border-b border-border text-left"
+                        noun="lines"
+                        columns={[
+                          { label: "Form", className: "px-4 py-2 font-bold", keys: rowsIn.map((r) => r.form) },
+                          { label: "Median", className: "px-2 py-2 text-right font-bold", keys: rowsIn.map((r) => r.medianMonths), descending: true },
+                          { label: "Title", className: "px-2 py-2 font-bold", keys: rowsIn.map((r) => r.title), fold: true },
+                          { label: "Received", className: "px-2 py-2 text-right font-bold", keys: rowsIn.map((r) => r.received), descending: true, fold: true },
+                          { label: "Decided", className: "px-2 py-2 text-right font-bold", keys: rowsIn.map((r) => r.completed), descending: true, fold: true },
+                          { label: "Pending", className: "px-4 py-2 text-right font-bold", keys: rowsIn.map((r) => r.pending), descending: true },
+                        ]}
+                        rows={rowsIn.map((r) => {
                               const daca = dacaLine(r);
                               return (
                                 <Fragment key={`${r.form}|${r.title}`}>
@@ -586,9 +591,7 @@ export default async function UscisProcessingTimesPage() {
                                 </Fragment>
                               );
                             })}
-                          </tbody>
-                        </table>
-                      </ScrollBox>
+                      />
                     </details>
                     </Fragment>
                   );
