@@ -2030,8 +2030,14 @@ def busy_line(doc: dict, now_ms: int, warns: list, lines: list, switches: list[i
 # Disk filling: fail when it would be full within a day, warn within three.
 DISK_FULL_FAIL_H = 24
 DISK_FULL_WARN_H = 72
-DISK_FLOOR_WARN_DAYS = 4
+DISK_FLOOR_WARN_DAYS = 14
 DISK_FREE_AT_CAP_GB = 25   # the alarm's DISK_LOW_GB (bin/permtracker-alarm)
+DISK_PACE_DAYS, DISK_PACE_MIN_DAYS = 7, 3
+DISK_PACE_MIN_GB = 0.1     # under this a day, the files aren't growing
+# The monthly restore test (bin/permtracker-restore-test) loads a dump into a scratch database beside the floor it
+# keeps free, and refuses without the room.
+RESTORE_NEEDS_GB = 40
+RESTORE_DAY, RESTORE_HOUR = 2, 5
 
 
 
@@ -2214,27 +2220,63 @@ def alarm_event_lines(doc: dict, warns: list[str], lines: list[str]) -> None:
         routed("alarm.job-once", f"{unit} {failed}{after}", warns, lines)
 
 
-def disk_forecast(hourly: list | None, now_ms: int) -> tuple[float, float, float] | None:
-    """(lowest GB free in the last 24 hours, GB a day that daily low has fallen, days until it reaches the floor),
-    from the server's [hour's start, GB] lows. The fall is read over the last three whole Eastern days; None when
-    one of them has no reading or the low isn't falling."""
-    now = now_ms / 1000
-    today = lib_days.today_et(dt.datetime.fromtimestamp(now, dt.timezone.utc))
-    lows: dict[dt.date, float] = {}
-    last_day = []
-    for t, gb in hourly or []:
+def disk_pace(hourly_files: list | None, now_ms: int) -> float | None:
+    """GB a day the database and search files have grown over the last seven Eastern days, or None with fewer than
+    three of them on record. The slope of a straight line through each day's smallest total: sqld's snapshots and log
+    rise and fall between merges, so two end points alone would swing with them. Free room isn't used: the page cache
+    is cut to make way, so it reads flat while the databases grow."""
+    today = lib_days.today_et(dt.datetime.fromtimestamp(now_ms / 1000, dt.timezone.utc))
+    lows: dict[int, float] = {}
+    for t, gb in hourly_files or []:
         day = lib_days.today_et(dt.datetime.fromtimestamp(t, dt.timezone.utc))
-        lows[day] = min(gb, lows.get(day, gb))
-        if t >= now - 86_400:
-            last_day.append(gb)
-    days = [today - dt.timedelta(days=n) for n in (3, 2, 1)]
-    if not last_day or any(day not in lows for day in days):
+        if 0 <= (today - day).days < DISK_PACE_DAYS:
+            lows[day.toordinal()] = min(gb, lows.get(day.toordinal(), gb))
+    if len(lows) < DISK_PACE_MIN_DAYS:
         return None
-    fall = (lows[days[0]] - lows[days[-1]]) / 2
-    if fall < 0.1:
+    mean_day, mean_gb = sum(lows) / len(lows), sum(lows.values()) / len(lows)
+    return (sum((day - mean_day) * (gb - mean_gb) for day, gb in lows.items())
+            / sum((day - mean_day) ** 2 for day in lows))
+
+
+def next_restore_test(now_ms: int) -> dt.datetime:
+    """The next monthly restore test (permtracker-restore-test.timer: the 2nd, 5:00 AM Eastern)."""
+    now = dt.datetime.fromtimestamp(now_ms / 1000, ET)
+    test = now.replace(day=RESTORE_DAY, hour=RESTORE_HOUR, minute=0, second=0, microsecond=0)
+    if test > now:
+        return test
+    return test.replace(year=test.year + test.month // 12, month=test.month % 12 + 1)
+
+
+def disk_room(n: dict, page_cache: dict | None, now_ms: int) -> tuple[str, bool] | None:
+    """(the line on how long the disk lasts, whether it needs doing something about), or None for a report with no
+    free figure. The page cache gives way down to its own floors before free room falls."""
+    free = n.get("diskFreeGB")
+    if not isinstance(free, (int, float)):
         return None
-    low = min(last_day)
-    return low, fall, max(0.0, low - DISK_FREE_AT_CAP_GB) / fall
+    spare = (page_cache or {}).get("givesBackGB") or 0
+    pace = disk_pace(n.get("diskHourlyFiles"), now_ms)
+    lows = [gb for t, gb in n.get("diskHourlyLows") or [] if t >= now_ms / 1000 - 86_400]
+    line = f"Disk: {free:.0f} GB free" + (f" (lowest {min(lows):.0f} in the last 24 hours)" if lows else "")
+    warn = False
+    if pace is None:
+        line += "; not enough days yet to say how fast it's filling"
+    elif pace < DISK_PACE_MIN_GB:
+        line += "; the databases and search file haven't grown over the last 7 days"
+    else:
+        days = max(0.0, free + spare - DISK_FREE_AT_CAP_GB) / pace
+        line += (f", the databases and search file growing {pace:.1f} GB a day; about {days:.0f} days until it's "
+                 f"down to {DISK_FREE_AT_CAP_GB} GB")
+        warn = days < DISK_FLOOR_WARN_DAYS
+    test = next_restore_test(now_ms)
+    away = (test.timestamp() - now_ms / 1000) / 86_400
+    then = free - max(0.0, max(pace or 0.0, 0.0) * away - spare)
+    if away < DISK_FLOOR_WARN_DAYS and then < RESTORE_NEEDS_GB:
+        line += (f"; the restore test on {test:%a %b %-d} needs about {RESTORE_NEEDS_GB} GB free and would have "
+                 f"about {then:.0f}, so it would refuse")
+        warn = True
+    if warn:
+        line += ": add disk or shrink the receipt tables, plan M4839"
+    return line, warn
 
 
 def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = None) -> dict:
@@ -2465,15 +2507,9 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
     elif disk is not None and disk > 80:
         warns.append(f"disk {disk:.0f}% full")
 
-    forecast = disk_forecast(n.get("diskHourlyLows"), now_ms)
-    if forecast:
-        low, fall, days_left = forecast
-        line = (f"Disk: lowest {low:.0f} GB free in the last 24 hours, its daily low down {fall:.1f} GB a day; about "
-                f"{days_left:.0f} days until it's down to {DISK_FREE_AT_CAP_GB} GB")
-        if days_left <= DISK_FLOOR_WARN_DAYS:
-            warns.append(f"{line}: add disk or shrink the receipt tables, plan M4839")
-        else:
-            lines.append(line)
+    room = disk_room(n, pc, now_ms)
+    if room:
+        (warns if room[1] else lines).append(room[0])
 
     def pct(x):
         return "not measured yet" if x is None else f"{x}%"

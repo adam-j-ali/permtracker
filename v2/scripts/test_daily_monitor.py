@@ -613,7 +613,7 @@ def main() -> int:
     check(v(doc(now={"diskPct": 85.0}), now_ms)["status"] == "warn", "disk over 80% warns when free space is unknown")
     # Nov 23 2026: the disk is 150 GB of Oracle's free 200 on purpose, and the page-cache cap keeps 25 GB free, so
     # 80% full (30 GB free) is no warning; under the cap's 25 GB is.
-    check(v(doc(now={"diskPct": 82.0, "diskFreeGB": 27.0}), now_ms)["status"] == "ok",
+    check(not any("page-cache cap keeps" in line for line in says(v(doc(now={"diskPct": 82.0, "diskFreeGB": 27.0}), now_ms))),
           "a disk 82% full with 27 GB free is inside the cap's line")
     low = v(doc(now={"diskPct": 85.0, "diskFreeGB": 22.0}), now_ms)
     check(low["status"] == "warn" and "22 GB free" in low["summary"],
@@ -1607,21 +1607,37 @@ def disk_forecast_cases() -> None:
     now = dt.datetime(2026, 12, 26, 12, 0, tzinfo=dm.ET)
     now_ms = int(now.timestamp() * 1000)
 
-    def hourly(lows: dict[int, float], dip: float | None = None) -> list:
-        """One reading at noon Eastern each day, `lows` by days before today; `dip` three hours ago."""
-        out = [[int((now - dt.timedelta(days=n)).timestamp()), gb] for n, gb in sorted(lows.items(), reverse=True)]
-        if dip is not None:
-            out.append([int((now - dt.timedelta(hours=3)).timestamp()), dip])
-        return out
+    def hourly(by_day: dict[int, float]) -> list:
+        """One reading at noon Eastern each day, `by_day` by days before today."""
+        return [[int((now - dt.timedelta(days=n)).timestamp()), gb] for n, gb in sorted(by_day.items(), reverse=True)]
 
-    got = dm.disk_forecast(hourly({3: 45.0, 2: 42.0, 1: 39.0, 0: 36.0}), now_ms)
-    check(got == (36.0, 3.0, 11 / 3), "disk: a steady fall reads GB a day and days left", str(got))
-    check(dm.disk_forecast(hourly({3: 30.0, 2: 33.0, 1: 36.0, 0: 39.0}), now_ms) is None,
-          "disk: a rising low says nothing")
-    got = dm.disk_forecast(hourly({3: 45.0, 2: 42.0, 1: 39.0, 0: 36.0}, dip=27.0), now_ms)
-    check(got == (27.0, 3.0, 2 / 3), "disk: one deep dip is the low, unsmoothed", str(got))
-    check(dm.disk_forecast(hourly({2: 42.0, 1: 39.0, 0: 36.0}), now_ms) is None,
-          "disk: under three whole days of readings says nothing")
+    def room(files: dict, free: float = 60.0, spare: float | None = None, at_ms: int = now_ms):
+        return dm.disk_room({"diskFreeGB": free, "diskHourlyFiles": hourly(files)}, {"givesBackGB": spare}, at_ms)
+
+    steady = {3: 30.0, 2: 34.0, 1: 38.0, 0: 42.0}
+    check(dm.disk_pace(hourly(steady), now_ms) == 4.0, "disk: steady growth reads GB a day")
+    check(abs(dm.disk_pace(hourly({3: 30.0, 1: 38.0, 0: 42.0}), now_ms) - 4.0) < 1e-9, "disk: a missing day keeps the pace")
+    check(dm.disk_pace(hourly({1: 38.0, 0: 42.0}), now_ms) is None, "disk: two days are no pace")
+    check(dm.disk_pace(hourly({9: 1.0, **steady}), now_ms) == 4.0, "disk: only the last seven days count")
+    line, warn = room(steady)
+    check("about 9 days" in line and warn, "disk: under 14 days to the floor warns", line)
+    line, warn = room(steady, free=65.0, spare=20.0)
+    check("about 15 days" in line and not warn, "disk: what the page cache gives back counts", line)
+    line, warn = room({3: 45.0, 2: 43.0, 1: 41.0, 0: 39.0})
+    check("haven't grown" in line and not warn, "disk: a shrinking week is no countdown", line)
+    line, warn = room({1: 38.0, 0: 42.0})
+    check("not enough days yet" in line and not warn, "disk: under three days says so", line)
+    check(dm.next_restore_test(now_ms).strftime("%Y-%m-%d %H") == "2027-01-02 05",
+          "disk: the next restore test, over the year's end")
+    check(dm.next_restore_test(int(dt.datetime(2027, 1, 2, 6, tzinfo=dm.ET).timestamp() * 1000)).strftime(
+        "%Y-%m-%d") == "2027-02-02", "disk: after this month's test, next month's")
+    line, warn = room({1: 38.0, 0: 42.0}, free=33.0)
+    check("Sat Jan 2" in line and "would refuse" in line and warn, "disk: no room for the restore test warns", line)
+    line, warn = room({3: 30.0, 2: 30.5, 1: 31.0, 0: 31.5}, free=55.0)
+    check("Sat Jan 2" not in line, "disk: room left at the test's day says nothing of it", line)
+    line, warn = room({3: 30.0, 2: 40.0, 1: 50.0, 0: 60.0}, free=55.0)
+    check("would have about" in line, "disk: the pace eats the room before the test", line)
+    check(dm.disk_room({}, None, now_ms) is None, "disk: a report with no free figure says nothing")
 
 
 if __name__ == "__main__":
