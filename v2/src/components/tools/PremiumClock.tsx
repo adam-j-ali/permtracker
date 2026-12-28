@@ -138,6 +138,7 @@ export function PremiumClock({
       </div>{" "}
       <DateRuler
         className="mt-6"
+        remind
         from={due ? received : null}
         to={due}
         fromLabel="USCIS received it"

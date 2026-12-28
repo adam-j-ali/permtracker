@@ -1,5 +1,6 @@
 "use client";
 
+import { NextTool } from "@/components/tools/NextTool";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Fragment, useId, useMemo, useState } from "react";
 import { PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
@@ -411,6 +412,7 @@ export function H1bLotteryCalculator() {
             .{" "}
             {assignedNote(assigned.level, limitingSite.at!, done.sites.length)}
           </p>{" "}
+          <NextTool href="/uscis-processing-times/i-129">See how long an H-1B petition takes</NextTool>{" "}
           <FinePrint summary="Where the percentages come from">
             <p>
               The level rule is {LOTTERY_RULE.cfr}, and the percentages are DHS&apos;s estimate in the same rule,{" "}
