@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { formatInt } from "@/lib/format";
+import { lowerFirst } from "@convex/lib/format";
 import { daysBetween } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -69,7 +70,7 @@ export function DateRuler({
   leftFill = "var(--primary)",
   inclusive = false,
   settled = false,
-  remind = false,
+  remind,
   className,
 }: {
   /** The date that starts the clock; null until the reader enters it. */
@@ -90,8 +91,9 @@ export function DateRuler({
   inclusive?: boolean;
   /** What the end date decides is already decided: the bar is all behind the reader and no days are counted down. */
   settled?: boolean;
-  /** A calculator's answer the reader acts on: offer the next date still to come to their calendar. */
-  remind?: boolean;
+  /** A calculator's answer the reader acts on: offer the next date still to come to their calendar. It's what the date
+   *  is about ("Citizenship (N-400)"), said before the date's own label, so the event makes sense months later. */
+  remind?: string;
   className?: string;
 }) {
   const ready = from !== null && to !== null && to >= from;
@@ -209,7 +211,7 @@ export function DateRuler({
           )}
         </p>
       ) : null}{" "}
-      {upcoming ? <RemindDate date={upcoming.at} label={upcoming.label} /> : null}
+      {upcoming ? <RemindDate date={upcoming.at} label={`${remind}: ${lowerFirst(upcoming.label)}`} /> : null}
     </figure>
   );
 }

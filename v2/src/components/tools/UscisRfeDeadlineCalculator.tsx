@@ -109,7 +109,7 @@ export function UscisRfeDeadlineCalculator() {
       ) : null}{" "}
       <DateRuler
         className="mt-6"
-        remind
+        remind="Answer to your USCIS notice"
         from={r ? notice : null}
         to={r ? r.due : null}
         fromLabel="Notice date"

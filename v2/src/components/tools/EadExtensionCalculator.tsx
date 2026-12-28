@@ -151,7 +151,7 @@ export function EadExtensionCalculator() {
             {result.through ? (
               <DateRuler
                 className="mt-5"
-                remind
+                remind="Work permit (EAD)"
                 from={expires}
                 to={result.through}
                 fromLabel="The card expires"

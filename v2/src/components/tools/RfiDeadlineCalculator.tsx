@@ -70,7 +70,7 @@ export function RfiDeadlineCalculator() {
 
       <DateRuler
         className="mt-6"
-        remind
+        remind="PERM request for information"
         from={result ? letter : null}
         to={result ? result.due : null}
         fromLabel="Date on DOL's letter"

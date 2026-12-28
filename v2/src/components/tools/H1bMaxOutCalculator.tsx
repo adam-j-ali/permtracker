@@ -77,7 +77,7 @@ export function H1bMaxOutCalculator() {
 
       <DateRuler
         className="mt-6"
-        remind
+        remind="H-1B limit"
         from={result?.ok ? start : null}
         to={result?.ok ? result.r.maxOutDate : null}
         fromLabel="H-1B status began"
