@@ -115,8 +115,15 @@ async function joined() {
 }
 type Joined = Awaited<ReturnType<typeof joined>>;
 
+/** The employers the colleague's own notices name, as the bell and the notices page read them. */
+async function noticedCases(s: Joined) {
+  const { notifications } = await s.colleague.query(api.notifications.getNotifications, {});
+  return [...notifications, ...(await s.colleague.query(api.notifications.getRecentNotifications, {}))].map((n) => n.caseInfo?.employerName);
+}
+
 /** The colleague is back to their own account: the firm's case opens nowhere and takes no change. */
 async function expectOut(s: Joined) {
+  expect(await noticedCases(s)).not.toContain("ACME Robotics");
   const list = await s.colleague.query(api.cases.list, {});
   expect(list.map((c) => c.employerName)).toEqual(["COLLEAGUE-CASE"]);
   expect(await s.colleague.query(api.cases.get, { id: s.client })).toBeNull();
@@ -184,7 +191,7 @@ describe("what a colleague opens", () => {
 describe("who has each case", () => {
   const names = async (p: Person) => {
     const list = await p.query(api.cases.listFiltered, { pageSize: 0 });
-    return (list as { cases: { employerName: string }[] }).cases.map((c) => c.employerName).sort();
+    return (list as { cases: readonly { employerName: string }[] }).cases.map((c) => c.employerName).sort();
   };
 
   it("a new case is whoever added it, one can be given to anyone on the team, and the person given it is told without a name of the case", async () => {
@@ -201,6 +208,11 @@ describe("who has each case", () => {
     const mine = told.filter((n) => n.userId === s.colleague.userId);
     expect(mine).toHaveLength(1);
     expect(JSON.stringify(mine)).not.toMatch(/ACME|A\. Client/);
+
+    // Marked as the holder's own afterwards, the notice they already have names it no more.
+    expect(await noticedCases(s)).toEqual(["ACME Robotics", "ACME Robotics"]);
+    await s.t.run((ctx) => ctx.db.patch("cases", s.client, { ownCase: true }));
+    expect(await noticedCases(s)).toEqual([undefined, undefined]);
   });
 
   it("a list shows the person picked, nobody's or everyone's, for the one who picked alone", async () => {
@@ -276,6 +288,8 @@ describe("the end of a colleague's place", () => {
     ["the firm's team goes with its account", async (s: Joined) => void (await s.t.run((ctx) => teamGoesWithAccount(ctx, s.firm.userId)))],
   ])("comes at once when %s", async (_, end) => {
     const s = await joined();
+    await s.firm.mutation(api.teamCases.assign, { ids: [s.client], to: s.colleague.userId });
+    expect(await noticedCases(s)).toEqual(["ACME Robotics", "ACME Robotics"]);
     await end(s);
     await expectOut(s);
   });
@@ -447,6 +461,8 @@ describe("the functions that let a colleague in", () => {
         "documents.saveDocument",
         "documents.setDocumentCategory",
         "documents.setDocumentStep",
+        "notifications.getNotifications",
+        "notifications.getRecentNotifications",
         "recruitmentApplicants.add",
         "recruitmentApplicants.listForCase",
         "recruitmentApplicants.remove",

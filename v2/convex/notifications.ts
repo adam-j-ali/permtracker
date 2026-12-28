@@ -29,6 +29,7 @@ import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified, getUserByEmail } from "./lib/auth";
+import { accessToCase } from "./lib/caseAccount";
 import { logDelete } from "./lib/audit";
 import { createLogger } from "./lib/logging";
 import { rateLimiter } from "./rateLimitConfig";
@@ -71,7 +72,8 @@ interface CaseInfo {
 
 /**
  * Enrich a notification with case information.
- * Returns null for caseInfo if case doesn't exist or is deleted.
+ * Returns null for caseInfo if the case doesn't exist, is deleted, or isn't theirs to open now: a colleague's notice of
+ * a case they were given outlives their place on the team (lib/caseAccount.ts).
  */
 async function enrichNotificationWithCase<T extends Doc<"notifications">>(
   ctx: QueryCtx,
@@ -81,7 +83,7 @@ async function enrichNotificationWithCase<T extends Doc<"notifications">>(
 
   if (notification.caseId) {
     const caseDoc = await ctx.db.get(notification.caseId);
-    if (caseDoc && caseDoc.deletedAt === undefined) {
+    if (caseDoc && caseDoc.deletedAt === undefined && (await accessToCase(ctx, caseDoc))) {
       caseInfo = {
         employerName: caseDoc.employerName,
         beneficiaryIdentifier: caseDoc.beneficiaryIdentifier,
