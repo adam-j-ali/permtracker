@@ -167,7 +167,7 @@ export default async function Page() {
         </p>{" "}
         <p className="mt-4">
           <Link href="/sponsor-finder" className={buttonVariants({ size: "lg" })}>
-            Find sponsors for a job
+            Find a green card sponsor
           </Link>
         </p>
       </header>{" "}
