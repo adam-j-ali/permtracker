@@ -186,7 +186,7 @@ export default async function I485ByFieldOfficePage() {
           ? {
               href: "#busiest",
               value: total.empPending,
-              label: "employment-based I-485 applications pending, every office",
+              label: "employment-based I-485 applications pending, every office, USCIS's quarterly count",
               asOf: data.quarterEnd,
               asOfKind: "through" as const,
               trend: data.previous ? countVs(total.empPending, data.previous.empPendingByCode.ALL, slotNamed(data.previous), "fewer") : undefined,
