@@ -10,6 +10,7 @@ import { springConfig } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { ToolConfirmationState } from '@/lib/ai/tool-confirmation-types';
 import type { DisplayMessage } from '@/hooks/useChatWithPersistence';
+import { useClearOfControls } from '@/hooks/useClearOfControls';
 
 interface ChatWidgetProps {
   messages?: DisplayMessage[];
@@ -84,6 +85,8 @@ export function ChatWidget({
   // unmounted while it's open, so focus had dropped to the page).
   const bubbleRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const corner = useRef<HTMLDivElement>(null);
+  const lift = useClearOfControls(corner);
   useEffect(() => {
     if (isOpen) wasOpen.current = true;
     else if (wasOpen.current) bubbleRef.current?.focus();
@@ -105,6 +108,7 @@ export function ChatWidget({
       <AnimatePresence initial={false}>
         {!isOpen && (
           <motion.div
+            ref={corner}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0 }}
@@ -113,23 +117,29 @@ export function ChatWidget({
             // (--bottom-bar-h, published by usePublishBottomBar). z-40 keeps
             // dialogs, menus and the phone nav (z-50) drawn over it.
             className="fixed right-[calc(1rem_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--bottom-bar-h,0px)_+_1rem_+_env(safe-area-inset-bottom,0px))] z-40 transition-[bottom] duration-150 motion-reduce:transition-none md:right-[calc(1.5rem_+_env(safe-area-inset-right,0px))] md:bottom-[calc(var(--bottom-bar-h,0px)_+_1.5rem_+_env(safe-area-inset-bottom,0px))]"
-            data-tour="chat-bubble"
           >
-            <Button
-              ref={bubbleRef}
-              onClick={() => setIsOpen(true)}
-              size="lg"
-              className={cn(
-                'h-14 w-14 p-0',
-                'bg-primary hover:bg-primary-hover',
-                'border-2 border-black shadow-hard',
-                'transition-[transform,box-shadow] duration-150',
-                'hover:shadow-hard-lg active:shadow-hard-sm'
-              )}
-              aria-label="Open chat"
+            {/* It steps up rather than rest on a control, like a form's Save button in the same corner. */}
+            <div
+              data-tour="chat-bubble"
+              style={{ translate: `0 ${-lift}px` }}
+              className="transition-[translate] duration-150 motion-reduce:transition-none"
             >
-              <ChatTextIcon className="h-6 w-6" />
-            </Button>
+              <Button
+                ref={bubbleRef}
+                onClick={() => setIsOpen(true)}
+                size="lg"
+                className={cn(
+                  'h-14 w-14 p-0',
+                  'bg-primary hover:bg-primary-hover',
+                  'border-2 border-black shadow-hard',
+                  'transition-[transform,box-shadow] duration-150',
+                  'hover:shadow-hard-lg active:shadow-hard-sm'
+                )}
+                aria-label="Open chat"
+              >
+                <ChatTextIcon className="h-6 w-6" />
+              </Button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
