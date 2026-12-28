@@ -51,7 +51,8 @@ export function PersonMenu({
           <CaretDownIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" collisionPadding={16} className="max-w-[min(20rem,calc(100vw-2rem))]">
+      {/* Above the bar for several picked cases (SelectionBar, z-[60]). */}
+      <DropdownMenuContent align="start" collisionPadding={16} className="z-[70] max-w-[min(20rem,calc(100vw-2rem))]">
         {value === undefined ? (
           answers.map((a) => (
             <DropdownMenuItem key={a.key} onSelect={() => pick(a.key)}>

@@ -141,7 +141,7 @@ export const load = query({
     rows.set(null, { id: null, name: null, open: 0, late: 0, thisWeek: 0 });
     const today = easternDay();
     for (const c of (await readAccountCases(ctx, account)).cases) {
-      if (!isCaseOpen(c) || c.isSample) continue;
+      if (!isCaseOpen(c)) continue;
       const row = rows.get(caseHolder(c, team))!;
       row.open += 1;
       const due = groupDeadlinesByUrgency([
