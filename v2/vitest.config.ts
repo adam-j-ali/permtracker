@@ -479,6 +479,10 @@ export default defineConfig({
           testTimeout: 5000,
           // Imported through Vite, so its own "next/server" resolves and its Convex calls are the mock's.
           server: { deps: { inline: ["@convex-dev/auth"] } },
+          // No pre-bundling here. It stamps every library file's address with a version that changes when a first run's
+          // bundling ends, so on GitHub, where every run is a first run, a library's files read before and after were two
+          // copies: the sign-in library's provider and its hooks no longer met.
+          deps: { optimizer: { client: { enabled: false } } },
           isolate: true,
         },
       },
