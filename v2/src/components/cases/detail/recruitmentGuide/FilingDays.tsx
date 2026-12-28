@@ -80,7 +80,7 @@ export function FilingDays({ values, onOpen }: { values: Readonly<Record<string,
   const days = recruitmentDaysOf(values);
   const standing = recruitmentStanding(days, today);
   const { parts, opens, closes, noDayToFile } = standing;
-  // The wait runs from the last step that holds it: one extra step may still be up while it does.
+  // The wait runs from the last step that holds it: an extra step that began before it may still be up while it does.
   const waitAfter = getLastRecruitmentDate(days, days.isProfessionalOccupation);
   const missing = parts.filter((p) => stillNeeded(p, days).length > 0);
   const lastToEnd = noDayToFile ? [...parts].sort((a, b) => (b.to ?? "").localeCompare(a.to ?? ""))[0] : undefined;

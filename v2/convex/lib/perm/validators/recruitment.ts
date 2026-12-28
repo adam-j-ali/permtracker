@@ -2,8 +2,8 @@ import { parseISO, isBefore, isAfter, getDay, differenceInCalendarDays, isValid,
 import type { ValidationResult, ValidationIssue, CaseData } from '../types';
 import { createValidationResult } from '../types';
 import { countBusinessDays } from '../dates/businessDays';
-import { getMethodLatestDate } from '../dates/filingWindow';
-import { pwdStepLimit } from '../dates/pwdValidity';
+import { lastStepToBegin } from '../dates/filingWindow';
+import { methodFirstDay, pwdStepLimit } from '../dates/pwdValidity';
 import { calculateStepDeadlineUnderPwd } from '../calculators/recruitment';
 import {
   JOB_ORDER_MIN_DAYS,
@@ -347,18 +347,17 @@ export interface ProfessionalMethodsInput {
 /**
  * Validate professional recruitment method-level dates (V-PROF rules).
  *
- * Per 20 CFR 656.17(e)(1)(ii), the latest-dated additional method (the "special" one)
- * may complete within the quiet period, getting a relaxed deadline: first+180.
- * Other methods use the normal deadline: first+150. The PWD caps both only
- * while it still limits the case (dates/pwdValidity.ts): pwd for the special
- * method and pwd-30 for the others, or the expiry itself before recruitment begins.
+ * Per 20 CFR 656.17(e)(1)(ii), one additional method, the last to begin (lastStepToBegin), may fall wholly inside the
+ * 30 days before filing: first+180 is its only limit. Every other one has to begin by first+150, and may still run to
+ * first+180. The PWD caps both only while it still limits the case (dates/pwdValidity.ts): pwd-30 to begin by and pwd
+ * to end by, or the expiry itself before recruitment begins.
  *
  * Rules enforced:
  * - V-PROF-01: Date range start must be after PWD determination date
  * - V-PROF-02: Date range start cannot be after end date
- * - V-PROF-03: Date range end must be within method's max date
+ * - V-PROF-03: Date range start and end must be within the days each has
  * - V-PROF-04: Date range end cannot be before start (same as V-PROF-02)
- * - V-PROF-05: Sub-entries date must be within method's max date
+ * - V-PROF-05: Sub-entries' first date and the rest must be within the days each has
  *
  * @param input - Professional methods with dates to validate
  * @returns Validation result with errors and warnings
@@ -397,14 +396,19 @@ export function validateProfessionalMethods(
     }).date,
   );
 
-  // Find the "special" method (latest-dated)
-  const specialIndex = findSpecialMethodIndex(methods);
+  const lastToBegin = lastStepToBegin(methods);
   const pwdDetDate = pwdDeterminationDate ? parseISO(pwdDeterminationDate) : null;
 
   // Validate each method
   methods.forEach((method, index) => {
-    const isSpecial = index === specialIndex;
-    const maxRecruitmentDate = isSpecial ? specialMaxDate : normalMaxDate;
+    // The day this one has to begin by; any of them may run to specialMaxDate.
+    const beginBy = index === lastToBegin ? specialMaxDate : normalMaxDate;
+    const tooLate = (date: string, begins: boolean): string | null => {
+      const day = parseISO(date);
+      if (!isValid(day)) return null;
+      if (specialMaxDate && isAfter(day, specialMaxDate)) return `on or before ${inWords(format(specialMaxDate, 'yyyy-MM-dd'))} (extended deadline)`;
+      return begins && beginBy && isAfter(day, beginBy) ? `on or before ${inWords(format(beginBy, 'yyyy-MM-dd'))} (recruitment window closes)` : null;
+    };
 
     // Only validate date-range and sub-entry methods
     const isDateRange = (DATE_RANGE_METHODS as readonly string[]).includes(method.method);
@@ -445,17 +449,16 @@ export function validateProfessionalMethods(
         }
       }
 
-      // V-PROF-03: endDate must be within method's max date
-      if (endDate && maxRecruitmentDate) {
-        const end = parseISO(endDate);
-        if (isValid(end) && isAfter(end, maxRecruitmentDate)) {
-          const maxDateStr = format(maxRecruitmentDate, 'yyyy-MM-dd');
-          const label = isSpecial ? 'extended deadline' : 'recruitment window closes';
+      // V-PROF-03: the first day must be within the days to begin, and the last within the days to end
+      for (const [part, date] of [['startDate', startDate], ['endDate', endDate]] as const) {
+        // An end with no start stands for the whole step.
+        const late = date ? tooLate(date, part === 'startDate' || !startDate) : null;
+        if (late) {
           errors.push({
             ruleId: 'V-PROF-03',
             severity: 'error',
-            field: `additionalRecruitmentMethods.${index}.endDate`,
-            message: `Method end date must be on or before ${inWords(maxDateStr)} (${label})`,
+            field: `additionalRecruitmentMethods.${index}.${part}`,
+            message: `Method ${part === 'startDate' ? 'start' : 'end'} date must be ${late}`,
           });
         }
       }
@@ -463,6 +466,7 @@ export function validateProfessionalMethods(
 
     // SUB-ENTRY METHOD VALIDATION
     if (isSubEntry && method.subEntries) {
+      const firstDay = methodFirstDay(method);
       method.subEntries.forEach((entry, subIndex) => {
         const entryDate = parseISO(entry.date);
         if (!isValid(entryDate)) return;
@@ -477,15 +481,14 @@ export function validateProfessionalMethods(
           });
         }
 
-        // V-PROF-05: sub-entry date must be within method's max date
-        if (maxRecruitmentDate && isAfter(entryDate, maxRecruitmentDate)) {
-          const maxDateStr = format(maxRecruitmentDate, 'yyyy-MM-dd');
-          const label = isSpecial ? 'extended deadline' : 'recruitment window closes';
+        // V-PROF-05: the first of them must be within the days to begin, and the rest within the days to end
+        const late = tooLate(entry.date, entry.date === firstDay);
+        if (late) {
           errors.push({
             ruleId: 'V-PROF-05',
             severity: 'error',
             field: `additionalRecruitmentMethods.${index}.subEntries.${subIndex}.date`,
-            message: `Entry date must be on or before ${inWords(maxDateStr)} (${label})`,
+            message: `Entry date must be ${late}`,
           });
         }
       });
@@ -493,24 +496,4 @@ export function validateProfessionalMethods(
   });
 
   return createValidationResult(errors, warnings);
-}
-
-/**
- * Find the "special" method index (latest-dated additional method).
- */
-function findSpecialMethodIndex(
-  methods: ProfessionalMethodsInput['methods']
-): number {
-  let latestDate: string | undefined;
-  let latestIndex = -1;
-
-  methods.forEach((method, index) => {
-    const methodDate = getMethodLatestDate(method);
-    if (methodDate && (!latestDate || methodDate > latestDate)) {
-      latestDate = methodDate;
-      latestIndex = index;
-    }
-  });
-
-  return latestIndex;
 }

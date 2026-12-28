@@ -76,7 +76,7 @@ describe("recruitment that began before DOL issued the determination", () => {
 
   it("says so ahead of the expiry when the 30 days won't be over by then", () => {
     expect(cantFileLine({ ...early, pwdExpirationDate: "2026-10-10" }, "2026-10-01")).toBe(
-      "These dates leave no day to file the ETA 9089. The first would be Oct 19, 2026, and the last is Oct 10, 2026. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Feb 14, 2027.",
+      "These dates leave no day to file the ETA 9089. The first would be Oct 16, 2026, and the last is Oct 10, 2026. The case needs a new wage determination, and new recruitment unless the ETA 9089 is filed by Feb 14, 2027.",
     );
   });
 });

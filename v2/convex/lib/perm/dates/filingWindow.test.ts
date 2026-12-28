@@ -6,6 +6,7 @@ import {
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
   getMethodLatestDate,
+  getReadyToFileDate,
   calculateFilingWindowFromCase,
   getFilingWindowStatusFromCase,
   calculateRecruitmentWindowCloses,
@@ -707,17 +708,18 @@ describe("filing-window", () => {
   });
 
   // ============================================================================
-  // getLastRecruitmentDate — special method exclusion (merged from __tests__)
+  // The day the 30-day wait runs from, with additional steps: 20 CFR 656.17(e)(1)(ii), "Only one of the additional steps
+  // may consist solely of activity that took place within 30 days of the filing of the application."
   // ============================================================================
 
-  describe("getLastRecruitmentDate — special method exclusion", () => {
+  describe("getLastRecruitmentDate with additional steps", () => {
     const baseData = {
       sundayAdSecondDate: "2024-04-07",
       jobOrderEndDate: "2024-04-15",
       noticeOfFilingEndDate: "2024-04-01",
     };
 
-    it("handles tie — any tied method can be excluded", () => {
+    it("lets one of two steps on the same last day fall inside the wait, never both", () => {
       const data = {
         ...baseData,
         additionalRecruitmentMethods: [
@@ -735,15 +737,36 @@ describe("filing-window", () => {
       expect(getLastRecruitmentDate(data, true)).toBe("2024-04-15");
     });
 
-    it("handles date-range method as latest", () => {
+    it("lets a posting that began before the wait run on into it, beside the one step that falls wholly inside", () => {
       const data = {
         ...baseData,
         additionalRecruitmentMethods: [
           { date: "2024-05-01" },
           { startDate: "2024-04-01", endDate: "2024-07-01" },
+          { startDate: "2024-04-03", endDate: "2024-07-01" },
         ],
       };
-      expect(getLastRecruitmentDate(data, true)).toBe("2024-05-01");
+      expect(getLastRecruitmentDate(data, true)).toBe("2024-04-15");
+      // Recruitment is over only once the postings are down, so nothing is filed while one runs.
+      expect(getReadyToFileDate({ ...data, isProfessionalOccupation: true })).toBe("2024-07-02");
+    });
+
+    it("counts the wait from the first day of a step that begins after the rest, when another begins later still", () => {
+      const data = {
+        ...baseData,
+        additionalRecruitmentMethods: [
+          { startDate: "2024-04-01", endDate: "2024-04-30" },
+          { startDate: "2024-05-06", endDate: "2024-05-20" },
+          { date: "2024-05-10" },
+        ],
+      };
+      expect(getLastRecruitmentDate(data, true)).toBe("2024-05-06");
+      expect(getReadyToFileDate({ ...data, isProfessionalOccupation: true })).toBe("2024-06-05");
+    });
+
+    it("takes a posting whose first day isn't entered by its last", () => {
+      const data = { ...baseData, additionalRecruitmentMethods: [{ endDate: "2024-05-20" }, { date: "2024-06-01" }] };
+      expect(getLastRecruitmentDate(data, true)).toBe("2024-05-20");
     });
 
     it("handles sub-entries method as latest", () => {

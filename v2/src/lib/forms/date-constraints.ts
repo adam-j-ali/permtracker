@@ -32,7 +32,8 @@ import {
   needsLaborCertification,
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
-  getMethodLatestDate,
+  lastStepToBegin,
+  methodFirstDay,
   isRecruitmentComplete,
   calculateStepDeadlineUnderPwd,
   stepDeadlineConfigFor,
@@ -128,11 +129,11 @@ const STEP_WHY: OwnWhy = {
 const OWN_WHY: Record<'step' | 'notice' | 'lastExtraStep', OwnWhy> = {
   step: STEP_WHY,
   notice: { ...STEP_WHY, 'pwd-begin': `so its ${NOTICE_MIN_BUSINESS_DAYS} business days fit before your wage determination ends` },
-  // One extra step may still run while the wait does (20 CFR 656.17(e)(1)(ii)).
+  // An extra step may still run while the wait does (20 CFR 656.17(e)(1)(ii)).
   lastExtraStep: {
     ...STEP_WHY,
-    recruitment: 'the last day to file: one extra step can run into the wait',
-    pwd: 'when your wage determination ends: one extra step can run into the wait',
+    recruitment: 'the last day to file: an extra step can run into the wait',
+    pwd: 'when your wage determination ends: an extra step can run into the wait',
   },
 };
 
@@ -298,32 +299,6 @@ function getNofStartDeadline(
 }
 
 /**
- * Determine which additional recruitment method is the "special" (latest-dated) one.
- * Per 20 CFR 656.17(e)(1)(ii), the latest-dated additional method may complete
- * within the quiet period, so it gets a relaxed deadline: min(first+180, pwd).
- *
- * @returns Index of the special method, or -1 if no methods have dates
- */
-function getSpecialMethodIndex(
-  methods: Array<{ method?: string; date?: string; startDate?: string; endDate?: string; subEntries?: Array<{ date?: string; description?: string }> }> | undefined
-): number {
-  if (!methods || methods.length === 0) return -1;
-
-  let latestDate: string | undefined;
-  let latestIndex = -1;
-
-  methods.forEach((method, index) => {
-    const methodDate = getMethodLatestDate(method);
-    if (methodDate && (!latestDate || methodDate > latestDate)) {
-      latestDate = methodDate;
-      latestIndex = index;
-    }
-  });
-
-  return latestIndex;
-}
-
-/**
  * Calculate date constraints for Recruitment Section fields
  *
  * Per perm_flow.md, recruitment fields have BOTH min and max constraints:
@@ -444,10 +419,10 @@ function buildAfterHint(afterDate: string | undefined, deadline: StepDeadline, n
 /**
  * Get date constraints for a specific method's date fields based on its category.
  *
- * Per 20 CFR 656.17(e)(1)(ii), the latest-dated additional method (the "special" one)
- * may complete within the quiet period, so it gets a relaxed deadline:
- * - Special method: min(first+180, pwd)
- * - Other methods: min(first+150, pwd-30)
+ * Per 20 CFR 656.17(e)(1)(ii), one additional method, the last to begin, may fall wholly inside the 30 days before
+ * filing. Every other one has to begin before them and may still be running inside them:
+ * - To begin: min(first+180, pwd) for the last to begin, min(first+150, pwd-30) for the others
+ * - To end: min(first+180, pwd) for all of them
  *
  * @param values - Current form values
  * @param methodType - Method category ('date-range' | 'sub-entries' | 'single-date')
@@ -465,16 +440,13 @@ export function getMethodDateConstraints(
   const { pwdDeterminationDate: pwdDet } = values;
   const pwdLimit = pwdStepLimitFromCase(values);
 
-  // Determine if this method is the "special" one (latest-dated, gets relaxed deadline)
-  const specialIndex = getSpecialMethodIndex(values.additionalRecruitmentMethods);
-  const isSpecial = methodIndex !== undefined && methodIndex === specialIndex;
-
-  // Special method: first+180 (the PWD itself while it limits the case)
-  // Normal method: first+150 (PWD-30 while it limits the case)
-  const deadline = isSpecial
-    ? getSpecialMethodDeadline(firstRecruitmentDate, pwdLimit)
-    : getRecruitmentFieldDeadline('additionalRecruitmentStartDate', firstRecruitmentDate, pwdLimit);
-  const last = lastDay(deadline, isSpecial ? 'lastExtraStep' : 'step');
+  const lastToBegin = methodIndex !== undefined && methodIndex === lastStepToBegin(values.additionalRecruitmentMethods);
+  const endBy = getSpecialMethodDeadline(firstRecruitmentDate, pwdLimit);
+  const beginBy = lastToBegin ? endBy : getRecruitmentFieldDeadline('additionalRecruitmentStartDate', firstRecruitmentDate, pwdLimit);
+  const begun = methodIndex === undefined ? undefined : methodFirstDay(values.additionalRecruitmentMethods?.[methodIndex] ?? {});
+  // Days added one by one: once the first is in time, the rest may run on.
+  const deadline = methodType === 'sub-entries' && begun && beginBy.maxDate && begun <= beginBy.maxDate ? endBy : beginBy;
+  const last = lastDay(deadline, deadline === endBy ? 'lastExtraStep' : 'step');
   const minAfterPwd = pwdDet ? addDaysToDateStr(pwdDet, 1) : undefined;
 
   if (methodType === 'date-range') {
@@ -486,9 +458,9 @@ export function getMethodDateConstraints(
       },
       endDate: {
         min: methodStartDate ? addDaysToDateStr(methodStartDate, 1) : minAfterPwd,
-        ...last,
+        ...lastDay(endBy, 'lastExtraStep'),
         hint: methodStartDate
-          ? buildAfterHint(methodStartDate, deadline, "Enter start date first")
+          ? buildAfterHint(methodStartDate, endBy, "Enter start date first")
           : "Enter start date first",
       },
     };

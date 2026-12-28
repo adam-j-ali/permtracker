@@ -54,7 +54,8 @@ import {
   pwdStepLimitFromCase,
   calculateStepDeadlineUnderPwd,
   getLastRecruitmentDate,
-  getMethodLatestDate,
+  lastStepToBegin,
+  methodFirstDay,
   secondAdInJournal,
   isISODateString,
   RECRUITMENT_WINDOW_DAYS,
@@ -579,16 +580,19 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
 
   const pwdDate = data.pwdDeterminationDate ? new Date(data.pwdDeterminationDate) : null;
 
-  // Determine which method is the "special" one (latest-dated, gets relaxed deadline)
-  const specialIndex = findSpecialMethodIndex(data.additionalRecruitmentMethods);
+  // The last step to begin may fall wholly inside the 30 days before filing; every other one has only to begin before them.
+  const lastToBegin = lastStepToBegin(data.additionalRecruitmentMethods);
 
-  // Compute normal and special max dates
+  // The last day to begin, and the last day to end
   const normalMaxInfo = calculateMethodMaxDate(data, false);
   const specialMaxInfo = calculateMethodMaxDate(data, true);
 
   data.additionalRecruitmentMethods.forEach((method, index) => {
-    const isSpecial = index === specialIndex;
-    const maxDateInfo = isSpecial ? specialMaxInfo : normalMaxInfo;
+    const beginByInfo = index === lastToBegin ? specialMaxInfo : normalMaxInfo;
+    /** The limit a day of this step is past, if any: the first day has to be in time to begin, the rest to end. */
+    const passed = (date: string, begins: boolean) =>
+      [specialMaxInfo, ...(begins ? [beginByInfo] : [])].find((info) => info && new Date(date) > info.date) ?? null;
+    const byDay = (info: NonNullable<ReturnType<typeof passed>>) => `on or before ${format(parseISO(info.dateStr), 'MMM d, yyyy')} (${info.reason})`;
 
     // Validate single-date methods
     if (method.date) {
@@ -600,10 +604,11 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
           path: ['additionalRecruitmentMethods', index, 'date'],
         });
       }
-      if (maxDateInfo && methodDate > maxDateInfo.date) {
+      const late = passed(method.date, true);
+      if (late) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Method date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
+          message: `Method date must be ${byDay(late)}`,
           path: ['additionalRecruitmentMethods', index, 'date'],
         });
       }
@@ -619,6 +624,14 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
           path: ['additionalRecruitmentMethods', index, 'startDate'],
         });
       }
+      const late = passed(method.startDate, true);
+      if (late) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Start date must be ${byDay(late)}`,
+          path: ['additionalRecruitmentMethods', index, 'startDate'],
+        });
+      }
     }
     if (method.endDate) {
       const endDate = new Date(method.endDate);
@@ -629,10 +642,12 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
           path: ['additionalRecruitmentMethods', index, 'endDate'],
         });
       }
-      if (maxDateInfo && endDate > maxDateInfo.date) {
+      // An end with no start stands for the whole step.
+      const late = passed(method.endDate, !method.startDate);
+      if (late) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `End date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
+          message: `End date must be ${byDay(late)}`,
           path: ['additionalRecruitmentMethods', index, 'endDate'],
         });
       }
@@ -640,6 +655,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
 
     // Validate sub-entry methods
     if (method.subEntries) {
+      const firstDay = methodFirstDay(method);
       method.subEntries.forEach((entry, subIndex) => {
         if (!entry.date) return;
         const entryDate = new Date(entry.date);
@@ -650,10 +666,11 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
             path: ['additionalRecruitmentMethods', index, 'subEntries', subIndex, 'date'],
           });
         }
-        if (maxDateInfo && entryDate > maxDateInfo.date) {
+        const late = passed(entry.date, entry.date === firstDay);
+        if (late) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: `Entry date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
+            message: `Entry date must be ${byDay(late)}`,
             path: ['additionalRecruitmentMethods', index, 'subEntries', subIndex, 'date'],
           });
         }
@@ -663,35 +680,13 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
 }
 
 /**
- * Find which method is the "special" one (latest-dated).
- * Returns index of the latest method, or -1 if none have dates.
- */
-function findSpecialMethodIndex(
-  methods: CrossValidationData['additionalRecruitmentMethods']
-): number {
-  if (!methods || methods.length === 0) return -1;
-
-  let latestDate: string | undefined;
-  let latestIndex = -1;
-
-  methods.forEach((method, index) => {
-    const methodDate = getMethodLatestDate(method);
-    if (methodDate && (!latestDate || methodDate > latestDate)) {
-      latestDate = methodDate;
-      latestIndex = index;
-    }
-  });
-
-  return latestIndex;
-}
-
-/**
  * Calculate maximum allowed date for recruitment methods.
  *
  * @param data - Form data
- * @param isSpecial - If true, the relaxed deadline: first+180 (the PWD itself
- *                    while it limits the case). If false, the normal one:
- *                    first+150 (PWD-30 while it limits the case). The PWD rule
+ * @param isSpecial - If true, the last day a step may end, and the last to
+ *                    begin may begin: first+180 (the PWD itself while it limits
+ *                    the case). If false, the last day every other step may
+ *                    begin: first+150 (PWD-30 while it limits the case). The PWD rule
  *                    is pwdStepLimitFromCase (convex/lib/perm/dates/pwdValidity.ts).
  */
 function calculateMethodMaxDate(
@@ -1173,7 +1168,7 @@ function calculateRecruitmentStartDate(data: CaseFormData): string | null {
 }
 
 /**
- * Calculate recruitment end date (MAX of all end dates - last recruitment step).
+ * The day the 30-day wait is counted from (getLastRecruitmentDate).
  * Delegates to lib/perm's getLastRecruitmentDate().
  */
 function calculateRecruitmentEndDate(data: CaseFormData): string | null {
