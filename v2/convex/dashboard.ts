@@ -24,7 +24,8 @@ import {
   buildPwdSubtext,
   mapDeadlineType,
 } from "./lib/dashboardHelpers";
-import { easternDay } from "./lib/time";
+import { daysBetween, easternDay } from "./lib/time";
+import { openTodosOf, todoLabel, TODO_TYPE } from "./lib/todos";
 import { lastStepOf } from "./lib/lastStep";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { waitingCaseRow, waitsOnDecision } from "./lib/waitingCase";
@@ -102,6 +103,28 @@ export const getDeadlines = query({
           });
 
           allDeadlines.push(deadline);
+        }
+
+        // The person's own to-dos on the case (lib/todos.ts), in the same groups, marked as theirs.
+        for (const todo of openTodosOf(caseDoc)) {
+          allDeadlines.push(
+            createDeadlineItem({
+              caseId: caseDoc._id,
+              caseNumber: caseDoc.caseNumber,
+              employerName: caseDoc.employerName,
+              beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
+              ...givenNameOf(caseDoc),
+              ...(ownTitle ? { ownTitle } : {}),
+              positionTitle: caseDoc.positionTitle,
+              type: TODO_TYPE,
+              noteId: todo.noteId,
+              label: todoLabel(todo.words),
+              dueDate: todo.day,
+              daysUntil: daysBetween(todayISO, todo.day),
+              caseStatus: caseDoc.caseStatus as CaseStatus,
+              progressStatus: caseDoc.progressStatus as ProgressStatus,
+            }),
+          );
         }
       } catch (error) {
         // Log error but continue processing other cases - don't fail entire query

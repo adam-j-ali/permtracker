@@ -21,7 +21,8 @@ import AddCaseButton from "./AddCaseButton";
 import { PrintWeek } from "./PrintWeek";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
-import { deadlineLine, oneRowADay } from "@/lib/cases/deadlineRows";
+import { boardLine, oneRowADay } from "@/lib/cases/deadlineRows";
+import { TODO_TYPE } from "@convex/lib/todos";
 
 const GROUPS = [
   { key: "overdue", title: "Overdue" },
@@ -43,7 +44,7 @@ export function openCaseCount(summary: Partial<Record<(typeof OPEN_GROUPS)[numbe
  * ones they are is the rows right under it, late ones first, each with its case and its person.
  */
 export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek" | "thisMonth" | "later">, openCases: number | undefined): string {
-  const line = deadlineLine([...data.overdue, ...data.thisWeek, ...data.thisMonth, ...data.later]);
+  const line = boardLine([...data.overdue, ...data.thisWeek, ...data.thisMonth, ...data.later].map((d) => ({ daysUntil: d.daysUntil, todo: d.type === TODO_TYPE })));
   if (line) return line;
   if (openCases !== undefined && openCases > 0) {
     return `Nothing is due on your ${openCases.toLocaleString("en-US")} open ${openCases === 1 ? "case" : "cases"}. Deadlines appear as you add dates.`;

@@ -60,6 +60,7 @@ type DeadlineItemInput = {
   beneficiaryName: string;
   positionTitle: string;
   type: DeadlineItem["type"];
+  noteId?: string;
   label: string;
   dueDate: string;
   daysUntil: number;

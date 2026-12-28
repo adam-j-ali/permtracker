@@ -3,6 +3,7 @@
  * TypeScript type definitions for dashboard helper functions.
  */
 
+import type { TODO_TYPE } from "./todos";
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import type { FilingNumbers } from "./perm/filed";
@@ -232,7 +233,9 @@ export interface DeadlineItem {
   /** What the case's own pages call it, when no employer or person names it (lib/caseWhose.ts). */
   readonly ownTitle?: string;
   readonly positionTitle: string;
-  readonly type: DeadlineType;
+  /** A central deadline, or the person's own to-do (lib/todos.ts), which carries its note's id. */
+  readonly type: DeadlineType | typeof TODO_TYPE;
+  readonly noteId?: string;
   readonly label: string;
   readonly dueDate: string; // ISO date string (YYYY-MM-DD)
   readonly daysUntil: number;
