@@ -13,7 +13,6 @@ import {
   recordSet,
   RECORD_SET_KEYS,
   setsForPage,
-  sortOf,
   sourceOf,
   type Hidden,
   type RecordAnswer,
@@ -55,22 +54,25 @@ const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs
 const figures = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS });
 const readerOf = (set: RecordSet) => (set.family ? answers.read : figures.read);
 
+/** Words nothing is called: each as long as the one it stands for and more, so a read with them costs what any unknown name's does. */
+const nobody = (v: string) => v.replace(/[a-z0-9]+/gi, (word) => `${"q".repeat(word.length)}zqx`);
+
 /**
- * The search asks by a withheld entity's real name or slug: the box's words, a name field's letters, or a page. It
- * then answers "no match", never the next-closest rows, as the name suggestions and the case search do.
+ * The search asks by a withheld entity's real name or slug: the box's words, a name field's letters, or a page. It is
+ * then read as a name nobody has, so the answer, its dates, its notes and the time it takes are an unknown name's, the
+ * database never sees the name, and nothing says a removal happened. Any other search comes back as it was.
  */
-export function withheldAsked(set: RecordSet, ask: RecordAsk, text: string | null): boolean {
-  // A field naming the other kind (a firm's employers) is asked of that kind's list.
-  for (const f of set.fields) {
-    if (f.kind === "text" && f.names && (ask.filters[f.key] ?? []).some((v) => isWithheldQuery(f.names!, v))) return true;
-  }
-  if (!set.family) return false;
-  const kind = set.family === "firm" ? "attorney" : "employer";
-  const asked = [
-    text,
-    ...set.fields.filter((f) => (f.kind === "text" && f.words) || f.kind === "page").flatMap((f) => ask.filters[f.key] ?? []),
-  ];
-  return asked.some((v) => !!v && isWithheldQuery(kind, v));
+export function asNobody(set: RecordSet, ask: RecordAsk, text: string | null): { ask: RecordAsk; text: string | null } {
+  const own = set.family === "firm" ? "attorney" : "employer";
+  const filters = Object.fromEntries(
+    Object.entries(ask.filters).map(([key, values]) => {
+      const f = fieldOf(set, key);
+      // A field naming the other kind (a firm's employers) is asked of that kind's list.
+      const kind = f?.kind === "text" && f.names ? f.names : set.family && f && ((f.kind === "text" && f.words) || f.kind === "page") ? own : null;
+      return [key, kind ? values.map((v) => (isWithheldQuery(kind, v) ? nobody(v) : v)) : values];
+    }),
+  );
+  return { ask: { ...ask, filters }, text: set.family && text && isWithheldQuery(own, text) ? nobody(text) : text };
 }
 
 /**
@@ -152,16 +154,11 @@ async function linked(set: RecordSet, answer: RecordAnswer): Promise<RecordAnswe
   };
 }
 
-/** An answer with nothing in it, read from nothing. */
-function noMatch(set: RecordSet, ask: RecordAsk, page: number, per: number): RecordAnswer {
-  return { set: set.key, group: [...ask.group], sort: sortOf(set, ask), page, per, refused: [], rows: [], groups: 0, total: { n: 0, sums: {} } };
-}
-
 /** One page of a search's set, with its count, totals and each row's page. */
-export async function readRecords(ask: RecordAsk, text: string | null, page: number, per: number): Promise<RecordAnswer> {
-  const set = recordSet(ask.set);
-  if (!set) throw new Error(`No set is called "${ask.set}"`);
-  if (withheldAsked(set, ask, text)) return noMatch(set, ask, page, per);
+export async function readRecords(typed: RecordAsk, typedText: string | null, page: number, per: number): Promise<RecordAnswer> {
+  const set = recordSet(typed.set);
+  if (!set) throw new Error(`No set is called "${typed.set}"`);
+  const { ask, text } = asNobody(set, typed, typedText);
   if (set.index && !(await indexExists(set.index))) throw new NotBuiltYet(set);
   try {
     const newest = await newestOf(set);
@@ -211,16 +208,16 @@ async function timeReadable(ask: RecordAsk): Promise<RecordSet> {
 }
 
 /** A list's bars by period. */
-export async function readRecordSeries(ask: RecordAsk, text: string | null, grain: Grain): Promise<RecordSeries> {
-  const set = await timeReadable(ask);
-  const held = withheldAsked(set, ask, text) ? { since: null, asOf: null } : await heldOf(set, ask);
-  return recordSeries(ask, text, grain, held, readerOf(set), HIDDEN);
+export async function readRecordSeries(typed: RecordAsk, typedText: string | null, grain: Grain): Promise<RecordSeries> {
+  const set = await timeReadable(typed);
+  const { ask, text } = asNobody(set, typed, typedText);
+  return recordSeries(ask, text, grain, await heldOf(set, ask), readerOf(set), HIDDEN);
 }
 
 /** Two periods of a list and the change between them. */
-export async function readRecordCompare(ask: RecordAsk, text: string | null, request: CompareRequest): Promise<RecordCompare> {
-  const set = await timeReadable(ask);
-  if (withheldAsked(set, ask, text)) throw new NoTimeView();
+export async function readRecordCompare(typed: RecordAsk, typedText: string | null, request: CompareRequest): Promise<RecordCompare> {
+  const set = await timeReadable(typed);
+  const { ask, text } = asNobody(set, typed, typedText);
   return recordCompare(ask, text, request, await heldOf(set, ask), readerOf(set), HIDDEN);
 }
 
@@ -254,8 +251,7 @@ export async function listsHolding(family: "employer" | "firm", slug: string): P
 
 /** A page's rows in one list, as its button opens it; 0 for a withheld name and for a list still being added. */
 async function rowsHeld(set: RecordSet, slug: string): Promise<number> {
-  const ask = pageRecords(set.key, slug);
-  if (withheldAsked(set, ask, null)) return 0;
+  const { ask } = asNobody(set, pageRecords(set.key, slug), null);
   if (set.index && !(await indexExists(set.index))) return 0;
   const plan = planRecords(ask, null, 1, 1, await newestOf(set), HIDDEN);
   if (plan.empty) return 0;

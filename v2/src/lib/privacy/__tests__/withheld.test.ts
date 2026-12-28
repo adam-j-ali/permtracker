@@ -142,11 +142,11 @@ describe("the wiring", () => {
     expect(read("src/lib/db/nameSuggest.ts").match(/if \(isWithheldQuery\(kind, q\)\) return \[\];/g)?.length).toBe(2);
     expect(read("src/lib/caseSearchRequest.ts")).toMatch(/if \(firmText && !firm\) return \{ kind: "noMatch"/);
     expect(read("src/app/api/decided-cases/route.ts")).toMatch(/isWithheldQuery\("attorney", narrow\.attorney\)/);
-    // The master search's lists of employers and law firms: a withheld name asked answers nothing, and a withheld
-    // entity's row is never listed (the read drops it).
+    // The master search's lists of employers and law firms: a withheld name asked is read as a name nobody has, so it
+    // answers as an unknown one, and a withheld entity's row is never listed (the read drops it).
     const records = read("src/lib/db/records.ts");
-    expect(records).toMatch(/if \(withheldAsked\(set, ask, text\)\) return noMatch\(set, ask, page, per\);/);
-    expect(records).toMatch(/return asked\.some\(\(v\) => !!v && isWithheldQuery\(kind, v\)\);/);
+    expect(records.match(/const \{ ask, text \} = asNobody\(set, typed, typedText\);/g)?.length).toBe(3);
+    expect(records).toMatch(/isWithheldQuery\(kind, v\) \? nobody\(v\) : v/);
     expect(records).toMatch(/heldReader\(\{[^}]*withheld: "drop" \}\)/);
     // Words that match a withheld entity without naming it whole: its rows are left out of every statement the view
     // runs (rows, totals, groups, the file), from the same settings the masker reads, and a firm's employers one by one.
