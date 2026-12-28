@@ -15,9 +15,9 @@ import { formatDays } from "@/lib/format";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
-import { denialLine } from "@/lib/uscis/denialLine";
+import { receiptAdvice } from "@/lib/uscis/receiptAdvice";
 import { receiptDoubt } from "@/lib/uscis/receipt";
-import { statusPath, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
+import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { OWN_MEANING } from "@/lib/uscisStatusPages";
@@ -102,7 +102,7 @@ export function ReceiptStatusCard({
   const since = formatAsOf(began) ?? began;
   const held = uscisDay ? daysBetween(uscisDay, seen.checked_on) : 0;
   const title = uscisStatusTitle(seen.status);
-  const todo = denialLine(seen, easternDay()) ?? (title ? whatToDo(title) : null);
+  const todo = receiptAdvice(seen, easternDay());
   const means = title ? OWN_MEANING[title]?.means : null;
   return (
     <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">

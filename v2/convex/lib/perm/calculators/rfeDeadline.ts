@@ -23,14 +23,18 @@ import { federalHolidayName } from "../dates/holidays";
 export const USCIS_MAIL_DAYS = 3;
 export const RFE_MAX_RESPONSE_DAYS = 84;
 export const NOID_MAX_RESPONSE_DAYS = 30;
+/** The forms USCIS gives 30 days for, and that period. */
+const SHORT_RFE_FORMS: ReadonlySet<string> = new Set(["I-539", "I-601A", "N-400"]);
+const SHORT_RFE_RESPONSE_DAYS = 30;
 
 /**
  * The latest day the answer to one dated `noticeDate` can be due: the longest period USCIS may give, by mail. Null for a
  * notice of intent to revoke, which has no such cap in the rules.
  */
-export function latestResponseDay(noticeDate: string, notice: "deny" | "revoke" | null = null): string | null {
+export function latestResponseDay(noticeDate: string, notice: "deny" | "revoke" | null = null, form: string | null = null): string | null {
   if (notice === "revoke") return null;
-  return rfeResponseDeadline({ noticeDate, responseDays: notice === "deny" ? NOID_MAX_RESPONSE_DAYS : RFE_MAX_RESPONSE_DAYS, mailed: true }).due;
+  const asked = form && SHORT_RFE_FORMS.has(form) ? SHORT_RFE_RESPONSE_DAYS : RFE_MAX_RESPONSE_DAYS;
+  return rfeResponseDeadline({ noticeDate, responseDays: notice === "deny" ? NOID_MAX_RESPONSE_DAYS : asked, mailed: true }).due;
 }
 
 export interface RfeDeadlineInput {
