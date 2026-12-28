@@ -559,6 +559,8 @@ export interface CalendarCaseData
   ownDates?: { label: string; date: string; field?: string }[];
   /** The case's own to-dos still to be done (convex/lib/todos.ts) */
   todos?: Todo[];
+  /** What a law firm asks for on a case it shares with this account (convex/clientAsks.ts mine) */
+  asks?: { id: string; words: string; day: string }[];
   /** A DACA, TPS or asylum case's own days ahead (convex/lib/roadDays.ts), sent only while their switch is on */
   roadDays?: { type: CalendarRoadDayType; date: string }[];
 

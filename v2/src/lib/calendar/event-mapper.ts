@@ -13,6 +13,7 @@
  */
 
 import { todoLabel, TODO_TYPE } from "@convex/lib/todos";
+import { askLabel } from "@convex/lib/clientAsks";
 import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import { ownCaseDeadlineLabel } from "@convex/lib/perm/deadlines/ownCaseWords";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
@@ -251,6 +252,12 @@ export function caseToCalendarEvents(
   for (const { noteId, words, day } of caseData.todos ?? []) {
     const label = todoLabel(words);
     pushDay(TODO_TYPE, day, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, TODO_TYPE, day)}-${noteId}`, "other");
+  }
+
+  // A firm's ask is the reader's own thing to do, drawn and filtered as their to-dos are: never a legal deadline.
+  for (const { id, words, day } of caseData.asks ?? []) {
+    const label = askLabel(words);
+    pushDay(TODO_TYPE, day, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, TODO_TYPE, day)}-${id}`, "other");
   }
 
   // A closed case has no progress to show, as on its card.

@@ -6,6 +6,7 @@
  */
 import { K1_MARRY_LABEL } from "@convex/lib/k1Road";
 import { todoLabel } from "@convex/lib/todos";
+import { askLabel } from "@convex/lib/clientAsks";
 import { format, parseISO } from "date-fns";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { caseBasisOf, type CaseBasis } from "@convex/lib/perm/greenCard";
@@ -35,6 +36,19 @@ export interface SharedCalendarCase {
   case: object;
 }
 
+/** What a firm asks for on one case it shares with the account (convex/clientAsks.ts mine). */
+export interface AskedCase {
+  linkId: string;
+  title: string;
+  sharedBy: string;
+  asks: readonly { id: string; words: string; day: string }[];
+}
+
+/** A case's asks as a row of the full calendar: nothing on it but them, so no date of the case is drawn twice. */
+export function askCalendarRow(a: AskedCase): CalendarQueryRow {
+  return { id: a.linkId, employerName: a.title, beneficiaryIdentifier: "", positionTitle: "", caseStatus: "i140", progressStatus: "filed", asks: a.asks } as unknown as CalendarQueryRow;
+}
+
 export interface CalendarCase {
   /** The case's id, or a shared case's link. */
   id: string;
@@ -54,6 +68,8 @@ export interface CalendarDay {
   words: string;
   /** Something to do by the day, never just a date. */
   due: boolean;
+  /** Something a law firm asked for by this day: to do, never a legal deadline. */
+  ask?: boolean;
   /** May be offered for the person's own Google Calendar: an asylum, TPS or DACA day never is. */
   exportable: boolean;
   of: CaseName | null;
@@ -82,7 +98,7 @@ function inOneLine(all: readonly string[]): string {
 export function byDay(days: readonly CalendarDay[]): CalendarDayGroup[] {
   const groups = new Map<string, CalendarDay[]>();
   for (const d of days) {
-    const key = `${d.caseId}|${d.date}|${d.due}`;
+    const key = `${d.caseId}|${d.date}|${d.due}|${d.ask === true}`;
     groups.set(key, [...(groups.get(key) ?? []), d]);
   }
   return [...groups].map(([key, list]) => {
@@ -181,6 +197,7 @@ export function accountCalendar(
   calendarRows: readonly CalendarQueryRow[],
   today: string,
   shared: readonly SharedCalendarCase[] = [],
+  asked: readonly AskedCase[] = [],
 ): { cases: CalendarCase[]; ahead: CalendarDay[]; past: CalendarDay[] } {
   const live = liveCases(rows);
   const many = manyCases(live as WhoseRow[]) || shared.length > 0;
@@ -231,6 +248,12 @@ export function accountCalendar(
     }
     // The person's own to-dos, a late one too, never offered to another calendar.
     for (const t of shown?.todos ?? []) add(ahead, day(t.day, todoLabel(t.words), { due: true, exportable: false }));
+  }
+  // A late one stays with what's coming up, as a to-do does. It never goes to another calendar.
+  for (const a of asked) {
+    for (const { id, words, day } of a.asks) {
+      ahead.push({ key: `${a.linkId}|ask|${id}`, caseId: a.linkId, href: sharedCasePath(a.linkId), date: day, words: askLabel(words), due: false, ask: true, exportable: false, of: { title: sharedCaseName(a), named: true } });
+    }
   }
   return { cases, ahead: ahead.sort((a, b) => a.date.localeCompare(b.date)), past: past.sort((a, b) => b.date.localeCompare(a.date)) };
 }

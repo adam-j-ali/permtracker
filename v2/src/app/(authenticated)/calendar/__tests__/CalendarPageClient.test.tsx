@@ -20,6 +20,9 @@ const state = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+// One list, so the memo that reads it holds still between renders.
+const NO_ASKS: never[] = [];
+
 vi.mock("convex/react", () => ({
   useQuery: (ref: string, args?: { showCompleted: boolean; showClosed: boolean } | "skip") => {
     if (args === "skip") return undefined;
@@ -30,6 +33,7 @@ vi.mock("convex/react", () => ({
     }
     if (ref === "calendar:getCalendarPreferences") return state.preferences;
     if (ref === "clientCaseLinks:sharedDates") return state.shared;
+    if (ref === "clientAsks:mine") return NO_ASKS;
     return { googleCalendarConnected: true };
   },
   useMutation: () => ({ withOptimisticUpdate: () => state.save }),
@@ -43,6 +47,7 @@ vi.mock("@convex/_generated/api", () => ({
     },
     users: { currentUserProfile: "users:currentUserProfile" },
     clientCaseLinks: { sharedDates: "clientCaseLinks:sharedDates" },
+    clientAsks: { mine: "clientAsks:mine" },
   },
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/calendar", useRouter: () => ({ push: state.push }) }));
