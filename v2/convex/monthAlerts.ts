@@ -57,6 +57,7 @@ import {
   MONTH_ENDS, monthMail, monthTarget,
   telegramMonthOpen,
 } from "./lib/monthAlerts";
+import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("MonthAlerts");
 
@@ -404,6 +405,7 @@ export const recordReached = internalMutation({
         await ctx.scheduler.runAfter(0, internal.telegramSend.sendForMonth, { form: f.form });
       }
       if (!target.open || f.reached === null) continue;
+      if (FOLLOW_PUSH_ON) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForFollows, { topic: "month", target: f.form });
       if ((await owedFollows(ctx, f.form, f.reached, 1)).rows.length > 0) {
         await ctx.scheduler.runAfter(scheduled * SEND_SPACING_MS, internal.monthAlerts.sendForForm, { form: f.form });
         scheduled++;

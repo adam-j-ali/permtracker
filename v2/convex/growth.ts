@@ -54,6 +54,7 @@ const STARTED = {
   blockPushAlerts: "browser",
   queuePushAlerts: "browser",
   employerPushAlerts: "browser",
+  followPushAlerts: "browser",
 } as const satisfies Record<string, AlertKind>;
 
 type Counted = Pick<GrowthDay, "accounts" | "cases" | "alerts"> & { receipts: NonNullable<GrowthDay["receipts"]> };

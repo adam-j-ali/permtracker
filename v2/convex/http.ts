@@ -75,9 +75,10 @@ import { bearerToken, HISTORY_BODY_MAX_CHARS, parseHistory, parseResults, RESULT
 import { checkTurnstile, DATA_CLEARANCE_ACTION } from "./lib/turnstileVerify";
 import { callerIp } from "./lib/callerIp";
 import { ipHash as hashIp } from "./lib/ipHash";
-import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { OFF_REPLY as USCIS_PUSH_OFF_REPLY } from "./uscisPushAlerts";
 import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
+import { OFF_REPLY as FOLLOW_PUSH_OFF_REPLY } from "./followPushAlerts";
 import { OFF_REPLY as QUEUE_PUSH_OFF_REPLY } from "./queuePushAlerts";
 import { OFF_REPLY as EMPLOYER_PUSH_OFF_REPLY } from "./employerPushAlerts";
 import { serveFeed } from "./calendarFeeds";
@@ -3976,6 +3977,57 @@ http.route({
     return json(await ctx.runMutation(internal.blockPushAlerts.stop, { endpointHash }), 200);
   }),
 });
+
+/**
+ * Browser push for a followed filing month, posted time or policy kinds (followPushAlerts.ts), under each email form's
+ * own path. Off (FOLLOW_PUSH_ON), the subscribe routes answer 404 before reading anything; the stop routes always work.
+ */
+for (const topic of ["month", "posted", "policy"] as const) {
+  const subscribePath = `/${topic}-alert/push`;
+  const stopPath = `${subscribePath}/stop`;
+  for (const path of [subscribePath, stopPath]) {
+    http.route({
+      path,
+      method: "OPTIONS",
+      handler: httpAction(async (_ctx, req) => new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) })),
+    });
+  }
+  const answer = (req: Request, body: unknown, status: number) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req.headers.get("Origin")), "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  http.route({
+    path: subscribePath,
+    method: "POST",
+    handler: httpAction(async (ctx, req) => {
+      if (!FOLLOW_PUSH_ON) return answer(req, { ok: false, message: FOLLOW_PUSH_OFF_REPLY }, 404);
+      const parsed = await pushSubscribeBody(req, { form: 120, month: 7, office: 16, groups: 600 });
+      if ("error" in parsed) return answer(req, { ok: false, message: parsed.error }, parsed.status);
+      const { form, month, office, groups } = parsed.fields as Record<string, string | undefined>;
+      const result = await ctx.runMutation(internal.followPushAlerts.subscribe, {
+        topic,
+        form,
+        month,
+        office,
+        groups,
+        subscription: parsed.subscription,
+        endpointHash: parsed.endpointHash,
+        ipHash: parsed.ipHash,
+      });
+      return answer(req, result, result.ok ? 200 : result.throttled ? 429 : 400);
+    }),
+  });
+  http.route({
+    path: stopPath,
+    method: "POST",
+    handler: httpAction(async (ctx, req) => {
+      const endpointHash = await pushStopHash(req);
+      if (!endpointHash) return answer(req, { ok: false, message: "Malformed request." }, 400);
+      return answer(req, await ctx.runMutation(internal.followPushAlerts.stop, { topic, endpointHash }), 200);
+    }),
+  });
+}
 
 /**
  * Browser push for DOL's queue reaching a month (queuePushAlerts.ts) and an employer's moves (employerPushAlerts.ts),

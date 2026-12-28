@@ -8,6 +8,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
+import { FollowPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { isQueued, replyHeading } from "@/lib/alertReply";
@@ -114,7 +115,8 @@ export function PolicySignup({
         </p>
       ) : (
         <AlertNote id={noteId} className="mt-3" />
-      )}
+      )}{" "}
+      <FollowPushAlert topic="policy" fields={{ groups: groups.join(",") }} className="mt-3" />
     </form>
   );
 }

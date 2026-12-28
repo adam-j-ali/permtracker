@@ -31,7 +31,8 @@ describe("alert topics", () => {
     const schema = readFileSync(join(process.cwd(), "convex/schema.ts"), "utf8");
     const tables = [...schema.matchAll(/^ {2}(\w+PushAlerts): defineTable\(/gm)].map((m) => m[1]!);
     expect(tables.length).toBeGreaterThan(0);
-    expect(sorted(own.flatMap((t) => (t.push ? [t.push] : [])))).toEqual(sorted(tables));
+    // Three topics share followPushAlerts, so each table is counted once.
+    expect(sorted([...new Set(own.flatMap((t) => (t.push ? [t.push] : [])))])).toEqual(sorted(tables));
   });
 
   it("carry the pipeline match on the wage request's own case follow, on every channel", () => {
@@ -46,8 +47,8 @@ describe("alert topics", () => {
   });
 
   it("say which topics each channel doesn't carry yet", () => {
-    // A filing month follow has no browser notification; a posted time follow is email only (convex/postedAlerts.ts).
+    // Posted times and policy changes have no chat follow yet.
     expect(topicsWithout("telegram")).toEqual(["posted", "policy"]);
-    expect(topicsWithout("push")).toEqual(["month", "posted", "policy"]);
+    expect(topicsWithout("push")).toEqual([]);
   });
 });

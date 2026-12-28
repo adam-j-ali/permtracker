@@ -94,6 +94,7 @@ import type * as emailPrefs from "../emailPrefs.js";
 import type * as emailedEstimates from "../emailedEstimates.js";
 import type * as employerAlerts from "../employerAlerts.js";
 import type * as employerPushAlerts from "../employerPushAlerts.js";
+import type * as followPushAlerts from "../followPushAlerts.js";
 import type * as employerWeek from "../employerWeek.js";
 import type * as estimateRecords from "../estimateRecords.js";
 import type * as extensionLink from "../extensionLink.js";
@@ -741,6 +742,7 @@ declare const fullApi: ApiFromModules<{
   emailedEstimates: typeof emailedEstimates;
   employerAlerts: typeof employerAlerts;
   employerPushAlerts: typeof employerPushAlerts;
+  followPushAlerts: typeof followPushAlerts;
   employerWeek: typeof employerWeek;
   estimateRecords: typeof estimateRecords;
   extensionLink: typeof extensionLink;

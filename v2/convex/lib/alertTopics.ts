@@ -1,6 +1,6 @@
 /**
  * Every alert topic a person can follow, and what it's called on each channel: email (convex/lib/alertKinds.ts, also
- * the `kind` in emailed links), browser notifications (one table a topic) and Telegram (convex/lib/telegramKinds.ts).
+ * the `kind` in emailed links), browser notifications (one table a topic, or followPushAlerts shared by three) and Telegram (convex/lib/telegramKinds.ts).
  *
  * Each channel grew its own list, so one topic went by two ids (a USCIS receipt is "uscis" in email and its links,
  * "receipt" in Telegram) and nothing said which channels a topic lacks. alertTopics.test.ts fails a kind any channel
@@ -17,7 +17,8 @@ export type PushTable =
   | "uscisPushAlerts"
   | "blockPushAlerts"
   | "queuePushAlerts"
-  | "employerPushAlerts";
+  | "employerPushAlerts"
+  | "followPushAlerts";
 
 export interface AlertTopic {
   /** The email alert's kind, and the `kind` in its emailed links. */
@@ -38,13 +39,14 @@ export const ALERT_TOPICS = {
   queue: { email: "queue", push: "queuePushAlerts", telegram: "queue" },
   employer: { email: "employer", push: "employerPushAlerts", telegram: "employer" },
   // USCIS reaching a form's filing month, for someone with no receipt number (convex/monthAlerts.ts), by email or in
-  // Telegram (behind TELEGRAM_MONTH_OPEN). A browser follow would need a table of its own first.
-  month: { email: "month", push: null, telegram: "month" },
-  // USCIS posting a new processing time for a form or a field office (convex/postedAlerts.ts). Email only for now: a
-  // browser or a chat follow would need a table and a kind of its own first.
-  posted: { email: "posted", push: null, telegram: null },
-  // A policy change of a followed kind (convex/policyAlerts.ts). Email only, for the same reason.
-  policy: { email: "policy", push: null, telegram: null },
+  // Telegram (behind TELEGRAM_MONTH_OPEN). Its browser follow, and the next two topics', share one table
+  // (convex/followPushAlerts.ts, behind FOLLOW_PUSH_ON).
+  month: { email: "month", push: "followPushAlerts", telegram: "month" },
+  // USCIS posting a new processing time for a form or a field office (convex/postedAlerts.ts). No chat follow yet: it
+  // would need a kind of its own first.
+  posted: { email: "posted", push: "followPushAlerts", telegram: null },
+  // A policy change of a followed kind (convex/policyAlerts.ts). No chat follow yet, for the same reason.
+  policy: { email: "policy", push: "followPushAlerts", telegram: null },
   // A PERM that may follow a watched wage request (convex/lib/pipelineMatch.ts) rides on the wage request's own follow
   // on every channel: the email's case alert, the browser's case notification and the chat's case follow, so it has no
   // table or kind of its own (RIDES_ON_CASE).

@@ -17,6 +17,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { isQueued, replyHeading } from "@/lib/alertReply";
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
+import { FollowPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
@@ -132,7 +133,8 @@ export function PostedFollowForm({
         </p>
       ) : (
         <AlertNote id={noteId} className="mt-3" />
-      )}
+      )}{" "}
+      <FollowPushAlert topic="posted" fields={{ form, office: office?.code ?? "" }} className="mt-3" />
     </form>
   );
 }
