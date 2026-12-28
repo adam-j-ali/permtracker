@@ -532,9 +532,9 @@ function getSpecialMethodDeadline(
   let hint = '';
   if (maxDate) {
     if (limitingFactor === 'recruitment') {
-      hint = `By ${formatDateForDisplay(maxDate)}, may complete during the 30-day quiet period`;
+      hint = `By ${formatDateForDisplay(maxDate)}, which may be inside the 30-day quiet period`;
     } else if (limitingFactor === 'pwd') {
-      hint = `By ${formatDateForDisplay(maxDate)}, may complete up to PWD expiration`;
+      hint = `By ${formatDateForDisplay(maxDate)}, the day the PWD expires`;
     } else if (limitingFactor === 'pwd-begin') {
       hint = `By ${formatDateForDisplay(maxDate)}, ${BEGIN_BY_PWD}`;
     }

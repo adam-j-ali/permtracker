@@ -90,7 +90,8 @@ import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { countLiveCases } from "./lib/liveCases";
 import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
-import { caseTitle, givenNameOf } from "./lib/caseLabel";
+import { caseTitle, givenNameOf, whoseWord } from "./lib/caseLabel";
+import { isOwnCaseMarked } from "./lib/caseWhose";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { isUserSuspended } from "./lib/suspension";
@@ -133,6 +134,8 @@ export interface DeadlineReminder {
   journalAd?: boolean;
   /** It goes to the person waiting on the case, in their own words (perm/deadlines/ownCaseWords.ts). */
   ownWords?: boolean;
+  /** Whose case it is, on the account's own or its family's, unless its owner named it (lib/caseLabel.ts whoseWord). */
+  whose?: string;
   deadlineDate: string; // ISO date string
   daysUntilDeadline: number;
   /** What a notice about the person's own case is kept as told by (lib/caseNotices.ts). */
@@ -298,6 +301,18 @@ export const getCasesNeedingReminders = internalQuery({
       const userTz = profile?.timezone || DEFAULT_USER_TIMEZONE;
       // No reminder day before the case was made was ever missed.
       const madeOn = easternDay(caseDoc._creationTime);
+      // Whose case it is and who's told: the same on every reminder of it.
+      const given = givenNameOf(caseDoc);
+      const ofCase = {
+        userId: caseDoc.userId,
+        caseId: caseDoc._id,
+        employerName: caseDoc.employerName,
+        beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+        ...given,
+        ...(!given.roadName && (switches.ownWords || isOwnCaseMarked(caseDoc)) ? { whose: whoseWord(caseDoc.householdRole) } : {}),
+        userEmail,
+        userPrefs,
+      };
 
       // Helper to check and add deadline reminders.
       // Uses timezone-aware "today" based on the deadline type's timezone rule.
@@ -336,8 +351,7 @@ export const getCasesNeedingReminders = internalQuery({
             }
 
             reminders.push({
-              userId: caseDoc.userId,
-              caseId: caseDoc._id,
+              ...ofCase,
               deadlineType,
               ...(requestForm ? { requestForm } : {}),
               ...(requestNotice ? { requestNotice } : {}),
@@ -346,11 +360,6 @@ export const getCasesNeedingReminders = internalQuery({
               ...(switches.ownWords ? { ownWords: true } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,
-              employerName: caseDoc.employerName,
-              beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-              ...givenNameOf(caseDoc),
-              userEmail,
-              userPrefs,
             });
 
             // Only add once per deadline type (use the closest matching interval)
@@ -377,17 +386,11 @@ export const getCasesNeedingReminders = internalQuery({
           })
         ) {
           reminders.push({
-            userId: caseDoc.userId,
-            caseId: caseDoc._id,
+            ...ofCase,
             deadlineType: d.type,
             early: true,
             deadlineDate: d.date,
             daysUntilDeadline: daysUntilDeadline(d.date, d.type, userTz),
-            employerName: caseDoc.employerName,
-            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-            ...givenNameOf(caseDoc),
-            userEmail,
-            userPrefs,
           });
         }
       }
@@ -401,16 +404,10 @@ export const getCasesNeedingReminders = internalQuery({
           if (existingKeys.has(key)) continue;
           existingKeys.add(key);
           reminders.push({
-            userId: caseDoc.userId,
-            caseId: caseDoc._id,
+            ...ofCase,
             deadlineType: HEARING_REMINDER_TYPE,
             deadlineDate: hearing.date,
             daysUntilDeadline: daysUntil,
-            employerName: caseDoc.employerName,
-            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-            ...givenNameOf(caseDoc),
-            userEmail,
-            userPrefs,
           });
         }
       }
@@ -424,16 +421,10 @@ export const getCasesNeedingReminders = internalQuery({
           if (!existingKeys.has(key)) {
             existingKeys.add(key);
             reminders.push({
-              userId: caseDoc.userId,
-              caseId: caseDoc._id,
+              ...ofCase,
               deadlineType: ASYLUM_INTERVIEW_REMINDER_TYPE,
               deadlineDate: caseDoc.asylumInterviewDate,
               daysUntilDeadline: daysUntil,
-              employerName: caseDoc.employerName,
-              beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-              ...givenNameOf(caseDoc),
-              userEmail,
-              userPrefs,
             });
           }
         }
@@ -445,16 +436,10 @@ export const getCasesNeedingReminders = internalQuery({
         const today = getTodayInTimezone(userTz);
         if (look && lookAgainDue(look, today) && !existingKeys.has(`${caseDoc._id}:${VISA_LOOK_REMINDER_TYPE}:${today}:0`)) {
           reminders.push({
-            userId: caseDoc.userId,
-            caseId: caseDoc._id,
+            ...ofCase,
             deadlineType: VISA_LOOK_REMINDER_TYPE,
             deadlineDate: today,
             daysUntilDeadline: 0,
-            employerName: caseDoc.employerName,
-            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-            ...givenNameOf(caseDoc),
-            userEmail,
-            userPrefs,
           });
         }
       }
@@ -465,16 +450,10 @@ export const getCasesNeedingReminders = internalQuery({
         const reached = nvcNewlyReached(caseDoc, nvc, today);
         if (reached && !caseDoc.nvcDaysTold?.includes(reached.key)) {
           reminders.push({
-            userId: caseDoc.userId,
-            caseId: caseDoc._id,
+            ...ofCase,
             deadlineType: NVC_DAY_TYPES[reached.key],
             deadlineDate: today,
             daysUntilDeadline: 0,
-            employerName: caseDoc.employerName,
-            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-            ...givenNameOf(caseDoc),
-            userEmail,
-            userPrefs,
           });
         }
       }
@@ -484,17 +463,11 @@ export const getCasesNeedingReminders = internalQuery({
         const today = getTodayInTimezone(userTz);
         for (const { type, key } of caseNoticesDue(caseDoc, notices, sideOf(profile) === "waiting", today, again)) {
           reminders.push({
-            userId: caseDoc.userId,
-            caseId: caseDoc._id,
+            ...ofCase,
             deadlineType: type,
             noticeKey: key,
             deadlineDate: today,
             daysUntilDeadline: 0,
-            employerName: caseDoc.employerName,
-            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-            ...givenNameOf(caseDoc),
-            userEmail,
-            userPrefs,
           });
         }
       }
@@ -509,16 +482,10 @@ export const getCasesNeedingReminders = internalQuery({
           if (existingKeys.has(key)) continue;
           existingKeys.add(key);
           reminders.push({
-            userId: caseDoc.userId,
-            caseId: caseDoc._id,
+            ...ofCase,
             deadlineType: d.type,
             deadlineDate: d.date,
             daysUntilDeadline: d.daysUntil,
-            employerName: caseDoc.employerName,
-            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-            ...givenNameOf(caseDoc),
-            userEmail,
-            userPrefs,
           });
         }
       }

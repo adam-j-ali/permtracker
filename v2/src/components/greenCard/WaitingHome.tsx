@@ -9,7 +9,7 @@ import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
-import { caseNameOf } from "@/lib/myCase/whose";
+import { caseNameOf, manyCases } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
 import { workVisaWhen } from "@/lib/greenCard/workVisaWhen";
 import { StepRows } from "./StepRows";
@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { upperFirst } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 import { optClock } from "@convex/lib/optRoad";
@@ -99,34 +100,28 @@ export function WaitingHome(): ReactNode {
   const main = greenCardRoad ? mainCaseOf(rows.filter((c) => (c.caseType ?? "green-card") === "green-card" && !hasNoGreenCard(c)) as never) : null;
   const saysWhen = (c: CaseRow): JourneyLane =>
     String(c._id) === String(main?._id)
-      ? { ...laneOf(c, today), answer: <div ref={setAnswerSlot} className="empty:hidden" /> }
-      : { ...laneOf(c, today), when: <LaneWhen c={c as unknown as Record<string, unknown>} /> };
+      ? { ...laneOf(c, rows, today), answer: <div ref={setAnswerSlot} className="empty:hidden" /> }
+      : { ...laneOf(c, rows, today), when: <LaneWhen c={c as unknown as Record<string, unknown>} /> };
   const lanes: JourneyLane[] = [
     ...(road ? [saysWhen(road)] : []),
     ...others.map((c) => saysWhen(c)),
-    ...household.map((c) => familyLaneOf(c, today)),
+    ...household.map((c) => familyLaneOf(c, rows, today)),
     ...(visa
       ? [
           {
             key: String(visa._id),
-            title: roadNameOf(visa, "H-1B"),
-            named: roadNameOf(visa, "") !== "",
+            ...laneName(visa, rows, "H-1B"),
             steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
             when: <LaneWhen c={visa as unknown as Record<string, unknown>} />,
           },
         ]
       : []),
-    ...seasonal.map((c) => {
-      const name = caseNameOf(c, rows);
-      return {
-        key: String(c._id),
-        // A lane is named by its kind alone, as the others are ("H-1B", "DACA").
-        title: name.title.replace(/^Your (?=H-2|CW-1)/, ""),
-        named: name.named,
-        steps: seasonalSteps(c).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
-        when: <LaneWhen c={c as unknown as Record<string, unknown>} />,
-      };
-    }),
+    ...seasonal.map((c) => ({
+      key: String(c._id),
+      ...laneName(c, rows, caseNameOf(c, rows).title.replace(/^Your /, "")),
+      steps: seasonalSteps(c).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
+      when: <LaneWhen c={c as unknown as Record<string, unknown>} />,
+    })),
   ];
   // The case the page answers for leads; the rest keep their order.
   const yourDates = (
@@ -189,23 +184,32 @@ export function WaitingHome(): ReactNode {
 }
 
 /** A spouse's or child's road: its own lane, named for them ("Your spouse's case"), their own name for it first. */
-function familyLaneOf(c: CaseRow, today: string): JourneyLane {
-  const lane = laneOf(c, today);
+function familyLaneOf(c: CaseRow, cases: readonly CaseRow[], today: string): JourneyLane {
+  const lane = laneOf(c, cases, today);
   const kind = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown }) ?? "case";
   const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
   return { ...lane, mine: false, title: roadNameOf(c, `Your ${whose}`), when: <LaneWhen c={c as unknown as Record<string, unknown>} household /> };
 }
 
 /**
- * A case's lane: its road's steps (caseRoadView), named by the road itself: a green card road by what it rests on and
- * how it finishes ("Employment (PERM)", "Family, consular processing"); a TPS,
- * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
+ * A lane's name: beside the person's other cases the one name every page gives the case ("Your green card through a
+ * job", caseWhose.ts), on its own its kind (`alone`). The person's own name for it wins.
  */
-function laneOf(c: CaseRow, today: string): JourneyLane {
+function laneName(c: CaseRow, cases: readonly CaseRow[], alone: string): Pick<JourneyLane, "title" | "named"> {
+  if (manyCases(cases)) return caseNameOf(c, cases);
+  return { title: roadNameOf(c, alone), named: roadNameOf(c, "") !== "" };
+}
+
+/**
+ * A case's lane: its road's steps (caseRoadView). On its own a green card road is named by what it rests on and how it
+ * finishes ("Employment (PERM)", "Family, consular processing"), and a TPS, DACA or naturalization road, with no green
+ * card at its end, by its own short name.
+ */
+function laneOf(c: CaseRow, cases: readonly CaseRow[], today: string): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
   const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
-  const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
-  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", steps, next: asylumNextStep(c as never, today) };
+  const name = laneName(c, cases, short ? upperFirst(short) : (greenCardRoadTitle(c as never) ?? "Your case"));
+  return { key: String(c._id), ...name, steps, next: asylumNextStep(c as never, today) };
 }
 
 /**
