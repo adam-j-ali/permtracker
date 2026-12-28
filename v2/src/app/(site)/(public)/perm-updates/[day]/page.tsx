@@ -12,6 +12,8 @@ import { changed, updatesDayDate } from "@/lib/pageDates";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { withSocialCard } from "@/lib/socialCard";
 
 /**
  * One DOL day's PERM decisions (/perm-updates/2026-11-10): the address a person pastes into a chat.
@@ -34,12 +36,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { day } = await params;
   const label = longDate(day);
   if (!label) notFound();
-  return {
-    title: `PERM Decisions on ${label}`,
+  const title = `PERM Decisions on ${label}`;
+  return withSocialCard({
+    title,
     description: `The PERM cases the Department of Labor certified, denied and saw withdrawn on ${label}, the filing dates they came from, and every case it moved.`,
     alternates: { canonical: `/perm-updates/${day}` },
     robots: { index: false, follow: true },
-  };
+    openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, url: `/perm-updates/${day}` },
+  }, "today");
 }
 
 export default async function PermUpdatesDayPage({ params }: { params: Promise<Params> }) {

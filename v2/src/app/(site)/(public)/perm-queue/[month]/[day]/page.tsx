@@ -18,6 +18,8 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { withSocialCard } from "@/lib/socialCard";
 
 /**
  * One filing day: every PERM case, wage request, H-1B LCA and H-2A, H-2B and CW-1 filing DOL's
@@ -44,12 +46,14 @@ const href = (iso: string) => `/perm-queue/${iso.slice(0, 7)}/${iso.slice(8, 10)
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const day = dayOf(await params);
   if (!day) notFound();
-  return {
-    title: `Filed ${longDate(day)}: PERM, PWD, H-1B`,
+  const title = `Filed ${longDate(day)}: PERM, PWD, H-1B`;
+  return withSocialCard({
+    title,
     description: `Every PERM case, wage request and H-1B LCA filed on ${longDate(day)}, with each one's status at DOL today.`,
     alternates: { canonical: href(day) },
     robots: { index: false, follow: true },
-  };
+    openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, url: href(day) },
+  }, "perm-queue");
 }
 
 export default async function FiledOnDayPage({ params }: { params: Promise<Params> }) {
