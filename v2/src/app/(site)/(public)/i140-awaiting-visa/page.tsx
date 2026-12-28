@@ -184,7 +184,7 @@ export default async function I140AwaitingVisaPage() {
     { label: "Approved", keys: indiaNewest.map((y) => y.approved), descending: true },
     { label: "Denied", keys: indiaNewest.map((y) => y.denied), descending: true, fold: true },
     { label: "Pending", keys: indiaNewest.map((y) => y.pending), descending: true, fold: true },
-    { label: "Denied, of decided", keys: indiaNewest.map((y) => (y.denialRate !== null ? y.denied / (y.approved + y.denied) : null)), descending: true, fold: true },
+    { label: "Denied, of decided", keys: indiaNewest.map((y) => y.denialRate), descending: true, fold: true },
   ].map((c, i) => ({ ...c, className: `py-1.5 pr-3 font-bold ${i ? "text-right" : ""}` }));
 
   return (
