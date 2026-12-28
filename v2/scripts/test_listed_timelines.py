@@ -35,6 +35,11 @@ check(held() == [(1, "eb3")], "a row taken off the list is gone at the next buil
 listed.write(db, columns, [])
 check(held() == [], "no rows sent empties the table")
 
+listed.drop(db)
+listed.drop(db)
+check(not db._conns["main"].execute("SELECT 1 FROM sqlite_master WHERE name = ?", (listed.TABLE,)).fetchall(),
+      "dropped when the site sends none, and dropping twice is fine")
+
 try:
     listed.write(db, [["row_no", "INTEGER"], ["a; DROP TABLE x", "TEXT"]], [])
     check(False, "a column name it doesn't take is refused")

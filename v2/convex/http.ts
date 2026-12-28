@@ -4253,9 +4253,8 @@ http.route({
     const refused = await watchedGate(req);
     if (refused) return refused;
     const [board, timelines, consular, cases, reports, details, asylum, forms] = await Promise.all([
-      // The public list's own rows, for the master search: nothing the list doesn't show. Closed, none are read, and
-      // the empty list sent replaces whatever the server's table held.
-      LISTED_SEARCH_OPEN ? ctx.runQuery(api.communityTimelines.board, {}) : { rows: [] },
+      // The public list's own rows, for the master search: nothing the list doesn't show. Closed, none are read or sent.
+      LISTED_SEARCH_OPEN ? ctx.runQuery(api.communityTimelines.board, {}) : null,
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.
@@ -4273,8 +4272,7 @@ http.route({
     return serverJson(
       {
         ok: true,
-        listed: listedSearchRows(board.rows as BoardRow[]),
-        listedColumns: LISTED_COLUMNS,
+        ...(board ? { listed: listedSearchRows(board.rows as BoardRow[]), listedColumns: LISTED_COLUMNS } : {}),
         timelines, consular, cases, reports, details,
         ...(asylum ? { asylum } : {}),
         ...(forms ? { afterCard: forms } : {}),

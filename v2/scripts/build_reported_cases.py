@@ -976,7 +976,7 @@ def build(a: argparse.Namespace) -> int:
         details = [detail_row(r) for r in raw_details] if raw_details is not None else None
         # The asylum timelines, never merged with anything; None when Convex sent none, open or not.
         asylum = sources.pop("asylum", None)
-        # The listed timelines, their own table and merged with nothing; None without Convex's list.
+        # The listed timelines, their own table and merged with nothing; None when the site sends none.
         listed, columns = sources.pop("listed", None), sources.pop("listed_columns", None)
         # The timelines' account updates, for the account codes' figures; None without Convex's timelines.
         events = account_events(sources["timelines"]) if sources.get("timelines") else None
@@ -1011,6 +1011,8 @@ def build(a: argparse.Namespace) -> int:
         steps.write_steps(db, steps.step_rows(cases, dt.date.fromisoformat(et_today())))
         if listed is not None:
             lib_listed_timelines.write(db, columns, listed)
+        elif shared is not None:  # the site sends none while the search is closed: nothing stays behind
+            lib_listed_timelines.drop(db)
         bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
         if asylum is not None:
             import lib_reported_summary as rs
