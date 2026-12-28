@@ -31,9 +31,18 @@ For what the status means and what to do while it's open, read [what to do when 
 
 ## DOL publishes no RFI timing
 
-DOL's [processing times page](https://flag.dol.gov/processingtimes) publishes PERM averages for one queue only: analyst review, the ordinary line of cases waiting for an analyst. Its latest reads <DolNow show="average" />.
+DOL's [processing times page](https://flag.dol.gov/processingtimes) publishes a PERM average for one queue only, analyst review.
 
-RFIs get no figure of their own. DOL leaves out the averages for its other queues, naming audits and supervised recruitment, because those cases are a small share of the PERM workload.
+<SideBySide
+  sides={[
+    { name: "Analyst review", sub: "The ordinary line of cases waiting for an analyst" },
+    { name: "RFI", sub: "Cases that left that line for a question" }
+  ]}
+  rows={[
+    { what: "DOL's published average", cells: [{ text: <DolNow show="average" />, tint: "good" }, { text: "None of its own", tint: "bad" }] }
+  ]}
+  note="DOL leaves out the averages for its other queues, naming audits and supervised recruitment, because those cases are a small share of the PERM workload."
+/>
 
 The rule behind an RFI sets no time either. [20 CFR 656.20(d)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.20) says only that before a final determination "the Certifying Officer may: (1) Request supplemental information and/or documentation". The date for the reply is on the letter, and the RFI issued guide explains [where that deadline comes from](/guides/perm-rfi-issued-what-to-do#where-the-deadline-comes-from).
 

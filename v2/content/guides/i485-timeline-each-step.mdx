@@ -75,9 +75,16 @@ Bring the appointment notice (every one, if you got more than one) and a valid p
   ]}
 />
 
-If you miss it without doing this, USCIS can treat your application as abandoned and deny it. You also have to reschedule to use a different center, because another one won't take you on the day.
+<Fork
+  ask="What if the day doesn't work?"
+  ways={[
+    { when: "You miss it without rescheduling", then: "USCIS can treat your application as abandoned and deny it", tint: "bad", picture: "wait" },
+    { when: "You want a different center", then: "Reschedule first", note: "Another center won't take you on the day", tint: "wait", picture: "map" },
+    { when: "USCIS closes your center", then: "It reschedules you itself", note: "For weather or a federal closing. A new notice comes by mail", tint: "good", picture: "email" }
+  ]}
+/>
 
-If USCIS closes the center on your day, for weather or a federal closing, it reschedules you itself and mails a new notice. It did that for every center on December 24, 2026. Check its [office closings page](https://www.uscis.gov/about-us/uscis-office-closings) the morning you go.
+USCIS closed every center on December 24, 2026. Check its [office closings page](https://www.uscis.gov/about-us/uscis-office-closings) the morning you go.
 
 The rest is from USCIS's page on [preparing for your biometric services appointment](https://www.uscis.gov/forms/filing-guidance/preparing-for-your-biometric-services-appointment).
 
