@@ -1,6 +1,6 @@
 /**
  * The regulations behind each date calculator, one list each: the calculator folds it under "The rules behind it",
- * and the API and the assistants send it beside their answer (src/lib/api/dateReads.ts).
+ * and the API and the assistants send it beside their answer (src/lib/api/dateCalculations.ts).
  */
 import { I751_FILING_WINDOW_DAYS, NOID_MAX_RESPONSE_DAYS, USCIS_MAIL_DAYS } from "@/lib/perm";
 
@@ -61,3 +61,11 @@ export const ANNUAL_ASYLUM_FEE_RULES = [
 
 /** What every calculated date carries, on the page and in an answer. */
 export const DEADLINE_NOTICE = "Calculated estimate. Verify all dates with official DOL/USCIS sources and a licensed attorney.";
+
+/** What the cap-gap answer says about its edge cases, on its page and from the API. */
+export const CAP_GAP_NOTES = {
+  noGap: "The OPT runs past the H-1B start, so there's no gap to bridge.",
+  optEnded:
+    "The OPT had ended by the day the petition was filed. The rule extends the student's status and the OPT work authorization the student holds. With the OPT over, there's none to extend. Ask the school's DSO what the record shows.",
+  ends: "It ends at once if the petition, or the change of status in it, is rejected, denied, revoked or withdrawn.",
+};

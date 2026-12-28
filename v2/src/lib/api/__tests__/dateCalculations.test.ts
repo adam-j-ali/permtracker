@@ -1,64 +1,153 @@
 import { describe, expect, it } from "vitest";
 
-import { calculatePWDExpiration, rfeResponseDeadline } from "@convex/lib/perm";
+import {
+  calculateCapGap,
+  calculatePWDExpiration,
+  calculateRFIDueDate,
+  greenCardRenewalWindow,
+  i751FilingWindow,
+  n400EarliestFiling,
+  rfeResponseDeadline,
+} from "@convex/lib/perm";
+import { annualFeeDue } from "@/lib/asylumClock";
+import { CAP_GAP_NOTES } from "@/lib/calculatorRules";
+import { eadExtension } from "@/lib/eadExtension";
+import { permDeadlines } from "@/lib/permDeadlines";
 
-import { calculateDates, DATE_CALCULATION_NAMES } from "../dateCalculations";
+import { calculateDates, DATE_CALCULATION_NAMES, type DatedDay, type DateCalculationName } from "../dateCalculations";
 
 const TODAY = "2026-12-28";
-const ask = (values: Record<string, string>) => (name: string) => values[name] ?? "";
-const run = (calculation: string, values: Record<string, string>) => calculateDates(calculation, ask(values), TODAY);
+const run = (calculation: string, values: Record<string, string>) =>
+  calculateDates(calculation, (name) => values[name] ?? "", TODAY);
+const answer = (calculation: string, values: Record<string, string>) => {
+  const r = run(calculation, values);
+  if (!r.ok) throw new Error(r.message);
+  return r.data as { dates: DatedDay[]; summary: string | null; warnings: string[]; notice: string };
+};
 
-/** One ask that works for each calculation, so none ships without reaching its rule. */
-const WORKING: Record<string, Record<string, string>> = {
-  perm_filing: { determined: "2026-03-10", firstStep: "2026-04-01", lastStep: "2026-05-15" },
-  pwd_validity: { determined: "2026-03-10" },
-  perm_audit: { received: "2026-06-02" },
-  uscis_rfe: { noticeDate: "2026-06-02", responseDays: "84", mailed: "yes" },
-  cap_gap: { requestedStart: "2027-10-01", filed: "2027-04-15", optEnds: "2027-06-30" },
-  i751_window: { cardExpires: "2027-06-30" },
-  green_card_renewal: { cardExpires: "2027-06-30" },
-  citizenship_early_filing: { residentSince: "2022-03-10", basis: "five_years" },
-  work_permit_extension: { cardExpires: "2025-09-30", category: "c9", renewalReceived: "2025-09-10" },
-  annual_asylum_fee: { filed: "2025-03-01" },
+interface Case {
+  normal: Record<string, string>;
+  /** The day the rule gives for the normal ask, among the answer's dates. */
+  expected: () => string;
+  /** A leap day, a weekend, June 30 or the case with nothing to extend. */
+  edge: [Record<string, string>, (a: ReturnType<typeof answer>) => void];
+  refused: [Record<string, string>, string];
+}
+
+const first = (a: ReturnType<typeof answer>) => a.dates[0]?.date;
+const filing = { determined: "2026-03-10", firstStep: "2026-04-01", lastStep: "2026-05-15" };
+const gap = { requestedStart: "2027-10-01", filed: "2027-04-15", optEnds: "2027-06-30" };
+const ead = { cardExpires: "2025-09-30", category: "c9", renewalReceived: "2025-09-10" };
+
+const CASES: Record<DateCalculationName, Case> = {
+  perm_filing: {
+    normal: filing,
+    expected: () =>
+      permDeadlines({ pwdDate: filing.determined, firstRecruitment: filing.firstStep, lastRecruitment: filing.lastStep })!.rows[0]!.date,
+    edge: [
+      { determined: filing.determined, firstStep: filing.firstStep },
+      (a) => {
+        expect(a.dates.map((d) => d.label)).not.toContain("Ready to file the ETA-9089");
+        expect(a.warnings).toContain("Send lastStep to get the first day the application can be filed.");
+      },
+    ],
+    refused: [{}, "Send determined"],
+  },
+  pwd_validity: {
+    normal: { determined: "2026-03-10" },
+    expected: () => calculatePWDExpiration("2026-03-10"),
+    // Issued in the window where the determination runs 90 days rather than to June 30.
+    edge: [{ determined: "2026-05-15" }, (a) => expect(first(a)).toBe(calculatePWDExpiration("2026-05-15"))],
+    refused: [{ determined: "2026-02-30" }, "real day"],
+  },
+  perm_audit: {
+    normal: { letterDate: "2026-06-02" },
+    expected: () => calculateRFIDueDate("2026-06-02"),
+    edge: [{ letterDate: "2028-01-30" }, (a) => expect(first(a)).toBe(calculateRFIDueDate("2028-01-30"))],
+    refused: [{ received: "2026-06-02" }, "Send letterDate"],
+  },
+  uscis_rfe: {
+    normal: { noticeDate: "2026-06-02", responseDays: "84", mailed: "yes" },
+    expected: () => rfeResponseDeadline({ noticeDate: "2026-06-02", responseDays: 84, mailed: true }).due,
+    // Thirty days from here is a Saturday, so it moves to the next business day.
+    edge: [
+      { noticeDate: "2026-06-04", responseDays: "30", mailed: "no" },
+      (a) => expect(first(a)).toBe(rfeResponseDeadline({ noticeDate: "2026-06-04", responseDays: 30, mailed: false }).due),
+    ],
+    refused: [{ noticeDate: "2026-06-02", responseDays: "84" }, "Send mailed"],
+  },
+  cap_gap: {
+    normal: gap,
+    expected: () => calculateCapGap(gap).until,
+    edge: [
+      { ...gap, optEnds: "2027-10-15" },
+      (a) => {
+        expect(a.dates).toEqual([]);
+        expect(a.summary).toBe(CAP_GAP_NOTES.noGap);
+      },
+    ],
+    refused: [{ requestedStart: "2027-10-01", filed: "2027-04-15" }, "Send optEnds"],
+  },
+  i751_window: {
+    normal: { cardExpires: "2027-06-30" },
+    expected: () => i751FilingWindow({ cardExpires: "2027-06-30", today: TODAY }).opens,
+    edge: [{ cardExpires: "2028-02-29" }, (a) => expect(first(a)).toBe(i751FilingWindow({ cardExpires: "2028-02-29", today: TODAY }).opens)],
+    refused: [{ cardExpires: "June 2027" }, "real day"],
+  },
+  green_card_renewal: {
+    normal: { cardExpires: "2027-06-30" },
+    expected: () => greenCardRenewalWindow({ cardExpires: "2027-06-30", today: TODAY }).opens,
+    edge: [{ cardExpires: "2028-02-29" }, (a) => expect(first(a)).toBe(greenCardRenewalWindow({ cardExpires: "2028-02-29", today: TODAY }).opens)],
+    refused: [{}, "Send cardExpires"],
+  },
+  citizenship_early_filing: {
+    normal: { residentSince: "2022-03-10", basis: "five_years" },
+    expected: () => n400EarliestFiling({ residentSince: "2022-03-10", path: "five" }).earliest,
+    edge: [
+      { residentSince: "2024-02-29", basis: "five_years" },
+      (a) => expect(first(a)).toBe(n400EarliestFiling({ residentSince: "2024-02-29", path: "five" }).earliest),
+    ],
+    refused: [{ residentSince: "2022-03-10" }, "Send basis"],
+  },
+  work_permit_extension: {
+    normal: ead,
+    expected: () => {
+      const v = eadExtension({ cardExpires: ead.cardExpires, renewalReceived: ead.renewalReceived, category: "C09", sameCategory: true, i94Until: null });
+      return v.kind === "extended" ? v.through : ead.cardExpires;
+    },
+    // No renewal filed, so nothing is extended and only the card's own day is given.
+    edge: [{ cardExpires: ead.cardExpires, category: "c9" }, (a) => expect(a.dates.map((d) => d.date)).toEqual([ead.cardExpires])],
+    refused: [{ cardExpires: ead.cardExpires }, "Send category"],
+  },
+  annual_asylum_fee: {
+    normal: { filed: "2025-03-01" },
+    expected: () => annualFeeDue("2025-03-01", TODAY),
+    edge: [{ filed: "2024-02-29" }, (a) => expect(first(a)).toBe(annualFeeDue("2024-02-29", TODAY))],
+    refused: [{ filed: "2027-01-01" }, "after today"],
+  },
 };
 
 describe("the date calculations behind /v1/dates and calculate_date", () => {
-  it("has a working ask for each, and each says its rules aren't legal advice", () => {
-    expect(Object.keys(WORKING).sort()).toEqual([...DATE_CALCULATION_NAMES].sort());
-    for (const [name, values] of Object.entries(WORKING)) {
-      const r = run(name, values);
-      expect(r.ok, `${name}: ${r.ok ? "" : r.message}`).toBe(true);
-      if (!r.ok) continue;
-      expect((r.data.dates as unknown[]).length, name).toBeGreaterThan(0);
-      expect(r.data.notice, name).toContain("isn't legal advice");
-    }
+  it.each(DATE_CALCULATION_NAMES)("%s gives its rule's day, holds its edge and refuses what it can't use", (name) => {
+    const c = CASES[name];
+    const a = answer(name, c.normal);
+    expect(a.dates.map((d) => d.date)).toContain(c.expected());
+    expect(a.notice).toContain("isn't legal advice");
+    c.edge[1](answer(name, c.edge[0]));
+    const no = run(name, c.refused[0]);
+    expect(no.ok ? "" : no.message).toContain(c.refused[1]);
   });
 
-  it("answers the days the site's own rules give", () => {
-    const pwd = run("pwd_validity", WORKING.pwd_validity!);
-    expect(pwd.ok && (pwd.data.dates as { date: string }[])[0]!.date).toBe(calculatePWDExpiration("2026-03-10"));
-    const rfe = run("uscis_rfe", WORKING.uscis_rfe!);
-    expect(rfe.ok && (rfe.data.dates as { date: string }[])[0]!.date).toBe(rfeResponseDeadline({ noticeDate: "2026-06-02", responseDays: 84, mailed: true }).due);
-    const ead = run("work_permit_extension", WORKING.work_permit_extension!);
-    expect(ead.ok && ead.data.summary).toContain("Extended through");
+  it("says status only when the OPT had ended before the filing", () => {
+    const a = answer("cap_gap", { ...gap, filed: "2027-07-10" });
+    expect(a.dates[0]!.label).toBe("Status extended until");
+    expect(a.warnings).toContain(CAP_GAP_NOTES.optEnded);
   });
 
-  it("takes the same values packed into one string", () => {
-    const packed = run("perm_filing", { values: "determined=2026-03-10&firstStep=2026-04-01&lastStep=2026-05-15" });
-    expect(packed).toEqual(run("perm_filing", WORKING.perm_filing!));
-  });
-
-  it("refuses a missing or unreal date rather than guessing one", () => {
-    for (const [values, said] of [
-      [{}, "Send determined"],
-      [{ determined: "2026-02-30" }, "real day"],
-      [{ determined: "next month" }, "real day"],
-    ] as const) {
-      const r = run("pwd_validity", values);
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.message).toContain(said);
-    }
-    expect(run("uscis_rfe", { noticeDate: "2026-06-02", responseDays: "84" }).ok).toBe(false);
+  it("takes values packed into one string, and refuses a name the calculation doesn't take", () => {
+    expect(run("perm_filing", { values: new URLSearchParams(filing).toString() })).toEqual(run("perm_filing", filing));
+    const r = run("perm_filing", { values: "determined=2026-03-10&laststep=2026-05-15" });
+    expect(r.ok ? "" : r.message).toContain("doesn't take laststep. It takes: determined, firstStep, lastStep.");
     expect(run("constructor", {}).ok).toBe(false);
   });
 });

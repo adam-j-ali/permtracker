@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { DateRuler } from "@/components/tools/DateRuler";
-import { CAP_GAP_RULES } from "@/lib/calculatorRules";
+import { CAP_GAP_NOTES, CAP_GAP_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { Verdict } from "@/components/tools/Insight";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -108,12 +108,10 @@ export function CapGapPart() {
       />{" "}
       {r ? (
         <div className="mt-4">
-          {!r.gap ? <Note><KeepWhole>{"The OPT runs past the H-1B start, so there's no gap to bridge."}</KeepWhole></Note> : null}
+          {!r.gap ? <Note><KeepWhole>{CAP_GAP_NOTES.noGap}</KeepWhole></Note> : null}
           {!r.optValidAtFiling ? (
             <Note>
-              The OPT had ended by the day the petition was filed. The rule extends the student&apos;s status and the OPT work
-              authorization the student holds. With the OPT over, there&apos;s none to extend. Ask the school&apos;s DSO what
-              the record shows.
+              <KeepWhole>{CAP_GAP_NOTES.optEnded}</KeepWhole>
             </Note>
           ) : null}
           <p className="mt-4 text-base leading-relaxed">
@@ -121,7 +119,7 @@ export function CapGapPart() {
             {r.byApproval
               ? ", the approved petition's start date, which comes before April 1."
               : " while the petition is pending. Once it's approved, it runs until the approved start date if that's earlier."}{" "}
-            It ends at once if the petition, or the change of status in it, is rejected, denied, revoked or withdrawn.
+            {CAP_GAP_NOTES.ends}
           </p>{" "}
           <RuleNotes
             items={CAP_GAP_RULES}

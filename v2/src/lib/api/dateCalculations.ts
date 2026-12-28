@@ -19,6 +19,7 @@ import { easternDay } from "@convex/lib/time";
 import { annualFeeDue, FEE_PENALTIES_ON_HOLD } from "@/lib/asylumClock";
 import {
   ANNUAL_ASYLUM_FEE_RULES,
+  CAP_GAP_NOTES,
   CAP_GAP_RULES,
   DEADLINE_NOTICE,
   GREEN_CARD_RENEWAL_RULES,
@@ -32,6 +33,7 @@ import {
 import { SITE_URL } from "@/lib/constants/site";
 import { EAD_CATEGORIES, eadExtension, eadVerdictText } from "@/lib/eadExtension";
 import { permDeadlines } from "@/lib/permDeadlines";
+import { softFail } from "@/lib/softRead";
 
 import type { ReadResult } from "./reads";
 
@@ -55,8 +57,12 @@ interface Calculation {
   path: string;
   rules: string[];
   source: string;
+  /** The names this calculation reads; anything else packed into `values` is refused. */
+  takes: readonly string[];
   work: (ask: Asked, today: string) => Worked;
 }
+
+const FAILED = "Those dates couldn't be worked out.";
 
 /** What a caller's words couldn't give the calculation, said back to them. */
 class Unreadable extends Error {}
@@ -95,18 +101,21 @@ export const DATE_CALCULATIONS = {
     path: "/tools/perm-deadline-calculator",
     rules: PERM_FILING_RULES,
     source: "Worked out from the dates sent, by 20 CFR 656.10, 656.17 and 656.40",
+    takes: ["determined", "firstStep", "lastStep"],
     work: (a) => {
-      const r = permDeadlines({
-        pwdDate: a.day("determined", "the day DOL issued the wage determination"),
-        firstRecruitment: a.maybeDay("firstStep", "the first recruitment step") ?? "",
-        lastRecruitment: a.maybeDay("lastStep", "the last recruitment step") ?? "",
-      });
-      if (!r) throw new Unreadable("Those dates couldn't be worked out. Check each is a real day.");
+      const pwdDate = a.day("determined", "the day DOL issued the wage determination");
+      const firstRecruitment = a.maybeDay("firstStep", "the first recruitment step") ?? "";
+      const lastRecruitment = a.maybeDay("lastStep", "the last recruitment step") ?? "";
+      const r = permDeadlines({ pwdDate, firstRecruitment, lastRecruitment });
+      // The days are already checked, so no answer here is a fault of ours.
+      if (!r) throw new Error("permDeadlines gave no answer for real days");
+      const missing = !lastRecruitment ? "lastStep" : !firstRecruitment ? "firstStep" : null;
       return {
         dates: r.rows.map((row) => on(row.label, row.date, row.detail)),
         summary: null,
         warnings: [
           ...r.warnings,
+          ...(missing ? [`Send ${missing} to get the first day the application can be filed.`] : []),
           ...(r.shutdownRecruitmentEnd
             ? [`This recruitment ended during the 2025 government shutdown (${long(r.shutdownRecruitmentEnd)}), which DOL treated differently. The calculator's page explains it.`]
             : []),
@@ -118,6 +127,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/pwd-validity",
     rules: PWD_VALIDITY_RULES,
     source: "Worked out from the date sent, by 20 CFR 656.40(c) and DOL's wage-year rule",
+    takes: ["determined"],
     work: (a) => ({
       dates: [on("Wage determination expires", calculatePWDExpiration(a.day("determined", "the day DOL issued it")))],
       summary: null,
@@ -128,11 +138,12 @@ export const DATE_CALCULATIONS = {
     path: "/tools/rfi-deadline",
     rules: RFI_RULES,
     source: "Worked out from the date sent, by 20 CFR 656.20",
+    takes: ["letterDate"],
     work: (a) => ({
       dates: [
         on(
           "Answer due",
-          calculateRFIDueDate(a.day("received", "the date of the audit letter or request")),
+          calculateRFIDueDate(a.day("letterDate", "the date on the audit letter or request, not the day it arrived")),
           "30 days. A day printed on the letter replaces this one.",
         ),
       ],
@@ -144,6 +155,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/rfe-response-deadline",
     rules: USCIS_RFE_RULES,
     source: "Worked out from the notice's date, by 8 CFR 103.2(b)(8) and 103.8(b)",
+    takes: ["noticeDate", "responseDays", "mailed"],
     work: (a) => {
       const noticeDate = a.day("noticeDate", "the date on the notice");
       const days = Number(a.text("responseDays"));
@@ -164,6 +176,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/cap-gap-calculator",
     rules: CAP_GAP_RULES,
     source: "Worked out from the dates sent, by 8 CFR 214.2(f)(5)(vi)",
+    takes: ["requestedStart", "filed", "optEnds", "approvedStart"],
     work: (a) => {
       const r = calculateCapGap({
         requestedStart: a.day("requestedStart", "the H-1B start date the petition asks for"),
@@ -171,14 +184,12 @@ export const DATE_CALCULATIONS = {
         optEnds: a.day("optEnds", "the last day of the OPT work authorization"),
         approvedStart: a.maybeDay("approvedStart", "the approved petition's start date"),
       });
+      if (!r.gap) return { dates: [], summary: CAP_GAP_NOTES.noGap, warnings: [] };
+      const what = r.optValidAtFiling ? "Status and OPT work authorization" : "Status";
       return {
-        dates: [on("Status and OPT work authorization extended until", r.until, r.byApproval ? "The approved petition's start date, which comes before April 1." : "April 1, or the approved start date if that's earlier.")],
+        dates: [on(`${what} extended until`, r.until, r.byApproval ? "The approved petition's start date, which comes before April 1." : "April 1, or the approved start date if that's earlier.")],
         summary: null,
-        warnings: [
-          ...(!r.gap ? ["The OPT runs past the H-1B start, so there's no gap to bridge."] : []),
-          ...(!r.optValidAtFiling ? ["The OPT had ended by the day the petition was filed, so there's no work authorization to extend."] : []),
-          "It ends at once if the petition, or the change of status in it, is rejected, denied, revoked or withdrawn.",
-        ],
+        warnings: [...(!r.optValidAtFiling ? [CAP_GAP_NOTES.optEnded] : []), CAP_GAP_NOTES.ends],
       };
     },
   },
@@ -186,6 +197,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/i751-filing-window",
     rules: I751_RULES,
     source: "Worked out from the card's date, by 8 CFR 216.4(a)",
+    takes: ["cardExpires"],
     work: (a, today) => {
       const r = i751FilingWindow({ cardExpires: a.day("cardExpires", "the date on the conditional green card"), today });
       return {
@@ -199,6 +211,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/green-card-renewal",
     rules: GREEN_CARD_RENEWAL_RULES,
     source: "Worked out from the card's date, by 8 CFR 264.5",
+    takes: ["cardExpires"],
     work: (a, today) => {
       const r = greenCardRenewalWindow({ cardExpires: a.day("cardExpires", "the date on the green card"), today });
       return {
@@ -212,6 +225,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/n400-early-filing",
     rules: N400_RULES,
     source: "Worked out from the dates sent, by INA 334(a) and 8 CFR 334.2(b)",
+    takes: ["residentSince", "basis", "marriedOn", "spouseCitizenSince"],
     work: (a) => {
       const basis = a.text("basis");
       if (basis !== "five_years" && basis !== "married_three_years") {
@@ -239,6 +253,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/ead-extension",
     rules: [],
     source: "Worked out from the dates sent, by 8 CFR 274a.13(d) and (e)",
+    takes: ["cardExpires", "category", "renewalReceived", "sameCategory", "i94Until"],
     work: (a) => {
       const cardExpires = a.day("cardExpires", "the Card Expires date on the work permit");
       const category = a.text("category").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -265,6 +280,7 @@ export const DATE_CALCULATIONS = {
     path: "/tools/annual-asylum-fee",
     rules: ANNUAL_ASYLUM_FEE_RULES,
     source: "Worked out from the filing day, by H.R. 1 and USCIS's notice at 91 FR 62540",
+    takes: ["filed"],
     work: (a, today) => {
       const filed = a.day("filed", "the day USCIS received the Form I-589");
       if (filed > today) throw new Unreadable("The filing date is after today.");
@@ -287,13 +303,15 @@ export function calculateDates(calculation: string, get: DateAsk, today = easter
   const c: Calculation = DATE_CALCULATIONS[calculation as DateCalculationName];
   // One parameter may carry them all, which is how the assistant's tool sends them.
   const packed = new URLSearchParams(get("values"));
+  const unknown = [...packed.keys()].filter((name) => !c.takes.includes(name));
+  if (unknown.length) return bad(`${calculation} doesn't take ${unknown.join(", ")}. It takes: ${c.takes.join(", ")}.`);
   let worked: Worked;
   try {
     worked = c.work(asked((name) => get(name) || packed.get(name) || ""), today);
   } catch (err) {
     if (err instanceof Unreadable) return bad(err.message);
-    // A calculator refuses a date it can't use in words of its own.
-    return bad(err instanceof Error ? err.message : "Those dates couldn't be worked out.");
+    // Anything else is a fault: recorded, and answered without its own words.
+    return softFail("api.calculateDates", { ok: false as const, status: 503 as const, code: "unavailable", message: FAILED })(err);
   }
   return {
     ok: true,

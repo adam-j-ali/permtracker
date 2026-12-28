@@ -915,7 +915,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "determined", in: "query", required: false, apiOnly: true, description: "The day DOL issued the prevailing wage determination. For perm_filing and pwd_validity.", example: "2026-03-10", format: "date" },
       { name: "firstStep", in: "query", required: false, apiOnly: true, description: "The first recruitment step, for perm_filing.", example: "2026-04-01", format: "date" },
       { name: "lastStep", in: "query", required: false, apiOnly: true, description: "The last recruitment step, for perm_filing.", example: "2026-05-15", format: "date" },
-      { name: "received", in: "query", required: false, apiOnly: true, description: "The date of the audit letter or request, for perm_audit.", example: "2026-06-02", format: "date" },
+      { name: "letterDate", in: "query", required: false, apiOnly: true, description: "The date on the audit letter or request, not the day it arrived, for perm_audit.", example: "2026-06-02", format: "date" },
       { name: "noticeDate", in: "query", required: false, apiOnly: true, description: "The date on the USCIS notice, for uscis_rfe.", example: "2026-06-02", format: "date" },
       { name: "responseDays", in: "query", required: false, apiOnly: true, description: "The days the notice gives, 1 to 84, for uscis_rfe.", example: 84, type: "integer", minimum: 1, maximum: 84 },
       { name: "mailed", in: "query", required: false, apiOnly: true, description: "yes if USCIS mailed the notice, no if it posted it to the online account, for uscis_rfe.", example: "yes", enum: ["yes", "no"] },

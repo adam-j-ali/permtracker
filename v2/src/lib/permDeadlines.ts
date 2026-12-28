@@ -1,6 +1,6 @@
 /**
  * The PERM filing dates from a wage determination and recruitment dates, for every surface that answers them: the
- * calculator at /tools/perm-deadline-calculator, the API and the assistants (readDates, src/lib/api/dateReads.ts).
+ * calculator at /tools/perm-deadline-calculator, the API and the assistants (calculateDates, src/lib/api/dateCalculations.ts).
  * The rules are convex/lib/perm's; this lays them out. Plain module: it stores nothing.
  */
 import {
