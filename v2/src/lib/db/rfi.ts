@@ -646,17 +646,27 @@ export async function getSmallStageRecords(): Promise<StageRecord[]> {
   // employer of every pending case (about 80,000): 1.7 s on a quiet night, 13 s under load (Dec 2 2026). The
   // index counts each stage with the test record in, so a stage within SMALL_STAGE_SLACK of the line is read
   // too, and the line is applied below to its real rows only.
+  // It steps from one stage name to the next and stops counting a stage at the line: counting every pending case read
+  // the whole index, about a second from disk and past the 20-second limit while a release was going live.
   const r = await rows<Record<string, unknown>>(
-    `WITH small AS (
-       SELECT current_status AS status FROM perm_case_status INDEXED BY case_status_stage
-        WHERE ${PENDING}
-        GROUP BY current_status HAVING COUNT(*) < ?
+    `WITH RECURSIVE stage(status) AS (
+       SELECT MIN(current_status) FROM perm_case_status
+       UNION ALL
+       SELECT (SELECT MIN(p.current_status) FROM perm_case_status p WHERE p.current_status > stage.status)
+         FROM stage WHERE stage.status IS NOT NULL
+     ),
+     small AS (
+       SELECT status FROM stage
+        WHERE status IS NOT NULL
+          AND (SELECT COUNT(*) FROM (
+                SELECT 1 FROM perm_case_status o INDEXED BY case_status_stage
+                 WHERE o.current_status = stage.status AND o.${PENDING} LIMIT ?1)) < ?1
      )
      SELECT c.current_status AS status, c.employer_name, c.job_title,
             substr(c.filing_date, 1, 7) AS month
        FROM small JOIN perm_case_status c INDEXED BY case_status_stage
          ON c.current_status = small.status AND c.${PENDING}
-      WHERE c.${NOT_FIXTURE}
+      WHERE c.employer_name IS NOT ?2
       ORDER BY c.current_status, c.filing_date`,
     [SMALL_STAGE_MAX + SMALL_STAGE_SLACK, TEST_FIXTURE_EMPLOYER],
   );
