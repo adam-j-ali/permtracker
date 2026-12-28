@@ -73,7 +73,7 @@ const FAQS = [
   },
   {
     q: "What are my odds at my wage level?",
-    a: "DHS estimated them in the final rule: about 15% at level I, 31% at level II, 46% at level III and 61% at level IV, against about 30% for everyone under the old random draw. That's DHS's estimate from past petitions, and it assumes employers keep their current wages. It isn't a count from a lottery that has run.",
+    a: "DHS estimated them in the final rule: about 15% at level I, 31% at level II, 46% at level III and 61% at level IV, against about 30% for everyone under the old random draw. That's DHS's estimate from past petitions, and it assumes employers keep their current wages. DHS worked it out before any weighted lottery had run, so it isn't a count from one.",
   },
   {
     q: "Why did the odds jump in FY2025?",
