@@ -252,7 +252,6 @@ export const FIELD_LABELS: Record<string, string> = {
   rfiEntries: 'RFI',
   rfeEntries: 'RFE',
   notes: 'Notes',
-  tags: 'Tags',
 };
 
 const RECRUITMENT_METHOD_WORDS: Record<string, string> = {
@@ -646,20 +645,6 @@ export function buildCaseUpdate(
       changes.push(`Add note: "${params.addNote.content.slice(0, 80)}"${params.addNote.dueDate ? `, due ${day(params.addNote.dueDate)}` : ''}`);
     }
     args.notes = list;
-  }
-
-  // Tags.
-  if (params.addTags?.length || params.removeTags?.length) {
-    const before = current.tags ?? [];
-    const remove = new Set((params.removeTags ?? []).map((t) => t.toLowerCase()));
-    const kept = before.filter((t) => !remove.has(t.toLowerCase()));
-    const add = (params.addTags ?? []).filter((t) => !kept.some((k) => k.toLowerCase() === t.toLowerCase()));
-    const next = [...kept, ...add];
-    if (next.length !== before.length || next.some((t, i) => t !== before[i])) {
-      args.tags = next;
-      for (const t of before.filter((t) => remove.has(t.toLowerCase()))) changes.push(`Remove tag: ${t}`);
-      for (const t of add) changes.push(`Add tag: ${t}`);
-    }
   }
 
   // The stage set by hand, or handed back to the dates.

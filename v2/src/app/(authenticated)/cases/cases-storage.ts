@@ -6,7 +6,7 @@
 import { isKindFilter } from "@convex/lib/road/caseRoadView";
 import { visaStatus, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
-import { DEFAULT_SORT } from "@/lib/cases/caseListAddress";
+import { DEFAULT_SORT, GROUP_PARAM } from "@/lib/cases/caseListAddress";
 import type { ViewMode } from "@/components/cases/ViewToggle";
 import type {
   CaseListFilters,
@@ -166,6 +166,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
   const kindParam = searchParams.get("kind");
   const kind = isKindFilter(kindParam) ? kindParam : undefined;
   const visa = visaStatus(searchParams.get("visa"));
+  const group = searchParams.get(GROUP_PARAM);
 
   return {
     status: status || undefined,
@@ -177,6 +178,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
     ...(visa ? { visaStatus: visa.key as VisaStatusKey } : {}),
     activeOnly,
     ...(kind ? { kind } : {}),
+    ...(group ? { group } : {}),
   };
 }
 
@@ -212,6 +214,7 @@ export function caseListFilterArgs(filters: CaseListFilters) {
     duplicatesOnly: filters.duplicatesOnly,
     ...(filters.atNvc ? { atNvc: true } : {}),
     ...(filters.visaStatus ? { visaStatus: filters.visaStatus } : {}),
+    ...(filters.group ? { group: filters.group } : {}),
     activeOnly: filters.activeOnly,
     kind: filters.kind,
   };

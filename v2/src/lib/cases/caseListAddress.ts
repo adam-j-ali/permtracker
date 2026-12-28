@@ -14,6 +14,9 @@ export const OPEN_PARAM = "open";
 export const LIST_PANELS = ["import", "export"] as const;
 export type ListPanel = (typeof LIST_PANELS)[number];
 
+/** The list's group filter. A name a client detail may be in, so analytics takes it out of addresses (analyticsRedact.ts). */
+export const GROUP_PARAM = "casegroup";
+
 export const DEFAULT_SORT: CaseListSort = { sortBy: "deadline", sortOrder: "asc" };
 
 /** What the list can be ordered by, for the assistant. "custom" is the order a person dragged, theirs alone to pick. */
@@ -29,6 +32,7 @@ export function caseListParams(filters: CaseListFilters, sort: CaseListSort = DE
   if (filters.atNvc) params.set("nvc", "true");
   if (filters.visaStatus) params.set("visa", filters.visaStatus);
   if (filters.kind) params.set("kind", filters.kind);
+  if (filters.group) params.set(GROUP_PARAM, filters.group);
   // True is the default: only the All tab is written.
   if (filters.activeOnly === false) params.set("activeOnly", "false");
   if (sort.sortBy !== DEFAULT_SORT.sortBy) params.set("sort", sort.sortBy);
@@ -38,7 +42,7 @@ export function caseListParams(filters: CaseListFilters, sort: CaseListSort = DE
 }
 
 /** A view of the case list, as the assistant asks for it. */
-export interface ListView extends Omit<CaseListFilters, "activeOnly"> {
+export interface ListView extends Omit<CaseListFilters, "activeOnly" | "group"> {
   sortBy?: CaseListSortField;
   sortOrder?: CaseListSort["sortOrder"];
   /** Closed and completed cases too; a closed or complete stage asks for them by itself. */

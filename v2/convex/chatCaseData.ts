@@ -28,6 +28,7 @@ import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isK1DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
+import { withoutGroups } from "./lib/groups";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
@@ -189,6 +190,8 @@ export function caseMatchesSearch(c: CaseDoc, query: string): boolean {
 const HIDDEN_FIELDS = new Set<string>([
   "userId",
   "employerFein",
+  // A firm's groups (lib/groups.ts): client details the assistant never reads.
+  "tags",
   ...PERSONAL_ONLY_COPIES,
   "immigrationCourt",
   "courtHearings",
@@ -219,7 +222,7 @@ function projectFields(
     // (it's stored encrypted, and the assistant has no use for a tax id), and
     // the immigration court and its hearings.
     const { userId: _userId, employerFein: _fein, ...rest } = caseData;
-    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(caseData.documents) };
+    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(withoutGroups(rest))), documents: filesInWords(caseData.documents) };
   }
 
   // Return only requested fields, a later decision never on a case whose kind is the person's own business

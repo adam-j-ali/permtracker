@@ -28,6 +28,7 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, listedCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
+import { groupsOf, groupsToStore, importedGroups, inGroup, spellingsOf } from "./lib/groups";
 import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
   calculateDerivedDates,
@@ -1186,6 +1187,8 @@ export const create = mutation({
       throw new ConvexError(`Validation failed: ${validationErrors.join("; ")}`);
     }
 
+    if (args.tags?.length) args.tags = await savedGroups(ctx, userId, args.tags, []);
+
     const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase", await givenToWhoeverAdds(ctx, account));
 
     // A USCIS approval typed in beside its receipt earns the founder's congratulations note (queueRecordedApprovals).
@@ -1220,6 +1223,14 @@ export const create = mutation({
     return caseId;
   },
 });
+
+/** The groups a save stores (lib/groups.ts). The account's cases are read only when it names one the case doesn't hold. */
+async function savedGroups(ctx: MutationCtx, accountId: Id<"users">, wanted: readonly string[], held: readonly string[]): Promise<string[]> {
+  const fresh = wanted.some((w) => !held.includes(w));
+  const checked = groupsToStore(wanted, held, spellingsOf(fresh ? (await readUserCases(ctx, accountId)).cases : []));
+  if (!checked.ok) throw new ConvexError(checked.message);
+  return checked.groups;
+}
 
 /** Fields that represent status-only changes (skip full validation). */
 const STATUS_ONLY_FIELDS = new Set([
@@ -1716,6 +1727,8 @@ export const update = mutation({
     // The basis is chosen once (planCaseUpdate refuses a change): a resent one is no change, and a case saved before
     // the choice existed keeps reading as employment-based without it.
     delete updates.caseBasis;
+
+    if (args.tags !== undefined) updates.tags = await savedGroups(ctx, caseDoc!.userId, args.tags, caseDoc!.tags);
 
     // Encrypt FEIN if being updated
     if (updates.employerFein !== undefined) {
@@ -3269,6 +3282,8 @@ export const importCases = mutation({
       if (key !== null) existingKeyMap.set(key, c._id);
     }
 
+    const groupNames = spellingsOf(existingCases);
+
     // Track which keys we've seen in this import batch
     const seenInBatch = new Set<string>();
 
@@ -3453,7 +3468,7 @@ export const importCases = mutation({
         recruitmentNotes: caseData.recruitmentNotes,
         progressStatusOverride: caseData.progressStatusOverride,
         additionalRecruitmentMethods: transformedMethods,
-        tags: caseData.tags ?? [],
+        tags: importedGroups(caseData.tags ?? [], groupNames),
         documents: [],
         // Transform notes to ensure status is required
         notes: (caseData.notes ?? []).map((n) => ({ ...n, status: n.status ?? ("pending" as const) })),
@@ -3589,6 +3604,8 @@ const caseListFilterArgs = {
   atNvc: v.optional(v.boolean()),
   /** The visa status State's page showed at the last look (convex/lib/visaStatus.ts). */
   visaStatus: v.optional(visaStatusKeyValidator),
+  /** One of the account's groups (lib/groups.ts). */
+  group: v.optional(v.string()),
   activeOnly: v.optional(v.boolean()),
 };
 
@@ -3610,6 +3627,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
     if (args.kind !== undefined && !matchesKind(c, args.kind)) return false;
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
+    if (args.group !== undefined && !inGroup(c, args.group)) return false;
     if (args.atNvc === true && nvcWaitOf(c, today) === null) return false;
     if (args.visaStatus !== undefined && visas.get(c._id)?.status !== args.visaStatus) return false;
     if (args.activeOnly === true && !isCaseOpen(c)) return false;
@@ -3680,7 +3698,8 @@ export const listFiltered = query({
       const card = listedCard(caseDoc, read.held, todayISO);
       const visa = visas.get(caseDoc._id);
       const holder = caseHolder(caseDoc, read.people);
-      return { ...card, ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}) };
+      const groups = groupsOf(caseDoc);
+      return { ...card, ...(visa ? { visa } : {}), ...(read.people.length > 0 && holder ? { holder } : {}), ...(groups.length > 0 ? { groups } : {}) };
     });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)

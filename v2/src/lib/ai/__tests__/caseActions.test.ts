@@ -168,12 +168,6 @@ describe('buildCaseUpdate', () => {
     expect(notes[1]).toMatchObject({ content: 'Send docs', status: 'pending' });
   });
 
-  it('adds and removes tags case-insensitively', () => {
-    const out = buildCaseUpdate(params({ addTags: ['Urgent'], removeTags: ['old'] }), caseDoc({ tags: ['Old', 'keep'] }));
-    if ('kind' in out) throw new Error('expected a change');
-    expect(out.args.tags).toEqual(['keep', 'Urgent']);
-  });
-
   it('clears a field by sending null, and refuses one both set and cleared', () => {
     const c = caseDoc({ i140FilingDate: '2026-09-01' });
     const out = buildCaseUpdate(params({ clearFields: ['i140FilingDate'] }), c);
