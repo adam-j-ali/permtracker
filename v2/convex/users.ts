@@ -292,7 +292,9 @@ export const currentUserProfile = query({
 export const ensureUserProfile = mutation({
   args: {},
   handler: async (ctx) => {
-    const userId = await getCurrentUserId(ctx);
+    // A session can end while its page still believes it's signed in: there's nobody to make a profile for.
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
 
     // Check if profile already exists
     const existingProfile = await ctx.db
