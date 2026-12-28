@@ -10,6 +10,8 @@ import {
   type StageGroup,
 } from "./stageMeta";
 import { formatShareOf } from "@convex/lib/format";
+import { RingChart, RingFigure } from "@/components/data/RingChart";
+import { formatInt } from "@/lib/format";
 import { MONTH_ABBR, monthYear } from "@convex/lib/months";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -18,8 +20,8 @@ import { PendingLink } from "@/components/ui/pending-link";
 /**
  * How many cases sit at each stage right now.
  *
- * SET IN TYPE, NOT IN BARS, AND THAT IS THE POINT. The counts run from 94,432
- * down to 1. On a linear scale everything below the analyst-review bar is a
+ * SET IN TYPE, NOT IN BARS, AND THAT IS THE POINT (only the three groups are
+ * drawn, as a ring over the list). The counts run from 94,432 down to 1. On a linear scale everything below the analyst-review bar is a
  * hairline; on a log scale a general reader is being asked to decode an axis
  * to learn that four cases is a small number. Printing the figures at one size
  * gives the one-case stage exactly as much presence as the 94,000-case stage,
@@ -47,11 +49,28 @@ export function StageCensus({
     stages: stages.filter((s) => stageMeta(s.status).group === group),
   })).filter((g) => g.stages.length > 0);
 
+  const sum = (list: ReviewStage[]) => list.reduce((a, s) => a + s.cases, 0);
+
   return (
     <div className="grid gap-6">
+      {/* The three groups as one ring. The stages under it stay in type: the rare ones are a handful of cases
+          beside tens of thousands, too thin to draw. */}
+      <RingChart
+        label="Pending PERM cases by what is happening to them"
+        shares
+        className="max-w-xl"
+        parts={byGroup.map(({ group, stages: inGroup }) => ({
+          key: group,
+          label: GROUP_STYLE[group].name,
+          value: sum(inGroup),
+          color: GROUP_STYLE[group].fill,
+        }))}
+      >
+        <RingFigure figure={formatInt(total)} words="waiting" />
+      </RingChart>
       {byGroup.map(({ group, stages: inGroup }) => {
         const style = GROUP_STYLE[group];
-        const n = inGroup.reduce((a, s) => a + s.cases, 0);
+        const n = sum(inGroup);
         return (
           <Fragment key={group}>{" "}
           <section className="bg-tint">
