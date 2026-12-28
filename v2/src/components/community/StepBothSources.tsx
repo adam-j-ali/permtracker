@@ -10,6 +10,7 @@ import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { SourceSwitch } from "@/components/community/SourceSwitch";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
+import { FramedSteps, StepFrame, stepNames } from "@/components/community/FramedSteps";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
@@ -170,6 +171,7 @@ export async function StepBothSources({
       foldLine={`${measuredAll.length} ${measuredAll.length === 1 ? "step" : "steps"} timed from people's cases, beside each agency's figure.`}
     >
       <SourceSwitch kinds={kinds}>
+        <StepFrame today={summary.today}>
         <div className="@container grid grid-cols-1 gap-10">
           {groups.map((g) => {
             const h = official[g];
@@ -197,41 +199,50 @@ export async function StepBothSources({
                     )}
                   </div>{" "}
                   <div data-source-kind="community" className="min-w-0 flex-1">
-                    {measured.length ? (
-                      <Days gate={gate} ask={g === keyed}>
-                        <StepFigures
-                          steps={measured}
-                          scaleFrom={measuredAll}
-                          marks={marks}
-                          legend={g === keyed}
-                          pages={{ id: `${id}-${g}`, noun: `${STEP_GROUP_NAMES[g].replace(/^The /, "")} steps` }}
-                          label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
-                        />
-                      </Days>
-                    ) : few.length ? (
-                      <WaitingSteps
-                        steps={few}
-                        summary="Too few cases yet for a figure"
-                        agency={Object.fromEntries(few.map((s) => [s.id, GO_BY_THE_CARD]))}
-                        open
-                      />
-                    ) : (
-                      <p className="text-base text-muted-foreground">
-                        Few people report this step&apos;s dates, so go by the figure in the card.
-                      </p>
-                    )}{" "}
-                    {measured.length && waiting.length ? (
-                      <div className="mt-3">
-                        <WaitingSteps steps={waiting} summary={waitingLine(waiting.length, true)} />
-                      </div>
-                    ) : null}{" "}
-                    {measured.length ? null : (
-                      <p className="mt-3 text-base">
-                        <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
-                          Add your own dates
-                        </Link>
-                      </p>
-                    )}
+                    <Days gate={gate && measured.length > 0} ask={g === keyed}>
+                      <FramedSteps
+                        steps={stepNames(steps)}
+                        from={{ basis: "employment" }}
+                        marks={marks}
+                        legend={g === keyed}
+                        pages={{ id: `${id}-${g}`, noun: `${STEP_GROUP_NAMES[g].replace(/^The /, "")} steps` }}
+                        label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
+                      >
+                        {measured.length ? (
+                          <StepFigures
+                            steps={measured}
+                            scaleFrom={measuredAll}
+                            marks={marks}
+                            legend={g === keyed}
+                            pages={{ id: `${id}-${g}`, noun: `${STEP_GROUP_NAMES[g].replace(/^The /, "")} steps` }}
+                            label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
+                          />
+                        ) : few.length ? (
+                          <WaitingSteps
+                            steps={few}
+                            summary="Too few cases yet for a figure"
+                            agency={Object.fromEntries(few.map((s) => [s.id, GO_BY_THE_CARD]))}
+                            open
+                          />
+                        ) : (
+                          <p className="text-base text-muted-foreground">
+                            Few people report this step&apos;s dates, so go by the figure in the card.
+                          </p>
+                        )}{" "}
+                        {measured.length && waiting.length ? (
+                          <div className="mt-3">
+                            <WaitingSteps steps={waiting} summary={waitingLine(waiting.length, true)} />
+                          </div>
+                        ) : null}{" "}
+                        {measured.length ? null : (
+                          <p className="mt-3 text-base">
+                            <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
+                              Add your own dates
+                            </Link>
+                          </p>
+                        )}
+                      </FramedSteps>
+                    </Days>
                   </div>
                 </div>
               </div>
@@ -264,6 +275,7 @@ export async function StepBothSources({
             </Link>
           </p>
         </div>
+        </StepFrame>
       </SourceSwitch>
     </PageSection>
   );

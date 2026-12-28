@@ -33,4 +33,10 @@ describe("a reported step over a picked time frame", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     err.mockRestore();
   });
+
+  it("counts a list of steps at once, leaving out a step nobody reported, and refuses too long a list", async () => {
+    read.mockImplementation(async (_sql: string, [key]: string[]) => (key.endsWith(":i485-ap") ? [{ body }] : []));
+    expect(await (await ask("steps=i485-ap,i485-ead&time=all")).json()).toEqual({ "i485-ap": expect.objectContaining({ n: 6 }) });
+    for (const q of ["steps=", "steps=a'b", `steps=${Array.from({ length: 41 }, () => "perm").join(",")}`]) expect((await ask(q)).status).toBe(400);
+  });
 });

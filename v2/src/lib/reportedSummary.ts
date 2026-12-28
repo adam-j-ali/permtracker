@@ -145,6 +145,8 @@ export interface ReportedSummary {
   waiting: WaitingSummary;
   /** Null under 5 people who say. Absent before Dec 27 2026. */
   interviews?: InterviewShare | null;
+  /** `interviews` over every other time frame a reader can pick, by timeFrameKey ("3", "all"). */
+  interviewFrames?: Frames<InterviewShare | null>;
   i140: I140Summary[];
   /** Notices of intent to deny on an I-140 or I-485, never among the RFEs: null under 5, its outcomes null under 5 decided. Absent before Dec 26 2026, and on the family summary. */
   noids?: { reported: number; decided: number | null; approved: number | null } | null;
@@ -153,11 +155,34 @@ export interface ReportedSummary {
    * over the last year, and of the people asked here with a decision, how many had an RFE. Each pair null under 5 people.
    * Absent before Dec 26 2026, and on the family summary.
    */
-  heldStatuses?: { id: string; n: number | null; median: number | null; p25: number | null; p75: number | null; asked: number | null; rfes: number | null }[];
+  heldStatuses?: HeldStatusRow[];
+  /** `heldStatuses` over every other time frame a reader can pick, by timeFrameKey. */
+  heldStatusFrames?: Frames<HeldStatusRow[]>;
   /** TPS on Form I-821, the median wait from filing to approval over the last year in whole months, by the country it's for (ISO code). Absent until a country has enough people. */
-  tpsCountries?: { id: string; n: number; months: number }[];
+  tpsCountries?: TpsCountryRow[];
+  /** `tpsCountries` over every other time frame a reader can pick, by timeFrameKey. */
+  tpsCountryFrames?: Frames<TpsCountryRow[]>;
   /** The family summary's I-130s by filing month (the priority date's month), oldest first. Absent before Dec 22 2026. */
   i130Months?: I130Month[];
+}
+
+/** A figure the build stores once for each time frame besides the standing 12 months, by timeFrameKey. */
+export type Frames<T> = Readonly<Record<string, T>>;
+
+export interface HeldStatusRow {
+  id: string;
+  n: number | null;
+  median: number | null;
+  p25: number | null;
+  p75: number | null;
+  asked: number | null;
+  rfes: number | null;
+}
+
+export interface TpsCountryRow {
+  id: string;
+  n: number;
+  months: number;
 }
 
 export interface PlaceSummary {
@@ -169,6 +194,7 @@ export interface PlaceSummary {
   waiting?: WaitingSummary;
   /** An office's own, as ReportedSummary's. */
   interviews?: InterviewShare | null;
+  interviewFrames?: Frames<InterviewShare | null>;
 }
 
 /** "the last 6 months" or "the last 12 months". */

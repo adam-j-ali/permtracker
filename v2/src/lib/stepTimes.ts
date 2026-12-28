@@ -66,8 +66,11 @@ export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p7
   months: readonly StepMonth[];
 }
 
+/** The most steps one request counts over a picked time frame: a list of them draws one request. */
+export const STEPS_AT_ONCE = 40;
+
 /** One step at one place over a picked time frame: the count always, the days only over the floor. */
-export type PlaceFigure = Pick<StepFigure, "n" | "median"> & { p90: number | null };
+export type PlaceFigure = Pick<StepFigure, "n" | "median"> & { p90?: number | null };
 
 export function parseStepDays(body: string | null): StepDays | null {
   if (!body) return null;

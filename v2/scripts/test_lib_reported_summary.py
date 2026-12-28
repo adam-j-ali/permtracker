@@ -5,6 +5,7 @@ Run: python3 scripts/test_lib_reported_summary.py
 from __future__ import annotations
 
 import datetime as dt
+from pathlib import Path
 import json
 import os
 import re
@@ -236,6 +237,19 @@ def main() -> int:
     check(rs.tps_country_view(tps("SV", 20, start=3), on) == rs.tps_country_view(tps("SV", 20), on), "three days on everyone's wait moves nothing shown")
     check(rs.tps_country_view(tps("SV", 25, i821_filed="2024-01-05", i821_approved="2025-11-19") + tps("UA", 25, i821_approved=None), on) == [],
           "none approved over a year ago, and none still waiting")
+    # A reader's time frame: the same figure over 1, 2, 3, 6 months and any time, under the same floors and fives.
+    old = held("H1B", 7, days=200, i485_receipt="2025-03-01", i485_decided=None)
+    newer = [dict(c, i485_decided=(on - dt.timedelta(days=10 + i)).isoformat()) for i, c in enumerate(held("H1B", 6))]
+    older = [dict(c, i485_decided=(on - dt.timedelta(days=200)).isoformat()) for c in held("H1B", 6)]
+    frames = rs.other_frames(lambda days: rs.held_status_view(newer + older, on, [], days))
+    check(sorted(frames) == ["1", "2", "3", "6", "all"] and [(k, frames[k][0]["n"]) for k in ("1", "6", "all")] == [("1", 6), ("6", 6), ("all", 12)],
+          f"each frame counts its own days: {frames}")
+    check(rs.held_status_view(old, on, [], 31) == [] and rs.interview_share([], on, [], 31) is None, "an empty frame has no figure")
+    check([c["n"] for c in rs.tps_country_view(tps("SV", 25), on, None)] == [25] and rs.tps_country_view(tps("SV", 25), on, 31) == [],
+          "a country's frames keep the same floor")
+    spans_ts = re.search(r"const LAST_DAYS = \{([^}]*)\}", (Path(__file__).parent.parent / "src/lib/timeFrame.ts").read_text()).group(1)
+    check({k: int(v) for k, v in re.findall(r"(\d+): (\d+)", spans_ts)} == {k: v for k, v in rs.FRAME_DAYS.items() if v},
+          "the frames are the site's own spans")
     noid = lambda end, n=1, **k: [{"category": "EB-2", "i140_rfe": "noid", "i140_decision": end, **k}] * n  # noqa: E731
     check(rs.noid_outcomes(noid("approved", 4) + [{"i140_rfe": "rfe", "i140_decision": "approved"}] * 9, []) is None, "four are no figure, however many RFEs")
     check(rs.noid_outcomes(noid("approved", 4), noid("denied", 4)) is None, "nor are four beside four nobody listed")
@@ -265,6 +279,8 @@ def main() -> int:
     aged = lambda days: [i485(200, 0, interview_how="waived", i485_decided=ago(days))]  # noqa: E731
     check(share(waived(4) + aged(364)) == {"answered": 5, "waived": 5} and share(waived(4) + aged(365) + aged(-1)) is None,
           "one approved over a year ago isn't counted, nor one dated after today")
+    check(rs.interview_share(waived(5) + aged(364), TODAY, [], 183)["answered"] == 5 and rs.interview_share(waived(4) + aged(364), TODAY, [], None)["answered"] == 5,
+          "a shorter frame leaves the older approval out, any time takes it")
     listed_only = [{**c, "sources": ["eb-interview-list"]} for c in met(6)]
     check(share(waived(5) + listed_only) == {"answered": 5, "waived": 5}, "nor one known only from a list of people called to an interview")
     check(share(waived(4) + [{**met()[0], "sources": ["eb-interview-list", "another"]}]) == {"answered": 5, "waived": 4}, "until another report tells it too")
@@ -276,6 +292,8 @@ def main() -> int:
     check([s[k]["interviews"] for k in ("all", "family", "office:TAM", "office-family:TAM")]
           == [{"answered": 14, "waived": 7}, {"answered": 9, "waived": 2}, {"answered": 11, "waived": 4}, {"answered": 9, "waived": 2}],
           "each group and each office counts its own")
+    check(set(s["all"]["interviewFrames"]) == set(s["office:TAM"]["interviewFrames"]) == {"1", "2", "3", "6", "all"}
+          and "heldStatusFrames" in s["all"], "each stores its other frames")
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
             "i485_rfe_issued": ago(100), "i485_rfe_answered": ago(60), "i485_decided": ago(20), "i485_decision": "approved"}
     days = lambda sid, c=both: [d for _, d in rs.spans([c], side(sid))]  # noqa: E731
@@ -441,6 +459,10 @@ def main() -> int:
     days = rs.place_days(i140, TODAY)
     check(set(days) == {"placedays:office:SFV", "placedays:center:NSC"} and len(days["placedays:center:NSC"]["steps"]["i140-with-perm"]) == 6,
           "each place keeps its own finished cases for a picked time frame")
+    at_post = rs.place_days([dict(nvc_complete=ago(100), consular_interview=ago(40), post="mumbai", category=cat) for cat in ("EB-2", "Family")]
+                            + [dict(nvc_complete=ago(100), consular_interview=ago(40), consulate="delhi")], TODAY)
+    check(set(at_post) == {"placedays:post:mumbai"} and len(at_post["placedays:post:mumbai"]["steps"]["nvc-interview"]) == 2,
+          "a consulate's days count every visa its cases name it for, never an author's pick alone")
 
     # Every group has its steps, the ids are unique, and every field a step reads is one the merge carries.
     import lib_reported_cases as rc

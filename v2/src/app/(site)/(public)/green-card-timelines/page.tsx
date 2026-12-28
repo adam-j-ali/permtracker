@@ -471,7 +471,7 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone foldOnWide />{" "}
-          <HeldStatusWaits rows={summary?.heldStatuses} />{" "}
+          <HeldStatusWaits rows={summary?.heldStatuses} frames={summary?.heldStatusFrames} />{" "}
           {hasStepTimes(stepTimes) ? (
             <PhonePart title="Step times from the receipts we watch" line={stepTimesLine(stepTimes)} row shutOn="both">
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
@@ -619,8 +619,8 @@ export default async function GreenCardTimelinesPage() {
                 <InterviewShares
                   className="mt-4"
                   groups={[
-                    { group: "employment-based", share: summary?.interviews },
-                    { group: "family-based", share: family?.interviews },
+                    { group: "employment-based", share: summary?.interviews, frames: summary?.interviewFrames },
+                    { group: "family-based", share: family?.interviews, frames: family?.interviewFrames },
                   ]}
                 />{" "}
                 <FamilyInterviewLine r={board.familyInterviews} />{" "}

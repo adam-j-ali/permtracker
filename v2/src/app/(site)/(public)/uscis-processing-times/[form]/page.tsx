@@ -1113,7 +1113,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           foldLine={saidLine}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
-          {page.form === "I-821" ? <TpsCountryWaits rows={summary?.tpsCountries} /> : null}{" "}
+          {page.form === "I-821" ? <TpsCountryWaits rows={summary?.tpsCountries} frames={summary?.tpsCountryFrames} /> : null}{" "}
           {stepRows}{" "}
           {thinSteps.length ? (
             <div className="mt-3">

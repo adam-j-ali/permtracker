@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { LAST_MONTHS, parseTimeFrame, timeFrameDays, type TimeFrame } from "@/lib/timeFrame";
+import { LAST_MONTHS, parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
 import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
@@ -22,6 +22,30 @@ export function ChoiceBox({ label, value, onChange, wide = false, roomy = false,
         {children}
       </select>
     </label>
+  );
+}
+
+/** The last so many months, and any time: the choices every time frame control offers. */
+function SpanOptions() {
+  return (
+    <>
+      {LAST_MONTHS.map((m) => (
+        <option key={m} value={String(m)}>{`${m === 1 ? "Last month" : `Last ${m} months`} `}</option>
+      ))}
+      <option value="all">{"Any time "}</option>
+    </>
+  );
+}
+
+/**
+ * The time frame of a figure the build stores ready-made: its months or any time, never a month or days of the reader's
+ * own, because those count only listed cases and these figures count timelines the search doesn't list too.
+ */
+export function SpanBoxes({ value, onChange }: { value: TimeFrame; onChange: (next: TimeFrame) => void }) {
+  return (
+    <ChoiceBox label="Time frame" wide value={timeFrameKey(value)} onChange={(v) => onChange(parseTimeFrame(v) ?? value)}>
+      <SpanOptions />
+    </ChoiceBox>
   );
 }
 
@@ -80,10 +104,7 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
         }
       >
         {usual ? <option value="usual">{`${usual} `}</option> : null}
-        {LAST_MONTHS.map((m) => (
-          <option key={m} value={String(m)}>{`${m === 1 ? "Last month" : `Last ${m} months`} `}</option>
-        ))}
-        <option value="all">{"Any time "}</option>
+        <SpanOptions />
         <option value="month">{"One month "}</option>
         <option value="range">{monthsOnly ? "My own months " : "My own dates "}</option>
       </ChoiceBox>{" "}
