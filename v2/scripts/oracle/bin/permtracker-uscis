@@ -671,6 +671,7 @@ case "$job" in
       sleep 30
     done
     lrc=0
+    watch_pages
     timeout 70m nice -n 10 python3 scripts/ingest_uscis_sample.py load "${2:-/srv/permtracker/inbox/uscis-sample}" || lrc=$?
     if [ "$lrc" -eq 0 ]; then
       # An asked block sent after this load's export read it keeps its newer reading (uscis-blocks above), before the
@@ -683,17 +684,22 @@ case "$job" in
       # dated 57). With nothing undated it ends at once.
       timeout 25m nice -n 10 python3 scripts/ingest_uscis_sample.py dates "${2:-/srv/permtracker/inbox/uscis-sample}" \
         || { rc=1; fail "ingest_uscis_sample.py:dates" "the changes just loaded weren't all dated; no daily count takes them until they are"; }
-      refresh_pages revalidate-uscis-sample ingest_uscis_sample.py
+      # Only when a step above changed something: a run that finds the file already loaded expired all 2,803 pages for
+      # the same figures, and the server drew them again through the morning (Dec 28 2026, 7:05 AM).
+      changed=0; [ -s "$PAGES_CHANGED" ] && changed=1
+      refresh_if_changed revalidate-uscis-sample ingest_uscis_sample.py
       # Then Cloudflare drops its copies of those pages (purge_edge.py, by each page's tag), or it serves the last
       # load's figures for up to 10 more minutes. A refused purge only delays the pages.
       # The figures this load stored, from its own copy: a newer export may already hold the name in the inbox (Dec 26
       # 2026: the block emails waited for a day the pages couldn't show yet).
       figures="${2:-/srv/permtracker/inbox/uscis-sample}/loaded/sample-figures.json"
       [ -f "$figures" ] || figures="${2:-/srv/permtracker/inbox/uscis-sample}/sample-figures.json"
-      pages="$(mktemp)"
-      python3 scripts/sample_pages.py "$figures" > "$pages" \
-        && timeout 2m python3 scripts/purge_edge.py "$pages" || echo "edge purge of the sample pages skipped or refused"
-      rm -f "$pages"
+      if [ "$changed" = 1 ]; then
+        pages="$(mktemp)"
+        python3 scripts/sample_pages.py "$figures" > "$pages" \
+          && timeout 2m python3 scripts/purge_edge.py "$pages" || echo "edge purge of the sample pages skipped or refused"
+        rm -f "$pages"
+      fi
       # Then each block's counts go to Convex, which emails the people following a block that moved
       # (scripts/block_update.py), once the live block pages print the load's day (--check-pages: nobody is emailed
       # about counts the page doesn't show yet). Counts only. A failed post fails the unit with a failure row: every block follow's

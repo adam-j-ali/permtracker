@@ -753,7 +753,7 @@ def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
     window, and a night without them left a day's moves undated (Dec 25 2026). A few small keyed writes a request, and
     with nothing undated it opens no file. Returns the exit code: 1 when some moves are still undated."""
     from lib_days import today_et
-    from lib_db import record_run
+    from lib_db import note_pages_changed, record_run
 
     started, run = time.time(), f"{SCRIPT}:dates"
     ensure_events(db)
@@ -778,6 +778,7 @@ def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
     cases = kept_copy(folder, "sample-cases.csv")
     note += f"; {write_day_figures(db, cases, settled_day(cases))}"
     print(note)
+    note_pages_changed(f"{waiting - left:,} changes dated")
     # A handful can miss the file (a number typed into the lookup since the export); more than that is a broken step.
     whole = stopped is None and bool(path) and left <= max(UNDATED_FLOOR, waiting // 100)
     recorded = record_run(db, run, status="ok" if whole else "failed", rows_written=waiting - left, note=note[:500],
@@ -1364,12 +1365,15 @@ def store_figures(db, folder: str, figures: dict, new: CaseFile, made: list) -> 
     """Every figure of this load, and then the figures file itself as the loaded one (loaded/sample-figures.json): what
     tells people about a load reads that copy, since a newer export may already hold the name in the inbox (Dec 26 2026:
     the block emails waited for a day the pages couldn't show yet). `made`: what was counted from the cases (BlockMix, ReachedByMonth, EbSplit)."""
+    from lib_db import note_pages_changed
+
     write_figures(db, figures, len(new), *made)
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     kept = os.path.join(folder, LOADED, "sample-figures.json")
     with open(kept + ".tmp", "w", encoding="utf-8") as f:
         json.dump(figures, f)
     os.replace(kept + ".tmp", kept)
+    note_pages_changed(f"the sample's figures of {figures.get('as_of')}")
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
@@ -1767,7 +1771,7 @@ def load_blocks(folder: str, after_load: bool = False) -> int:
     update. --after-load: loaded/blocks-recent.json's blocks put back where a full load just wrote an older reading,
     with nothing named (the full load refreshes every page and tells Convex itself). A refused file changes nothing and
     exits 1; a block held for its cases is named in a failed run row, the rest written."""
-    from lib_db import Database, read_doc, record_run
+    from lib_db import Database, note_pages_changed, read_doc, record_run
 
     started = time.time()
     db = Database()
@@ -1823,6 +1827,8 @@ def load_blocks(folder: str, after_load: bool = False) -> int:
             + (f" ({', '.join(sorted(online))})" if online else "")
             + (f"; held for their cases, not yet in the table: {', '.join(held)}" if held else ""))
     print(note)
+    if online or cards:
+        note_pages_changed(f"{len(online)} block estimates put back" if after_load else f"{len(online)} asked blocks")
     landed = record_run(db, f"{SCRIPT}:blocks", status="failed" if held else "ok", rows_written=len(online) + len(cards),
                         note=note[:500], started_at=started)
     return 0 if landed else 1
