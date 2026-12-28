@@ -22,12 +22,14 @@ import {
   facetHere,
   FACET_WORDS_MAX,
   GROUP_WORDS_MAX,
+  groupsHoldDays,
   idOf,
   listedSort,
   planAttributeCount,
   planFacets,
   planList,
   planListed,
+  planNewestWords,
   planOtherDate,
   planSeries,
   planWordCount,
@@ -284,13 +286,23 @@ export async function listFor(
     if (other.fits(n, got?.own === null || got?.own === undefined ? null : num(got.own))) return { plan: other.plan, total: other.exact ? n : null };
   }
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
-  if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
+  if (!words) return { plan: planList(q, table, words, attrs), total: null };
   const walked = planList(q, table, true, attrs);
+  if (!narrowedBeyondWords(q)) return { plan: await pastTheWalk(q, table, walked, read, built), total: null };
   const got = await read(walked.countSql, walked.countArgs, table);
   const total = num(got[0]?.n ?? 0);
   // Few: the filter's own index leads and the words test each case it reads (Dec 2 2026, live: "amazon" with H-2A,
   // 0.12 s; fetched through the words' 67,297 matches, 21 s).
-  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false), total };
+  return { plan: total > BROAD_WORDS ? await pastTheWalk(q, table, walked, read, built) : planList(q, table, true, attrs, false), total };
+}
+
+/** Common words' walk down the dates, or their old cases read by their own days (plan.ts planNewestWords). */
+async function pastTheWalk(q: SearchQuery, table: IndexTable, walked: ListPlan, read: Reader, built?: IndexNames): Promise<ListPlan> {
+  const newest = built?.[table]?.has(groupsHoldDays(table)) === false ? null : planNewestWords(q, table);
+  if (!newest || newest.recent.holdsPage(num((await read(newest.recent.sql, newest.recent.args, table))[0]?.n ?? 0))) return walked;
+  const day = (await read(newest.lastDay.sql, newest.lastDay.args, table))[0]?.day;
+  // Past the last dated case, or fewer matches than the page's end: the walk, which ends on the ones with no day.
+  return day === undefined || day === null ? walked : { ...walked, ...newest.from(num(day)) };
 }
 
 /** One list's rows and its count: the count already taken when it decided the plan. */

@@ -129,6 +129,34 @@ describe("searchCases across the two databases", () => {
     expect(counts(seen)).toBe(1);
   });
 
+  // Dec 28 2026, live: a name whose cases were all old walked years of newer LCAs before its first, past the 20 s limit.
+  it("lists a common name's old cases by their own filing days, page for page as the walk lists them", async () => {
+    const seen: string[] = [];
+    let recent = 0;
+    const broad: Reader = async (sql, args, table) => {
+      seen.push(sql);
+      if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM \w+_text /.test(sql)) return [{ n: 5000 }];
+      if (sql.includes("'-1 year'")) return [{ n: recent }];
+      return split(sql, args, table);
+    };
+    for (const over of [{ text: "acme" }, { text: "engineer" }, { text: "engineer", programs: ["perm" as const] }]) {
+      for (const page of [1, 2, 3]) {
+        const asked = q({ ...over, page, per: 2 });
+        recent = 0;
+        const byDay = await searchCases(asked, broad);
+        recent = 1000;
+        const walked = await searchCases(asked, broad);
+        expect(numbers(byDay.rows), JSON.stringify([over, page])).toEqual(numbers(walked.rows));
+      }
+    }
+    expect(seen.some((s) => s.includes("g.filed >= ?"))).toBe(true);
+    // Until the search file holds the filing days, the walk stays the way in.
+    seen.length = 0;
+    recent = 0;
+    await searchCases(q({ text: "engineer" }), broad, { case_search: new Set(), lca_search: new Set() });
+    expect(seen.some((s) => s.includes("g.filed"))).toBe(false);
+  });
+
   it("reads a program filter that holds every row of its table as no filter (the LCA table holds LCAs alone)", async () => {
     // Dec 2 2026, live: "infosys" in LCAs counted itself through the program index, every LCA read (7.4 s).
     const seen: string[] = [];

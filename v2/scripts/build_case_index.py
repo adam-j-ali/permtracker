@@ -812,32 +812,49 @@ def build_counts(db, table: str, log=print) -> None:
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
 
 
+GROUPS_COLUMNS = "id, program, status_group, filed"
+
+
+def day_number(column: str) -> str:
+    """An ISO day as a whole number (20261228), 4 bytes where its text takes 11; none stays none."""
+    return f"CAST(replace({column}, '-', '') AS INTEGER)"
+
+
 def groups_ddl(table: str) -> list[str]:
-    """Each case's program and status group by its row id, kept in step by three triggers (Dec 22 2026)."""
+    """Each case's program, status group and filing day by its row id, kept in step by three triggers (Dec 22 2026)."""
     # A plain UPDATE: the index writes UPSERTs, whose own conflict rule overrides an OR REPLACE inside a trigger.
-    put = f"INSERT INTO {table}_groups (id, program, status_group) VALUES (new.rowid, new.program, new.status_group)"
-    move = f"UPDATE {table}_groups SET program = new.program, status_group = new.status_group WHERE id = new.rowid"
+    put = f"INSERT INTO {table}_groups ({GROUPS_COLUMNS}) VALUES (new.rowid, new.program, new.status_group, {day_number('new.filed_on')})"
+    move = (f"UPDATE {table}_groups SET program = new.program, status_group = new.status_group, "
+            f"filed = {day_number('new.filed_on')} WHERE id = new.rowid")
     take = f"DELETE FROM {table}_groups WHERE id = old.rowid"
     return [
         f"CREATE TRIGGER IF NOT EXISTS {table}_grp_ai AFTER INSERT ON {table} BEGIN {put}; END",
         f"CREATE TRIGGER IF NOT EXISTS {table}_grp_ad AFTER DELETE ON {table} BEGIN {take}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_au AFTER UPDATE OF program, status_group ON {table} "
-        f"WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group BEGIN {move}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_grp_au AFTER UPDATE OF program, status_group, filed_on ON {table} "
+        "WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group "
+        f"OR old.filed_on IS NOT new.filed_on BEGIN {move}; END",
     ]
 
 
 def build_groups(db, table: str, log=print) -> None:
     """Make, fill and connect the narrow table a search of words is counted from, in one transaction, so no write lands
-    between the fill and its triggers; a table that already has it is left alone. A word's matches are row ids, and
+    between the fill and its triggers; a table that already has it is left alone, and one from before it held the
+    filing day (Dec 28 2026) is made again. A word's matches are row ids, and
     their program and status were read from the cases themselves, one place in a 13 GB table each (Dec 22 2026, live:
     "software engineer" in PERM counted in 2.7 s with the server quiet and past the 20 s limit beside a build; its
-    status chips the same; from here 0.6 s and 1.2 s, in about 80 MB)."""
-    if table_exists(db, f"{table}_groups"):
+    status chips the same; from here 0.6 s and 1.2 s, in about 80 MB). The filing day finds the newest of a name's old
+    cases, where the walk down the dates read every newer case first."""
+    have = {r[1] for r in query_rows(db, f"PRAGMA table_info({table}_groups)")}
+    if "filed" in have:
         return
     t = time.time()
-    run_stmts(db, [stmt(f"CREATE TABLE {table}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL)"),
-                   stmt(f"INSERT INTO {table}_groups (id, program, status_group) SELECT rowid, program, status_group "
-                        f"FROM {table} ORDER BY rowid"),
+    older = [*(stmt(f"DROP TRIGGER IF EXISTS {table}_grp_{kind}") for kind in ("ai", "ad", "au")),
+             stmt(f"DROP TABLE {table}_groups")] if have else []
+    run_stmts(db, [*older,
+                   stmt(f"CREATE TABLE {table}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL, "
+                        "filed INTEGER)"),
+                   stmt(f"INSERT INTO {table}_groups ({GROUPS_COLUMNS}) SELECT rowid, program, status_group, "
+                        f"{day_number('filed_on')} FROM {table} ORDER BY rowid"),
                    *(stmt(s) for s in groups_ddl(table))], per_request=10, one_commit=True)
     log(f"  {time.time() - t:7.2f} s  {table}_groups made, filled and connected")
 

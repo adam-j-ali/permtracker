@@ -1230,6 +1230,38 @@ function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | unde
   };
 }
 
+/**
+ * The newest page of a search of common words, beside programs and statuses at most, when its cases are old. A walk
+ * down the dates tests every newer case before it meets the first one, so an employer that stopped filing years ago
+ * read most of the index and ran past the 20 s limit (Dec 28 2026, live). `recent` says whether the newest year holds
+ * the whole page, which keeps the walk; if not, `lastDay` is the filing day the page ends on, from the matches' own
+ * days in `<table>_groups`, and `from` lists the cases of that day and later, opened by their row ids. Null for any
+ * other search.
+ */
+export function planNewestWords(q: SearchQuery, table: IndexTable) {
+  if (listedSort(q) !== "filed-desc") return null;
+  const matches = wordsByGroup(q, table, undefined, withheldTests(q, withheldKinds(q, null)));
+  if (!matches) return null;
+  const walk = whereOf(q, table, undefined, { datesFirst: true, broadWords: true });
+  const end = q.page * q.per;
+  const order = orderOf("filed-desc", q, table);
+  return {
+    recent: {
+      sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${andWhere(walk.clause, "filed_on >= date('now', '-1 year')")} ORDER BY ${order} LIMIT ?)`,
+      args: [...walk.args, end],
+      holdsPage: (n: number) => n >= end,
+    },
+    lastDay: { sql: `SELECT g.filed AS day ${matches.sql} ORDER BY g.filed DESC LIMIT 1 OFFSET ?`, args: [...matches.args, end - 1] },
+    from: (day: number): { sql: string; args: Arg[] } => ({
+      sql: `SELECT * FROM ${table} WHERE rowid IN (SELECT g.id ${matches.sql} AND g.filed >= ?) ORDER BY ${order} LIMIT ? OFFSET ?`,
+      args: [...matches.args, day, q.per, end - q.per],
+    }),
+  };
+}
+
+/** The mark that `<table>_groups` holds the filing day planNewestWords reads (scripts/build_case_index.py build_groups). */
+export const groupsHoldDays = (table: IndexTable): string => `${table}_groups.filed`;
+
 /** A short range's cases as one test on the row id, every filter answered from the date's own index (rangeRowids). */
 function throughRowids(q: SearchQuery, table: IndexTable, date: Lens, sorted: WithheldKind | null): Where {
   const inside = whereOf(q, table, undefined, { datesFirst: true, broadWords: false });

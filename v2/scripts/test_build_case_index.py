@@ -599,9 +599,10 @@ def check_counts_table() -> None:
 
     # Dec 22 2026: each case's program and status by its row id, which a search of words is counted from.
     def grouped(table: str) -> tuple[list, list]:
-        return (ix.execute(f"SELECT id, program, status_group FROM {table}_groups ORDER BY id").fetchall(),
-                ix.execute(f"SELECT rowid, program, status_group FROM {table} ORDER BY rowid").fetchall())
-    check("and holds each case's program and status by its row id", [a == b and len(a) > 0 for a, b in map(grouped, (
+        return (ix.execute(f"SELECT id, program, status_group, filed FROM {table}_groups ORDER BY id").fetchall(),
+                ix.execute("SELECT rowid, program, status_group, CAST(replace(filed_on, '-', '') AS INTEGER) "
+                           f"FROM {table} ORDER BY rowid").fetchall())
+    check("and holds each case's program, status and filing day by its row id", [a == b and len(a) > 0 for a, b in map(grouped, (
         "case_search", "lca_search"))], [True, True])
     db.main.conn.execute("UPDATE uscis_sample_cases SET grp = 'approved', status = 'Case Was Approved' "
                          "WHERE receipt = 'IOE0000000021'")
@@ -621,6 +622,15 @@ def check_counts_table() -> None:
     check("and each case's own program and status", *grouped("case_search"))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
+    # A table from before it held the filing day is made again, and its triggers with it.
+    ix.executescript("DROP TRIGGER case_search_grp_ai; DROP TRIGGER case_search_grp_ad; DROP TRIGGER case_search_grp_au; "
+                     "ALTER TABLE case_search_groups DROP COLUMN filed")
+    code, _ = run(db, "--indexes")
+    m.execute("UPDATE perm_case_status SET current_status = 'DENIED', fetched_at = ? WHERE case_number = 'G-100-26001-000002'",
+              [ms("2026-12-01")])
+    m.commit()
+    run(db, "--cases", "G-100-26001-000002")
+    check("an older table gains the filing day and stays in step", (code, *grouped("case_search")[:1]), (0, grouped("case_search")[1]))
 
 
 def check_words_hold_the_employer_page() -> None:
