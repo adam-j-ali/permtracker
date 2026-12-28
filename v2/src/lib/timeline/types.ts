@@ -60,7 +60,7 @@ export const STAGE_COLORS: Record<Stage, string> = {
   rfi: "#DC2626",
   rfe: "#DC2626",
   workVisa: "var(--stage-work-visa)",
-  other: "var(--muted-foreground)",
+  other: "var(--stage-own-road)",
 } as const;
 
 /**
@@ -251,7 +251,7 @@ export interface CaseWithDates extends LaterDecisionFacts {
   _id?: Id<"cases">;
 
   /** Every date of a case that isn't on the PERM or family road (convex/lib/ownDates.ts), drawn instead of the fields below. */
-  ownDates?: { label: string; date: string }[];
+  ownDates?: { label: string; date: string; field?: string }[];
 
   // PWD phase
   pwdFilingDate?: string | null;

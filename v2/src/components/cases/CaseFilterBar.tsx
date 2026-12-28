@@ -27,7 +27,9 @@ import type {
 } from "@convex/lib/caseListTypes";
 import type { CaseStatus, ProgressStatus } from "@convex/lib/dashboardTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { CASE_TYPES, CASE_TYPE_LABELS, WORK_VISA_CASES_OPEN, type CaseType } from "@convex/lib/perm/workVisa";
+import { CASE_TYPES, CASE_TYPE_LABELS, WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
+import type { CaseKindFilter } from "@convex/lib/road/caseRoadView";
+import { WORK_VISA_STAGE_NAME } from "@/lib/timeline/types";
 import { visaStatusLabel } from "@convex/lib/visaLooks";
 import { VISA_STATUSES, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
@@ -46,7 +48,7 @@ export interface CaseFilterBarProps {
   /** Whether a case may be a CW-1 case yet (convex/lib/cw1Cases.ts), so the kinds offer it. */
   cw1Open?: boolean;
   /** How many of the account's open cases sit at each stage; unread, no stage is offered in one tap. */
-  stages?: Partial<Record<CaseStatus, { count: number }>>;
+  stages?: Partial<Record<CaseStatus | "workVisa" | "otherKinds", { count: number }>>;
   /** The account's visa statuses, one a case (convex/visaStatus.ts `mine`): the filter offers the ones its cases have. */
   visas?: readonly { status: VisaStatusKey }[];
 }
@@ -81,6 +83,12 @@ const SORT_FIELD_LABELS: Record<CaseListSortField, string> = {
 };
 
 const PAGE_SIZE_OPTIONS = [6, 12, 24, 50] as const;
+
+/** The kinds that sit at no green card stage, each with the dashboard's count of them. */
+const KIND_CHIPS = [
+  { kind: "work-visa", label: WORK_VISA_STAGE_NAME, counted: "workVisa" },
+  { kind: "own-road", label: "Other cases", counted: "otherKinds" },
+] as const satisfies readonly { kind: CaseKindFilter; label: string; counted: string }[];
 
 const PANEL_LEGEND = "text-sm font-bold text-muted-foreground";
 
@@ -272,7 +280,7 @@ export function CaseFilterBar({
     });
   };
 
-  const handleKindChange = (kind: CaseType | "work-visa" | "all") => {
+  const handleKindChange = (kind: CaseKindFilter | "all") => {
     onFiltersChange({ ...filters, kind: kind === "all" ? undefined : kind });
   };
 
@@ -344,6 +352,13 @@ export function CaseFilterBar({
             count: stages?.[st]?.count,
             on: stageValue === st,
             toggle: () => handleCaseStatusChange(stageValue === st ? "all" : st),
+          })),
+          ...KIND_CHIPS.filter(({ kind, counted }) => (stages?.[counted]?.count ?? 0) > 0 || filters.kind === kind).map(({ kind, label, counted }) => ({
+            id: kind,
+            label,
+            count: stages?.[counted]?.count,
+            on: filters.kind === kind,
+            toggle: () => handleKindChange(filters.kind === kind ? "all" : kind),
           })),
           {
             id: "rfi_rfe",
@@ -443,6 +458,13 @@ export function CaseFilterBar({
                     checked={filters.kind === "work-visa"}
                     onPick={() => handleKindChange("work-visa")}
                     label="Any H-1B or H-2"
+                  />{" "}
+                  <RadioRow
+                    name={`${uid}-kind`}
+                    value="own-road"
+                    checked={filters.kind === "own-road"}
+                    onPick={() => handleKindChange("own-road")}
+                    label="Asylum, TPS, DACA, O-1 and other roads"
                   />
                   {CASE_TYPES.filter((k) => k !== "cw1" || cw1Open || filters.kind === k).map((k) => (
                     <Fragment key={k}>

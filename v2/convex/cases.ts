@@ -1,5 +1,5 @@
 import { nvcWaitOf } from "../src/lib/nvcOwnDay";
-import { cleanRoadName, matchesStage } from "./lib/road/caseRoadView";
+import { CASE_KIND_GROUPS, cleanRoadName, matchesKind, matchesStage } from "./lib/road/caseRoadView";
 import { query, mutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { v, ConvexError, type Infer, type ObjectType } from "convex/values";
@@ -3552,7 +3552,7 @@ export const importCases = mutation({
 /** The filters the case list and its "select all" both take. */
 const caseListFilterArgs = {
   status: v.optional(v.string()),
-  kind: v.optional(v.union(...[...CASE_TYPES, "work-visa" as const].map((k) => v.literal(k)))),
+  kind: v.optional(v.union(...[...CASE_TYPES, ...CASE_KIND_GROUPS].map((k) => v.literal(k)))),
   progressStatus: v.optional(v.string()),
   searchQuery: v.optional(v.string()),
   favoritesOnly: v.optional(v.boolean()),
@@ -3579,7 +3579,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
     if (args.status !== undefined && !matchesStage(c, args.status)) return false;
     // Progress is a green card case's too, and it's the one its card shows (a waiting period, a case under audit).
     if (args.progressStatus !== undefined && (caseTypeOf(c) !== "green-card" || shownProgress(c).progressStatus !== args.progressStatus)) return false;
-    if (args.kind === "work-visa" ? caseTypeOf(c) === "green-card" : args.kind !== undefined && caseTypeOf(c) !== args.kind) return false;
+    if (args.kind !== undefined && !matchesKind(c, args.kind)) return false;
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
     if (args.atNvc === true && nvcWaitOf(c, today) === null) return false;

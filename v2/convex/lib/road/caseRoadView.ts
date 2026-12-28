@@ -8,7 +8,7 @@
 import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, travelDocumentOnAsylum, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { eta9089Filed, i485Filed, receivedOnly, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
-import { caseTypeOf, type CaseType } from "../perm/workVisa";
+import { caseTypeOf, isCaseType, type CaseType } from "../perm/workVisa";
 import { type CaseNumbers, certifiedByDol, holdsPermNumber, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
@@ -1410,6 +1410,18 @@ export function ownKindTag(c: { caseBasis?: unknown; h4StatusOnly?: unknown } & 
   if (!hasNoGreenCard(c) && !(c.caseBasis === "asylum" && !i485Filed(c as FiledInput))) return null;
   const name = ownRoadNameOf(c) ?? greenCardKindName(c.caseBasis);
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** The case list's groups of kinds: any H-1B or H-2 case, and any case on a road of its own (ownKindTag). */
+export const CASE_KIND_GROUPS = ["work-visa", "own-road"] as const;
+export type CaseKindFilter = CaseType | (typeof CASE_KIND_GROUPS)[number];
+export const isKindFilter = (v: unknown): v is CaseKindFilter => isCaseType(v) || (CASE_KIND_GROUPS as readonly unknown[]).includes(v);
+
+/** Whether a case is of the kind picked, by the rule the dashboard counts its kinds with (dashboard.getSummary). */
+export function matchesKind(c: { caseType?: CaseType | null } & Parameters<typeof ownKindTag>[0], kind: CaseKindFilter): boolean {
+  const type = caseTypeOf(c);
+  if (kind === "own-road") return type === "green-card" && ownKindTag(c) !== null;
+  return kind === "work-visa" ? type !== "green-card" : type === kind;
 }
 
 /**

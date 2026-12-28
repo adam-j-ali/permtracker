@@ -12,6 +12,7 @@ import { caseBasisOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { dolRequestsLeft, requestsLeft } from "@convex/lib/perm/openRequests";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { daysBetween } from "@convex/lib/time";
+import { FORMS, formDays } from "../myCase/forms";
 import {
   MILESTONE_CONFIG,
   STAGE_COLORS,
@@ -70,9 +71,11 @@ import { getMethodLabel } from "../recruitment/resultsGenerator";
  *   sundayAdFirstDate: "2024-03-03",
  * });
  */
+const ownStage = (caseData: CaseWithDates): "other" | "workVisa" => (caseTypeOf(caseData) === "green-card" ? "other" : "workVisa");
+
 /** A case off the PERM and family roads: its own dates, and the day an open request for evidence is due. */
 function ownMilestones(caseData: CaseWithDates): Milestone[] {
-  const stage = caseTypeOf(caseData) === "green-card" ? "other" : "workVisa";
+  const stage = ownStage(caseData);
   const own = (caseData.ownDates ?? []).map(
     ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage, color: STAGE_COLORS[stage], isCalculated: false }),
   );
@@ -173,6 +176,7 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
  * });
  */
 export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
+  if (caseData.ownDates) return ownPeriods(caseData);
   const rangeBars: RangeBar[] = [];
 
   // PWD Validity Period (determination → expiration)
@@ -240,6 +244,27 @@ export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
   return shownOnRoad(caseData, rangeBars);
 }
 
+/** The period each kind of its own road or work visa gives, by the fields that hold its first and last day. */
+const OWN_PERIODS: readonly { from: string; to: string; label: string }[] = [
+  { from: "h1bStartDate", to: "h1bEndDate", label: "H-1B stay" },
+  { from: "h2DateOfNeed", to: "h2EndDate", label: "Season" },
+  { from: "o1ValidFromDate", to: "o1ValidUntilDate", label: "O-1 period" },
+  { from: "optStartDate", to: "optEndDate", label: "OPT" },
+];
+
+/** The dates of a case off the PERM and family roads, by the field each is saved in. */
+const ownFields = (caseData: CaseWithDates): Record<string, string> =>
+  Object.fromEntries((caseData.ownDates ?? []).flatMap(({ field, date }) => (field ? [[field, date]] : [])));
+
+function ownPeriods(caseData: CaseWithDates): RangeBar[] {
+  const held = ownFields(caseData);
+  const stage = ownStage(caseData);
+  return OWN_PERIODS.flatMap(({ from, to, label }) => {
+    const [startDate, endDate] = [held[from], held[to]];
+    return startDate && endDate && startDate < endDate ? [{ field: from, label, startDate, endDate, stage, color: STAGE_COLORS[stage] }] : [];
+  });
+}
+
 // ============================================================================
 // Step spans
 // ============================================================================
@@ -302,6 +327,7 @@ export interface StepSpan extends RangeBar {
  * whose next one already happened: the day it ended just wasn't entered.
  */
 export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string | null }, today: string): StepSpan[] {
+  if (caseData.ownDates) return ownSpans(caseData, today);
   const spans: StepSpan[] = [];
   for (const s of STEPS) {
     const step = s.days(caseData, today);
@@ -309,24 +335,40 @@ export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string
     const over = step.end !== undefined;
     if (!over && (caseData.caseStatus === "closed" || s.after.some((f) => !!caseData[f]) || s.passed?.(caseData))) continue;
     const end = step.end ?? today;
-    const n = daysBetween(step.start, end);
-    if (n < 0) continue;
-    const days = `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
+    if (daysBetween(step.start, end) < 0) continue;
     const name = s.stage === "i140" ? petitionFormOf(caseData) : s.name;
-    spans.push({
-      field: `${s.stage}Step`,
-      label: `${name}, ${days}${over ? "" : " so far"}`,
-      startDate: step.start,
-      endDate: end,
-      stage: s.stage,
-      color: STAGE_COLORS[s.stage],
-      days: over ? days : `Day ${n.toLocaleString("en-US")}`,
-      name,
-      count: n,
-      outcome: !over ? "waiting" : step.denied ? "denied" : "decided",
-    });
+    spans.push(spanOf(`${s.stage}Step`, name, s.stage, step.start, end, !over ? "waiting" : step.denied ? "denied" : "decided"));
   }
   return shownOnRoad(caseData, spans);
+}
+
+function spanOf(field: string, name: string, stage: RangeBar["stage"], startDate: string, endDate: string, outcome: StepSpan["outcome"]): StepSpan {
+  const count = daysBetween(startDate, endDate);
+  const days = `${count.toLocaleString("en-US")} ${count === 1 ? "day" : "days"}`;
+  const waiting = outcome === "waiting";
+  return {
+    field,
+    label: `${name}, ${days}${waiting ? " so far" : ""}`,
+    startDate,
+    endDate,
+    stage,
+    color: STAGE_COLORS[stage],
+    days: waiting ? `Day ${count.toLocaleString("en-US")}` : days,
+    name,
+    count,
+    outcome,
+  };
+}
+
+/** The same for a case off the PERM and family roads: each form it filed (src/lib/myCase/forms.ts). */
+function ownSpans(caseData: CaseWithDates & { caseStatus?: string | null }, today: string): StepSpan[] {
+  const held = { ...ownFields(caseData), caseType: caseData.caseType };
+  return FORMS.flatMap((f) => {
+    const { filed, approved, denied } = formDays(f, held, today);
+    const decided = approved ?? denied;
+    if (!filed || filed > today || (!decided && caseData.caseStatus === "closed") || (decided && decided < filed)) return [];
+    return [spanOf(f.filed, f.formOf?.(held) ?? f.form, ownStage(caseData), filed, decided ?? today, approved ? "decided" : denied ? "denied" : "waiting")];
+  }).sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
 // ============================================================================

@@ -560,6 +560,18 @@ describe("extractStepSpans", () => {
     ]);
   });
 
+  it("runs a form on a road of its own, or a work visa's, from its filing to its decision or to today, and none under way once closed", () => {
+    const own = (field: string, date: string) => ({ field, label: field, date });
+    const o1 = { caseBasis: "o1" as const, ownDates: [own("o1FilingDate", "2026-10-05"), own("o1RfeIssuedDate", "2026-12-01")] };
+    expect(span(o1)).toEqual([["other", "2026-10-05", "2026-12-22", "Day 78"]]);
+    expect(span({ ...o1, caseStatus: "closed" })).toEqual([]);
+    expect(extractStepSpans({ ...o1, ownDates: [...o1.ownDates, own("o1DenialDate", "2026-12-10")] }, "2026-12-22")).toMatchObject([{ endDate: "2026-12-10", outcome: "denied" }]);
+    expect(span({ caseType: "h1b", ownDates: [own("lcaFilingDate", "2026-03-02"), own("lcaCertificationDate", "2026-03-09"), own("h1bFilingDate", "2026-04-01")] })).toEqual([
+      ["workVisa", "2026-03-02", "2026-03-09", "7 days"],
+      ["workVisa", "2026-04-01", "2026-12-22", "Day 265"],
+    ]);
+  });
+
   it("ends at a denial too, and counts a receipt day when no filing day was entered", () => {
     expect(span({ i140ReceiptDate: "2026-03-01", i140DenialDate: "2026-03-02" })).toEqual([["i140", "2026-03-01", "2026-03-02", "1 day"]]);
   });

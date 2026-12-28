@@ -141,8 +141,11 @@ export const WORK_VISA_COLORS = {
   border: "border-stage-work-visa",
 } as const;
 
-/** A road with no I-485 (asylum, TPS and the rest), named by its kind in the page's ink, and a step that's no stage. */
-const OWN_KIND_COLORS = { fill: "bg-foreground", onFill: "text-background", ink: "text-foreground", border: "border-foreground" } as const;
+/** A case on a road with no I-485 (asylum, TPS and the rest), named by its kind: one colour for all of them. */
+export const OWN_KIND_COLORS = { fill: "bg-stage-own-road", onFill: "text-background", ink: "text-stage-own-road", border: "border-stage-own-road" } as const;
+
+/** A road step that's no stage of a case, in the page's ink. */
+const NO_STAGE = { fill: "bg-foreground", onFill: "text-background" } as const;
 
 /** The road's steps that are a stage of a case. */
 const STEP_STAGE: Partial<Record<string, CaseStatus>> = {
@@ -162,7 +165,7 @@ const STOP_ICON: Partial<Record<string, Icon>> = { h1b: BriefcaseIcon, bulletin:
 /** A road step's own fill, what reads on it and its mark: its stage's, or the page's ink on a step that's no stage (the Visa Bulletin, asylum, TPS). */
 export function roadStepLook(step: string): Pick<StageVisual, "fill" | "onFill" | "icon"> {
   const stage = STEP_STAGE[step];
-  return stage ? STAGE_VISUALS[stage] : { ...OWN_KIND_COLORS, icon: STOP_ICON[step] ?? FileTextIcon };
+  return stage ? STAGE_VISUALS[stage] : { ...NO_STAGE, icon: STOP_ICON[step] ?? FileTextIcon };
 }
 
 /**

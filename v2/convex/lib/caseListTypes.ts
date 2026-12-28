@@ -8,6 +8,7 @@ import type { FilingInHand } from "./filingInHand";
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
 import type { CaseType } from "./perm/workVisa";
+import type { CaseKindFilter } from "./road/caseRoadView";
 import type { PetitionForm } from "./perm/greenCard";
 import type { ListedVisaStatus } from "./visaLookRows";
 import type { VisaStatusKey } from "./visaStatus";
@@ -91,9 +92,8 @@ export interface CaseListFilters {
   readonly atNvc?: boolean; // Show only cases waiting on the National Visa Center
   readonly visaStatus?: VisaStatusKey; // Show only cases whose last look at State's page showed this
   readonly activeOnly?: boolean; // Exclude closed and complete (the green card received) cases
-  /** One kind of case (convex/lib/perm/workVisa.ts), or "work-visa" for any H-1B or H-2 kind; a stage filter reads
-   * green card cases only. */
-  readonly kind?: CaseType | "work-visa";
+  /** One kind of case, or a group of them (matchesKind, ./road/caseRoadView.ts); a stage filter reads green card cases only. */
+  readonly kind?: CaseKindFilter;
 }
 
 // ============================================================================
