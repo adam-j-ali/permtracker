@@ -181,7 +181,12 @@ export default async function OpenDataPage() {
       <header className="pt-10 sm:pt-12">
         <PagePicture name="crate" />{" "}
         <h1 className={PAGE_TITLE}>Open data</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+        {lastBulletin && lastReading ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
+            {`Free files: visa bulletin cutoffs through ${monthLabel(lastBulletin)}, DOL processing times through ${longDate(lastReading)}.`}
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-soft">
           Histories the agencies don&rsquo;t keep in one place: files to reuse with credit, copies with a DOI to cite, and
           figures to quote.
         </p>

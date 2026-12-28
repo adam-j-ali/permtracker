@@ -73,7 +73,11 @@ export default async function SettlementsPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
       <PagePicture name="scales" />{" "}
       <h1 className={PAGE_TITLE}>Settlements and suspensions against sponsors</h1>{" "}
-      <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
+      <p className="mt-5 max-w-3xl text-lg leading-relaxed" data-answer="">
+        {`${formatInt(totals.settlements)} settlements with sponsors, from ${shortDate(totals.first)} to ${shortDate(totals.newest)}, ` +
+          `with ${money(totals.penalties)} in civil penalties.`}
+      </p>{" "}
+      <p className="mt-3 max-w-3xl text-lg leading-relaxed text-soft">
         Settlements, a lawsuit and a suspension from the Justice and Labor Departments, each beside what DOL&apos;s
         own case record shows for the company.
       </p>{" "}

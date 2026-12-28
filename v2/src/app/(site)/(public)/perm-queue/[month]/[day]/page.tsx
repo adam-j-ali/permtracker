@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const title = `Filed ${longDate(day)}: PERM, PWD, H-1B`;
   return withSocialCard({
     title,
-    description: `Every PERM case, wage request and H-1B LCA filed on ${longDate(day)}, with each one's status at DOL today.`,
+    description: `Every PERM case, wage request and H-1B LCA filed on ${longDate(day)}, with each one's status at DOL today and how many PERM cases still wait.`,
     alternates: { canonical: href(day) },
     robots: { index: false, follow: true },
     openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, url: href(day) },
@@ -80,7 +80,14 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
         <p className="text-base text-soft">{weekdayName(day)}</p>{" "}
         <PagePicture name="date" />{" "}
         <h1 className={PAGE_TITLE}>Filed {dayLabel}</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        {perm.length > 0 && !capped ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
+            {waiting > 0
+              ? `PERM cases filed on ${dayLabel}: ${formatInt(perm.length)}, with ${formatInt(waiting)} still waiting at DOL.`
+              : `PERM cases filed on ${dayLabel}: ${formatInt(perm.length)}, none still waiting at DOL.`}
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every case DOL&apos;s record holds for this filing day, from its live case-status service and its published files, with each one&apos;s status today.
         </p>
       </header>{" "}

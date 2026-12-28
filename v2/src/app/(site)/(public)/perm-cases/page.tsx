@@ -178,11 +178,17 @@ export default async function PermCasesPage() {
         picture="folder"
         title="Browse decided PERM cases"
         lede={
-          <>
-            DOL&apos;s published decisions come with the wage and the days each took. Every newer case comes from
-            DOL&apos;s own case-status service, still waiting or not.
-          </>
+          meta ? (
+            `DOL's published files hold ${formatInt(meta.totalCases)} decided PERM cases, ` +
+            `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}, each with its wage.`
+          ) : (
+            <>
+              DOL&apos;s published decisions come with the wage and the days each took. Every newer case comes from
+              DOL&apos;s own case-status service, still waiting or not.
+            </>
+          )
         }
+        ledeAnswers={meta !== null}
         figures={figures}
         aside={
           <IndexLookup

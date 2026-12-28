@@ -652,7 +652,7 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
     expect(meta.openGraph?.url).toBe("/uscis-processing-times/i-765/2026-04");
     // No image of its own named here: the opengraph-image beside the page is the preview.
     expect((meta.openGraph as { images?: unknown }).images).toBeUndefined();
-    expect(meta.title).toBe("I-765 cases filed in April 2026 (IOE numbers)");
+    expect(meta.title).toBe("I-765 cases filed in April 2026 (IOE)");
     const words = `${meta.description} ${(meta.openGraph as { title?: string }).title}`.replace(/I-765|April 2026/g, "");
     expect(words).not.toMatch(/\d/);
   });

@@ -53,10 +53,11 @@ export function formMonthRow(doc: SampleMonthsDoc, form: string, month: string):
 }
 
 /** "I-765 cases filed in April 2026 (IOE numbers)": the heading of the picture, the card and the text. */
-export function formMonthTitle(form: string, month: string): string {
+/** `numbers` is shortened for a tab title, which has 60 characters with the brand. */
+export function formMonthTitle(form: string, month: string, numbers: string = IOE_NUMBERS): string {
   const label = ISO_MONTH_RE.test(month) ? monthYear(month) : null;
   if (!label) throw new Error(`not a receipt month: ${month}`);
-  return `${form} cases filed in ${label} (${IOE_NUMBERS})`;
+  return `${form} cases filed in ${label} (${numbers})`;
 }
 
 /** What a month of a mixed form counts, and where the page gives one kind's own figures. */
