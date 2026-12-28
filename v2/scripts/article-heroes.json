@@ -2408,5 +2408,17 @@
     "credit": "Photo: Jon Rawlinson / Wikimedia Commons, CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Passport_pages_26-27.jpg",
     "alt": "An open passport with entry and departure stamps from several countries"
+  },
+  "guides/how-often-uscis-asks-for-more-evidence": {
+    "photo": {
+      "file": "filing.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    "credit": "Photo: iBjorn / Wikimedia Commons, CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Filing_System_-_Flickr_-_iBjorn.jpg",
+    "alt": "A green crate of labeled paper file folders in front of a wooden box"
   }
 }
