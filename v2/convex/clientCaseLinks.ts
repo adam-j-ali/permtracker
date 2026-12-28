@@ -111,7 +111,7 @@ import {
   CLIENT_CASE_FIELDS,
 } from "./lib/clientCaseLinks";
 import { isOwnCaseMarked } from "./lib/caseWhose";
-import { ROWS_PER_CASE, accountAlertAddress, casesSharedIn, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
+import { ROWS_PER_CASE, accountAlertAddress, casesSharedIn, deleteLink, endLinkByClient, linkedCase, storeAsks } from "./lib/clientCaseLinkStore";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { chargeInvite, wasSentTo, type InviteRefusal } from "./lib/invitations";
 import { recordError } from "./lib/errorRecording";
@@ -1038,7 +1038,7 @@ export const leave = mutation({
 /**
  * Run by the daily retention job (convex/retention.ts). An invitation nobody accepted ends INVITE_DAYS after it was
  * sent: its address and key are erased and it stays on the owner's card as expired. An ended row is deleted
- * ENDED_KEEP_DAYS after it ended. Both read by expiry, oldest first, so the first young row ends the read.
+ * ENDED_KEEP_DAYS after it ended, and a ticked ask ASK_DONE_KEEP_DAYS after its tick. Both read by expiry, oldest first, so the first young row ends the read.
  */
 export const expireLinks = internalMutation({
   args: { now: v.number() },
@@ -1063,8 +1063,14 @@ export const expireLinks = internalMutation({
       .withIndex("by_status_and_expiresAt", (q) => q.eq("status", "ended").lt("expiresAt", now))
       .take(EXPIRE_BATCH + 1);
     for (const row of ended.slice(0, EXPIRE_BATCH)) await ctx.db.delete("clientCaseLinks", row._id);
+    // Ticked asks whose days are up. The range starts past 0, so a row with none isn't read.
+    const ticked = await ctx.db
+      .query("clientCaseLinks")
+      .withIndex("by_askPurgeAt", (q) => q.gt("askPurgeAt", 0).lt("askPurgeAt", now))
+      .take(EXPIRE_BATCH + 1);
+    for (const row of ticked.slice(0, EXPIRE_BATCH)) await storeAsks(ctx, row._id, row.asks ?? [], now);
     // Guarded on progress: a run that handled a full batch has more to do.
-    if (waiting.length > EXPIRE_BATCH || ended.length > EXPIRE_BATCH) {
+    if (waiting.length > EXPIRE_BATCH || ended.length > EXPIRE_BATCH || ticked.length > EXPIRE_BATCH) {
       await ctx.scheduler.runAfter(0, internal.clientCaseLinks.expireLinks, { now });
     }
     return { expired: Math.min(waiting.length, EXPIRE_BATCH), deleted: Math.min(ended.length, EXPIRE_BATCH) };

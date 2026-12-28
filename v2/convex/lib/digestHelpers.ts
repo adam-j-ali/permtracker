@@ -111,6 +111,14 @@ export interface DigestRoad {
   notes?: string[];
 }
 
+/** One thing a law firm asks its client for, as the Monday email prints it: the words as they may leave the app. */
+export interface DigestAsk {
+  words: string;
+  day: string;
+  href: string;
+  from: string;
+}
+
 /**
  * Complete digest content ready for email template.
  */
@@ -146,6 +154,8 @@ export interface DigestContent {
    * among their `roads`.
    */
   shared?: DigestRoad[];
+  /** What a law firm is asking for on cases it shares with them, soonest first (convex/clientAsks.ts mondayLines). */
+  asks?: DigestAsk[];
   /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
   employers?: string[];
   /** A manager's cases waiting on the National Visa Center (nvcDayNotice.ts nvcWeekLine); left out when none are. */

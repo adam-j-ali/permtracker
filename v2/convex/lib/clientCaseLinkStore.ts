@@ -8,6 +8,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { disableForEmail } from "../emailPrefs";
 import { CLIENT_LINK_OPEN, clientReadsWhole, ENDED_KEEP_MS, LIVE_LINKS_PER_CASE, SHARED_CASES_MAX, sharedDatesOpen } from "./clientCaseLinks";
+import { askPurgeAt, clientAsksOpen, keptAsks, openAsks, type ClientAsk } from "./clientAsks";
+import { caseInSentence, givenNameOf } from "./caseLabel";
 import { suggestionsWaiting } from "./suggestedDates";
 
 /**
@@ -80,20 +82,69 @@ export async function clientLinksOf(ctx: QueryCtx | MutationCtx, c: Doc<"cases">
 }
 
 export const SUGGESTION_NOTICE = "Your client suggested a date";
+export const ASK_DONE_NOTICE = "Your client ticked something done";
 
-/** The owner's unread notice that a client suggested a date for this case (convex/suggestedDates.ts). */
-export async function unreadSuggestionNotice(ctx: QueryCtx | MutationCtx, c: Doc<"cases">): Promise<Doc<"notifications"> | undefined> {
+/** How a notice or an email to the case's own account names it. */
+export const firmCaseName = (c: Doc<"cases">): string =>
+  caseInSentence({ beneficiaryIdentifier: c.beneficiaryIdentifier, employerName: c.employerName, ...givenNameOf(c) }, "your client's case");
+
+/** The case account's unread notice of this title about this case. */
+export async function unreadCaseNotice(ctx: QueryCtx | MutationCtx, c: Doc<"cases">, title: string): Promise<Doc<"notifications"> | undefined> {
   const recent = await ctx.db.query("notifications").withIndex("by_case_id", (q) => q.eq("caseId", c._id)).order("desc").take(50);
-  return recent.find((n) => n.userId === c.userId && !n.isRead && n.title === SUGGESTION_NOTICE);
+  return recent.find((n) => n.userId === c.userId && !n.isRead && n.title === title);
+}
+
+/** Tell the case's account what its client did: one unread notice a case and title. It names nothing that's later deleted. */
+export async function tellCaseAccount(ctx: MutationCtx, c: Doc<"cases">, title: string, message: string): Promise<void> {
+  if (await unreadCaseNotice(ctx, c, title)) return;
+  const now = Date.now();
+  await ctx.db.insert("notifications", {
+    userId: c.userId, caseId: c._id, type: "system", title, message, priority: "normal", isRead: false, emailSent: false, createdAt: now, updatedAt: now,
+  });
+}
+
+/** Mark a case notice read once nothing it speaks of is left on any of the case's links. */
+async function settleNotice(ctx: MutationCtx, caseId: Id<"cases">, title: string, left: (c: Doc<"cases">, r: Doc<"clientCaseLinks">) => boolean): Promise<void> {
+  const c = await ctx.db.get("cases", caseId);
+  const notice = c ? await unreadCaseNotice(ctx, c, title) : undefined;
+  if (!c || !notice || (await clientLinksOf(ctx, c)).some((r) => left(c, r))) return;
+  const now = Date.now();
+  await ctx.db.patch("notifications", notice._id, { isRead: true, readAt: now, updatedAt: now });
 }
 
 /** That notice is read once no suggestion waits: answered, taken back, or gone with its link. */
-export async function settleSuggestionNotice(ctx: MutationCtx, caseId: Id<"cases">): Promise<void> {
-  const c = await ctx.db.get("cases", caseId);
-  const notice = c ? await unreadSuggestionNotice(ctx, c) : undefined;
-  if (!c || !notice || (await clientLinksOf(ctx, c)).some((r) => suggestionsWaiting(c, r).length > 0)) return;
-  const now = Date.now();
-  await ctx.db.patch("notifications", notice._id, { isRead: true, readAt: now, updatedAt: now });
+export const settleSuggestionNotice = (ctx: MutationCtx, caseId: Id<"cases">) =>
+  settleNotice(ctx, caseId, SUGGESTION_NOTICE, (c, r) => suggestionsWaiting(c, r).length > 0);
+
+/** The ticked notice is read once no ask is ticked: unticked, taken back, or gone with its link. */
+export const settleAskNotice = (ctx: MutationCtx, caseId: Id<"cases">) =>
+  settleNotice(ctx, caseId, ASK_DONE_NOTICE, (_c, r) => (r.asks ?? []).some((a) => a.doneAt !== undefined));
+
+/** The one place a link's asks are written: ticked ones past their days go, and the purge index follows. */
+export async function storeAsks(ctx: MutationCtx, linkId: Id<"clientCaseLinks">, asks: readonly ClientAsk[], now = Date.now()): Promise<void> {
+  const kept = keptAsks(asks, now);
+  await ctx.db.patch("clientCaseLinks", linkId, { asks: kept.length > 0 ? kept : undefined, askPurgeAt: askPurgeAt(kept) });
+}
+
+/**
+ * The accepted links on which the firm is asking `clientId` for something not ticked yet. Never a person's own shared
+ * case, and none while the switch is off.
+ */
+export async function askedOf(ctx: QueryCtx, clientId: Id<"users">): Promise<{ row: Doc<"clientCaseLinks">; caseDoc: Doc<"cases">; asks: ClientAsk[] }[]> {
+  if (!CLIENT_LINK_OPEN || !clientAsksOpen()) return [];
+  const rows = await ctx.db
+    .query("clientCaseLinks")
+    .withIndex("by_clientId", (q) => q.eq("clientId", clientId))
+    .order("desc")
+    .take(SHARED_CASES_MAX);
+  const out: { row: Doc<"clientCaseLinks">; caseDoc: Doc<"cases">; asks: ClientAsk[] }[] = [];
+  for (const row of rows) {
+    const asks = row.status === "accepted" && row.ownShare !== true ? openAsks(row) : [];
+    if (asks.length === 0) continue;
+    const caseDoc = await linkedCase(ctx, row);
+    if (caseDoc) out.push({ row, caseDoc, asks });
+  }
+  return out;
 }
 
 /** The owner's end, a case's deletion or an account's: the link's alert stops and the row goes. */
@@ -101,6 +152,7 @@ export async function deleteLink(ctx: MutationCtx, row: Doc<"clientCaseLinks">):
   await stopLinkAlert(ctx, row);
   await ctx.db.delete("clientCaseLinks", row._id);
   if (row.suggestedDates) await settleSuggestionNotice(ctx, row.caseId);
+  if (row.asks) await settleAskNotice(ctx, row.caseId);
 }
 
 /**
@@ -123,8 +175,12 @@ export async function endLinkByClient(ctx: MutationCtx, row: Doc<"clientCaseLink
     accountReceipts: undefined,
     suggestedDates: undefined,
     suggestionMailOn: undefined,
+    asks: undefined,
+    askMailOn: undefined,
+    askPurgeAt: undefined,
   });
   if (row.suggestedDates) await settleSuggestionNotice(ctx, row.caseId);
+  if (row.asks) await settleAskNotice(ctx, row.caseId);
 }
 
 /** Every link of the given cases, deleted: run when a case is deleted, as the Privacy Policy says. */
