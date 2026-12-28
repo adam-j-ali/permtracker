@@ -59,6 +59,8 @@ describe("the API description matches the API", () => {
       const src = readFileSync(file, "utf8");
       const exported = [...src.matchAll(/export (?:const|async function|function) (GET|POST|DELETE|PUT|PATCH)\b/g)].map((m) => m[1]).sort();
       const described = ALL_ENDPOINTS.filter((e) => e.path === path).map((e) => e.method ?? "GET").sort();
+      // The one GET the spec doesn't list: it refuses a date of birth in an address and names the POST.
+      if (path === "/dates/cspa_age") described.unshift("GET");
       expect(exported, path).toEqual(described);
     }
   });

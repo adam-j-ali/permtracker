@@ -19,7 +19,7 @@ import { z } from "zod";
 
 import type { ApiCaller } from "./auth";
 import type { CaseBatch } from "./caseBatchShape";
-import { askedNumbers, caseNumbersIn, readCaseList } from "./caseList";
+import { askedNumbers, caseNumbersIn, listRefusal, readCaseList } from "./caseList";
 import { readDateCalculation } from "./dateReads";
 import { lookupEmployer } from "./employerLookup";
 import {
@@ -135,6 +135,8 @@ async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () 
     countToolCall("mcp", tool, !r.ok);
   }
   if (!r.ok) {
+    // A many-case read that failed as a whole gives its numbers back.
+    if (caller.kind === "key" && numbers && r.status !== 404) countCall(caller.account, caller.keyId, new Date(), -numbers);
     const said = r.url ? `${r.message} ${r.url}` : r.message;
     if (r.status !== 404) return text(said, true);
     // "No such record" is an answer, not a failure: the assistant should say so, not retry. It goes out in the
@@ -336,8 +338,14 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         const e = ops.find((x) => x.id === id)!;
         // A tool that answers several operations can't mark what only one of them needs, so the call is told.
         const missing = (e.params ?? []).filter((p) => p.required && !p.apiOnly && !str(args[p.name])).map((p) => p.name);
+        // A case is asked for one number or several, so a call with neither is told both names.
+        if (missing.includes("caseNumber")) return text("Send caseNumber for one case, or caseNumbers for several.", true);
         if (missing.length > 0) return text(`This call needs ${missing.join(" and ")} too.`, true);
-        const numbers = id === "getCases" ? askedNumbers(caseNumbersIn(args.caseNumbers)).refs.length : undefined;
+        const sent = id === "getCases" ? caseNumbersIn(args.caseNumbers) : null;
+        // A list past the cap is turned away here, so it never touches the caller's quota.
+        const refusal = sent && listRefusal(sent);
+        if (refusal) return text(refusal, true);
+        const numbers = sent ? askedNumbers(sent).refs.length : undefined;
         return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller), numbers);
       },
     );

@@ -28,6 +28,7 @@ import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isK1DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
+import { withoutFirmDetails } from "./lib/firmDetails";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
@@ -209,27 +210,29 @@ function projectFields(
   fields: string[] | undefined,
   returnAllFields: boolean
 ): Record<string, unknown> {
+  // The firm's groups and who each to-do is given to never reach the assistant (lib/firmDetails.ts).
+  const read = withoutFirmDetails(caseData);
   // Always include _id
   const result: Record<string, unknown> = {
-    _id: caseData._id,
+    _id: read._id,
   };
 
   if (returnAllFields || !fields || fields.length === 0) {
     // Every field but the owner, the calendar's own ids, the employer's FEIN
     // (it's stored encrypted, and the assistant has no use for a tax id), and
     // the immigration court and its hearings.
-    const { userId: _userId, employerFein: _fein, ...rest } = caseData;
-    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(caseData.documents) };
+    const { userId: _userId, employerFein: _fein, ...rest } = read;
+    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(read.documents) };
   }
 
   // Return only requested fields, a later decision never on a case whose kind is the person's own business
-  const personal = isPersonalKind(caseData);
+  const personal = isPersonalKind(read);
   for (const field of fields) {
     if (personal && (LATER_DECISION_FIELDS as readonly string[]).includes(field)) continue;
-    if (field in caseData && !HIDDEN_FIELDS.has(field)) {
-      result[field] = field === "documents" ? filesInWords(caseData.documents) : (caseData as Record<string, unknown>)[field];
+    if (field in read && !HIDDEN_FIELDS.has(field)) {
+      result[field] = field === "documents" ? filesInWords(read.documents) : (read as Record<string, unknown>)[field];
     }
-    if (field === "rfeEntries") result[field] = requestsInDates(caseData.caseBasis, caseData.rfeEntries);
+    if (field === "rfeEntries") result[field] = requestsInDates(read.caseBasis, read.rfeEntries);
     if (field === "caseBasis" && isCaseBasis(result.caseBasis) && PERSONAL_ONLY_BASES.has(result.caseBasis)) delete result.caseBasis;
   }
 

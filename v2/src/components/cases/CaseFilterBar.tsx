@@ -33,6 +33,9 @@ import { WORK_VISA_STAGE_NAME } from "@/lib/timeline/types";
 import { visaStatusLabel } from "@convex/lib/visaLooks";
 import { VISA_STATUSES, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { groupKey } from "@convex/lib/groups";
+import { OWN_CLICK_UNREAD } from "@/components/search/useOwnNumbers";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 // ============================================================================
 // TYPES
@@ -51,6 +54,8 @@ export interface CaseFilterBarProps {
   stages?: Partial<Record<CaseStatus | "workVisa" | "otherKinds", { count: number }>>;
   /** The account's visa statuses, one a case (convex/visaStatus.ts `mine`): the filter offers the ones its cases have. */
   visas?: readonly { status: VisaStatusKey }[];
+  /** The account's groups with their counts (convex/groups.ts); with none, and none picked, no group row. */
+  groups?: readonly { name: string; count: number }[];
 }
 
 type ShowByTab = "active" | "completed" | "closed" | "all";
@@ -151,6 +156,7 @@ export function CaseFilterBar({
   cw1Open = false,
   stages,
   visas,
+  groups = [],
 }: CaseFilterBarProps) {
   // ============================================================================
   // STATE
@@ -332,6 +338,10 @@ export function CaseFilterBar({
   const visaKeys = VISA_STATUSES.map((s) => s.key as VisaStatusKey)
     .map((key) => ({ key, n: (visas ?? []).filter((x) => x.status === key).length }))
     .filter(({ key, n }) => n > 0 || filters.visaStatus === key);
+
+  // The picked group stays offered once no case is in it, so it can be put back to every group.
+  const picked = filters.group;
+  const groupChoices = picked && !groups.some((g) => groupKey(g.name) === groupKey(picked)) ? [...groups, { name: picked, count: 0 }] : groups;
 
   // One tap each, over filters the list already reads and keeps in its address. Pressing a lit chip clears it.
   // A stage or progress chip is left out where the tab already sets the stage.
@@ -641,6 +651,23 @@ export function CaseFilterBar({
           </button>
         ))}
       </div>
+
+      {groupChoices.length > 0 ? (
+        <label className={cn("flex items-center gap-2 text-sm font-bold text-muted-foreground", OWN_CLICK_UNREAD)}>
+          Group{" "}
+          <select
+            className={cn(FIELD_BOX, "flex-1 font-normal text-foreground sm:max-w-xs")}
+            value={picked ? (groupChoices.find((g) => groupKey(g.name) === groupKey(picked))?.name ?? "") : ""}
+            onChange={(e) => onFiltersChange({ ...filters, group: e.target.value || undefined })}
+            data-private
+          >
+            <option value="">All groups</option>
+            {groupChoices.map((g) => (
+              <option key={g.name} value={g.name}>{`${g.name} (${g.count})`}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Quick filters">
         {quickChips.map((c) => (

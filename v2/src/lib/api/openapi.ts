@@ -37,7 +37,7 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
-import { DATE_CALCULATION_NAMES } from "./dateCalculations";
+import { CSPA_FIELDS, DATE_CALCULATION_NAMES } from "./dateCalculations";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
@@ -75,7 +75,7 @@ import {
 } from "./figureSchemas";
 import { receiptLookupOpen } from "./receiptLookupOpen";
 import { SAMPLE_RECEIPT_META, SAMPLE_RECEIPT_STATUS } from "./receiptStatusWords";
-import { SANDBOX_SOURCE, sandboxAnswer, sandboxCase } from "./sandbox";
+import { SANDBOX_SOURCE, sandboxAnswer, sandboxCspaAge, sandboxCase } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import {
   CaseSchema,
@@ -206,6 +206,14 @@ export function toolCallWords(id: string): string {
 function sample(pathAndQuery: string, params: Record<string, string> = {}): { example: unknown; meta: { source: string; asOf: string | null; url: string } } {
   const r = sandboxAnswer(new URL(`https://permtracker.app/v1${pathAndQuery}`), params);
   if (!r.ok) throw new Error(`openapi: the sandbox has no sample for ${pathAndQuery}`);
+  return { example: r.data, meta: r.meta };
+}
+
+const CSPA_SAMPLE = { birthDate: "2006-03-10", category: "EB2", country: "india", priorityDate: "2014-05-01", petitionFiled: "2015-02-01", petitionApproved: "2015-08-01", childFiled: "no" };
+const CspaAgeBody = z.object(Object.fromEntries(CSPA_FIELDS.map((name) => [name, z.string().optional()])));
+function cspaSample() {
+  const r = sandboxCspaAge((name) => (CSPA_SAMPLE as Record<string, string>)[name] ?? "");
+  if (!r.ok) throw new Error("openapi: the sandbox has no sample for cspa_age");
   return { example: r.data, meta: r.meta };
 }
 
@@ -516,7 +524,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       `Up to ${CASE_BATCH_MAX} DOL case numbers in one request, any mix of PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1. The answer has one entry for each number, in the order sent: the case exactly as GET /cases/{caseNumber} gives it, or that endpoint's own error for that number, so one bad number doesn't fail the rest. A number sent twice is answered once, and the second entry's repeatOf points to the first. A batch reads our records only and never asks DOL live: for a number we don't hold yet, use GET /cases/{caseNumber}?live=1.`,
     example: "/cases/batch",
     params: [
-      { name: "caseNumbers", in: "body", required: true, description: `1 to ${CASE_BATCH_MAX} case numbers, as DOL prints them.`, example: `["G-100-26045-123456", "P-100-26045-123456"]` },
+      { name: "caseNumbers", in: "body", required: true, description: `1 to ${CASE_BATCH_MAX} case numbers, as DOL prints them.`, example: `["G-100-26045-123456", "P-100-26045-123456"]`, maxLength: CASE_BATCH_MAX * 40 },
     ],
     counted: true,
     countedAs:
@@ -909,7 +917,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/dates/{calculation}",
     summary: "Work out a filing date or deadline from your dates",
     description:
-      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), a work permit's automatic extension (work_permit_extension) the next annual asylum fee (annual_asylum_fee) and a child's age under the Child Status Protection Act (cspa_age), which reads every visa bulletin held and says which month it used. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
+      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), a work permit's automatic extension (work_permit_extension) or the next annual asylum fee (annual_asylum_fee). A child's age under the Child Status Protection Act (cspa_age) takes a date of birth, so it's sent as a POST to /dates/cspa_age. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
     example: "/dates/pwd_validity?determined=2026-03-10",
     params: [
       { name: "calculation", in: "path", required: true, description: "Which date to work out.", enum: [...DATE_CALCULATION_NAMES], example: "pwd_validity" },
@@ -930,22 +938,39 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "basis", in: "query", required: false, apiOnly: true, description: "five_years, or married_three_years, for citizenship_early_filing.", example: "five_years", enum: ["five_years", "married_three_years"] },
       { name: "marriedOn", in: "query", required: false, apiOnly: true, description: "The wedding day, for married_three_years.", example: "2022-01-05", format: "date" },
       { name: "spouseCitizenSince", in: "query", required: false, apiOnly: true, description: "The day the spouse became a citizen, if after the wedding.", example: "2023-02-01", format: "date" },
+      { name: "category", in: "query", required: false, apiOnly: true, description: "The code on the renewal receipt, like C09, for work_permit_extension.", example: "C09", maxLength: 8 },
       { name: "renewalReceived", in: "query", required: false, apiOnly: true, description: "The Received Date on the renewal receipt. Leave out when no renewal was filed.", example: "2025-09-10", format: "date" },
       { name: "sameCategory", in: "query", required: false, apiOnly: true, description: "no when the renewal is in a different category from the card.", example: "yes", enum: ["yes", "no"] },
       { name: "i94Until", in: "query", required: false, apiOnly: true, description: "The I-94's end date, for A17, A18 and C26.", example: "2026-08-31", format: "date" },
-      { name: "birthDate", in: "query", required: false, apiOnly: true, description: "The child's date of birth, for cspa_age.", example: "2006-03-10", format: "date" },
-      { name: "category", in: "query", required: false, apiOnly: true, description: "The code on the renewal receipt, like C09, for work_permit_extension. The green card line, like EB2 or F2A, for cspa_age.", example: "C09", maxLength: 8 },
-      { name: "country", in: "query", required: false, apiOnly: true, description: "The country the line is charged to, for cspa_age; worldwide is all others.", example: "india", enum: ["worldwide", "china", "india", "mexico", "philippines"] },
-      { name: "priorityDate", in: "query", required: false, apiOnly: true, description: "The priority date, for cspa_age.", example: "2014-05-01", format: "date" },
-      { name: "petitionFiled", in: "query", required: false, apiOnly: true, description: "The receipt date of the petition the green card rests on (the parent's I-140, or the I-130), for cspa_age.", example: "2015-02-01", format: "date" },
-      { name: "petitionApproved", in: "query", required: false, apiOnly: true, description: "That petition's approval date, or pending, for cspa_age.", example: "2015-08-01", maxLength: 10 },
-      { name: "childFiled", in: "query", required: false, apiOnly: true, description: "The day the child filed the I-485 or DS-260 or paid the visa fee, or no, for cspa_age.", example: "no", maxLength: 10 },
-      { name: "chart", in: "query", required: false, apiOnly: true, description: "For cspa_age when the child filed before 2025-08-15: the chart USCIS named for filing that month.", example: "finalAction", enum: ["finalAction", "datesForFiling"] },
       { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: 500 },
     ],
     counted: true,
     response: { schema: DateAnswerSchema, schemaName: "DateAnswer", ...sample("/dates/pwd_validity?determined=2026-03-10", { calculation: "pwd_validity" }) },
     tool: { title: "Work out a filing date or deadline" },
+  },
+  {
+    id: "calculateCspaAge",
+    tag: "Timing",
+    path: "/dates/cspa_age",
+    method: "POST",
+    summary: "Work out whether a child still counts as under 21",
+    description:
+      "A child's age under the Child Status Protection Act for a parent's green card, from the dates on the family's notices and every visa bulletin held. It says which bulletin month it used, asks by name for anything the answer turns on, and isn't legal advice. A date of birth is among what it takes, so everything goes in a JSON body, never in the address. Nothing is saved.",
+    example: "/dates/cspa_age",
+    params: [
+      { name: "birthDate", in: "body", required: true, description: "The child's date of birth.", example: "2006-03-10", format: "date" },
+      { name: "category", in: "body", required: true, description: "The green card line, like EB2 or F2A.", example: "EB2", maxLength: 8 },
+      { name: "country", in: "body", required: true, description: "The country the line is charged to; worldwide is all others.", example: "india", enum: ["worldwide", "china", "india", "mexico", "philippines"] },
+      { name: "priorityDate", in: "body", required: true, description: "The priority date.", example: "2014-05-01", format: "date" },
+      { name: "petitionFiled", in: "body", required: true, description: "The receipt date of the petition the green card rests on (the parent's I-140, or the I-130).", example: "2015-02-01", format: "date" },
+      { name: "petitionApproved", in: "body", required: true, description: "That petition's approval date, or pending.", example: "2015-08-01", maxLength: 10 },
+      { name: "childFiled", in: "body", required: false, description: "The day the child filed the I-485 or DS-260 or paid the visa fee, or no. Needed once the petition is approved.", example: "no", maxLength: 10 },
+      { name: "chart", in: "body", required: false, description: "Needed when the child filed before 2025-08-15: the chart USCIS named for filing that month.", example: "finalAction", enum: ["finalAction", "datesForFiling"] },
+    ],
+    counted: true,
+    sandboxOwn: true,
+    body: { description: "The dates from the family's notices, and nothing else.", schema: CspaAgeBody, example: CSPA_SAMPLE },
+    response: { schema: DateAnswerSchema, schemaName: "DateAnswer", ...cspaSample() },
   },
   {
     id: "searchGroups",

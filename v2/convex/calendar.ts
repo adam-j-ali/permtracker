@@ -103,7 +103,8 @@ export const getCalendarEvents = query({
     }
 
     // Live cases, newest first (convex/lib/userCases.ts)
-    let filteredCases = (await readShownCases(ctx, account)).cases;
+    const shown = await readShownCases(ctx, account);
+    let filteredCases = shown.cases;
 
     // Filter out complete cases (the green card received) unless showCompleted is true. An approved I-140
     // isn't complete any more: the I-485 or the consulate comes after it.
@@ -119,7 +120,21 @@ export const getCalendarEvents = query({
     // Map to calendar event data format
     const daysOpen = savedFactUseOpen("roadDays");
     const today = easternDay();
-    return filteredCases.map((c) => {
+    // A case that isn't the shown person's, with a to-do given to them: its name and the to-do alone, none of its days.
+    const given = shown.others.map(({ c, todos }) => ({
+      ...calendarCaseRow({
+        _id: c._id,
+        employerName: c.employerName,
+        beneficiaryIdentifier: c.beneficiaryIdentifier,
+        roadName: c.roadName,
+        positionTitle: c.positionTitle,
+        caseStatus: c.caseStatus,
+        progressStatus: c.progressStatus,
+        caseBasis: c.caseBasis,
+      } as Doc<"cases">),
+      todos,
+    }));
+    return [...given, ...filteredCases.map((c) => {
       const days = !daysOpen || c.caseStatus === "closed" ? [] : calendarRoadDays(c, today);
       const own = (ownDatesOf(c as unknown as RoadCase, today) ?? []).filter((d) => d.field);
       const todos = openTodosOf(c);
@@ -129,7 +144,7 @@ export const getCalendarEvents = query({
         ...(days.length > 0 ? { roadDays: days } : {}),
         ...(own.length > 0 ? { ownDates: own } : {}),
       };
-    });
+    })];
   },
 });
 
