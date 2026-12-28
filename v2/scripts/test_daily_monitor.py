@@ -137,6 +137,9 @@ def page_checks_never_read_a_missing_check_as_a_pass() -> None:
     check(any("the case lookup answers" in l and "Error: expect" in l for l in says(v)) and not any("17 passed" in l for l in says(v)),
           "page checks: a failed flow names the test and its error, not the passing count", str(v))
     check(dm.page_checks_verdict(doc(ok, slow), now)["status"] == "fail", "page checks: a check that timed out fails")
+    near = {**ok, "warns": ["warn: /x: 1.40 MB"], "report_warns": True}
+    v = dm.page_checks_verdict(doc(near), now)
+    check(v["status"] == "warn" and "/x: 1.40 MB" in str(v), "page checks: a page near its weight budget is a warning")
     check(dm.page_checks_verdict(None, now)["status"] == "fail", "page checks: no results fail")
     check(dm.page_checks_verdict(doc(), now)["status"] == "fail", "page checks: results with no checks fail")
     check(dm.page_checks_verdict(doc(ok, age_h=9), now)["status"] == "fail", "page checks: yesterday's results fail")

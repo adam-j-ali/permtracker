@@ -61,6 +61,7 @@ import { formFollow } from "@/lib/monthFollow";
 import { api } from "@convex/_generated/api";
 import { queryStatic } from "@/lib/convexStatic";
 import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkList";
+import { MovedBlockList, type MovedBlockRow } from "@/components/uscis/MovedBlockList";
 import { WholeBlockCards, type WholeBlockRow } from "@/components/uscis/WholeBlockCards";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { checkedLabel, easternDay } from "@/lib/time";
@@ -392,18 +393,10 @@ export default async function UscisReceiptBlocksPage() {
                     </li>
                   ))}
                 </ul>{" "}
-                <ul id="moved-blocks" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-                  {movedShown.map(({ block, moves, mix, lead }) => (
-                    <li key={block} className="flex flex-col gap-1">
-                      {" "}
-                      <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row flex-1">
-                        <span className="blk-id">{block}</span>{" "}
-                        <span className="blk-meta">{`${formatInt(moves)} changed, ${lead}`}</span>
-                      </Link>{" "}
-                      <BlockMixBar mix={mix} label={`${block}: the ${formatInt(moves)} cases that changed status`} size="sm" />
-                    </li>
-                  ))}
-                </ul>{" "}
+                <MovedBlockList
+                  id="moved-blocks"
+                  rows={movedShown.map(({ block, moves, mix, lead }): MovedBlockRow => [block, moves, lead, mix.total, mixCounts(mix)])}
+                />{" "}
                 <ListPages listId="moved-blocks" total={movedShown.length} perPage={15} phonePerPage={10} paramKey="moved" noun="blocks" />
                 {movedRest.blocks > 0 ? (
                   <p className="mt-2 text-base text-muted-foreground">

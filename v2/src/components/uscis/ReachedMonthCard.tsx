@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -12,7 +14,8 @@ import { SplitBar } from "@/components/data/FigureVisual";
  * One form's "which receipt month USCIS has reached" (`decidedThrough`): the newest month whose cases the sample
  * checked are at least half decided, its share with the range (or, for a month checked number by number, the count's
  * own share), the month after, and the blocks that month's IOE numbers fell in. The blocks page shows one per common
- * form; the signed-in app shows the one for each receipt's form.
+ * form; the signed-in app shows the one for each receipt's form. A client part, so a page's data holds its figures
+ * rather than the card's markup a second time.
  */
 export function ReachedMonthCard({
   form,

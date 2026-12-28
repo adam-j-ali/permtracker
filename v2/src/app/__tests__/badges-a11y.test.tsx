@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { BadgeCatalogue, type BadgeRow } from "@/components/badges/BadgeCatalogue";
 import { EmbedGallery } from "@/components/badges/EmbedGallery";
-import { BADGE_DEFS, BADGE_THEMES } from "@/lib/badge";
-import { renderUnavailable } from "@/lib/badgeRender";
+import { BADGE_DEFS } from "@/lib/badge";
 
 /**
  * /badges under axe (the deploy's page checks, Nov 9 2026): a picker button named by an aria-label that left out the
@@ -16,10 +15,7 @@ const ROWS: BadgeRow[] = BADGE_DEFS.map((def) => ({
   label: def.label,
   meaning: def.meaning,
   href: def.href,
-  unavailable: true,
-  variants: def.styles.flatMap((style) =>
-    BADGE_THEMES.map((theme) => ({ style, theme, path: `${def.id}.${style}.${theme}`, svg: renderUnavailable(def.id, style, theme) })),
-  ),
+  spec: null,
   styles: [...def.styles],
 }));
 

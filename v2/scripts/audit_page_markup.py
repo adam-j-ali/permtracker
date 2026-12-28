@@ -41,6 +41,8 @@ VOCAB = json.loads((ROOT / "scripts" / "data" / "schema_org_properties.json").re
 
 # Under Googlebot's 2 MB with room: a page that grows with its data is caught while it still has some.
 PAGE_BUDGET = 1_500_000
+# A page past this is named in the morning report while there's still room to fix it: not a finding.
+PAGE_WARN = 1_350_000
 MAX_PARAMS = 3
 CLOSED_TO_CRAWLERS = "/case-search"
 
@@ -263,6 +265,14 @@ def audit_html(path: str, page_html: str) -> list[str]:
     return out
 
 
+def near_budget(path: str, page_html: str | None) -> str | None:
+    """The warning line for a page over PAGE_WARN and still under the budget."""
+    size = len((page_html or "").encode("utf-8"))
+    if not PAGE_WARN < size <= PAGE_BUDGET:
+        return None
+    return f"warn: {path}: {size / 1e6:.2f} MB of HTML, near the {PAGE_BUDGET / 1e6:.1f} MB budget"
+
+
 def audit_page(path: str, page_html: str | None, heaviest: bool = False) -> list[str]:
     if page_html is None:
         return [f"{path}: didn't answer{' (a page in HEAVIEST: its slug may have changed)' if heaviest else ''}"]
@@ -278,7 +288,8 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.files:
-        findings = [f for name in args.files for f in audit_html(name, Path(name).read_text(encoding="utf-8"))]
+        pages = [(name, Path(name).read_text(encoding="utf-8")) for name in args.files]
+        findings = [f for name, h in pages for f in audit_html(name, h)]
         targets = len(args.files)
     else:
         base = args.base.rstrip("/")
@@ -295,6 +306,8 @@ def main() -> int:
         findings = [f for p, h in pages for f in audit_page(p, h, heaviest=p in HEAVIEST)]
         targets = len(paths)
 
+    for w in filter(None, (near_budget(p, h) for p, h in pages)):
+        print(w)
     for f in findings:
         print(f"  {f}")
     print(f"{targets} pages read, {len(findings)} findings")

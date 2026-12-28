@@ -29,7 +29,8 @@ import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { bulletinSearchHref } from "@/lib/bulletinSearch";
 import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
 import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
-import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
+import { PackedPriorityDateEstimator } from "@/components/tools/PackedBulletins";
+import { packBulletins } from "@/lib/packBulletins";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { isAlertCategory, isFamilyLine } from "@convex/lib/bulletinLineNames";
 import { bulletinMonthLabel, cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
@@ -323,8 +324,8 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       ) : (
         <section className="mt-12">
           <h2 className={SECTION_TITLE}>Check your priority date</h2>{" "}
-          <PriorityDateEstimator
-            bulletins={bulletins}
+          <PackedPriorityDateEstimator
+            packed={packBulletins(bulletins)}
             categoryCodes={board.categories}
             today={easternDay()}
             initialCategory={category}

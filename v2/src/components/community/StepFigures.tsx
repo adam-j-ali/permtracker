@@ -1,7 +1,10 @@
-import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+"use client";
 
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { CaretDownIcon } from "@phosphor-icons/react";
+
+import { MonthRows, runsOf } from "@/components/community/MonthRows";
 import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
 import { DaysColumns } from "@/components/data/DaysColumns";
@@ -14,6 +17,7 @@ import type { SourceKind } from "@/lib/sourceKind";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
+import { STAGE_GROUPS, waitingLine } from "@/lib/stepStages";
 
 /** A list's page on a phone, where `pages` asks for one. */
 const PHONE_STEPS = 5;
@@ -34,7 +38,8 @@ function keepNote(note: string): ReactNode {
  * it moved. Everything else about the step (its window, whose record, how many took how long, the middle half and the
  * 6 months before in numbers, each month's median and count) sits in the row's fold, a native `<details>`, so it stays in the page for
  * search and screen readers, open or shut. A step with too few cases shows a hatched bar (the site's mark for "not
- * known yet") and says how many it has, never a figure. Server-rendered, no client code.
+ * known yet") and says how many it has, never a figure. Drawn by the client from the figures (and still in the
+ * server's HTML): a server-drawn list travelled twice, as HTML and as the page's data, and weighed more than both.
  *
  * Used wherever a step is the page's subject: the timelines page draws them all, a step's own page its group, an
  * office or a consulate its own summary, the both-sources section beside the agency's figure (StepBothSources).
@@ -69,6 +74,13 @@ const monthLine = (m: StepMonth) =>
     : m.n === 0
       ? `${monthName(m.month)}: none finished`
       : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
+
+/** One month's line, or one for a run of months with nobody. */
+function runLine(run: readonly StepMonth[]): string {
+  if (run.length === 1) return monthLine(run[0]!);
+  const [first, last] = [...run].map((m) => m.month).sort().filter((_, i, all) => i === 0 || i === all.length - 1);
+  return `${monthName(first!)} to ${monthName(last!)}: none finished`;
+}
 
 /** A row's last line: the bar, then its months. The key's scale uses the same columns, so every bar meets it. */
 const BAR_LINE = "grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_6rem]";
@@ -180,10 +192,22 @@ function StepRow({
   // wait isn't everyone's (lib_reported_summary.most_at).
   const most = s.mostAt ? { ...s.mostAt, name: placeName(s.mostAt.post) } : null;
   const average = averageWords(s);
+  const fold = useRef<HTMLDetailsElement>(null);
+  const [opened, setOpened] = useState(false);
+  // Opened before the page's code arrived: no toggle was heard.
+  useEffect(() => {
+    if (fold.current?.open) setOpened(true);
+  }, []);
   return (
     // Every row here is a median of the cases people reported, so its kind is fixed: community.
     <li data-source-kind="community" className="bg-tint">
-      <details className="group/row">
+      <details
+        ref={fold}
+        className="group/row"
+        onToggle={(e) => {
+          if (e.currentTarget.open) setOpened(true);
+        }}
+      >
         <summary className={SUMMARY}>
           <Head
             s={s}
@@ -240,17 +264,22 @@ function StepRow({
           {s.months.length ? (
             <>
               <p className="font-bold text-foreground">By the month each case finished</p>{" "}
-              {/* Two columns at most, and only where the box holds two whole lines side by side ("Jan 2026: 3 cases, too few
-                  for a median"): in a narrower box they printed over each other. */}
-              <div className="@container">
-                <ul className="grid grid-cols-1 gap-x-8 tabular-nums @[37rem]:w-fit @[37rem]:grid-cols-2">
-                  {s.months.map((m) => (
-                    <li key={m.month}>
-                      {monthLine(m)}{" "}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {/* Lines of words in the server's HTML, and bars once the fold is opened: a bar a month written into
+                  every step's fold weighed more than the rest of its row. */}
+              {opened ? (
+                <MonthRows months={s.months} unit={s.verified ? "case" : "person"} none="none finished" />
+              ) : (
+                // Two columns at most, and only where the box holds two whole lines side by side.
+                <div className="@container">
+                  <ul className="grid grid-cols-1 gap-x-8 tabular-nums @[37rem]:w-fit @[37rem]:grid-cols-2">
+                    {runsOf(s.months).map((run) => (
+                      <li key={run[0]!.month}>
+                        {runLine(run)}{" "}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </>
           ) : null}
         </div>
@@ -438,25 +467,6 @@ export function WaitingSteps({
     </details>
   );
 }
-
-/** The journey's stages, each with the step groups it holds, in order. */
-export const STAGE_GROUPS: readonly { groups: readonly StepGroup[]; title: string }[] = [
-  // Only the family-based figures hold it (lib_reported_summary's `family_only`): elsewhere the stage has no steps and
-  // isn't drawn.
-  { groups: ["i130"], title: "The I-130" },
-  { groups: ["h1b", "pwd", "perm"], title: "Before and during PERM" },
-  { groups: ["i140"], title: "The I-140" },
-  { groups: ["i485"], title: "The I-485" },
-  { groups: ["consular"], title: "At the consulate" },
-];
-
-const stepCount = (n: number) => `${formatInt(n)} ${n === 1 ? "step" : "steps"}`;
-
-/** The fold's line over the steps with too few cases: how many, said against whether any step above has a figure. */
-export const waitingLine = (count: number, anyShown: boolean) =>
-  anyShown
-    ? `Too few cases yet for a figure: ${stepCount(count)}`
-    : `No step here has enough cases for a figure yet: ${stepCount(count)}`;
 
 /**
  * Every step, stage by stage: a row for each step with a figure, all on one scale, and the steps that don't have

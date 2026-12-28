@@ -13,9 +13,9 @@ import { PlaceInLineAlert } from "@/components/tools/placeInLine/PlaceInLineAler
 import { FaqList } from "@/components/tools/FaqList";
 import { GreenCardLine } from "@/components/tools/GreenCardLine";
 import { I485QueuePosition } from "@/components/tools/I485QueuePosition";
-import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
+import { PackedPlaceInLineAnswer, PackedPriorityDateEstimator } from "@/components/tools/PackedBulletins";
+import { packBulletins } from "@/lib/packBulletins";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { PlaceInLineAnswer } from "@/components/tools/placeInLine/PlaceInLineAnswer";
 import { PlaceInLineForm, PlaceInLineProvider } from "@/components/tools/placeInLine/PlaceInLineContext";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { boardSummary, categoriesIn, getBulletinBoard } from "@/lib/db/bulletin";
@@ -228,6 +228,8 @@ export default async function PlaceInLinePage() {
   // Decided once, on the server, and passed down: a client component reading the clock on an otherwise static page
   // disagrees with the server render across midnight.
   const today = easternDay();
+  // One object for both answers, so the page's data carries the archive once.
+  const packedBulletins = packBulletins(bulletins);
   // The newest Dates for Filing chart explains the state most I-485 readers land in: past what USCIS publishes
   // because filing hasn't opened for their date.
   const newestBulletin = bulletins[bulletins.length - 1] ?? null;
@@ -251,8 +253,8 @@ export default async function PlaceInLinePage() {
           <PlaceInLineForm />
         </section>{" "}
         <section data-embed="priority-date i485-position" className="mt-4">
-          <PlaceInLineAnswer
-            bulletins={bulletins}
+          <PackedPlaceInLineAnswer
+            packed={packedBulletins}
             uscis={uscis ? { month: uscis.month, employment: uscis.employment } : null}
             pace={pace}
             filingPace={filingPace}
@@ -268,8 +270,8 @@ export default async function PlaceInLinePage() {
         <ConsularPauseNote className="mt-6" />{" "}
         <section id={PLACE_SECTION.bulletin} data-embed="priority-date" className="mt-12 scroll-mt-24">
           <PhonePart title="When your date could be current">
-            <PriorityDateEstimator
-              bulletins={bulletins}
+            <PackedPriorityDateEstimator
+              packed={packedBulletins}
               categoryCodes={categoryCodes}
               today={today}
               currentBulletinMonth={uscis?.month ?? null}

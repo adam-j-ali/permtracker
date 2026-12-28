@@ -3098,8 +3098,10 @@ def page_checks_verdict(doc: dict | None, now_ms: int) -> dict:
         return section(key, title, "fail", f"The newest page checks are {round(age_h)} hours old.")
     failed = [c for c in checks if not c.get("ok")]
     names = ", ".join(str(c.get("title", c.get("key"))).split(" (")[0].lower() for c in checks)
+    # Warnings the report names even from a check that passed (a page near its weight budget).
+    near = [f"{c.get('title')}: {w.removeprefix('warn: ')}" for c in checks if c.get("report_warns") for w in c.get("warns") or []]
     if not failed:
-        return section(key, title, "ok", f"All {len(checks)} checks passed: {names}.")
+        return section(key, title, "warn" if near else "ok", f"All {len(checks)} checks passed: {names}.", near)
     status = "warn"
     lines = []
     for c in failed:
@@ -3119,7 +3121,7 @@ def page_checks_verdict(doc: dict | None, now_ms: int) -> dict:
         lines.append(f"{c.get('title')}: {why}." + (f" {last}" if last else ""))
     summary = f"{len(failed)} of {len(checks)} checks failed: " + ", ".join(
         str(c.get("title")).split(" (")[0].lower() for c in failed) + "."
-    return section(key, title, status, summary, lines)
+    return section(key, title, status, summary, lines + near)
 
 
 def page_checks_section(now_ms: int) -> dict:

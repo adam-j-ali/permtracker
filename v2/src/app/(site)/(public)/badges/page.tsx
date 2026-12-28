@@ -3,9 +3,8 @@ import Link from "next/link";
 
 import { BadgeCatalogue, type BadgeRow } from "@/components/badges/BadgeCatalogue";
 import { EmbedGallery } from "@/components/badges/EmbedGallery";
-import { BADGE_DEFS, BADGE_THEMES, badgeSpec } from "@/lib/badge";
+import { BADGE_DEFS, badgeSpec } from "@/lib/badge";
 import { getBadgeData } from "@/lib/badgeData";
-import { renderBadge, renderUnavailable } from "@/lib/badgeRender";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { MoreText } from "@/components/data/MoreText";
@@ -28,9 +27,9 @@ import { PagePicture } from "@/components/ui/page-picture";
  * grouped by where the number comes from, DOL, USCIS, State, then the record.
  *
  * ONE READ FOR THE WHOLE PAGE. `getBadgeData()` is `cache()`d and every badge,
- * in every shape and both themes, is rendered from it with the same functions
+ * in every shape and both themes, is drawn from it with the same functions
  * the SVG route uses. The previews cannot drift from what the route serves and
- * roughly 200 rendered variants cost no extra queries.
+ * cost no extra queries.
  */
 
 const TITLE = "PERM and Visa Bulletin Badges";
@@ -55,23 +54,14 @@ export default async function BadgesPage() {
 
   const rows: BadgeRow[] = BADGE_DEFS.filter((def) => !def.optional || badgeSpec(def.id, data)).map((def) => {
     const spec = badgeSpec(def.id, data);
-    const variants = def.styles.flatMap((style) =>
-      BADGE_THEMES.map((theme) => ({
-        style,
-        theme,
-        path: `${def.id}.${style}.${theme}`,
-        svg: spec ? renderBadge(spec, style, theme) : renderUnavailable(def.id, style, theme),
-      })),
-    );
     return {
       kind: def.id,
       group: def.group,
       label: def.label,
       meaning: spec?.meaning ?? def.meaning,
       href: def.href,
-      unavailable: spec === null,
+      spec,
       stopped: Boolean(def.stopped) && spec === null,
-      variants,
       styles: [...def.styles],
     };
   });
