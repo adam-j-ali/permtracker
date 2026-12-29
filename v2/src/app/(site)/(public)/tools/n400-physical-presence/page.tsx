@@ -103,7 +103,7 @@ export default function N400PhysicalPresencePage() {
               </a>{" "}
               <span className="text-muted-foreground">
                 <KeepWhole>{r.note}</KeepWhole>
-              </span>
+              </span>{" "}
             </li>
           ))}
         </ul>{" "}
