@@ -188,7 +188,7 @@ const pointOf = (o: OfficeMonths, filed: string): number =>
   monthIndex(filed) - o.first + (Number(filed.slice(8, 10)) - 0.5) / daysIn(filed) - 0.5;
 
 /** Null when the office's last year isn't all printed or there's no year of the country's months. */
-export function n400Line(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): N400Line | null {
+export function estimateN400Line(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): N400Line | null {
   const o = officeMonths(quarters, country);
   if (!o || o.waiting <= 0) return null;
   const curve = new Curve(o);

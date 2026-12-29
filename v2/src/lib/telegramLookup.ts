@@ -234,7 +234,7 @@ function i130Line(o: UscisOffice, r: OfficeReadings): string | null {
 }
 
 /** Citizenship here, in one line: USCIS's posted time at this office and the applications pending, what it prints. */
-function n400Line(o: UscisOffice, r: OfficeReadings): string | null {
+function estimateN400Line(o: UscisOffice, r: OfficeReadings): string | null {
   if (isCenter(o)) return null;
   const rows = r.posted?.newest.filter((x) => x.form === "N-400" && x.office === o.code && x.posted !== null) ?? [];
   const posted = (rows.find((x) => x.label === "Application for Naturalization") ?? rows[0])?.posted ?? null;
@@ -285,7 +285,7 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     met && met.median !== null
       ? `${gc ? "Those who had an interview" : "People whose I-485 was here and who had an interview"} had it a median of ${formatDays(met.median)} after filing, in ${windowText(met.windowDays)}.`
       : null;
-  const others = [interview, i130Line(o, r), n400Line(o, r)].filter((x): x is string => x !== null);
+  const others = [interview, i130Line(o, r), estimateN400Line(o, r)].filter((x): x is string => x !== null);
   return {
     found: true,
     title: officePlace(o),

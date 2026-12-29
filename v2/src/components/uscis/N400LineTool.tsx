@@ -15,7 +15,7 @@ import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { FIELD_BOX } from "@/lib/fieldBox";
-import { n400Line } from "@/lib/n400Line";
+import { estimateN400Line } from "@/lib/n400Line";
 import { countryMonths, n400Place, officeQuarters, WHOLE_COUNTRY, type N400Counts } from "@/lib/n400Offices";
 import { aheadWords, answerWords, nearlyAllDecided, rangeWords } from "@/lib/n400Words";
 import { readerToday } from "@/lib/readerToday";
@@ -39,7 +39,7 @@ export function N400LineTool({ counts, office }: {
   const today = useMemo(() => readerToday(), []);
   const country = useMemo(() => countryMonths(counts.country), [counts.country]);
   const given = DATE_RE.test(filed) && filed <= today;
-  const line = useMemo(() => (given ? n400Line(officeQuarters(counts, picked), country, filed) : null), [given, counts, picked, country, filed]);
+  const line = useMemo(() => (given ? estimateN400Line(officeQuarters(counts, picked), country, filed) : null), [given, counts, picked, country, filed]);
   const place = n400Place(picked);
   const tooEarly = given && filed < `${counts.country.first}-01`;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { shiftMonth } from "@convex/lib/months";
-import { n400Line, replay, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
+import { estimateN400Line, replay, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
 
 const FIRST = "2024-10";
 const MONTHS = 26;
@@ -21,15 +21,15 @@ const halves = (line: ReturnType<typeof n400Line>) => Object.fromEntries(line!.s
 describe("n400Line", () => {
   it("counts who's ahead, and the month the line gets there at a steady speed", () => {
     // Ten months wait at the end of November 2026, so the front is at February's start. Filed July 16: 550 ahead, 100 a month.
-    const line = n400Line(office(), country(), "2026-07-16")!;
+    const line = estimateN400Line(office(), country(), "2026-07-16")!;
     expect(line).toMatchObject({ waiting: 1_000, quarterEnd: "2026-09-30", countedTo: "2026-11" });
     expect(line.ahead / 100).toBeCloseTo(5.5, 0);
     expect(halves(line)).toEqual({ now: "2027-05", year: "2027-05", before: "2027-05" });
   });
 
   it("puts an office with more waiting further back than the country", () => {
-    const usual = n400Line(office(), country(), "2026-07-16")!;
-    const behind = n400Line(office({ "2026-09-30": { pending: 1_300 } }), country(), "2026-07-16")!;
+    const usual = estimateN400Line(office(), country(), "2026-07-16")!;
+    const behind = estimateN400Line(office({ "2026-09-30": { pending: 1_300 } }), country(), "2026-07-16")!;
     expect(behind.front < usual.front).toBe(true);
     expect(behind.ahead).toBeGreaterThan(usual.ahead);
     expect(halves(behind).now! > halves(usual).now!).toBe(true);
@@ -37,7 +37,7 @@ describe("n400Line", () => {
 
   it("takes twice as long at half the speed, soonest first", () => {
     const slowed = office({ "2026-09-30": { decided: 150 } });
-    const line = n400Line(slowed, country(), "2026-07-16")!;
+    const line = estimateN400Line(slowed, country(), "2026-07-16")!;
     const speed = (key: string) => line.speeds.find((s) => s.key === key)!;
     expect(speed("now").perMonth).toBe(50);
     expect(speed("before").perMonth).toBe(100);
@@ -47,27 +47,27 @@ describe("n400Line", () => {
 
   it("splits a quarter by the country's months, so a rush stays in the month it came in", () => {
     const rush = country().map((m) => (m.month === "2026-04" ? { ...m, received: 8_000 } : m));
-    const steady = n400Line(office(), country(), "2026-05-01")!.ahead;
-    const rushed = n400Line(office(), rush, "2026-05-01")!.ahead;
+    const steady = estimateN400Line(office(), country(), "2026-05-01")!.ahead;
+    const rushed = estimateN400Line(office(), rush, "2026-05-01")!.ahead;
     expect(rushed).toBeGreaterThan(steady);
   });
 
   it("leaves out an office's quarters from before the country's months", () => {
     const older = { end: "2019-06-30", received: 9_000, decided: 9_000, pending: 50_000 };
-    expect(n400Line([older, ...office()], country(), "2026-05-01")).toEqual(n400Line(office(), country(), "2026-05-01"));
+    expect(estimateN400Line([older, ...office()], country(), "2026-05-01")).toEqual(estimateN400Line(office(), country(), "2026-05-01"));
   });
 
   it("gives no month for people nearly all decided already, and none past ten years", () => {
-    expect(n400Line(office(), country(), "2025-01-10")!.done).toBe(1);
+    expect(estimateN400Line(office(), country(), "2025-01-10")!.done).toBe(1);
     const stopped = office({ "2026-09-30": { decided: 3 } });
-    expect(halves(n400Line(stopped, country(), "2026-11-20")).now).toBeNull();
+    expect(halves(estimateN400Line(stopped, country(), "2026-11-20")).now).toBeNull();
   });
 
   it("answers nothing when a cell of the last year is withheld, or a month of the country's is missing", () => {
-    expect(n400Line(office({ "2026-09-30": { decided: null } }), country(), "2026-07-01")).toBeNull();
-    expect(n400Line(office({ "2025-12-31": { received: null } }), country(), "2026-07-01")).toBeNull();
-    expect(n400Line(office(), country().filter((m) => m.month !== "2026-02"), "2026-07-01")).toBeNull();
-    expect(n400Line([], country(), "2026-07-01")).toBeNull();
+    expect(estimateN400Line(office({ "2026-09-30": { decided: null } }), country(), "2026-07-01")).toBeNull();
+    expect(estimateN400Line(office({ "2025-12-31": { received: null } }), country(), "2026-07-01")).toBeNull();
+    expect(estimateN400Line(office(), country().filter((m) => m.month !== "2026-02"), "2026-07-01")).toBeNull();
+    expect(estimateN400Line([], country(), "2026-07-01")).toBeNull();
   });
 });
 
