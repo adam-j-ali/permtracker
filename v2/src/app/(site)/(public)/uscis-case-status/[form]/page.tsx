@@ -4,6 +4,7 @@
  * page, which this page links to and repeats neither. Which forms have one is TRACKER_FACES (lib/uscisFormFaces.ts).
  */
 
+import { monthLabel } from "@/lib/uscisQuarterlyShape";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -191,7 +192,14 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
           ) : null}{" "}
           {TRACKER_FACES[form]!.endingsNote ? (
             <p className="mt-3 max-w-2xl text-base leading-relaxed">
-              <KeepWhole>{TRACKER_FACES[form]!.endingsNote}</KeepWhole>
+              <KeepWhole>
+                {[
+                  TRACKER_FACES[form]!.endingsNote,
+                  endings.revokedFiled
+                    ? `USCIS prints no day on that status. The cases counted there were filed from ${monthLabel(endings.revokedFiled.from)} to ${monthLabel(endings.revokedFiled.to)}.`
+                    : "",
+                ].join(" ").trim()}
+              </KeepWhole>
             </p>
           ) : null}{" "}
           <p className="mt-2 max-w-2xl text-sm text-soft">These are counts, not approval rates: we check some filing months far more fully than others.</p>
