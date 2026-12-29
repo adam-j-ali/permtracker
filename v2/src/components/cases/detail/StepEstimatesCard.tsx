@@ -20,6 +20,7 @@ import { readerToday } from "@/lib/readerToday";
 import { caseMonthSentence } from "@/lib/uscisMonthPace";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
+import { WorkPermitCounts } from "./WorkPermitCounts";
 
 const STEPS: readonly { step: EstimateStep; title: string }[] = [
   { step: "i485", title: "The I-485" },
@@ -31,7 +32,14 @@ const STEPS: readonly { step: EstimateStep; title: string }[] = [
 const filedOn = (step: EstimateStep, c: EstimateCaseDates): string | null | undefined =>
   step === "i485" ? (c.i485ReceiptDate ?? c.i485FilingDate) : step === "ead" ? c.eadFilingDate : c.apFilingDate;
 
-export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & { i485FieldOffice?: string | null } }) {
+export function StepEstimatesCard({
+  caseData,
+  permitCounts = false,
+}: {
+  caseData: EstimateCaseDates & { i485FieldOffice?: string | null };
+  /** The work permit's category counts too: the case manager's tab, where no step fold shows them. */
+  permitCounts?: boolean;
+}) {
   const { figures, failed } = useStepFigures(true, caseData.i485FieldOffice ?? null, (caseData as Record<string, unknown>).caseBasis);
   const biometrics = figures ? biometricsEstimate(figures, caseData, readerToday()) : null;
 
@@ -71,6 +79,7 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & 
                   <Link href={`/uscis-decisions/${figures.thisMonth[step].form.toLowerCase()}`} className="link">See this month by day</Link>
                 </p>
               ) : null}{" "}
+              {step === "ead" && permitCounts ? <WorkPermitCounts caseData={caseData as Record<string, unknown>} step="ead" /> : null}{" "}
               {step === "i485" && biometrics ? (
                 <div className="space-y-2 pt-3">
                   <h3 className="text-sm font-semibold">The biometrics appointment</h3>{" "}

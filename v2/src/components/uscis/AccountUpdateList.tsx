@@ -4,6 +4,9 @@ import { useEffect, useId, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { NextCodeLine } from "@/components/uscis/NextCodeLine";
+import { Fold } from "@/components/ui/fold";
+import { nextCode } from "@/lib/uscis/nextCodes";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import type { AccountUpdateLine } from "@/lib/uscis/accountUpdates";
@@ -33,6 +36,7 @@ export function AccountUpdateList({
   whose = "your",
   place,
   readAt,
+  form,
   className,
 }: {
   /** What the receipt is for, as its step names it: "I-485", "Work permit". */
@@ -45,6 +49,8 @@ export function AccountUpdateList({
   place?: string;
   /** When the account was last read for this receipt. */
   readAt?: number;
+  /** The receipt's form: given, what came next for other people after the newest code is folded under the list. */
+  form?: string | null;
   className?: string;
 }) {
   const [all, setAll] = useState(false);
@@ -59,6 +65,7 @@ export function AccountUpdateList({
   const shown = all ? lines : lines.slice(0, SHOWN);
   const fresh = newLines(lines, seen);
   const title = `${thing} updates from ${whose} USCIS account`;
+  const newestCode = lines.find((l) => l.code)?.code;
   return (
     <section aria-labelledby={`${id}-h`} className={cn("mt-3", className)}>
       <H id={`${id}-h`} className="text-base font-semibold">
@@ -94,6 +101,11 @@ export function AccountUpdateList({
           <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4"} />{" "}
           {all ? `Show the newest ${SHOWN}` : `Show all ${lines.length}`}
         </button>
+      ) : null}{" "}
+      {form && newestCode && nextCode(form, newestCode) ? (
+        <Fold name="next-code" summary={`What came next for others after ${newestCode}`}>
+          <NextCodeLine form={form} code={newestCode} className="mb-2" />
+        </Fold>
       ) : null}
     </section>
   );
