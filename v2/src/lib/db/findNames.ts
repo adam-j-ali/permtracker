@@ -50,4 +50,9 @@ export async function findJobFilings(text: string): Promise<number> {
   return answer?.total ?? 0;
 }
 
-export const FIND_READS: FindReads = { names: findNames, jobFilings: findJobFilings, courtPages: async () => unpackCourtPages(await getCourtPages()) };
+async function findTitlePage(title: string): Promise<{ title: string; href: string } | null> {
+  const answer = await getSocTitle(titleKey(title));
+  return answer?.slug ? { title: answer.title, href: `/soc-codes/${answer.slug}` } : null;
+}
+
+export const FIND_READS: FindReads = { names: findNames, jobFilings: findJobFilings, titlePage: findTitlePage, courtPages: async () => unpackCourtPages(await getCourtPages()) };

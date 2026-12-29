@@ -33,6 +33,7 @@ import { questionFor, readsAsQuestion } from "./questions";
 import { readCourtLine, theCourtPage, type CourtPage } from "./courtPages";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
+import { socAsked, titleAsked } from "./socAsked";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 
@@ -55,6 +56,8 @@ export interface FindReads {
   names(text: string): Promise<FindName[]>;
   /** Filings under the words as a job title; 0 when they're none. */
   jobFilings(text: string): Promise<number>;
+  /** The job title page for a title ("software engineer"), as { title, href }, or null without one. */
+  titlePage(title: string): Promise<{ title: string; href: string } | null>;
   /** The immigration courts and judges with a page. */
   courtPages(): Promise<CourtPage[]>;
 }
@@ -193,6 +196,11 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
 
   const record = targetFor(line);
   if (record) return { href: record, reason: "record" };
+  // An occupation code, or a job's: before the number rules, which would read "15-1252" as half a case number.
+  const title = titleAsked(line);
+  const titled = title ? await reads.titlePage(title).catch(softFail("find.titlePage", null)) : null;
+  const soc = socAsked(line, titled ? [titled] : []);
+  if (soc) return { href: soc.href, reason: "page" };
   // A day alone, however it's written: that day's filings.
   const dated = readQuery(line, easternDay());
   if (dated.kind === "date" && dated.href) return { href: dated.href, reason: "day" };

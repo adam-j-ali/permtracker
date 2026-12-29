@@ -1,5 +1,5 @@
 import { socGroup } from "@/lib/socCode";
-import { successorsOf } from "@/lib/socCrosswalk";
+import { replacementsOf, successorsOf } from "@/lib/socCrosswalk";
 import { SOC_MAJOR_GROUPS } from "@/lib/socGroups";
 import { titleSlug } from "@/lib/socTitleKey";
 
@@ -203,6 +203,38 @@ export function mergeJobChoices<T extends { soc: string; name: string }>(text: s
 }
 
 /** Where a code goes when it's picked: its occupation page, else the wage tool set to it. */
+/** One code the same job titles are also filed under, and its share of those titles' filings. */
+export interface NeighbourCode {
+  soc: string;
+  title: string;
+  slug: string | null;
+  share: number;
+}
+
+/** A share under this isn't a mix-up worth naming. */
+const NEIGHBOUR_MIN_SHARE = 0.01;
+const NEIGHBOURS_SHOWN = 4;
+
+/**
+ * The codes a code's own job titles are also filed under, largest first: `rows` are every row of those titles.
+ * A 2010 code BLS dropped is left out, since it's an older spelling of a job and never a neighbour of it.
+ */
+export function neighboursOf(soc: string, rows: readonly SocTitleRow[], codes: Map<string, SocCode>): NeighbourCode[] {
+  const perTitle = new Map(rows.map((r) => [r.key, r.keyFilings]));
+  const total = [...perTitle.values()].reduce((n, x) => n + x, 0);
+  if (total <= 0) return [];
+  const others = new Map<string, number>();
+  for (const r of rows) {
+    if (r.soc === soc || r.filings <= 0 || replacementsOf(r.soc).length > 0) continue;
+    others.set(r.soc, (others.get(r.soc) ?? 0) + r.filings);
+  }
+  return [...others]
+    .map(([code, n]) => ({ soc: code, title: codes.get(code)?.title ?? code, slug: codes.get(code)?.slug ?? null, share: n / total }))
+    .filter((c) => c.share >= NEIGHBOUR_MIN_SHARE)
+    .sort((a, b) => b.share - a.share)
+    .slice(0, NEIGHBOURS_SHOWN);
+}
+
 /** O*NET merges Job Zones 1 and 2 and stores the pair as 2, so "2" is shown as "1-2". */
 export function zoneLabelOf(zone: number | null | undefined): string | null {
   return zone == null ? null : zone === 2 ? "1-2" : String(zone);

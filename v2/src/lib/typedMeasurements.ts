@@ -247,6 +247,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/eoirJudges.ts", FLOOR, "MIN_SHARE_DECISIONS"),
   ...not("src/lib/reportedSummary.ts", FLOOR, "SHARE_MIN_PEOPLE"),
   ...not("src/lib/search/find.ts", CUT_OFF, "ONE_NAME_SHARE"),
+  ...not("src/lib/socFinder.ts", CUT_OFF, "NEIGHBOUR_MIN_SHARE"),
   ...not("src/lib/consular/interviewEstimate.ts", WINDOW, "PACE_WINDOWS", "PACE_MIN_SPAN"),
   ...not("src/lib/db/caseContext.ts", FLOOR, "MIN_WAGE_SAMPLE", "MIN_DURATION_SAMPLE"),
   ...not("src/lib/db/caseSearchReads.ts", OUR_WORK, "SLICE_CAP"),

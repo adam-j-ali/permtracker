@@ -54,6 +54,7 @@ function lines(sentences: readonly string[]) {
 export function ProfileHeader({
   eyebrow,
   name,
+  tag,
   answer,
   note,
   share,
@@ -65,6 +66,8 @@ export function ProfileHeader({
 }: {
   eyebrow: string;
   name: string;
+  /** Printed after the name, in the heading: a code people search by ("SOC 15-1252"). */
+  tag?: string;
   /** The one sentence that answers why most people came: what is waiting at DOL now. */
   answer?: ReactNode | readonly string[];
   /** A plain line under the answer that says how to read the page (an employer page: these are past filings). */
@@ -100,6 +103,12 @@ export function ProfileHeader({
             className="mt-1.5 font-heading text-3xl font-bold leading-tight [overflow-wrap:anywhere] sm:text-[2.5rem]"
           >
             {keepWhole(name)}
+            {tag ? (
+              <>
+                {" "}
+                <span className="whitespace-nowrap font-mono text-xl text-soft sm:text-2xl">{tag}</span>
+              </>
+            ) : null}
           </h1>{" "}
           {answer ? <p data-answer="" className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{Array.isArray(answer) ? lines(answer as string[]) : keepWhole(answer as ReactNode)}</p> : null}{" "}
           {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
