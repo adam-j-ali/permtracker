@@ -18,7 +18,7 @@ const { USCIS_QUARTERLY_PAGES, USCIS_QUARTERLY_PAGE_FAMILIES, USCIS_QUARTERLY_PA
 
 /** The tables the quarterly, I-140 and H-1B hub jobs write, by their readers. */
 const READS = either(
-  modules("lib/db/uscisQuarterly", "lib/db/uscisRfe", "lib/db/uscisI140", "lib/db/h1bRanks"),
+  modules("lib/db/uscisQuarterly", "lib/db/uscisRfe", "lib/db/uscisI140", "lib/db/h1bRanks", "lib/db/uscisRecords"),
   source(/\bgetI140Trends\b/),
 );
 

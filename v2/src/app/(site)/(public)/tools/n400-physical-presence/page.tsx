@@ -9,6 +9,8 @@ import { N400PresenceCalculator } from "@/components/tools/N400PresenceCalculato
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -111,7 +113,16 @@ export default function N400PhysicalPresencePage() {
           <Link href="/guides/n-400-good-moral-character" className="link">
             What else USCIS looks at: good moral character
           </Link>
-        </p>
+        </p>{" "}
+        {searchOn() ? (
+          <p className="mt-2 text-base leading-relaxed text-soft">
+            <KeepWhole>{"Giving up a green card is its own step, on Form I-407. "}</KeepWhole>
+            <Link href={searchRows("uscis-i407-offices")} className="link">
+              <KeepWhole>{"How many I-407s USCIS's offices abroad processed, fiscal 2017 to 2020"}</KeepWhole>
+            </Link>
+            .
+          </p>
+        ) : null}
       </section>
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>

@@ -5,7 +5,7 @@
  * I-129 requests for evidence, the I-140 counts and trends, and the busiest H-1B employers from the hub.
  *
  * Derived by following every reader of those tables (`lib/db/uscisQuarterly`, `lib/db/uscisRfe`, `lib/db/uscisI140`,
- * `lib/db/h1bRanks`, `getI140Trends`) to its page through everything the page renders; `route.test.ts` derives the
+ * `lib/db/uscisRecords`, `lib/db/h1bRanks`, `getI140Trends`) to its page through everything the page renders; `route.test.ts` derives the
  * list the same way (test-utils/pageReads.ts), so a page that starts printing one can't keep last quarter's figures
  * for its week-long window. Each employer's own page reads the hub's rows too: those are expired one by one by the
  * hub's loader (`ingest_uscis_h1b_hub.py`, through `/api/revalidate-live-employers`).
