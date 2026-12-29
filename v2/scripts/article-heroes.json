@@ -2587,5 +2587,10 @@
     "drawing": "stamp",
     "credit": "Drawing: PERM Tracker",
     "alt": "A rubber stamp pressing a green mark onto paper"
+  },
+  "changelog/check-your-firms-case-list": {
+    "drawing": "shield",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A shield with a green tick"
   }
 }
