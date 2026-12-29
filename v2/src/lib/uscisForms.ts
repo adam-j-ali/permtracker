@@ -424,6 +424,7 @@ const PAGES: readonly FormPage[] = [
     links: [
       { href: "/n400-by-field-office", label: "When yours is likely decided, at your field office" },
       { href: "/guides/new-n-400-form", label: "What the new N-400 asks, and what to gather" },
+      { href: "/guides/n-400-good-moral-character", label: "Benefits, child support, taxes and arrests: what can hurt an N-400" },
       HUB,
     ],
     terms: "n-400 n400 naturalization citizenship processing time backlog pending waiting how many",
