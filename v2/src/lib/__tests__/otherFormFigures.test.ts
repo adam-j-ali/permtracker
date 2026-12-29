@@ -40,11 +40,11 @@ const filed: EstimateCaseDates = { caseBasis: "other", otherForm: "i129", otherC
 
 /** Each form, and each visa class it names, and the months its own rows give: null where no day may be said. */
 const OWN: [string, string | null, [number, number] | null][] = [
-  ["i90", null, null],
+  ["i90", null, [6.5, 10]],
   ["i129", null, null], ["i129", "h1b", [6, 16]], ["i129", "h1b1", null], ["i129", "e12", [21.5, 21.5]], ["i129", "e3", [5.5, 5.5]],
   ["i129", "l1a", [5, 5]], ["i129", "l1b", [5, 5]], ["i129", "o1", [17, 17]], ["i129", "p", [13.5, 13.5]], ["i129", "r1", [10.5, 10.5]], ["i129", "tn", [5.5, 5.5]], ["i129", "h3", [20.5, 20.5]],
-  ["i129f", null, [14, 14]], ["i131", null, null], ["i290b", null, null], ["i526e", null, [36.5, 36.5]],
-  ["i539", null, null], ["i539", "h4", [6, 11.5]], ["i539", "l2", [10, 15]], ["i539", "student", [7, 9]], ["i539", "visitor", [9, 9]], ["i539", "other", null],
+  ["i129f", null, [14, 14]], ["i131", null, [16, 16.5]], ["i290b", null, null], ["i526e", null, [36.5, 36.5]],
+  ["i539", null, null], ["i539", "h4", [6, 11.5]], ["i539", "l2", [10, 15]], ["i539", "student", [7, 9]], ["i539", "visitor", [9, 9]], ["i539", "other", [13.5, 15]],
   ["i601", null, [23.5, 42.5]], ["i601a", null, [29.5, 29.5]], ["i730", null, null], ["i824", null, [7, 18]], ["i829", null, [27, 27]],
   ["n336", null, null], ["n565", null, [8.5, 8.5]], ["n600", null, [3, 30]], ["n600k", null, [0.5, 79.5]],
 ];
@@ -73,6 +73,13 @@ describe("a case on another form", () => {
     const f = figures(posted, "i129", "h1b1");
     expect(bestWindow("other", f, filed, TODAY)).toBeNull();
     expect(stepEstimates("other", f, filed)[0]!.note).toBe("USCIS posts no time for this kind.");
+  });
+
+  it("asks for the visa class where none is saved, never says USCIS posts no time", () => {
+    for (const otherForm of ["i129", "i539"]) {
+      const c: EstimateCaseDates = { ...filed, otherForm, otherClass: undefined };
+      expect(stepEstimates("other", figures(posted, otherForm, null), c)[0]!.note).toBe("Add the visa class to see the time USCIS posts.");
+    }
   });
 
   it("reads the same rows as a visa class's own page", () => {

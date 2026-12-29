@@ -20,6 +20,7 @@ import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 import { daysBetween } from "@convex/lib/time";
 import { otherCaseForm } from "@convex/lib/perm/greenCard";
+import { otherClassesOf } from "@convex/lib/otherForm";
 import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, premiumUsualDays, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
@@ -1176,9 +1177,10 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
   const { filed, reportedFrom, decided } = caseClock(step, c);
   // Another form may simply have no figure: that's said as it is, apart from a figure that couldn't be read. A posted
   // time is per kind (a visa class, a subtype), so its absence is said of the kind.
+  const needsClass = !c.otherClass && otherClassesOf(c.otherForm ?? "") !== null;
   const missing = (source: StepFiguresPayload["unreadable"][number], kind: SourceKind, what: string): StepEstimate =>
     step === "other" && !figures.unreadable.includes(source)
-      ? { kind, label: KIND_LABELS[kind], value: "Not yet", note: source === "posted" ? "USCIS posts no time for this kind." : "We have no figure for this form yet." }
+      ? { kind, label: KIND_LABELS[kind], value: "Not yet", note: source === "posted" ? (needsClass ? "Add the visa class to see the time USCIS posts." : "USCIS posts no time for this kind.") : "We have no figure for this form yet." }
       : UNAVAILABLE(kind, what);
   const out: StepEstimate[] = [];
 
