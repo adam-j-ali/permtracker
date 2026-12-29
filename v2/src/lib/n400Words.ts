@@ -17,12 +17,13 @@ const month = (m: string) => monthYear(m) ?? m;
 
 export const nearlyAllDecided = (line: N400Line): boolean => line.done >= NEARLY_ALL;
 
-/** The soonest and latest month half of them are decided by, over the speeds; `to` is null past the sum's reach. */
-export function halfRange(line: N400Line): { from: string; to: string | null } | null {
+/** The soonest and latest month half of them are decided by, over the speeds; `to` is null past the sum's reach, and `latest` is the last month a speed names. */
+export function halfRange(line: N400Line): { from: string; to: string | null; latest: string } | null {
   const halves = line.speeds.map((s) => s.half);
   const months = halves.filter((h): h is string => h !== null).sort();
   if (months.length === 0) return null;
-  return { from: months[0]!, to: halves.includes(null) ? null : months[months.length - 1]! };
+  const latest = months[months.length - 1]!;
+  return { from: months[0]!, to: halves.includes(null) ? null : latest, latest };
 }
 
 /** "Between May 2027 and October 2030", the answer in one line. */

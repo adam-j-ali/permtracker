@@ -405,7 +405,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     if (w) nowWindow = stepWindow(w, started);
     else {
       const posted = roadStepWindow(stepFigures, main as EstimateCaseDates, nowId, today);
-      if (posted) nowWindow = { step: nowId, started, from: posted.from, to: posted.to, likely: posted.likely ?? null, byMonth: posted.byMonth, opens: posted.opens, datedBy: postedBy(posted) };
+      if (posted) nowWindow = { step: nowId, started, from: posted.from, to: posted.to, likely: posted.likely ?? null, byMonth: posted.byMonth, openEnd: posted.openEnd, opens: posted.opens, datedBy: postedBy(posted) };
     }
   }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);

@@ -120,6 +120,7 @@ export const stepWindow = (w: RoadWindow, started: string | null): StepWindow =>
   to: w.to,
   likely: w.likely ?? null,
   byMonth: w.byMonth,
+  openEnd: w.openEnd,
   opens: w.opens,
   passed: w.passed,
   datedBy: postedBy(w),

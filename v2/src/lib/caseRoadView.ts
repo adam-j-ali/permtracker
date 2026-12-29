@@ -338,6 +338,8 @@ export interface RoadWindow extends ExpectedWindow {
   likely?: string;
   /** Its days stand for months: they're said as months. */
   byMonth?: true;
+  /** Its end is the latest month named, or later. */
+  openEnd?: true;
   /** What its day is, on a step it doesn't end: the N-400's decision, while the person waits for the interview. */
   dates?: string;
 }
@@ -362,6 +364,7 @@ const ofUscis = (step: WindowStepId, w: Omit<BestWindow, "note">): RoadWindow =>
   postedOn: w.postedOn,
   ...(w.likely ? { likely: w.likely } : {}),
   ...(w.byMonth ? { byMonth: w.byMonth } : {}),
+  ...(w.openEnd ? { openEnd: w.openEnd } : {}),
 });
 
 /**
@@ -413,7 +416,7 @@ export function roadWindowWords(w: RoadWindow, day: (iso: string) => string, tod
   const said = (iso: string) => whenWords(w, iso, day);
   if (w.to < today) return `Was likely by ${said(w.to)}`;
   if (w.from === w.to) return `Around ${said(w.from)}`;
-  return w.from <= today ? `Likely by ${said(w.to)}` : `${said(w.from)} to ${said(w.to)}`;
+  return w.from <= today ? `Likely ${w.openEnd ? "around" : "by"} ${said(w.to)}` : `${said(w.from)} to ${said(w.to)}`;
 }
 
 /** Why a wage request DOL's line has passed has no day to name. */

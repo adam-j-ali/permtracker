@@ -677,6 +677,8 @@ export interface BestWindow extends ExpectedWindow {
   likely?: string;
   /** Its days stand for months: they're said as months. */
   byMonth?: true;
+  /** Its slowest speed reaches no month within the sum's ten years: `to` is the latest one named, or later. */
+  openEnd?: true;
 }
 
 /** The last day of a month, "2026-09" is "2026-09-30". */
@@ -684,9 +686,10 @@ const lastDayOf = (month: string): string => plusDays(boundEnd(month), -1);
 
 /**
  * A saved N-400 dated as the public office page dates it (estimateN400Line): from the soonest speed's half month to the
- * latest's, with the last year's as the likely one. Null without the office's counts for the case's own office, without
- * a filing day or with an interview day saved, and wherever the page itself names no range: a filing before the counted
- * months, nearly everyone decided, or a speed that doesn't reach half.
+ * latest's, with the last year's as the likely one; where the slowest speed reaches no half within ten years, to the
+ * latest month a speed names, or later. Null without the office's counts for the case's own office, without a filing day
+ * or with an interview day saved, and wherever the page itself names no month: a filing before the counted months,
+ * nearly everyone decided, or a last year's speed that doesn't reach half.
  */
 function n400LineWindow(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string): BestWindow | null {
   const held = figures.n400Line;
@@ -695,13 +698,14 @@ function n400LineWindow(figures: StepFiguresPayload, c: EstimateCaseDates, filed
   if (!line || nearlyAllDecided(line)) return null;
   const range = halfRange(line);
   const half = yearSpeed(line)?.half;
-  if (!range?.to || !half) return null;
+  if (!range || !half) return null;
   const posted = officialTimeFor("n400", figures, c);
   return {
     from: boundStart(range.from),
-    to: lastDayOf(range.to),
+    to: lastDayOf(range.to ?? range.latest),
     likely: lastDayOf(half),
     byMonth: true,
+    ...(range.to === null ? { openEnd: true as const } : {}),
     basis: "office-line",
     note: savedCaseWords(line, filed, held.name, posted ? { months: posted.max, day: shown(posted.postedOn) } : null),
   };

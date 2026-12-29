@@ -22,6 +22,8 @@ export interface StepWindow extends ExpectedWindow {
   likely: string | null;
   /** Its days stand for months: they're said as months. */
   byMonth?: true;
+  /** Its end is the latest month named, or later. */
+  openEnd?: true;
   /** The step's sentence says these days and nothing more, so it isn't printed under them. */
   sentenceRepeats?: true;
   /** Whose time it is, where it isn't our own estimate (postedBy). Under a day that's gone by it says enough. */
@@ -113,14 +115,14 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
 }
 
 /** A window's two days, "Jan 5" and "Jan 18, 2027": the first keeps its year only when the second's differs. */
-export function windowDays(w: Pick<StepWindow, "from" | "to" | "byMonth">): [string, string] {
+export function windowDays(w: Pick<StepWindow, "from" | "to" | "byMonth" | "openEnd">): [string, string] {
   if (w.byMonth) return [whenWords(w, w.from), whenWords(w, w.to)];
   const first = w.from.slice(0, 4) === w.to.slice(0, 4) ? monthDay(w.from) : shortDate(w.from);
   return [first ?? w.from, shortDate(w.to) ?? w.to];
 }
 
 /** The window under its own shade: "Likely Mar 2 to Apr 20, 2027", or one day said once. */
-export function spanLabel(w: Pick<StepWindow, "from" | "to" | "byMonth">, today: string): string {
+export function spanLabel(w: Pick<StepWindow, "from" | "to" | "byMonth" | "openEnd">, today: string): string {
   const [from, to] = windowDays(w);
   return `${w.to < today ? "Was likely" : "Likely"} ${w.from === w.to ? `around ${to}` : `${from} to ${to}`}`;
 }

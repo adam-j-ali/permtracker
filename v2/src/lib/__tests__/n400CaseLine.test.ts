@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { roadStepLines, roadStepWindow } from "@/lib/caseRoadView";
+import { roadStepLines, roadStepWindow, roadWindowWords } from "@/lib/caseRoadView";
 import { bestWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { buildStepFigures } from "@/lib/caseStepFigures";
 import { n400CountsOf } from "@/lib/n400Counts";
@@ -55,14 +55,22 @@ describe("a saved N-400 is dated as its office's public page dates it", () => {
     expect(bestWindow("n400", atlanta, moved)!.to > bestWindow("n400", WITH, CASE)!.to).toBe(true);
   });
 
-  it("falls back to USCIS's posted time without the counts, with an interview saved, or where a speed reaches no half", () => {
+  it("keeps the office's line where the slowest speed reaches no half within ten years, and says or later", () => {
+    // Next to nothing decided in the newest quarter: its speed names no month, the last year's does.
+    const slowed = n400CountsOf(COUNTRY, rows("CHI", 1_000, 1))!;
+    const range = halfRange(estimateN400Line(officeQuarters(slowed, "CHI"), countryMonths(slowed.country), FILED)!)!;
+    expect(range.to).toBeNull();
+    const f = figures({ office: "CHI", name: "Chicago", counts: slowed });
+    const w = roadStepWindow(f, CASE, "n400Biometrics", TODAY) ?? roadStepWindow(f, CASE, "n400Interview", TODAY);
+    expect(w).toMatchObject({ basis: "office-line", openEnd: true, from: boundStart(range.from) });
+    expect(w!.to.startsWith(range.latest)).toBe(true);
+    expect(roadWindowWords(w!, (d) => d, TODAY)).toMatch(/^\w+ \d{4} to \w+ \d{4} or later$/);
+  });
+
+  it("falls back to USCIS's posted time without the counts or with an interview saved", () => {
     const basisOf = (f: StepFiguresPayload, c: EstimateCaseDates) => bestWindow("n400", f, c)?.basis;
     expect(basisOf(figures(null), CASE)).toBe("posted");
     expect(basisOf(WITH, { ...CASE, n400InterviewDate: "2026-12-01" })).toBe("posted");
-    // A newest quarter with next to nothing decided reaches half only past the sum's ten years.
-    const stopped = n400CountsOf(COUNTRY, rows("CHI", 1_000, 1))!;
-    expect(halfRange(estimateN400Line(officeQuarters(stopped, "CHI"), countryMonths(stopped.country), FILED)!)!.to).toBeNull();
-    expect(basisOf(figures({ office: "CHI", name: "Chicago", counts: stopped }), CASE)).toBe("posted");
     expect(bestWindow("n400", WITH, { ...CASE, n400ApprovalDate: "2026-12-01" })).toBeNull();
     expect(bestWindow("n400", WITH, { ...CASE, n400FilingDate: null })).toBeNull();
     // Filed before the counted months: the page says nearly everyone has a decision, so no months are named.
