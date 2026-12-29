@@ -85,6 +85,7 @@ describe("BulletinRelease", () => {
     expect(days).toHaveLength(31);
     expect(days[11]!.dataset.tip).toBe("The 12th of the month before\n1 of 12 bulletins came out");
     expect(days[3]!.dataset.tip).toBe("The 4th of the month before\n0 of 12 bulletins came out");
-    expect(days[3]!.style.height).toBe("0%");
+    // A zero's whole slot takes the readout; the bar inside it has no height.
+    expect(days[3]!.querySelector<HTMLElement>("div")!.style.height).toBe("0%");
   });
 });
