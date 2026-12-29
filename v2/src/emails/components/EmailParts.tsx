@@ -135,10 +135,10 @@ export function Facts({ rows }: { rows: readonly { label: string; value: React.R
 }
 
 /**
- * Several things that happened, one row each: a coloured edge (the status colour code, never the only sign), a small
- * line, and what happened as the row's own 44px link.
+ * Several things, one row each: a coloured edge (the status colour code, never the only sign) or a small drawing, a small
+ * line, and what it is as the row's own 44px link.
  */
-export function ItemList({ items }: { items: readonly { mark?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
+export function ItemList({ items }: { items: readonly { mark?: string; picture?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
   return (
     <Section style={items.some((it) => it.mark) ? styles.itemsMarked : styles.items}>
       {items.map((it, i) => (
@@ -146,6 +146,11 @@ export function ItemList({ items }: { items: readonly { mark?: string; over?: st
           <tbody>
             <tr>
               {it.mark ? <td width={8} style={{ width: "8px", backgroundColor: it.mark }}>&nbsp;</td> : null}
+              {it.picture ? (
+                <td width={64} style={styles.itemPictureCell}>
+                  <Img src={it.picture} alt="" width={64} height={52} style={styles.itemPicture} />
+                </td>
+              ) : null}
               <td style={it.mark ? styles.itemMarked : styles.itemPlain}>
                 {it.over ? (
                   <Text className="em-text-secondary" style={styles.itemOver}>
@@ -180,65 +185,14 @@ export function ItemList({ items }: { items: readonly { mark?: string; over?: st
   );
 }
 
-export interface FeatureCard {
-  /** A picture of the page across the card, or a drawing beside the words on a colour. */
-  look: { src: string; alt: string } | { drawing: string; side: "left" | "right"; ground: string };
-  title: string;
-  body: string;
-  href: string;
-  button: string;
-}
-/** The width a page's picture is shown at in a wide window; the files are twice it (1104 pixels). */
-const FEATURE_WIDTH = 552;
-
-/** Features to try, a card each: how it looks, what it does and a button to it. The first card's button is the lime one. */
-export function FeatureCards({ cards }: { cards: readonly FeatureCard[] }) {
+/** One real screen, linked, as wide as the email's text. The file is twice the width it's shown at (1104 pixels). */
+export function Screen({ src, alt, href }: { src: string; alt: string; href: string }) {
   return (
-    <>
-      {cards.map(({ look, ...c }, i) => {
-        const words = (
-          <td style={styles.featureWords}>
-            <Text className="em-text" style={styles.featureTitle}>
-              <EmailKeepWhole>{c.title}</EmailKeepWhole>
-            </Text>
-            <Text className="em-text-body" style={styles.nextBody}>
-              <EmailKeepWhole>{c.body}</EmailKeepWhole>
-            </Text>
-            <EmailButton href={c.href} variant={i === 0 ? "primary" : "outline"}>
-              <EmailKeepWhole>{c.button}</EmailKeepWhole>
-            </EmailButton>
-          </td>
-        );
-        const beside = "drawing" in look ? look : null;
-        const drawing = beside ? (
-          <td
-            className="em-aside"
-            width={128}
-            style={{ ...styles.featureDrawing, backgroundColor: beside.ground, [beside.side === "left" ? "borderRight" : "borderLeft"]: "2px solid #000001" }}
-          >
-            <Img src={beside.drawing} alt="" width={104} height={84} style={styles.featureDrawn} />
-          </td>
-        ) : null;
-        return (
-          <Section key={c.title} className="ns-box" style={styles.feature}>
-            {"src" in look ? (
-              <Link href={c.href}>
-                <Img src={look.src} alt={look.alt} width={FEATURE_WIDTH} style={styles.featurePicture} />
-              </Link>
-            ) : null}
-            <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0}>
-              <tbody>
-                <tr>
-                  {beside?.side === "left" ? drawing : null}
-                  {words}
-                  {beside?.side === "right" ? drawing : null}
-                </tr>
-              </tbody>
-            </table>
-          </Section>
-        );
-      })}
-    </>
+    <Section style={styles.screenRow}>
+      <Link href={href}>
+        <Img src={src} alt={alt} width={552} style={styles.screen} />
+      </Link>
+    </Section>
   );
 }
 
@@ -305,12 +259,10 @@ const styles = {
     padding: "10px 0",
   },
   itemBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
-  feature: { border: "2px solid #000001", margin: "0 0 24px 0", padding: 0 },
-  featurePicture: { display: "block", width: "100%", height: "auto", border: 0, borderBottom: "2px solid #000001" },
-  featureWords: { padding: "18px 16px 20px 16px", verticalAlign: "middle" as const },
-  featureDrawing: { width: "128px", padding: "0 10px", textAlign: "center" as const, verticalAlign: "middle" as const },
-  featureDrawn: { display: "block", border: 0, margin: "0 auto" },
-  featureTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "20px", fontWeight: 700 as const, lineHeight: "26px", margin: "0 0 6px 0" },
+  screenRow: { margin: "4px 0 16px 0" },
+  screen: { display: "block", width: "100%", height: "auto", border: "2px solid #000001", boxSizing: "border-box" as const },
+  itemPictureCell: { width: "64px", padding: "14px 14px 14px 0", verticalAlign: "top" as const },
+  itemPicture: { display: "block", border: 0 },
   next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "16px 0 24px 0" },
   nextTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 4px 0" },
   nextBodyLast: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: 0 },

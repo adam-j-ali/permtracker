@@ -4,14 +4,13 @@
  */
 import type { Side } from "../../convex/lib/audience";
 import { SITE_URL } from "../../convex/lib/links";
-import { WHATS_NEW_LEAD, WHATS_NEW_QUESTION, WHATS_NEW_SUBJECT, whatsNewItems, type WhatsNewLook } from "../../convex/lib/whatsNew";
-import { HERO_FILL } from "./components/EmailHero";
-import { EmailLayout, FeatureCards, NextStep, Para, SignOff } from "./components";
+import { WHATS_NEW, WHATS_NEW_MORE, WHATS_NEW_QUESTION, WHATS_NEW_START, WHATS_NEW_SUBJECT } from "../../convex/lib/whatsNew";
+import { EmailLayout, ItemList, MainButton, Para, PartTitle, Screen, SignOff } from "./components";
 
 export interface WhatsNewProps {
   side: Side;
   name: string;
-  /** Whether they have a case of their own: the first card opens it, or helps them add one. */
+  /** Whether they have a case of their own: the email starts from it, or helps them add one. */
   started: boolean;
   /** The page that turns product updates off, signed for this address. */
   stopUrl: string;
@@ -19,27 +18,25 @@ export interface WhatsNewProps {
 }
 
 export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: WhatsNewProps) {
-  const items = whatsNewItems(side, started);
+  const start = WHATS_NEW_START[side][started ? "started" : "new"];
+  const items = WHATS_NEW[side];
+  const href = `${baseUrl}${start.path}`;
   return (
     <EmailLayout
-      previewText={`${items.map((i) => i.name).join(". ")}.`}
+      previewText={`${[start.title, ...items.map((i) => i.name)].join(". ")}.`}
       settingsUrl={stopUrl}
       settingsLabel="Stop product updates"
       footerText="You get this because you have a PERM Tracker account with product updates on. We send it once."
       hero={{ title: WHATS_NEW_SUBJECT, tint: "blue", picture: "news" }}
     >
       <Para>{`Hi ${name},`}</Para>
-      <Para>{WHATS_NEW_LEAD}</Para>
-      <FeatureCards
-        cards={items.map((i) => ({
-          look: lookOf(i.look),
-          title: i.name,
-          body: i.words,
-          href: `${baseUrl}${i.path}`,
-          button: i.button,
-        }))}
-      />
-      <NextStep {...splitQuestion(WHATS_NEW_QUESTION[side])} />
+      <PartTitle>{start.title}</PartTitle>
+      <Para>{start.words}</Para>
+      <Screen src={`${SITE_URL}/images/email/whats-new-${start.screen}.jpg`} alt={start.alt} href={href} />
+      <MainButton href={href}>{start.button}</MainButton>
+      <PartTitle>{WHATS_NEW_MORE}</PartTitle>
+      <ItemList items={items.map((i) => ({ picture: `${SITE_URL}/images/email/${i.drawing}.png`, title: i.name, body: i.words, href: `${baseUrl}${i.path}` }))} />
+      <Para>{WHATS_NEW_QUESTION[side]}</Para>
       <SignOff>
         Best regards,
         <br />
@@ -47,17 +44,6 @@ export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: W
       </SignOff>
     </EmailLayout>
   );
-}
-
-const lookOf = (look: WhatsNewLook) =>
-  "screen" in look
-    ? { src: `${SITE_URL}/images/email/whats-new-${look.screen}.jpg`, alt: look.alt }
-    : { drawing: `${SITE_URL}/images/email/${look.drawing}.png`, side: look.side, ground: HERO_FILL[look.ground] };
-
-/** The closing question, then how to answer it: "What would help you most right now? Reply and tell us. ..." */
-function splitQuestion(question: string): { title: string; body: string } {
-  const at = question.indexOf("? ") + 1;
-  return { title: question.slice(0, at), body: question.slice(at).trim() };
 }
 
 /** Preview props for the React Email dev server: the waiting side. */

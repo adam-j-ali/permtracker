@@ -154,9 +154,6 @@ const RESPONSIVE_STYLES = [
   "  .em-body-card > tbody > tr > td { padding: 20px !important; }",
   // A thumb's button: the card's whole width.
   "  .em-button { display: block !important; }",
-  // A card's drawing gives its room to the words beside it.
-  "  .em-aside { width: 88px !important; padding: 0 6px !important; }",
-  "  .em-aside img { width: 80px !important; height: auto !important; }",
   "}",
   "@media only screen and (max-width: 350px) {",
   "  .em-band > tbody > tr > td { padding: 12px 16px !important; }",
