@@ -1,14 +1,77 @@
 {
-  "about": "The pages where an agency lists its own forms or reports. scripts/watch_agency_lists.py reads each one every day and compares every name on it with what this file (or the file `known` names) says about it, so a form or a report the site has nothing for is noticed the day it's listed. `find` is a pattern whose first group is one name; `strip` turns a dated file name into its report's name, so next quarter's file is the same report; `atLeast` is the fewest names a whole page can hold, and a page with fewer wasn't read.",
-  "lists": [
-    {
-      "id": "uscis-forms",
-      "agency": "USCIS",
-      "what": "form",
-      "page": "https://www.uscis.gov/forms/all-forms",
-      "find": "link--form-title\">\\s*([^<|]+?)\\s*\\|",
-      "atLeast": 95,
-      "known": "form_coverage.json"
-    }
-  ]
+ "about": "The pages where an agency lists its own forms or reports. scripts/watch_agency_lists.py reads each one every day and compares every name on it with what this file (`known`: each name and what the site does about it, or the file it names) says about it, so a form or a report the site has nothing for is noticed the day it's listed. `find` is a pattern whose first group is one name; `strip` turns a dated file name into its report's name, so next quarter's file is the same report; `atLeast` is the fewest names a whole page can hold, and a page with fewer wasn't read.",
+ "lists": [
+  {
+   "id": "uscis-forms",
+   "agency": "USCIS",
+   "what": "form",
+   "page": "https://www.uscis.gov/forms/all-forms",
+   "find": "link--form-title\">\\s*([^<|]+?)\\s*\\|",
+   "atLeast": 95,
+   "known": "form_coverage.json"
+  },
+  {
+   "id": "dol-forms",
+   "agency": "Labor Department",
+   "what": "form",
+   "page": "https://www.dol.gov/agencies/eta/foreign-labor/forms",
+   "find": ">\\s*(?:H-2B )?(?:Form )?(ETA[ -]\\d{3,4}(?:-?[A-D]\\b)?)",
+   "atLeast": 13,
+   "known": {
+    "ETA-9089": "The PERM application: /case-search, live and from DOL's file.",
+    "ETA-9141": "The prevailing wage request: /pwd-cases, live and from DOL's file.",
+    "ETA-9141C": "The CW-1 wage request: /seasonal-cases, beside the CW-1 application.",
+    "ETA-9035": "The H-1B labor condition application: /lca-cases, live and from DOL's file.",
+    "ETA-9142A": "The H-2A application: /seasonal-cases, live and from DOL's file.",
+    "ETA-9142B": "The H-2B application: /seasonal-cases, live and from DOL's file.",
+    "ETA-9142C": "The CW-1 application: /seasonal-cases, live and from DOL's file.",
+    "ETA-790": "The H-2A job order, filed with the ETA-9142A: its job is on that case's page.",
+    "ETA-790A": "The H-2A job order, filed with the ETA-9142A: its job is on that case's page.",
+    "ETA-9142-B": "The yearly attestation for the extra H-2B visas, kept by the employer: no case of its own.",
+    "ETA-9155": "The old H-2B registration, no longer taken.",
+    "ETA-9165": "The employer's own wage survey, filed with an H-2B wage request.",
+    "ETA-9033": "For ships' crews working at the docks: a few a year.",
+    "ETA-9033-A": "For ships' crews working at the docks in Alaska: a few a year.",
+    "ETA-232": "A state's farm wage survey: nobody's case.",
+    "ETA 385": "The handbook for a state's farm wage survey: nobody's case."
+   }
+  },
+  {
+   "id": "eoir-forms",
+   "agency": "immigration courts",
+   "what": "form",
+   "page": "https://www.justice.gov/eoir/eoir-forms",
+   "find": "usa-accordion__button\\\"[^>]*>\\s*([A-Z]+[ -][0-9][0-9A-Z/]*)(?:\\s|&nbsp;)+-",
+   "atLeast": 22,
+   "known": {
+    "EOIR 26": "The appeal of a judge's decision: /immigration-appeals and its guide.",
+    "EOIR 26A": "A fee waiver, filed with the appeal or the application it's for.",
+    "EOIR 27": "The lawyer's or helper's own paper in somebody's case.",
+    "EOIR 28": "The lawyer's or helper's own paper in somebody's case.",
+    "EOIR 29": "The appeal of a USCIS family petition's denial: on USCIS's list too (form_coverage.json).",
+    "EOIR 30": "For the office that hears employers' cases: nobody's immigration case.",
+    "EOIR 31": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 31A": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 33/BIA": "The address change for an appeal.",
+    "EOIR 33/IC": "The address change for a court case: the guide on checking a court case.",
+    "EOIR 40": "For cases begun before April 1997: no new ones come.",
+    "EOIR 42A": "Cancellation of removal for a green card holder: decided inside the court case (/immigration-courts/explore).",
+    "EOIR 42B": "Cancellation of removal for somebody without a green card: decided inside the court case (/immigration-courts/explore).",
+    "EOIR 44": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 45": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 56": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 58": "For the office that hears employers' cases: nobody's immigration case.",
+    "EOIR 59": "A records request.",
+    "EOIR 60": "The lawyer's or helper's own paper in somebody's case.",
+    "EOIR 61": "The lawyer's or helper's own paper in somebody's case.",
+    "G-28": "USCIS's form: on its own list (form_coverage.json).",
+    "I-130": "USCIS's form: on its own list (form_coverage.json).",
+    "I-140": "USCIS's form: on its own list (form_coverage.json).",
+    "I-290B": "USCIS's form: on its own list (form_coverage.json).",
+    "I-485": "USCIS's form: on its own list (form_coverage.json).",
+    "I-589": "USCIS's form: on its own list (form_coverage.json).",
+    "I-881": "USCIS's form: on its own list (form_coverage.json)."
+   }
+  }
+ ]
 }
