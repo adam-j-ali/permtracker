@@ -16,6 +16,8 @@ export interface FormEndings {
   other: number;
   /** Revoked, or ended for everyone at once: a TPS case whose country's designation was terminated. */
   revoked: number;
+  /** The first and last receipt month those came from, "YYYY-MM". USCIS prints no day on a designation's end. */
+  revokedFiled?: { from: string; to: string };
   /** Still waiting, or waiting on an evidence request. */
   open: number;
 }
@@ -39,7 +41,8 @@ const denialsUnseen = (approved: number, denied: number) =>
 
 function tally(doc: SampleMonthsDoc, form: string): FormEndings & { denied: number } {
   const row = { form, counted: 0, approved: 0, denied: 0, other: 0, revoked: 0, open: 0 };
-  for (const month of Object.values(doc.by_month)) {
+  const revokedMonths: string[] = [];
+  for (const [received, month] of Object.entries(doc.by_month).sort(([a], [b]) => a.localeCompare(b))) {
     const f = formFigure(month, form);
     if (!f) continue;
     const n = (g: SampleGroup) => Number(f.groups[g]?.count ?? 0);
@@ -47,10 +50,11 @@ function tally(doc: SampleMonthsDoc, form: string): FormEndings & { denied: numb
     row.denied += n("denied");
     row.other += n("withdrawn") + n("closed");
     row.revoked += n("revoked");
+    if (n("revoked") > 0) revokedMonths.push(received);
     row.open += n("waiting") + n("rfe");
   }
   row.counted = row.approved + row.denied + row.other + row.revoked + row.open;
-  return row;
+  return revokedMonths.length ? { ...row, revokedFiled: { from: revokedMonths[0]!, to: revokedMonths.at(-1)! } } : row;
 }
 
 const shown = (row: FormEndings & { denied: number }): FormEndings => ({ ...row, denied: denialsUnseen(row.approved, row.denied) ? null : row.denied });

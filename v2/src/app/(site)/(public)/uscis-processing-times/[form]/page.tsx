@@ -2033,7 +2033,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               id="categories"
               title="Work permits by eligibility category"
               foldLine={categoryLine}
-              lede={`${categoryLine} Counts for the quarter ended ${longDate(categoryRows[0]!.quarterEnd)}, from USCIS. A category can approve more than it received, from cases filed earlier.`}
+              lede={`Counts for the quarter ended ${longDate(categoryRows[0]!.quarterEnd)}, from USCIS.`}
             >
               <WorkPermitCategories rows={categoryRows} />
             </PageSection>

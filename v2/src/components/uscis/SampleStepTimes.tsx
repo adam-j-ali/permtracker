@@ -11,10 +11,14 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 /** "Received to biometrics", "Biometrics to a decision". */
 export const measureName = (f: Pick<StepTime, "from" | "to">): string => `${STEP_LABEL[f.from]} to ${stepTarget(f.to)}`;
 
-/** Each form's measures that have a figure. */
+/** The steps in the order they happen (STEP_LABEL holds them in the road's order). */
+const STEP_ORDER = Object.keys(STEP_LABEL);
+const byStep = (a: StepTime, b: StepTime) => STEP_ORDER.indexOf(a.from) - STEP_ORDER.indexOf(b.from) || STEP_ORDER.indexOf(a.to) - STEP_ORDER.indexOf(b.to);
+
+/** Each form's measures that have a figure, in the order the steps happen. */
 function measured(doc: StepTimesDoc | null, forms: readonly string[]) {
   return forms
-    .map((form) => ({ form, figs: doc?.figures.filter((f) => f.form === form && f.office === null && f.median !== null) ?? [] }))
+    .map((form) => ({ form, figs: doc?.figures.filter((f) => f.form === form && f.office === null && f.median !== null).sort(byStep) ?? [] }))
     .filter((g) => g.figs.length > 0);
 }
 
@@ -111,9 +115,14 @@ export function SampleStepTimes({
         <Link href="/uscis-case-status" className="link font-bold">
           check your receipt
         </Link>
-        {". The status page rarely names a case's office, so these are every office together, and a form like "}
-        {keepWhole("I-485")}
-        {" mixes employment-based and family cases."}
+        {". The status page rarely names a case's office, so these are every office together."}
+        {shown.some((g) => g.form === "I-485") ? (
+          <>
+            {" The "}
+            {keepWhole("I-485")}
+            {" figures mix employment-based and family cases."}
+          </>
+        ) : null}
       </p>
     </section>
   );
