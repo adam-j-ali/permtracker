@@ -8,7 +8,8 @@ import { longDate } from "@convex/lib/months";
 import { MOTION_DAYS, MOTION_MAIL_DAYS, motionDeadline } from "@convex/lib/perm/calculators/motionDeadline";
 import { latestResponseDay } from "@convex/lib/perm/calculators/rfeDeadline";
 import { daysBetween } from "@convex/lib/time";
-import { uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
+import { denialReviewOf, whatToDoFor, type DenialReview } from "@/lib/uscis/formNext";
+import { uscisStatusTitle } from "@/lib/uscis/statusGroups";
 
 interface SeenStatus {
   form: string | null;
@@ -18,15 +19,20 @@ interface SeenStatus {
 
 /** Only this wording: a termination, a revocation (15 days for an immigrant petition) and the rest have their own rules. */
 const DENIED = "Case Was Denied";
-/** DACA has no appeal and no motion (8 CFR 236.23(c)(3)); an asylum office's no goes to a judge. */
-const NOTHING_TO_FILE = new Set(["I-821D", "I-589"]);
+/** What the dated line says can be asked; a form with no such thing, or another count, keeps its own words. */
+const ASKS: Partial<Record<DenialReview, string>> = {
+  appeal: "appeal or file a motion",
+  motion: "file a motion",
+  hearing: "ask for a hearing (Form N-336)",
+};
 
 /** Null when the status, the form or a missing day leaves nothing exact to say. */
 function denialLine(seen: SeenStatus, today: string): string | null {
-  if (seen.status !== DENIED || !seen.form || NOTHING_TO_FILE.has(seen.form)) return null;
+  if (seen.status !== DENIED || !seen.form) return null;
+  const what = ASKS[denialReviewOf(seen.form)];
+  if (!what) return null;
   const last = motionDeadline(seen.usc_on);
   if (!last) return null;
-  const what = seen.form === "N-400" ? "ask for a hearing (Form N-336)" : "appeal or file a motion";
   const mailed = last.dueIfMailed;
   if (today > mailed)
     return `The ${MOTION_DAYS} days to ${what} ended on ${longDate(mailed)}. An immigration attorney can say what's still open, such as filing again.`;
@@ -83,5 +89,5 @@ function lateCardLine(seen: SeenStatus, today: string): string | null {
 /** What to do now, or null for a wording in none of our groups. */
 export function receiptAdvice(seen: SeenStatus, today: string): string | null {
   const title = uscisStatusTitle(seen.status);
-  return denialLine(seen, today) ?? answerLine(seen, today) ?? lateCardLine(seen, today) ?? (title ? whatToDo(title) : null);
+  return denialLine(seen, today) ?? answerLine(seen, today) ?? lateCardLine(seen, today) ?? (title ? whatToDoFor(seen.form, title) : null);
 }
