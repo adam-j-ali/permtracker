@@ -330,7 +330,14 @@
   "title": "Border wait times",
   "label": "CBP's latest wait at every US land crossing with Canada and Mexico, by lane.",
   "shot": "border-wait-times.png",
-  "mask": "figures"
+  "mask": "figures",
+  "from": "Crossing while a case is pending",
+  "crop": [
+   0,
+   0,
+   1504,
+   820
+  ]
  },
  {
   "slug": "border-encounters",
