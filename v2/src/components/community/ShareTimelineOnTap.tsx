@@ -40,6 +40,7 @@ export function ShareTimelineOnTap({ className, ...form }: Omit<ComponentProps<t
   if (shown) return <ShareTimeline {...form} startsOpen={shown === "open"} className={className} />;
   return (
     <div id="share" className={cn(className)}>
+      {form.progress ? <p className="mb-2 text-sm text-muted-foreground">{form.progress}</p> : null}
       <Closed onClick={() => setShown("open")} />
     </div>
   );

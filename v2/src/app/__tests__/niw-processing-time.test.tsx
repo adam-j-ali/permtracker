@@ -10,7 +10,7 @@ vi.mock("@/lib/db/reportedSummary", () => ({
 // Reads the database for the freshness line; not what this file is about.
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => <div data-testid="provenance" /> }));
 // The timeline form is its own component, tested on its own.
-vi.mock("@/components/community/ShareTimeline", () => ({ ShareTimeline: () => <div data-testid="share" /> }));
+vi.mock("@/components/community/ShareTimelineOnTap", () => ({ ShareTimelineOnTap: () => <div data-testid="share" /> }));
 
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getPostedReadings } from "@/lib/db/uscisPosted";

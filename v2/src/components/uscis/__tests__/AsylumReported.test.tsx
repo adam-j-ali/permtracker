@@ -6,7 +6,7 @@ import type { AsylumFigures } from "@/lib/asylumFigures";
 
 import { AsylumReported } from "../AsylumReported";
 
-vi.mock("@/components/community/ShareTimeline", () => ({ ShareTimeline: ({ road }: { road?: { basis: string } }) => <p>{`share form: ${road?.basis}`}</p> }));
+vi.mock("@/components/community/ShareTimelineOnTap", () => ({ ShareTimelineOnTap: ({ road }: { road?: { basis: string } }) => <p>{`share form: ${road?.basis}`}</p> }));
 
 const FIGURES: AsylumFigures = {
   builtOn: "2027-01-04",

@@ -1,4 +1,4 @@
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { ShareTimelineOnTap } from "@/components/community/ShareTimelineOnTap";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -34,7 +34,7 @@ export function AsylumReported({ figures }: { figures: AsylumFigures | null }) {
       <p className="text-base leading-relaxed text-soft">
         <KeepWhole>{"Filed an I-589? Add your dates. No account and no name, and your timeline is never listed: it counts only in totals."}</KeepWhole>
       </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ASYLUM_ROAD} className="mt-2" />
+      <ShareTimelineOnTap sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ASYLUM_ROAD} className="mt-2" />
     </div>
   );
   if (!figures) {
