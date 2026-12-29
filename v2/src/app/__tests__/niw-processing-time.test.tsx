@@ -110,7 +110,7 @@ describe("/niw-processing-time", () => {
       "USCIS's premium processing page lists Form I-140 petitions for an EB-2 national interest waiver (E21 NIW), with “adjudicative action to be taken within 45 business days”.",
     );
     expect(text).toContain("A new 45 business days starts when USCIS receives your answer.");
-    expect(text).toContain("which USCIS updated on November 10, 2026. We read it on December 9, 2026.");
+    expect(text).toContain("which USCIS updated on November 10, 2026. We read it on December 29, 2026.");
     expect(out).toContain('href="https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing" target="_blank" rel="noopener noreferrer"');
   });
 

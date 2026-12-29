@@ -259,5 +259,14 @@
   "/uscis-form-editions",
   "/n400-by-field-office",
   "/immigration-by-state",
-  "/uscis-service-centers"
+  "/uscis-service-centers",
+  "/visa-processing-times",
+  "/l-1-visa-processing-time",
+  "/e-2-visa-processing-time",
+  "/tn-visa-processing-time",
+  "/p-1-visa-processing-time",
+  "/r-1-visa-processing-time",
+  "/f-1-change-of-status-processing-time",
+  "/b-2-extension-processing-time",
+  "/reentry-permit-processing-time"
 ]

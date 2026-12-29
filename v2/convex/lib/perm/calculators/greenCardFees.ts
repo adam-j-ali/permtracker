@@ -81,6 +81,27 @@ export const FEE_SCHEDULE = {
   /** Each registration for the H-1B lottery: 8 CFR 106.2(c)(11), on eCFR as of Dec 22 2026. */
   h1bRegistration: 215,
   h1bReadIso: "2026-12-27",
+  // The I-129 for the other work visas, from the form's own entries in edition 11/30/26 (topic 97261, and 97265 for L),
+  // read Dec 29 2026. "Small" is a small employer or a nonprofit, paper or online. The Asylum Program Fee is on top.
+  i129Paper: 1015,
+  i129Online: 965,
+  i129Small: 510,
+  i129OPaper: 1055,
+  i129OOnline: 1005,
+  i129OSmall: 530,
+  i129LPaper: 1385,
+  i129LOnline: 1335,
+  i129LSmall: 695,
+  /** The Fraud Prevention and Detection Fee on an L petition: a first L petition for the worker, or a change of employer. */
+  lFraud: 500,
+  /** Pub. L. 114-113's fee on an L petition: 50 or more US employees, more than half of them on H-1B or L-1. */
+  lMostlyVisaStaff: 4500,
+  /** An R petition, as the schedule prints it for the employers that file one. */
+  i129R: 510,
+  // The I-131's re-entry permit and refugee travel document entries (topics 99064 and 99065), the same edition and day.
+  i131ReentryPermit: 630,
+  i131RefugeeTravel: { refugee: 0, asyleeUnder16: 135, asylee: 165 } as const,
+  visaFeesReadIso: "2026-12-29",
   i539Paper: 470,
   i539Online: 420,
   i130Paper: 675,

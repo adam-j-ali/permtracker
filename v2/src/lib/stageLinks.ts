@@ -1,4 +1,4 @@
-import { OVERVIEW, pageName, sectionForPath, type DataGroup, type SitePage } from "@/lib/siteMap";
+import { OVERVIEW, pageName, sectionForPath, type DataGroup, type SitePage, VISA_TIMES_PAGE, VISA_TIME_PAGES } from "@/lib/siteMap";
 
 /**
  * Where every page leads, by the step of the green card road it's about: written once (N27 section B, Nov 29 2026).
@@ -169,8 +169,6 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   // A family line's own page (f1 to f4) waits after an I-130, as the family bulletin's does.
   [/^\/visa-bulletin\/categories\/f(?:1|2a|2b|3|4)-/, "familyVisa"],
   [/^\/uscis-(processing-times|case-status|decisions)\/(i-129|i-129cw|i-539|i-102)$/, "nonimmigrant"],
-  // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
-  [/^\/o1-visa-processing-time$/, "nonimmigrant"],
   // H-4 is filed at USCIS too, for the same reason.
   [/^\/h-4-visa$/, "nonimmigrant"],
   // Coming back through an airport or a land crossing is a visa holder's step, not one of DOL's filings their menu
@@ -214,10 +212,14 @@ const BY_GROUP: Record<DataGroup | "Calculators", Stage> = {
   Calculators: "road",
 };
 
+/** A visa's petition is at USCIS, though their menu group (Other visas) reads as DOL's filings. */
+const VISA_TIME_ADDRESSES: ReadonlySet<string> = new Set([VISA_TIMES_PAGE, ...Object.values(VISA_TIME_PAGES)].map((p) => p.href));
+
 /** The step a public page is about, or null off the data pages (the hub is the whole road). */
 export function stageForPath(pathname: string): Stage | null {
   const path = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
   if (path === OVERVIEW.href) return "road";
+  if (VISA_TIME_ADDRESSES.has(path)) return "nonimmigrant";
   for (const [re, stage] of BY_ADDRESS) if (re.test(path)) return stage;
   const section = sectionForPath(path);
   return section ? BY_GROUP[section.group] : null;

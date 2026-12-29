@@ -12,7 +12,7 @@
 
 import { formatInt, formatDays } from "@/lib/format";
 import type { OfficeTimes } from "@/lib/postedOffices";
-import { postedFaqs, postedLead, type PostedFaq, type PostedSubject, type PremiumRule } from "@/lib/postedTimePage";
+import { PREMIUM_PAGE_SOURCE, postedFaqs, postedLead, type PostedFaq, type PostedSubject, type PremiumRule } from "@/lib/postedTimePage";
 import { stepTrend, windowText, type StepFigure } from "@/lib/reportedSummary";
 
 /** The NIW's row in `uscis_posted_times`. */
@@ -29,16 +29,11 @@ export const NIW_PREMIUM = {
   quote: "adjudicative action to be taken within 45 business days",
   lists: "Form I-140 petitions for an EB-2 national interest waiver (E21 NIW)",
   forOne: "an NIW petition",
-  source: {
-    name: "How Do I Request Premium Processing?",
-    href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
-    updated: "2026-11-10",
-    read: "2026-12-09",
-  },
+  source: PREMIUM_PAGE_SOURCE,
 } as const satisfies PremiumRule;
 
 /** The NIW page's row and its words. */
-export const NIW: PostedSubject = {
+export const NIW = {
   posted: NIW_POSTED,
   premium: NIW_PREMIUM,
   plural: "NIW petitions",
@@ -53,7 +48,7 @@ export const NIW: PostedSubject = {
     inquiry: "When can I ask USCIS about my NIW petition?",
     offices: "Does each service center post its own NIW time?",
   },
-};
+} satisfies PostedSubject;
 
 /** The steps people report for an NIW, without premium processing and with it, in that order. */
 export const NIW_REPORTED_STEPS = ["i140-regular-niw", "i140-premium-niw"] as const;

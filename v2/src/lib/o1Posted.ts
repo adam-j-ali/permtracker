@@ -4,7 +4,7 @@
  * of its own so the case page doesn't carry the page's words.
  */
 
-import type { PremiumRule } from "@/lib/postedTimePage";
+import { PREMIUM_PAGE_SOURCE, type PremiumRule } from "@/lib/postedTimePage";
 
 /** The O petitions' row in `uscis_posted_times`. */
 export const O_POSTED = { form: "I-129", subtype: "137-O" } as const;
@@ -20,10 +20,5 @@ export const O_PREMIUM = {
   quote: "adjudicative action to be taken within 15 business days",
   lists: "O-1 and O-2 petitions on Form I-129",
   forOne: "an O-1 or O-2 petition",
-  source: {
-    name: "How Do I Request Premium Processing?",
-    href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
-    updated: "2026-11-10",
-    read: "2026-12-09",
-  },
+  source: PREMIUM_PAGE_SOURCE,
 } as const satisfies PremiumRule;
