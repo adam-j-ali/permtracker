@@ -26,3 +26,13 @@ describe("the USCIS quarterly page readers", () => {
     expect(rows.mock.calls.length + one.mock.calls.length).toBe(4);
   });
 });
+
+describe("the yearly reader", () => {
+  it("reads one office's own rows, so the file's national total is never added to it", async () => {
+    rows.mockClear();
+    await q.getOfficeCaseYears("N-400", "HOU");
+    const [sql, args] = rows.mock.calls[0]!;
+    expect(sql).toContain("WHERE code = ?");
+    expect(args).toEqual(["HOU"]);
+  });
+});

@@ -61,9 +61,12 @@ import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { cn } from "@/lib/utils";
-import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
+import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters, getOfficeCaseYears } from "@/lib/db/uscisQuarterly";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { OfficeFormSection } from "@/components/uscis/OfficeFormSection";
+import { YearsOfCases } from "@/components/uscis/YearsOfCases";
+import { hasLongView, yearsAnswer, yearsTitle } from "@/lib/uscisYears";
+import { searchRows } from "@/lib/search/rowsHref";
 import { OfficeBeside } from "@/components/uscis/OfficeBeside";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { I130_MOVED_ID, officePace } from "@/lib/i130Moved";
@@ -290,7 +293,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         getSampleCenters().catch(softFail("i485-by-field-office/[office].sampleCenters", null)),
       ])
     : [null, null];
-  const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows, i130Rows] = await Promise.all([
+  const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows, i130Rows, i485Years, i130Years] = await Promise.all([
     getI485OfficeQuarters(),
     getUscisPosted(),
     // People's own timelines from this office. A failed read is named on the page, never drawn as "nobody has shared".
@@ -315,7 +318,14 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       : getN400OfficeQuarters(office.code).catch(softFail<OfficeFormRows | null>("i485-by-field-office/[office].n400", null)),
     // Its family petitions (I-130), which USCIS counts at centers and field offices alike. A failed read is null.
     getI130OfficeQuarters(office.code).catch(softFail<OfficeFormRows | null>("i485-by-field-office/[office].i130", null)),
+    // Whole fiscal years of each, for the long view. A failed read loses only that part.
+    getOfficeCaseYears("I-485", office.code).catch(softFail("i485-by-field-office/[office].i485Years", null)),
+    getOfficeCaseYears("I-130", office.code).catch(softFail("i485-by-field-office/[office].i130Years", null)),
   ]);
+  const i485Long = i485Years && hasLongView(i485Years) ? i485Years : null;
+  const i130Long = i130Years && hasLongView(i130Years) ? i130Years : null;
+  const i485YearsFaq = i485Long ? yearsAnswer(i485Long, "I-485s", theOffice(office)) : null;
+  const i130YearsFaq = i130Long ? yearsAnswer(i130Long, "I-130s", theOffice(office)) : null;
   // Family-based cases people reported here: their own step times, never mixed with the employment ones above.
   const famSummary = await getOfficeFamilySummary(office.code).catch(
     softFail<PlaceSummary | null>("i485-by-field-office/[office].famSummary", null),
@@ -583,6 +593,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       q: `Where do these numbers come from?`,
       a: `From the I-485 file USCIS publishes each quarter on its Immigration and Citizenship Data page, which lists every field office and service center. This site copies it as published and names the quarter beside every figure.`,
     },
+    ...[i485YearsFaq, i130YearsFaq].flatMap((f) => (f ? [f] : [])),
   ];
 
   const faqSchema = getFAQPageSchema(faqs);
@@ -848,6 +859,22 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                 {", with the wait USCIS posts for it."}
               </p>
             </OfficeFormSection>
+          </OfficeGroupPanel>
+        ) : null}{" "}
+
+        {i130Long ? (
+          <OfficeGroupPanel groups={["petition"]}>
+            <YearsOfCases
+              id="i130-by-year"
+              years={i130Long}
+              title={yearsTitle("I-130")}
+              line={i130YearsFaq?.a}
+              forms="I-130s"
+              subject={theOffice(office)}
+              where="at this office"
+              rowsHref={searchRows("uscis-i130-offices", { code: office.code })}
+              row
+            />
           </OfficeGroupPanel>
         ) : null}{" "}
 
@@ -1350,6 +1377,22 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             <OfficeReportedCases cases={reported} builtAt={reportedAt} officeName={theOffice(office)} />
           )}
         </OfficeGroupPanel>
+
+        {i485Long ? (
+          <OfficeGroupPanel groups={["employment", "family"]}>
+            <YearsOfCases
+              id="i485-by-year"
+              years={i485Long}
+              title={yearsTitle("I-485")}
+              line={i485YearsFaq?.a}
+              forms="I-485s"
+              subject={theOffice(office)}
+              where="at this office"
+              rowsHref={searchRows("uscis-i485-offices", { code: office.code })}
+              row
+            />
+          </OfficeGroupPanel>
+        ) : null}{" "}
 
         {current ? (
           <FoldList>

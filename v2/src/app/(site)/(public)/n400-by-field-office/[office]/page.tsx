@@ -26,13 +26,16 @@ import { N400LineTool } from "@/components/uscis/N400LineTool";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400Replays } from "@/components/uscis/N400Replays";
 import { OfficeFormSection } from "@/components/uscis/OfficeFormSection";
+import { YearsOfCases } from "@/components/uscis/YearsOfCases";
+import { hasLongView, yearsAnswer, yearsTitle } from "@/lib/uscisYears";
+import { searchRows } from "@/lib/search/rowsHref";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getN400Counts } from "@/lib/db/n400Offices";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
-import { getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
+import { getN400OfficeQuarters, getOfficeCaseYears } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -84,12 +87,15 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const office = await officeOf(params);
   const path = `${N400_OFFICES_PATH}/${office.slug}`;
   const place = officePlace(office);
-  const [counts, posted, history, quarters] = await Promise.all([
+  const [counts, posted, history, quarters, officeYears] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getPostedHistory("N-400", N400_CIVILIAN, office.code).catch(softFail<[string, number][]>("n400-by-field-office/[office].history", [])),
     getN400OfficeQuarters(office.code).catch(softFail<OfficeFormRows | null>("n400-by-field-office/[office].quarters", null)),
+    getOfficeCaseYears("N-400", office.code).catch(softFail("n400-by-field-office/[office].years", null)),
   ]);
+  const longView = officeYears && hasLongView(officeYears) ? officeYears : null;
+  const yearsFaq = longView ? yearsAnswer(longView, "N-400s", theOffice(office)) : null;
 
   const country = counts ? countryMonths(counts.country) : [];
   const mine = counts ? officeQuarters(counts, office.code) : [];
@@ -158,6 +164,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
       q: "Can I pick a faster field office?",
       a: "No. USCIS gives your case to the office for the address where you live. If you move, you have to tell USCIS within 10 days, and your case can move to another office.",
     },
+    ...(yearsFaq ? [yearsFaq] : []),
   ];
 
   return (
@@ -252,6 +259,19 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
             />
           </div>
         </PhonePart>
+      ) : null}{" "}
+
+      {longView ? (
+        <YearsOfCases
+          years={longView}
+          title={yearsTitle("N-400")}
+          line={yearsFaq?.a}
+          forms="N-400s"
+          subject={theOffice(office)}
+          where="at this office"
+          rowsHref={searchRows("uscis-n400-offices", { code: office.code })}
+          row
+        />
       ) : null}{" "}
 
       {beside.length > 0 ? (
