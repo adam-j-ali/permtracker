@@ -77,7 +77,7 @@ export function CenterPicker({ letters, forms, noticeLine }: { letters: readonly
                 {". It can't tell you where your case is now. "}
               </>
             ) : (
-              `${byLetters.letters} is ${IOE_SYSTEM}, so it names no center. `
+              `${byLetters.letters} means the number came from ${IOE_SYSTEM}, so it names no center. `
             )}
             {noticeLine}
           </p>

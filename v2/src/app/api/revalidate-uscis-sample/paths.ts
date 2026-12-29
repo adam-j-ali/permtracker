@@ -38,6 +38,7 @@ export const USCIS_SAMPLE_PAGES = [
   "/tools/i485-queue-position",
   "/tools/uscis-case-inquiry",
   "/uscis-processing-times",
+  "/uscis-service-centers",
   "/visa-bulletin",
   // What usually comes next after each status (the history load's uscis_sample_next).
   "/uscis-case-statuses",
@@ -102,6 +103,7 @@ export const USCIS_SAMPLE_PAGE_FAMILIES = [
   "/(site)/(public)/uscis-receipt-blocks/[block]",
   "/(site)/(public)/uscis-receipt-blocks/[block]/numbers",
   "/(site)/(public)/uscis-decisions/[form]",
+  "/(site)/(public)/uscis-service-centers/[center]",
   "/(site)/(public)/uscis-processing-times/[form]",
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
   "/(site)/(public)/i485-by-field-office/[office]",

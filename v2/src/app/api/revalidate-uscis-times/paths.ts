@@ -31,6 +31,7 @@ export const USCIS_TIMES_PAGES = [
   "/tools/ead-extension",
   "/tools/uscis-case-inquiry",
   "/uscis-processing-times",
+  "/uscis-service-centers",
   // The reported timelines embed other sites carry prints the posted times beside the reported ones.
   "/embed/reported-timelines",
   "/embed/i485-by-field-office",
@@ -49,6 +50,7 @@ export const USCIS_TIMES_PAGE_FAMILIES = [
   "/(site)/(public)/i485-by-field-office/[office]",
   "/(site)/(public)/n400-by-field-office/[office]",
   "/(site)/(public)/immigration-by-state/[state]",
+  "/(site)/(public)/uscis-service-centers/[center]",
   "/(site)/(public)/uscis-processing-times/[form]",
   // Each form's month page prints that month's posting beside the reported cases.
   "/(site)/(public)/uscis-processing-times/[form]/[month]",

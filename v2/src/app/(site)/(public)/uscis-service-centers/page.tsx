@@ -66,7 +66,7 @@ export const metadata: Metadata = withSocialCard(
 export const revalidate = 604800;
 
 const ANSWER =
-  "Your receipt's first three letters: LIN Nebraska, SRC Texas, WAC California, EAC Vermont, YSC Potomac, MSC or NBC the National Benefits Center.";
+  "Read your receipt's first letters: LIN is Nebraska, SRC Texas, WAC California, EAC Vermont, YSC Potomac, and MSC or NBC the National Benefits Center.";
 
 export default async function ServiceCentersPage() {
   const [posted, checks] = await Promise.all([
@@ -116,7 +116,7 @@ export default async function ServiceCentersPage() {
 
   const faqs = [
     { q: "Which USCIS service center has my case?", a: `${ANSWER} ${NOTICE_ADDRESS} The letters say where the number came from, not where the case is now.` },
-    { q: "Which service center is an IOE receipt?", a: `None. IOE is ${IOE_SYSTEM} and names no center. ${NOTICE_ADDRESS}` },
+    { q: "Which service center is an IOE receipt?", a: `None. An IOE number comes from ${IOE_SYSTEM} and names no center. ${NOTICE_ADDRESS}` },
     { q: "Is the National Benefits Center a service center?", a: "No. USCIS says the National Benefits Center processes cases with receipt numbers starting MSC and NBC, but isn't a USCIS service center." },
     { q: "How long does a service center take to answer a question?", a: CENTER_REPLY.replace("this center", "a center") },
   ];
@@ -144,7 +144,7 @@ export default async function ServiceCentersPage() {
           {ANSWER}
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
-          {keepWhole(`An IOE number is ${IOE_SYSTEM} and names no center. ${NOTICE_ADDRESS}`)}
+          {keepWhole(`An IOE number comes from ${IOE_SYSTEM} and names no center. ${NOTICE_ADDRESS}`)}
         </p>
       </header>{" "}
 
@@ -206,13 +206,13 @@ export default async function ServiceCentersPage() {
         </h2>{" "}
         <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed">
           <li>
-            Its five service centers (California, Nebraska, Potomac, Texas and Vermont) decide applications and petitions that
+            USCIS&apos;s five service centers (California, Nebraska, Potomac, Texas and Vermont) decide applications and petitions that
             need no interview.
           </li>{" "}
           <li>The National Benefits Center isn&apos;t a service center: it prepares applications that need a field office interview, and decides some forms itself.</li>{" "}
           <li>
             <KeepWhole>
-              {"Its glossary also names a sixth, HART, a virtual center first given the I-601A, the I-730, VAWA I-360s and U visa bona fide determinations. USCIS lists no receipt letters for it."}
+              {"USCIS's glossary also names a sixth, HART, a virtual center first given the I-601A, the I-730, VAWA I-360s and U visa bona fide determinations. USCIS lists no receipt letters for it."}
             </KeepWhole>
           </li>
         </ul>{" "}
