@@ -96,6 +96,7 @@ export const USCIS_SAMPLE_PAGES = [
 ];
 
 export const USCIS_SAMPLE_PAGE_FAMILIES = [
+  "/(site)/(public)/uscis-case-status/[form]",
   "/(site)/(public)/uscis-case-statuses/[status]",
   "/(site)/(public)/uscis-receipt-blocks/[block]",
   "/(site)/(public)/uscis-receipt-blocks/[block]/numbers",

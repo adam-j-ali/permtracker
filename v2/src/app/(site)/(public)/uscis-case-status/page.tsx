@@ -28,6 +28,8 @@ import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { QueuedBlockLine } from "@/components/uscis/QueuedBlockLine";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
 import { statusHref } from "@/lib/uscisStatusPages";
+import { TrackerGrid } from "@/components/uscis/TrackerGrid";
+import { trackerHref } from "@/lib/uscisFormFaces";
 import { approvedNow } from "@/lib/approvedNow";
 import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
@@ -264,6 +266,7 @@ export default async function UscisCaseStatusPage({
       {asked ? null : <UscisStatusAlso live={enabled} />}{" "}
       {/* With nothing typed, the months being approved now come next, then the example picture. */}
       {monthDoc ? <ApprovedNow month={monthDoc.month} forms={approvedNow(monthDoc)} className="mt-8" /> : null}{" "}
+      {asked ? null : <TrackerGrid className="mt-10" />}{" "}
       {asked ? null : <TimelinePictureLink className="mt-10" />}
 
       {wrong ? (
@@ -386,6 +389,14 @@ export default async function UscisCaseStatusPage({
         />
       ) : seen?.form ? (
         <OwnPostedTimeCard form={seen.form} grp={seen.grp} month={seen.month ?? null} />
+      ) : null}{" "}
+      {seen?.form && trackerHref(seen.form) ? (
+        <p className="mt-6 text-base">
+          <Link href={trackerHref(seen.form)!} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+            {keepWhole(`What each ${seen.form} status means, and what comes next`)}{" "}
+            <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          </Link>
+        </p>
       ) : null}{" "}
       {seen?.form ? (
         <p className="mt-6 text-base">

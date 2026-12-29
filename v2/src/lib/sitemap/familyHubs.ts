@@ -76,6 +76,7 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
     hub: "/compare",
     proof: { test: "src/lib/compare/__tests__/alternative.test.tsx", mark: "links every tracker's own page" },
   },
+  "/uscis-case-status/[form]": { hub: "/uscis-case-status", owed: UNTESTED },
   "/uscis-processing-times/[form]": { hub: "/uscis-processing-times", owed: UNTESTED },
   "/uscis-decisions/[form]": { hub: "/uscis-decisions", owed: UNTESTED },
   "/uscis-case-statuses/[status]": {

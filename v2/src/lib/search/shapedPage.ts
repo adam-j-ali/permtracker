@@ -7,6 +7,9 @@ import { normalizeText } from "@/lib/fuzzy";
 import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
+import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { FORM_PAGES } from "@/lib/uscisForms";
+import { FORM_SAID, trackerHref } from "@/lib/uscisFormFaces";
 import { postNameFromSlug } from "@convex/lib/consularReport";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -51,6 +54,61 @@ function monthIn(text: string): { month: string; said: string } | null {
   const n = MONTH_NAMES.findIndex((name) => name.toLowerCase().startsWith(m[1]!.slice(0, 3))) + 1;
   if (n === 0) return null;
   return { month: `${m[2]}-${String(n).padStart(2, "0")}`, said: `${MONTH_NAMES[n - 1]} ${m[2]}` };
+}
+
+/** A line a page names whole (searchedAs.ts) is that page's. */
+const NAMED_WHOLE = new Set(Object.values(SEARCHED_AS).flat());
+
+/** The ways people end "<form or everyday name> tracker", shortest first: a name can end in "status" itself. */
+const TRACKING = [
+  "tracker", "tracking", "status", "case tracker", "case tracking", "case status", "receipt tracker", "status tracker",
+  "status check", "check status", "case status check", "case status tracker",
+];
+const TIMING = /^(.+?) processing times?$/;
+
+/** Everyday names with a processing time page of their own. */
+const OWN_TIMES = new Set(["niw", "o1"]);
+
+const squeeze = (text: string) => text.replace(/[^a-z0-9]/g, "");
+
+/** Each form by its number, with or without the letter (where only one form has it), and by its everyday names. */
+const FORM_NAMED: ReadonlyMap<string, string> = (() => {
+  const named = new Map<string, string>();
+  const bare = new Map<string, string[]>();
+  for (const { form } of FORM_PAGES) {
+    const number = squeeze(form.toLowerCase()).slice(1);
+    bare.set(number, [...(bare.get(number) ?? []), form]);
+    for (const name of [form.toLowerCase(), ...(FORM_SAID[form] ?? [])]) named.set(squeeze(name), form);
+  }
+  for (const [number, forms] of bare) if (forms.length === 1) named.set(number, forms[0]!);
+  return named;
+})();
+
+/** The form a line's words name, after "my", "uscis", "check" or "form", and either way round ("i 765 ead"). */
+function formNamed(words: string): { form: string; name: string } | null {
+  const name = squeeze(words.replace(/^(?:(?:my|uscis|check|form) )+/, ""));
+  const form = FORM_NAMED.get(name);
+  if (form) return { form, name };
+  // A number beside its own name: "i 765 ead".
+  for (const [known, f] of FORM_NAMED) {
+    const rest = name.startsWith(known) ? name.slice(known.length) : null;
+    if (rest && FORM_NAMED.get(rest) === f) return { form: f, name: rest };
+  }
+  return null;
+}
+
+/** A form's tracker or processing time page, for a line that asks for one. */
+function formPageAsked(text: string): ShapedPage | null {
+  const tracked = TRACKING.filter((end) => text.endsWith(` ${end}`))
+    .map((end) => formNamed(text.slice(0, -end.length - 1)))
+    .find((found) => found !== null);
+  if (tracked) {
+    const href = trackerHref(tracked.form);
+    return href ? { href, label: `${tracked.form} case status tracker` } : { href: "/uscis-case-status", label: "USCIS case status" };
+  }
+  const timed = formNamed(TIMING.exec(text)?.[1] ?? "");
+  if (!timed || OWN_TIMES.has(timed.name)) return null;
+  return { href: `/uscis-processing-times/${timed.form.toLowerCase()}`, label: `${timed.form} processing time` };
 }
 
 export function shapedPage(
@@ -129,6 +187,9 @@ export function shapedPage(
   if (/\b(ioe|eac|wac|lin|src|msc)\b.*\breceipt blocks?\b/.test(text) || /\breceipt numbers near\b/.test(text)) {
     return { href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" };
   }
+
+  const formPage = NAMED_WHOLE.has(text) ? null : formPageAsked(text);
+  if (formPage) return formPage;
 
   if (/\bsoftware perm\b/.test(text)) return { href: "/perm-industries", label: "PERM by industry" };
 

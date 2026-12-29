@@ -12,6 +12,8 @@ import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "@/lib/search/ques
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
 import { shapedPage } from "@/lib/search/shapedPage";
 import { staticIndex } from "@/lib/search/siteIndex";
+import { FORM_PAGES } from "@/lib/uscisForms";
+import { FORM_SAID, trackerHref } from "@/lib/uscisFormFaces";
 
 const NOW = new Date("2026-12-23T17:00:00Z");
 const CITIES = [{ label: "Austin, TX", href: "/perm-cities/austin-tx" }];
@@ -48,9 +50,15 @@ const SHAPED: readonly [string, string][] = [
   ["perm employers in austin", "/perm-cities/austin-tx"],
   ["perm rfi issued what happens", "/perm-rfi-audit/rfi-issued"],
   ["software perm approvals", "/perm-industries"],
-  ["ioe receipt block approvals", "/uscis-receipt-blocks"],
-  ["receipt numbers near mine", "/uscis-receipt-blocks"],
-  ["chennai consulate 221g interview wait", "/consular-posts/chennai"],
+  ["i-765 ead case tracker", "/uscis-case-status/i-765"],
+  ["work permit tracking", "/uscis-case-status/i-765"],
+  ["check green card status", "/uscis-case-status/i-485"],
+  ["485 tracker", "/uscis-case-status/i-485"],
+  ["asylum case status", "/uscis-case-status"],
+  ["niw processing time", "/niw-processing-time"],
+  ["o1 processing time", "/o1-visa-processing-time"],
+  ["opt tracker", "/opt-tracker"],
+  ["green card timeline tracker", "/green-card-timelines"],
 ];
 
 describe("the words people type open their page first", () => {
@@ -62,6 +70,23 @@ describe("the words people type open their page first", () => {
 
   it.each(SHAPED)("%s", (line, href) => {
     expect(first(line)).toBe(href);
+  });
+
+  // Every form, by number and by each everyday name, so a new form is covered by itself.
+  const named = FORM_PAGES.flatMap((f) => [f.form.toLowerCase(), ...(FORM_SAID[f.form] ?? [])].map((name) => [name, f] as const));
+  const whole = new Set(plain.map(([line]) => line));
+
+  it.each(named)("%s, tracked", (name, f) => {
+    const tracker = trackerHref(f.form) ?? "/uscis-case-status";
+    for (const end of ["tracker", "case tracker", "receipt tracker", "tracking", "case status", "status", "status check", "check status"]) {
+      if (!whole.has(`${name} ${end}`)) expect(first(`${name} ${end}`), `${name} ${end}`).toBe(tracker);
+    }
+  });
+
+  it.each(named.filter(([name]) => name !== "niw" && name !== "o1"))("%s, processing time", (name, f) => {
+    for (const end of ["processing time", "processing times"]) {
+      expect(first(`${name} ${end}`), `${name} ${end}`).toBe(`/uscis-processing-times/${f.slug}`);
+    }
   });
 
   it("an unknown city or country opens no page of its own", () => {

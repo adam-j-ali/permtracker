@@ -42,6 +42,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
+import { trackerHref } from "@/lib/uscisFormFaces";
 import { formPage } from "@/lib/uscisForms";
 import { COUNTED_CASES, monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthRow } from "@/lib/uscisMonthShare";
@@ -148,7 +149,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">Check your receipt number and we&apos;ll email you when its status changes. It&apos;s free.</p>{" "}
         <p className="mt-4 flex flex-wrap gap-3">
-          <Link href="/uscis-case-status" className={`${NEXT} bg-primary text-primary-foreground`}>
+          <Link href={trackerHref(form) ?? "/uscis-case-status"} className={`${NEXT} bg-primary text-primary-foreground`}>
             Check my receipt
           </Link>{" "}
           <Link href={`/uscis-processing-times/${slug}`} className={`${NEXT} bg-card hover:bg-tint`}>

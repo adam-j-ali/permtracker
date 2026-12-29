@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatDays } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
@@ -9,12 +11,26 @@ import { groupOf, nextShare, type PathStep } from "@/lib/uscisNext";
  * the share of cases that took it from the step before and their median days, and the other ways cases went beside
  * it. Drawn in HTML so every word keeps its size on a phone; the colours follow each status's kind.
  */
-export function StatusPath({ steps, label }: { steps: readonly PathStep[]; label: string }) {
+export function StatusPath({
+  steps,
+  label,
+  hrefOf,
+  belowStep,
+}: {
+  steps: readonly PathStep[];
+  label: string;
+  /** The status's own page, when it has one: its title links there. */
+  hrefOf?: (status: string) => string | null;
+  /** A line under a step, what to do at it. */
+  belowStep?: (status: string) => string | null;
+}) {
   if (steps.length < 2) return null;
   return (
     <ol aria-label={label} className="mt-5 grid max-w-2xl grid-cols-1">
       {steps.map((s, i) => {
         const tint = SAMPLE_GROUP_TINT[groupOf(s.status) ?? "other"] ?? "flat";
+        const href = hrefOf?.(s.status);
+        const note = belowStep?.(s.status);
         const share = s.n !== null && s.of ? nextShare(s.n, s.of).share : null;
         return (
           <li key={s.status} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3">
@@ -29,8 +45,17 @@ export function StatusPath({ steps, label }: { steps: readonly PathStep[]; label
               ) : (
                 <p className="text-sm text-soft">It starts with</p>
               )}{" "}
-              <p className="font-heading text-lg font-bold leading-snug">{keepWhole(s.status)}</p>{" "}
+              <p className="font-heading text-lg font-bold leading-snug">
+                {href ? (
+                  <Link href={href} className="link inline-flex min-h-11 items-center">
+                    {keepWhole(s.status)}
+                  </Link>
+                ) : (
+                  keepWhole(s.status)
+                )}
+              </p>{" "}
               {s.median !== null ? <p className="text-sm text-soft">{`A median of ${formatDays(s.median)} later.`}</p> : null}{" "}
+              {note ? <p className="mt-1 text-base leading-relaxed">{keepWhole(note)}</p> : null}{" "}
               {s.others.length > 0 && s.of ? (
                 <p className="mt-1 text-sm leading-relaxed text-soft">
                   {`Or: ${s.others

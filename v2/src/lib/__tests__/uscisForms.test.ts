@@ -13,6 +13,7 @@ import {
   slotShort,
   type FormQuarterRow,
 } from "../uscisForms";
+import { trackerHref } from "../uscisFormFaces";
 
 const row = (fy: number, quarter: number, title: string, over: Partial<FormQuarterRow> = {}): FormQuarterRow => ({
   fy,
@@ -51,6 +52,11 @@ describe("one page per USCIS form", () => {
         const form = /^\/uscis-processing-times\/([a-z0-9-]+)$/.exec(href);
         if (form) {
           expect(formPage(form[1]!), `${p.form} -> ${l.href}`).not.toBeNull();
+          continue;
+        }
+        const tracker = /^\/uscis-case-status\/([a-z0-9-]+)$/.exec(href);
+        if (tracker) {
+          expect(trackerHref(formPage(tracker[1]!)?.form ?? ""), `${p.form} -> ${l.href}`).toBe(href);
           continue;
         }
         const page = href.startsWith("/guides/")

@@ -145,3 +145,16 @@ export function mainPath(doc: NextStatusesDoc | null, form: string, start: strin
   }
   return out.length > 1 ? out : [];
 }
+
+/** The receipt status every road starts at, then the older wording some forms' receipts still show. */
+export const ROAD_START = "Case Was Received and A Receipt Notice Was Sent";
+const ROAD_STARTS = [ROAD_START, "Case Was Received"] as const;
+
+/** A form's usual road from its receipt, from whichever wording the sample saw its cases leave. */
+export function receiptPath(doc: NextStatusesDoc | null, form: string): PathStep[] {
+  for (const start of ROAD_STARTS) {
+    const road = mainPath(doc, form, start);
+    if (road.length) return road;
+  }
+  return [];
+}
