@@ -97,7 +97,7 @@ describe("the palette ranks every group itself", () => {
   it("puts the field office first for “tampa”, above the city and the employer", async () => {
     await typeAndSettle("tampa");
     await screen.findByRole("option", { name: /Tampa General Hospital/ });
-    expect(options()[0]).toHaveTextContent(/^Tampa field office: I-485 numbers$/);
+    expect(options()[0]).toHaveTextContent(/^Tampa field office: I-485 processing time$/);
     expect(screen.getByRole("option", { name: "Tampa, FL" })).toBeTruthy();
     // The row the keys are on is the first row, after the late answers too: Enter opens the best match.
     await waitFor(() => expect(options()[0]).toHaveAttribute("aria-selected", "true"));

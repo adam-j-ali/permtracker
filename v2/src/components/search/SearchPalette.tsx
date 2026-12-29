@@ -540,7 +540,13 @@ export function SearchPalette({
     ];
     const matched = rankGroups(ranked, groups);
     const here = (rows: PaletteRow[]) => (rows.length > 0 ? [{ heading: "Answered here", rows }] : []);
-    if (shaped) return [...here([{ kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label }]), ...matched];
+    if (shaped) {
+      // The page itself is the answer, so its own row isn't listed a second time below.
+      const others = matched
+        .map((g) => ({ ...g, rows: g.rows.filter((r) => r.href !== shaped.href) }))
+        .filter((g) => g.rows.length > 0);
+      return [...here([{ kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label }]), ...others];
+    }
     if (readsAsQuestion(ranked)) return [...here([...question, ...namedRows]), ...matched];
     return namedRows.length > 0 ? [...here([...namedRows, ...question]), ...matched] : [...matched, ...here(question)];
   }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, cityRows, courtRows]);

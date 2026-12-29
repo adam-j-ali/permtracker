@@ -2650,5 +2650,17 @@
     "credit": "Photo: Bobby Hidy / Wikimedia Commons, CC BY-SA 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Departures_board_at_Miami_Airport_in_Florida,_US.jpg",
     "alt": "A departures board at Miami International Airport listing flights to the Caribbean and Central America"
+  },
+  "guides/h1b-visa-stamping": {
+    "photo": {
+      "file": "h1b-visa-stamping.jpg",
+      "focus": [
+        0.85,
+        0.45
+      ]
+    },
+    "credit": "Photo: MNXANL / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:201907_US_Visa_Waiting_Area_on_Fengxian_Road.jpg",
+    "alt": "A sign at the US visa waiting area in Shanghai asking people to show their DS-160 confirmation page and appointment letter"
   }
 }

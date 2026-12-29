@@ -15,13 +15,14 @@ import { Fragment } from "react";
 import { CalendarCheckIcon, HourglassMediumIcon, ProhibitIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { NextTool } from "@/components/tools/NextTool";
-import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { PageSection } from "@/components/data/PageSection";
 import { VisaWaitTable } from "@/components/consular/VisaWaitTable";
+import { workWaitRow } from "@/components/consular/workWaitRow";
 import { IndiaWaitMonths, type IndiaPost } from "@/components/consular/IndiaWaitMonths";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate, monthYear } from "@convex/lib/months";
@@ -30,7 +31,7 @@ import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { FEATURED, WAIT_COLUMNS, cellKey, monthSlots, waitBarDays, waitWords, type WaitCell } from "@/lib/visaWaits";
+import { FEATURED, WAIT_COLUMNS, cellKey, countryWaits, longestWait, monthSlots, waitBarDays, waitWords, workWaits, type WaitCell } from "@/lib/visaWaits";
 import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -56,25 +57,6 @@ export const metadata: Metadata = withSocialCard(
 // State updates the table about once a month; the daily read picks a new one up the same day.
 export const revalidate = 86400;
 
-const WORK = "H,L,O,P,Q|next";
-
-function workRow(c: WaitCell, longest: number, reading: string, names: readonly string[]): BarRow {
-  const words = waitWords(c);
-  const days = waitBarDays(c);
-  // The search's choice for this visa and wait: its key in lowercase, hyphenated (recordSets.ts).
-  const column = cellKey(c).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
-  return {
-    key: c.post,
-    href: searchOn() && onlyName(c.post, names) ? searchRows("visa-waits", { reading, post: c.post, column }) : undefined,
-    label: c.post,
-    value: days,
-    text: words,
-    nullText: words,
-    tone: days !== null && days >= longest * 0.6 ? "yellow" : "blue",
-    tip: `${c.post}\nNext work-visa interview: ${words}\nState printed "${c.waitText}"`,
-  };
-}
-
 export default async function VisaWaitTimesPage() {
   const data = await getVisaWaits();
   if (!data) {
@@ -99,15 +81,9 @@ export default async function VisaWaitTimesPage() {
     m.set(cellKey(c), c);
     byPost.set(c.post, m);
   }
-  const work = data.newest.filter((c) => cellKey(c) === WORK);
-  const longest = Math.max(1, ...work.map((c) => waitBarDays(c) ?? 0));
-  const groups = FEATURED.map((g) => ({
-    country: g.country,
-    cells: g.posts.flatMap((p) => {
-      const c = byPost.get(p)?.get(WORK);
-      return c ? [c] : [];
-    }),
-  })).filter((g) => g.cells.length > 0);
+  const work = workWaits(data.newest);
+  const longest = longestWait(work);
+  const groups = FEATURED.map((g) => ({ country: g.country, cells: countryWaits(work, g.country) })).filter((g) => g.cells.length > 0);
   const india = groups.find((g) => g.country === "India")?.cells ?? [];
   const indiaShown = india.filter((c) => waitBarDays(c) !== null);
   const indiaLong = [...indiaShown].sort((a, b) => (waitBarDays(b) ?? 0) - (waitBarDays(a) ?? 0))[0] ?? null;
@@ -208,7 +184,7 @@ export default async function VisaWaitTimesPage() {
                 <p className="font-heading text-lg font-bold">{g.country}{" "}</p>{" "}
                 <BarRows
                   label={`${g.country}: the next work-visa interview at each consulate`}
-                  rows={g.cells.map((c) => workRow(c, longest, reading, posts))}
+                  rows={g.cells.map((c) => workWaitRow(c, longest, reading, posts))}
                   max={longest}
                   className="mt-3"
                 />{" "}

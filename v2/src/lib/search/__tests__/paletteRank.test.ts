@@ -19,10 +19,10 @@ describe("matchScore", () => {
   });
 
   it("reads the typed words at the start of the name, then at a word's start, then inside a word", () => {
-    const start = matchScore("tampa", row("Tampa field office: I-485 numbers"));
-    const later = matchScore("field office", row("Tampa field office: I-485 numbers"));
-    const words = matchScore("office tampa", row("Tampa field office: I-485 numbers"));
-    const inside = matchScore("ampa", row("Tampa field office: I-485 numbers"));
+    const start = matchScore("tampa", row("Tampa field office: I-485 processing time"));
+    const later = matchScore("field office", row("Tampa field office: I-485 processing time"));
+    const words = matchScore("office tampa", row("Tampa field office: I-485 processing time"));
+    const inside = matchScore("ampa", row("Tampa field office: I-485 processing time"));
     expect(band(start)).toBe(MATCH.phrase);
     expect(band(later)).toBe(MATCH.phrase);
     expect(start).toBeGreaterThan(later);
@@ -77,7 +77,7 @@ const ids = (groups: { rows: readonly Row[] }[]) => groups.map((g) => g.rows.map
 describe("rankGroups", () => {
   const groups: RankGroup<Row>[] = [
     { heading: "Go to", priority: 4, rows: [r("blocks", "USCIS receipt blocks"), r("status", "USCIS case status", { keywords: "receipt" })] },
-    { heading: "USCIS offices", priority: 4, rows: [r("tpa-fo", "Tampa field office: I-485 numbers")] },
+    { heading: "USCIS offices", priority: 4, rows: [r("tpa-fo", "Tampa field office: I-485 processing time")] },
     { heading: "Cities", priority: 2, limit: 2, rows: [r("nyc", "New York, NY"), r("tpa", "Tampa, FL"), r("tpe", "Tempe, AZ")] },
     { heading: "Articles", priority: 1, rows: [r("a1", "How to read a USCIS receipt number")] },
   ];

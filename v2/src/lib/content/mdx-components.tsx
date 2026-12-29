@@ -41,6 +41,7 @@ import { FinePrint, type FinePrintProps } from "@/components/data/FinePrint";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { DolNow } from "@/components/content/DolNow";
+import { WorkVisaWaitsNow } from "@/components/content/WorkVisaWaitsNow";
 import { LastPermFiling } from "@/components/content/LastPermFiling";
 import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
@@ -255,6 +256,8 @@ export const mdxComponents: MDXComponents = {
   ChecklistGroup,
   // DOL's queue month and average, dated, so no article types a figure that ages.
   DolNow,
+  // One country's consulates and their next work-visa interview, from State's newest table (an async server component).
+  WorkVisaWaitsNow,
   LastPermFiling,
   // When the server re-checks undecided cases, from the list its timers are held to.
   // How far ahead of filing employers start, from DOL's record (live).

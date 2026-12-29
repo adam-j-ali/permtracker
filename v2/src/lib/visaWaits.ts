@@ -43,6 +43,9 @@ export const WAIT_COLUMNS = [
 
 export type WaitColumnKey = (typeof WAIT_COLUMNS)[number]["key"];
 
+/** The column H-1B, H-4 and L workers read: the next interview for a petition-based visa. */
+export const WORK_WAIT: WaitColumnKey = "H,L,O,P,Q|next";
+
 export const cellKey = (c: { visaClass: string; measure: string }) => `${c.visaClass}|${c.measure}`;
 
 /**
@@ -87,6 +90,18 @@ export function waitBarDays(c: Pick<WaitCell, "kind" | "days" | "bound">): numbe
   if (c.kind === "same_day") return 0;
   if (c.days === null || c.kind !== "value") return null;
   return c.bound === "under" ? c.days / 2 : c.days;
+}
+
+/** Every consulate's work-visa cell in one reading of State's table. */
+export const workWaits = (cells: readonly WaitCell[]): WaitCell[] => cells.filter((c) => cellKey(c) === WORK_WAIT);
+
+/** The longest work-visa wait in the table, in days: the length every bar is drawn against. */
+export const longestWait = (work: readonly WaitCell[]): number => Math.max(1, ...work.map((c) => waitBarDays(c) ?? 0));
+
+/** One country's consulates, in the order the page names them. */
+export function countryWaits(work: readonly WaitCell[], country: string): WaitCell[] {
+  const posts = FEATURED.find((g) => g.country === country)?.posts ?? [];
+  return posts.flatMap((p) => work.find((c) => c.post === p) ?? []);
 }
 
 /** Every calendar month from the first reading to the last, each with its reading or none (a gap). */

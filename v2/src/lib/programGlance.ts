@@ -21,7 +21,7 @@ import { postedRange, type OfficeTimes } from "@/lib/postedOffices";
 import type { WaitMonth } from "@/lib/pwdNow";
 import type { PwdLine } from "@/lib/pwdLine";
 import { monthsPhrase, pickFormRow, rankOffices, splitOffices, type OfficeRow } from "@/lib/uscisQuarterlyShape";
-import { FEATURED, cellKey, waitBarDays, waitWords, type WaitCell } from "@/lib/visaWaits";
+import { countryWaits, waitBarDays, waitWords, workWaits, type WaitCell } from "@/lib/visaWaits";
 
 /** One tile: a program, its figure and where it goes. */
 export interface GlanceTile {
@@ -294,19 +294,12 @@ export function consulatesTile(
   );
 }
 
-/** The work visa column (H, L, O, P and Q), its next interview: the visa wait page's WORK. */
-const WORK_NEXT = "H,L,O,P,Q|next";
-
 /** The longest wait for a work visa interview in India (the visa wait page's first figure). */
 export function visaWaitTile(read: Read<{ reading: string; newest: readonly WaitCell[] } | null>): GlanceTile | null {
   return glanceTile(read, { id: "glance-visa-waits", program: "Visa interviews", claim: "the longest wait for a work visa interview in India", href: "/visa-wait-times", label: "Visa interview waits" }, (d) => {
     if (!d) return null;
     // The page's rule: India's consulates in its own order, each one's next work visa interview, the longest first.
-    const work = new Map(d.newest.filter((c) => cellKey(c) === WORK_NEXT).map((c) => [c.post, c]));
-    const shown = (FEATURED.find((g) => g.country === "India")?.posts ?? []).flatMap((p) => {
-      const c = work.get(p);
-      return c && waitBarDays(c) !== null ? [c] : [];
-    });
+    const shown = countryWaits(workWaits(d.newest), "India").filter((c) => waitBarDays(c) !== null);
     const longest = [...shown].sort((a, b) => (waitBarDays(b) ?? 0) - (waitBarDays(a) ?? 0))[0];
     if (!longest) return null;
     return { figure: waitWords(longest), sub: `At ${longest.post}.`, when: `State's table, ${longDate(d.reading) ?? d.reading}` };
