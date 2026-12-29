@@ -3,6 +3,7 @@ import { OFFICE_OUTCOMES } from "@convex/lib/caseOutcomes";
 import { VISA_REFUSAL_GROUNDS } from "@convex/lib/visaRefusal";
 import { petitionKindChoices } from "@convex/lib/petitionKind";
 import { TPS_COUNTRY_CHOICES } from "@convex/lib/tps";
+import { OTHER_FORMS, otherClassesOf } from "@convex/lib/otherForm";
 import { FAMILY_CATEGORIES, FAMILY_CATEGORY_LABELS } from "@convex/lib/perm/greenCard";
 import { SERVICE_CENTER_CHOICES, WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 
@@ -19,6 +20,10 @@ export const MY_CASE_CHOICES: Record<string, readonly { value: string; label: st
   petitionKind: petitionKindChoices("eb4"),
   // The countries with a TPS designation since 2025, by the Federal Register's names (convex/lib/tps.ts).
   tpsCountry: TPS_COUNTRY_CHOICES,
+  // Which other form a case is on, and the visa class an I-129 or an I-539 names (convex/lib/otherForm.ts). The case page
+  // offers only the form's own classes (MyCaseField.choices); these name a saved one.
+  otherForm: OTHER_FORMS.map((f) => ({ value: f.id, label: `${f.form}: ${f.what}` })),
+  otherClass: [...(otherClassesOf("i129") ?? []), ...(otherClassesOf("i539") ?? [])].map((o) => ({ value: o.id, label: o.label })),
   // A family case's line in the visa bulletin, as the case form names it (convex/lib/perm/greenCard.ts).
   familyCategory: FAMILY_CATEGORIES.map((value) => ({ value, label: FAMILY_CATEGORY_LABELS[value] })),
   // The two kinds of I-821D, as its Part 1 asks (convex/lib/perm/greenCard.ts DACA_REQUEST_TYPES).
@@ -66,6 +71,7 @@ export const BASIS_CHOICES = [
   { value: "h4", label: "H-4 work permit" },
   { value: "k1", label: "K-1 fiancé(e) visa" },
   { value: "i751", label: "Removing conditions (I-751)" },
+  { value: "other", label: "Another USCIS form" },
 ] as const;
 
 /** A choice field's saved value as it reads. */

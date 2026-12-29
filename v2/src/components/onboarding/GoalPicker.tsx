@@ -32,6 +32,7 @@ const SHORT_NAME: Partial<Record<Goal, string>> = {
   i751: "I-751",
   h4: "H-4 work permit",
   k1: "K-1",
+  other: "another form",
   h1b: "H-1B",
 };
 

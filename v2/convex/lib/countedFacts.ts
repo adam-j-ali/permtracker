@@ -101,6 +101,7 @@ export const COUNTED_FIELDS = {
   o1: ["o1FilingDate", "o1Premium", "o1ApprovalDate", "o1DenialDate"],
   opt: ["optCategory", "premiumStartDate", "optFilingDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate"],
   i751: ["i751FilingDate", "i751BiometricsDate", "i751InterviewDate", "i751ApprovalDate", "i751DenialDate"],
+  other: ["otherForm", "otherClass", "otherFilingDate", "otherBiometricsDate", "otherRfeDate", "otherInterviewDate", "otherApprovalDate", "otherDenialDate"],
   h4: ["h4StatusOnly", "h4FilingDate", "h4ApprovalDate", "h4DenialDate", "i539FilingDate", "i539ApprovalDate", "i539DenialDate"],
   k1: ["k1FilingDate", "k1ApprovalDate", "k1DenialDate", "k1NvcReceivedDate", "k1InterviewDate", "k1VisaIssuedDate", "k1EntryDate"],
 } as const satisfies Record<CaseBasis, readonly string[]>;
@@ -114,7 +115,7 @@ export const NEVER_COUNTED = [
   "pwdCaseNumber", "eta9089CaseNumber", "i140ReceiptNumber", "i130ReceiptNumber", "i485ReceiptNumber", "i485jReceiptNumber",
   "eadReceiptNumber", "apReceiptNumber", "i589ReceiptNumber", "i730ReceiptNumber", "i907ReceiptNumber", "i821ReceiptNumber",
   "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "i751ReceiptNumber", "h4ReceiptNumber",
-  "k1ReceiptNumber", "i539ReceiptNumber", "nvcCaseNumber", "receiptChecks", "visaRefusalDate", "visaRefusalGround", "petitionKind", "judgeOutcome",
+  "otherReceiptNumber", "k1ReceiptNumber", "i539ReceiptNumber", "nvcCaseNumber", "receiptChecks", "visaRefusalDate", "visaRefusalGround", "petitionKind", "judgeOutcome",
   "asylumJudgeDecisionDate", "asylumRemandDate", "immigrationCourt", "courtHearings", "noticeToAppearDate", "citizenshipCountry",
   "passportExpirationDate", "i94ExpirationDate", "visaStampExpirationDate", "notes", "documents", "roadName", "tags",
   "offeredWageAmount", "pwdWageAmount",

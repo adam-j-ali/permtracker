@@ -22,6 +22,7 @@ export const GOAL_CHOICES = [
     label: "Removing the conditions on my green card",
     hint: "Your I-751 receipt, from your I-797C notice. Not filed yet? Your case shows when your 90 days to file open.",
   },
+  { goal: "other", label: "Another USCIS form", hint: "An I-90, I-131, I-539, N-600 and more. You pick the form next, then add its receipt." },
   { goal: "h1b", label: "An H-1B", hint: "Your LCA number (I-200-…) or your I-129 receipt." },
 ] as const;
 

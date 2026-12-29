@@ -1,5 +1,5 @@
 {
-  "about": "Every other USCIS form that can be shared on its own (OTHER_FORM_TIMELINES_OPEN): the days it asks and, for an I-129 and an I-539, the visa classes. One list for convex/lib/formTimeline.ts, src/lib/formSteps.ts and scripts/lib_reported_summary.py. A class with `as` already has a figure of its own (o1-*, or an I-539 kind of paper), and `approvedStep` names the form's existing approval figure, so neither gets a second one.",
+  "about": "Every other USCIS form that can be shared on its own (OTHER_FORM_TIMELINES_OPEN): the days it asks and, for an I-129 and an I-539, the visa classes. One list for convex/lib/formTimeline.ts, src/lib/formSteps.ts and scripts/lib_reported_summary.py. A class with `as` already has a figure of its own (o1-*, or an I-539 kind of paper), and `approvedStep` names the form's existing approval figure, so neither gets a second one. A form or class with `kind` is a kind of case of its own (convex/lib/roadSwitches.ts), offered instead while that road is open. `posted` is the subtypes of the rows USCIS posts for a form or class (uscis_posted_times): several give their span, and none means no day is given, never another kind's.",
   "dayFigures": {
     "afterBiometricsOn": {"id": "bio", "field": "biometrics", "words": "biometrics"},
     "afterRfeOn": {"id": "rfe", "field": "rfe", "words": "a request for evidence"},
@@ -7,43 +7,43 @@
     "afterDeniedOn": {"id": "denied", "field": "denied", "words": "denied"}
   },
   "forms": [
-    {"id": "i90", "form": "I-90", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
+    {"id": "i90", "form": "I-90", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["140A", "140B"]},
     {"id": "i129", "form": "I-129", "dates": ["afterFiledOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "classes": "i129", "premiumApart": true},
-    {"id": "i129f", "form": "I-129F", "dates": ["afterFiledOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "approvedStep": "i129f"},
-    {"id": "i131", "form": "I-131", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
+    {"id": "i129f", "form": "I-129F", "dates": ["afterFiledOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "approvedStep": "i129f", "kind": "k1", "posted": ["134A-K"]},
+    {"id": "i131", "form": "I-131", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["141A-RT", "141A-RD", "141B-OTH"]},
     {"id": "i290b", "form": "I-290B", "dates": ["afterFiledOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "i526e", "form": "I-526E", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
+    {"id": "i526e", "form": "I-526E", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["526IP"]},
     {"id": "i539", "form": "I-539", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "classes": "i539"},
-    {"id": "i601", "form": "I-601", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "i601a", "form": "I-601A", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "i730", "form": "I-730", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "approvedStep": "i730"},
-    {"id": "i824", "form": "I-824", "dates": ["afterFiledOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "i829", "form": "I-829", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"]},
+    {"id": "i601", "form": "I-601", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["144AB"]},
+    {"id": "i601a", "form": "I-601A", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["144AC"]},
+    {"id": "i730", "form": "I-730", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "approvedStep": "i730", "posted": ["145"]},
+    {"id": "i824", "form": "I-824", "dates": ["afterFiledOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["153"]},
+    {"id": "i829", "form": "I-829", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["148C"]},
     {"id": "n336", "form": "N-336", "dates": ["afterFiledOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "n565", "form": "N-565", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "n600", "form": "N-600", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"]},
-    {"id": "n600k", "form": "N-600K", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"]}
+    {"id": "n565", "form": "N-565", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["165"]},
+    {"id": "n600", "form": "N-600", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["161A"]},
+    {"id": "n600k", "form": "N-600K", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["161B"]}
   ],
   "classes": {
     "i129": [
-      {"id": "h1b", "label": "H-1B"},
+      {"id": "h1b", "label": "H-1B", "posted": ["137-H1B1", "137-H1B2", "137-H1B3"]},
       {"id": "h1b1", "label": "H-1B1"},
-      {"id": "e12", "label": "E-1 or E-2"},
-      {"id": "e3", "label": "E-3"},
-      {"id": "l1a", "label": "L-1A"},
-      {"id": "l1b", "label": "L-1B"},
-      {"id": "o1", "label": "O-1", "as": "o1"},
-      {"id": "p", "label": "P"},
-      {"id": "r1", "label": "R-1"},
-      {"id": "tn", "label": "TN"},
-      {"id": "h3", "label": "H-3"}
+      {"id": "e12", "label": "E-1 or E-2", "posted": ["137-E"]},
+      {"id": "e3", "label": "E-3", "posted": ["137-E3"]},
+      {"id": "l1a", "label": "L-1A", "posted": ["137-L"]},
+      {"id": "l1b", "label": "L-1B", "posted": ["137-L"]},
+      {"id": "o1", "label": "O-1", "as": "o1", "kind": "o1", "posted": ["137-O"]},
+      {"id": "p", "label": "P", "posted": ["137-P"]},
+      {"id": "r1", "label": "R-1", "posted": ["137-R"]},
+      {"id": "tn", "label": "TN", "posted": ["137-TN"]},
+      {"id": "h3", "label": "H-3", "posted": ["137-H3"]}
     ],
     "i539": [
-      {"id": "h4", "label": "H-4"},
-      {"id": "l2", "label": "L-2", "as": "l2"},
-      {"id": "student", "label": "F, M or J", "as": "student"},
-      {"id": "visitor", "label": "B-1 or B-2", "as": "visitor"},
-      {"id": "other", "label": "Another status"}
+      {"id": "h4", "label": "H-4", "kind": "h4", "posted": ["139A-H", "139AC-H", "139B-H", "139BC-H"]},
+      {"id": "l2", "label": "L-2", "as": "l2", "posted": ["139A-L", "139B-L"]},
+      {"id": "student", "label": "F, M or J", "as": "student", "posted": ["139A-FMJ", "139B-FMJ"]},
+      {"id": "visitor", "label": "B-1 or B-2", "as": "visitor", "posted": ["139A-B", "139B-B"]},
+      {"id": "other", "label": "Another status", "posted": ["139A-OTH", "139B-OTH"]}
     ]
   }
 }

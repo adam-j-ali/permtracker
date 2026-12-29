@@ -11,6 +11,7 @@
  * and never `roadName`.
  */
 
+import { otherCaseForm } from "./perm/greenCard";
 import { CASE_TYPE_LABELS, isCaseType } from "./perm/workVisa";
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
 import { lowerFirst } from "./format";
@@ -118,7 +119,8 @@ const SPOKEN_KINDS: Readonly<Record<string, string>> = {
 };
 
 /** The person's own case by its kind: "Your green card through family", "Your DACA case". */
-export function yourCaseOfKind(caseBasis: unknown): string {
+export function yourCaseOfKind(caseBasis: unknown, otherForm?: unknown): string {
+  if (caseBasis === "other") return `Your ${otherCaseForm({ otherForm })} case`;
   const spoken = typeof caseBasis === "string" && Object.prototype.hasOwnProperty.call(SPOKEN_KINDS, caseBasis) ? SPOKEN_KINDS[caseBasis] : undefined;
   return `Your ${spoken ?? lowerFirst(greenCardKindName(caseBasis))}`;
 }
@@ -137,7 +139,7 @@ export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; 
   if (c.ownRoad === true) return roadNameOf(c, "Your case");
   if (c.ownCase === true) {
     if (isCaseType(c.caseType) && c.caseType !== "green-card") return roadNameOf(c, `Your ${CASE_TYPE_LABELS[c.caseType]}`);
-    return roadNameOf(c, yourCaseOfKind(c.caseBasis));
+    return roadNameOf(c, yourCaseOfKind(c.caseBasis, (c as { otherForm?: unknown }).otherForm));
   }
   return null;
 }

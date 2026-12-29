@@ -29,6 +29,8 @@ export interface WhoseRow {
   caseBasis?: unknown;
   ebCategory?: unknown;
   roadName?: unknown;
+  /** The form an "other" case names, for its kind's words. */
+  otherForm?: unknown;
 }
 
 /** A case's name, and whether the person gave it (theirs, so the screen-sharing mask covers it). */
@@ -56,7 +58,7 @@ const workVisa = (c: WhoseRow): CaseType | null => {
 export function caseKindOf(c: WhoseRow, cases: readonly WhoseRow[]): string | null {
   if (c.householdRole || workVisa(c)) return null;
   const own = heldCases(cases).filter((x) => !x.householdRole).length;
-  return own > 1 || hasNoGreenCard(c) ? greenCardKindName(c.caseBasis) : null;
+  return own > 1 || hasNoGreenCard(c) ? greenCardKindName(c.caseBasis, c.otherForm) : null;
 }
 
 const ownEmployment = (c: WhoseRow): boolean => !c.householdRole && !workVisa(c) && caseBasisOf(c as { caseBasis?: CaseBasis | null }) === "employment";
@@ -65,7 +67,7 @@ const categoryName = (c: WhoseRow): string | null =>
   ownEmployment(c) && isEbCategory(c.ebCategory) ? `Your ${c.ebCategory === "EB-2-NIW" ? "NIW" : c.ebCategory} green card` : null;
 
 /** The person's own road by its kind: its employment category where it holds one, else what it rests on. */
-const kindName = (c: WhoseRow): string => categoryName(c) ?? yourCaseOfKind(c.caseBasis);
+const kindName = (c: WhoseRow): string => categoryName(c) ?? yourCaseOfKind(c.caseBasis, c.otherForm);
 
 /** The name the person gave the case, else a family member's, a work visa's, or the person's own road's (`road`). */
 function named(c: WhoseRow, road: string): CaseName {

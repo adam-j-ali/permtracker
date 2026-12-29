@@ -3,6 +3,7 @@
  * types) lives in convex/lib/road/caseRoadView.ts, so the server reads the same road the pages draw; it's re-exported
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
+import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import { initialRequestWaiting } from "@convex/lib/daca";
 import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState, type RoadViewStep } from "@convex/lib/road/caseRoadView";
@@ -237,6 +238,12 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
     { step: "i751Biometrics", estimate: "i751", words: "the decision", whileNow: true },
     { step: "i751Interview", estimate: "i751", words: "the decision", whileNow: true },
   ],
+  // Another form's decision, under the step the person is at, as the I-751's is.
+  other: [
+    { step: "otherBiometrics", estimate: "other", words: "the decision", whileNow: true },
+    { step: "otherInterview", estimate: "other", words: "the decision", whileNow: true },
+    { step: "otherDecision", estimate: "other", words: "the decision" },
+  ],
 };
 
 /**
@@ -255,6 +262,8 @@ const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => isH4Sta
 
 /** The form each of those estimates is the decision of. */
 const FORM_DATED: Partial<Record<EstimateStep, string>> = { i821: "I-821", i821d: "I-821D", n400: "N-400", o1: "I-129", opt: "I-765", k1: "I-129F", i485: "I-485", h4: "I-765", h4Stay: "I-539", i751: "I-751" };
+/** A case on another form is named by its own number. */
+const formDated = (c: object, step: EstimateStep): string | undefined => (step === "other" ? otherCaseForm(c) : FORM_DATED[step]);
 
 /**
  * What a window on one of those steps is the day of, as a label: the I-751's decision under its biometrics, never the
@@ -263,7 +272,7 @@ const FORM_DATED: Partial<Record<EstimateStep, string>> = { i821: "I-821", i821d
 export function datedByEstimate(c: object, step: WindowStepId): string | null {
   const e = ownEstimatesOf(c)?.find((o) => o.step === step);
   if (!e) return null;
-  return e.words === "the work permit" ? "Work permit" : `${FORM_DATED[e.estimate] ?? "USCIS's"} decision`;
+  return e.words === "the work permit" ? "Work permit" : `${formDated(c, e.estimate) ?? "USCIS's"} decision`;
 }
 
 /** The filing an estimate's window is about: the I-751 under its biometrics. Any step of a green card road is its own. */
@@ -396,7 +405,9 @@ export function roadEstimateWindow(
     for (const { step, estimate, whileNow } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return { ...ofUscis(step, w), ...(whileNow ? { dates: `${FORM_DATED[estimate]} decision` } : {}) };
+      // A case on another form waits from its filing, whichever of its own days its step holds first.
+      const since = estimate === "other" && c.otherFilingDate ? { started: c.otherFilingDate } : {};
+      if (w) return { ...ofUscis(step, w), ...since, ...(whileNow ? { dates: `${formDated(c, estimate)} decision` } : {}) };
     }
     return null;
   }

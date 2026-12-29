@@ -8,6 +8,7 @@
  * field office, is a new use of dates already saved: ClientRoad shows it only to an account that allows it
  * (convex/lib/savedFactUses.ts `clientEstimates`, off until FIRM_ROAD_ESTIMATES_OPEN is on).
  */
+import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import type { MyRoadStep } from "./myCase/road";
 import { FORM_PAGES } from "./uscisForms";
 
@@ -39,7 +40,8 @@ export function formPageWords(form: string): string {
 }
 
 /** The page for the form of a step USCIS hasn't finished; null for a step it doesn't decide. */
-export function postedFormOf(step: Pick<MyRoadStep, "key" | "state">): { words: string; href: string } | null {
-  const form = STEP_FORM[step.key];
+export function postedFormOf(step: Pick<MyRoadStep, "key" | "state">, c: object = {}): { words: string; href: string } | null {
+  // Another form's page is linked only where the site has one for that form.
+  const form = step.key === "otherDecision" ? FORM_PAGES.find((p) => p.form === otherCaseForm(c))?.form : STEP_FORM[step.key];
   return form && (step.state === "now" || step.state === "ahead") ? { words: formPageWords(form), href: `/uscis-processing-times/${form.toLowerCase()}` } : null;
 }

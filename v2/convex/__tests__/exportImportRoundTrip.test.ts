@@ -14,7 +14,7 @@ import type { Id } from "../_generated/dataModel";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 
 const SWITCHES = [
-  "TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "FIRM_ROADS_OPEN",
+  "TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "OTHER_ROAD", "FIRM_ROADS_OPEN",
   "ASYLUM_COURT_CLOCK_OPEN", "CASE_OUTCOMES_OPEN", "CONSULAR_DETAILS_OPEN",
 ];
 
@@ -33,6 +33,7 @@ const ROADS: Record<string, Record<string, unknown>> = {
   o1: { caseBasis: "o1", o1ReceiptNumber: "IOE0000000051", o1FilingDate: "2026-08-03", o1Premium: "yes" },
   opt: { caseBasis: "opt", optCategory: "c3c", optReceiptNumber: "IOE0000000061", optFilingDate: "2026-08-03" },
   i751: { caseBasis: "i751", i751ReceiptNumber: "IOE0000000071", i751FilingDate: "2026-08-03" },
+  other: { caseBasis: "other", otherForm: "i129", otherClass: "h1b", otherReceiptNumber: "IOE0000000072", otherFilingDate: "2026-08-03" },
   h4: { caseBasis: "h4", h4Basis: "i140", h4ReceiptNumber: "IOE0000000081", h4FilingDate: "2026-08-03" },
   k1: { caseBasis: "k1", k1ReceiptNumber: "IOE0000000091", k1FilingDate: "2026-08-03" },
   family: { caseBasis: "family", familyCategory: "F2A", i130ReceiptNumber: "IOE0000000092", i130FilingDate: "2024-03-01", i130ReceiptDate: "2024-03-08" },

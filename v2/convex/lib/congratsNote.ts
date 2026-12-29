@@ -140,6 +140,7 @@ export const RECORDED_APPROVAL_FIELDS = [
   { approval: "i751ApprovalDate", receipt: "i751ReceiptNumber" },
   { approval: "h4ApprovalDate", receipt: "h4ReceiptNumber" },
   { approval: "k1ApprovalDate", receipt: "k1ReceiptNumber" },
+  { approval: "otherApprovalDate", receipt: "otherReceiptNumber" },
 ] as const satisfies ReadonlyArray<{ approval: keyof Doc<"cases">; receipt: CaseReceiptField }>;
 
 /** The status a typed-in approval is recorded with: USCIS's own words for one. */
@@ -183,7 +184,7 @@ export function recordedApprovals(before: CaseFields | null, after: CaseFields, 
     const raw = after[field];
     const receipt = typeof raw === "string" ? watchableReceipt(raw) : null;
     const held = formOfReceiptField(field);
-    const form = held && receiptFormOn(after as { ebCategory?: string }, { field, form: held });
+    const form = held === null ? null : receiptFormOn(after as { ebCategory?: string; otherForm?: string }, { field, form: held });
     const decidedAt = dayMoment(day);
     if (!receipt || !form || decidedAt < NOTES_FROM_MS) continue;
     out.push({ form, receipt, day, decidedAt });

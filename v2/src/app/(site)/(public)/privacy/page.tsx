@@ -489,6 +489,16 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For another USCIS form tracked as its own case (an I-90, I-129, I-131, I-290B, I-526E, I-539, I-601, " +
+                    "I-601A, I-730, I-824, I-829, N-336, N-565, N-600 or N-600K), if you enter them: its receipt " +
+                    "number, the days it was filed, your biometrics were taken, USCIS asked for more evidence, your " +
+                    "interview was held and it was decided, and the visa class. We use them to show your case, count " +
+                    "its days, remind you before a day you've entered and email you when USCIS moves it. These facts " +
+                    "count in the public figures only as \"Your Cases in the Public Figures\" describes."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you enter them, the day your passport, your I-94 and your visa stamp end. We use them only to" +
                     " show them on your road and calendar and to remind you before each one ends, by email and on any" +
                     " channel you turned on. We never ask for the passport or I-94 number, and none of this shows on " +

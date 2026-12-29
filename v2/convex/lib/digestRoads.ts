@@ -34,6 +34,7 @@ import { dacaWeekLines } from "./daca";
 import { h4WeekLines } from "./h4Road";
 import { i751WeekLines } from "./i751Road";
 import { k1WeekLines } from "./k1Road";
+import { otherWeekLines } from "./otherForm";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { capGapWeekLines, optWeekLines } from "./optRoad";
@@ -55,6 +56,7 @@ const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: str
   i751: i751WeekLines,
   h4: h4WeekLines,
   k1: k1WeekLines,
+  other: otherWeekLines,
 };
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */
@@ -168,7 +170,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   const short = (c: DigestRoadCase) => ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const greenCards = own.filter((c) => !short(c)).length;
   const titled = [
-    ...own.map((c) => ({ c, title: short(c) ? `Your ${short(c)}` : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),
+    ...own.map((c) => ({ c, title: short(c) ? `Your ${short(c)}` : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis, c.otherForm))}` : "Your green card" })),
     ...familyRoads(live).map((c) => ({ c, title: `${c.householdRole === "spouse" ? "Your spouse's" : "Your child's"} ${short(c) ?? "green card"}` })),
   ];
   const day = (d: string) => formatWeekdayDay(d) ?? d;

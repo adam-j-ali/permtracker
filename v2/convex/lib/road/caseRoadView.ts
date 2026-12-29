@@ -5,7 +5,8 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, travelDocumentOnAsylum, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
+import otherForms from "../../../scripts/data/other_forms.json";
+import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, otherCaseForm, otherFormNumber, petitionFormOf, travelDocumentOnAsylum, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { eta9089Filed, i485Filed, receivedOnly, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { caseTypeOf, isCaseType, type CaseType } from "../perm/workVisa";
@@ -33,6 +34,7 @@ import {
   H4_ROAD,
   H4_STAY_ROAD,
   I751_ROAD,
+  OTHER_ROAD,
   K1_ROAD,
   K2_STEPS,
   N400_ROAD,
@@ -44,6 +46,7 @@ import {
   type H4StayStepId,
   type H4StepId,
   type I751StepId,
+  type OtherStepId,
   type K1StepId,
   type N400StepId,
   type O1StepId,
@@ -72,7 +75,8 @@ export type CaseRoadStepId =
   | H4StepId
   | H4StayStepId
   | K1StepId
-  | I751StepId;
+  | I751StepId
+  | OtherStepId;
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
 export interface RoadEvent {
@@ -94,7 +98,7 @@ export interface RoadViewStep {
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
 export interface RoadCase extends CaseOutcomeFacts, VisaRefusalFacts {
   caseStatus: CaseStatus;
-  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1" | null;
+  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1" | "other" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   /**
@@ -125,6 +129,7 @@ const NAMES: Record<CaseRoadStepId, string> = {
   ...(Object.fromEntries(H4_STAY_ROAD.map((s) => [s.id, s.name])) as Record<H4StayStepId, string>),
   ...(Object.fromEntries(K1_ROAD.map((s) => [s.id, s.name])) as Record<K1StepId, string>),
   ...(Object.fromEntries(I751_ROAD.map((s) => [s.id, s.name])) as Record<I751StepId, string>),
+  ...(Object.fromEntries(OTHER_ROAD.map((s) => [s.id, s.name])) as Record<OtherStepId, string>),
 };
 
 /** Each step's dates, in the order they happen, by the case field that holds each. */
@@ -236,6 +241,11 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   i751Biometrics: [["i751BiometricsDate", "Biometrics"]],
   i751Interview: [["i751InterviewDate", "Interview"]],
   i751Decision: [["i751ApprovalDate", "I-751 approved"], ["i751DenialDate", "I-751 denied"]],
+  otherFiled: [["otherFilingDate", "Filed"]],
+  otherBiometrics: [["otherBiometricsDate", "Biometrics"]],
+  otherInterview: [["otherInterviewDate", "Interview"]],
+  // The day USCIS asked for more evidence sits on the decision it's before: the case keeps no due date for it.
+  otherDecision: [["otherRfeDate", "Request for evidence"], ["otherApprovalDate", "Approved"], ["otherDenialDate", "Denied"]],
 };
 
 /** The work permit's own days, moved from the I-485's step to the asylum step while it's filed on the I-589. */
@@ -390,6 +400,8 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   opt: OPT_ROAD.map((s) => s.id),
   // The I-751 comes after a conditional card, and ends at USCIS's decision.
   i751: I751_ROAD.map((s) => s.id),
+  // Any other form alone: its own steps (otherRoadOf).
+  other: OTHER_ROAD.map((s) => s.id),
   // An H-4 spouse's work permit has none: it's kept by a renewal filed before the card ends.
   h4: H4_ROAD.map((s) => s.id),
   // A K-1 ends at its green card, by way of the visa and the wedding.
@@ -972,6 +984,38 @@ export function i751StepStates(c: RoadCase): Record<I751StepId, RoadStepState> {
 }
 
 /**
+ * The steps an "other" case's own form has: the biometrics and the interview only where the form asks their day. The
+ * filing step is called by the form, as an N-400's and a petition's are, so a case says "Now: I-90" before it's filed.
+ */
+export function otherRoadOf(c: object): readonly { id: OtherStepId; name: string }[] {
+  const days: readonly string[] = otherForms.forms.find((f) => f.id === (c as { otherForm?: unknown }).otherForm)?.dates ?? [];
+  const has: Partial<Record<OtherStepId, boolean>> = { otherBiometrics: days.includes("afterBiometricsOn"), otherInterview: days.includes("afterInterviewOn") };
+  return OTHER_ROAD.filter((s) => has[s.id] ?? true).map((s) => (s.id === "otherFiled" ? { id: s.id, name: otherCaseForm(c) } : s));
+}
+
+/**
+ * Those steps, each read from the case's own facts, like an I-751's: filed once its receipt or any later fact is in; the
+ * biometrics done once their day, the interview's or a decision is in; the interview done at a decision; the decision done
+ * on an approval, and a denial that stands stops the road there.
+ */
+export function otherStepStates(c: RoadCase): Partial<Record<OtherStepId, RoadStepState>> {
+  const d = (field: string) => dateOf(c, field);
+  const approved = d("otherApprovalDate");
+  const denied = d("otherDenialDate");
+  const deniedStands = !!denied && (!approved || denied > approved);
+  const decided = !!approved || !!denied;
+  const receipt = typeof c.otherReceiptNumber === "string" && c.otherReceiptNumber.trim() !== "";
+  const closed: Record<OtherStepId, boolean> = {
+    otherFiled: receipt || !!d("otherFilingDate") || !!d("otherBiometricsDate") || !!d("otherRfeDate") || !!d("otherInterviewDate") || decided,
+    otherBiometrics: !!d("otherBiometricsDate") || !!d("otherInterviewDate") || decided,
+    otherInterview: decided,
+    otherDecision: !!approved && !deniedStands,
+  };
+  const none: Record<OtherStepId, boolean> = { otherFiled: false, otherBiometrics: false, otherInterview: false, otherDecision: false };
+  return factStepStates(otherRoadOf(c).map((s) => s.id), closed, none, deniedStands ? "otherDecision" : null);
+}
+
+/**
  * An H-4 work permit road's steps (H4_ROAD), each read from its own facts (convex/lib/h4Road.ts), like an OPT road's: a
  * card in hand says the I-765 was approved, and a denial that stands stops the road there. The renewal is under way from
  * the card on, and done once the renewal of this card is filed.
@@ -1075,6 +1119,7 @@ export function ownRoadStepStates(c: RoadCase): Partial<Record<CaseRoadStepId, R
   if (c.caseBasis === "o1") return o1StepStates(c);
   if (c.caseBasis === "opt") return optStepStates(c);
   if (c.caseBasis === "i751") return i751StepStates(c);
+  if (c.caseBasis === "other") return otherStepStates(c);
   if (isH4StatusOnly(c)) return h4StayStepStates(c);
   if (c.caseBasis === "h4") return h4StepStates(c);
   if (c.caseBasis === "k1") return k1StepStates(c);
@@ -1148,6 +1193,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     });
   }
   // An I-751 road: beside its first step, the day the 90 days to file open and the day the card ends, until it's filed.
+  // A request for evidence sits on the decision without starting it: the step is waited on from the filing.
+  if (c.caseBasis === "other") return factRoadView(c, otherRoadOf(c), otherStepStates(c) as Record<string, RoadStepState>, {}).map((s) => (s.id === "otherDecision" ? { ...s, started: s.ended } : s));
   if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c), i751Decision: noticeEvents(c, "i751Decision") });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
   const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
@@ -1339,6 +1386,11 @@ export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseR
     const at = steps.find((s) => s.id === "i751Decision")?.state;
     return at === "stopped" ? "I-751 denied" : at === "done" ? "Conditions removed" : null;
   }
+  if (c.caseBasis === "other") {
+    const at = steps.find((s) => s.id === "otherDecision")?.state;
+    const form = otherCaseForm(c);
+    return at === "stopped" ? `${form} denied` : at === "done" ? `${form} approved` : null;
+  }
   return steps.length > 0 && steps.every((s) => s.state === "done") ? "Green card received" : null;
 }
 
@@ -1348,7 +1400,11 @@ export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseR
  * their end, or naturalization and the I-751, which come after it. An unset basis is a job, as every case was before
  * family cases.
  */
-export function greenCardKindName(caseBasis: unknown): string {
+export function greenCardKindName(caseBasis: unknown, otherForm?: unknown): string {
+  if (caseBasis === "other") {
+    const form = otherFormNumber(otherForm);
+    return form ? `Form ${form}` : "Another USCIS form";
+  }
   if (caseBasis === "family") return "Green card through family";
   if (caseBasis === "asylum") return "Asylum";
   if (caseBasis === "tps") return "Temporary Protected Status";
@@ -1394,11 +1450,13 @@ export function ownRoadShortName(caseBasis: unknown): string | null {
   if (caseBasis === "i751") return "I-751";
   if (caseBasis === "h4") return "H-4 work permit";
   if (caseBasis === "k1") return "K-1";
+  if (caseBasis === "other") return "USCIS form";
   return null;
 }
 
 /** ownRoadShortName for a case in hand: an H-4 case with no work permit is the person's status. */
-export function ownRoadNameOf(c: { caseBasis?: unknown; h4StatusOnly?: unknown }): string | null {
+export function ownRoadNameOf(c: { caseBasis?: unknown; h4StatusOnly?: unknown; otherForm?: unknown }): string | null {
+  if (c.caseBasis === "other") return otherCaseForm(c);
   return isH4StatusOnly(c) ? "H-4 status" : ownRoadShortName(c.caseBasis);
 }
 
@@ -1406,9 +1464,9 @@ export function ownRoadNameOf(c: { caseBasis?: unknown; h4StatusOnly?: unknown }
  * The word a case's tag says in place of a green card stage: its own kind for a road with no green card at its end,
  * and for an asylum case with no I-485 filed yet. Null where the stage is the right word.
  */
-export function ownKindTag(c: { caseBasis?: unknown; h4StatusOnly?: unknown } & Omit<FiledInput, "caseBasis">): string | null {
+export function ownKindTag(c: { caseBasis?: unknown; h4StatusOnly?: unknown; otherForm?: unknown } & Omit<FiledInput, "caseBasis">): string | null {
   if (!hasNoGreenCard(c) && !(c.caseBasis === "asylum" && !i485Filed(c as FiledInput))) return null;
-  const name = ownRoadNameOf(c) ?? greenCardKindName(c.caseBasis);
+  const name = ownRoadNameOf(c) ?? greenCardKindName(c.caseBasis, c.otherForm);
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 

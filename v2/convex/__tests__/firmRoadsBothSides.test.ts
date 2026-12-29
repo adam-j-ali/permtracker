@@ -75,6 +75,10 @@ const STAGES: Record<CaseBasis, readonly Facts[]> = {
     { k1ApprovalDate: "2025-08-04", k1InterviewDate: "2025-12-01", k1VisaIssuedDate: "2025-12-08" },
     { k1EntryDate: "2026-01-12", k1MarriageDate: "2026-02-02" },
   ],
+  other: [
+    { otherFilingDate: "2025-03-03", otherReceiptNumber: "IOE0000000014" },
+    { otherBiometricsDate: "2025-04-07", otherApprovalDate: "2026-04-06" },
+  ],
 };
 
 const CLIENT_ADDRESS = "client@clients.example";
@@ -135,7 +139,8 @@ const keptFromClient = (c: object) => {
   return myCaseRoad(c as never).steps.flatMap((s) => [...s.numbers, ...s.dates]).filter((f) => f.value !== null && !may.has(f.field)).map((f) => f.field);
 };
 
-const make = (who: Account, caseBasis: CaseBasis) => who.mutation(api.cases.create, { employerName: "", positionTitle: "", caseBasis });
+// A case on another form is made naming it, so the days that follow are its own.
+const make = (who: Account, caseBasis: CaseBasis) => who.mutation(api.cases.create, { employerName: "", positionTitle: "", caseBasis, ...(caseBasis === "other" ? { otherForm: "i90" } : {}) });
 
 describe.each(CASE_BASES)("a %s case, the person's own and a firm's for its client", (basis) => {
   it("reads the same on both sides at every stage", async () => {

@@ -30,7 +30,7 @@ import { CASE_COLUMNS, samplesOf } from "../../test-utils/sampleCase";
 // A notice of intent among the requests, which a code switch holds (lib/laterDecisions.ts).
 vi.mock("../lib/laterDecisions", async (original) => ({ ...(await original<object>()), LATER_DECISIONS_OPEN: true }));
 
-const OPEN = ["TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "FIRM_ROADS_OPEN"];
+const OPEN = ["TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "OTHER_ROAD", "FIRM_ROADS_OPEN"];
 
 const ROADS: Record<string, { sent: Record<string, unknown>; stage?: string }> = {
   tps: { sent: { caseBasis: "tps", tpsCountry: "LB", i821FilingDate: "2026-06-10", i821BiometricsDate: "2026-07-08" }, stage: "filed" },
@@ -38,6 +38,7 @@ const ROADS: Record<string, { sent: Record<string, unknown>; stage?: string }> =
   asylum: { sent: { caseBasis: "asylum", i589FilingDate: "2026-07-28", asylumOffice: "ZHN" }, stage: "filed" },
   n400: { sent: { caseBasis: "n400", n400FilingDate: "2026-08-03", n400BiometricsDate: "2026-08-28" }, stage: "filed" },
   i751: { sent: { caseBasis: "i751", i751FilingDate: "2026-08-03" }, stage: "filed" },
+  other: { sent: { caseBasis: "other", otherForm: "i90", otherFilingDate: "2026-08-03" }, stage: "filed" },
   opt: { sent: { caseBasis: "opt", optFilingDate: "2026-08-03" }, stage: "filed" },
 };
 

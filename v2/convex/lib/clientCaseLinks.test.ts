@@ -254,6 +254,16 @@ const KEPT_FROM_CLIENT = [
   "i751FilingDate",
   "i751BiometricsDate",
   "i751InterviewDate",
+  // A case on another form (convex/lib/otherForm.ts), the person's own too.
+  "otherForm",
+  "otherClass",
+  "otherReceiptNumber",
+  "otherFilingDate",
+  "otherBiometricsDate",
+  "otherRfeDate",
+  "otherInterviewDate",
+  "otherApprovalDate",
+  "otherDenialDate",
   "i751ApprovalDate",
   "i751DenialDate",
   // An H-4 spouse's work permit (convex/lib/h4Road.ts): the person's own use alone.

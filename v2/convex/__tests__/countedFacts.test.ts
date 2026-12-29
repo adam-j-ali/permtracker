@@ -338,6 +338,7 @@ describe("whose cases count", () => {
     o1ReceiptNumber: { caseBasis: "o1", o1FilingDate: "2026-01-05" },
     optReceiptNumber: { caseBasis: "opt", optFilingDate: "2026-01-05" },
     i751ReceiptNumber: { caseBasis: "i751", i751FilingDate: "2026-01-05" },
+    otherReceiptNumber: { caseBasis: "other", otherForm: "i90", otherFilingDate: "2026-01-05" },
     h4ReceiptNumber: { caseBasis: "h4", h4FilingDate: "2026-01-05" },
     i539ReceiptNumber: { caseBasis: "h4", h4StatusOnly: true, i539FilingDate: "2026-01-05" },
     k1ReceiptNumber: { caseBasis: "k1", k1FilingDate: "2026-01-05" },
