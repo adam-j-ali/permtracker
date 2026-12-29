@@ -61,6 +61,8 @@ const size = (s) => ({ width: Number(s.split("x")[0]), height: Number(s.split("x
 const SIGNED_IN = process.env.PT_STATE;
 const LIMIT = { charts: 14, folds: 60, pickers: 24, menus: 14 };
 const SLOW_MS = 100;
+/** How long to wait before asking again for a page Cloudflare's browser check answered for. */
+const ASK_AGAIN_MS = 30_000;
 const NOTES = new Set(["picks", "covers", "slow", "table", "mark", "skipped"]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -485,6 +487,9 @@ function walker(page, cdp) {
     return answer;
   }
 
+  /** Cloudflare's browser check in the page's place: the page itself wasn't read. */
+  const challenged = (answer) => answer?.headers()["cf-mitigated"] === "challenge";
+
   async function walk(path, sizes) {
     route = path;
     at = sizes[0];
@@ -493,7 +498,12 @@ function walker(page, cdp) {
     let reached = false;
     try {
       await page.setViewportSize(size(at));
-      const answer = await open(`${base}${path}`);
+      let answer = await open(`${base}${path}`);
+      if (challenged(answer)) {
+        await wait(ASK_AGAIN_MS);
+        answer = await open(`${base}${path}`);
+      }
+      if (challenged(answer)) throw new Error("Cloudflare answered with its browser check: not checked");
       reached = true;
       if (!answer || answer.status() >= 400) await report("load", `answered ${answer?.status() ?? "nothing"}`, "the page");
       else {
