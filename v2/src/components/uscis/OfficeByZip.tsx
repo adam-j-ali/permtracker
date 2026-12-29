@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { pickZip, PREFIX_DIGITS, ZIP_DIGITS, zipDigits, type ZipAnswer, type ZipFact, type ZipGroup } from "@/lib/zipAnswer";
 import { longDate } from "@convex/lib/months";
 
-const LINK = "link inline-flex min-h-11 items-center font-bold";
+const LINK = "link flex min-h-11 w-fit items-center font-bold";
 
 /** The group for a prefix; a failed read throws, so it's never taken for "not on the list". */
 async function fetchGroup(prefix: string): Promise<ZipGroup> {
@@ -138,7 +138,7 @@ function Fact({ fact, name, words }: { fact: ZipFact; name: "an N-400" | "a fami
   if (!fact.time && !fact.href) return null;
   return (
     <li className="text-base">
-      {fact.time ? <>{keepWhole(`USCIS posts ${fact.time} for ${name} there.`)} </> : null}
+      {fact.time ? keepWhole(`USCIS posts ${fact.time} for ${name} there.`) : null}{" "}
       {fact.href ? (
         <Link href={fact.href} className={LINK}>
           <KeepWhole>{words}</KeepWhole>
