@@ -118,7 +118,8 @@ FULL_MINUTES = 3           # for this many minutes running
 SOURCE_WINDOW = 300        # look for the source over the last 5 minutes
 SOURCE_SHARE = 0.30
 SOURCE_MIN = 300
-ESCALATE_AFTER = 600       # Under Attack Mode if still in trouble 10 minutes after the rule
+ESCALATE_AFTER = 600       # Under Attack Mode if still in trouble 10 minutes after the rule,
+RULE_SETTLES = 120         # counting only the people refused once it had been on for 2 minutes
 CALM_FOR = 1800            # all off after 30 calm minutes; when the same source comes back within
 REPEAT_WINDOW = 600        # 10 minutes of its rule coming off (Nov 19 2026: off at 5:30 PM, back at 5:33),
 CALM_FOR_MAX = 7200        # twice as long as the last time (60, then 120 minutes), and never longer than this
@@ -218,8 +219,9 @@ def beacons_by_label(lines: list[str], since: float) -> Counter:
     return out
 
 
-def people_busy(lines: list[str], now: float) -> int:
-    """Distinct people (address and browser) who drew the busy page lately."""
+def people_busy(lines: list[str], now: float, since: float = 0) -> int:
+    """Distinct people (address and browser) who drew the busy page lately, and not before `since`."""
+    start = max(now - PEOPLE_WINDOW, since)
     seen = set()
     for ln in lines:
         m = BUSY_LINE.match(ln)
@@ -229,7 +231,7 @@ def people_busy(lines: list[str], now: float) -> int:
             t = datetime.fromisoformat(m.group(1).replace("Z", "+00:00")).timestamp()
         except ValueError:
             continue
-        if t >= now - PEOPLE_WINDOW:
+        if t >= start:
             seen.add((m.group(3), m.group(5)))
     return len(seen)
 
@@ -366,8 +368,17 @@ def calm_words(state: dict) -> str:
     return f"{minutes} calm minutes"
 
 
-def decide(state: dict, trouble: bool, source: dict | None, now: float) -> list[tuple[str, dict]]:
-    """The actions this minute calls for, given the saved state. Pure."""
+def rule_failed(state: dict, lines: list[str], full: int, now: float) -> bool:
+    """Whether people are still turned away with the rule on. The ten minutes behind a rule ten minutes old hold the
+    burst that set it off: on Dec 28 2026 one ended two minutes after its rule came on, a dozen requests were refused
+    after that, and Under Attack Mode still went on for every visitor."""
+    if state.get("mode") != "rule":
+        return False
+    return in_trouble(people_busy(lines, now, float(state.get("since") or now) + RULE_SETTLES), full)
+
+
+def decide(state: dict, trouble: bool, source: dict | None, now: float, failed: bool = True) -> list[tuple[str, dict]]:
+    """The actions this minute calls for, given the saved state. `failed`: the rule didn't stop it (rule_failed). Pure."""
     acts: list[tuple[str, dict]] = []
     mode = state.get("mode", "off")
     if trouble:
@@ -382,7 +393,7 @@ def decide(state: dict, trouble: bool, source: dict | None, now: float) -> list[
                 acts.append(("rule_on", {"source": source}))
             elif now >= float(state.get("attackCooldownUntil") or 0):
                 acts.append(("attack_on", {"reason": "no single source"}))
-        elif (mode == "rule" and now - float(state.get("since", now)) >= ESCALATE_AFTER
+        elif (mode == "rule" and failed and now - float(state.get("since", now)) >= ESCALATE_AFTER
               and now >= float(state.get("attackCooldownUntil") or 0)):
             acts.append(("attack_on", {"reason": "still turning people away 10 minutes after the rule"}))
         elif mode == "attack" and now - float(state.get("since", now)) >= ATTACK_MAX:
@@ -687,7 +698,8 @@ def main() -> int:
     defend_lines = tail_lines(DEFEND_LOG)
     reqs = page_requests(defend_lines, now - max(SOURCE_WINDOW, 60 * FULL_MINUTES))
     beacons = beacons_by_label(defend_lines, now - SOURCE_WINDOW)
-    people = people_busy(tail_lines(BUSY_LOG, 2 << 20), now)
+    busy_lines = tail_lines(BUSY_LOG, 2 << 20)
+    people = people_busy(busy_lines, now)
     deploying = deploying_now(now)
     full = 0 if deploying else full_minutes(reqs, now)
     db_bound = False
@@ -700,7 +712,7 @@ def main() -> int:
             full = 0
     trouble = in_trouble(people, full)
     source = find_source(reqs, now, beacons) if trouble else None
-    acts = decide(state, trouble, source, now)
+    acts = decide(state, trouble, source, now, rule_failed(state, busy_lines, full, now))
     if not trouble:
         state.pop("lastWould", None)
 
@@ -714,7 +726,7 @@ def main() -> int:
     if cf is not None and not saved:
         try:
             state = reconcile(cf, now)
-            acts = decide(state, trouble, source, now)
+            acts = decide(state, trouble, source, now, rule_failed(state, busy_lines, full, now))
         except Exception as exc:  # noqa: BLE001 - Cloudflare unreadable too: start from off, as before
             note(f"state file unreadable and Cloudflare didn't answer ({exc}); starting from off")
     for act, info in acts:
