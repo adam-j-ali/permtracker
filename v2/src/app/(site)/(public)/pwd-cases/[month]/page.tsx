@@ -113,10 +113,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
         <h2 id="by-day-title" className={SECTION_TITLE}>
           Each filing day
         </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          The figure on a day is how many of its requests DOL still has. Open a day to see each request.
-        </p>{" "}
-        <div className="mt-4">
+        <div className="mt-2">
           <MonthDays program="pwd" month={month} days={tallies} today={easternDay()} />
         </div>{" "}
         <p className="mt-3 text-sm text-soft">

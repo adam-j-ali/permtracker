@@ -365,10 +365,7 @@ export default async function CohortPage({
           <h2 id="by-day" className={CARD_TITLE}>
             {label}, day by day
           </h2>{" "}
-          <p className="mt-2 text-base leading-relaxed text-soft">
-            Each day shows how many of its cases DOL hasn&apos;t decided yet. Open a day for every case filed on it.
-          </p>{" "}
-          <div className="mt-5">
+          <div className="mt-2">
             <MonthDays month={month} days={monthDays} today={easternDay()} />
           </div>
         </section>
