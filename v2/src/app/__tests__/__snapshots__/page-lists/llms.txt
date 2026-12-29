@@ -484,6 +484,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [When can I renew my green card?](https://permtracker.app/tools/green-card-renewal)
 - [Am I a naturalized or a derived citizen?](https://permtracker.app/guides/naturalized-or-derived-citizen)
 - [What does the new N-400 form ask for?](https://permtracker.app/guides/new-n-400-form)
+- [How long does the N-600 certificate of citizenship take?](https://permtracker.app/uscis-processing-times/n-600)
 - [When will my N-400 be decided at my field office?](https://permtracker.app/n400-by-field-office)
 - [When can I apply for citizenship?](https://permtracker.app/tools/n400-early-filing)
 - [Did the N-400 processing time go up or down?](https://permtracker.app/uscis-processing-times/n-400#went-up-or-down)
