@@ -2873,6 +2873,11 @@ export default defineSchema({
      * changed in a later posting is owed. Absent until confirmed.
      */
     toldThrough: v.optional(v.string()),
+    /**
+     * A wait follow's: the figure the person last saw (at their confirm click, or in their last email), which the
+     * next email sets the new one against. A figure that comes back to it says nothing.
+     */
+    told: v.optional(v.object({ words: v.string(), days: v.optional(v.number()), reading: v.string() })),
     /** A send's claim (postedAlerts.claimPostedSend), written before the send and cleared when it's recorded or fails. */
     sendingAt: v.optional(v.number()),
     /** The Eastern day its address was last sent this kind's email: one a day at most. */
@@ -2931,7 +2936,7 @@ export default defineSchema({
 
   /**
    * State's figure for each consulate and column a visa wait follow can name (POST /visa-wait-update,
-   * convex/postedAlerts.ts), one row each, overwritten by each read, with the figure before its last change. Apart
+   * convex/postedAlerts.ts), one row each, overwritten by each read. Apart
    * from `postedReadings` so State's dates never sort among USCIS's.
    */
   visaWaitReadings: defineTable({
@@ -2945,9 +2950,6 @@ export default defineSchema({
     reading: v.string(),
     /** When the figure last changed here (ISO time): what a follow's `toldThrough` is compared with. */
     changedAt: v.optional(v.string()),
-    wasDays: v.optional(v.number()),
-    wasWords: v.optional(v.string()),
-    wasReading: v.optional(v.string()),
   })
     .index("by_column_post", ["column", "post"])
     .index("by_changed", ["changedAt"]),

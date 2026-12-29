@@ -51,6 +51,19 @@ export function waitParts(t: { form: string; office?: string }): { column: WaitC
   return { column: t.form.slice(PREFIX.length) as WaitColumnKey, post: t.office ?? "" };
 }
 
+/** "work visas": the column as a subject line names it. */
+const COLUMN_VISAS: Record<WaitColumnKey, string> = {
+  "H,L,O,P,Q|next": "work visas",
+  "F,M,J|next": "student visas",
+  "B1/B2|next": "visitor visas",
+  "B1/B2|average": "visitor visas (last month's average)",
+  "C,D,C1/D|next": "crew visas",
+};
+
+export function waitVisas(t: { form: string; office?: string }): string {
+  return COLUMN_VISAS[waitParts(t).column] ?? "visas";
+}
+
 /** "work visa interview wait" and "Hyderabad": what the reader picked. */
 export function waitPicks(t: { form: string; office?: string }): [string, string] {
   const { column, post } = waitParts(t);
@@ -63,7 +76,9 @@ export function waitFollowWords(t: { form: string; office?: string }): string {
   return `the ${what} in ${where}`;
 }
 
-export const waitFollowUrl = () => `${SITE_URL}/visa-wait-times#follow`;
+/** A consulate's row in the full table (the table's search, filled from the address). The one place a wait's link is made. */
+export const waitFollowUrl = (t: { form: string; office?: string }) =>
+  `${SITE_URL}/visa-wait-times?q=${encodeURIComponent(waitPicks(t)[1])}#every`;
 
 // ---- The server's update (POST /visa-wait-update) ----
 
@@ -114,7 +129,7 @@ export function parseVisaWaitUpdate(body: unknown): { reading: string; cells: Wa
 
 // ---- The email ----
 
-/** A consulate's figure that changed since a follow last heard: now, before, and the tables each is from. */
+/** A consulate's figure now against the one a follow last saw, and the day of the table each is from. */
 export interface WaitChange {
   words: string;
   days?: number;
@@ -132,26 +147,31 @@ export function waitDirection(c: Pick<WaitChange, "days" | "wasDays">): "longer"
   return c.days > c.wasDays ? "longer" : "shorter";
 }
 
-/** The change in words: the new figure, the old one, and which way it went. */
+/** The change in words: the new figure, the one the reader last saw, and which way it went. */
 export function waitChangeWords(c: WaitChange): { now: string; than: string; was: string } {
   const none = "No figure";
   const way = waitDirection(c);
   const than =
     c.words === none
-      ? `where it printed ${c.wasWords} before`
+      ? `where the State Department printed ${c.wasWords} before`
       : c.wasWords === none
-        ? "where it printed no figure before"
+        ? "where the State Department printed no figure before"
         : way
           ? `${way} than ${c.wasWords} before`
           : `was ${c.wasWords} before`;
-  return { now: c.words === none ? "State prints no figure now" : c.words, than, was: c.wasWords };
+  return { now: c.words === none ? "No figure now" : c.words, than, was: c.wasWords };
 }
 
-/** "- 2.5 months, longer than 1.5 months before. State's table of October 21, 2026; before, September 1, 2026." */
+/** The day of the table each figure is from, which an email says beside them. */
+export function waitTables(c: Pick<WaitChange, "reading" | "wasReading">): string {
+  return `The State Department's table of ${day(c.reading)}; the figure before is from its table of ${day(c.wasReading)}.`;
+}
+
+/** "- 2.5 months, longer than 1.5 months before. The State Department's table of ..." */
 export function waitChangeLine(c: WaitChange): string {
   const w = waitChangeWords(c);
-  return `- ${w.now}, ${w.than}. State's table of ${day(c.reading)}; the figure before is from ${day(c.wasReading)}.`;
+  return `- ${w.now}, ${w.than}. ${waitTables(c)}`;
 }
 
 export const WAIT_NOTE =
-  "Each figure is State's own, the wait for the next visa interview as its table prints it (the average row is the month before). State counts a month as 30 days.";
+  "Each figure is the State Department's own, the wait for the next visa interview as its Global Visa Wait Times table prints it (the average row is the month before). State counts a month as 30 days.";

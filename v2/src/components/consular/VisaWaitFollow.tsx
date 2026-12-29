@@ -110,8 +110,8 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
         <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={ids.note} className="print:hidden">
           <p className="font-heading text-lg font-bold">Email me when a consulate&apos;s wait changes</p>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed">
-            State updates its table about once a month. We&apos;ll email you when it prints a different figure for the consulate and
-            visa you pick, until you stop.
+            The State Department updates its Global Visa Wait Times table about once a month. We&apos;ll email you when it prints a
+            different figure for the consulate and visa you pick, until you stop.
           </p>{" "}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
             {select(

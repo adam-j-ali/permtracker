@@ -2421,7 +2421,7 @@ http.route({
     return messagePage(
       staged.wait ? "Get an email when these figures change?" : "Get an email when USCIS posts a new time?",
       staged.wait
-        ? `We'll email you when there's a new figure for ${which}, until you stop following.`
+        ? `We'll email you when there's a new figure from the State Department or USCIS for ${which}, until you stop following.`
         : `We'll email you when USCIS posts a new processing time for ${which}, until you stop following.`,
       { post: `/posted-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );
@@ -2439,7 +2439,7 @@ http.route({
     const which = escapeHtml(result.follows.join(", "));
     return messagePage(
       result.already ? "You're already following" : "You're following",
-      `${result.already ? "Nothing more to do: we'll" : "We'll"} email you when ${result.wait ? "there's a new figure" : "USCIS posts a new processing time"} for ${which}, until you stop following. Every email has a link to stop it.`,
+      `${result.already ? "Nothing more to do: we'll" : "We'll"} email you when ${result.wait ? "there's a new figure from the State Department or USCIS" : "USCIS posts a new processing time"} for ${which}, until you stop following. Every email has a link to stop it.`,
       undefined,
       confirmOffers("posted"),
     );

@@ -141,9 +141,9 @@ describe("who is told what", () => {
     await post(t, table("2026-11-20", 2.5));
     const told = alerts(sends);
     expect(told).toHaveLength(1);
-    expect(told[0]!.subject).toBe("State has a new work visa interview wait for Hyderabad");
-    expect(told[0]!.text).toContain("- 2.5 months, longer than 1.5 months before. State's table of November 20, 2026; the figure before is from October 21, 2026.");
-    expect(told[0]!.text).toContain("https://permtracker.app/visa-wait-times#follow");
+    expect(told[0]!.subject).toBe("New work visa interview wait in Hyderabad: 2.5 months");
+    expect(told[0]!.text).toContain("- 2.5 months, longer than 1.5 months before. The State Department's table of November 20, 2026; the figure before is from its table of October 21, 2026.");
+    expect(told[0]!.text).toContain("https://permtracker.app/visa-wait-times?q=Hyderabad#every");
     expect(told[0]!.text).not.toContain("Mumbai");
     // The same table again, and a newer one with the same figure, say nothing.
     later("2026-12-09T12:00:00Z");
@@ -164,8 +164,8 @@ describe("who is told what", () => {
     await post(t, table("2027-01-20", 0.5));
     const told = alerts(sends);
     expect(told).toHaveLength(2);
-    expect(told[0]!.text).toContain("- State prints no figure now, where it printed 1.5 months before.");
-    expect(told[1]!.text).toContain("- 0.5 months, where it printed no figure before.");
+    expect(told[0]!.text).toContain("- No figure now, where the State Department printed 1.5 months before.");
+    expect(told[1]!.text).toContain("- 0.5 months, where the State Department printed no figure before.");
     expect(told[0]!.text).not.toContain("0 months");
   });
 
@@ -184,6 +184,49 @@ describe("who is told what", () => {
     const told = alerts(sends);
     expect(told).toHaveLength(2);
     expect(told[1]!.text).toContain("- 3 months, longer than 2.5 months before.");
+    expect(told[1]!.text).toContain("from its table of November 20, 2026.");
+  });
+
+  it("says nothing for a figure that changes and changes back before the send", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await followed(t);
+    later("2026-12-05T12:00:00Z");
+    await t.run(async (ctx) => {
+      for (let i = 0; i < windowFor("postedAlert").limit; i++) await recordRateLimitAttempt(ctx, "all", BUDGETS.postedAlert.key);
+    });
+    await post(t, table("2026-11-20", 2.5));
+    later("2026-12-05T15:00:00Z");
+    await post(t, table("2026-12-04", 1.5));
+    await t.run(async (ctx) => {
+      for (const r of await ctx.db.query("rateLimits").collect()) await ctx.db.delete(r._id);
+    });
+    later("2026-12-06T12:00:00Z");
+    await post(t, table("2026-12-04", 1.5));
+    expect(alerts(sends)).toHaveLength(0);
+    // A later change is told against the figure the person last saw, with its own table's day.
+    later("2026-12-09T12:00:00Z");
+    await post(t, table("2026-12-18", 3));
+    expect(alerts(sends)).toHaveLength(1);
+    expect(alerts(sends)[0]!.text).toContain("longer than 1.5 months before.");
+    expect(alerts(sends)[0]!.text).toContain("from its table of October 21, 2026.");
+  });
+
+  it("sets a change told late against what the person last saw", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await followed(t);
+    later("2026-12-05T12:00:00Z");
+    await t.run(async (ctx) => {
+      for (let i = 0; i < windowFor("postedAlert").limit; i++) await recordRateLimitAttempt(ctx, "all", BUDGETS.postedAlert.key);
+    });
+    await post(t, table("2026-11-20", 2.5));
+    await t.run(async (ctx) => {
+      for (const r of await ctx.db.query("rateLimits").collect()) await ctx.db.delete(r._id);
+    });
+    later("2026-12-06T12:00:00Z");
+    await post(t, table("2026-12-04", 3));
+    expect(alerts(sends)[0]!.text).toContain("- 3 months, longer than 1.5 months before.");
   });
 
   it("names every follow of an address that changed in one email", async () => {
