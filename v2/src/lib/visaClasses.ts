@@ -140,7 +140,7 @@ export const L1_PAGE: VisaClassPageDef = {
     }),
   ],
   visas: { classes: ["L1", "L2"], wait: "work" },
-  rfe: ["l1a", "l1b", "l1", "l1_blanket"],
+  rfe: ["l1a", "l1b", "l1_blanket"],
   compare: H1B_EXTENSION,
   fee: L_FEE,
   after: {
@@ -164,7 +164,7 @@ export const E_PAGE_DEF: VisaClassPageDef = {
       leadOne: "an E-1 or E-2 petition",
       leadPlural: "E-1 and E-2 petitions",
     }),
-    row(i129("137-E3"), "E-3", null, {
+    row(i129("137-E3"), "E-3", premium129("E-1, E-2 and E-3 on Form I-129", "an E petition"), {
       row: "E-3",
       plural: "E-3 petitions",
       one: "an E-3 petition",
@@ -354,7 +354,7 @@ export const REENTRY_PAGE: VisaClassPageDef = {
   ],
   fee: TRAVEL_FEE,
   after: {
-    words: "File while you're in the US; leaving before the decision doesn't affect it. A re-entry permit is good for 2 years, a refugee travel document for 1.",
+    words: "File while you're in the US; leaving before the decision doesn't affect it. A re-entry permit is good for 2 years, a refugee travel document for 1 year.",
     href: "/uscis-processing-times/i-131",
     link: "Advance parole and every other I-131",
     source: { href: PERMIT_RULE, label: "8 CFR part 223" },
