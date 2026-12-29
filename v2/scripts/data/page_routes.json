@@ -432,6 +432,42 @@
     "/immigration-by-state/[state]": {
       "day": "2026-12-29",
       "reason": "Which USCIS offices and immigration courts serve my state, and how long do they take?"
+    },
+    "/visa-processing-times": {
+      "day": "2026-12-29",
+      "reason": "Which visa takes how long at USCIS? Every visa class's posted time on one list by the visa's name, longest first. /uscis-processing-times lists forms, not visas, so an L-1 or TN petition isn't findable there by its visa."
+    },
+    "/l-1-visa-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does an L-1 take? USCIS's posted time for L petitions, its history, premium processing, the L visas issued and USCIS's evidence requests. The I-129 page shows the newest figure only."
+    },
+    "/e-2-visa-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does an E-2 take at USCIS? The E and E-3 posted times with their history, premium processing and the E visas issued; none of it is on the I-129 page beyond the newest figure."
+    },
+    "/tn-visa-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does a TN take? The TN posted time with its history, premium processing, TN visas issued and evidence requests."
+    },
+    "/p-1-visa-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does a P-1 take? The P posted time with its history, premium processing, P visas issued and evidence requests."
+    },
+    "/r-1-visa-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does an R-1 religious worker visa take, petition and green card both? The I-129 R row and the I-360 religious worker row with their histories; no other page holds them together."
+    },
+    "/f-1-change-of-status-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does a change of status to F-1 take? The I-539 F, M and J change, extension and reinstatement times with premium processing's 30 days."
+    },
+    "/b-2-extension-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does a B-2 extension take? The I-539 B extension and change times with their history."
+    },
+    "/reentry-permit-processing-time": {
+      "day": "2026-12-29",
+      "reason": "How long does a re-entry permit or refugee travel document take? The I-131 row for them with its history, fees and validity."
     }
   }
 }

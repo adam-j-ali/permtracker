@@ -1030,6 +1030,69 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "How long an O-1 petition (Form I-129, the O category, O-1 and O-2 together) takes at USCIS: the time USCIS's processing-times page posts for O petitions at each office posting it now, the time within which it finished 80% of the O petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the California and Vermont Service Centers until July 2025, Service Center Operations since); and premium processing's 15 business days for USCIS to act, from USCIS's own premium processing page. An approved petition isn't the visa: from abroad, the visa is applied for at a consulate.",
   },
   {
+    path: "/visa-processing-times",
+    sitemap: 151,
+    llms: "data",
+    about:
+      "USCIS's posted processing time for each visa's petition or application on one list, the longest first: L-1, E-1 and E-2, TN, P-1, R-1, O-1, a change to F-1, J-1 or M-1, a B-2 extension and a re-entry permit or refugee travel document, with whether premium processing is sold for it and its business days. Each row leads to the visa's own page.",
+  },
+  {
+    path: "/l-1-visa-processing-time",
+    sitemap: 152,
+    llms: "data",
+    about:
+      "How long an L-1A or L-1B petition (Form I-129, blanket L included) takes at USCIS: its posted time with the posting's date, every posting office by office, premium processing's 15 business days, the posted months beside H-1B extensions, the L-1 and L-2 visas the consulates issued month by month and where, USCIS's requests for evidence and approvals by fiscal year, the fee, and a receipt check.",
+  },
+  {
+    path: "/e-2-visa-processing-time",
+    sitemap: 153,
+    llms: "data",
+    about:
+      "How long USCIS takes with an E-1, E-2 or E-3 petition (a change or extension of status inside the US): its posted times with their dates and every posting, premium processing for E petitions, the E visas the consulates issued month by month and where, the fee, and that from abroad E visas are applied for at a consulate with no USCIS petition.",
+  },
+  {
+    path: "/tn-visa-processing-time",
+    sitemap: 154,
+    llms: "data",
+    about:
+      "How long USCIS takes with a TN petition: its posted time with its date and every posting, premium processing's 15 business days, the posted months beside H-1B extensions, the TN and TD visas issued month by month and where, requests for evidence and approvals, the fee, and how Canadians and Mexicans apply without a petition.",
+  },
+  {
+    path: "/p-1-visa-processing-time",
+    sitemap: 155,
+    llms: "data",
+    about:
+      "How long a P-1, P-2 or P-3 petition takes at USCIS: its posted time with its date and every posting, premium processing's 15 business days, the posted months beside O-1 petitions, the P visas issued month by month and where, requests for evidence and approvals, and the fee.",
+  },
+  {
+    path: "/r-1-visa-processing-time",
+    sitemap: 156,
+    llms: "data",
+    about:
+      "How long USCIS takes with a religious worker's R-1 petition (Form I-129) and green card petition (Form I-360): both posted times with their dates and every posting, premium processing for the R-1, the R visas issued month by month and where, requests for evidence and approvals, and the fee.",
+  },
+  {
+    path: "/f-1-change-of-status-processing-time",
+    sitemap: 157,
+    llms: "data",
+    about:
+      "How long USCIS takes to change status to F, J or M, extend it or reinstate it (Form I-539): the posted times with their dates and every posting, premium processing's 30 business days for a change to F, J or M, the student and exchange visas issued month by month, the fee, and a receipt check.",
+  },
+  {
+    path: "/b-2-extension-processing-time",
+    sitemap: 158,
+    llms: "data",
+    about:
+      "How long USCIS takes to extend a B-1 or B-2 visit, or change to one (Form I-539): both posted times with their dates and every posting, the fee and a receipt check. No premium processing is sold for either.",
+  },
+  {
+    path: "/reentry-permit-processing-time",
+    sitemap: 159,
+    llms: "data",
+    about:
+      "How long USCIS takes with a re-entry permit or refugee travel document (Form I-131): its posted time with its date and every posting, the fees from USCIS's fee schedule, filing from inside the US and how long each document is good for under 8 CFR part 223, and a receipt check.",
+  },
+  {
     path: "/tps",
     sitemap: 124,
     llms: "data",

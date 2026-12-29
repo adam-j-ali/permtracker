@@ -88,3 +88,18 @@ export async function classesByPost(
   });
   return got.map((r) => ({ ...r, n: Number(r.n) }));
 }
+
+/**
+ * Each of these classes' visas worldwide, month by month from `from`: the class index (visa_class, month) seeks each
+ * class, then adds its posts.
+ */
+export async function classMonths(classes: readonly string[], from: string): Promise<{ month: string; visa_class: string; n: number }[]> {
+  const got = await rows<{ month: string; visa_class: string; n: unknown }>(
+    `SELECT month, visa_class, SUM(n) AS n FROM niv_issuances WHERE visa_class IN (${classes.map(() => "?").join(",")}) AND month >= ? GROUP BY visa_class, month`,
+    [...classes, from],
+  ).catch((e) => {
+    if (missing(e)) return [];
+    throw e;
+  });
+  return got.map((r) => ({ month: String(r.month), visa_class: String(r.visa_class), n: Number(r.n) }));
+}

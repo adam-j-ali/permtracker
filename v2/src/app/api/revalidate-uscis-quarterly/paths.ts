@@ -13,6 +13,7 @@
  * IN ITS OWN MODULE BECAUSE A `route.ts` MAY NOT EXPORT ANYTHING ELSE (see `revalidate-dol/paths.ts`).
  */
 import { BADGE_KINDS } from "@/lib/badge";
+import { VISA_TIME_PAGES } from "@/lib/siteMap";
 
 export const USCIS_QUARTERLY_PAGES = [
   // The step's official figures and the sample's count, on the bar beside people's reports (src/lib/db/stepMarks.ts).
@@ -43,6 +44,8 @@ export const USCIS_QUARTERLY_PAGES = [
   "/guides/how-many-u-t-and-vawa-petitions-are-approved",
   "/uscis-processing-times",
   "/uscis-rfe-rates",
+  // The visa class pages: USCIS's I-129 evidence requests by class.
+  ...Object.values(VISA_TIME_PAGES).map((p) => p.href),
   // Premium processing requests by form, from the quarterly I-907 file.
   "/premium-processing",
   "/h1b-employers",

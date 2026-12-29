@@ -58,7 +58,7 @@ describe("the NIW's row and premium processing", () => {
     expect(NIW_PREMIUM.quote).toBe("adjudicative action to be taken within 45 business days");
     expect(NIW_PREMIUM.source.href).toBe("https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing");
     expect(NIW_PREMIUM.source.updated).toBe("2026-11-10");
-    expect(NIW_PREMIUM.source.read).toBe("2026-12-09");
+    expect(NIW_PREMIUM.source.read).toBe("2026-12-29");
   });
 });
 
