@@ -2704,5 +2704,10 @@
     "drawing": "wait",
     "credit": "Drawing: PERM Tracker",
     "alt": "A stopwatch"
+  },
+  "changelog/how-long-each-visa-takes": {
+    "drawing": "bars",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Five columns of a chart, the last one green"
   }
 }
