@@ -817,7 +817,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/border-wait-times",
-    sitemap: 148,
+    sitemap: 147,
     card: "border-wait-times",
     llms: "data",
     about:
