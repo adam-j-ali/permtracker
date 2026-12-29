@@ -2,8 +2,9 @@
 """Every badge on /badges carries a figure, but the ones whose publisher stopped printing it.
 
 A badge whose read comes back empty still draws, saying it has no figure today, so nothing else goes red: 26 of 85 did
-on the release that added them. The page marks each badge `unavailable` and, where the publisher stopped, `stopped`
-(src/lib/badge.ts); this names every one that is the first and not the second.
+on the release that added them. The page's data carries each badge's figure as `spec`, null where there's none, and,
+where the publisher stopped, `stopped` (src/app/(site)/(public)/badges/page.tsx); this names every one with a null
+figure that isn't stopped.
 
     python3 scripts/audit_badges.py --base https://permtracker.app
 """
@@ -16,13 +17,26 @@ import sys
 from audit_headings import fetch
 
 MIN_BADGES = 40
-ROW = re.compile(r'"kind":"([a-z0-9-]+)"[^{}\[\]]*?"unavailable":(true|false),"stopped":(true|false)')
+# A badge's row starts here; its figure repeats "kind" with no "group" after it, so it never starts a row of its own.
+ROW = re.compile(r'"kind":"([a-z0-9-]+)","group":')
+SPEC = re.compile(r'"spec":(null|\{)')
+STOPPED = re.compile(r'"stopped":(true|false)')
 
 
 def problems(page: str) -> tuple[int, list[str]]:
     """How many badges the page lists, and the ones with no figure that should have one."""
-    rows = ROW.findall(page.replace('\\"', '"'))
-    return len(rows), sorted(kind for kind, empty, stopped in rows if empty == "true" and stopped == "false")
+    text = page.replace('\\"', '"')
+    starts = list(ROW.finditer(text))
+    read, empty = 0, []
+    for m, after in zip(starts, [*(n.start() for n in starts[1:]), len(text)]):
+        part = text[m.end():after]
+        spec, stopped = SPEC.search(part), STOPPED.search(part)
+        if not spec or not stopped:
+            continue
+        read += 1
+        if spec.group(1) == "null" and stopped.group(1) == "false":
+            empty.append(m.group(1))
+    return read, sorted(empty)
 
 
 def main() -> int:
