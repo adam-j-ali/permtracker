@@ -1,3 +1,4 @@
+import { FOLD_BOOT } from "@/lib/foldStart";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
@@ -189,6 +190,8 @@ export default async function RootLayout({
           {/* The privacy mask for screen sharing, on a signed-in page this browser last masked, before it paints
               (src/lib/privacyMask.ts). Gated on location.pathname, as the curtain's is. */}
           <script dangerouslySetInnerHTML={{ __html: PRIVACY_MASK_BOOT }} />
+          {/* Folds that start shut are shut as the page arrives, so nothing moves once React is up (src/lib/foldStart.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: FOLD_BOOT }} />
           <link rel="alternate" type="application/rss+xml" title="PERM Tracker RSS Feed" href="/feed.xml" />
           {/* JSON-LD for rich results, through the one component that escapes "<" */}
           <JsonLdScript schema={structuredData} />
