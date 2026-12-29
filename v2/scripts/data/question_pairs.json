@@ -306,6 +306,12 @@
       "b": "/guides/why-there-is-a-green-card-waiting-line",
       "verdict": "distinct",
       "reason": "One is how many people are waiting and what each count misses; the other is the law that makes a line at all."
+    },
+    {
+      "a": "/guides/form-i-824",
+      "b": "/tools/which-uscis-form",
+      "verdict": "distinct",
+      "reason": "The guide is when one named form is needed; the tool picks a form from what you want to do."
     }
   ]
 }

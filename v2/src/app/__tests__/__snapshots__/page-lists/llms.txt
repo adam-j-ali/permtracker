@@ -347,7 +347,9 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Did the I-485 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-485#went-up-or-down)
 - [How long does the I-485 take?](https://permtracker.app/uscis-processing-times/i-485)
 - [Can I travel on advance parole if I was ever out of status?](https://permtracker.app/uscis-processing-times/i-131#waits)
-- [Can I travel while my I-485 is pending?](https://permtracker.app/guides/ead-and-advance-parole-timelines#what-pending-means-for-travel)
+- [Can I travel while my I-485 is pending?](https://permtracker.app/guides/travel-while-i-485-is-pending)
+- [Can I travel on H-1B or L-1 without advance parole?](https://permtracker.app/guides/travel-while-i-485-is-pending#the-statuses-that-dont-need-it)
+- [USCIS denied my case. Do I appeal or file a motion?](https://permtracker.app/guides/i-290b-appeal-or-motion)
 - [Can I work while my I-485 is pending?](https://permtracker.app/guides/ead-and-advance-parole-timelines#what-pending-means-for-work)
 - [Can I keep working after my EAD expires, while the renewal is pending?](https://permtracker.app/guides/ead-renewal-no-automatic-extension)
 - [Does my I-693 medical expire, and when should I do it?](https://permtracker.app/guides/i693-medical-exam)
@@ -371,6 +373,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 
 ### The consulate
 
+- [When do I need Form I-824?](https://permtracker.app/guides/form-i-824)
 - [My I-140 went to the NVC but I'm in the US. Can I still file I-485?](https://permtracker.app/guides/i140-sent-to-nvc-by-mistake#can-you-still-file-the-i-485)
 - [Who gets my petition back from the NVC if I adjust status?](https://permtracker.app/guides/i140-sent-to-nvc-by-mistake#who-brings-the-petition-back)
 - [What happens if I don't apply within one year after NVC tells me a visa is available?](https://permtracker.app/guides/nvc-and-ds-260-after-an-approved-i140#the-one-year-rule)

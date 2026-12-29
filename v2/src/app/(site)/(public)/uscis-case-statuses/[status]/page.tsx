@@ -134,6 +134,13 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
         <p className="mt-3 text-base leading-relaxed text-soft">
           <b className="text-foreground">What to do:</b> {keepWhole(whatToDo(title) ?? group.next)}
         </p>{" "}
+        {group.guide ? (
+          <p className="mt-1 text-base">
+            <Link href={group.guide.href} className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{group.guide.title}</KeepWhole>
+            </Link>
+          </p>
+        ) : null}{" "}
         <NextTool href="/uscis-case-status">Check my receipt</NextTool>{" "}
         {source ? (
           <p className="mt-1 text-sm text-muted-foreground">
