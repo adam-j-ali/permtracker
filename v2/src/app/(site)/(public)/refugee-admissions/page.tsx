@@ -19,7 +19,17 @@ import { getRefugeeAdmissions } from "@/lib/db/refugees";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
-import { monthsReached, nationalityRows, REFUGEE_REPORT_PAGE, stillRunning, type RefugeeDoc } from "@/lib/refugees";
+import {
+  monthsReached,
+  nationalityRows,
+  refugeeAnswer,
+  REFUGEE_DETERMINATION,
+  REFUGEE_FAQS,
+  REFUGEE_PAGE,
+  REFUGEE_REPORT_PAGE,
+  stillRunning,
+  type RefugeeDoc,
+} from "@/lib/refugees";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -45,34 +55,7 @@ export const metadata: Metadata = withSocialCard(
 // State posts the report monthly; a day bounds the page.
 export const revalidate = 86400;
 
-/** The President's determination for FY2027 (91 FR 63119, October 2, 2026). */
-const CEILING_2027 = 17_500;
-const DETERMINATION = "https://www.federalregister.gov/documents/2026/10/02/2026-20318/presidential-determination-on-refugee-admissions-for-fiscal-year-2027";
-const REFUGEE_PAGE = "https://www.uscis.gov/humanitarian/refugees-and-asylum/refugees";
 const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
-
-const FAQS = [
-  {
-    q: "Are refugees being admitted to the United States?",
-    a: "Only as exceptions. Executive Order 14163 suspended refugee entry from January 27, 2025, unless an exception applies (USCIS's refugees page, updated July 6, 2026).",
-  },
-  {
-    q: "What is the refugee ceiling for FY2027?",
-    a: `Up to ${formatInt(CEILING_2027)}, set on September 25, 2026. The determination says admissions go primarily to Afrikaners from South Africa.`,
-  },
-  {
-    q: "Can I ask USCIS to review a denied I-590?",
-    a: "No. USCIS stopped accepting or considering Requests for Review for Form I-590 on April 23, 2026.",
-  },
-  {
-    q: "How can a refugee bring a husband, wife or child?",
-    a: "With Form I-730, for a spouse or unmarried child under 21, within two years of the refugee's admission. USCIS can extend that for humanitarian reasons.",
-  },
-  {
-    q: "When does a refugee apply for a green card?",
-    a: "USCIS says a refugee must apply one year after arriving in the United States, on Form I-485.",
-  },
-];
 
 function columns(doc: RefugeeDoc): Column[] {
   return [...doc.years].reverse().map((y) => {
@@ -96,8 +79,7 @@ export default async function RefugeeAdmissionsPage() {
   ]);
   const year = doc?.years[0];
   const months = doc && year ? monthsReached(year, doc.asOf) : [];
-  const sofar = year && months.length ? ` ${formatInt(year.total)} arrived in FY${year.fy} by ${longDate(doc!.asOf)}.` : "";
-  const answer = `Refugee entry is suspended, with exceptions. The FY2027 ceiling is ${formatInt(CEILING_2027)}.${sofar}`;
+  const answer = refugeeAnswer(doc);
   const lastYear = doc?.years[1];
   const monthColumns: Column[] = doc && year && lastYear
     ? [...monthsReached(lastYear, doc.asOf).map((m) => ({ ...m, tone: undefined })), ...months.map((m) => ({ ...m, tone: "green" as const }))].map((m) => {
@@ -119,7 +101,7 @@ export default async function RefugeeAdmissionsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+      <JsonLdScript schema={getFAQPageSchema(REFUGEE_FAQS)} />
       <header>
         <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Refugee admissions</h1>{" "}
@@ -131,7 +113,7 @@ export default async function RefugeeAdmissionsPage() {
             USCIS&apos;s refugees page
           </a>
           ;{" "}
-          <a href={DETERMINATION} {...EXTERNAL} className="link">
+          <a href={REFUGEE_DETERMINATION} {...EXTERNAL} className="link">
             the FY2027 determination
           </a>
           .
@@ -191,7 +173,7 @@ export default async function RefugeeAdmissionsPage() {
         />
       </PageSection>{" "}
       <PageSection id="questions" title="Questions">
-        <FaqList items={FAQS} />
+        <FaqList items={REFUGEE_FAQS} />
       </PageSection>{" "}
       {doc || siv ? (
         <DataProvenance datasets={[...(doc ? ["refugee-admissions"] : []), ...(siv ? [SIV_DATASET] : [])]} className="mt-10" />
