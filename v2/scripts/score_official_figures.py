@@ -19,6 +19,8 @@ Seven kinds of score so far, each on the official figure's own definition, windo
 - the sample's frozen month estimates (perm_docs['uscis_sample_month_estimates']) against the same report, for each month
   the sample watched whole: the denial share, the share pending over six months, and the months from receipt to
   decision against USCIS's average processing time, each a share or a time, so fair whatever the scope;
+- nothing yet for the months-ahead answers, only what they stood on at each month's end, kept once a month in
+  perm_docs['uscis_month_shares:<month>'] so they can be graded once their months have passed;
 - the approvals and denials the sample saw in a month, by the day on USCIS's notice, against USCIS's own for the month:
   a known part of them, and outside if it's ever more.
 The USCIS figures the method names that score nothing (pending before its first reading meets a report, the month
@@ -40,6 +42,7 @@ from ingest_case_status_direct import HISTORY_FROM, SOURCE as DIRECT_SOURCE  # n
 from lib_figure_scores import (  # noqa: E402
     ESTIMATES_DOC,
     MONTH_ENDS_DOC,
+    MONTH_SHARES_PREFIX,
     MONTH_TOTALS_DOC,
     PWD_SCORABLE_FROM,
     FigureScore,
@@ -49,6 +52,7 @@ from lib_figure_scores import (  # noqa: E402
     keep_month_totals,
     month_decision_scores,
     month_estimate_scores,
+    month_shares,
     pending_month_end_scores,
     pending_scores,
     pwd_pending_scores,
@@ -227,6 +231,17 @@ def main() -> int:
     got, why = month_decision_scores(official, totals, read_on=uscis_read_on)
     scores += got
     skipped += why
+    # What the months-ahead sum stood on at the end of the month just ended, kept once: its answers are graded from it
+    # when their three, six and twelve months have passed.
+    ended, shares, why_not = month_shares(sample, read_doc(db, "uscis_open_odds"))
+    shares_key = f"{MONTH_SHARES_PREFIX}{ended}"
+    if ended and read_doc(db, shares_key):
+        shares = why_not = None
+    if shares:
+        log(f"  {'would keep' if args.dry_run else 'keeping'} the shares decided by filing month at the end of {ended}, "
+            f"{len(json.dumps(shares)):,} bytes")
+    if why_not:
+        skipped.append(why_not)
     # What the method names that scored nothing, each with why, for the scorecard: pending until a month-end reading
     # meets a month USCIS reported, the month estimates until a month watched whole is reported.
     waits = uscis_waits(official, held, {s.figure for s in scores})
@@ -250,6 +265,8 @@ def main() -> int:
         db.execute("ALTER TABLE figure_scores ADD COLUMN kind TEXT")
     if new_end:
         write_doc(db, MONTH_ENDS_DOC, {"months": held})
+    if shares:
+        write_doc(db, shares_key, shares)
     if totals != kept:
         write_doc(db, MONTH_TOTALS_DOC, {"months": totals})
     now_ms = int(time.time() * 1000)

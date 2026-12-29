@@ -22,6 +22,7 @@ import {
   dayWords,
   enoughAverage,
 } from "@/lib/airportWaits";
+import { BORDER_WAITS_PATH } from "@/lib/borderWaits";
 import { waitWords } from "@/lib/clockWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -119,6 +120,12 @@ export default async function AirportWaitsPage() {
           </BarRowsSearch>
         </section>
       ) : null}{" "}
+      <p className="mt-8 text-base">
+        Coming by road or on foot?{" "}
+        <Link href={BORDER_WAITS_PATH} className="link inline-flex min-h-11 items-center">
+          Border wait times
+        </Link>
+      </p>{" "}
       <DataProvenance datasets={["cbp-airport-waits"]} className="mt-10" />
     </div>
   );

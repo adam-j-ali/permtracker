@@ -23,6 +23,7 @@ from lib_figure_scores import (  # noqa: E402
     averages_day,
     keep_month_end,
     month_estimate_scores,
+    month_shares,
     month_end_reading,
     pending_month_end_scores,
     pending_scores,
@@ -473,6 +474,21 @@ def test_month_end_kept_once():
     check(kept3 is None and "2026-11" in why3 and "4 days after" in why3 and held3 == held,
           "figures too long after a month's end keep nothing, and say why")
     check(keep_month_end(None, held) == (held, None, None), "no figures: nothing kept, nothing to say")
+
+
+def test_month_shares_kept_once():
+    form = {"counted": 200, "groups": {"waiting": {"share": 0.61234, "count": 1}, "rfe": {"share": 0.1}, "approved": {"share": 0.28766}}}
+    sample = {"as_of": "2027-01-01", "groups": ["waiting"],
+              "by_month": {"2026-12": {"I-485": form, "_drawn": 4}, "2027-01": {"I-485": form}}}
+    odds = {"from": "2026-12-01", "to": "2026-12-31", "forms": {"I-485": [["2026-12", 100, 5, 1]]}, "statuses": {}}
+    month, doc, why = month_shares(sample, odds)
+    check(month == "2026-12" and why is None and list(doc["sample"]["by_month"]) == ["2026-12"],
+          "the day after a month ends, the shares of the months filed through it are kept")
+    check(doc["sample"]["by_month"]["2026-12"] == {"I-485": {"counted": 200, "groups": {"waiting": {"share": 0.61234}, "rfe": {"share": 0.1}}}}
+          and "statuses" not in doc["odds"], "only what the sum reads is kept")
+    month, doc, why = month_shares({**sample, "as_of": "2027-01-04"}, odds)
+    check(month == "2026-12" and doc is None and "4 days after" in why, "figures too long after a month's end keep nothing")
+    check(month_shares(None, odds)[1] is None and month_shares(sample, None)[1] is None, "nothing loaded, nothing kept")
 
 
 # USCIS's monthly report rows with every column (uscis_monthly_forms). SYNTHETIC: a December 2026 built for the test

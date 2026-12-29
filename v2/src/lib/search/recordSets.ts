@@ -1643,6 +1643,7 @@ const I765_CATEGORIES: RecordSet = {
 };
 
 const CONSULAR = "Consulates and visas";
+const TRAVEL = "Travel";
 
 /**
  * The most months a monthly issuance table reads at once. Dec 14 2026 on the live database: a word in the place across
@@ -1882,7 +1883,7 @@ const BORDER_WAITS_NOW: RecordSet = {
   label: "Land border waits now",
   one: "lane",
   many: "lanes",
-  shelf: CONSULAR,
+  shelf: TRAVEL,
   table: "border_wait_now",
   base: "status <> 'unlisted'",
   fields: [
@@ -1908,7 +1909,7 @@ const BORDER_WAIT_HOURS: RecordSet = {
   label: "Usual land border waits",
   one: "hour",
   many: "hours",
-  shelf: CONSULAR,
+  shelf: TRAVEL,
   table: "border_wait_hours",
   fields: [
     ...BORDER_WHO,
@@ -3321,7 +3322,6 @@ const CBP_ENCOUNTERS: RecordSet = {
 
 // ── What people report ──────────────────────────────────────────────────────
 
-const TRAVEL = "Travel";
 const minutesOf = (sum: string, pax: string) => `ROUND(1.0 * ${sum} / NULLIF(${pax}, 0))`;
 const MINUTE_BANDS = [0, 15, 30, 45, 60, 90, 120] as const;
 

@@ -54,6 +54,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { countyWords, asylumOfficesFor, SERVICE_AREAS_AS_OF, SERVICE_AREAS_SOURCE, servingOffices, type ServingOffice } from "@/lib/stateOffices";
 import { n400OfficeHref, officeHref } from "@/lib/uscisOffices";
+import { FAMILY_I485 } from "@/lib/uscisPosted";
 import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { warnStateName, WARN_STATE_NAMES } from "@/lib/warnStates";
@@ -61,7 +62,6 @@ import { longDate, monthYear } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 
 /** USCIS's category for a family-based I-485; it posts one time for it at each field office. */
-const FAMILY_I485 = "131A-FAM";
 
 // Posted times are read twice a day; a day's window keeps the page close.
 export const revalidate = 86400;

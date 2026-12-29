@@ -428,6 +428,41 @@ def keep_month_end(sample: dict | None, held: dict[str, dict]) -> tuple[dict[str
     return {**held, just_ended: reading}, just_ended, None
 
 
+# What the months-ahead sum (src/lib/monthAhead.ts) read at each month's end, one document a month: written once, so an
+# answer given then can be worked out again later and graded against where the same filing months stand.
+MONTH_SHARES_PREFIX = "uscis_month_shares:"
+# The filing months kept, newest first: the 30 a reader picks from, and the older ones the sum steps through and is
+# checked on.
+SHARE_MONTHS_KEPT = 45
+
+
+def month_shares(sample: dict | None, odds: dict | None) -> tuple[str | None, dict | None, str | None]:
+    """The month just ended, and what the months-ahead sum reads as it stood then: each form's cases counted and the
+    share still open by filing month (perm_docs 'uscis_sample_months'), and who was decided out of the cases waiting
+    (perm_docs 'uscis_open_odds'). Both keep their own shape, so the sum reads them as it reads today's. Figures dated
+    past MONTH_END_LAG_DAYS after the month's end hold decisions made since, and keep nothing.
+
+    Returns (month, document, None), or (month or None, None, why)."""
+    if not sample or not sample.get("as_of") or not isinstance(sample.get("by_month"), dict):
+        return None, None, "uscis.months_ahead: the sample's month figures haven't loaded"
+    as_of = str(sample["as_of"])
+    month = (dt.date.fromisoformat(as_of[:7] + "-01") - dt.timedelta(days=1)).isoformat()[:7]
+    lag = days_between(month_end(month), as_of)
+    if lag > MONTH_END_LAG_DAYS:
+        return month, None, f"uscis.months_ahead: the sample's figures of {as_of} are {lag} days after the end of {month}"
+    if not odds or not odds.get("forms"):
+        return month, None, "uscis.months_ahead: the cases decided out of those waiting haven't been worked out"
+    by_month = {}
+    for key in sorted((k for k in sample["by_month"] if k <= month), reverse=True)[:SHARE_MONTHS_KEPT]:
+        by_month[key] = {
+            form: {"counted": f["counted"],
+                   "groups": {g: {"share": f["groups"][g]["share"]} for g in OPEN_GROUPS if g in f["groups"]}}
+            for form, f in sample["by_month"][key].items()
+            if not form.startswith("_") and isinstance(f, dict) and f.get("counted")}
+    return month, {"sample": {"as_of": as_of, "groups": list(sample.get("groups") or []), "by_month": by_month},
+                   "odds": {"from": odds["from"], "to": odds["to"], "forms": odds["forms"]}}, None
+
+
 @dataclass(frozen=True)
 class FigureWait:
     """A figure the method names that scores nothing yet, and why, for the scorecard (figure_score_waits)."""

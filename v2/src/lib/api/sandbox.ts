@@ -589,7 +589,7 @@ const SAMPLE_BORDER_WAITS = {
       lanes: [{ lane: "car", status: "open", minutes: 15, lanesOpen: 3, readAt: "2026-12-29T14", current: true }],
     },
   ],
-  answer: "At Peace Arch, cars wait 15 minutes with 3 lanes open, CBP said at 2 p.m. PST on Dec 29.",
+  answer: "At Peace Arch, cars wait 15 minutes with 3 lanes open, CBP said at 2\u00a0PM PST on Dec 29.",
   usualToday: { weekday: 2, lane: "car", since: "2026-12-29", hours: [{ hour: 14, minutes: 15, readings: 1 }] },
   nearby: ["pacific-highway", "lynden"],
 };

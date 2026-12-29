@@ -11,19 +11,23 @@ import { BarRowsSearch } from "@/components/data/BarRowsSearch";
 import { PagePicture } from "@/components/ui/page-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { ZipSection } from "@/components/uscis/ZipSection";
+import { FaqList } from "@/components/tools/FaqList";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { courtsWaitingIn, IMMIGRATION_STATES, IMMIGRATION_STATES_PATH, immigrationStatePath } from "@/lib/immigrationStates";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { servingOffices, SERVICE_AREAS_AS_OF, SERVICE_AREAS_SOURCE } from "@/lib/stateOffices";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { longDate } from "@convex/lib/months";
 
-const TITLE = "Immigration Offices and Courts by State";
+const TITLE = "Find Your USCIS Field Office by ZIP or State";
 const DESCRIPTION =
-  "Pick your state to see which USCIS field offices serve it, how long they take, its immigration courts and its asylum office.";
+  "Type your ZIP code for your USCIS field office and its wait times, or pick your state for its offices and immigration courts.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -35,7 +39,18 @@ export const metadata: Metadata = withSocialCard(
   "immigration-by-state",
 );
 
-const ANSWER = "Pick your state to see which USCIS field offices and immigration courts serve it, and how long they take.";
+const ANSWER = "Type your ZIP code to find your USCIS field office, or pick your state for its offices, immigration courts and wait times.";
+
+const FAQS = [
+  {
+    q: "Which USCIS field office is mine?",
+    a: "USCIS picks it by the ZIP code where you live. Type yours in the box on this page to see the office, the times it posts and your asylum office, from USCIS's own list of ZIP codes. The notice for your interview names it too.",
+  },
+  {
+    q: "Can I choose a different field office?",
+    a: "The office follows your address. If you move, tell USCIS your new address, and check which office serves it.",
+  },
+];
 
 // The court counts are read; EOIR's file changes monthly.
 export const revalidate = 86400;
@@ -55,6 +70,7 @@ export default async function ImmigrationByStatePage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={getFAQPageSchema(FAQS)} />
       <header className="max-w-3xl">
         <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>
@@ -65,6 +81,7 @@ export default async function ImmigrationByStatePage() {
         </p>{" "}
         <AnswerShare line={ANSWER} path={IMMIGRATION_STATES_PATH} />
       </header>{" "}
+      <ZipSection />{" "}
       <div className="mt-8">
         <BarRowsSearch
           label="Find your state"
@@ -103,6 +120,10 @@ export default async function ImmigrationByStatePage() {
         </a>
         {` dated ${longDate(SERVICE_AREAS_AS_OF)}.`}
       </p>{" "}
+      <section className="mt-12">
+        <h2 className={SECTION_TITLE}>Questions about field offices</h2>{" "}
+        <FaqList items={FAQS} />
+      </section>{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );

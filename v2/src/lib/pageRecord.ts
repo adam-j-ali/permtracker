@@ -598,7 +598,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "immigration-by-state",
     llms: "data",
     about:
-      "Which USCIS field offices and asylum offices serve each state, the District of Columbia, Puerto Rico, Guam and the U.S. Virgin Islands, by USCIS's own list of ZIP codes, with a page for each.",
+      "Which USCIS field office is mine: type a ZIP code to get the field office, the times USCIS posts there and the asylum office, by USCIS's own list of ZIP codes. A page for each state, the District of Columbia, Puerto Rico, Guam and the U.S. Virgin Islands lists the field offices and asylum offices that serve it.",
   },
   {
     path: "/immigration-by-state/texas",

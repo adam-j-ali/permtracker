@@ -18,7 +18,7 @@ export const UNGRADED = {
   "month-ahead": {
     name: "How many who filed when you did are decided in the months ahead",
     href: "/uscis-processing-times/i-485#sample",
-    why: "The pace of the last weeks, carried forward for everyone who filed a form in one month. Each page prints how far off the sum is against the months filed before it. We keep every month's figures from November 30, 2026, so each answer can be graded once its months have passed.",
+    why: "The pace of the last weeks, carried forward for everyone who filed a form in one month. Each page prints how far off the sum is against the months filed before it. From December 31, 2026 we keep what each answer stood on at every month's end, so it can be graded once its months have passed.",
   },
   "n400-line": {
     name: "When an N-400 is decided, by field office",

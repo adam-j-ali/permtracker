@@ -173,8 +173,9 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],
   // H-4 is filed at USCIS too, for the same reason.
   [/^\/h-4-visa$/, "nonimmigrant"],
-  // Coming back through an airport is a visa holder's step, not one of DOL's filings its menu group reads as.
-  [/^\/airport-wait-times(\/|$)/, "nonimmigrant"],
+  // Coming back through an airport or a land crossing is a visa holder's step, not one of DOL's filings their menu
+  // group reads as.
+  [/^\/(airport|border)-wait-times(\/|$)/, "nonimmigrant"],
   [/^\/uscis-(processing-times|case-status)\/i-824$/, "consular"],
   [/^\/(uscis-(processing-times|case-status)\/(i-589|i-730)|tools\/(asylum-clock|annual-asylum-fee))$/, "asylum"],
   // TPS and DACA's form pages are USCIS processing-time pages, read as the protection stage like the pages themselves.
