@@ -2,7 +2,8 @@
  * Refresh the form pages whose edition line changed: USCIS posted a new edition, or the day came when it takes only the
  * newest one (scripts/ingest_uscis_news.py, `forms_to_refresh`). The call names forms as USCIS prints them; each is
  * looked up in the site's own list, so nothing here can be aimed at another page. One without a page (Form G-28, the fee
- * schedule) is skipped and named in the answer. The edition dates page lists every form, so each call refreshes it too.
+ * schedule) is skipped and named in the answer. The edition dates page lists every form, so each call refreshes it too,
+ * and names it in the answer: the caller clears the front door's copies of the paths it gets back.
  */
 
 import { revalidatePath } from "next/cache";
@@ -31,10 +32,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       unknown.push(form);
       continue;
     }
-    const path = `/uscis-processing-times/${page.slug}`;
-    revalidatePath(path);
-    paths.push(path);
+    paths.push(`/uscis-processing-times/${page.slug}`);
   }
-  revalidatePath("/uscis-form-editions");
+  paths.push("/uscis-form-editions");
+  for (const path of paths) revalidatePath(path);
   return NextResponse.json({ revalidated: paths, paths, unknown, now: Date.now() });
 }

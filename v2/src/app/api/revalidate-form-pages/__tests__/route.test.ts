@@ -24,9 +24,9 @@ describe("POST /api/revalidate-form-pages", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refreshes each named form's own page, and names one with no page here", async () => {
+  it("refreshes each named form's own page and the edition dates page, and names one with no page here", async () => {
     const res = await POST(req({ forms: ["N-400", "I-131", "G-1055", "../x"] }));
-    const pages = ["/uscis-processing-times/n-400", "/uscis-processing-times/i-131"];
+    const pages = ["/uscis-processing-times/n-400", "/uscis-processing-times/i-131", "/uscis-form-editions"];
     expect(await res.json()).toMatchObject({ paths: pages, unknown: ["G-1055", "../x"] });
     expect(revalidatePath.mock.calls.map((c) => c[0])).toEqual(pages);
   });
