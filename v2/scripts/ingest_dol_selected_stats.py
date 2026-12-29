@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""DOL's quarterly Selected Statistics for PERM and wage requests, read strictly into perm_docs (Batch 4).
+"""DOL's quarterly Selected Statistics, read strictly into perm_docs (Batch 4).
 
     python3 scripts/ingest_dol_selected_stats.py [--dry-run]
 
-Finds each program's newest sheet on OFLC's performance page (the address is discovered there, never built), reads it
-with lib_selected_stats, and writes perm_docs['dol_selected_statistics']: {perm, pw, sources, readOn}. These are DOL's
-official counts our own are scored against: our live census against "applications remaining", our decisions against
-DOL's certified, denied and withdrawn. A sheet already stored (the same file) isn't fetched again, so a day without a
-new quarter costs one page read. A sheet that doesn't read keeps the stored copy, and the run ends red with the reason:
-a guessed number is worse than none. The server's daily quarterly job runs it (scripts/oracle/bin/permtracker-uscis).
+Finds the sheets on OFLC's performance page (an address is discovered there, never built), reads them with
+lib_selected_stats, and writes perm_docs['dol_selected_statistics']: {perm, pw, lca, h2a, h2b, cw1, sources, readOn}.
+PERM and wage requests keep the newest sheet: DOL's official counts our own are scored against (our live census
+against "applications remaining", our decisions against DOL's certified, denied and withdrawn). LCA, H-2A, H-2B and
+CW-1 keep every fiscal year the page lists, {years: [...]}, newest last. A sheet already stored (the same file) isn't
+fetched again, so a day without a new quarter costs one page read. A sheet that doesn't read keeps the stored copy, and
+the run ends red with the reason: a guessed number is worse than none. The server's daily quarterly job runs it
+(scripts/oracle/bin/permtracker-uscis).
 """
 from __future__ import annotations
 
@@ -23,27 +25,37 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_days import today_et  # noqa: E402
 from lib_gov_data import discover_links, fetch, log  # noqa: E402
-from lib_selected_stats import SelectedStatsError, parse_perm, parse_pw  # noqa: E402
+from lib_selected_stats import SelectedStatsError, parse_perm, parse_program, parse_pw  # noqa: E402
 
 PAGE = "https://www.dol.gov/agencies/eta/foreign-labor/performance"
 HOST = "https://www.dol.gov"
 DOC = "dol_selected_statistics"
+DATASET = "dol-selected-statistics"
 SCRIPT = "ingest_dol_selected_stats.py"
 PROGRAMS = {"perm": ("PERM", parse_perm), "pw": ("PW", parse_pw)}
+# The programs kept year by year, with the names DOL files their sheets under (the LCA sheet was "H-1B" until FY2019).
+YEARLY = {"lca": ("LCA", "H-1B"), "h2a": ("H-2A",), "h2b": ("H-2B",), "cw1": ("CW-1",)}
+SHEET = r"_Selected_Statistics_FY_?(\d{4})(?:_Q(\d))?\.pdf$"
+
+
+def sheets_by_year(links: dict[str, str], prefixes: tuple[str, ...]) -> dict[int, tuple[str, str]]:
+    """Each fiscal year's last sheet on the page for a program: the latest quarter (a sheet named without one, like
+    'FY2021', covers the whole year)."""
+    best: dict[int, tuple[int, str, str]] = {}
+    for name, url in links.items():
+        m = re.match(rf"^(?:{'|'.join(map(re.escape, prefixes))}){SHEET}", name, re.I)
+        if not m:
+            continue
+        year, quarter = int(m.group(1)), int(m.group(2) or 4)
+        if year not in best or quarter > best[year][0]:
+            best[year] = (quarter, name, url)
+    return {year: (name, url) for year, (_, name, url) in best.items()}
 
 
 def newest_sheet(links: dict[str, str], prefix: str) -> tuple[str, str] | None:
-    """The newest sheet for a program on the page: the latest fiscal year, then the latest quarter (a sheet named
-    without one, like 'FY2021', covers the whole year)."""
-    best: tuple[tuple[int, int], str, str] | None = None
-    for name, url in links.items():
-        m = re.match(rf"^{prefix}_Selected_Statistics_FY_?(\d{{4}})(?:_Q(\d))?\.pdf$", name, re.I)
-        if not m:
-            continue
-        key = (int(m.group(1)), int(m.group(2) or 4))
-        if best is None or key > best[0]:
-            best = (key, name, url)
-    return (best[1], best[2]) if best else None
+    """The newest sheet for a program on the page: the latest fiscal year's last."""
+    years = sheets_by_year(links, (prefix,))
+    return years[max(years)] if years else None
 
 
 def read_on() -> str:
@@ -96,6 +108,26 @@ def main() -> int:
         sources[key] = {"file": name, "url": url}
         changed.append(name)
         log(f"  {name}: as of {got['asOf']}")
+    for key, prefixes in YEARLY.items():
+        sheets = sheets_by_year(links, prefixes)
+        if not sheets:
+            problems.append(f"no {key} sheet on DOL's performance page")
+            continue
+        held = {row["fy"]: row for row in (stored.get(key) or {}).get("years", [])}
+        files = dict((sources.get(key) or {}).get("files") or {})
+        for fy, (name, url) in sorted(sheets.items()):
+            if name in files and fy in held:
+                continue
+            try:
+                held[fy] = parse_program(text_of(fetch(url, referer=PAGE)), key)
+            except SelectedStatsError as exc:
+                problems.append(f"{name}: {exc}")
+                continue
+            files[name] = url
+            changed.append(name)
+            log(f"  {name}: as of {held[fy]['asOf']}")
+        out[key] = {"years": [held[fy] for fy in sorted(held)]}
+        sources[key] = {"files": files}
     out["sources"] = sources
     out["readOn"] = read_on()
 
@@ -105,10 +137,14 @@ def main() -> int:
             log(f"REFUSED: {p}")
         return 1 if problems else 0
 
-    from lib_db import record_run, write_doc  # noqa: E402
+    from lib_db import record_run, stamp_freshness, write_doc  # noqa: E402
 
     if changed:
         write_doc(db, DOC, out)
+    if not problems:
+        newest = max(row["asOf"] for key in YEARLY for row in out[key]["years"])
+        stamp_freshness(db, DATASET, as_of=newest, source=PAGE, cadence="Quarterly",
+                        note="DOL's yearly count of LCA, H-2A, H-2B and CW-1", max_age_days=150)
     note = "; ".join(changed) if changed else "nothing new"
     if problems:
         note += "; refused: " + "; ".join(problems)

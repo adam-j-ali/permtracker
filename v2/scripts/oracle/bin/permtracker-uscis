@@ -464,6 +464,13 @@ case "$job" in
     # DOL's quarterly Selected Statistics for PERM and wage requests (Nov 25 2026): one page read a day, the PDFs only
     # when a new quarter is listed. It records its own ok row, or the reason a sheet didn't read.
     python3 scripts/ingest_dol_selected_stats.py || { rc=1; fail ingest_dol_selected_stats.py "a sheet didn't read; the stored copy stands"; }
+    # USCIS's yearly H-1B reports: one page read a day, a report only when a new one is listed.
+    python3 scripts/ingest_uscis_h1b_reports.py || { rc=1; fail ingest_uscis_h1b_reports.py "a report didn't read; the stored copy stands"; }
+    python3 scripts/ingest_uscis_siv.py || { rc=1; fail ingest_uscis_siv.py "a report didn't read; the stored copy stands"; }
+    python3 scripts/ingest_uscis_annual_report.py || { rc=1; fail ingest_uscis_annual_report.py "a report didn't read; the stored copy stands"; }
+    python3 scripts/ingest_ohss_yearbook.py || { rc=1; fail ingest_ohss_yearbook.py "a file didn't read; the stored copy stands"; }
+    # DOL's H-2A wage rates by state: one page read a day, a file only when a new one is listed.
+    python3 scripts/ingest_dol_aewr.py || { rc=1; fail ingest_dol_aewr.py "a table didn't read; the stored copy stands"; }
     # Then our figures scored against DOL's (figure_scores, D11): a few reads, a few rows.
     python3 scripts/score_official_figures.py || { rc=1; fail score_official_figures.py "scoring against DOL's figures failed"; }
     refresh_if_changed revalidate-uscis-quarterly ingest_uscis_quarterly.py

@@ -1,3 +1,4 @@
+import { andWords } from "@convex/lib/format";
 import type { PostedRow } from "@/lib/uscisPosted";
 import { PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm/calculators/premiumClock";
 
@@ -16,10 +17,6 @@ const H1B_KINDS: readonly { subtype: string; words: string }[] = [
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-function joinWords(parts: string[]): string {
-  return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-}
-
 export function agencyStepNotes(posted: { published: string; newest: readonly PostedRow[] } | null): Record<string, string> {
   const notes: Record<string, string> = {
     "lca-h1b":
@@ -37,7 +34,7 @@ export function agencyStepNotes(posted: { published: string; newest: readonly Po
       // USCIS posts its times for petitions filed without premium processing: the regular row's line (Dec 14 2026,
       // when one "filed to decided" row split into premium and regular).
       notes["h1b-regular"] =
-        `USCIS says it decides 80% of H-1B petitions within ${joinWords(parts)} (posted ${day(posted.published)}).`;
+        `USCIS says it decides 80% of H-1B petitions within ${andWords(parts)} (posted ${day(posted.published)}).`;
     }
   }
   return notes;

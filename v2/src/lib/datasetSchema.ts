@@ -34,6 +34,7 @@ const ICE_DETENTION_MANAGEMENT = "https://www.ice.gov/detain/detention-managemen
 const CBP_NATIONWIDE_ENCOUNTERS = "https://www.cbp.gov/document/stats/nationwide-encounters";
 
 const USCIS = { name: "U.S. Citizenship and Immigration Services", url: "https://www.uscis.gov" };
+const OHSS = { name: "Office of Homeland Security Statistics", url: "https://ohss.dhs.gov" };
 const OFLC = { name: "Office of Foreign Labor Certification, US Department of Labor", url: DOL_PROCESSING_TIMES };
 
 export interface DatasetOrigin {
@@ -49,6 +50,8 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "perm-cases": { basedOn: DOL_PERFORMANCE },
   entities: { basedOn: DOL_PERFORMANCE },
   "pw-disclosure": { basedOn: DOL_PERFORMANCE },
+  "dol-selected-statistics": { basedOn: DOL_PERFORMANCE },
+  "dol-aewr": { basedOn: "https://flag.dol.gov/wage-data/adverse-effect-wage-rates" },
   "lca-disclosure": { basedOn: DOL_PERFORMANCE },
   "daily-decisions": { basedOn: DOL_PERFORMANCE },
   // DOL's live case-status service, read by this site every day.
@@ -80,6 +83,10 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "uscis-i485-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-n400-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-rfe": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
+  "ohss-yearbook": { basedOn: "https://ohss.dhs.gov/topics/immigration/yearbook", agency: OHSS },
+  "uscis-annual-report": { basedOn: "https://www.uscis.gov/tools/reports-and-studies", agency: USCIS },
+  "uscis-siv": { basedOn: "https://www.uscis.gov/tools/reports-and-studies", agency: USCIS },
+  "uscis-h1b-annual": { basedOn: "https://www.uscis.gov/tools/reports-and-studies", agency: USCIS },
   "uscis-eb-awaiting-visa": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
 };
 

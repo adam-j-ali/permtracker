@@ -17,6 +17,9 @@ import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
 import { MilitaryLine, monthsOfWork, OfficeWaits } from "@/components/uscis/N400Compare";
 import { N400LineTool } from "@/components/uscis/N400LineTool";
+import { NewCitizens } from "@/components/ohss/YearbookSections";
+import { getOhssYearbook } from "@/lib/db/ohssYearbook";
+import { OHSS_DATASET } from "@/lib/ohssYearbook";
 import { getN400Follow } from "@/lib/db/n400Follow";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
@@ -63,12 +66,13 @@ export const revalidate = 604800;
 const lower = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
 
 export default async function N400ByFieldOfficePage() {
-  const [counts, posted, military, follow, postedThen] = await Promise.all([
+  const [counts, posted, military, follow, postedThen, yearbook] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office.military", null)),
     getN400Follow(),
     getPostedDecided("N-400").catch(softFail("n400-by-field-office.posted", null)),
+    getOhssYearbook().catch(softFail("n400-by-field-office.yearbook", null)),
   ]);
   const country = counts ? countryMonths(counts.country) : [];
   const all = counts ? officeQuarters(counts, WHOLE_COUNTRY) : [];
@@ -264,6 +268,8 @@ export default async function N400ByFieldOfficePage() {
         </PhonePart>
       ) : null}{" "}
 
+      {yearbook ? <NewCitizens yearbook={yearbook} /> : null}{" "}
+
       <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
         <h2 id="your-dates-title" className={SECTION_TITLE}>
           <KeepWhole>{"Add your N-400's dates"}</KeepWhole>
@@ -300,7 +306,7 @@ export default async function N400ByFieldOfficePage() {
           ))}
         </ul>
       </section>{" "}
-      <DataProvenance datasets={[...DATASETS]} />
+      <DataProvenance datasets={[...DATASETS, ...(yearbook ? [OHSS_DATASET] : [])]} />
     </div>
   );
 }

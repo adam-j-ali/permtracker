@@ -30,6 +30,7 @@ export const STATE_PAGE_DATASETS = [
   "ice-detention",
   "perm-cases",
   "warn-notices",
+  "ohss-yearbook",
 ] as const;
 
 /** The immigration courts in a state with cases waiting, most first. */

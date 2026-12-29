@@ -6,6 +6,10 @@
  */
 
 import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
+import { GreenCardsGranted } from "@/components/ohss/YearbookSections";
+import { getOhssYearbook } from "@/lib/db/ohssYearbook";
+import { OHSS_DATASET } from "@/lib/ohssYearbook";
+import { softFail } from "@/lib/softRead";
 import { PeriodCell, PeriodHead, PeriodPick } from "@/components/consular/PeriodTotals";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -141,7 +145,8 @@ export default async function VisaIssuancesPage() {
     );
   }
   const yearFrom = shiftMonth(newest, -11);
-  const [byCountry, byPost, pauseMonths] = await Promise.all([
+  const [yearbook, byCountry, byPost, pauseMonths] = await Promise.all([
+    getOhssYearbook().catch(softFail("visa-issuances.yearbook", null)),
     employmentBy("fsc", yearFrom, newest),
     employmentBy("post", yearFrom, newest),
     issuedByPauseGroup(SEVENTY_FIVE_KEYS, PAUSE_CHART_FROM),
@@ -371,6 +376,8 @@ export default async function VisaIssuancesPage() {
         </div>
       </section>
 
+      {yearbook ? <GreenCardsGranted yearbook={yearbook} /> : null}{" "}
+
       {postRows.length ? (
         <PhonePart shutOn="both" title="Where they were issued" line={`${postRows[0]!.label} issued the most: ${postRows[0]!.text}.`} className="mt-10">
           <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
@@ -473,7 +480,7 @@ export default async function VisaIssuancesPage() {
       />
       <StepBothSources here="/visa-issuances" groups={["consular"]} foldOnPhone foldOnWide />{" "}
       <GuideNext slug="immigrant-visa-interview-pause">{"The pause on immigrant visa interviews"}</GuideNext>{" "}
-      <DataProvenance datasets={["visa-issuances"]} />
+      <DataProvenance datasets={["visa-issuances", ...(yearbook ? [OHSS_DATASET] : [])]} />
     </div>
   );
 }

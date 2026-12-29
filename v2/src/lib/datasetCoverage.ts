@@ -65,6 +65,10 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     measured("Decided PERM cases only. A case still waiting isn't in here, so counts and durations describe finished cases."),
   "pw-disclosure":
     measured("Decided prevailing wage requests only, with the wage DOL determined. Pending requests are absent."),
+  "dol-selected-statistics":
+    official("DOL's own yearly count of its LCA, H-2A, H-2B and CW-1 programs: applications received, certified, denied and withdrawn, the positions certified and, except for CW-1, the share processed on time, as DOL rounds them."),
+  "dol-aewr":
+    official("DOL's H-2A wage rates (the adverse effect wage rate) by state: the lowest hourly pay for field and livestock work in each period DOL lists, from March 2023, one rate a state until October 2025 and two skill levels for H-2A and U.S. workers since. It also gives the monthly rate for range herding. Rates for other jobs aren't included."),
   "lca-disclosure":
     measured("Certified and denied H-1B labor condition applications only, with the wage offered."),
   "h2a-disclosure":
@@ -387,6 +391,14 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "iv-scheduling":
     official("For each US consulate, the month of documentarily complete cases the National Visa Center is scheduling interviews for, as State's IV Scheduling Status Tool printed it at each monthly update. It covers employment, family preference and immediate relative cases. It's NVC's paperwork queue, so it doesn't show an interview wait or whether a post is holding interviews."),
   // --- USCIS H-1B Employer Data Hub -------------------------------------------
+  "uscis-h1b-annual":
+    official("USCIS's yearly reports to Congress on H-1B: petitions filed and approved by fiscal year from 2000, and who the approved petitions were for from 2011 (country of birth, degree, job, age and middle pay). The reports of some years are scanned pictures and aren't read, so those years are left out."),
+  "ohss-yearbook":
+    official("Green cards and naturalizations by country of birth for the last ten fiscal years, green cards by kind (and by kind and country for the newest year), both totals every year since 1820 and 1907, and each state's figures from fiscal year 2013, from Homeland Security's Yearbook of Immigration Statistics, rounded to the nearest 10. It doesn't count temporary visas."),
+  "uscis-annual-report":
+    official("Credible and reasonable fear screenings referred and completed by fiscal year from 2019, and applications filed online from 2018, from the appendix of USCIS's yearly statistical report, rounded to the nearest hundred. The report's other counts are by form, which the quarterly files give."),
+  "uscis-siv":
+    official("Afghan and Iraqi special immigrant petitions (Form I-360) filed, approved, denied, closed and revoked for principal applicants each fiscal year from 2019, from USCIS's yearly report to Congress, with visas issued or status granted through fiscal year 2023. It doesn't count petitions filed with the State Department."),
   "uscis-h1b-hub":
     official("H-1B workers USCIS approved and denied per petitioner from FY2009, by the fiscal year of its FIRST decision. Appeals, revocations and pending petitions are excluded. The address is the petitioner's mailing address, which doesn't show where the work is."),
   "uscis-h2a-hub":
@@ -450,7 +462,9 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   ...SHEET_LABELS,
   "perm-cases": "Case data",
   "pw-disclosure": "Wage determinations",
+  "dol-aewr": "H-2A wage rates",
   "lca-disclosure": "LCA disclosures",
+  "dol-selected-statistics": "DOL yearly totals",
   "h2a-disclosure": "H-2A disclosures",
   "h2b-disclosure": "H-2B disclosures",
   "cw1-disclosure": "CW-1 disclosures",
@@ -604,6 +618,10 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "cbp-encounters": "CBP border encounters",
   "border-waits": "CBP border waits",
   "cbp-airport-waits": "CBP airport wait times",
+  "uscis-h1b-annual": "USCIS H-1B yearly reports",
+  "ohss-yearbook": "Homeland Security immigration yearbook",
+  "uscis-annual-report": "USCIS yearly statistical report",
+  "uscis-siv": "Afghan and Iraqi special immigrants",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   "uscis-h2a-hub": "USCIS H-2A Employer Data Hub",
   onet: "O*NET occupation data",

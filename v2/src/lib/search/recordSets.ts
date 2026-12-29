@@ -30,6 +30,12 @@ import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
+import { AEWR_DOC } from "@/lib/aewr";
+import { OHSS_DOC } from "@/lib/ohssYearbook";
+import { ANNUAL_REPORT_DOC } from "@/lib/uscisAnnualReport";
+import { SIV_DOC } from "@/lib/siv";
+import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
+import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
@@ -2790,6 +2796,352 @@ const DOL_TIMES: RecordSet = {
     "From DOL's processing times page (flag.dol.gov/processingtimes), every reading kept: the month of filings DOL is working on for each PERM queue and for wage requests, PERM's average days to a decision, and the PERM wage requests still waiting by the month received. Where DOL printed \"--\" the month is blank. DOL republishes about once a month; each date shows the reading recorded last.",
 };
 
+/** Each program's fiscal years in DOL's Selected Statistics (perm_docs, scripts/ingest_dol_selected_stats.py). */
+const DOL_YEARLY_FROM = `(${DOL_YEARLY_PROGRAMS.map(
+  (p) =>
+    `SELECT '${p}' AS program, json_extract(y.value, '$.fy') AS fy, json_extract(y.value, '$.asOf') AS as_of, ` +
+    `json_extract(y.value, '$.received.year') AS received, json_extract(y.value, '$.certified.year') AS certified, ` +
+    `json_extract(y.value, '$.denied.year') AS denied, json_extract(y.value, '$.withdrawn.year') AS withdrawn, ` +
+    `json_extract(y.value, '$.positionsCertified.year') AS positions, json_extract(y.value, '$.timelyPct.year') AS timely ` +
+    `FROM perm_docs AS d, json_each(d.json, '$.${p}.years') AS y WHERE d.key = '${DOL_YEARLY_DOC}'`,
+).join(" UNION ALL ")}) AS dol_yearly`;
+
+const DOL_YEARLY: RecordSet = {
+  key: "dol-yearly-totals",
+  label: "DOL's yearly totals for LCA, H-2A, H-2B and CW-1",
+  one: "program year",
+  many: "program years",
+  shelf: DOL_FIGURES,
+  table: "perm_docs",
+  from: DOL_YEARLY_FROM,
+  fields: [
+    { key: "program", label: "Program", kind: "choice", sql: "program", choices: DOL_YEARLY_NAMES },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2017 },
+    { key: "as_of", label: "Counted to", kind: "date", sql: "as_of" },
+    count("received", "Applications received", { bands: [0, 1000, 10_000, 100_000] }),
+    count("certified", "Certified", { bands: [0, 1000, 10_000, 100_000] }),
+    count("denied", "Denied", { bands: [0, 100, 1000] }),
+    count("withdrawn", "Withdrawn", { bands: [0, 100, 1000] }),
+    count("positions", "Positions certified", { bands: [0, 10_000, 100_000] }),
+    { key: "timely", label: "Processed on time", kind: "number", sql: "timely", unit: "percent" },
+  ],
+  title: "program",
+  tie: ["program", "fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "received", "certified", "denied"],
+  source:
+    "From DOL's Selected Statistics, one sheet per program and fiscal year, rounded as DOL prints them. Where DOL's quarters don't add up to its year's applications received, the year's figure is shown as printed.",
+};
+
+/** Who USCIS's approved H-1B petitions were for, a row per year, kind and name (perm_docs, scripts/ingest_uscis_h1b_reports.py). */
+const H1B_WHO_KINDS = { country: "Country of birth", education: "Highest degree", occupation: "Kind of job", age: "Age" } as const;
+const H1B_DOC_YEARS = (list: string) =>
+  `perm_docs AS d, json_each(d.json, '$.${list}') AS y WHERE d.key = '${H1B_ANNUAL_DOC}'`;
+const H1B_WHO_FROM = `(${Object.keys(H1B_WHO_KINDS)
+  .map(
+    (k) =>
+      `SELECT json_extract(y.value, '$.fy') AS fy, '${k}' AS kind, json_extract(c.value, '$[0]') AS name, ` +
+      `json_extract(c.value, '$[1]') AS approved FROM perm_docs AS d, json_each(d.json, '$.characteristics') AS y, ` +
+      `json_each(y.value, '$.${k}') AS c WHERE d.key = '${H1B_ANNUAL_DOC}'`,
+  )
+  .join(" UNION ALL ")}) AS h1b_who`;
+
+const H1B_WHO: RecordSet = {
+  key: "h1b-approvals-by-worker",
+  label: "H-1B approvals by birth country, degree, job and age",
+  one: "row",
+  many: "rows",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: H1B_WHO_FROM,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2011 },
+    { key: "kind", label: "Counted by", kind: "choice", sql: "kind", choices: H1B_WHO_KINDS },
+    { key: "name", label: "Country, degree, job or age", kind: "text", sql: "name" },
+    count("approved", "Petitions approved", { bands: [0, 100, 1000, 10_000, 100_000] }),
+  ],
+  title: "name",
+  tie: ["fy", "kind", "name"],
+  sort: { key: "approved", dir: "desc" },
+  lead: ["fy", "kind", "approved"],
+  source:
+    "From USCIS's yearly report to Congress on the characteristics of H-1B workers. Country lists hold the twenty largest each year. A petition isn't a person: an extension or a change of employer counts too.",
+};
+
+const H1B_YEARS: RecordSet = {
+  key: "h1b-petitions-by-year",
+  label: "H-1B petitions filed and approved each year, and the middle pay",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT p.fy, p.filed, p.approved, c.pay FROM (SELECT json_extract(y.value, '$.fy') AS fy, ` +
+    `json_extract(y.value, '$.filed') AS filed, json_extract(y.value, '$.approved') AS approved FROM ${H1B_DOC_YEARS("petitions")}) AS p ` +
+    `LEFT JOIN (SELECT json_extract(y.value, '$.fy') AS fy, json_extract(y.value, '$.pay.all') AS pay ` +
+    `FROM ${H1B_DOC_YEARS("characteristics")}) AS c ON c.fy = p.fy) AS h1b_years`,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2000 },
+    count("filed", "Petitions filed", { bands: [0, 100_000, 300_000] }),
+    count("approved", "Petitions approved", { bands: [0, 100_000, 300_000] }),
+    { key: "pay", label: "Middle yearly pay", kind: "number", sql: "pay", unit: "dollars" },
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["filed", "approved", "pay"],
+  source:
+    "From USCIS's yearly reports to Congress on H-1B petitions. A year no report here gives is left out, and so is the pay where its report wasn't read.",
+};
+
+/** DOL's H-2A wage rates, a row per state and period (perm_docs, scripts/ingest_dol_aewr.py). */
+const AEWR_FROM =
+  `(SELECT s.key AS state, json_extract(p.value, '$.from') AS starts, json_extract(p.value, '$.to') AS ends, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'single' THEN json_extract(s.value, '$[0]') END AS one_rate, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[0]') END AS h2a_1, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[1]') END AS h2a_2, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[2]') END AS us_1, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[3]') END AS us_2 ` +
+  `FROM perm_docs AS d, json_each(d.json, '$.periods') AS p, json_each(p.value, '$.rates') AS s ` +
+  `WHERE d.key = '${AEWR_DOC}') AS aewr`;
+
+const AEWR_RATE = (key: string, label: string): RecordField => ({ key, label, kind: "number", sql: key, unit: "dollars" });
+
+const AEWR: RecordSet = {
+  key: "h2a-wage-rates",
+  label: "H-2A wage rates by state",
+  one: "rate",
+  many: "rates",
+  shelf: DOL_FIGURES,
+  table: "perm_docs",
+  from: AEWR_FROM,
+  fields: [
+    { key: "state", label: "State", kind: "text", sql: "state" },
+    { key: "starts", label: "From", kind: "date", sql: "starts" },
+    { key: "ends", label: "To", kind: "date", sql: "ends" },
+    AEWR_RATE("h2a_1", "H-2A worker, level I"),
+    AEWR_RATE("h2a_2", "H-2A worker, level II"),
+    AEWR_RATE("us_1", "U.S. worker, level I"),
+    AEWR_RATE("us_2", "U.S. worker, level II"),
+    AEWR_RATE("one_rate", "One rate (before October 2025)"),
+  ],
+  title: "state",
+  tie: ["state", "starts"],
+  sort: { key: "starts", dir: "desc" },
+  lead: ["starts", "h2a_1", "h2a_2", "one_rate"],
+  source:
+    "From DOL's H-2A adverse effect wage rates page: the lowest hourly pay for field and livestock work, by state and the days it applied. Before October 2025 there was one rate a state; since then there are two skill levels, for H-2A and U.S. workers.",
+};
+
+/** Afghan and Iraqi special immigrant petitions, a row per year and nationality (perm_docs, scripts/ingest_uscis_siv.py). */
+const SIV_NATIONALITIES = { afghan: "Afghan", iraqi: "Iraqi" } as const;
+const SIV_FROM = `(${Object.keys(SIV_NATIONALITIES)
+  .map(
+    (n) =>
+      `SELECT json_extract(y.value, '$.fy') AS fy, '${n}' AS nationality, ` +
+      ["filed", "approved", "denied", "closed", "revoked", "visas", "familyVisas"]
+        .map((k) => `json_extract(y.value, '$.${n}.${k}') AS ${k}`)
+        .join(", ") +
+      ` FROM perm_docs AS d, json_each(d.json, '$.years') AS y WHERE d.key = '${SIV_DOC}'`,
+  )
+  .join(" UNION ALL ")}) AS siv`;
+
+const SIV: RecordSet = {
+  key: "afghan-iraqi-special-immigrants",
+  label: "Afghan and Iraqi special immigrants",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: SIV_FROM,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2019 },
+    { key: "nationality", label: "Nationality", kind: "choice", sql: "nationality", choices: SIV_NATIONALITIES },
+    count("filed", "Petitions filed"),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    count("closed", "Closed"),
+    count("revoked", "Revoked"),
+    count("visas", "Visas to applicants"),
+    count("familyVisas", "Visas to family members"),
+  ],
+  title: "nationality",
+  tie: ["fy", "nationality"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "approved", "denied"],
+  source:
+    "From USCIS's yearly report to Congress on Afghan and Iraqi special immigrant petitions (Form I-360). Petitions count the principal applicant. Visas are in the reports to fiscal year 2023 only.",
+};
+
+/** Two yearly tables of USCIS's statistical report (perm_docs, scripts/ingest_uscis_annual_report.py). */
+const ANNUAL_REPORT_FROM = (list: string, columns: Record<string, string>) =>
+  `(SELECT ${Object.entries(columns)
+    .map(([as, path]) => `json_extract(y.value, '$.${path}') AS ${as}`)
+    .join(", ")} FROM perm_docs AS d, json_each(d.json, '$.${list}') AS y WHERE d.key = '${ANNUAL_REPORT_DOC}') AS annual_${list}`;
+
+const FEAR_YEARS: RecordSet = {
+  key: "uscis-fear-screenings-by-year",
+  label: "Credible and reasonable fear screenings by year",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: ANNUAL_REPORT_FROM("fear", {
+    fy: "fy",
+    credible_referred: "credibleReferred",
+    credible_completed: "credibleCompleted",
+    reasonable_referred: "reasonableReferred",
+    reasonable_completed: "reasonableCompleted",
+  }),
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2019 },
+    count("credible_referred", "Credible fear referrals"),
+    count("credible_completed", "Credible fear completed"),
+    count("reasonable_referred", "Reasonable fear referrals"),
+    count("reasonable_completed", "Reasonable fear completed"),
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["credible_referred", "credible_completed"],
+  source: "From the appendix of USCIS's yearly statistical report, every asylum office together, rounded to the nearest hundred.",
+};
+
+const ONLINE_FILINGS: RecordSet = {
+  key: "uscis-online-filings",
+  label: "Applications filed online with USCIS each year",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: ANNUAL_REPORT_FROM("online", { fy: "fy", forms: "forms", fees: "fees", total: "total" }),
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2018 },
+    count("forms", "Forms filed online"),
+    count("fees", "Immigrant fees paid online"),
+    count("total", "All filed or paid online"),
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["forms", "total"],
+  source: "From USCIS's yearly statistical report. Which forms can be filed online has grown year by year.",
+};
+
+/** Homeland Security's yearbook tables (perm_docs, scripts/ingest_ohss_yearbook.py), rounded to the nearest 10. */
+const OHSS_SOURCE = "From Homeland Security's Yearbook of Immigration Statistics and its state data file, rounded to the nearest 10. A withheld figure is blank.";
+
+/** A row per country and year from one of the yearbook's by-country-of-birth tables. */
+const OHSS_COUNTRY_YEARS = (table: string) =>
+  `(SELECT json_extract(c.value, '$.name') AS country, json_extract(d.json, '$.${table}.years[' || v.key || ']') AS fy, v.value AS people ` +
+  `FROM perm_docs AS d, json_each(d.json, '$.${table}.countries') AS c, json_each(c.value, '$.values') AS v ` +
+  `WHERE d.key = '${OHSS_DOC}') AS ohss_${table}`;
+
+const ohssCountrySet = (table: string, key: string, label: string, people: string): RecordSet => ({
+  key,
+  label,
+  one: "country and year",
+  many: "countries and years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: OHSS_COUNTRY_YEARS(table),
+  fields: [
+    { key: "country", label: "Country of birth", kind: "text", sql: "country", words: true, group: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2015 },
+    count("people", people),
+  ],
+  title: "country",
+  tie: ["country", "fy"],
+  sort: { key: "people", dir: "desc" },
+  lead: ["fy", "people"],
+  source: OHSS_SOURCE,
+});
+
+const GREEN_CARD_COUNTRIES = ohssCountrySet("greenCards", "green-cards-by-country", "Green cards granted by country of birth", "Green cards");
+const CITIZEN_COUNTRIES = ohssCountrySet("citizens", "new-citizens-by-country", "New citizens by country of birth", "People naturalized");
+
+const GREEN_CARD_MIX: RecordSet = {
+  key: "green-cards-by-country-and-kind",
+  label: "Green cards by country of birth and kind, newest year",
+  one: "country",
+  many: "countries",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT c.key AS country, json_extract(d.json, '$.fy') AS fy, ` +
+    ["relatives", "family", "employment", "diversity", "refugees", "other"]
+      .map((as, i) => `json_extract(c.value, '$[${i}]') AS ${as}`)
+      .join(", ") +
+    ` FROM perm_docs AS d, json_each(d.json, '$.classesByCountry.countries') AS c WHERE d.key = '${OHSS_DOC}') AS ohss_mix`,
+  fields: [
+    { key: "country", label: "Country of birth", kind: "text", sql: "country", words: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2024 },
+    count("employment", "Employment preferences"),
+    count("relatives", "Immediate relatives of citizens"),
+    count("family", "Family preferences"),
+    count("diversity", "Diversity visa"),
+    count("refugees", "Refugees and asylees"),
+    count("other", "Other"),
+  ],
+  title: "country",
+  tie: ["country"],
+  sort: { key: "employment", dir: "desc" },
+  lead: ["employment", "relatives", "family"],
+  source: OHSS_SOURCE,
+};
+
+const STATE_IMMIGRATION: RecordSet = {
+  key: "green-cards-by-state",
+  label: "Green cards, new citizens and refugees by state",
+  one: "state and year",
+  many: "states and years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT ` +
+    ["state", "fy", "greenCards", "adjustments", "newArrivals", "naturalizations", "refugees", "asylees"]
+      .map((k) => `json_extract(r.value, '$.${k}') AS ${k}`)
+      .join(", ") +
+    ` FROM perm_docs AS d, json_each(d.json, '$.states') AS r WHERE d.key = '${OHSS_DOC}') AS ohss_states`,
+  fields: [
+    { key: "state", label: "State", kind: "text", sql: "state", words: true, group: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2013 },
+    count("greenCards", "Green cards"),
+    count("adjustments", "Granted inside the US"),
+    count("newArrivals", "New arrivals"),
+    count("naturalizations", "New citizens"),
+    count("refugees", "Refugee arrivals"),
+    count("asylees", "Granted asylum"),
+  ],
+  title: "state",
+  tie: ["state", "fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "greenCards", "naturalizations"],
+  source: OHSS_SOURCE,
+};
+
+const IMMIGRATION_HISTORY: RecordSet = {
+  key: "green-cards-and-citizens-since-1820",
+  label: "Green cards and new citizens every year since 1820",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT json_extract(r.value, '$.fy') AS fy, json_extract(r.value, '$.greenCards') AS greenCards, json_extract(r.value, '$.citizens') AS citizens ` +
+    `FROM perm_docs AS d, json_each(d.json, '$.history') AS r WHERE d.key = '${OHSS_DOC}') AS ohss_history`,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 1820 },
+    count("greenCards", "Green cards"),
+    count("citizens", "New citizens"),
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["greenCards", "citizens"],
+  source: OHSS_SOURCE,
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3739,6 +4091,18 @@ export const RECORD_SETS: readonly RecordSet[] = [
   DAILY_DECISIONS,
   RECRUITMENT_MONTHS,
   DOL_TIMES,
+  DOL_YEARLY,
+  H1B_WHO,
+  H1B_YEARS,
+  AEWR,
+  SIV,
+  FEAR_YEARS,
+  ONLINE_FILINGS,
+  GREEN_CARD_COUNTRIES,
+  GREEN_CARD_MIX,
+  CITIZEN_COUNTRIES,
+  STATE_IMMIGRATION,
+  IMMIGRATION_HISTORY,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,

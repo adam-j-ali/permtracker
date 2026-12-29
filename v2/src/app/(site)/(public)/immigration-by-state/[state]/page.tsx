@@ -31,6 +31,8 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getAsylumMonths, getFearMonths, getI140Places } from "@/lib/db/uscisRecords";
 import { asylumYears, fearYears, i140PlaceOfState, SCREENINGS } from "@/lib/uscisRecords";
 import { StateI140 } from "@/components/uscis/I140Places";
+import { StateGreenCards } from "@/components/ohss/YearbookSections";
+import { getOhssYearbook } from "@/lib/db/ohssYearbook";
 import { getFirmRanksSummary } from "@/lib/db/firmRanks";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getIceDetention } from "@/lib/db/iceDetention";
@@ -154,7 +156,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const offices = servingOffices(code);
   const today = easternDay();
 
-  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms, asylumMonths, fearMonths, i140] = await Promise.all([
+  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms, asylumMonths, fearMonths, i140, yearbook] = await Promise.all([
     getUscisPosted(),
     getN400Offices(),
     getI130Offices(),
@@ -168,6 +170,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
     getAsylumMonths().catch(softFail("immigration-by-state/asylum", [])),
     getFearMonths().catch(softFail("immigration-by-state/fear", [])),
     getI140Places(i140PlaceOfState(code)).catch(softFail("immigration-by-state/i140", [])),
+    getOhssYearbook().catch(softFail("immigration-by-state/yearbook", null)),
   ]);
 
   const postedAt = (form: string, subtype: string, office: string): number | null =>
@@ -529,6 +532,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </p>
         </section>
       ) : null}{" "}
+      <StateGreenCards rows={yearbook?.states.filter((r) => r.state === name) ?? []} place={place} />{" "}
       <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
         <h2 id="faq-title" className={SECTION_TITLE}>
           Common questions
