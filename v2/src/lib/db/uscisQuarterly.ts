@@ -54,6 +54,12 @@ export interface UscisFormQuarter {
   total: UscisFormRow | null;
 }
 
+/**
+ * The first fiscal year the form and office pages draw. The tables also hold the older printings (from FY2013), which
+ * name their lines and offices differently; the master search reads those.
+ */
+export const PAGES_FROM_FY = 2024;
+
 const num = (v: unknown): number | null =>
   v === null || v === undefined || v === "" ? null : Number(v);
 /** A median: USCIS prints 0.0 where it computed none (every quarter of some forms), which is no figure, not zero months. */
@@ -122,8 +128,8 @@ export interface UscisFormHistoryPoint {
 export const getUscisFormHistory = cache(async (form: string): Promise<UscisFormHistoryPoint[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, title, median_months, pending, received, completed
-       FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter, rowid`,
-    [form],
+       FROM uscis_form_quarters WHERE form = ? AND fy >= ? ORDER BY fy, quarter, rowid`,
+    [form, PAGES_FROM_FY],
   ).catch(beforeFirstLoad([]));
   return list.map((r) => ({
     fy: Number(r.fy),
@@ -146,8 +152,8 @@ export const getUscisFormHistory = cache(async (form: string): Promise<UscisForm
 export const getUscisFormRows = cache(async (form: string): Promise<FormQuarterRow[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, title, received, approved, denied, completed, pending, median_months
-       FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter, rowid`,
-    [form],
+       FROM uscis_form_quarters WHERE form = ? AND fy >= ? ORDER BY fy, quarter, rowid`,
+    [form, PAGES_FROM_FY],
   );
   return list.map((r) => ({
     fy: Number(r.fy),
@@ -184,9 +190,9 @@ export const getUscisFormMedian = cache(
     const r = await one<Record<string, unknown>>(
       `SELECT form, title, median_months, fy, quarter, quarter_end, pending, completed
          FROM uscis_form_quarters
-        WHERE form = ? AND median_months > 0${titleContains ? " AND title LIKE ?" : ""}
+        WHERE form = ? AND fy >= ? AND median_months > 0${titleContains ? " AND title LIKE ?" : ""}
         ORDER BY fy DESC, quarter DESC LIMIT 1`,
-      titleContains ? [form, `%${titleContains}%`] : [form],
+      titleContains ? [form, PAGES_FROM_FY, `%${titleContains}%`] : [form, PAGES_FROM_FY],
     ).catch(beforeFirstLoad(null));
     if (!r || r.median_months === null || r.median_months === undefined) return null;
     return {
@@ -206,9 +212,9 @@ export const getUscisFormMedian = cache(
 export const getUscisFormMedianSeries = cache(async (form: string, quarters = 8): Promise<{ fy: number; quarter: number; months: number }[]> => {
   const got = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, median_months FROM uscis_form_quarters
-      WHERE form = ? AND median_months > 0
+      WHERE form = ? AND fy >= ? AND median_months > 0
       ORDER BY fy DESC, quarter DESC LIMIT ?`,
-    [form, quarters],
+    [form, PAGES_FROM_FY, quarters],
   ).catch(beforeFirstLoad([] as Record<string, unknown>[]));
   return got
     .map((r) => ({ fy: Number(r.fy), quarter: Number(r.quarter), months: Number(r.median_months) }))
@@ -291,14 +297,16 @@ export const getI485Offices = cache(async (): Promise<I485Offices | null> => {
   };
 });
 
+
 /**
- * Every loaded quarter of the office file, oldest first: the year an office's own page draws. One read of a small
- * table, a hundred rows a quarter.
+ * Every quarter of the office file from PAGES_FROM_FY, oldest first: the years an office's own page draws. One
+ * read of a small table, a hundred rows a quarter.
  */
 export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, state, office, code, suppressed, quarter_end, source_file, ${OFFICE_COLS.join(", ")}
-       FROM uscis_i485_offices ORDER BY fy, quarter, rowid`,
+       FROM uscis_i485_offices WHERE fy >= ? ORDER BY fy, quarter, rowid`,
+    [PAGES_FROM_FY],
   ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
   const out: Array<OfficeQuarter & { byCode: Record<string, OfficeRow> }> = [];
   for (const r of list) {
@@ -337,9 +345,9 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
        FROM ${table}
-      WHERE code = ?
+      WHERE code = ? AND fy >= ?
       ORDER BY fy, quarter`,
-    [code],
+    [code, PAGES_FROM_FY],
   );
   return {
     newest: { fy: Number(head.fy), quarter: Number(head.quarter) },
@@ -523,7 +531,9 @@ export const getEbAwaitingVisa = cache(async (): Promise<EbAwaitingVisa | null> 
  */
 export const getEbAwaitingHistory = cache(async (): Promise<AwaitingHistory> => {
   const got = await rows<{ as_of: string; country: string; category: string; count: number | string }>(
-    "SELECT as_of, country, category, count FROM uscis_eb_awaiting_visa ORDER BY as_of",
+    "SELECT as_of, country, category, count FROM uscis_eb_awaiting_visa WHERE as_of >= ? ORDER BY as_of",
+    // A fiscal year starts in October. The older sheets count the 4th and 5th preferences whole, so they'd break a line.
+    [`${PAGES_FROM_FY - 1}-10`],
   ).catch(beforeFirstLoad([]));
   return packAwaiting(got.map((r) => ({ asOf: String(r.as_of), country: String(r.country), category: String(r.category), count: Number(r.count) })));
 });
