@@ -160,15 +160,18 @@ const step = (id: string, label: string, median: number | null, n = 12, windowDa
 });
 
 describe("a USCIS office's page", () => {
-  it("answers how long first: USCIS's posted time with its posting's day, in 25 words at most", async () => {
+  it("answers first with the office's own quarter, in 25 words at most, then USCIS's posted time with its posting's day", async () => {
     const { container, text } = await page("hartford-connecticut");
-    expect(container.querySelector("h1")?.textContent).toBe("I-485s at the Hartford field office");
-    expect(lead(container)).toBe("USCIS posts 9.5 months for employment-based I-485s at every field office, as of October 19, 2026.");
+    expect(container.querySelector("h1")?.textContent).toBe("I-485 processing time at the Hartford field office");
+    expect(lead(container)).toBe(
+      "I-485 processing time at the Hartford field office, Apr to Jun 2026: 266 employment-based approved (down from 460), 2,699 waiting (up from 1,874).",
+    );
+    expect(text).toContain("USCIS posts 9.5 months for employment-based I-485s at every field office, as of October 19, 2026.");
     expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
     expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, employment-based", value: "9.5 months" }]);
     expect(text).toContain("For every field office together, in USCIS's October 19, 2026 posting.");
-    // The office's own counts stay, with their day, in the quarter's ledger under the answer.
-    const ledger = container.querySelector("#quarters [data-answer]")!;
+    // The office's own counts lead the first screen, with their day, in the quarter's ledger.
+    const ledger = container.querySelector("#this-quarter [data-answer]")!;
     expect(ledger.textContent).toContain("2,699");
     expect(ledger.textContent).toContain("employment-based I-485s pending here");
     expect(ledger.textContent).toContain("through Jun 30 2026");
@@ -192,10 +195,9 @@ describe("a USCIS office's page", () => {
       ],
     });
     const { container, text } = await page("hartford-connecticut");
-    expect(lead(container)).toBe(
+    expect(text).toContain(
       "USCIS posts 9.5 months for employment-based I-485s at every field office and 14.5 months for family-based ones here, as of October 19, 2026.",
     );
-    expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
     // More employment-based cases are pending here, so the page opens on them: the family-based card waits in its group.
     expect(cards(container)).toEqual([
       { kind: "official", label: "Posted time, employment-based", value: "9.5 months" },
@@ -210,17 +212,22 @@ describe("a USCIS office's page", () => {
     expect(text).toContain("The median of 9 people here, in the last 6 months.");
   });
 
-  it("answers with what people here report when USCIS posts no time it can give, and with the office's counts at a center", async () => {
+  it("answers with USCIS's posted time, then what people report, where the newest file doesn't list the office, and with its counts at a center", async () => {
     getUscisPosted.mockResolvedValueOnce(null);
     getOfficeSummary.mockResolvedValueOnce({ today: "2026-11-25", cases: 30, steps: [step("i485-gc", "I-485 filed to green card", 295)] });
-    const hartford = await page("hartford-connecticut");
-    expect(lead(hartford.container)).toBe("People whose I-485 was here report a median of 295 days from filing to the green card, in the last 12 months.");
+    const anchorage = await page("anchorage-alaska");
+    expect(lead(anchorage.container)).toBe("People whose I-485 was here report a median of 295 days from filing to the green card, in the last 12 months.");
     const nbc = await page("national-benefits-center");
     expect(lead(nbc.container)).toBe(
-      "The National Benefits Center held 61,000 employment-based I-485s on June 30, 2026, by USCIS's own count. It approved 9,500 in the three months before.",
+      "I-485 processing time at the National Benefits Center, Apr to Jun 2026: 9,500 employment-based approved (up from 9,000), 61,000 waiting (up from 60,000).",
     );
     expect(lead(nbc.container).split(/\s+/).length).toBeLessThanOrEqual(25);
-    expect(nbc.container.querySelector("#how-long")).toBeNull();
+  });
+
+  it("never prints a withheld count as a number in the first sentence", async () => {
+    getI485OfficeQuarters.mockResolvedValueOnce([quarter(2026, 3, "2026-06-30", [row("HAR", "Hartford", "Connecticut", [null, null, null, 0])])]);
+    const { container } = await page("hartford-connecticut");
+    expect(lead(container)).toBe("I-485 processing time at the Hartford field office, Apr to Jun 2026: 1 to 9 employment-based approved, 0 waiting.");
   });
 
   it("says a center USCIS's file only lists as deciding cases holds none, once, and never ranks or paces a pile of zero", async () => {
@@ -233,7 +240,7 @@ describe("a USCIS office's page", () => {
     getUscisPosted.mockResolvedValueOnce(null);
     const { container, text } = await page("national-benefits-center");
     expect(lead(container)).toBe(
-      "The National Benefits Center decided 2,288 employment-based I-485s in the three months to September 30, 2026, by USCIS's own count: 761 approved, 1,527 denied.",
+      "I-485 processing time at the National Benefits Center, Jul to Sep 2026: 761 employment-based approved (down from 3,531), 1,527 denied (up from 993), none waiting.",
     );
     expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
     expect(text).toContain("USCIS's file lists no I-485 as received by or waiting at this center in any of these quarters, only the ones it decided.");
@@ -424,14 +431,14 @@ describe("a USCIS office's page", () => {
 
   it("names a center as a center and claims no field-office time for it", async () => {
     const { container, text } = await page("national-benefits-center");
-    expect(container.querySelector("h1")?.textContent).toBe("I-485s at the National Benefits Center");
+    expect(container.querySelector("h1")?.textContent).toBe("I-485 processing time at the National Benefits Center");
     expect(text).not.toContain("The processing time USCIS posts");
     expect(text).toContain("largest pile of 1 centers");
   });
 
   it("shows no figures for an office the newest file doesn't list", async () => {
     const { container, text } = await page("anchorage-alaska");
-    expect(container.querySelector("h1")?.textContent).toBe("I-485s at the Anchorage field office");
+    expect(container.querySelector("h1")?.textContent).toBe("I-485 processing time at the Anchorage field office");
     expect(container.querySelector("table")).toBeNull();
     expect(text).toContain("USCIS's newest quarterly file doesn't list the Anchorage field office");
   });

@@ -103,6 +103,7 @@ describe("questionFor", () => {
   it.each([
     ["My i485J & 485 eb-2 e21 ROW has been moved from NBC to san bernardino FO. What is the processing time usually this FO takes to approve?", "/i485-by-field-office/san-bernardino-california"],
     ["san bernardino field office processing time", "/i485-by-field-office/san-bernardino-california"],
+    ["compare two field offices for the I-485", "/i485-by-field-office#two-offices"],
     ["how long does the i-485 take in Los Angeles County", "/i485-by-field-office/los-angeles-county-california"],
     ["i485 wait at portland field office", "/uscis-processing-times/i-485"],
     ["i485 wait at portland maine field office", "/i485-by-field-office/portland-maine"],
