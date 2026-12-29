@@ -2,6 +2,7 @@
 
 import type { LineSpeed, N400Line } from "@/lib/n400Line";
 import { formatInt } from "@/lib/format";
+import type { FigureSpec } from "@/lib/shareSpecs";
 import { monthYear } from "@convex/lib/months";
 
 /** Past this share decided, the reader's question isn't when: it's why theirs is still open. */
@@ -28,6 +29,9 @@ export function rangeWords(line: N400Line): string {
   return r.from === r.to ? `Around ${month(r.from)}` : `Between ${month(r.from)} and ${month(r.to)}`;
 }
 
+/** The range inside a sentence; a range that opens with a month keeps its capital. */
+const rangeInSentence = (line: N400Line): string => rangeWords(line).replace(/^(Between|Around|More)\b/, (w) => w.toLowerCase());
+
 /** The sentence under it, by the last year's speed, then what the spread is. */
 export function answerWords(line: N400Line, place: string): string {
   const year = speedOf(line, "year") ?? line.speeds[0];
@@ -40,7 +44,7 @@ export function answerWords(line: N400Line, place: string): string {
 
 /** The answer for everyone who filed in one month, by the last year's speed first and then the span: one sentence. */
 export function filedMonthWords(line: N400Line, filed: string): string {
-  const range = rangeWords(line).replace(/^\w/, (c) => c.toLowerCase());
+  const range = rangeInSentence(line);
   const half = speedOf(line, "year")?.half;
   return half
     ? `At this office's speed of the last 12 months, half of the cases filed in ${month(filed)} and still waiting are decided by about ${month(half)}. Its fastest and slowest recent speeds make that ${range}.`
@@ -52,3 +56,24 @@ const oneIn100 = (share: number): string => (share < 0.01 ? "Fewer than 1 in 100
 /** Who's in front, and how many who filed that day are done. */
 export const aheadWords = (line: N400Line): string =>
   `${oneIn100(line.done)} people who filed then have a decision already. About ${formatInt(line.ahead)} of the ${formatInt(line.waiting)} waiting at the end of ${month(line.countedTo)} filed before you.`;
+
+/** The answer to send: the filing month, never the day, and the page it came from. */
+export function shareWords(line: N400Line, filed: string, place: string, path: string): string {
+  const range = halfRange(line) ? `likely decided ${rangeInSentence(line)}` : "its decision looks more than ten years away";
+  const half = speedOf(line, "year")?.half;
+  const usual = half ? `, about ${month(half)} at the speed of the last 12 months` : "";
+  return `N-400 filed in ${month(filed.slice(0, 7))} in ${place}: ${range}${usual}. permtracker.app${path}`;
+}
+
+/** The same answer as a picture. */
+export function sharePicture(line: N400Line, filed: string, place: string): FigureSpec {
+  const half = speedOf(line, "year")?.half ?? null;
+  return {
+    kind: "figure",
+    kicker: `N-400, ${place}`,
+    title: `Filed in ${month(filed.slice(0, 7))}: when is it decided?`,
+    value: half ? month(half) : rangeWords(line),
+    ...(half ? { unit: "at the speed of the last 12 months" } : {}),
+    under: [...(half ? [rangeWords(line)] : []), `${oneIn100(line.done)} who filed then are decided`],
+  };
+}

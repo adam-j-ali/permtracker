@@ -19,7 +19,7 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { NextTool } from "@/components/tools/NextTool";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import {
@@ -27,6 +27,7 @@ import {
   airportAnswer,
   airportBySlug,
   airportHref,
+  airportPlace,
   averageMinutes,
   bestAndWorst,
   dayWords,
@@ -69,7 +70,7 @@ export async function generateMetadata({ params }: { params: Promise<{ airport: 
   const window = await getAirportWindow();
   const path = airportHref(a.code);
   const fitted = fitTitle(a.code, TITLE_FRAMES);
-  const description = `How long customs and immigration take at ${a.name} (${a.code}) in ${a.city}: average waits, the best and worst hours to land, each terminal.`;
+  const description = `How long customs and immigration take at ${airportPlace(a)}: average waits, the best and worst hours to land, each terminal.`;
   return withSocialCard(
     {
       title: metadataTitle(fitted),
@@ -86,14 +87,22 @@ export async function generateMetadata({ params }: { params: Promise<{ airport: 
 function trendOf(now: Sums | null, before: Sums | null): FigureTrend | undefined {
   const a = now ? enoughAverage(now.nonSum, now.nonPax) : null;
   const b = before ? enoughAverage(before.nonSum, before.nonPax) : null;
-  if (a === null || b === null) return undefined;
-  if (a === b) return { text: "The same as the 4 weeks before", dir: "level", tone: "neutral" };
+  if (a === null || b === null || a === b) return undefined;
   return {
     text: `${waitWords(Math.abs(a - b))} ${a > b ? "longer" : "shorter"} than the 4 weeks before`,
     dir: a > b ? "up" : "down",
     tone: a > b ? "bad" : "good",
   };
 }
+
+/** Fewer hours than this with enough passengers and a chart of the whole day is mostly empty: they're listed. */
+const HOURS_TO_CHART = 12;
+
+const hourRows = (hours: readonly UsualHour[], who: "non" | "us"): BarRow[] =>
+  hours.flatMap((h) => {
+    const value = h[who];
+    return value === null ? [] : [{ key: String(h.hour), label: hourWords(h.hour), value, text: waitWords(value), tone: who === "non" ? ("yellow" as const) : ("blue" as const) }];
+  });
 
 const hourColumns = (hours: readonly UsualHour[], who: "non" | "us", words: string): Column[] =>
   hours.map((h) => {
@@ -195,6 +204,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
   });
   // Two charts side by side share one scale, so a taller column is a longer wait in either.
   const hourTop = Math.max(1, ...hours.flatMap((h) => [h.non ?? 0, h.us ?? 0]));
+  const charted = hours.filter((h) => h.non !== null || h.us !== null).length >= HOURS_TO_CHART;
   const monthsNon = monthColumns(detail.months, "non", "Non-US passengers", window.to);
   const monthsUs = monthColumns(detail.months, "us", "US citizens", window.to);
   const monthTop = Math.max(1, ...monthsNon.map((c) => c.value), ...monthsUs.map((c) => c.value));
@@ -218,7 +228,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         <p className="mt-4 text-lg leading-relaxed" data-answer="">
           {keepWhole(answer)}
         </p>{" "}
-        <p className="mt-2 text-base text-soft">{`${a.name}, ${a.city}, ${a.state}. CBP's figures run to ${dayWords(window.to)}.`}</p>{" "}
+        <p className="mt-2 text-base text-soft">{`${airportPlace(a)}. CBP's figures run to ${dayWords(window.to)}.`}</p>{" "}
         <AnswerShare line={answer} path={path} />{" "}
         <NextTool href="/guides/travel-while-i-485-is-pending">Check what to carry at the desk</NextTool>
       </header>{" "}
@@ -276,25 +286,29 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
       <FigurePlate
         title="Usual wait by arrival hour"
         subject={pick ? `Best ${hourWords(pick.best.hour)}, worst ${hourWords(pick.worst.hour)}` : "Each hour of the day"}
-        caption={`Average wait of passengers on flights landing in each hour, ${hourSpan}. An empty frame is an hour with too few passengers to say.`}
+        caption={`Average wait of passengers on flights landing in each hour, ${hourSpan}. ${charted ? "An empty frame is an hour with too few passengers to say." : "Hours with too few passengers to say aren't listed."}`}
         source="CBP Airport Wait Times"
         className="mt-10"
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           {(["non", "us"] as const).map((who) => (
             <div key={who}>
-              <p className="font-heading text-lg font-bold">{who === "non" ? "Non-US passengers" : "US citizens"}</p>{" "}
-              <ColumnChart
-                columns={hourColumns(hours, who, who === "non" ? "Non-US passengers" : "US citizens")}
-                tone={who === "non" ? "yellow" : "blue"}
-                label={`${who === "non" ? "Non-US passengers'" : "US citizens'"} usual wait at ${a.code} by arrival hour`}
-                first="Midnight"
-                last="11 PM"
-                unit="minutes"
-                scaleMax={hourTop}
-                format={waitWords}
-                gapKey="Too few passengers"
-              />
+              <p className="font-heading text-lg font-bold">{keepWhole(who === "non" ? "Non-US passengers" : "US citizens")}</p>{" "}
+              {charted ? (
+                <ColumnChart
+                  columns={hourColumns(hours, who, who === "non" ? "Non-US passengers" : "US citizens")}
+                  tone={who === "non" ? "yellow" : "blue"}
+                  label={`${who === "non" ? "Non-US passengers'" : "US citizens'"} usual wait at ${a.code} by arrival hour`}
+                  first="Midnight"
+                  last="11 PM"
+                  unit="minutes"
+                  scaleMax={hourTop}
+                  format={waitWords}
+                  gapKey="Too few passengers"
+                />
+              ) : (
+                <BarRows rows={hourRows(hours, who)} max={hourTop} label={`${who === "non" ? "Non-US passengers'" : "US citizens'"} usual wait at ${a.code} by arrival hour`} className="mt-3" />
+              )}
             </div>
           ))}
         </div>
@@ -353,7 +367,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
           <h2 id="terminals-title" className={SECTION_TITLE}>
             {terminalWord}
           </h2>{" "}
-          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{`Average wait of non-US passengers, ${span}. A longer bar is a longer wait.`}</p>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft"><KeepWhole>{`Average wait of non-US passengers, ${span}. A longer bar is a longer wait.`}</KeepWhole></p>{" "}
           <BarRows inline rows={terminals} label={`Average wait at each ${a.code} terminal`} className="mt-5" />
         </section>
       ) : null}{" "}

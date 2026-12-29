@@ -40,15 +40,16 @@ const ANSWER = "Pick your state to see which USCIS field offices and immigration
 // The court counts are read; EOIR's file changes monthly.
 export const revalidate = 86400;
 
-const counted = (n: number, one: string): string => `${n === 0 ? "no" : n} ${one}${n > 1 ? "s" : ""}`;
+const counted = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export default async function ImmigrationByStatePage() {
   const courtsDoc = await getEoirCourts().catch(softFail("immigration-by-state/courts", undefined));
   const states = IMMIGRATION_STATES.map((code) => {
     const offices = servingOffices(code);
-    const officeWords = `${offices.length} field ${offices.length === 1 ? "office" : "offices"}`;
-    // A failed court read says nothing about courts.
-    const courtWords = courtsDoc ? counted(courtsWaitingIn(courtsDoc, code).length, "immigration court") : null;
+    const officeWords = counted(offices.length, "field office");
+    // A state with no court, or a failed court read, says nothing about courts.
+    const courts = courtsDoc ? courtsWaitingIn(courtsDoc, code).length : 0;
+    const courtWords = courts > 0 ? counted(courts, "court") : null;
     return { code, name: US_STATE_NAMES[code]!, href: immigrationStatePath(code), offices, officeWords, courtWords };
   });
   return (

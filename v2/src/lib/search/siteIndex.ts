@@ -15,6 +15,7 @@ import {
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { searchRows } from "@/lib/search/rowsHref";
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { AIRPORTS, airportHref, airportNamed } from "@/lib/airportWaits";
 import { FORM_SAID, trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
@@ -275,6 +276,11 @@ export function staticIndex(): SiteIndexEntry[] {
       "USCIS offices",
       `${o.code} ${o.state} uscis field office fo n-400 n400 citizenship naturalization interview oath how long wait when decided estimate`,
     );
+  }
+  // Each airport's passport control waits ("jfk customs wait time", "orlando airport immigration line"); the subject
+  // comes first, so a bare city's name still opens its USCIS office.
+  for (const a of AIRPORTS) {
+    add({ href: airportHref(a.code), name: `Airport wait times: ${airportNamed(a)}` }, "Airports", `${a.code} ${a.city} ${a.state} ${a.words} airport customs immigration passport control line how long arrivals`);
   }
   // The places USCIS posts times for outside the quarterly file ("scops processing time", "ipo eb-5").
   for (const code of IMMIGRATION_STATES) {

@@ -121,7 +121,8 @@ export default async function N400ByFieldOfficePage() {
       <header>
         <PagePicture name="certificate" />{" "}
         <h1 className={PAGE_TITLE}>
-          <KeepWhole>{"N-400 processing time by field office"}</KeepWhole>
+          <KeepWhole>{"N-400 processing time by "}</KeepWhole>
+          <span className="whitespace-nowrap">field office</span>
         </h1>{" "}
         {answer ? (
           <>

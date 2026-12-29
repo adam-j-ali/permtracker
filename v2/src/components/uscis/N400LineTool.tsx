@@ -9,17 +9,22 @@
 import { useId, useMemo, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
+import { LinePicture } from "@/components/tools/LinePicture";
 import { NextTool } from "@/components/tools/NextTool";
 import { SpeedBars } from "@/components/uscis/SpeedBars";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { estimateN400Line } from "@/lib/n400Line";
 import { countryMonths, n400Place, officeQuarters, WHOLE_COUNTRY, type N400Counts } from "@/lib/n400Offices";
-import { aheadWords, answerWords, nearlyAllDecided, rangeWords } from "@/lib/n400Words";
+import { aheadWords, answerWords, nearlyAllDecided, rangeWords, sharePicture, shareWords } from "@/lib/n400Words";
 import { readerToday } from "@/lib/readerToday";
-import { FIELD_OFFICES, officePlace } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, N400_OFFICES_PATH, n400OfficeHref, officePlace } from "@/lib/uscisOffices";
+
+/** What a share of the answer records: the office's newest counted month, never the reader's day. */
+const SHARED = "n400_line_shared";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** The naturalization offices to pick from, the whole country first. */
@@ -41,6 +46,7 @@ export function N400LineTool({ counts, office }: {
   const given = DATE_RE.test(filed) && filed <= today;
   const line = useMemo(() => (given ? estimateN400Line(officeQuarters(counts, picked), country, filed) : null), [given, counts, picked, country, filed]);
   const place = n400Place(picked);
+  const share = line ? shareWords(line, filed, place, n400OfficeHref(picked) ?? N400_OFFICES_PATH) : null;
   const tooEarly = given && filed < `${counts.country.first}-01`;
 
   return (
@@ -80,7 +86,18 @@ export function N400LineTool({ counts, office }: {
               <SpeedBars speeds={line.speeds} from={line.countedTo} label={`When N-400s filed that day in ${place} are decided, at three speeds`} />
             </div>{" "}
             <p className="mt-4 max-w-3xl text-base leading-relaxed">{aheadWords(line)}</p>{" "}
-            <NextTool href="/uscis-case-status">Check your receipt and get an email when it moves</NextTool>
+            <NextTool href="/uscis-case-status">Check your receipt and get an email when it moves</NextTool>{" "}
+            {share ? (
+              <ShareLine
+                line={share}
+                day={line.countedTo}
+                event={SHARED}
+                quiet
+                apps={false}
+                picture={<LinePicture spec={sharePicture(line, filed, place)} line={share} file={`n400-${filed.slice(0, 7)}`} event={SHARED} day={line.countedTo} />}
+                className="mt-8"
+              />
+            ) : null}
           </>
         ) : given ? (
           <p className="mt-6 max-w-3xl text-lg leading-relaxed">

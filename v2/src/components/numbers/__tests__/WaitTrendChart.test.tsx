@@ -48,15 +48,16 @@ describe("WaitTrendChart", () => {
   it("keeps each window to a phone's width of months, on one shared scale", () => {
     const { container } = render(<WaitTrendChart trend={trendOf("2014-10", 145)} noun="cases" label={LABEL} />);
     const panels = [...container.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
-    const maxes = new Set<string>();
+    const scales = new Set<string>();
     for (const p of panels) {
       const cols = p.querySelectorAll('[role="img"] > [data-tip]');
       expect(cols.length).toBeGreaterThan(0);
       // 47 months each keep six pixels to tap on a 375px screen; 145 wouldn't.
       expect(cols.length).toBeLessThanOrEqual(47);
-      maxes.add(p.querySelector("p")?.textContent ?? "");
+      // The axis carries the scale; the line above it names that window's own highest month.
+      scales.add([...p.querySelectorAll("span.leading-none")].map((t) => t.textContent).join());
     }
-    expect(maxes.size).toBe(1);
+    expect([...scales]).toEqual([expect.stringMatching(/\d/)]);
   });
 
   it("draws the newest month lime, in the first window only", () => {

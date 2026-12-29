@@ -25,6 +25,11 @@ export const AIRPORTS: readonly Airport[] = registry.airports.map((a) => ({ ...a
 
 const BY_SLUG = new Map(AIRPORTS.map((a) => [a.slug, a]));
 export const airportBySlug = (slug: string): Airport | undefined => BY_SLUG.get(slug);
+/** "Orlando (MCO)"; a name that ends in its code or in brackets keeps one pair ("New York JFK", "Guam, GUM"). */
+export const airportNamed = (a: Airport): string =>
+  a.name.endsWith(a.code) ? a.name : a.name.endsWith(")") ? `${a.name}, ${a.code}` : `${a.name} (${a.code})`;
+/** Where it is, naming each place once: "Chicago O'Hare, Illinois", "New York JFK". */
+export const airportPlace = (a: Airport): string => [a.name, ...[a.city, a.state].filter((p) => !a.name.includes(p))].join(", ");
 export const airportHref = (code: string): string => `${AIRPORT_WAITS_PATH}/${code.toLowerCase()}`;
 
 /** The days the headline figures cover, and the months the hour and weekday figures do. */

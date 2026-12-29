@@ -4,6 +4,7 @@
  * its own page at /airport-wait-times/<code>.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { BarRowsSearch } from "@/components/data/BarRowsSearch";
@@ -17,6 +18,7 @@ import {
   AIRPORTS,
   AIRPORT_WAITS_PATH,
   airportHref,
+  airportNamed,
   dayWords,
   enoughAverage,
   halfWaitedWords,
@@ -29,6 +31,7 @@ import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 // CBP publishes about two days behind; the job reads it each morning.
 export const revalidate = 86400;
@@ -59,7 +62,7 @@ export default async function AirportWaitsPage() {
   const span = window ? `from ${dayWords(window.from)} to ${dayWords(window.to)}` : "";
   const answer =
     window && top && top.non !== null
-      ? `Non-US passengers waited longest at ${top.a.code}: ${waitWords(top.non)} on average ${span}, of ${AIRPORTS.length} US airports.`
+      ? `Non-US passengers waited longest at ${airportNamed(top.a)}: ${waitWords(top.non)} on average ${span}, of ${AIRPORTS.length} US airports.`
       : "CBP's airport wait times aren't in yet.";
   const rows: (BarRow & { find: string })[] = ranked.map(({ a, r, non }) => {
     const us = r ? enoughAverage(r.sums.usSum, r.sums.usPax) : null;
@@ -68,7 +71,7 @@ export default async function AirportWaitsPage() {
       key: a.code,
       href: airportHref(a.code),
       find: `${a.code} ${a.city} ${a.state} ${a.words}`,
-      label: <span className="font-semibold">{`${a.name} (${a.code})`}</span>,
+      label: <Link href={airportHref(a.code)} className="link">{airportNamed(a)}</Link>,
       sub: [us !== null ? `US citizens ${waitWords(us)}` : null, half, r ? `${formatInt(r.sums.nonPax)} non-US passengers` : null]
         .filter(Boolean)
         .join(", "),
@@ -96,7 +99,7 @@ export default async function AirportWaitsPage() {
           {answer}
         </p>{" "}
         {window ? <AnswerShare line={answer} path={AIRPORT_WAITS_PATH} /> : null}{" "}
-        {top && top.non !== null ? <NextTool href={airportHref(top.a.code)}>{`See the hours at ${top.a.code}`}</NextTool> : null}
+        {top && top.non !== null ? <NextTool href={airportHref(top.a.code)}>{`See the hours at ${airportNamed(top.a)}`}</NextTool> : null}
       </header>{" "}
       {window ? (
         <section aria-labelledby="airports-title" className="mt-10">
@@ -104,7 +107,7 @@ export default async function AirportWaitsPage() {
             Find your airport
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            {`The average wait of non-US passengers at each airport ${span}, the longest first. CBP counts the time to clear passport control, not bags or the rest of the airport.`}
+            <KeepWhole>{`The average wait of non-US passengers at each airport ${span}, the longest first. CBP counts the time to clear passport control, not bags or the rest of the airport.`}</KeepWhole>
           </p>{" "}
           <BarRowsSearch
             rows={rows}

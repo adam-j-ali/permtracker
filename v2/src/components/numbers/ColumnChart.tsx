@@ -240,7 +240,7 @@ export function ColumnChart({
   const topRoom = lastTop || !hiddenTop ? "pt-7" : step?.room;
   return (
     <div className={cn(fitTops && "@container", grow && "flex flex-1 flex-col", className)}>
-      {showMax ? <p className="mb-2 text-sm tabular-nums text-muted-foreground" style={pastAxis}>{`${line ? "Highest" : "Tallest"}: ${format(max)}`}</p> : null}{" "}
+      {showMax ? <p className="mb-2 text-sm tabular-nums text-muted-foreground" style={pastAxis}>{`${line ? "Highest" : "Tallest"}: ${format(Math.max(0, ...values))}`}</p> : null}{" "}
       <ChartTips
         label={label}
         className={cn(grow && "flex flex-1 flex-col")}

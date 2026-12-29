@@ -123,12 +123,13 @@ function answerFor(code: string, rows: OfficeFigures[]): string {
   const low = timed[0]!;
   const high = timed.at(-1)!;
   if (rows.length === 1) return `${lead} USCIS posts ${monthsPhrase(low.n400!)} there for an N-400.`;
-  if (low.n400 === high.n400) return `${lead} USCIS posts ${monthsPhrase(low.n400!)} for an N-400 at each.`;
   // Offices that post the same time are counted, so none is singled out.
   const where = (months: number): string => {
     const at = timed.filter((r) => r.n400 === months);
+    if (at.length === rows.length) return "each";
     return at.length === 1 ? at[0]!.office.name : `${at.length} offices`;
   };
+  if (low.n400 === high.n400) return `${lead} USCIS posts ${monthsPhrase(low.n400!)} for an N-400 at ${where(low.n400!)}.`;
   return `${lead} For an N-400 USCIS posts ${monthsPhrase(low.n400!)} at ${where(low.n400!)} to ${monthsPhrase(high.n400!)} at ${where(high.n400!)}.`;
 }
 

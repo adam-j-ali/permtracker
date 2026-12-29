@@ -594,7 +594,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/immigration-by-state",
-    sitemap: 147,
+    sitemap: 148,
     card: "immigration-by-state",
     llms: "data",
     about:
