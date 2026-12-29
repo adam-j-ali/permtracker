@@ -110,7 +110,7 @@ export function formOdds(doc: OpenOddsDoc | null, form: string): FormOdds | null
   const old = pooled(all.filter((r) => r.month <= than));
   return {
     form,
-    months: all.filter((r) => r.month >= shiftMonth(all.at(-1)!.month, 1 - ODDS_MONTHS)),
+    months: all.filter((r) => r.month >= shiftMonth(all[all.length - 1]!.month, 1 - ODDS_MONTHS)),
     best,
     yearOlder,
     passed: sum.approved && old.waiting ? { than, approvedAfter: sum.approved - old.approved, approved: sum.approved, stillWaiting: old.waiting - old.approved - old.ended } : null,
@@ -142,7 +142,7 @@ export function yearApart(o: FormOdds, m: OddsMonth): OddsMonth | null {
 }
 
 /** The month a form opens on, before the reader picks: the middle of the three moving fastest. */
-export const startMonth = (o: FormOdds): OddsMonth => o.months.find((m) => m.month === shiftMonth(o.best.from, 1)) ?? o.months.at(-1)!;
+export const startMonth = (o: FormOdds): OddsMonth => o.months.find((m) => m.month === shiftMonth(o.best.from, 1)) ?? o.months[o.months.length - 1]!;
 
 /** The headline for one filing month: "About 1 in 12 were approved in 20 days". */
 export function oddsHeadline(doc: Pick<OpenOddsDoc, "from" | "to">, m: OddsMonth): string {

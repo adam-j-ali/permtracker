@@ -17,6 +17,7 @@ import { tileId } from "@/lib/myCase/fields";
 import { roadStepId } from "@/lib/myCase/road";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { PathEvent, PathStep } from "@/lib/myCase/timeline";
+import { whenWords } from "@/lib/greenCard/whenWords";
 import { likelyWords, type Leg, type LegDay, type LegStop } from "@/lib/myCase/timelineLegs";
 import { cn } from "@/lib/utils";
 
@@ -279,7 +280,7 @@ export function LegLine({ leg, window, color, today, stopped, edit }: { leg: Leg
       {stage && window && !likely ? (
         <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-soft">
           <StageTag stage={stage} />{" "}
-          <KeepWhole>{`It ${window.to < today ? "was" : "is"} likely by ${day(window.to)}.`}</KeepWhole>
+          <KeepWhole>{`It ${window.to < today ? "was" : "is"} likely by ${whenWords(window, window.to, day)}.`}</KeepWhole>
         </p>
       ) : null}
     </>

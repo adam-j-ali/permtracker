@@ -14,7 +14,7 @@
 import type { CaseMonth } from "@/lib/uscisMonthPace";
 import { addDays, format, parseISO } from "date-fns";
 
-import { MONTH_NAMES } from "@convex/lib/months";
+import { boundEnd, boundStart, MONTH_NAMES } from "@convex/lib/months";
 import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
@@ -25,6 +25,10 @@ import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, pos
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import type { JobOrderTiming } from "@/lib/jobOrderTiming";
+import { outlookView, type FormOutlook } from "@/lib/monthAhead";
+import { estimateN400Line, yearSpeed } from "@/lib/n400Line";
+import { countryMonths, officeQuarters, type N400Counts } from "@/lib/n400Offices";
+import { halfRange, nearlyAllDecided, savedCaseWords } from "@/lib/n400Words";
 import { readerToday } from "@/lib/readerToday";
 import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
@@ -39,6 +43,9 @@ import type { SourceKind } from "@/lib/sourceKind";
  * I-751 road's petition (`i751` below).
  */
 export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1";
+
+/** The steps whose measured figure says what's ahead for the filing month. */
+export type AheadStep = "i485" | "ead";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -173,6 +180,17 @@ export interface StepFiguresPayload {
    * roads keep it in); null with no office asked, none posted there, or a posting that isn't current.
    */
   n400?: { office: string; time: OfficialTime } | null;
+  /**
+   * What the public office page's sum needs (src/lib/n400Line.ts), for the case's own field office alone: the filing
+   * day stays in the page, where the sum runs. Sent for a naturalization road with a known office; null when the
+   * counts can't be read.
+   */
+  n400Line?: { office: string; name: string; counts: N400Counts } | null;
+  /**
+   * Where the filing months of a step's form stand months from now (estimateMonthsAhead); the case's month is picked in
+   * the page. Only the two forms the card draws a measured figure for.
+   */
+  ahead?: Partial<Record<AheadStep, FormOutlook | null>>;
   /** USCIS's posted time for O petitions on Form I-129 (src/lib/o1Posted.ts O_POSTED); null when it can't be read. */
   o1?: OfficialTime | null;
   /** USCIS's posted time for an F-1 student's work permit, I-765 category (c)(3); null when it can't be read. */
@@ -300,6 +318,7 @@ export interface EstimateCaseDates {
   n400ApprovalDate?: string | null;
   n400DenialDate?: string | null;
   n400OathDate?: string | null;
+  n400InterviewDate?: string | null;
   i485FieldOffice?: string | null;
   // An O-1 road's I-129 (convex/lib/o1Road.ts): its filing, premium processing, a request for evidence and the decision.
   o1FilingDate?: string | null;
@@ -645,7 +664,7 @@ export function postedStanding(step: EstimateStep, figures: StepFiguresPayload, 
 export const OFFICE_MIN_PEOPLE = 8;
 export const REPORTED_MIN_PEOPLE = 20;
 
-export type WindowBasis = "office-interview" | "office-transfer" | "office" | "reported" | "premium" | "rfe" | "posted";
+export type WindowBasis = "office-interview" | "office-transfer" | "office" | "reported" | "premium" | "rfe" | "posted" | "office-line";
 
 /** A pending step's likely decision, the source that dated it, and that source in a sentence. */
 export interface BestWindow extends ExpectedWindow {
@@ -654,6 +673,38 @@ export interface BestWindow extends ExpectedWindow {
   note: string;
   /** On a window from USCIS's posted time, the day USCIS posted it. */
   postedOn?: string;
+  /** The likeliest day in it, where the estimate names one. */
+  likely?: string;
+  /** Its days stand for months: they're said as months. */
+  byMonth?: true;
+}
+
+/** The last day of a month, "2026-09" is "2026-09-30". */
+const lastDayOf = (month: string): string => plusDays(boundEnd(month), -1);
+
+/**
+ * A saved N-400 dated as the public office page dates it (estimateN400Line): from the soonest speed's half month to the
+ * latest's, with the last year's as the likely one. Null without the office's counts for the case's own office, without
+ * a filing day or with an interview day saved, and wherever the page itself names no range: a filing before the counted
+ * months, nearly everyone decided, or a speed that doesn't reach half.
+ */
+function n400LineWindow(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string): BestWindow | null {
+  const held = figures.n400Line;
+  if (!held || held.office !== c.i485FieldOffice || c.n400InterviewDate || filed < boundStart(held.counts.country.first)) return null;
+  const line = estimateN400Line(officeQuarters(held.counts, held.office), countryMonths(held.counts.country), filed);
+  if (!line || nearlyAllDecided(line)) return null;
+  const range = halfRange(line);
+  const half = yearSpeed(line)?.half;
+  if (!range?.to || !half) return null;
+  const posted = officialTimeFor("n400", figures, c);
+  return {
+    from: boundStart(range.from),
+    to: lastDayOf(range.to),
+    likely: lastDayOf(half),
+    byMonth: true,
+    basis: "office-line",
+    note: savedCaseWords(line, filed, held.name, posted ? { months: posted.max, day: shown(posted.postedOn) } : null),
+  };
 }
 
 /**
@@ -766,6 +817,7 @@ export function bestWindow(
   if (rfe) return rfe.answered && !rfe.notice && (step === "i140" || step === "i485") ? rfeWindow(step === "i140" ? figures.rfeDecision : figures.i485RfeDecision, rfe.answered) : null;
   if (step === "i140") return i140Window(figures, c, filed, today);
   if (step === "o1") return o1Window(figures, c, filed, today);
+  if (step === "n400") return n400LineWindow(figures, c, filed) ?? postedWindow(step, figures, c);
   const office = step === "i485" ? figures.office ?? null : null;
   const interview = day(c.i485InterviewDate);
   // "24 people's reported cases at Tampa": the window is the middle half of those cases, named by its count alone.
@@ -1078,6 +1130,19 @@ export function h1bPaceLead(own: { by: string; days: number; n: number; premium:
   return `Of ${formatInt(own.n)} people who shared their H-1B dates ${own.premium ? "with" : "without"} premium processing, half were approved within ${own.days} days. Counted from this filing, that ${own.by < today ? "was" : "is"} by`;
 }
 
+/**
+ * What's ahead for a pending step's filing month, to follow the measured figure; nothing while the visa bulletin holds
+ * an I-485, where the pace of others' approvals says nothing about this one.
+ */
+function aheadWords(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): string {
+  const outlook = step === "i485" || step === "ead" ? figures.ahead?.[step] : null;
+  const { filed, decided } = caseClock(step, c);
+  if (!outlook || !filed || decided || (step === "i485" && (visaNotRead(c) || i485WaitsForVisa(c)))) return "";
+  const headline = outlookView(outlook, filed.slice(0, 7))?.headline;
+  if (!headline) return "";
+  return ` ${headline}${headline.includes("pace") ? "" : " That's if USCIS keeps its recent pace."}`;
+}
+
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
 export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): StepEstimate[] {
   const set = figures.steps[step];
@@ -1114,7 +1179,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "measured",
       label: KIND_LABELS.measured,
       value: formatWholeShare(row.share),
-      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.`,
+      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${aheadWords(step, figures, c)}`,
     });
   }
 

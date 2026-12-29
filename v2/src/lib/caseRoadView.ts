@@ -7,6 +7,7 @@ import { initialRequestWaiting } from "@convex/lib/daca";
 import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@convex/lib/expectedStage";
 import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState, type RoadViewStep } from "@convex/lib/road/caseRoadView";
 import { CASE_TYPE_LABELS, caseTypeOf } from "@convex/lib/perm/workVisa";
+import { whenWords } from "./greenCard/whenWords";
 import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, visaPetitionPending, visaPetitionWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
@@ -184,6 +185,8 @@ function postedAhead(w: BestWindow, words: string, day: (iso: string) => string,
 function windowLine(w: BestWindow, day: (iso: string) => string, today: string): string {
   const begun = w.from < w.to && w.from <= today && today <= w.to;
   const posted = postedTimeWords(w.postedOn, day);
+  // The N-400's line says its own months, range and USCIS's figure (savedCaseWords), until they've all passed.
+  if (w.basis === "office-line") return w.to < today ? `Our estimate from USCIS's own counts put half of those filed then as decided by ${whenWords(w, w.to, day)}.` : w.note;
   if (w.to < today) {
     // The whole window is behind the reader: say so, never as days still to come.
     if (w.basis === "posted") return `By ${posted}, a decision was likely by ${day(w.to)}.`;
@@ -331,8 +334,10 @@ export interface RoadWindow extends ExpectedWindow {
   startedAs?: string;
   /** On a window from USCIS's posted time, the day USCIS posted it. */
   postedOn?: string;
-  /** The likeliest day in it, where the estimate names one (DOL's line). */
+  /** The likeliest day in it, where the estimate names one (DOL's line, the N-400's). */
   likely?: string;
+  /** Its days stand for months: they're said as months. */
+  byMonth?: true;
   /** What its day is, on a step it doesn't end: the N-400's decision, while the person waits for the interview. */
   dates?: string;
 }
@@ -352,9 +357,11 @@ const ofUscis = (step: WindowStepId, w: Omit<BestWindow, "note">): RoadWindow =>
   from: w.from,
   to: w.to,
   opens: w.opens,
-  source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported",
+  source: w.basis === "posted" || w.basis === "premium" ? "posted" : w.basis === "office-line" ? "estimate" : "reported",
   basis: w.basis,
   postedOn: w.postedOn,
+  ...(w.likely ? { likely: w.likely } : {}),
+  ...(w.byMonth ? { byMonth: w.byMonth } : {}),
 });
 
 /**
@@ -403,9 +410,10 @@ export function roadEstimateWindow(
  * first day says nothing about what's ahead: "Likely by Apr 3, 2027". Once it's over: "Was likely by Apr 3, 2027".
  */
 export function roadWindowWords(w: RoadWindow, day: (iso: string) => string, today: string): string {
-  if (w.to < today) return `Was likely by ${day(w.to)}`;
-  if (w.from === w.to) return `Around ${day(w.from)}`;
-  return w.from <= today ? `Likely by ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
+  const said = (iso: string) => whenWords(w, iso, day);
+  if (w.to < today) return `Was likely by ${said(w.to)}`;
+  if (w.from === w.to) return `Around ${said(w.from)}`;
+  return w.from <= today ? `Likely by ${said(w.to)}` : `${said(w.from)} to ${said(w.to)}`;
 }
 
 /** Why a wage request DOL's line has passed has no day to name. */

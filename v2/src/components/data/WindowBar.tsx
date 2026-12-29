@@ -5,6 +5,7 @@ import { stageFill } from "@/components/data/ExpectedSign";
 import { roadStepLook } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
 import { likelyLabel, spanLabel, waitedInBar, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
+import { whenWords } from "@/lib/greenCard/whenWords";
 import { expectedStage } from "@convex/lib/expectedStage";
 import { shortDate } from "@convex/lib/months";
 
@@ -23,6 +24,8 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const pic = windowPicture(w, today);
   if (!pic) return null;
   const day = (d: string) => shortDate(d) ?? d;
+  // The window's own ends are months where the window is by month; the bar's other ends are days.
+  const end = (d: string) => (d === w.from || d === w.to ? whenWords(w, d, day) : day(d));
   // "Today" near an end of the bar hangs inward, so it never runs off the card on a phone. A longer label is moved left
   // by its own share of the bar's width that it stands at, which keeps it inside wherever its day is.
   const anchor = (at: number) => (at < 18 ? "translate-x-0" : at > 82 ? "-translate-x-full" : "-translate-x-1/2");
@@ -33,8 +36,8 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   // The bar's ends, each only when the line above hasn't just printed that day.
   const said = pic.likely !== null ? [w.likely] : [w.from, w.to];
   const started = w.started && w.started === pic.first;
-  const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : day(pic.first);
-  const last = said.includes(pic.last) ? "" : w.othersDid && pic.last === w.to ? `3 in 4 by ${day(pic.last)}` : day(pic.last);
+  const first = started ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : said.includes(pic.first) ? "" : end(pic.first);
+  const last = said.includes(pic.last) ? "" : w.othersDid && pic.last === w.to ? `3 in 4 by ${day(pic.last)}` : end(pic.last);
   const waited = waitedInBar(w, pic, today);
   const { fill, onFill } = roadStepLook(w.step);
   return (
@@ -74,7 +77,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
               className="absolute top-0 whitespace-nowrap font-mono text-foreground"
               style={{ left: `${pic.likely}%`, transform: `translateX(-${pic.likely}%)` }}
             >
-              {likelyLabel(w.likely!, today, w.othersDid)}
+              {likelyLabel(w.likely!, today, w.othersDid, w.byMonth)}
             </span>
           ) : (
             // Two days with two years are the longest label: on a phone's card it wraps under the bar's start instead.

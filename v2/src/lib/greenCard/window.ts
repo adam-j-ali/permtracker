@@ -7,6 +7,7 @@ import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { daysBetween } from "@/lib/time";
 import { monthDay, shortDate } from "@convex/lib/months";
 import type { WindowStepId } from "@/lib/caseRoadView";
+import { whenWords } from "./whenWords";
 
 /** A step's likely window: days are "YYYY-MM-DD". */
 export interface StepWindow extends ExpectedWindow {
@@ -19,6 +20,8 @@ export interface StepWindow extends ExpectedWindow {
   from: string;
   /** The likeliest day, when the estimate gives one (DOL's PERM estimate does; USCIS's posted spans don't). */
   likely: string | null;
+  /** Its days stand for months: they're said as months. */
+  byMonth?: true;
   /** The step's sentence says these days and nothing more, so it isn't printed under them. */
   sentenceRepeats?: true;
   /** Whose time it is, where it isn't our own estimate (postedBy). Under a day that's gone by it says enough. */
@@ -110,20 +113,21 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
 }
 
 /** A window's two days, "Jan 5" and "Jan 18, 2027": the first keeps its year only when the second's differs. */
-export function windowDays(w: Pick<StepWindow, "from" | "to">): [string, string] {
+export function windowDays(w: Pick<StepWindow, "from" | "to" | "byMonth">): [string, string] {
+  if (w.byMonth) return [whenWords(w, w.from), whenWords(w, w.to)];
   const first = w.from.slice(0, 4) === w.to.slice(0, 4) ? monthDay(w.from) : shortDate(w.from);
   return [first ?? w.from, shortDate(w.to) ?? w.to];
 }
 
 /** The window under its own shade: "Likely Mar 2 to Apr 20, 2027", or one day said once. */
-export function spanLabel(w: Pick<StepWindow, "from" | "to">, today: string): string {
+export function spanLabel(w: Pick<StepWindow, "from" | "to" | "byMonth">, today: string): string {
   const [from, to] = windowDays(w);
   return `${w.to < today ? "Was likely" : "Likely"} ${w.from === w.to ? `around ${to}` : `${from} to ${to}`}`;
 }
 
 /** The likeliest day's label under its tick: once the day has come and gone, it says so. Of others' days, the day half were done by. */
-export function likelyLabel(likely: string, today: string, othersDid?: string): string {
-  return `${othersDid ? `Half ${othersDid} by` : likely < today ? "Was likeliest" : "Likely"} ${shortDate(likely) ?? likely}`;
+export function likelyLabel(likely: string, today: string, othersDid?: string, byMonth?: boolean): string {
+  return `${othersDid ? `Half ${othersDid} by` : likely < today ? "Was likeliest" : "Likely"} ${whenWords({ byMonth }, likely)}`;
 }
 
 /** The bar in words, for a screen reader and the bar's own label. */
@@ -134,13 +138,14 @@ export function windowWords(w: StepWindow, pic: WindowPicture, today: string): s
     return `${started}Half ${w.othersDid} by ${day(w.likely)}, and the middle half between ${day(w.from)} and ${day(w.to)}. ${w.markedAs ?? "Today"}, ${day(today)}, is day ${daysBetween(w.started, today)}.`;
   }
   const over = pic.where === "past";
+  const said = (d: string) => whenWords(w, d);
   const oneDay = w.from === w.to;
-  const likely = w.likely && !oneDay ? `, most likely around ${day(w.likely)}` : "";
+  const likely = w.likely && !oneDay ? `, most likely around ${said(w.likely)}` : "";
   const where =
     pic.where === "before"
       ? `Today, ${day(today)}, is ${daysBetween(today, w.from).toLocaleString("en-US")} days before ${oneDay ? "it" : "the window opens"}.`
       : pic.where === "inside"
         ? `Today, ${day(today)}, is ${oneDay ? "that day" : "inside the window"}.`
         : `Today, ${day(today)}, is ${daysBetween(w.to, today).toLocaleString("en-US")} days past ${oneDay ? "it" : "the window's end"}.`;
-  return `${started}${over ? "Was likely" : "Likely"} ${oneDay ? `around ${day(w.to)}` : `between ${day(w.from)} and ${day(w.to)}`}${likely}. ${where}`;
+  return `${started}${over ? "Was likely" : "Likely"} ${oneDay ? `around ${said(w.to)}` : `between ${said(w.from)} and ${said(w.to)}`}${likely}. ${where}`;
 }
