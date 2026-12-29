@@ -139,7 +139,7 @@ const keptFromClient = (c: object) => {
   return myCaseRoad(c as never).steps.flatMap((s) => [...s.numbers, ...s.dates]).filter((f) => f.value !== null && !may.has(f.field)).map((f) => f.field);
 };
 
-// A case on another form names it when it's made.
+// A case on another form is made naming it, so the days that follow are its own.
 const make = (who: Account, caseBasis: CaseBasis) => who.mutation(api.cases.create, { employerName: "", positionTitle: "", caseBasis, ...(caseBasis === "other" ? { otherForm: "i90" } : {}) });
 
 describe.each(CASE_BASES)("a %s case, the person's own and a firm's for its client", (basis) => {

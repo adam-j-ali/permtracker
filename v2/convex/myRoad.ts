@@ -4,6 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { OTHER_PICK_FORM, otherFormEntry } from "./lib/otherForm";
 import { dolCaseNumberOnUpdate, dolNumberKey, holdsWageRequest } from "./lib/dolCaseNumber";
 import { restage } from "./lib/caseRestage";
 import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
@@ -289,6 +290,11 @@ async function ensureVisa(ctx: MutationCtx, userId: Id<"users">, by: string): Pr
 }
 
 /** The person's own road, made empty when they have none, and marked as theirs when found unmarked. */
+/** A case of the person's own beside the road, as a number of another kind makes one (myRoad.add). */
+function insertOwnCase(ctx: MutationCtx, userId: Id<"users">, fields: { caseBasis?: CaseBasis; otherForm?: string }): Promise<Id<"cases">> {
+  return insertCaseByCreateRules(ctx, userId, fields, { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ownRoad: true }) }, "myRoad.start", { ownCase: true });
+}
+
 async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string, basis?: CaseBasis): Promise<Doc<"cases">> {
   const found = await ownRoad(ctx, userId);
   if (found) {
@@ -397,6 +403,8 @@ export const start = mutation({
     h4: v.optional(v.boolean()),
     /** An H-4 case for a spouse's status alone, with no work permit (a child's always is). */
     statusOnly: v.optional(v.boolean()),
+    /** Which other USCIS form, for basis "other": always a case of its own, never the road (convex/lib/otherForm.ts). */
+    form: v.optional(v.string()),
   },
   returns: v.object({ caseId: v.id("cases") }),
   handler: async (ctx, args) => {
@@ -404,6 +412,11 @@ export const start = mutation({
     const closed = closedFor(args.basis);
     if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    if (args.basis === "other") {
+      if (!otherFormEntry(args.form)) throw new ConvexError(OTHER_PICK_FORM);
+      await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+      return { caseId: await insertOwnCase(ctx, userId, { caseBasis: "other", otherForm: args.form }) };
+    }
     if (args.whose === "spouse" || args.whose === "child") {
       const { whose, mainCaseId, derivative, h4, statusOnly } = args;
       return { caseId: await startHouseholdCase(ctx, userId, whose, { mainCaseId, derivative, h4, statusOnly }) };
@@ -412,17 +425,7 @@ export const start = mutation({
       const found = await ownRoad(ctx, userId);
       if (found && roadUnderWay(found)) {
         await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
-        const fields = args.basis && args.basis !== "employment" ? { caseBasis: args.basis } : {};
-        // A green card case of the person's own beside the road, as a number of another kind makes one (myRoad.add).
-        const id = await insertCaseByCreateRules(
-          ctx,
-          userId,
-          fields,
-          { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ownRoad: true }) },
-          "myRoad.start",
-          { ownCase: true },
-        );
-        return { caseId: id };
+        return { caseId: await insertOwnCase(ctx, userId, args.basis && args.basis !== "employment" ? { caseBasis: args.basis } : {}) };
       }
     }
     const road = await ensureRoad(ctx, userId, "myRoad.start", args.basis);
@@ -486,7 +489,7 @@ const result = v.object({
 /** A green card case of the person's own, named for picking: its kind and the number that names it. */
 function caseChoiceLabel(c: Doc<"cases">): string {
   const kind = roadKindOf(c);
-  const name = kind === null ? "Your green card case" : greenCardKindName(kind);
+  const name = kind === null ? "Your green card case" : greenCardKindName(kind, c.otherForm);
   const number =
     c.i140ReceiptNumber ||
     c.i130ReceiptNumber ||

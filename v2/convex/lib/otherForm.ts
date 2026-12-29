@@ -68,7 +68,8 @@ export function otherProblems(c: OtherFacts, today: string): { field: string; me
   const held = OTHER_TEXT_FIELDS.filter((f) => !!c[f]);
   if (c.caseBasis !== "other") return held.length > 0 ? [{ field: held[0]!, message: NOT_OTHER }] : [];
   const entry = otherFormEntry(c.otherForm);
-  if (!entry) return [{ field: "otherForm", message: OTHER_PICK_FORM }];
+  // A case may wait for its form, as every kind starts empty; nothing else is kept on it until the form is picked.
+  if (!entry) return held.length > 0 ? [{ field: "otherForm", message: OTHER_PICK_FORM }] : [];
   const out: { field: string; message: string }[] = [];
   if (c.rfeEntries?.length) out.push({ field: "rfeEntries", message: NO_REQUEST_LIST });
   if (c.otherClass && !otherClassLabel(entry.id, c.otherClass)) {

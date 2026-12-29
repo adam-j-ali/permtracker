@@ -58,7 +58,22 @@ describe("once it's on", () => {
     const id = (await user.mutation(api.cases.create, SAVED as never)) as Id<"cases">;
     expect(await t.run((ctx) => ctx.db.get(id))).toMatchObject({ ...SAVED, progressStatus: "filed" });
     await expect(user.mutation(api.cases.update, { id, otherInterviewDate: "2026-09-01" })).rejects.toThrow(/doesn't keep this day/);
-    await expect(user.mutation(api.cases.create, { caseBasis: "other" })).rejects.toThrow(/Pick the form/);
+    // Made with no form yet, it takes nothing else until one is picked.
+    const empty = (await user.mutation(api.cases.create, { caseBasis: "other" })) as Id<"cases">;
+    await expect(user.mutation(api.cases.update, { id: empty, otherFilingDate: "2026-03-02" })).rejects.toThrow(/Pick the form/);
+    await expect(user.mutation(api.cases.update, { id: empty, otherForm: "i90" })).resolves.toBeDefined();
+  });
+
+  it("adds it from the waiting side as a case of its own, beside the green card road", async () => {
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "Person");
+    const road = (await user.mutation(api.myRoad.start, {})).caseId;
+    const { caseId } = await user.mutation(api.myRoad.start, { basis: "other", form: "i131" });
+    expect(caseId).not.toBe(road);
+    const made = await t.run((ctx) => ctx.db.get(caseId));
+    expect(made).toMatchObject({ caseBasis: "other", otherForm: "i131", ownCase: true });
+    expect(made?.ownRoad).toBeUndefined();
+    await expect(user.mutation(api.myRoad.start, { basis: "other", form: "i999" })).rejects.toThrow(/Pick the form/);
   });
 
   it("asks each of the sixteen forms only the days its list names", () => {
