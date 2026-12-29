@@ -551,6 +551,8 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/perm-wages/browse", name: "Browse occupations A to Z" },
   { href: "/soc-codes/browse", name: "Browse job titles A to Z" },
   { href: "/uscis-filing-fees", name: "USCIS filing fees" },
+  // Reached from the TPS page.
+  { href: "/humanitarian-parole", name: "Humanitarian parole" },
   { href: "/uscis-form-editions", name: "USCIS form edition dates" },
 ];
 

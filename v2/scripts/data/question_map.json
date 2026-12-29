@@ -41,7 +41,6 @@
     { "question": "How long does my visa's petition take at USCIS?", "page": "/visa-processing-times" },
     { "question": "Does my country have TPS, and until when?", "page": "/tps" },
     { "question": "When should I file my DACA renewal?", "page": "/daca" },
-    { "question": "Is humanitarian parole still open?", "page": "/humanitarian-parole" },
     { "question": "How long does an NIW take?", "page": "/niw-processing-time" },
     { "question": "How long does an EB-1 take?", "page": "/eb-1-green-card" },
     { "question": "How long does an H-4 EAD take?", "page": "/h-4-visa" },
