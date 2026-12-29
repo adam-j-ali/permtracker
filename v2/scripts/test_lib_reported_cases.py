@@ -302,6 +302,18 @@ def main() -> int:
                       rec("whatsapp", "w:9", category="Family", family_line="IR", i485_receipt="2026-05-02", biometrics="2026-06-01")])
     check(len(moved) == 1 and moved[0]["family_line"] == "F2A", "two categories for one person's dates don't split the case")
 
+    # A post about one shared form and the timeline its writer shared are one case; another form's never joins it.
+    days = {"form_code": "i90", "form_filed": "2026-01-05", "form_approved": "2026-04-02"}
+    post = {"source": "reddit", "key": "a#i90", "person": "p:i90", "shows": False, **days}
+    shared = {"source": "after-card", "key": "1", "shows": False, "checked": True, **days}
+    one = rc.merge([post, shared])
+    check(len(one) == 1 and not one[0]["shows"] and one[0]["figures"]["form_approved"] == "2026-04-02", "post and share are one case")
+    check(len(rc.merge([post, {**shared, "form_code": "n600"}])) == 2, "another form's days never join it")
+    lone = {"source": "reddit", "key": "b#i90", "person": "q:i90", "shows": False, "form_code": "i90", "form_filed": "2026-01-05"}
+    both = rc.merge([lone])[0]
+    check(rc.lone_step(both, {("reddit", "b#i90")}), "one day from a post alone is held")
+    check(not rc.lone_step(rc.merge([post])[0], {("reddit", "a#i90")}), "two days are a wait")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

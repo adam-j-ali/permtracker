@@ -6,8 +6,10 @@ Run: python3 scripts/test_lib_post_dates.py
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -642,6 +644,25 @@ def main() -> int:
     check(dq("My DQ date is May 15") is None, "a DQ day with no year is never given one")
     chart = "I filed my I-751 on 10/02/2026.\n(Approval or Denial)\n10/02/2026"
     check("i751_denied" not in (lone(chart) or {}), "a stage that names both outcomes is neither")
+    mine = lambda text: pd.own_form(text, dt.date(2026, 6, 1), "mdy")  # noqa: E731
+    hist = "I-90 renewal\nReceipt # July 25, 2026 We have approved your Form I-90, Application to Replace Card"
+    check("form_filed" not in (mine(hist) or {}), "a day before 'We have approved' is never the filing")
+    newest = "I filed my I-90. We scheduled you for a biometrics appointment receipt notice. August 5, 2026\nJune 7, 2026\nMay 3, 2025"
+    check((mine(newest) or {}).get("form_filed") != "2026-08-05", "a history's newest day is never the filing")
+    check(mine("My I-601A was filed on 5/30/2023; this is for the I-601, not the I-601A.") is None, "another waiver's post is not read")
+    other = json.loads((Path(__file__).parent / "data" / "other_forms.json").read_text())
+    known = {(f["id"], None) for f in other["forms"]} | {(form, c["id"]) for form, list_ in other["classes"].items() for c in list_}
+    check(set(pd._OWN_WORDS) <= known, "every form and class read is one that can be shared")
+    check(mine("I-90 timeline\nFiled 1/5/2026\nApproved 4/2/2026") ==
+          {"form_code": "i90", "form_filed": "2026-01-05", "form_approved": "2026-04-02"}, "an I-90's days are its own")
+    check(mine("My L-1B petition was filed 1/5/2026 and approved 2/2/2026") ==
+          {"form_code": "i129", "form_class": "l1b", "form_filed": "2026-01-05", "form_approved": "2026-02-02"}, "an I-129 by class")
+    check(mine("I filed my I-485 and I-131 on 1/5/2026, approved 2/2/2026") is None, "beside a green card case, not its own form")
+    check(mine("I-131 re-entry permit filed 1/5/2026, approved 2/2/2026") ==
+          {"form_code": "i131", "form_filed": "2026-01-05", "form_approved": "2026-02-02"}, "a re-entry permit's own days")
+    check(mine("I-131 filed 1/5/2026, approved 2/2/2026") is None, "an I-131 that says no permit may be advance parole")
+    check(mine("My L-1B petition filed 1/5/2026, biometrics 2/2/2026") is None, "a petition takes no fingerprints")
+    check(mine("My N-600 and I-90, filed 1/5/2026") is None, "two forms, neither is told apart")
     for told in ("My wife filed her I-751 on 3/2/2026.", "My husband's I-485 was filed 3/2/2026",
                  "N-400 filed 3/2/2026", "I filed N-400 on 3/2/2024 and my friend says it's slow"):
         check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")

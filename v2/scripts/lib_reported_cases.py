@@ -145,8 +145,12 @@ FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 STATUS_FORM_DATES = ("i821_rfe", "i821_denied", "i821d_rfe", "i821d_denied", "i821d_ead")
 # Another USCIS form shared on its own (scripts/data/other_forms.json): which one, its visa class, premium and days.
 OTHER_FORM_DATES = ("form_filed", "form_biometrics", "form_rfe", "form_interview", "form_approved", "form_denied")
+# What a post about one form shared on its own holds (lib_post_dates.own_form), stored as it is read.
+POST_FORM_FIELDS = ("form_code", "form_class", *OTHER_FORM_DATES)
 FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end", "consulate", "held_status", "held_rfe", "priority_given",
                  *STATUS_FORM_DATES, "i821_round", "tps_country", "form_code", "form_class", "form_premium", *OTHER_FORM_DATES)
+# The days two records can agree on: a green card case's, and a shared form's (told apart by form_code).
+MATCH_FIELDS = (*DATE_FIELDS, *OTHER_FORM_DATES)
 # convex/lib/communityTimeline.ts HELD_STATUSES.
 HELD_STATUSES = ("h1b", "h4", "l", "f", "j", "o", "tn", "e")
 NOID_ENDS = ("approved", "denied", "pending")
@@ -229,7 +233,7 @@ def lone_step(case: dict, posted: set[tuple[str, str]]) -> bool:
     if not all((m["source"], m["key"]) in posted for m in case["sources"]):
         return False
     values = case["figures"]
-    return sum(1 for f in DATE_FIELDS if values.get(f)) < 2 and not any(values.get(f) for f in DECISION_FIELDS)
+    return sum(1 for f in MATCH_FIELDS if values.get(f)) < 2 and not any(values.get(f) for f in DECISION_FIELDS)
 
 
 def rank(source: str) -> int:
@@ -356,7 +360,7 @@ def _agree(field: str, a, b) -> bool:
 
 def contradicts(a: dict, b: dict) -> bool:
     """Any field both hold, with values that can't both be true."""
-    for f in DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS:
+    for f in (*MATCH_FIELDS, *IDENTITY_FIELDS, *DECISION_FIELDS, "form_code", "form_class"):
         if a.get(f) is not None and b.get(f) is not None and not _agree(f, a[f], b[f]):
             return True
     return False
@@ -365,7 +369,7 @@ def contradicts(a: dict, b: dict) -> bool:
 def agreeing_dates(a: dict, b: dict) -> int:
     """How many distinct days the two agree on: months never count, and a day in two columns counts once."""
     days: list[dt.date] = []
-    for f in DATE_FIELDS:
+    for f in MATCH_FIELDS:
         x, y = a.get(f), b.get(f)
         if x is None or y is None or not (DAY_RE.match(x) and DAY_RE.match(y)) or not dates_agree(x, y):
             continue
@@ -472,7 +476,7 @@ def _evidence(members: list[dict]) -> dict:
     """Every value any member holds, shown or not, for matching: a private timeline still stops a repeat."""
     out: dict = {}
     for m in sorted(members, key=lambda m: (rank(m["source"]), m["key"])):
-        for f in FIELDS:
+        for f in (*FIELDS, *POST_FORM_FIELDS):
             if m.get(f) is not None and _better(f, out.get(f), None, m[f], m):
                 out[f] = m[f]
     return out
@@ -480,7 +484,7 @@ def _evidence(members: list[dict]) -> dict:
 
 def _days_held(r: dict) -> list[tuple[str, str]]:
     """Each date field a record holds as a day, with that day."""
-    return [(f, r[f]) for f in DATE_FIELDS if r.get(f) and DAY_RE.match(r[f])]
+    return [(f, r[f]) for f in MATCH_FIELDS if r.get(f) and DAY_RE.match(r[f])]
 
 
 def _near(days: list[tuple[str, str]], index: dict[tuple[str, str], set[int]]) -> list[int]:

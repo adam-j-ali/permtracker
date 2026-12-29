@@ -62,7 +62,8 @@ KEEP_SHARE = 0.5
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MONTH = re.compile(r"^\d{4}-\d{2}$")
 CATEGORIES = {"eb1": "EB-1", "eb2": "EB-2", "eb2-niw": "EB-2 NIW", "eb3": "EB-3", "family": "Family"}
-COLUMNS = ("source", "key", "person", "as_of", *rc.FIELDS)
+# `shows` is 0 on a report that only counts (a post about one form shared on its own).
+COLUMNS = ("source", "key", "person", "as_of", "shows", *rc.FIELDS, *rc.POST_FORM_FIELDS)
 SALT_FILE = Path.home() / ".config" / "permtracker" / "community-salt"
 
 
@@ -342,7 +343,8 @@ def ensure_table(db, table: str = TABLE, columns: tuple[str, ...] = COLUMNS) -> 
 
 def load(db, records: list[dict], force: bool = False) -> int:
     """Store the green card reports (`replace`), without a record that says nothing of a case; how many were stored."""
-    return replace(db, TABLE, COLUMNS, [r for r in records if any(r.get(f) is not None for f in rc.FIELDS)], force)
+    said = (*rc.FIELDS, *rc.OTHER_FORM_DATES)
+    return replace(db, TABLE, COLUMNS, [r for r in records if any(r.get(f) is not None for f in said)], force)
 
 
 def load_asylum(db, records: list[dict], force: bool = False) -> int:
