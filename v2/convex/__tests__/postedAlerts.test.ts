@@ -276,7 +276,15 @@ describe("stopping it", () => {
     const token = await makeUnsubscribeToken("g@example.com", SECRET, "prefs");
     const state = await t.mutation(internal.emailPrefs.stateByToken, { token });
     expect(state?.postedAlerts).toEqual([
-      { id: listed, form: "I-485", office: "HOU", what: "family-based I-485s at the Houston field office", confirmed: true, active: true },
+      {
+        id: listed,
+        form: "I-485",
+        office: "HOU",
+        what: "family-based I-485s at the Houston field office",
+        label: "Posted time for family-based I-485s at the Houston field office",
+        confirmed: true,
+        active: true,
+      },
     ]);
     const after = await t.mutation(internal.emailPrefs.disableByToken, { token, kind: "posted", id: listed });
     expect(after?.postedAlerts[0]?.active).toBe(false);

@@ -2854,7 +2854,10 @@ export default defineSchema({
    */
   postedAlerts: defineTable({
     email: v.string(),
-    /** The form, "I-485". With an office, one of OFFICE_ROWS (convex/lib/postedAlerts.ts). */
+    /**
+     * The form, "I-485". With an office, one of OFFICE_ROWS (convex/lib/postedAlerts.ts). A consulate wait follow is
+     * `wait:<State's column>`, its office the consulate's page slug (convex/lib/visaWaitFollows.ts).
+     */
     form: v.string(),
     /** A field office's code, "HOU"; absent for the form's own follow. */
     office: v.optional(v.string()),
@@ -2925,6 +2928,29 @@ export default defineSchema({
   })
     .index("by_document", ["documentNumber"])
     .index("by_recorded", ["recordedAt"]),
+
+  /**
+   * State's figure for each consulate and column a visa wait follow can name (POST /visa-wait-update,
+   * convex/postedAlerts.ts), one row each, overwritten by each read, with the figure before its last change. Apart
+   * from `postedReadings` so State's dates never sort among USCIS's.
+   */
+  visaWaitReadings: defineTable({
+    column: v.string(),
+    /** The consulate's page slug. */
+    post: v.string(),
+    /** State's arithmetic; absent where it prints no figure. */
+    days: v.optional(v.number()),
+    words: v.string(),
+    /** State's "Last updated" day of the newest table holding the figure. */
+    reading: v.string(),
+    /** When the figure last changed here (ISO time): what a follow's `toldThrough` is compared with. */
+    changedAt: v.optional(v.string()),
+    wasDays: v.optional(v.number()),
+    wasWords: v.optional(v.string()),
+    wasReading: v.optional(v.string()),
+  })
+    .index("by_column_post", ["column", "post"])
+    .index("by_changed", ["changedAt"]),
 
   /**
    * USCIS's newest posted figure for each thing a follow can name (POST /posted-update, convex/postedAlerts.ts): a

@@ -264,7 +264,7 @@ export interface SubscriptionState {
    * USCIS posted times followed (a form's, or a field office's I-485 or N-400 time), each with what it's about in words
    * ("the I-485"); absent from callers built before them.
    */
-  postedAlerts?: { id: string; what: string; active: boolean }[];
+  postedAlerts?: { id: string; what: string; label?: string; active: boolean }[];
   /** Policy changes followed, the kinds in words; absent from callers built before them. */
   policyAlerts?: { id: string; what: string; active: boolean }[];
   news: boolean;
@@ -341,7 +341,7 @@ export function subscriptionRows(state: SubscriptionState): {
     // A posted time is USCIS's too, so it follows the months.
     ...(state.postedAlerts ?? [])
       .filter((a) => a.active)
-      .map((a) => ({ kind: "posted" as const, id: a.id, detail: `Posted time for ${a.what}` })),
+      .map((a) => ({ kind: "posted" as const, id: a.id, detail: a.label ?? `Posted time for ${a.what}` })),
     ...(state.policyAlerts ?? [])
       .filter((a) => a.active)
       .map((a) => ({ kind: "policy" as const, id: a.id, detail: a.what.charAt(0).toUpperCase() + a.what.slice(1) })),

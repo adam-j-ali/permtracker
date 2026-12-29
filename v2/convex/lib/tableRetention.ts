@@ -95,6 +95,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   postedAlerts: { kind: "subscription", rule: "deleted when unconfirmed after 30 days; turned off by its email's link, /prefs or account deletion" },
   policyAlerts: { kind: "subscription", rule: "deleted when unconfirmed after 30 days; turned off by its email's link, /prefs or account deletion" },
   policyNews: { kind: "pruned", rule: "45 days after it's recorded (convex/policyAlerts.ts recordNews)" },
+  visaWaitReadings: { kind: "bounded", rule: "one row per consulate and column of State's wait table, overwritten by each read" },
   postedReadings: { kind: "bounded", rule: "one row per USCIS form category and per field office's I-485 row, overwritten by each posting" },
   blockDayMoves: { kind: "bounded", rule: "one row a day of the blocks that moved, the newest 14 kept by recordDayMoves" },
   blockSnapshots: { kind: "bounded", rule: "one row per USCIS receipt block, overwritten by each sample load" },

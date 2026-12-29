@@ -52,6 +52,7 @@ import { yearNotStarted } from "./lib/receiptBlocks";
 import { FILING_MONTH_ALERTS_CLOSED, consulateMonthAlertsOpen, consulateOfKey, filingMonthAlertsOpen, monthTarget, parseConsulateUpdate, parseMonthUpdate } from "./lib/monthAlerts";
 import { cleanGroups, confirmQuestion, followLine, offeredAfter, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
+import { parseVisaWaitUpdate, waitTargetOf } from "./lib/visaWaitFollows";
 import { ISO_MONTH_RE } from "./lib/months";
 import { isDolQueue, MAIL_KINDS, PREFS_KINDS, seriesLabel, SUBSCRIBER_KINDS, type PrefsKind, type WaitingKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
@@ -2381,14 +2382,23 @@ http.route({
       return json({ ok: false, message: "Malformed request." }, 400);
     }
     if (typeof body !== "object" || body === null) return json({ ok: false, message: "Malformed request." }, 400);
-    const { email, form, office, source } = body as Record<string, unknown>;
-    if (typeof email !== "string" || typeof form !== "string" || (office !== undefined && office !== null && typeof office !== "string")) {
-      return json({ ok: false, message: "An email address and what to follow are both required." }, 400);
+    const { email, form, office, column, post, source } = body as Record<string, unknown>;
+    let cleanForm: string;
+    let cleanOffice: string | undefined;
+    if (column !== undefined || post !== undefined) {
+      // A consulate wait follow: one of State's columns and a consulate's page slug (convex/lib/visaWaitFollows.ts).
+      const target = typeof column === "string" && typeof post === "string" ? waitTargetOf(column.slice(0, 24), post.slice(0, 60)) : null;
+      if (typeof email !== "string" || !target) return json({ ok: false, message: "An email address, a consulate and a visa are all required." }, 400);
+      ({ form: cleanForm, office: cleanOffice } = target);
+    } else {
+      if (typeof email !== "string" || typeof form !== "string" || (office !== undefined && office !== null && typeof office !== "string")) {
+        return json({ ok: false, message: "An email address and what to follow are both required." }, 400);
+      }
+      // Lengths cut before any pattern reads them.
+      cleanForm = form.slice(0, 12).trim().toUpperCase();
+      cleanOffice = typeof office === "string" && office.trim() !== "" ? office.slice(0, 8).trim().toUpperCase() : undefined;
+      if (!followTarget(cleanForm, cleanOffice)) return json({ ok: false, message: "Pick a form, or a field office." }, 400);
     }
-    // Lengths cut before any pattern reads them.
-    const cleanForm = form.slice(0, 12).trim().toUpperCase();
-    const cleanOffice = typeof office === "string" && office.trim() !== "" ? office.slice(0, 8).trim().toUpperCase() : undefined;
-    if (!followTarget(cleanForm, cleanOffice)) return json({ ok: false, message: "Pick a form, or a field office." }, 400);
     const result = await ctx.runMutation(internal.postedAlerts.subscribe, {
       email: email.slice(0, 320),
       form: cleanForm,
@@ -2407,10 +2417,12 @@ http.route({
     const token = new URL(req.url).searchParams.get("token");
     if (!token) return badLinkPage();
     const staged = await ctx.runQuery(internal.postedAlerts.pendingForToken, { token });
-    const which = staged.length > 0 ? escapeHtml(staged.join(", ")) : "the processing time you asked about";
+    const which = staged.what.length > 0 ? escapeHtml(staged.what.join(", ")) : "the processing time you asked about";
     return messagePage(
-      "Get an email when USCIS posts a new time?",
-      `We'll email you when USCIS posts a new processing time for ${which}, until you stop following.`,
+      staged.wait ? "Get an email when these figures change?" : "Get an email when USCIS posts a new time?",
+      staged.wait
+        ? `We'll email you when there's a new figure for ${which}, until you stop following.`
+        : `We'll email you when USCIS posts a new processing time for ${which}, until you stop following.`,
       { post: `/posted-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );
   }),
@@ -2427,7 +2439,7 @@ http.route({
     const which = escapeHtml(result.follows.join(", "));
     return messagePage(
       result.already ? "You're already following" : "You're following",
-      `${result.already ? "Nothing more to do: we'll" : "We'll"} email you when USCIS posts a new processing time for ${which}, until you stop following. Every email has a link to stop it.`,
+      `${result.already ? "Nothing more to do: we'll" : "We'll"} email you when ${result.wait ? "there's a new figure" : "USCIS posts a new processing time"} for ${which}, until you stop following. Every email has a link to stop it.`,
       undefined,
       confirmOffers("posted"),
     );
@@ -2453,6 +2465,28 @@ http.route({
     const parsed = parsePostedUpdate(body);
     if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
     const got = await ctx.runMutation(internal.postedAlerts.recordPosting, parsed);
+    return serverJson({ ok: true, ...got }, 200);
+  }),
+});
+
+/** State's newest wait table after a load, from the server (convex/postedAlerts.ts recordVisaWaits). */
+http.route({
+  path: "/visa-wait-update",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const gate = await uscisCheckerGate(req);
+    if (gate) return gate;
+    const raw = await req.text();
+    if (raw.length > 1_000_000) return serverJson({ ok: false, message: "Too large." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Malformed request." }, 400);
+    }
+    const parsed = parseVisaWaitUpdate(body);
+    if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
+    const got = await ctx.runMutation(internal.postedAlerts.recordVisaWaits, parsed);
     return serverJson({ ok: true, ...got }, 200);
   }),
 });

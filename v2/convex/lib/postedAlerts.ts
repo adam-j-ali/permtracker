@@ -19,6 +19,7 @@ import { postedWords } from "../../src/lib/postedOffices";
 import { monthsLabel, monthsPhrase } from "../../src/lib/uscisQuarterlyShape";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
+import { isWaitTarget, waitChangeLine, waitChangeWords, waitDirection, waitFollowUrl, waitFollowWords, waitPicks, WAIT_NOTE, type WaitChange } from "./visaWaitFollows";
 
 /** The rows a field office's follow may read, by form: USCIS's time at that office alone, and where its page draws it. */
 export const OFFICE_ROWS: ReadonlyMap<string, { subtype: string; what: string; anchor: string }> = new Map([
@@ -81,18 +82,21 @@ export function followTarget(form: string, office: string | undefined): PostedTa
 
 /** "the I-485", "family-based I-485s at the Houston field office", "N-400s at ...": what a follow is about, inside a sentence. */
 export function followWords(t: PostedTarget): string {
+  if (isWaitTarget(t)) return waitFollowWords(t);
   const o = t.office ? officeByCode(t.office) : undefined;
   return o ? `${officeRow(t.form)?.what ?? `${t.form}s`} at ${theOffice(o)}` : `the ${t.form}`;
 }
 
 /** The parts of those words the person chose, in their order: the form, and the office when they picked one. */
 export function followPicks(t: PostedTarget): string[] {
+  if (isWaitTarget(t)) return waitPicks(t);
   const o = t.office ? officeByCode(t.office) : undefined;
   return o ? [officeRow(t.form)?.what ?? `${t.form}s`, theOffice(o)] : [t.form];
 }
 
 /** The page a follow's figures are on, absolute, at the part that draws them. */
 export function followUrl(t: PostedTarget): string {
+  if (isWaitTarget(t)) return waitFollowUrl();
   if (t.office) {
     const href = officeHref(t.office);
     return `${SITE_URL}${href ?? "/i485-by-field-office"}${href ? (officeRow(t.form)?.anchor ?? "") : ""}`;
@@ -240,6 +244,8 @@ export interface PostedChange {
 export interface PostedNewsPart {
   target: PostedTarget;
   changes: PostedChange[];
+  /** A consulate wait follow's change, in place of `changes`. */
+  wait?: WaitChange;
   stop: string;
 }
 
@@ -265,64 +271,106 @@ function changeLine(c: PostedChange, office: boolean, withWhen: boolean): string
 /** What every posted figure is. */
 const EIGHT_IN_TEN = "Each figure is the time within which USCIS decided 8 cases in 10 over the past six months.";
 /** A longer time is the colour of a wait, a shorter one of good news; a range that moved takes neither. */
-const tintOf = (longer: boolean | null) => (longer === null ? "flat" : longer ? "aside" : "good");
+const tintOf = (longer: boolean | null): "flat" | "aside" | "good" => (longer === null ? "flat" : longer ? "aside" : "good");
 
 /**
- * The email for one address: every follow whose figure changed, in one message. The subject names the one follow
- * it's about, or says there are several. The posting's date opens it; each changed figure follows with the one before
- * it, and the earlier posting's date is said once when every figure shares it.
+ * The email for one address: every follow whose figure changed, in one message, posted times first and then visa
+ * interview waits. The subject names the one follow it's about, or says there are several. Each changed figure follows
+ * with the one before it.
  */
 export function postedNews(parts: readonly PostedNewsPart[], prefsUrl: string, legalLine: string): { subject: string; text: string; mail: FollowNewsProps } {
-  const all = parts.flatMap((p) => p.changes);
+  const posted = parts.filter((p) => !p.wait);
+  const waits = parts.filter((p): p is PostedNewsPart & { wait: WaitChange } => p.wait !== undefined);
+  const all = posted.flatMap((p) => p.changes);
   const newest = all.reduce((a, c) => (c.changedOn > a ? c.changedOn : a), "");
   const before = new Set(all.map((c) => c.wasPublished));
   const oneBefore = before.size === 1 ? [...before][0]! : null;
   const only = parts.length === 1 ? parts[0]! : null;
-  const subject = only
-    ? only.target.office
-      ? `USCIS posted a new ${only.target.form} time for ${officeByCode(only.target.office)?.name ?? only.target.office}`
-      : `USCIS posted ${only.changes.length > 1 ? "new times" : "a new time"} for the ${only.target.form}`
-    : "USCIS posted new processing times you follow";
-  const lines: string[] = [
-    `USCIS posted new processing times on ${day(newest)}.${oneBefore ? ` Each figure before is from its ${day(oneBefore)} posting.` : ""}`,
-    "",
-  ];
-  for (const p of parts) {
-    lines.push(`USCIS's posted time for ${followWords(p.target)}:`);
-    for (const c of p.changes) lines.push(changeLine(c, p.target.office !== undefined, oneBefore === null));
-    lines.push(`See every posting on its page: ${followUrl(p.target)}`, `Stop emails about ${followWords(p.target)}: ${p.stop}`, "");
+  const subject = only ? oneSubject(only) : waits.length === 0 ? "USCIS posted new processing times you follow" : posted.length === 0 ? "New visa interview waits you follow" : "New figures you follow";
+  const lines: string[] = [];
+  if (posted.length > 0) {
+    lines.push(`USCIS posted new processing times on ${day(newest)}.${oneBefore ? ` Each figure before is from its ${day(oneBefore)} posting.` : ""}`, "");
+    for (const p of posted) {
+      lines.push(`USCIS's posted time for ${followWords(p.target)}:`);
+      for (const c of p.changes) lines.push(changeLine(c, p.target.office !== undefined, oneBefore === null));
+      lines.push(`See every posting on its page: ${followUrl(p.target)}`, `Stop emails about ${followWords(p.target)}: ${p.stop}`, "");
+    }
   }
-  lines.push(
-    EIGHT_IN_TEN,
-    "",
-    `All your email settings: ${prefsUrl}`,
-    legalLine,
-  );
+  if (waits.length > 0) {
+    lines.push("The State Department's visa interview wait times changed.", "");
+    for (const p of waits) {
+      lines.push(`${upperFirst(followWords(p.target))}:`, waitChangeLine(p.wait), `See every consulate: ${followUrl(p.target)}`, `Stop emails about ${followWords(p.target)}: ${p.stop}`, "");
+    }
+  }
+  const notes = [...(posted.length > 0 ? [EIGHT_IN_TEN] : []), ...(waits.length > 0 ? [WAIT_NOTE] : [])];
+  lines.push(...notes.flatMap((n) => [n, ""]), `All your email settings: ${prefsUrl}`, legalLine);
   // One figure is drawn before and after; several are a list under each follow, with that follow's page.
-  const one = only && only.changes.length === 1 ? only.changes[0]! : null;
-  const oneWords = one ? changeWords(one, only!.target.office !== undefined, false) : null;
+  const drawn = only ? drawnChange(only) : null;
   const mail: FollowNewsProps = {
-    preview: one ? `${oneWords!.now}, ${oneWords!.than}.` : `USCIS posted new processing times on ${day(newest)}.`,
+    preview: drawn ? drawn.preview : posted.length > 0 ? `USCIS posted new processing times on ${day(newest)}.` : subject,
     title: subject,
-    line: oneWords?.name ?? (only?.target.office ? `Its time for ${officeRow(only.target.form)?.what ?? `${only.target.form}s`}` : `Posted ${day(newest)}`),
-    ...(one
-      ? { change: { was: oneWords!.was, wasLabel: day(one.wasPublished), now: oneWords!.now, nowLabel: day(one.changedOn), tint: tintOf(oneWords!.longer) } }
+    line: drawn ? drawn.line : only?.target.office && !only.wait ? `Its time for ${officeRow(only.target.form)?.what ?? `${only.target.form}s`}` : posted.length > 0 ? `Posted ${day(newest)}` : "New figures from State",
+    ...(drawn
+      ? { change: drawn.change }
       : {
           lines: oneBefore ? [`Each figure before is from its ${day(oneBefore)} posting.`] : [],
           parts: parts.map((p) => ({
-            title: `USCIS's posted time for ${followWords(p.target)}`,
-            items: p.changes.map((c) => {
-              const w = changeWords(c, p.target.office !== undefined, oneBefore === null);
-              return { tint: tintOf(w.longer), over: w.name ?? undefined, title: w.now, body: w.than };
-            }),
-            ...(only ? {} : { link: { href: followUrl(p.target), label: "See every posting on its page" } }),
+            title: p.wait ? upperFirst(followWords(p.target)) : `USCIS's posted time for ${followWords(p.target)}`,
+            items: p.wait
+              ? [waitItem(p.wait)]
+              : p.changes.map((c) => {
+                  const w = changeWords(c, p.target.office !== undefined, oneBefore === null);
+                  return { tint: tintOf(w.longer), over: w.name ?? undefined, title: w.now, body: w.than };
+                }),
+            ...(only ? {} : { link: { href: followUrl(p.target), label: linkLabel(p) } }),
           })),
         }),
-    ...(only ? { button: { href: followUrl(only.target), label: "See every posting" } } : {}),
-    small: [EIGHT_IN_TEN],
-    why: only ? `You follow USCIS's posted time for ${followWords(only.target)}.` : "You follow these posted times.",
+    ...(only ? { button: { href: followUrl(only.target), label: linkLabel(only) } } : {}),
+    small: notes,
+    why: only ? `You follow ${only.wait ? followWords(only.target) : `USCIS's posted time for ${followWords(only.target)}`}.` : waits.length === 0 ? "You follow these posted times." : "You follow these figures.",
     stops: parts.map((p) => ({ href: p.stop, label: only ? "Stop these emails" : `Stop emails about ${followWords(p.target)}` })),
     prefsUrl,
   };
   return { subject: subject.slice(0, 78), text: lines.join("\n"), mail };
+}
+
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const linkLabel = (p: PostedNewsPart) => (p.wait ? "See every consulate" : "See every posting");
+
+function oneSubject(p: PostedNewsPart): string {
+  if (p.wait) {
+    const [what, where] = waitPicks(p.target);
+    return `State has a new ${what} for ${where}`;
+  }
+  return p.target.office
+    ? `USCIS posted a new ${p.target.form} time for ${officeByCode(p.target.office)?.name ?? p.target.office}`
+    : `USCIS posted ${p.changes.length > 1 ? "new times" : "a new time"} for the ${p.target.form}`;
+}
+
+/** A wait's tint follows the posted one: a longer wait is the colour of a wait, a shorter one of good news. */
+function waitItem(c: WaitChange) {
+  const w = waitChangeWords(c);
+  const way = waitDirection(c);
+  return { tint: tintOf(way === null ? null : way === "longer"), title: w.now, body: w.than };
+}
+
+/** The one figure an email about one follow draws before and after, or null when it has several. */
+function drawnChange(p: PostedNewsPart) {
+  if (p.wait) {
+    const w = waitChangeWords(p.wait);
+    const way = waitDirection(p.wait);
+    return {
+      preview: `${w.now}, ${w.than}.`,
+      line: upperFirst(followWords(p.target)),
+      change: { was: w.was, wasLabel: day(p.wait.wasReading), now: p.wait.words, nowLabel: day(p.wait.reading), tint: tintOf(way === null ? null : way === "longer") },
+    };
+  }
+  if (p.changes.length !== 1) return null;
+  const c = p.changes[0]!;
+  const w = changeWords(c, p.target.office !== undefined, false);
+  return {
+    preview: `${w.now}, ${w.than}.`,
+    line: w.name ?? `Its time for ${officeRow(p.target.form)?.what ?? `${p.target.form}s`}`,
+    change: { was: w.was, wasLabel: day(c.wasPublished), now: w.now, nowLabel: day(c.changedOn), tint: tintOf(w.longer) },
+  };
 }
