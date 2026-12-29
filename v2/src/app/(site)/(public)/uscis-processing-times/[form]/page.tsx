@@ -2396,7 +2396,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
   <GuidesFor page={`/uscis-processing-times/${page.slug}`} />{" "}
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : []), ...(asylumMonths.length ? ["uscis-asylum-office-months"] : []), ...(fearMonths.length ? ["uscis-fear-office-months"] : [])]}
   />
         </>
       }

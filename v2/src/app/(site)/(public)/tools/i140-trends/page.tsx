@@ -9,7 +9,10 @@ import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { I140ByPlace } from "@/components/uscis/I140Places";
 import { getI140Trends } from "@/lib/db/publicData";
+import { getI140Places } from "@/lib/db/uscisRecords";
+import { softFail } from "@/lib/softRead";
 import { quartersFor, totalsFor } from "@/lib/i140Trends";
 import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
@@ -74,7 +77,10 @@ const FAQS = [
 ];
 
 export default async function I140TrendsPage() {
-  const rows = await getI140Trends();
+  const [rows, places] = await Promise.all([
+    getI140Trends(),
+    getI140Places().catch(softFail("tools/i140-trends/page.places", [])),
+  ]);
 
   // The page's own argument, computed rather than asserted: if these two ever
   // converge, the copy below should stop claiming they diverge.
@@ -127,6 +133,7 @@ export default async function I140TrendsPage() {
         <I140Trends rows={rows} />
       </section>
 
+      <I140ByPlace rows={places} />{" "}
       <StepBothSources here="/tools/i140-trends" groups={["i140"]} />{" "}
       <PhonePart title="FAQs" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
@@ -137,7 +144,7 @@ export default async function I140TrendsPage() {
         </div>
       </PhonePart>
 
-      <DataProvenance datasets={["i140-trends"]} />
+      <DataProvenance datasets={["i140-trends", "uscis-i140-places"]} />
 
       <ToolPageFooter
         guide={{ href: "/guides/i140-processing-times-and-premium", label: "I-140 premium processing: days, fee and refunds" }}

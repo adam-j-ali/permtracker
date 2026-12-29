@@ -49,6 +49,9 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import type { BulletinMonth, CountryKey, Cutoff } from "@/lib/perm";
 import { getFamilyLineCounts, getLineCounts } from "@/lib/db/bulletinLine";
+import { getI140Places } from "@/lib/db/uscisRecords";
+import { I140_PREFERENCES } from "@/lib/uscisRecords";
+import { LineI140 } from "@/components/uscis/I140Places";
 import { categoriesIn, getFamilyLinePace, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
 import { getFamilyBulletinSeries, getVisaBulletins } from "@/lib/db/publicData";
 import { DAYS_PER_MONTH, easternDay } from "@/lib/time";
@@ -163,11 +166,13 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
   const { cat, where } = names(category, country);
   const family = isFamilyLine(category);
   const who = FAMILY_WHO[category];
-  const [counts, issued, uscisCharts, pace] = await Promise.all([
+  const i140Born = !family && country !== "worldwide" && I140_PREFERENCES.some((p) => p.id === category.toLowerCase()) ? LINE_COUNTRY_SHORT[country].toUpperCase() : null;
+  const [counts, issued, uscisCharts, pace, i140] = await Promise.all([
     family ? getFamilyLineCounts(category, country) : getLineCounts(category, country),
     lineIssuance(category, country).catch(softFail("visa-bulletin/categories/[line]/page.lineIssuance", null)),
     getUscisCharts(),
     family ? getFamilyLinePace().catch(softFail("visa-bulletin/categories/[line]/page.pace", null)) : null,
+    i140Born ? getI140Places(i140Born).catch(softFail("visa-bulletin/categories/[line]/page.i140", [])) : Promise.resolve([]),
   ]);
   const newest = bulletins[bulletins.length - 1]!;
   const years = fiscalYearMoves(fa.states);
@@ -445,6 +450,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
                       "withholds cells of 1 to 10) and leave out people getting their visa abroad."}
                 </KeepWhole>
               </p>{" "}
+              {i140Born ? <LineI140 rows={i140} preference={category.toLowerCase()} place={i140Born} where={where} /> : null}{" "}
               {GREEN_CARD_LINE.has(category) ? (
                 <Link
                   href={placeInLineHref({ category, country })}
@@ -517,7 +523,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
 
       <GuidesFor page={`/visa-bulletin/categories/${slug}`} />{" "}
       <DataProvenance
-        datasets={family ? ["visa-bulletin", "uscis-family-awaiting-visa"] : ["visa-bulletin", "uscis-eb-awaiting-visa", "i485-inventory", "visa-issuances"]}
+        datasets={family ? ["visa-bulletin", "uscis-family-awaiting-visa"] : ["visa-bulletin", "uscis-eb-awaiting-visa", "i485-inventory", "visa-issuances", ...(i140.length ? ["uscis-i140-places"] : [])]}
       />
 
       <ToolPageFooter

@@ -27,8 +27,9 @@ import { asylumOfficeLabel } from "@/lib/asylumOffices";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getAsylumMonths, getFearMonths } from "@/lib/db/uscisRecords";
-import { asylumYears, SCREENINGS } from "@/lib/uscisRecords";
+import { getAsylumMonths, getFearMonths, getI140Places } from "@/lib/db/uscisRecords";
+import { asylumYears, i140PlaceOfState, SCREENINGS } from "@/lib/uscisRecords";
+import { StateI140 } from "@/components/uscis/I140Places";
 import { getFirmRanksSummary } from "@/lib/db/firmRanks";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getIceDetention } from "@/lib/db/iceDetention";
@@ -152,7 +153,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const offices = servingOffices(code);
   const today = easternDay();
 
-  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms, asylumMonths, fearMonths] = await Promise.all([
+  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms, asylumMonths, fearMonths, i140] = await Promise.all([
     getUscisPosted(),
     getN400Offices(),
     getI130Offices(),
@@ -165,6 +166,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
     getFirmRanksSummary().catch(softFail("immigration-by-state/firms", null)),
     getAsylumMonths().catch(softFail("immigration-by-state/asylum", [])),
     getFearMonths().catch(softFail("immigration-by-state/fear", [])),
+    getI140Places(i140PlaceOfState(code)).catch(softFail("immigration-by-state/i140", [])),
   ]);
 
   const postedAt = (form: string, subtype: string, office: string): number | null =>
@@ -432,6 +434,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </Link>
         </section>
       ) : null}{" "}
+      <StateI140 rows={i140} place={i140PlaceOfState(code)} inPlace={place} />{" "}
       {perm || layoffs ? (
         <section aria-labelledby="work-title" className="mt-12 max-w-3xl">
           <h2 id="work-title" className={SECTION_TITLE}>

@@ -18,7 +18,7 @@ const FEAR_SET = "uscis-fear-office-months";
 
 /** The words that date every figure here: the record stops and leaves years out. */
 export const ASYLUM_YEARS_NOTE =
-  "USCIS published these by office from fiscal year 2010 to December 2024, and nothing for 2020, 2021 or 2024. It's history, and today's counts may be very different.";
+  "USCIS published these by office from fiscal year 2010 to December 2024, some offices and years only in part, and nothing for 2020, 2021 or 2024. It's history, and today's counts may be very different.";
 
 const yearName = (y: { fy: number; months: number }): string => (isPartYear(y) ? `FY${y.fy}, ${y.months} months` : `FY${y.fy}`);
 
