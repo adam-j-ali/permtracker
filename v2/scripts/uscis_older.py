@@ -273,7 +273,7 @@ def code_map(directory: pathlib.Path) -> dict[tuple[str, str], str]:
     seen: dict[tuple[str, str], set[str]] = {}
     for path in sorted(directory.glob("*.csv")):
         got = identify(path.name)
-        if not got:
+        if not got or got[0] not in LAYOUTS:
             continue
         try:
             rows = csv_rows(path.read_bytes())

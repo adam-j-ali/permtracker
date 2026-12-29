@@ -2772,9 +2772,13 @@ def parse_blob(listed: Listed, blob: bytes) -> Parsed:
 
 
 def local_listing(directory: pathlib.Path) -> list[Listed]:
-    """The files in a folder: the current layouts and the older ones (uscis_older), which are read no other way."""
+    """The files in a folder: the current layouts and the older ones (uscis_older), which are read no other way. A pdf
+    beside a spreadsheet of the same name is left alone: the spreadsheet is the one read."""
     out = []
+    spreadsheets = {path.stem.lower() for path in directory.iterdir() if path.suffix.lower() != ".pdf"}
     for path in sorted(directory.iterdir()):
+        if path.suffix.lower() == ".pdf" and path.stem.lower() in spreadsheets:
+            continue
         ident = identify(path.name) or uscis_older.identify(path.name)
         if ident:
             kind, fy, q = ident
