@@ -60,7 +60,7 @@ const FIRST = ["I-485", "I-130", "N-400", "I-140", "I-765", "I-131", "I-751"];
 const REASONS: readonly LinkRow[] = [
   { href: "/visa-bulletin", title: "No visa number yet", note: "Its category and country are still behind the cutoff." },
   { href: "/uscis-rfe-rates", title: "Evidence", note: "USCIS asked for more, or is still reading the answer." },
-  { href: "/uscis-field-offices", title: "An interview", note: "It needs one that isn't scheduled yet." },
+  { href: "/i485-by-field-office", title: "An interview", note: "It needs one that isn't scheduled yet." },
   { href: "/guides/immigrant-visa-interview-pause", title: "A pause for some countries", note: "USCIS has paused decisions for people from the countries listed." },
 ];
 
