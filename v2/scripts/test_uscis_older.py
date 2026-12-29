@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import uscis_older as o  # noqa: E402
-from lib_uscis_sheets import N400_COLUMNS, Parsed, Refusal, csv_rows, reconcile_offices  # noqa: E402
+from lib_uscis_sheets import N400_COLUMNS, Listed, Parsed, Refusal, csv_rows, reconcile_offices  # noqa: E402
 
 FAILURES: list[str] = []
 
@@ -69,6 +69,38 @@ Field Office by State 6
 """
 
 
+# Every form, one fixture a layout: USCIS's public all-forms figures, cut to a few rows.
+QUARTERLY = """Category and Form No.,,Description,Forms by Status and Period,,,,,,,,,,,
+,,,1st Quarter1,1st Quarter1,1st Quarter1,1st Quarter1,2nd Quarter1,,,,Fiscal Year 2017 To-Date,,,
+,,,Forms Received2,Approved3,Denied4,Pending5,Forms Received2,Approved3,Denied4,Pending5,Forms Received2,Approved3,Denied4,Pending5
+Total - All Forms,,,100,80,10,500,200,90,10,600,300,170,20,600
+Family Based,,,,,,,,,,,,,,
+,I-129F,Fiancee Petitions,1,1, D ,5,"2,000",2, - ,7,3,3,1,7
+,Waivers 7,Waivers,1,1,1,1,4,1,1,1,5,2,2,1
+,DS-230 (IV),Immigrant Visas,1,1,1,1,9,1,1,1,1,1,1,1
+"D  Data withheld.",,,,,,,,,,,,,,
+"""
+MONTHLY = """Form Name,Oct-12,Oct-12,Nov-12,Nov-12,Dec-12,Dec-12,1st Quarter Total,1st Quarter Total,Jan-13,Jan-13,Feb-13,Feb-13,Mar-13,Mar-13,2nd Quarter Total,2nd Quarter Total,Fiscal Year 2013 To-Date,
+,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals,Receipts,Approvals
+I-129s Nonimmigrant Petition,1,1,1,1,1,1,3,3,10,1,10,1,10,1,30,3,33,6
+All Forms Total,1,1,1,1,1,1,3,3,10,1,10,1,10,1,30,3,33,6
+"""
+# FY2019 and FY2020: the footnote mark splits a row over three lines.
+ALL_PDF = """Family Based
+I-129F Petition for Alien Fiance(e)    11    9    2    18    11    9    2    18
+I-600
+ 1
+ Petition to Classify an Orphan    3    3    N    3    3    3    N    3
+TOTAL - ALL FORMS    1,000    900    50    5,000    1,000    900    50    5,000
+"""
+# FY2021: one quarter with completions and a processing time.
+QUARTER_PDF = """TOTAL - ALL FORMS    20    10    2    12    90    N/A    40    20    4    24    90
+Lawful Permanent Residence
+I-485 Application to Register (Family)    4    3    1    4    9    13.4    8    6    2    8    9
+N-400 Application for Naturalization (Military)    5    4    1    5    7    9    8    2    10    7
+"""
+
+
 def parsed(kind: str, fy: int, quarter: int) -> Parsed:
     return Parsed(kind, fy, quarter, "fixture")
 
@@ -115,6 +147,47 @@ def main() -> int:
     check("pdf: the date range, the state, a code by name and a printed code",
           p.quarter_end == "2020-12-31" and rows["ANC"]["c"] is None and rows["ANC"]["d"] == 0
           and rows["JNU"]["state"] == "Alaska" and rows["JNU"]["office"] == "Juneau" and not unmapped)
+
+    check("an all-forms name's quarter, and nothing from FY2024 on is read as older",
+          [o.identify(n) for n in ("Quarterly_All_Forms_FY19Q3.pdf", "allformtypes_performancedata_fy2013-qtr1.csv",
+                                   "quarterly_all_forms_fy2024_q1.csv", "I485_performancedata_fy2024_qtr1.csv")]
+          == [("all_forms", 2019, 3), ("all_forms", 2013, 1), None, None])
+
+    p = parsed("all_forms", 2017, 2)
+    o.quarterly_table(p, csv_rows(QUARTERLY.encode()))
+    by = {r["form"]: r for r in p.rows}
+    check("all forms: this quarter's four and the year to date, footnotes off, visas left out",
+          by["I-129F"]["received"] == 2000 and by["I-129F"]["pending"] == 7 and by["I-129F"]["denied"] == 0
+          and by["I-129F"]["ytd_approved"] == 3 and by["Waivers"]["title"] == "Waivers"
+          and by["TOTAL"]["received"] == 200 and len(p.rows) == 3 and by["I-129F"]["median_months"] is None)
+    refuses("all forms: a short table is refused", lambda: o.reconcile_forms(p), "form rows")
+
+    p = parsed("all_forms", 2013, 2)
+    o.monthly_table(p, csv_rows(MONTHLY.encode()))
+    check("monthly: the named quarter's total, not the first one",
+          p.rows[0]["received"] == 30 and p.rows[0]["approved"] == 3 and p.rows[0]["ytd_received"] == 33
+          and p.rows[0]["form"] == "I-129s" and p.rows[0]["pending"] is None)
+    refuses("monthly: months that don't add to the quarter are refused",
+            lambda: o.monthly_table(parsed("all_forms", 2013, 2),
+                                    csv_rows(MONTHLY.replace(",30,3,33,6", ",31,3,33,6").encode())), "months add")
+
+    p = parsed("all_forms", 2019, 2)
+    o.pdf_table(p, ALL_PDF)
+    by = {r["form"]: r for r in p.rows}
+    check("pdf, all forms: the second quarter's figures, a row split by its footnote, N withheld",
+          by["I-600"]["pending"] == 3 and by["I-600"]["denied"] is None and by["TOTAL"]["received"] == 1000)
+
+    p = parsed("all_forms", 2021, 2)
+    o.pdf_quarter_table(p, QUARTER_PDF)
+    by = {r["form"]: r for r in p.rows}
+    check("pdf, FY2021: completions and the median; a shared median stays empty",
+          by["I-485"]["median_months"] == 13.4 and by["I-485"]["completed"] == 4 and by["I-485"]["ytd_pending"] == 9
+          and by["N-400"]["median_months"] is None and by["N-400"]["ytd_completed"] == 10)
+
+    tidy = o.tidy_current_layout([{0: "Fiscal Year 2021, Quarter 4"}, {0: "N-400 20", 1: "Naturalization"}],
+                                 Listed("all_forms", 2021, 4, "x.csv", ""))
+    check("FY2021 Q4: its quarter in words becomes the dates, a spaced footnote comes off",
+          tidy[0][0] == "July 1, 2021 - September 30, 2021" and tidy[1][0] == "N-400")
 
     print("all probes passed" if not FAILURES else f"FAILED: {FAILURES}")
     return 1 if FAILURES else 0

@@ -8,17 +8,19 @@ give that name in that state, and an office they never name keeps a code of its 
 """
 from __future__ import annotations
 
+import datetime
 import pathlib
 import re
 import shutil
 import subprocess
+from collections.abc import Iterator
 from functools import lru_cache
 
 from lib_gov_data import quarter_end
 from lib_uscis_sheets import (
     I130_COLUMNS, I130_GROUP_HEADINGS, I130_MEASURE_HEADINGS, I485_GROUP_HEADINGS, MONTHS, N400_COLUMNS,
     N400_GROUP_HEADINGS, OFFICE_COLUMNS, OFFICE_MEASURE_HEADINGS, Listed, Parsed, Refusal, csv_rows, heading,
-    norm, quarter_bounds, reconcile_offices, reconcile_parts, strict_count, withheld,
+    norm, quarter_bounds, reconcile_offices, reconcile_parts, strict_count, strip_footnote, withheld,
 )
 
 OFFICE_KINDS = {"n400": "n400_offices", "i485": "i485_offices", "i130": "i130_offices"}
@@ -36,6 +38,9 @@ LAYOUTS = {
 # The label the current files give the service centers, which the pages split on.
 CENTER_STATE = {"i485_offices": "Service Center", "n400_offices": "Service Center",
                 "i130_offices": "Service Center by State"}
+# How far the forms may add from USCIS's Total: some rows (immigrant visas State decides, court adjustments, fear
+# screenings) sit outside it, and withheld cells are blank.
+ALL_FORMS_SLACK = 0.01
 PDF_DASHES = str.maketrans(dict.fromkeys("\u2010\u2011\u2012\u2013\u2212", "-"))
 # A line that ends the table: the key, the source or a footnote.
 ENDS_RE = re.compile(r"^(?:Table Key|Source|References?|Notes?\b|NOTE|D\s|'?-\s+Represents|\d+[ .])")
@@ -43,8 +48,17 @@ CODE_RE = re.compile(r"^[A-Z]{3}$")
 SOURCE_RE = re.compile(r"\b(" + "|".join(MONTHS) + r") (\d{4})\s*$")
 
 
-def identify(name: str) -> tuple[str, int, int] | None:
-    """(kind, fiscal year, quarter) for an older file's name, or None."""
+# "Quarterly_All_Forms_FY19Q3", "allformtypes_performancedata_fy2013-qtr1", "all_forms_performancedata_fy2016_qtr1".
+ALL_FORMS_RE = re.compile(
+    r"^(?:ecn_\d+_-_quarterly_-_)?(?:quarterly_)?all_?form_?(?:s|types)?(?:_performance_?data)?_fy(?P<fy>\d{2,4})"
+    r"[_-]?(?:qtr|q)(?P<q>[1-4])(?:_final)?(?:_v[\d.]+)?\.(?:csv|pdf)$", re.I)
+
+
+def named(name: str) -> tuple[str, int, int] | None:
+    """(kind, fiscal year, quarter) from a file name in an older style, whatever its year."""
+    if got := ALL_FORMS_RE.match(name):
+        fy = int(got["fy"])
+        return "all_forms", fy + 2000 if fy < 100 else fy, int(got["q"])
     m = NAME_RE.match(name)
     if not m:
         return None
@@ -55,6 +69,16 @@ def identify(name: str) -> tuple[str, int, int] | None:
         return kind, int(m["year"]), int(m["yq"])
     quarter = MONTH_QUARTERS[m["month"].lower()]
     return kind, int(m["year"]) + (quarter == 1), quarter
+
+
+# The loader's own patterns read everything from FY2024 on.
+LAST_OLDER_FY = 2023
+
+
+def identify(name: str) -> tuple[str, int, int] | None:
+    """(kind, fiscal year, quarter) for an older file's name, or None."""
+    got = named(name)
+    return got if got and got[1] <= LAST_OLDER_FY else None
 
 
 def check_dates(p: Parsed, texts) -> None:
@@ -272,4 +296,262 @@ def parse_offices_file(listed: Listed, path: pathlib.Path) -> Parsed:
         reconcile_parts(p, parts, f"{parts[0]} and {parts[1]}")
     if unbounded:
         p.notes.append(f"blank cells USCIS left in {sorted(unbounded)}, kept empty")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# Every form, older layouts. FY2022 and FY2023 print the current layout, which the loader's own parser reads.
+# ---------------------------------------------------------------------------
+
+FORM_LABEL_RE = re.compile(r"^([A-Z]{1,2}-\d{2,3}[A-Zs]?(?:/(?:[A-Z]-)?\d{0,3}[A-Z]?)?)(\d{1,2})?\s+(.*)$")
+FORM_ONLY_RE = re.compile(r"^(?:[A-Z]{1,2}-\d{2,3}[A-Z]?|Waivers|Legalization)$")
+COUNT_CELL = r"(?:[\d,]+|D|NA|N/A|N|-)"
+CATEGORIES = ("Humanitarian", "Citizenship and Nationality", "Lawful Permanent Residence", "Other")
+ORDINALS = ("1st", "2nd", "3rd", "4th")
+FIGURES = ("received", "approved", "denied", "pending")
+FIGURE_HEADINGS = (r"^(?:Forms )?Received$", r"^Approved$", r"^Denied$", r"^Pending$")
+MIN_FORM_ROWS = 45
+
+
+def is_current_layout(rows: list[dict[int, str]]) -> bool:
+    return any(norm(r.get(0)) == "Category and Form Number" for r in rows)
+
+
+# FY2022 and FY2023 set footnote numbers off with a space ("N-400 17", "Waivers 22"); FY2021 Q4 names its quarter
+# in words where later files print a date range.
+SPACED_FOOTNOTE_RE = re.compile(r"^(\D.*?) \d{1,2}$|^([A-Z]{1,2}-\d{3}[A-Z]?) \d{1,2}$")
+NAMED_QUARTER_RE = re.compile(r"^Fiscal Year (\d{4}), Quarter ([1-4])$")
+
+
+def quarter_range(fy: int, quarter: int) -> str:
+    end = quarter_end(fy, quarter)
+    month = datetime.date.fromisoformat(end).strftime("%m")
+    names = list(MONTHS)
+    return f"{names[int(month) - 3]} 1, {end[:4]} - {names[int(month) - 1]} {int(end[8:])}, {end[:4]}"
+
+
+def tidy_current_layout(rows: list[dict[int, str]], listed: Listed) -> list[dict[int, str]]:
+    """FY2021 Q4 to FY2023 Q2, put the way the current files print: footnotes off the form, a date range, and no
+    stray row of dashes under a category."""
+    out = []
+    for r in rows:
+        first = norm(r.get(0))
+        if (named := NAMED_QUARTER_RE.match(first)) and (int(named[1]), int(named[2])) == (listed.fy, listed.quarter):
+            out.append({0: quarter_range(listed.fy, listed.quarter)})
+            continue
+        if first.startswith("TOTAL"):
+            r = {**r, 0: "TOTAL"}
+        elif not norm(r.get(1)) and first and all(norm(v) in ("", "-") for c, v in r.items() if c):
+            r = {0: r[0]}
+        elif first.startswith(OUTSIDE_TOTAL):
+            continue
+        elif got := SPACED_FOOTNOTE_RE.match(first):
+            r = {**r, 0: got[1] or got[2]}
+        out.append(r)
+    return out
+
+
+def check_quarter(p: Parsed) -> None:
+    if p.quarter_end != quarter_end(p.fy, p.quarter):
+        raise Refusal(f"{p.name}: the file's dates end {p.quarter_end}, not FY{p.fy} Q{p.quarter}")
+
+
+def form_and_title(label: str) -> tuple[str, str]:
+    """"I-485 Asylum Adjustments" -> ("I-485", "Asylum Adjustments"); a row with no form number is named by its first word."""
+    if got := FORM_LABEL_RE.match(label):
+        return got[1], got[3].strip()
+    if label.split()[0].split("/")[0] in UNNUMBERED:
+        return heading(label.split()[0]), label
+    raise Refusal(f"a row with no form number: {label!r}")
+
+
+# The rows of the table that aren't a numbered form. Immigrant visas and court adjustments are listed under
+# "Supplemental Processing", outside USCIS's Total, and aren't USCIS forms: they're not stored.
+UNNUMBERED = ("Waivers", "Legalization", "Other")
+OUTSIDE_TOTAL = ("DS-230", "EOIR")
+
+
+def form_row(p: Parsed, form: str, title: str, category: str, figures: dict[str, int | None]) -> None:
+    # A pdf's footnote mark can land at the head of a title, or repeat a row that has no form number.
+    title = form if form in ("Waivers", "Legalization") else re.sub(r"^\d{1,2} ", "", title)
+    p.rows.append({"form": form, "title": title, "category": category, "completed": None, "median_months": None,
+                   **{f"ytd_{m}": None for m in (*FIGURES, "completed")}, **{m: None for m in FIGURES}, **figures})
+
+
+def count_of(value: str, where: str) -> int | None:
+    text = norm(value)
+    return None if text in ("N", "NA") else strict_count(text, where, blank=True)
+
+
+def quarter_block(p: Parsed, rows: list[dict[int, str]]) -> tuple[int, int, int]:
+    """(row of measure headings, first column of this quarter's four, first column of the fiscal year to date). Some files
+    print a first page's headings and then the whole table again: the last set of headings is the table."""
+    headers = [i for i, r in enumerate(rows)
+               if sum(1 for v in r.values() if re.search(FIGURE_HEADINGS[0], heading(v))) >= 2]
+    if not headers:
+        raise Refusal(f"{p.name}: no row of measure headings")
+    header = rows[headers[-1]]
+    received = [c for c in sorted(header) if re.search(FIGURE_HEADINGS[0], heading(header[c]))]
+    if len(received) <= p.quarter:
+        raise Refusal(f"{p.name}: {len(received)} blocks of figures; quarter {p.quarter} and a year to date need more")
+    first, ytd = received[p.quarter - 1], received[-1]
+    for start in (first, ytd):
+        for k, want in enumerate(FIGURE_HEADINGS):
+            if start == ytd and k >= 2 and not header.get(start + k):
+                continue
+            if not re.search(want, heading(header.get(start + k))):
+                raise Refusal(f"{p.name}: column {start + k} is headed {heading(header.get(start + k))!r}, not {want!r}")
+    return headers[-1], first, ytd
+
+
+def quarterly_table(p: Parsed, rows: list[dict[int, str]]) -> None:
+    """The layout of FY2014 to FY2021: a block of four figures for each quarter so far, then the year to date."""
+    header_at, first, ytd = quarter_block(p, rows)
+    category = ""
+    for r in rows[header_at + 1:]:
+        head, form, title = norm(r.get(0)), norm(r.get(1)), norm(r.get(2))
+        if head.upper().startswith("TOTAL"):
+            form, title, cat = "TOTAL", "All forms", ""
+        elif form.startswith(OUTSIDE_TOTAL):
+            continue
+        elif form:
+            form, cat = strip_footnote(SPACED_FOOTNOTE_RE.sub(r"\1\2", form)), category
+        elif head:
+            if ENDS_RE.match(head) or head.startswith(("D ", "N ", "-")):
+                break
+            category = strip_footnote(head)
+            continue
+        else:
+            continue
+        figures = {m: count_of(r.get(first + k, ""), f"{p.name} {form} {m}") for k, m in enumerate(FIGURES)}
+        figures |= {f"ytd_{m}": count_of(r.get(ytd + k, ""), f"{p.name} {form} ytd {m}") for k, m in enumerate(FIGURES)}
+        form_row(p, form, title, cat, figures)
+
+
+def monthly_table(p: Parsed, rows: list[dict[int, str]]) -> None:
+    """The layout of FY2013 and early FY2014: receipts and approvals by month, then the quarter's and the year's."""
+    at = next((i for i, r in enumerate(rows) if norm(r.get(0)) == "Form Name"), None)
+    if at is None:
+        raise Refusal(f"{p.name}: no 'Form Name' heading")
+    want = f"{ORDINALS[p.quarter - 1]} Quarter Total"
+    quarter = next((c for c in sorted(rows[at]) if norm(rows[at][c]) == want), None)
+    year = next((c for c in sorted(rows[at]) if norm(rows[at][c]).endswith("To-Date")), None)
+    sub = rows[at + 1]
+    if quarter is None or year is None or [norm(sub.get(c + k)) for c in (quarter, year) for k in (0, 1)] != [
+            "Receipts", "Approvals"] * 2:
+        raise Refusal(f"{p.name}: no {want!r} and year to date of receipts and approvals")
+    for r in rows[at + 2:]:
+        label = norm(r.get(0))
+        if not label:
+            continue
+        values = {c: count_of(r.get(c, ""), f"{p.name} {label}") for c in sorted(rows[at]) + [year + 1] if c}
+        months = [values.get(c) for c in range(quarter - 6, quarter)]
+        total = [values.get(quarter), values.get(quarter + 1)]
+        for k, month_total in enumerate(total):
+            parts = months[k::2]
+            if None not in (*parts, month_total) and sum(parts) != month_total:
+                raise Refusal(f"{p.name}: {label}: the months add to {sum(parts):,}, not {month_total:,}")
+        figures = {"received": total[0], "approved": total[1], "ytd_received": values.get(year),
+                   "ytd_approved": values.get(year + 1)}
+        if label == "All Forms Total":
+            form_row(p, "TOTAL", "All forms", "", figures)
+            break
+        if label.startswith(OUTSIDE_TOTAL):
+            continue
+        form, title = form_and_title(label)
+        form_row(p, form, title, "", figures)
+
+
+def pdf_lines(text: str, cell: str, is_row) -> Iterator[tuple[str, list[str], str]]:
+    """(label, figures, category) for each form's line of an all-forms pdf. A form with a footnote mark can be printed
+    over three lines: its number, the mark, then its title and figures."""
+    row_re = re.compile(rf"^\s*(\S.*?)\s+((?:{cell}\s+)*{cell})\s*$")
+    category, held = "", ""
+    for line in text.translate(PDF_DASHES).splitlines():
+        got = row_re.match(line)
+        values = got[2].split() if got else []
+        label = norm(got[1]) if got else norm(line)
+        if label.endswith(("Based", "Permanent Residence")) or not is_row(values):
+            if label.endswith("Based") or label in CATEGORIES:
+                category = label
+            elif FORM_ONLY_RE.match(label):
+                held = label
+            continue
+        if held and not FORM_LABEL_RE.match(label):
+            label = f"{held} {label}"
+        held = ""
+        if not label.startswith(OUTSIDE_TOTAL):
+            yield label, values, category
+
+
+def pdf_names(label: str, category: str) -> tuple[str, str, str]:
+    if label.upper().startswith("TOTAL"):
+        return "TOTAL", "All forms", ""
+    return *form_and_title(label), category
+
+
+def pdf_table(p: Parsed, text: str) -> None:
+    """FY2019 and FY2020: each form's four figures for each quarter so far, then the year to date."""
+    if "Form Name" in text:
+        raise Refusal(f"{p.name}: the monthly layout is read from its csv only")
+    for label, values, category in pdf_lines(text, COUNT_CELL, lambda v: len(v) >= 4 * p.quarter):
+        form, title, cat = pdf_names(label, category)
+        figures = {m: count_of(v, f"{p.name} {form} {m}") for m, v in zip(FIGURES, values[4 * (p.quarter - 1):])}
+        figures |= {f"ytd_{m}": count_of(v, f"{p.name} {form} ytd {m}")
+                    for m, v in zip(FIGURES, values[4 * p.quarter:4 * p.quarter + 4])}
+        form_row(p, form, title, cat, figures)
+
+
+def pdf_quarter_table(p: Parsed, text: str) -> None:
+    """FY2021 Q1 to Q3: the current layout as a pdf, one quarter with its completions and processing time, then the
+    year to date (Q1 prints none: the quarter is the year). A processing time shared by two rows is printed between
+    them, so those two have none."""
+    counts = (*FIGURES[:3], "completed", "pending")
+    shapes = (5, 6, 10, 11) if p.quarter == 1 else (10, 11)
+    for label, values, category in pdf_lines(text, rf"(?:{COUNT_CELL}|\d+\.\d)", lambda v: len(v) in shapes):
+        form, title, cat = pdf_names(label, category)
+        median = values.pop(5) if len(values) in (6, 11) else "N/A"
+        if len(values) == 5:
+            values += values
+        figures = {f"{prefix}{m}": count_of(v, f"{p.name} {form} {prefix}{m}")
+                   for prefix, block in (("", values[:5]), ("ytd_", values[5:])) for m, v in zip(counts, block)}
+        figures["median_months"] = None if median in ("N/A", "NA", "D", "-") else float(median)
+        form_row(p, form, title, cat, figures)
+
+
+def reconcile_forms(p: Parsed) -> None:
+    """Each form's row once, the forms people ask after present, and no form larger than the Total USCIS prints."""
+    total = next((r for r in p.rows if r["form"] == "TOTAL"), None)
+    if total is None or total["received"] is None:
+        raise Refusal(f"{p.name}: no Total row with this quarter's figures")
+    if len(p.rows) < MIN_FORM_ROWS:
+        raise Refusal(f"{p.name}: only {len(p.rows)} form rows; expected {MIN_FORM_ROWS} or more")
+    keys = [(r["form"], r["title"]) for r in p.rows]
+    if dupes := sorted({k for k in keys if keys.count(k) > 1}):
+        raise Refusal(f"{p.name}: duplicate form/title keys {dupes[:3]}")
+    for must in ("I-140", "I-485", "I-765", "I-131", "N-400"):
+        if not any(r["form"] == must for r in p.rows):
+            raise Refusal(f"{p.name}: {must} missing")
+    for m in FIGURES:
+        if total[m] is None:
+            continue
+        held = sum(r[m] or 0 for r in p.rows if r["form"] != "TOTAL")
+        if abs(held - total[m]) > ALL_FORMS_SLACK * total[m]:
+            raise Refusal(f"{p.name}: forms add to {held:,} {m} against a Total of {total[m]:,}")
+
+
+def parse_all_forms_file(listed: Listed, path: pathlib.Path, rows: list[dict[int, str]] | None) -> Parsed:
+    """One older all-forms file (`rows` for a csv, None for a pdf)."""
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    p.quarter_end = quarter_end(p.fy, p.quarter)
+    year, month = int(p.quarter_end[:4]), int(p.quarter_end[5:7])
+    p.quarter_start = f"{year}-{month - 2:02d}-01"
+    if rows is None:
+        text = pdf_text(path)
+        (pdf_quarter_table if re.search(r"Completed\s+Processing", text) else pdf_table)(p, text)
+    elif any(norm(r.get(0)) == "Form Name" for r in rows):
+        monthly_table(p, rows)
+    else:
+        quarterly_table(p, rows)
+    reconcile_forms(p)
     return p

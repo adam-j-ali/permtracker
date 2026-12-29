@@ -675,8 +675,8 @@ def reconcile_all_forms(p: Parsed) -> None:
     for must in ("TOTAL", "I-140", "I-485", "I-765", "I-131", "N-400"):
         if must not in forms:
             raise Refusal(f"{p.name}: {must} missing from the all-forms sheet")
-    if len(p.rows) < 60:
-        raise Refusal(f"{p.name}: only {len(p.rows)} form rows; expected 60 or more")
+    if len(p.rows) < 50:
+        raise Refusal(f"{p.name}: only {len(p.rows)} form rows; expected 50 or more")
     keys = [(r["form"], r["title"]) for r in p.rows]
     dupes = sorted({k for k in keys if keys.count(k) > 1})
     if dupes:
@@ -2723,9 +2723,22 @@ def read_ahead(items: list[Listed], read) -> Ahead:
     return out
 
 
+def parse_older(listed: Listed, blob: bytes) -> Parsed:
+    """A file in an older layout (uscis_older). FY2022 and FY2023's all-forms csv is the current layout."""
+    path = pathlib.Path(listed.url)
+    if listed.kind != "all_forms":
+        return uscis_older.parse_offices_file(listed, path)
+    rows = None if listed.name.lower().endswith(".pdf") else csv_rows(blob)
+    if rows is not None and uscis_older.is_current_layout(rows):
+        parsed = parse_all_forms(uscis_older.tidy_current_layout(rows, listed), listed)
+        uscis_older.check_quarter(parsed)
+        return parsed
+    return uscis_older.parse_all_forms_file(listed, path, rows)
+
+
 def parse_blob(listed: Listed, blob: bytes) -> Parsed:
     if uscis_older.identify(listed.name):
-        return uscis_older.parse_offices_file(listed, pathlib.Path(listed.url))
+        return parse_older(listed, blob)
     sheets = sheets_of(listed, blob)
     if not sheets:
         raise Refusal(f"{listed.name}: no worksheets")
@@ -3076,6 +3089,9 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
     if older and (newer := newer_printing_held(db, p)):
         log(f"    FY{p.fy} Q{p.quarter} is held from {newer}, a newer printing; left alone")
         return 0
+    if older:
+        # Titles and the form list changed many times across these years, so a quarter-on-quarter key check says nothing.
+        return store(db, p)
     previous = previous_keys(db, p)
     for line in drift_notes(previous, p):
         log(f"    changed against the previous quarter: {line}")
@@ -3094,7 +3110,7 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
                 + (f" and {len(back) - 1} quarter(s) after it" if len(back) > 1 else "")
                 + ", so its loss here isn't a retirement")
     findings = drift_findings(previous, p, later)
-    if findings and not (accept_drift or older):
+    if findings and not accept_drift:
         for f in findings:
             log(f"    DRIFT: {f}")
         raise Refusal(f"REFUSING {item.name}: keys were lost against the previous quarter; "

@@ -248,7 +248,11 @@ def csv_rows(blob: bytes) -> list[dict[int, str]]:
     USCIS's csv files open with a byte-order mark, end lines with CRLF, quote
     numbers that carry commas ("1,410,371") and write a zero as ` -   `.
     """
-    text = blob.decode("utf-8-sig", errors="replace")
+    try:
+        text = blob.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        # Files from before FY2022 are in Windows' encoding.
+        text = blob.decode("cp1252", errors="replace")
     return [{i: v for i, v in enumerate(row) if v != ""}
             for row in csv.reader(io.StringIO(text, newline=""))]
 

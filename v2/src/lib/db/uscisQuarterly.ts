@@ -54,6 +54,12 @@ export interface UscisFormQuarter {
   total: UscisFormRow | null;
 }
 
+/**
+ * The first fiscal year the form and office pages draw. The tables also hold the older printings (from FY2013), which
+ * name their lines and offices differently; the master search reads those.
+ */
+export const PAGES_FROM_FY = 2024;
+
 const num = (v: unknown): number | null =>
   v === null || v === undefined || v === "" ? null : Number(v);
 /** A median: USCIS prints 0.0 where it computed none (every quarter of some forms), which is no figure, not zero months. */
@@ -122,8 +128,8 @@ export interface UscisFormHistoryPoint {
 export const getUscisFormHistory = cache(async (form: string): Promise<UscisFormHistoryPoint[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, title, median_months, pending, received, completed
-       FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter, rowid`,
-    [form],
+       FROM uscis_form_quarters WHERE form = ? AND fy >= ? ORDER BY fy, quarter, rowid`,
+    [form, PAGES_FROM_FY],
   ).catch(beforeFirstLoad([]));
   return list.map((r) => ({
     fy: Number(r.fy),
@@ -146,8 +152,8 @@ export const getUscisFormHistory = cache(async (form: string): Promise<UscisForm
 export const getUscisFormRows = cache(async (form: string): Promise<FormQuarterRow[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, title, received, approved, denied, completed, pending, median_months
-       FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter, rowid`,
-    [form],
+       FROM uscis_form_quarters WHERE form = ? AND fy >= ? ORDER BY fy, quarter, rowid`,
+    [form, PAGES_FROM_FY],
   );
   return list.map((r) => ({
     fy: Number(r.fy),
@@ -184,9 +190,9 @@ export const getUscisFormMedian = cache(
     const r = await one<Record<string, unknown>>(
       `SELECT form, title, median_months, fy, quarter, quarter_end, pending, completed
          FROM uscis_form_quarters
-        WHERE form = ? AND median_months > 0${titleContains ? " AND title LIKE ?" : ""}
+        WHERE form = ? AND fy >= ? AND median_months > 0${titleContains ? " AND title LIKE ?" : ""}
         ORDER BY fy DESC, quarter DESC LIMIT 1`,
-      titleContains ? [form, `%${titleContains}%`] : [form],
+      titleContains ? [form, PAGES_FROM_FY, `%${titleContains}%`] : [form, PAGES_FROM_FY],
     ).catch(beforeFirstLoad(null));
     if (!r || r.median_months === null || r.median_months === undefined) return null;
     return {
@@ -206,9 +212,9 @@ export const getUscisFormMedian = cache(
 export const getUscisFormMedianSeries = cache(async (form: string, quarters = 8): Promise<{ fy: number; quarter: number; months: number }[]> => {
   const got = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, median_months FROM uscis_form_quarters
-      WHERE form = ? AND median_months > 0
+      WHERE form = ? AND fy >= ? AND median_months > 0
       ORDER BY fy DESC, quarter DESC LIMIT ?`,
-    [form, quarters],
+    [form, PAGES_FROM_FY, quarters],
   ).catch(beforeFirstLoad([] as Record<string, unknown>[]));
   return got
     .map((r) => ({ fy: Number(r.fy), quarter: Number(r.quarter), months: Number(r.median_months) }))
@@ -291,21 +297,16 @@ export const getI485Offices = cache(async (): Promise<I485Offices | null> => {
   };
 });
 
-/**
- * The first fiscal year the office pages draw. The tables also hold the older printings (from FY2013), whose office
- * lists differ; the master search reads those.
- */
-export const OFFICE_PAGES_FROM_FY = 2024;
 
 /**
- * Every quarter of the office file from OFFICE_PAGES_FROM_FY, oldest first: the years an office's own page draws. One
+ * Every quarter of the office file from PAGES_FROM_FY, oldest first: the years an office's own page draws. One
  * read of a small table, a hundred rows a quarter.
  */
 export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, state, office, code, suppressed, quarter_end, source_file, ${OFFICE_COLS.join(", ")}
        FROM uscis_i485_offices WHERE fy >= ? ORDER BY fy, quarter, rowid`,
-    [OFFICE_PAGES_FROM_FY],
+    [PAGES_FROM_FY],
   ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
   const out: Array<OfficeQuarter & { byCode: Record<string, OfficeRow> }> = [];
   for (const r of list) {
@@ -346,7 +347,7 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
        FROM ${table}
       WHERE code = ? AND fy >= ?
       ORDER BY fy, quarter`,
-    [code, OFFICE_PAGES_FROM_FY],
+    [code, PAGES_FROM_FY],
   );
   return {
     newest: { fy: Number(head.fy), quarter: Number(head.quarter) },
