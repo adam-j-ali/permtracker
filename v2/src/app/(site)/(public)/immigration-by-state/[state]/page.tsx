@@ -22,13 +22,14 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { ASYLUM_BY_OFFICE_ID } from "@/components/uscis/AsylumByOffice";
-import { AsylumOfficeYears, ASYLUM_HISTORY_ID, ASYLUM_YEARS_NOTE, FearScreeningYears } from "@/components/uscis/AsylumHistory";
+import { ASYLUM_HISTORY_ID, ASYLUM_YEARS_NOTE } from "@/components/uscis/AsylumHistory";
+import { AsylumOfficeYears, FearScreeningYears } from "@/components/uscis/AsylumYearsCharts";
 import { asylumOfficeLabel } from "@/lib/asylumOffices";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getAsylumMonths, getFearMonths, getI140Places } from "@/lib/db/uscisRecords";
-import { asylumYears, i140PlaceOfState, SCREENINGS } from "@/lib/uscisRecords";
+import { asylumYears, fearYears, i140PlaceOfState, SCREENINGS } from "@/lib/uscisRecords";
 import { StateI140 } from "@/components/uscis/I140Places";
 import { getFirmRanksSummary } from "@/lib/db/firmRanks";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -398,7 +399,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
               <KeepWhole>{ASYLUM_YEARS_NOTE}</KeepWhole>
             </p>{" "}
             <div className="mt-3">
-              <AsylumOfficeYears rows={asylumMonths} office={o.name} place={`the ${o.name} asylum office`} />
+              <AsylumOfficeYears years={asylumYears(asylumMonths, o.name)} place={`the ${o.name} asylum office`} />
             </div>{" "}
             <details className="group/fold mt-4">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -406,7 +407,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
               </summary>{" "}
               <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
                 {SCREENINGS.map((sc) => (
-                  <FearScreeningYears key={sc.id} rows={fearMonths} screening={sc.id} office={o.name} place={`the ${o.name} asylum office`} />
+                  <FearScreeningYears key={sc.id} years={fearYears(fearMonths, sc.id, o.name)} screening={sc.id} place={`the ${o.name} asylum office`} />
                 ))}
               </div>
             </details>
