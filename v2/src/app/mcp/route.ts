@@ -4,6 +4,9 @@ import { authenticate } from "@/lib/api/auth";
 import { buildMcpServer, callerFromAuthInfo } from "@/lib/api/mcp";
 import { currentToolCall } from "@/lib/api/mcpTools";
 import { logMcpError } from "@/lib/api/mcpLog";
+import { challenge } from "@/lib/connector/metadata";
+import { connectorOpen } from "@/lib/connector/open";
+import { ACCESS_PREFIX } from "@convex/lib/connectorRules";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +42,9 @@ function withHeaders(res: Response): Response {
 }
 
 async function serve(request: Request): Promise<Response> {
-  const auth = await authenticate(request);
+  // Asked only for a request that carries a token, so a key or no key costs what it did.
+  const appToken = request.headers.get("authorization")?.includes(ACCESS_PREFIX) === true && (await connectorOpen()) === true;
+  const auth = await authenticate(request, Date.now(), { apps: appToken });
   if (!auth.ok) {
     // A key that's wrong is refused outright rather than quietly treated as
     // no key, so its owner finds out.
@@ -48,7 +53,10 @@ async function serve(request: Request): Promise<Response> {
         status: auth.code === "key_check_failed" ? 503 : 401,
         headers: {
           "Content-Type": "application/json",
-          "WWW-Authenticate": `Bearer error="invalid_token", error_description="${auth.message.replace(/"/g, "'")}"`,
+          // A token's refusal says where to sign in again, which is how an app knows to renew it.
+          "WWW-Authenticate": appToken
+            ? challenge("Connect the app again.")
+            : `Bearer error="invalid_token", error_description="${auth.message.replace(/"/g, "'")}"`,
         },
       }),
     );

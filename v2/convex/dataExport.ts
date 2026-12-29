@@ -133,7 +133,7 @@ export const getFullAccountData = query({
         : null,
       cases: casesWithDecryptedFein,
       visaStatuses,
-      connectedApps: connected.map((g) => ({ app: clientName(g.clientId), connectedAt: g.createdAt })),
+      connectedApps: connected.map((g) => ({ app: clientName(g.clientId) ?? "An app", connectedAt: g.createdAt })),
       conversations: conversations.map((c) => ({
         ...c,
         messages: messages

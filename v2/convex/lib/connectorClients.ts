@@ -40,7 +40,8 @@ export const LISTED_CLIENTS: readonly Listed[] = [
 /** ChatGPT's other shape: one document and one address for each connection, sharing an id. */
 const PER_CONNECTION = /^https:\/\/chatgpt\.com\/oauth\/([A-Za-z0-9_-]{1,128})\/client\.json$/;
 /** RFC 8252: a program on this computer listens on a port it picks, so the port is left out of the match. */
-const LOOPBACK = /^(http:\/\/(?:localhost|127\.0\.0\.1))(?::\d{1,5})?(\/callback)$/;
+const PORT = /^(http:\/\/(?:localhost|127\.0\.0\.1)):\d{1,5}(?=\/)/;
+const ON_THIS_COMPUTER = /^http:\/\/(?:localhost|127\.0\.0\.1)\//;
 
 /** The app behind this client id when it may be answered at this address; null for anything else. */
 export function allowedRedirect(clientId: string, redirectUri: string): ConnectorClient | null {
@@ -49,13 +50,12 @@ export function allowedRedirect(clientId: string, redirectUri: string): Connecto
     const id = PER_CONNECTION.exec(clientId)?.[1];
     return id && redirectUri === `https://chatgpt.com/connector/oauth/${id}` ? { name: "ChatGPT", loopback: false } : null;
   }
-  const local = LOOPBACK.exec(redirectUri);
-  const plain = local ? `${local[1]}${local[2]}` : redirectUri;
+  const plain = redirectUri.replace(PORT, "$1");
   if (!listed.redirects.includes(plain)) return null;
-  return { name: listed.name, loopback: local !== null };
+  return { name: listed.name, loopback: ON_THIS_COMPUTER.test(plain) };
 }
 
-/** The app's name alone, for a list of connections. */
-export function clientName(clientId: string): string {
-  return LISTED_CLIENTS.find((c) => c.clientId === clientId)?.name ?? (PER_CONNECTION.test(clientId) ? "ChatGPT" : "An app");
+/** The listed app's name, or null for a client id that isn't one of ours. */
+export function clientName(clientId: string): string | null {
+  return LISTED_CLIENTS.find((c) => c.clientId === clientId)?.name ?? (PER_CONNECTION.test(clientId) ? "ChatGPT" : null);
 }

@@ -115,7 +115,7 @@ export const mine = query({
       .collect();
     return rows
       .sort((a, b) => b.createdAt - a.createdAt)
-      .map((g) => ({ id: g._id, appId: g.appId, name: clientName(g.clientId), createdAt: g.createdAt }));
+      .map((g) => ({ id: g._id, appId: g.appId, name: clientName(g.clientId) ?? "An app", createdAt: g.createdAt }));
   },
 });
 

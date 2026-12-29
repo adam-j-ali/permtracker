@@ -1,6 +1,8 @@
 /**
  * Who is calling: a key's holder, or nobody in particular.
  *
+ * /mcp also takes a connected app's access token (convex/connectorTokens.ts). It's checked, kept and limited exactly
+ * as a key is, against its own Convex function; every other door refuses it as a key that isn't one.
  * A key arrives as `Authorization: Bearer pt_live_...` (or `X-API-Key`, for
  * clients that can only set a custom header). Never in the address: a key in
  * a URL ends up in logs and browser history. A `pt_test_` key is a sandbox
@@ -21,6 +23,7 @@ import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
 import { hashApiKey, parseApiKey } from "@convex/lib/apiKeyFormat";
+import { ACCESS_PREFIX, ACCESS_TOKEN_RE } from "@convex/lib/connectorRules";
 import { apiPlan, isApiScope, withWatchLimit, type ApiPlan, type ApiPlanId, type ApiScope } from "@convex/lib/apiPlans";
 import { checkedLabel } from "@/lib/time";
 
@@ -87,8 +90,10 @@ function addressIsGuessing(address: string, now: number): boolean {
   return !!seen && now - seen.start < 60_000 && seen.n >= MISSES_PER_ADDRESS_PER_MINUTE;
 }
 
-async function verifyRemote(keyHash: string) {
-  return await fetchQuery(api.apiKeys.verify, { keyHash });
+async function verifyRemote(keyHash: string, appToken: boolean) {
+  return appToken
+    ? await fetchQuery(api.connectorTokens.verify, { tokenHash: keyHash })
+    : await fetchQuery(api.apiKeys.verify, { keyHash });
 }
 
 /** The key the request carries, or null when it carries none. */
@@ -105,11 +110,18 @@ export function presentedKey(request: Request): string | null {
   return header ? header.trim() : null;
 }
 
-export async function authenticate(request: Request, now = Date.now()): Promise<AuthOutcome> {
+export async function authenticate(request: Request, now = Date.now(), { apps = false } = {}): Promise<AuthOutcome> {
   const raw = presentedKey(request);
   if (!raw) return { ok: true, caller: { kind: "anonymous" } };
 
-  const parsed = raw.length <= 100 ? parseApiKey(raw) : null;
+  const appToken = apps && raw.startsWith(ACCESS_PREFIX);
+  const parsed = appToken
+    ? ACCESS_TOKEN_RE.test(raw)
+      ? { key: raw, sandbox: false }
+      : null
+    : raw.length <= 100
+      ? parseApiKey(raw)
+      : null;
   if (!parsed) {
     return {
       ok: false,
@@ -128,7 +140,7 @@ export async function authenticate(request: Request, now = Date.now()): Promise<
     if (!hit && addressIsGuessing(address, now)) return unknown;
     let value: Verified;
     try {
-      value = await verifyRemote(keyHash);
+      value = await verifyRemote(keyHash, appToken);
     } catch (err) {
       // A key we couldn't check is neither accepted nor called invalid.
       console.error("[apiAuth] verify failed", err instanceof Error ? err.message : err);
