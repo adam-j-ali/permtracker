@@ -1,12 +1,11 @@
 /**
  * The filing month follow's rules: the server's months read by the pages' own reached rule, the months a person may
- * pick, and the followable forms the same as the months the receipt blocks page offers.
+ * pick, and and what the one email links to.
  */
 import { describe, expect, it } from "vitest";
 
-import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { formReached, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
-import { MONTH_FORMS, followableMonths, isReached, monthFollowRefusal, parseMonthUpdate } from "@convex/lib/monthAlerts";
+import { followableMonths, isReached, monthFollowRefusal, monthTarget, parseMonthUpdate } from "@convex/lib/monthAlerts";
 
 const fig = (decided: number, counted = 100) => ({
   counted,
@@ -65,7 +64,13 @@ describe("the months a person may follow", () => {
     expect(monthFollowRefusal("I-765", "2026-10", null, "2026-12")).toBe("We don't have figures for I-765s yet.");
   });
 
-  it("are offered for the forms the receipt blocks page's months offer", () => {
-    expect([...MONTH_FORMS].sort()).toEqual(BOARD_FORMS.map((f) => f.form).sort());
+});
+
+describe("the one email", () => {
+  it("sends an N-400 follower to their field office's line and says offices differ", () => {
+    const n400 = monthTarget("N-400")!;
+    expect(n400.links("2025-09").map(([, path]) => path)).toEqual(["/uscis-processing-times/n-400/2025-09", "/n400-by-field-office"]);
+    expect(n400.news("2025-09", "2025-09", "2026-12-13")[1]).toContain("field offices and service centers each move at their own pace");
+    expect(monthTarget("N-600")).toBeNull();
   });
 });

@@ -121,12 +121,12 @@ describe("what the bot says USCIS is approving", () => {
   });
 
   it("answers a form with no page of its own by our count, and says where that starts", async () => {
-    const got = await answer("N-400", { official: false });
-    expect(got.title).toBe("N-400 approvals in December 2026");
+    const got = await answer("I-360", { official: false });
+    expect(got.title).toBe("I-360 approvals in December 2026");
     expect(got.lines[0]).toMatch(/^We counted 1,050 approved and 105 denied from December 1, 2026 to December 21, 2026/);
-    expect((await answer("N-400 October", { official: false })).lines).toEqual([
-      "No count covers N-400 decisions in October 2026.",
-      "Our daily count starts December 1, 2026, and USCIS's monthly report doesn't cover the N-400.",
+    expect((await answer("I-360 October", { official: false })).lines).toEqual([
+      "No count covers I-360 decisions in October 2026.",
+      "Our daily count starts December 1, 2026, and USCIS's monthly report doesn't cover the I-360.",
     ]);
   });
 

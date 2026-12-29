@@ -4,11 +4,10 @@
  */
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { FILED_BARS, WHOSE_TURN_ID, whoseTurn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
-import type { MonthForm } from "@convex/lib/monthAlerts";
 import { shiftMonth } from "@convex/lib/months";
 
 /** The forms most receipts belong to, in the order the picker offers them; each has its own page of these figures. */
-export const APPROVED_NOW_FORMS = ["I-485", "I-130", "I-140", "I-765", "I-131"] as const satisfies readonly MonthForm[];
+export const APPROVED_NOW_FORMS = ["I-485", "I-130", "I-140", "I-765", "I-131"] as const;
 
 export interface ApprovedNowForm {
   form: string;

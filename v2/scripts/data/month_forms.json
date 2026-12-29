@@ -1,0 +1,17 @@
+{
+  "about": "The USCIS forms a filing month can be followed for, and each has a /uscis-decisions page: one list, read by convex/lib/monthAlerts.ts, the receipt blocks page's months and scripts/block_update.py. A form joins when 'reached' (the newest month at least half decided) means something for it and its decisions by day are real. Left out, checked Dec 29 2026: N-600 (its status hardly ever names a denial, so a page of its decisions would read as almost never denied), I-821 (its months aren't decided in filing order), I-290B (its status says decided with no outcome, and it has no decisions by day), I-485J and I-730 (no month half decided), N-336 (no month half decided), N-600K (older months aren't more decided than newer ones) and I-526E (older months sit near half, so the month reached turns on a case or two).",
+  "forms": [
+    { "form": "I-485", "name": "I-485, green card" },
+    { "form": "I-140", "name": "I-140, employer petition" },
+    { "form": "I-765", "name": "I-765, work permit" },
+    { "form": "I-131", "name": "I-131, travel document" },
+    { "form": "I-130", "name": "I-130, family petition" },
+    { "form": "I-129", "name": "I-129, worker petition" },
+    { "form": "I-539", "name": "I-539, extend or change status" },
+    { "form": "I-90", "name": "I-90, green card renewal" },
+    { "form": "N-400", "name": "N-400, citizenship" },
+    { "form": "I-751", "name": "I-751, remove conditions" },
+    { "form": "I-821D", "name": "I-821D, DACA" },
+    { "form": "N-565", "name": "N-565, replace a certificate" }
+  ]
+}

@@ -298,7 +298,7 @@
       "reason": "Where is my I-485 case, and what does its status mean? One form's receipt box, its usual road from the receipt with what to do at each step, how the sample's cases of that form have ended, and links to its processing time and daily approvals. /uscis-case-status looks up any receipt; the processing-time page says how long it takes."
     },
     "/uscis-decisions/[form]": {
-      "day": "2026-12-22",
+      "day": "2026-12-29",
       "reason": "How many I-485s has USCIS approved this month, and which filing months is it approving? One form's approvals and denials each day of the month by the day on USCIS's notice, the pace per working day, USCIS's own count for its newest whole month, and the approved cases by the month they were filed. /uscis-decisions lists one day's cases; the form's processing-time page says how long a case takes and how much of each filing month is decided."
     },
     "/uscis-decisions": {

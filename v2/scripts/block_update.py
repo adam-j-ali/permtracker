@@ -41,9 +41,8 @@ APPROVAL_DAYS = 7
 DAYS_MIN_CASES = 25
 # The most-moved blocks the daily email names (B3, Dec 1 2026; POST /block-day-moves, at most 20).
 DAY_TOP = 10
-# The forms a filing month can be followed for: MONTH_FORMS in convex/lib/monthAlerts.ts (test_block_update.py holds
-# the two the same).
-MONTH_FORMS = ("I-485", "I-140", "I-765", "I-131", "I-130", "I-129", "I-539", "I-90")
+# The forms a filing month can be followed for, the one list Convex reads too.
+MONTH_FORMS = tuple(f["form"] for f in json.loads((Path(__file__).resolve().parent / "data/month_forms.json").read_text())["forms"])
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 MONTH_GROUPS = ("approved", "denied", "withdrawn", "closed", "revoked", "rfe", "waiting")
 
