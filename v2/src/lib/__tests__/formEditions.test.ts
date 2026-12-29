@@ -55,6 +55,6 @@ describe("which edition USCIS takes", () => {
     const now = (today: string) => editionNow("N-400", FORM_FACTS["N-400"]!.edition, null, today)!;
     expect(now("2027-01-18").line).toBe(AHEAD);
     expect(now("2027-01-19").line).toBe(ONLY);
-    expect(now("2027-01-18").read).toBe("2026-12-22");
+    expect(now("2027-01-18").read).toBe(FORM_FACTS["N-400"]!.edition!.read);
   });
 });

@@ -2293,6 +2293,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Costanera_Center_at_evening.jpg",
     "alt": "Santiago, Chile, at dusk, with its tallest tower in front of the snowy Andes"
   },
+  "guides/new-n-400-form": {
+    "photo": {
+      "file": "lassen-naturalization-stage.jpg",
+      "focus": [
+        0.55,
+        0.4
+      ]
+    },
+    "credit": "Photo: LassenNPS / Wikimedia Commons, Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Centennial_Naturalization_Ceremony_(28694328630).jpg",
+    "alt": "A man shakes hands on a stage under a US flag at a naturalization ceremony in Lassen Volcanic National Park"
+  },
   "guides/naturalized-or-derived-citizen": {
     "photo": {
       "file": "naturalized-or-derived-citizen.jpg",

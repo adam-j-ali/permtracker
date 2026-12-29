@@ -404,7 +404,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "civilian", label: "Every N-400 but military", inSentence: "civilian N-400s", titles: ["Application for Naturalization"], factsheet: "Application for Naturalization" },
       { key: "military", label: "Military", inSentence: "military N-400s", titles: ["Application for Naturalization (Military)"] },
     ],
-    links: [HUB],
+    links: [{ href: "/guides/new-n-400-form", label: "What the new N-400 asks, and what to gather" }, HUB],
     terms: "n-400 n400 naturalization citizenship processing time backlog pending waiting how many",
   },
   {

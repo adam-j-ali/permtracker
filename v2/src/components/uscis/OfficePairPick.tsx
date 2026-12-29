@@ -10,6 +10,7 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 import { formatInt } from "@/lib/format";
 import { approvedPer100, countOrSmall, per100Words } from "@/lib/uscisQuarterlyShape";
 import { COUNTS_A_QUARTER, type OfficeQuarterCounts } from "@/components/uscis/officeQuarterCounts";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 const MEASURES = [
   { value: "approved", label: "Approved", at: 1, tone: "green" },
@@ -48,7 +49,7 @@ export function OfficePairPick({ quarters, offices }: {
   const address = a && b ? `${PATH}?${PARAMS[0]}=${slugOf(a[1])}&${PARAMS[1]}=${slugOf(b[1])}#two-offices` : "";
   return (
     <div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {PARAMS.map((p, i) => (
           <Fragment key={p}>{" "}
           <label className="block text-sm font-semibold">
@@ -68,7 +69,7 @@ export function OfficePairPick({ quarters, offices }: {
       {a && b ? (
         <div aria-live="polite">
           <table className="mt-4 w-full border-collapse text-base">
-            <caption className="pb-2 text-left font-bold">{`Employment-based I-485s, ${quarters[newest]}`}</caption>
+            <caption className="pb-2 text-left font-bold"><KeepWhole>{`Employment-based I-485s, ${quarters[newest]}`}</KeepWhole></caption>
             <thead className="border-b-2 border-foreground">
               <tr>
                 <th scope="col" className="py-2 pr-2 text-left">Count{" "}</th>
@@ -99,7 +100,7 @@ export function OfficePairPick({ quarters, offices }: {
             odds or wait.
           </p>{" "}
           <ChoiceRow<Measure> label="Quarter by quarter" className="mt-5" options={MEASURES} value={measure} onChange={setMeasure} />{" "}
-          <div className="mt-3 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">
             {[a, b].map((o, i) => {
               const columns: Column[] = series[i]!.map((n, q) => ({
                 key: quarters[q]!,
@@ -109,7 +110,7 @@ export function OfficePairPick({ quarters, offices }: {
                 tip: `${quarters[q]}\n${n === null ? "No figure" : `${formatInt(n)} ${chosen.label.toLowerCase()}`}`,
               }));
               return (
-                <div key={i} className="min-w-0">
+                <div key={i}>
                   <h3 className="font-heading text-lg font-bold">{o[0]}</h3>{" "}
                   <ColumnChart
                     columns={columns}

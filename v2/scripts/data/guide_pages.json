@@ -132,6 +132,7 @@
     "o-1b-visa": "/o1-visa-processing-time",
     "h-1b1-visa": "/h1b-lottery-odds",
     "naturalized-or-derived-citizen": "/uscis-processing-times/n-600",
+    "new-n-400-form": "/uscis-processing-times/n-400",
     "asylum-sent-to-court-without-an-interview": "/uscis-processing-times/i-589",
     "daca-renewal-and-lapse": "/daca",
     "bia-appeal-deadline-and-steps": "/immigration-appeals",

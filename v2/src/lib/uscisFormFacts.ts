@@ -219,8 +219,8 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
   "N-400": {
     page: page("n-400"),
     edition: {
-      ...edition("n-400", "01/30/26", "USCIS goes by the day you send it or its postmark. It asks for your social media usernames from the last five years.")!,
-      read: "2026-12-22",
+      ...edition("n-400", "01/30/26", "USCIS goes by the day you send it or its postmark. It asks for your social media usernames and phone numbers from the last 5 years, your emails from the last 10, and your parents, brothers and sisters.")!,
+      read: "2026-12-29",
       only: { from: "2027-01-19", until: ["01/20/25"] },
     },
     fee: fee(97352, [
