@@ -274,7 +274,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       }
       pictures={
         <>
-          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} foldRest />{" "}
+          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} fold="all" />{" "}
 
           {/* A phone's month board above already answers for the reader's month, so the whole record opens from its line. */}
           <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} have left DOL's line.` : "Every month decided and still waiting."} className="mt-12 sm:mt-0">
@@ -306,8 +306,12 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           ) : null}{" "}
 
           {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
-          <section id="month-alert" className="mt-8 scroll-mt-24">
-            <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
+          <section id="month-alert" className="mt-8 scroll-mt-24 max-sm:mt-3">
+            <PhonePart title="Email me when DOL reaches my month" line="One email when the queue you pick reaches your month.">
+              <div className="max-sm:pt-3 max-sm:[&_h2]:sr-only">
+                <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
+              </div>
+            </PhonePart>
           </section>{" "}
           <SectionNext
             label="Next steps for a filing month"
