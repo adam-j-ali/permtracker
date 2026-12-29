@@ -4,7 +4,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { formatAsOf } from "@/lib/dolFormat";
-import { editionNow, type EditionsDoc } from "@/lib/formEditions";
+import { editionNow, formAnchor, type EditionsDoc } from "@/lib/formEditions";
 import { feeWords, formFacts } from "@/lib/uscisFormFacts";
 
 /**
@@ -59,6 +59,11 @@ export function FormFacts({ form, editions, today }: { form: string; editions: E
             {edition.line ? <dd className="mt-1 text-base leading-snug">{edition.line}{" "}</dd> : null}{" "}
             <dd className="mt-1 text-sm leading-snug text-muted-foreground">
               {edition.note ?? "As printed at the foot of each page of the form and its instructions."}
+            </dd>{" "}
+            <dd>
+              <Link href={`/uscis-form-editions#${formAnchor(form)}`} className="link inline-flex min-h-11 items-center text-base">
+                Is yours still accepted?
+              </Link>
             </dd>
           </div>
         ) : null}{" "}

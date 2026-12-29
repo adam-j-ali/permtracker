@@ -715,6 +715,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "What USCIS charges to file each of its forms, paper beside online, in one table grouped by what the form is for: green card, work permit and travel, work visas, citizenship, asylum and other protection, waivers, adoption and investors. Every figure is from USCIS's fee schedule (Form G-1055), with its edition, a link to the form's own entry and the day it was read. It also has the premium processing fee for each form that has it.",
   },
   {
+    path: "/uscis-form-editions",
+    sitemap: 145,
+    card: "uscis-form-editions",
+    llms: "data",
+    about:
+      "Whether USCIS still takes the edition of a form somebody holds, and every form's newest edition date with the day it takes only that one, from USCIS's form pages and its list of form updates, read daily. It answers yes or no only where USCIS's words say it, with how to find the date and what a rejection does to a filing date.",
+  },
+  {
     path: "/tools/i140-trends",
     sitemap: 30,
     card: "i140-trends",

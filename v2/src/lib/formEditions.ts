@@ -32,6 +32,9 @@ export interface EditionsDoc {
   forms: Readonly<Record<string, EditionEntry>>;
 }
 
+/** The form as the address names it: "G-845 Supplement" is #g-845-supplement. */
+export const formAnchor = (form: string) => form.toLowerCase().replace(/\s+/g, "-");
+
 /** How long a page says "only this edition" once it's so; scripts/ingest_uscis_news.py refreshes the page on both days. */
 const ONLY_DAYS = 60;
 
@@ -131,7 +134,7 @@ const cantTell = (body: string): EditionVerdict => ({ tone: "unknown", head: "We
  * only where USCIS's own words say it: an entry that names no day to stop says which edition is newest and nothing about
  * the older ones.
  */
-export function editionVerdict(held: string, state: EditionState, today: string): EditionVerdict {
+export function editionVerdict(held: string, state: Pick<EditionState, "printed" | "only" | "sure">, today: string): EditionVerdict {
   const { printed, only, sure } = state;
   if (!printed) return cantTell("USCIS posted a newer edition and we couldn't read its date. Its page for the form says which editions it takes.");
   if (held === printed) {

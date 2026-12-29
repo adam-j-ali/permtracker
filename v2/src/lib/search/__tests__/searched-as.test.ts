@@ -59,6 +59,11 @@ const SHAPED: readonly [string, string][] = [
   ["o1 processing time", "/o1-visa-processing-time"],
   ["opt tracker", "/opt-tracker"],
   ["green card timeline tracker", "/green-card-timelines"],
+  ["i-130 edition date", "/uscis-form-editions#i-130"],
+  ["i-485j edition date", "/uscis-form-editions#i-485-supplement-j"],
+  ["uscis i-864a form edition", "/uscis-form-editions#i-864a"],
+  ["naturalization edition date", "/uscis-form-editions#n-400"],
+  ["n400 version date", "/uscis-form-editions#n-400"],
 ];
 
 describe("the words people type open their page first", () => {
