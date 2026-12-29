@@ -47,13 +47,6 @@ describe("deleting cases clears what points at them", () => {
         createdAt: now,
         updatedAt: now,
       });
-      await ctx.db.insert("timelinePreferences", {
-        userId,
-        selectedCaseIds: [gone, kept, gone2],
-        timeRange: 6,
-        createdAt: now,
-        updatedAt: now,
-      });
       const dismissedDeadlines = [gone, kept, gone2].map((caseId) => ({
         caseId,
         deadlineType: "pwd_expiration",
@@ -104,10 +97,6 @@ describe("deleting cases clears what points at them", () => {
         .query("userCaseOrder")
         .withIndex("by_user_id", (q) => q.eq("userId", userId))
         .first();
-      const timeline = await ctx.db
-        .query("timelinePreferences")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId))
-        .first();
       const profile = await ctx.db
         .query("userProfiles")
         .withIndex("by_user_id", (q) => q.eq("userId", userId))
@@ -120,7 +109,6 @@ describe("deleting cases clears what points at them", () => {
       const copyDoc = await ctx.db.get(copy);
       return {
         order: order?.caseIds,
-        timeline: timeline?.selectedCaseIds,
         dismissed: profile?.dismissedDeadlines.map((d) => d.caseId),
         related: conversations.map((c) => c.metadata?.relatedCaseId ?? null),
         citations: messages.flatMap((m) => m.metadata?.citations?.map((c) => c.field) ?? []),
@@ -137,7 +125,6 @@ describe("deleting cases clears what points at them", () => {
 
     expect(await references(t, userId, copy)).toEqual({
       order: [kept, gone2, copy],
-      timeline: [kept, gone2],
       dismissed: [kept, gone2],
       related: [null, kept],
       citations: ["b", "c", "d"],
@@ -154,7 +141,6 @@ describe("deleting cases clears what points at them", () => {
     expect(result.successCount).toBe(2);
     expect(await references(t, userId, copy)).toEqual({
       order: [kept, copy],
-      timeline: [kept],
       dismissed: [kept],
       related: [null, kept],
       citations: ["b", "c"],

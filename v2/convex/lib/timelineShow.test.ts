@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  migratedTimelineSwitch,
   onTimeline,
   timelineSwitchFor,
   timelineSwitchForEdit,
   timelineSwitchForNewCase,
-  wasOnTimeline,
 } from "./timelineShow";
 
 const open = { caseStatus: "recruitment" };
@@ -40,29 +38,5 @@ describe("the timeline's one switch per case", () => {
     expect(timelineSwitchFor(open, false)).toBe(false);
     expect(timelineSwitchFor(closed, true)).toBe(true);
     expect(timelineSwitchFor(closed, false)).toBeUndefined();
-  });
-});
-
-describe("the migration from the old list", () => {
-  const a = { _id: "a", ...open };
-  const b = { _id: "b", ...open };
-  const c = { _id: "c", ...closed };
-
-  it("knows what the old reader showed: the list, or every open case, or with an empty list every case", () => {
-    expect([a, b, c].map((x) => wasOnTimeline(x, ["a", "c"]))).toEqual([true, false, true]);
-    expect([a, b, c].map((x) => wasOnTimeline(x, undefined))).toEqual([true, true, false]);
-    expect([a, b, c].map((x) => wasOnTimeline(x, []))).toEqual([true, true, true]);
-    expect(wasOnTimeline({ ...a, showOnTimeline: false }, ["a"])).toBe(false);
-  });
-
-  it("gives each case the switch that keeps it where it was shown", () => {
-    for (const list of [["a", "c"], undefined, []] as const) {
-      for (const x of [a, b, c, { ...a, showOnTimeline: false }, { ...c, showOnTimeline: true }]) {
-        const after = { ...x, showOnTimeline: migratedTimelineSwitch(x, list) };
-        expect(onTimeline(after)).toBe(wasOnTimeline(x, list));
-      }
-    }
-    // A switch left on by the old form default, on a closed case nobody picked, is unset: it stays off the timeline.
-    expect(migratedTimelineSwitch({ ...c, showOnTimeline: true }, undefined)).toBeUndefined();
   });
 });

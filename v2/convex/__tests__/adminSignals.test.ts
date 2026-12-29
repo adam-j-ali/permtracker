@@ -109,10 +109,12 @@ describe("adminSignals.getSignals", () => {
     const s = await auth.query(api.adminSignals.getSignals, {});
 
     expect(s.totals.users).toBe(2);
-    expect(s.recentUsers.map((u) => u.email)).toContain("member@example.com");
 
-    expect(s.subscriptions.caseAlerts).toHaveLength(1);
-    expect(s.subscriptions.caseAlerts[0]).toMatchObject({
+    const paginationOpts = { numItems: 10, cursor: null };
+    const list = async (name: "caseAlerts" | "queueAlerts" | "news") => (await auth.query(api.adminSignals.getSubscriptions, { list: name, paginationOpts })).page;
+    const caseAlerts = await list("caseAlerts");
+    expect(caseAlerts).toHaveLength(1);
+    expect(caseAlerts[0]).toMatchObject({
       subject: "G-100-25324-425560",
       status: "confirmed",
       // The subscription's own clock, so the panel can say how long after
@@ -125,13 +127,13 @@ describe("adminSignals.getSignals", () => {
     // A pending (unconfirmed) row must SAY pending - an admin reading
     // "1 subscriber" for a typo'd address that never confirmed would be
     // reading a number that is not true.
-    expect(s.subscriptions.queueAlerts[0]).toMatchObject({
+    expect((await list("queueAlerts"))[0]).toMatchObject({
       subject: "Wage requests (OEWS), November 2025",
       status: "pending",
     });
-    expect(s.subscriptions.news[0]).toMatchObject({ status: "unsubscribed", unsubscribedAt: now });
+    expect((await list("news"))[0]).toMatchObject({ status: "unsubscribed", unsubscribedAt: now });
 
-    const cases = await auth.query(api.adminSignals.getCaseAdditions, { paginationOpts: { numItems: 10, cursor: null } });
+    const cases = await auth.query(api.adminSignals.getCaseAdditions, { paginationOpts });
     expect(cases.page[0]).toMatchObject({
       email: "member@example.com",
       employerName: "ACME Robotics",

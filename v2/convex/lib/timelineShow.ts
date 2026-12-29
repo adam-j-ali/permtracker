@@ -3,9 +3,7 @@
  * the case page's menu, the timeline's case picker, the export, the import and the chat.
  *
  * A switch that was never set follows the case: on while it's open, off once it's closed, as the timeline has always
- * shown by default. Set either way, it holds whatever the case's status. Before Nov 20 2026 a second store, a list of
- * case ids in `timelinePreferences.selectedCaseIds`, was written by the menu and the picker and read beside the switch,
- * and the two disagreed; `timelineMigration.ts` turned each list into switches.
+ * shown by default. Set either way, it holds whatever the case's status.
  */
 
 export interface TimelineCase {
@@ -40,26 +38,6 @@ export function timelineSwitchForEdit(before: TimelineCase, requested: boolean |
   if (requested === undefined) return "keep";
   if (requested === onTimeline(before)) return "keep";
   return requested;
-}
-
-/**
- * Whether the case was on the timeline under the old two-store reader: its switch not off, and then, with a list of ids,
- * in the list; with no list, open; with an empty list (written by removing the only open case), every case.
- */
-export function wasOnTimeline(c: TimelineCase & { _id: string }, selectedCaseIds: readonly string[] | undefined): boolean {
-  if (c.showOnTimeline === false) return false;
-  if (selectedCaseIds === undefined) return followsTheCase(c);
-  if (selectedCaseIds.length === 0) return true;
-  return selectedCaseIds.includes(c._id);
-}
-
-/** The switch that keeps a case where the old reader showed it, unset when following the case already does. */
-export function migratedTimelineSwitch(
-  c: TimelineCase & { _id: string },
-  selectedCaseIds: readonly string[] | undefined,
-): boolean | undefined {
-  const was = wasOnTimeline(c, selectedCaseIds);
-  return was === followsTheCase(c) ? undefined : was;
 }
 
 /** The switch that puts a case on the timeline or takes it off: unset when following the case already does that. */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestContext, createAuthenticatedContext, setupSchedulerTests, finishScheduledFunctions } from "../test-utils/convex";
-import { api, internal } from "./_generated/api";
+import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
 type T = ReturnType<typeof createTestContext>;
@@ -30,7 +30,7 @@ describe("Timeline settings", () => {
   it("returns the default range for a new account and the saved one after", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "User 1");
-    expect(await user.query(api.timeline.getPreferences, {})).toEqual({ selectedCaseIds: null, timeRange: 12 });
+    expect(await user.query(api.timeline.getPreferences, {})).toEqual({ timeRange: 12 });
     await user.mutation(api.timeline.updatePreferences, { timeRange: 6 });
     await user.mutation(api.timeline.updatePreferences, { timeRange: 24 });
     expect((await user.query(api.timeline.getPreferences, {})).timeRange).toBe(24);
@@ -38,7 +38,7 @@ describe("Timeline settings", () => {
 
   it("returns the defaults and no cases when signed out", async () => {
     const t = createTestContext();
-    expect(await t.query(api.timeline.getPreferences, {})).toEqual({ selectedCaseIds: null, timeRange: 12 });
+    expect(await t.query(api.timeline.getPreferences, {})).toEqual({ timeRange: 12 });
     expect(await t.query(api.timeline.getCasesForTimeline, {})).toEqual([]);
   });
 });
@@ -217,66 +217,5 @@ describe("Which cases the timeline shows: each case's own switch", () => {
       rfiEntries: [],
       rfeEntries: [],
     });
-  });
-});
-
-describe("The one-time move from the old list to the switches", () => {
-  setupSchedulerTests();
-
-  /** Every page of a backfill, as it's run by hand. */
-  async function runAll(t: T, fn: "timelineSwitches" | "clearTimelineLists", dryRun = false): Promise<number> {
-    let cursor: string | null = null;
-    let changed = 0;
-    for (let i = 0; i < 50; i++) {
-      const r: { changed: number; cursor: string; done: boolean } = await t.mutation(internal.caseDataBackfills[fn], {
-        cursor,
-        dryRun,
-      });
-      changed += r.changed;
-      if (r.done) return changed;
-      cursor = r.cursor;
-    }
-    throw new Error("didn't finish");
-  }
-
-  it("keeps every account's timeline showing the cases it showed, then retires the lists", async () => {
-    const t = createTestContext();
-    // An account that picked: A and the closed C; B left off.
-    const picked = await createAuthenticatedContext(t, "Picked");
-    const a = await newCase(t, picked, "A");
-    await newCase(t, picked, "B");
-    const c = await newCase(t, picked, "C", closedCase);
-    // An account that never picked, with the old form's "on" stored on a closed case.
-    const never = await createAuthenticatedContext(t, "Never");
-    const d = await newCase(t, never, "D");
-    const e = await newCase(t, never, "E", closedCase);
-    // An account whose only open case was removed: the old reader then showed every case.
-    const emptied = await createAuthenticatedContext(t, "Emptied");
-    await newCase(t, emptied, "F");
-    await newCase(t, emptied, "G", closedCase);
-    await t.run(async (ctx) => {
-      const now = Date.now();
-      await ctx.db.patch(d, { showOnTimeline: true });
-      await ctx.db.patch(e, { showOnTimeline: true });
-      for (const [userId, list] of [
-        [picked.userId, [a, c]],
-        [emptied.userId, []],
-      ] as const) {
-        await ctx.db.insert("timelinePreferences", { userId, selectedCaseIds: [...list], timeRange: 12, createdAt: now, updatedAt: now });
-      }
-    });
-    const before = { picked: ["A", "C"], never: ["D"], emptied: ["F", "G"] };
-
-    expect(await runAll(t, "timelineSwitches", true)).toBeGreaterThan(0);
-    expect(await t.run(async (ctx) => (await ctx.db.get(d))?.showOnTimeline)).toBe(true); // the dry run wrote nothing
-
-    await runAll(t, "timelineSwitches");
-    expect(await runAll(t, "timelineSwitches")).toBe(0); // a second run finds nothing to do
-    expect(await runAll(t, "clearTimelineLists")).toBe(2);
-    expect({ picked: await shown(picked), never: await shown(never), emptied: await shown(emptied) }).toEqual(before);
-    expect(await t.run(async (ctx) => (await ctx.db.query("timelinePreferences").take(10)).map((p) => p.selectedCaseIds === undefined))).toEqual([
-      true,
-      true,
-    ]);
   });
 });

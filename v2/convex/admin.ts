@@ -348,19 +348,12 @@ export const copyUserData = internalMutation({
         await ctx.db.delete(existingTimeline._id);
       }
 
-      // Map selectedCaseIds if present
-      const mappedSelectedCaseIds = sourceTimeline.selectedCaseIds
-        ?.map((oldId) => caseIdMap.get(oldId))
-        .filter((id): id is Id<"cases"> => id !== undefined);
-
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { _id, _creationTime, userId, selectedCaseIds, ...timelineData } =
-        sourceTimeline;
+      const { _id, _creationTime, userId, ...timelineData } = sourceTimeline;
 
       await ctx.db.insert("timelinePreferences", {
         ...timelineData,
         userId: targetUser._id,
-        selectedCaseIds: mappedSelectedCaseIds,
       });
 
       log.info("Copied timeline preferences");

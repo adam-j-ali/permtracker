@@ -88,7 +88,7 @@ function createMockTimelineCase(
  * Setup mocks for specific scenario
  */
 function setupMocks(options: {
-  preferences?: { timeRange: 3 | 6 | 12 | 24; selectedCaseIds?: null } | null;
+  preferences?: { timeRange: 3 | 6 | 12 | 24 } | null;
   cases?: any[];
   allCases?: any[];
 }) {

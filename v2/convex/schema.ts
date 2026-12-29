@@ -933,8 +933,6 @@ export default defineSchema({
   // Timeline display preferences
   timelinePreferences: defineTable({
     userId: v.id("users"),
-    // Selected case IDs (null = all active cases, empty array = none)
-    selectedCaseIds: v.optional(v.array(v.id("cases"))),
     // Time range in months (convex/lib/timelineRange.ts)
     timeRange: timeRangeValidator,
     // Timestamps

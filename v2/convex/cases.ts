@@ -1981,23 +1981,6 @@ async function clearCaseReferences(
     await failed("userCaseOrder", "cleanupCaseOrder", err);
   }
 
-  // Remove them from timelinePreferences.selectedCaseIds
-  try {
-    const timelinePrefs = await ctx.db
-      .query("timelinePreferences")
-      .withIndex("by_user_id", (q) => q.eq("userId", userId))
-      .first();
-
-    if (timelinePrefs?.selectedCaseIds) {
-      const kept = timelinePrefs.selectedCaseIds.filter((id) => !ids.has(id));
-      if (kept.length !== timelinePrefs.selectedCaseIds.length) {
-        await ctx.db.patch(timelinePrefs._id, { selectedCaseIds: kept, updatedAt: Date.now() });
-      }
-    }
-  } catch (err) {
-    await failed("timelinePreferences", "cleanupTimeline", err);
-  }
-
   // Remove their entries from userProfiles.dismissedDeadlines
   try {
     const userProfile = await ctx.db

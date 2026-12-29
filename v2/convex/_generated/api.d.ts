@@ -49,7 +49,6 @@ import type * as calendarFeeds from "../calendarFeeds.js";
 import type * as caseAlerts from "../caseAlerts.js";
 import type * as caseAlertsCleanup from "../caseAlertsCleanup.js";
 import type * as caseBulletinAlert from "../caseBulletinAlert.js";
-import type * as caseDataBackfills from "../caseDataBackfills.js";
 import type * as caseFigures from "../caseFigures.js";
 import type * as caseMilestones from "../caseMilestones.js";
 import type * as caseNotices from "../caseNotices.js";
@@ -729,7 +728,6 @@ declare const fullApi: ApiFromModules<{
   caseAlerts: typeof caseAlerts;
   caseAlertsCleanup: typeof caseAlertsCleanup;
   caseBulletinAlert: typeof caseBulletinAlert;
-  caseDataBackfills: typeof caseDataBackfills;
   caseFigures: typeof caseFigures;
   caseMilestones: typeof caseMilestones;
   caseNotices: typeof caseNotices;

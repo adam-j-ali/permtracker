@@ -83,7 +83,6 @@
   },
   "users:getActionMode {}": "confirm",
   "timeline:getPreferences {}": {
-    "selectedCaseIds": null,
     "timeRange": 12
   },
   "timeline:getCasesForTimeline {\"timeRange\":12}": [

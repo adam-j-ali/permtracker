@@ -46,7 +46,6 @@ export const getPreferences = query({
     const userId = await getCurrentUserIdOrNull(ctx);
     if (userId === null) {
       return {
-        selectedCaseIds: null,
         timeRange: DEFAULT_TIME_RANGE,
       };
     }
@@ -60,15 +59,11 @@ export const getPreferences = query({
     if (!preferences) {
       // Return defaults if no preferences saved
       return {
-        selectedCaseIds: null,
         timeRange: DEFAULT_TIME_RANGE,
       };
     }
 
     return {
-      // Retired: which cases show is each case's own switch now (convex/lib/timelineShow.ts). Kept in the answer
-      // for a page built before Nov 20 2026, which reads null as "every open case".
-      selectedCaseIds: null,
       timeRange: preferences.timeRange,
     };
   },
@@ -97,7 +92,7 @@ async function liveCase(ctx: MutationCtx, caseId: Id<"cases">): Promise<Doc<"cas
  *
  * `selectedCaseIds` sets each case's own switch (convex/lib/timelineShow.ts): the cases listed are on the timeline and
  * every other case is off it, an empty list included. `null` puts every case back to following its status (on while
- * open). The list itself is no longer stored.
+ * open).
  */
 export const updatePreferences = mutation({
   args: {
@@ -129,8 +124,6 @@ export const updatePreferences = mutation({
       await ctx.db.patch(existingPreferences._id, {
         updatedAt: now,
         ...(args.timeRange !== undefined ? { timeRange: args.timeRange } : {}),
-        // A list saved before the switch became the one store is retired once the cases carry it.
-        ...(args.selectedCaseIds !== undefined ? { selectedCaseIds: undefined } : {}),
       });
       return existingPreferences._id;
     }

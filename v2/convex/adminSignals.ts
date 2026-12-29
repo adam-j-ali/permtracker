@@ -44,8 +44,6 @@ const QUEUE_SHORT: Record<DolQueue, string> = {
   "cw1-oews": "CW-1 wage requests",
 };
 
-/** Rows of each list that getSignals still carries for the page released before the lists were read whole. */
-const NEWEST_KEPT = 500;
 /** Profiles read to count who signed in this week every one, with room to grow. */
 const PROFILES_READ = 5000;
 /** Accounts read for the counts: past this they say they're partial. */
@@ -124,11 +122,9 @@ function subscriptions<T extends SubscriptionTable>(
     lastSeen: null,
     ...own(r as never),
   });
-  const newestFirst = (ctx: QueryCtx) => ctx.db.query(table as SubscriptionTable).order("desc");
   return {
-    newest: async (ctx: QueryCtx, n: number) => (await newestFirst(ctx).take(n)).map(row),
     page: async (ctx: QueryCtx, opts: PaginationOptions) => {
-      const read = await newestFirst(ctx).paginate(opts);
+      const read = await ctx.db.query(table as SubscriptionTable).order("desc").paginate(opts);
       return { ...read, page: read.page.map(row) };
     },
   };
@@ -278,15 +274,6 @@ export const getSignals = query({
       partial: v.boolean(),
     }),
     newsletter: adminSummaryValidator,
-    // Read by the page released before getSignups and getSubscriptions: both go once that page has been replaced a day.
-    recentUsers: v.array(signupValidator),
-    subscriptions: v.object({
-      caseAlerts: v.array(subValidator),
-      queueAlerts: v.array(subValidator),
-      bulletinAlerts: v.array(subValidator),
-      employerAlerts: v.array(subValidator),
-      news: v.array(subValidator),
-    }),
   }),
   handler: async (ctx) => {
     await requireAdmin(ctx);
@@ -312,14 +299,6 @@ export const getSignals = query({
         signupsLast14d: accounts.filter((u) => u._creationTime > now - 14 * MS_PER_DAY).length,
       },
       newsletter: await summarizeNewsletter(ctx),
-      recentUsers: accounts.slice(0, NEWEST_KEPT).map(signup),
-      subscriptions: {
-        caseAlerts: await SUBSCRIPTIONS.caseAlerts.newest(ctx, NEWEST_KEPT),
-        queueAlerts: await SUBSCRIPTIONS.queueAlerts.newest(ctx, NEWEST_KEPT),
-        bulletinAlerts: await SUBSCRIPTIONS.bulletinAlerts.newest(ctx, NEWEST_KEPT),
-        employerAlerts: await SUBSCRIPTIONS.employerAlerts.newest(ctx, NEWEST_KEPT),
-        news: await SUBSCRIPTIONS.news.newest(ctx, NEWEST_KEPT),
-      },
     };
   },
 });
