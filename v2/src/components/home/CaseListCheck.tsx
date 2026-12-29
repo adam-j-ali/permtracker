@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CircleNotchIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { OWN_CLICK_UNREAD } from "@/components/search/useOwnNumbers";
@@ -52,7 +52,7 @@ function CaseRow({ c }: { c: CheckedCase }) {
   return (
     <tr className="border-b border-border/40 align-top">
       <td className="py-3 pr-4">
-        <span className="font-bold">{c.employer}</span>{" "}
+        <span className="font-bold">{c.employer || "No employer name"}</span>{" "}
         <span className="block text-sm text-muted-foreground">{c.job}</span>{" "}
         {c.breaks.map((rule) => (
           <span key={rule} className="mt-1.5 flex items-start gap-1.5 text-sm text-destructive-text">
@@ -73,7 +73,7 @@ function CaseRow({ c }: { c: CheckedCase }) {
             </span>
           </span>
         ) : (
-          <span className="text-sm text-muted-foreground">No date yet</span>
+          <span className="text-sm text-muted-foreground">No date ahead</span>
         )}{" "}
       </td>
     </tr>
@@ -83,9 +83,10 @@ function CaseRow({ c }: { c: CheckedCase }) {
 /**
  * A firm's own spreadsheet, read and checked in the browser (src/lib/listCheck.ts). The page's promise is that the list
  * stays on the reader's computer: nothing here sends, stores or reports a row, analytics hears only that a check ran,
- * and the reader's code loads when a file is chosen.
+ * and the reader's code loads when a file is chosen. The words beside the box come in as children, so the answer can
+ * take the whole width under both.
  */
-export function CaseListCheck() {
+export function CaseListCheck({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -125,22 +126,27 @@ export function CaseListCheck() {
   const checkSample = () => run(async () => ({ valid: (await import("@/lib/listCheckSample")).sampleCaseList(easternDay()), errors: [] }), true);
 
   return (
-    <div>
-      <FileDrop accept={ACCEPT} label="Choose your case list" disabled={busy} onFile={checkFile} className="bg-card p-6 sm:p-8">
-        {busy ? (
-          <p className="flex items-center justify-center gap-2 text-lg font-bold">
-            <CircleNotchIcon className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Checking your dates
-          </p>
-        ) : (
-          <>
-            <p className="text-lg font-bold">Drop your spreadsheet here, or press to choose it</p>{" "}
-            <p className="mt-1 text-base text-muted-foreground">Excel or CSV. It stays on your computer.</p>
-          </>
-        )}
-      </FileDrop>{" "}
-      <Button type="button" variant="outline" onClick={checkSample} disabled={busy} className="mt-4 min-h-11">
-        Try it with a sample list
-      </Button>{" "}
+    <>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 [&>*]:min-w-0">
+        <div>{children}</div>{" "}
+        <div>
+          <FileDrop accept={ACCEPT} label="Choose your case list" disabled={busy} onFile={checkFile} className="bg-card p-6 sm:p-8">
+            {busy ? (
+              <p className="flex items-center justify-center gap-2 text-lg font-bold">
+                <CircleNotchIcon className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Checking your dates
+              </p>
+            ) : (
+              <>
+                <p className="text-lg font-bold">Drop your spreadsheet here, or press to choose it</p>{" "}
+                <p className="mt-1 text-base text-muted-foreground">Excel or CSV. It stays on your computer.</p>
+              </>
+            )}
+          </FileDrop>{" "}
+          <Button type="button" variant="outline" onClick={checkSample} disabled={busy} className="mt-4 min-h-11">
+            Try it with a sample list
+          </Button>
+        </div>
+      </div>{" "}
       <div ref={answer} tabIndex={-1} aria-live="polite" className={cn("outline-none", OWN_CLICK_UNREAD)} data-private={result && !result.sample ? "" : undefined}>
         {problem ? <p className="mt-6 border-2 border-data-warn bg-card p-4 text-base">{problem}</p> : null}
         {result ? (
@@ -174,6 +180,6 @@ export function CaseListCheck() {
           </div>
         ) : null}
       </div>
-    </div>
+    </>
   );
 }

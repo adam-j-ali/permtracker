@@ -6,8 +6,8 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 export function CaseListCheckBand() {
   return (
     <section id="check-your-list" aria-labelledby="check-your-list-heading" className="scroll-mt-20 border-b-3 border-border bg-background">
-      <div className={`mx-auto grid ${HOME_WIDTH} grid-cols-1 gap-6 px-4 py-12 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 [&>*]:min-w-0`}>
-        <div>
+      <div className={`mx-auto ${HOME_WIDTH} px-4 py-12 sm:px-8 sm:py-16`}>
+        <CaseListCheck>
           <h2 id="check-your-list-heading" className={SECTION_TITLE}>
             Check your PERM case list
           </h2>{" "}
@@ -22,8 +22,7 @@ export function CaseListCheckBand() {
             </a>
             .
           </p>
-        </div>{" "}
-        <CaseListCheck />
+        </CaseListCheck>
       </div>
     </section>
   );
