@@ -385,7 +385,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     // A Convex setting (convex/lib/roadSwitches.ts), so the text stays whatever it says.
     on: true,
     heading: "Case Data",
-    says: phrase("For any of those forms tracked as its own case, if you enter them"),
+    says: phrase("For another USCIS form tracked as its own case (an I-90, I-129, I-131, I-290B, I-526E, I-539, I-601, I-601A, I-730, I-824, I-829, N-336, N-565, N-600 or N-600K), if you enter them"),
   },
   {
     name: "FIRM_ROAD_ESTIMATES_OPEN (an estimate on a firm's client's asylum, TPS or other such case)",

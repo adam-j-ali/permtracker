@@ -55,6 +55,17 @@ export function otherClassesOf(id: unknown): readonly { id: string; label: strin
 /** A visa class as a person reads it, on the form that names it. */
 export const otherClassLabel = (form: unknown, id: unknown): string | null => otherClassesOf(form)?.find((c) => c.id === id)?.label ?? null;
 
+/**
+ * The subtypes of the rows USCIS posts for this form, or for its visa class where it names one (other_forms.json
+ * `posted`). None: USCIS posts no time for this kind, or nothing saved says which of the form's rows is this case's.
+ */
+export function otherPostedSubtypes(id: string, visa: string | null): readonly string[] {
+  const form = otherForms.forms.find((f) => f.id === id);
+  if (!form) return [];
+  const held: object | undefined = "classes" in form ? otherClassesOf(id)?.find((c) => c.id === visa) : form;
+  return held && "posted" in held ? (held.posted as string[]) : [];
+}
+
 /** The forms and classes that are a kind of case of their own (other_forms.json `kind`), by the id a choice sends. */
 const OWN_KINDS = new Map<string, string>(
   [...otherForms.forms, ...Object.values(otherForms.classes).flat()].flatMap((e) => ("kind" in e && e.kind ? [[e.id, e.kind]] : [])),

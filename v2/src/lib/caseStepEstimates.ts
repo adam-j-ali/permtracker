@@ -1174,10 +1174,11 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
   const set = figures.steps[step];
   const words = wordsOf(step, c);
   const { filed, reportedFrom, decided } = caseClock(step, c);
-  // Another form may simply have no figure: that's said as it is, apart from a figure that couldn't be read.
+  // Another form may simply have no figure: that's said as it is, apart from a figure that couldn't be read. A posted
+  // time is per kind (a visa class, a subtype), so its absence is said of the kind.
   const missing = (source: StepFiguresPayload["unreadable"][number], kind: SourceKind, what: string): StepEstimate =>
     step === "other" && !figures.unreadable.includes(source)
-      ? { kind, label: KIND_LABELS[kind], value: "Not yet", note: "We have no figure for this form yet." }
+      ? { kind, label: KIND_LABELS[kind], value: "Not yet", note: source === "posted" ? "USCIS posts no time for this kind." : "We have no figure for this form yet." }
       : UNAVAILABLE(kind, what);
   const out: StepEstimate[] = [];
 

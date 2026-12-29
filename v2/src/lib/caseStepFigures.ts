@@ -29,6 +29,7 @@ import type { OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
+import { otherPostedSubtypes } from "@convex/lib/otherForm";
 import otherForms from "../../scripts/data/other_forms.json";
 
 /**
@@ -228,18 +229,17 @@ export function k1PostedTime(posted: UscisPosted | null, today: string): Officia
 }
 
 /**
- * USCIS's posted time for another form (scripts/data/other_forms.json), from its newest posting while it's current: the
- * shortest and longest figure across every kind of the form and every office, since a case holds neither. Null with no
- * figure.
+ * USCIS's posted time for another form, from its newest posting while it's current: the rows of the case's own kind
+ * (otherPostedSubtypes), shortest to longest across their offices, since a case holds none. Null where no row is its.
  */
-export function otherPostedTime(posted: UscisPosted | null, today: string, form: string): OfficialTime | null {
+export function otherPostedTime(posted: UscisPosted | null, today: string, other: { id: string; form: string; visa: string | null }): OfficialTime | null {
   if (!posted || !isCurrent(posted, today)) return null;
-  const categories = postedByCategory(posted, form);
-  const min = categories.flatMap((c) => (c.min === null ? [] : [c.min]));
-  const max = categories.flatMap((c) => (c.max === null ? [] : [c.max]));
-  if (min.length === 0 || max.length === 0) return null;
-  const places = [...new Set(posted.newest.filter((r) => r.form === form && r.posted !== null).map((r) => (/^all field offices$/i.test(r.officeLabel ?? "") ? "field offices" : r.officeLabel ?? r.office)))];
-  return { min: Math.min(...min), max: Math.max(...max), postedOn: posted.published, where: places.length > 2 ? "offices that decide it" : places.join(" and the ") };
+  const subtypes = otherPostedSubtypes(other.id, other.visa);
+  const rows = posted.newest.flatMap((r) => (r.form === other.form && subtypes.includes(r.subtype) && r.posted !== null ? [{ ...r, posted: r.posted }] : []));
+  if (rows.length === 0) return null;
+  const months = rows.map((r) => r.posted);
+  const places = [...new Set(rows.map((r) => (/^all field offices$/i.test(r.officeLabel ?? "") ? "field offices" : (r.officeLabel ?? r.office))))];
+  return { min: Math.min(...months), max: Math.max(...months), postedOn: posted.published, where: places.length > 2 ? "offices that decide it" : places.join(" and the ") };
 }
 
 /** The reported step for another form's approval: its class's own, or the figure the form already had. */
@@ -482,7 +482,7 @@ export function buildStepFigures(input: {
       k1: sampled("k1"),
       other: { official: null, measured: measured(input.other?.form, input.sample), community: input.other ? sideStep(input.other.reports, otherReportedStep(input.other.id, input.other.visa)) : null },
     },
-    ...(input.other ? { other: otherPostedTime(input.posted, input.today, input.other.form) } : {}),
+    ...(input.other ? { other: otherPostedTime(input.posted, input.today, input.other) } : {}),
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     i485RfeDecision: sideStep(input.summary, "i485-rfe-decision"),
