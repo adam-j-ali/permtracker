@@ -1133,7 +1133,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "visa-wait-times",
     llms: "data",
     about:
-      "The State Department's Global Visa Wait Times table, read each month: the next interview for work visas (H-1B, L, O, P, Q), students, visitors and crew at every U.S. embassy and consulate, with each Indian consulate's work-visa wait month by month since November 2025. Nonimmigrant visas only. State's NA is kept as no figure.",
+      "The State Department's Global Visa Wait Times table, read each month: the next interview for work visas (H-1B, L, O, P, Q), students, visitors and crew at every U.S. embassy and consulate, with each Indian consulate's work-visa wait month by month since November 2025. A free email, with no account, says when the wait a reader follows at one consulate changes. Nonimmigrant visas only. State's NA is kept as no figure.",
   },
   {
     path: "/visa-wait-times/india",
