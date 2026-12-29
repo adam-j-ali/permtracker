@@ -77,9 +77,10 @@ export function AccountSteps({ steps, name, form }: { steps: readonly AccountSte
     if (s.code) seen.add(s.code);
   }
   return (
+    <>
+    {newestCode ? <NextCodeLine form={form} code={newestCode} className="mt-4" /> : null}{" "}
     <section className="mt-5" aria-label="Your steps, from your account">
       <h4 className="text-base font-bold">Your steps, from your account</h4>{" "}
-      {newestCode ? <NextCodeLine form={form} code={newestCode} className="mt-3" /> : null}{" "}
       <PagedList
         items={newestFirst}
         noun="updates"
@@ -135,5 +136,6 @@ export function AccountSteps({ steps, name, form }: { steps: readonly AccountSte
         }}
       />
     </section>
+    </>
   );
 }
