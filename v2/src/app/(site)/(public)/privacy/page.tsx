@@ -489,6 +489,15 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For any of those forms tracked as its own case, if you enter them: its receipt number, the days " +
+                    "it was filed, your biometrics were taken, USCIS asked for more evidence, your interview was held " +
+                    "and it was decided, and the visa class. We use them to show your case, count its days, remind " +
+                    "you before a day you've entered and email you when USCIS moves it. These facts count in the " +
+                    "public figures only as \"Your Cases in the Public Figures\" describes."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you enter them, the day your passport, your I-94 and your visa stamp end. We use them only to" +
                     " show them on your road and calendar and to remind you before each one ends, by email and on any" +
                     " channel you turned on. We never ask for the passport or I-94 number, and none of this shows on " +

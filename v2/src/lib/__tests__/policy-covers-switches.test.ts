@@ -381,6 +381,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("with the priority date you're waiting on"),
   },
   {
+    name: "OTHER_ROAD (any other USCIS form tracked as a case of its own)",
+    // A Convex setting (convex/lib/roadSwitches.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("For any of those forms tracked as its own case, if you enter them"),
+  },
+  {
     name: "FIRM_ROAD_ESTIMATES_OPEN (an estimate on a firm's client's asylum, TPS or other such case)",
     // A Convex setting (convex/lib/savedFactUses.ts clientEstimates), so the text stays whatever it says.
     on: true,
