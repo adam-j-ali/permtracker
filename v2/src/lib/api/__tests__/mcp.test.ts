@@ -15,6 +15,7 @@ const searchEntities = vi.fn();
 const readEstimate = vi.fn();
 const readBulletin = vi.fn();
 const lookupEmployer = vi.fn();
+vi.mock("@/lib/connector/open", () => ({ connectorOpen: async () => false }));
 vi.mock("../auth", () => ({ authenticate: (...a: unknown[]) => authenticate(...a) }));
 vi.mock("../usage", () => ({
   ANONYMOUS_ACCOUNT: "anonymous",

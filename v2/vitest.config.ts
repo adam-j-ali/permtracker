@@ -48,6 +48,7 @@ const sharedConfig = {
 const ISOLATED_UNIT_FILES = [
   // The assistants' sign-in endpoints, Convex mocked (Dec 29 2026).
   "src/lib/connector/__tests__/endpoints.test.ts",
+  "src/lib/connector/__tests__/toolSignIn.test.ts",
   // The USCIS page readers' year bound, the database client mocked (Dec 29 2026).
   "src/lib/db/__tests__/uscisQuarterlyYears.test.ts",
   // Listing a relative's case in the chat, the Convex client mocked (Dec 28 2026).

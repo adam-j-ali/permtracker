@@ -4,6 +4,7 @@ import { authenticate } from "@/lib/api/auth";
 import { buildMcpServer, callerFromAuthInfo } from "@/lib/api/mcp";
 import { currentToolCall } from "@/lib/api/mcpTools";
 import { logMcpError } from "@/lib/api/mcpLog";
+import { signInRefusal } from "@/lib/connector/gate";
 import { challenge } from "@/lib/connector/metadata";
 import { connectorOpen } from "@/lib/connector/open";
 import { ACCESS_PREFIX } from "@convex/lib/connectorRules";
@@ -15,15 +16,18 @@ export const dynamic = "force-dynamic";
  * request is answered by a fresh server from one factory, so either copy of
  * the site can answer any request). See src/lib/api/mcp.ts for the tools.
  */
-const handler = createMcpHandler(({ authInfo }) => buildMcpServer(callerFromAuthInfo(authInfo)), {
-  responseMode: "json",
-  maxRequestBodySize: 256 * 1024,
-  // A notification stream holds a connection open; nothing here ever changes
-  // mid-session, so a few per copy is plenty (nginx caps /mcp at 48 at once).
-  maxSubscriptions: 8,
-  onerror: (err) => logMcpError(err.message),
-});
-
+const handlerFor = (signIn: boolean) =>
+  createMcpHandler(({ authInfo }) => buildMcpServer(callerFromAuthInfo(authInfo), signIn), {
+    responseMode: "json",
+    maxRequestBodySize: 256 * 1024,
+    // A notification stream holds a connection open; nothing here ever changes
+    // mid-session, so a few per copy is plenty (nginx caps /mcp at 48 at once).
+    maxSubscriptions: 8,
+    onerror: (err) => logMcpError(err.message),
+  });
+// One for each state of the sign-in switch: the tool list says which tools need one only while apps may sign in.
+const closed = handlerFor(false);
+const open = handlerFor(true);
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -42,9 +46,11 @@ function withHeaders(res: Response): Response {
 }
 
 async function serve(request: Request): Promise<Response> {
-  // Asked only for a request that carries a token, so a key or no key costs what it did.
-  const appToken = request.headers.get("authorization")?.includes(ACCESS_PREFIX) === true && (await connectorOpen()) === true;
-  const auth = await authenticate(request, Date.now(), { apps: appToken });
+  const { next, message } = await readCalls(request);
+  const hasToken = request.headers.get("authorization")?.includes(ACCESS_PREFIX) === true;
+  // The switch is asked only where the answer depends on it, so a handshake costs what it did.
+  const signIn = (hasToken || message !== undefined) && (await connectorOpen()) === true;
+  const auth = await authenticate(request, Date.now(), { apps: signIn && hasToken });
   if (!auth.ok) {
     // A key that's wrong is refused outright rather than quietly treated as
     // no key, so its owner finds out.
@@ -54,37 +60,42 @@ async function serve(request: Request): Promise<Response> {
         headers: {
           "Content-Type": "application/json",
           // A token's refusal says where to sign in again, which is how an app knows to renew it.
-          "WWW-Authenticate": appToken
-            ? challenge("Connect the app again.")
-            : `Bearer error="invalid_token", error_description="${auth.message.replace(/"/g, "'")}"`,
+          "WWW-Authenticate":
+            signIn && hasToken ? challenge("Connect the app again.") : `Bearer error="invalid_token", error_description="${auth.message.replace(/"/g, "'")}"`,
         },
       }),
     );
+  }
+  if (signIn && auth.caller.kind === "anonymous") {
+    const refused = signInRefusal(message);
+    if (refused) return withHeaders(refused);
   }
   const authInfo =
     auth.caller.kind === "key"
       ? { token: auth.caller.keyId, clientId: auth.caller.keyId, scopes: [], extra: { caller: auth.caller } }
       : undefined;
-  return withHeaders(await handler.fetch(await withCurrentToolNames(request), { authInfo }));
+  return withHeaders(await (signIn ? open : closed).fetch(next, { authInfo }));
 }
 
 const MAX_BODY = 256 * 1024;
 
 /**
- * A `tools/call` under a name a tool used to have, rewritten to the tool it is now (`currentToolCall`). Anything
- * else passes through untouched, and so does a body this can't read: the server then answers it as it would have.
+ * The request as the server should get it, and its JSON-RPC body when it lists or calls tools. A call under a name a
+ * tool used to have is rewritten to the tool it is now (`currentToolCall`). Anything else passes through untouched,
+ * and so does a body this can't read: the server then answers it as it would have.
  */
-async function withCurrentToolNames(request: Request): Promise<Request> {
-  if (request.method !== "POST") return request;
+async function readCalls(request: Request): Promise<{ next: Request; message?: unknown }> {
+  const as = { next: request };
+  if (request.method !== "POST") return as;
   const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY) return request;
+  if (declared > MAX_BODY) return as;
   const raw = await request.clone().text();
-  if (raw.length > MAX_BODY || !raw.includes("tools/call")) return request;
+  if (raw.length > MAX_BODY || !/tools\/(?:call|list)/.test(raw)) return as;
   let message: unknown;
   try {
     message = JSON.parse(raw);
   } catch {
-    return request;
+    return as;
   }
   let changed = false;
   const rewrite = (m: unknown): unknown => {
@@ -95,11 +106,11 @@ async function withCurrentToolNames(request: Request): Promise<Request> {
     changed = true;
     return { ...call, params: { ...call.params, name: now.name, arguments: now.arguments } };
   };
-  const next = Array.isArray(message) ? message.map(rewrite) : rewrite(message);
-  if (!changed) return request;
+  message = Array.isArray(message) ? message.map(rewrite) : rewrite(message);
+  if (!changed) return { next: request, message };
   const headers = new Headers(request.headers);
   headers.delete("content-length");
-  return new Request(request.url, { method: "POST", headers, body: JSON.stringify(next) });
+  return { next: new Request(request.url, { method: "POST", headers, body: JSON.stringify(message) }), message };
 }
 
 export const GET = serve;

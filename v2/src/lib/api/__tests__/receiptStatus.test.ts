@@ -14,6 +14,7 @@ const authenticate = vi.fn();
 const bump = vi.fn();
 const exec = vi.fn();
 const lastStatus = vi.fn();
+vi.mock("@/lib/connector/open", () => ({ connectorOpen: async () => false }));
 vi.mock("../auth", () => ({ authenticate: (...a: unknown[]) => authenticate(...a) }));
 vi.mock("@/lib/db/embedLookup", () => ({ bumpDocCount: (...a: unknown[]) => bump(...a) }));
 vi.mock("@/lib/db/client", async (orig) => ({ ...(await orig<object>()), exec: (...a: unknown[]) => exec(...a), one: async () => null, rows: async () => [] }));
