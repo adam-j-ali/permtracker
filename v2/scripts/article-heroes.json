@@ -2719,5 +2719,10 @@
     "drawing": "bars",
     "credit": "Drawing: PERM Tracker",
     "alt": "Five columns of a chart, the last one green"
+  },
+  "changelog/track-other-uscis-forms-in-your-account": {
+    "drawing": "interview",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two people talking across a desk"
   }
 }
