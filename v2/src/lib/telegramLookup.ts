@@ -21,6 +21,8 @@
 import { FUZZY_MATCH_MIN, normalizeText, rankFuzzy } from "@convex/lib/fuzzy";
 import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
+import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
+import type { OpenOddsDoc } from "@/lib/openOdds";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, type ConsularPause } from "@/lib/consular/facts";
 import { k1Months } from "@/lib/consular/niv";
@@ -389,7 +391,7 @@ const more = (n: number) => (n > 0 ? [`${formatInt(n)} more ${n === 1 ? "categor
  * uses (src/lib/uscisMonthShare.ts), with the way to hear when USCIS reaches it. A month still filling, or one the
  * sample doesn't hold, says so and never reads as zero.
  */
-export function filingMonthAnswer(form: string, month: string, sample: SampleMonthsDoc): LookupFound {
+export function filingMonthAnswer(form: string, month: string, sample: SampleMonthsDoc, odds: OpenOddsDoc | null = null): LookupFound {
   const page = formAsked(form);
   if (!page) throw new Error(`no page for ${form}`);
   const label = monthYear(month) ?? month;
@@ -403,12 +405,15 @@ export function filingMonthAnswer(form: string, month: string, sample: SampleMon
   const share = buildFormMonthShare({ form, slug: page.slug, row, asOf: sample.as_of });
   const reached = formReached(sample, form)?.reached.month ?? null;
   const note = mixNote(page);
+  const outlook = estimateMonthsAhead(odds, sample, form);
+  const ahead = outlook && outlookView(outlook, month);
   return {
     found: true,
     title: share.title,
     lines: [
       ...share.parts.map((p) => monthPartLine(p, share.range)),
       share.basis,
+      ...(ahead ? [`${ahead.headline} ${ahead.bars.filter((b) => !b.now).map((b) => `${b.when}: ${b.text}`).join(". ")}.`, ahead.basis] : []),
       ...(note ? [note] : []),
       ...(isReached(month, reached) ? [] : [`Send /month ${form} ${month} to hear when at least half are decided.`]),
     ],

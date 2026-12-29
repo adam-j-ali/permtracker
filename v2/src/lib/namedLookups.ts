@@ -18,7 +18,7 @@ import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { findSoc } from "@/lib/db/socTitles";
 import { getTpsApplications } from "@/lib/db/uscisFigures";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
-import { getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { getOpenOdds, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getPostedHistory, getPostedPair, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
@@ -106,9 +106,9 @@ async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
 
 /** "I-485 November 2025": where that month's online cases stand. No sample at all is a failed read, never an empty month. */
 export async function filingMonth(asked: { form: string; month: string }) {
-  const sample = await getSampleMonths();
+  const [sample, odds] = await Promise.all([getSampleMonths(), getOpenOdds().catch(softFail("telegram-lookup.odds", null))]);
   if (!sample) throw new Error("no filing month figures could be read");
-  return filingMonthAnswer(asked.form, asked.month, sample);
+  return filingMonthAnswer(asked.form, asked.month, sample, odds);
 }
 
 /** "/court Miami": no court document at all is a failed read, never "no such court". */

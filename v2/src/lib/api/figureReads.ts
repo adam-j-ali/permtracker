@@ -16,6 +16,7 @@
 import "server-only";
 
 import { approvalDay } from "@convex/lib/blockApprovals";
+import { shiftMonth } from "@convex/lib/months";
 
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
@@ -46,7 +47,8 @@ import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSu
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
-import { getDailyMoves, getDecisionLetters, getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getDailyMoves, getDecisionLetters, getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { estimateMonthsAhead, HALF_LATER, type FormOutlook } from "@/lib/monthAhead";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -499,11 +501,25 @@ export async function readStepTimes(args: { form?: string | null; office?: strin
   });
 }
 
+/** How many of each filing month are decided in the months ahead at USCIS's newest pace, as the form's page says it. */
+const outlookOut = (o: FormOutlook | null) =>
+  o && {
+    paceDays: o.days,
+    checked: o.horizons.map((h) => ({ monthsAhead: h.months, averageMiss: h.missed })),
+    months: o.months.map((m) => ({
+      month: m.month,
+      decidedNow: m.now,
+      ahead: o.horizons.map((h, i) => ({ by: shiftMonth(o.asOf, h.months), decided: m.by[i] ?? null })),
+      halfDecidedBy: m.half === HALF_LATER ? null : m.half,
+      halfPastTwoYears: m.half === HALF_LATER,
+    })),
+  };
+
 export async function readReceiptMonths(formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   const asked = formInput ? formName(formInput) : null;
   if (formInput && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
   return keep(`months:${asked ?? ""}`, async () => {
-    const doc = await getSampleMonths();
+    const [doc, odds] = await Promise.all([getSampleMonths(), getOpenOdds().catch(softFail("api/figureReads.readReceiptMonths.odds", null))]);
     if (!doc) return notLoaded("The sample's figures");
     const forms = topFormsIn(doc.by_month, 12);
     const form = pickForm(asked, forms);
@@ -527,6 +543,7 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
           waiting: r.figure.groups.waiting,
         })),
         waitingOverAYear: long && { cases: long.overYear, open: long.open, share: long.share, filedThrough: long.through },
+        monthsAhead: outlookOut(estimateMonthsAhead(odds, doc, form)),
       },
       meta: { source: SAMPLE_SOURCE, asOf: doc.as_of, url: `${SITE_URL}/uscis-receipt-blocks` },
     });

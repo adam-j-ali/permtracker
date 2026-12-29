@@ -136,7 +136,7 @@ import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { daySpan, decisionsOver, decisionsReach, monthlyWords } from "@/lib/decisionsOverTime";
 import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
-import { estimateMonthsAhead } from "@/lib/monthAhead";
+import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getPremiumSpeed, getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
@@ -669,6 +669,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const waitedLong = sample ? longWaits(sample, page.form) : null;
   const openOdds = await getOpenOdds().catch(softFail("uscis-processing-times/[form]/page.odds", null));
   const odds = formOdds(openOdds, page.form);
+  const outlook = estimateMonthsAhead(openOdds, sample, page.form);
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
   // A step too few people reported is named with its count, never left out.
@@ -822,7 +823,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The I-130's own month picker drives this one too; every other form's has its own.
   const empties = monthEmpties ? (
     <SearchParamsBoundary>
-      <MonthEmpties lines={monthEmpties} outlook={estimateMonthsAhead(openOdds, sample, page.form)} opened={marked ?? null} picker={!filed} />
+      <MonthEmpties lines={monthEmpties} outlook={outlook} opened={marked ?? null} picker={!filed} />
     </SearchParamsBoundary>
   ) : null;
   const yourMonth = filed ? (
@@ -906,7 +907,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PageSection foldOnPhone foldOnWide
         id="sample"
         title={`How far USCIS has got with ${page.form}s`}
-        foldLine={byMonth ? `At least half of the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)} are decided.` : "Each filing month's share decided, from our sample."}
+        foldLine={byMonth ? `At least half of the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)} are decided.${outlook ? " Pick your month to see when the rest are likely to be." : ""}` : "Each filing month's share decided, from our sample."}
       >
         <SampleMonthProgress
           doc={sample}
@@ -921,7 +922,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {empties && !yourMonth ? (
           <section id="still-waiting" aria-labelledby="still-waiting-title" className="mt-10 scroll-mt-24">
             <h3 id="still-waiting-title" className="font-heading text-xl font-bold">
-              How many who filed when you did are still waiting?
+              {outlook ? "How many who filed when you did are waiting, and when will they be decided?" : "How many who filed when you did are still waiting?"}
             </h3>{" "}
             {empties}
           </section>
@@ -1066,6 +1067,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // A shared month's figures on the first screen, linked to its marked row below, or to the listed months when its own
   // row is older than them.
   const markedLine = marked && sampleSection && sample ? monthRowLine(sample, page.form, marked) : null;
+  const markedAhead = marked && outlook ? outlookView(outlook, marked) : null;
   const markedListed = !!marked && !!sample && monthHasRow(sample, page.form, marked);
   // How soon people without premium had an I-140 decided, from the same figure as the block it links to, and only
   // where that block shows.
@@ -1470,11 +1472,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {markedLine && marked ? (
               <div className="border-l-4 border-primary bg-tint pl-3 pr-4 pt-2 text-lg leading-relaxed lg:col-span-2">
                 <p>
-                  <KeepWhole>{markedLine}</KeepWhole>
+                  <KeepWhole>{[markedLine, markedAhead?.headline].filter(Boolean).join(" ")}</KeepWhole>
                 </p>{" "}
                 <a href={`#${markedListed ? monthRowId(marked) : "sample"}`} className="link inline-flex min-h-11 items-center font-bold">
                   {markedListed ? "See the row" : "See the newer months"}
-                </a>
+                </a>{" "}
+                {markedAhead ? (
+                  <a href={empties && !yourMonth ? "#still-waiting" : "#sample"} className="link ml-4 inline-flex min-h-11 items-center font-bold">
+                    When the rest are decided
+                  </a>
+                ) : null}
               </div>
             ) : null}{" "}
             {RECEIPT_JUMP.has(page.form) ? (
@@ -1520,8 +1527,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     <p className="text-base leading-relaxed">
                       <KeepWhole>{`By filing month: USCIS has decided at least half the ${withIoeNumbers(`${page.form}s`)} filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : h1b ? " Every kind of I-129 is counted." : ""}`}</KeepWhole>
                     </p>{" "}
-                    <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
-                      Every filing month
+                    <a href={outlook && empties && !yourMonth ? "#still-waiting" : "#sample"} className="link inline-flex min-h-11 items-center font-bold">
+                      {outlook ? "When will your month be decided?" : "Every filing month"}
                     </a>
                   </div>
                 ) : null}
