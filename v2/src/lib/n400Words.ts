@@ -48,11 +48,21 @@ export function answerWords(line: N400Line, place: string): string {
 
 /** The answer for everyone who filed in one month, by the last year's speed first and then the span. `whose` is the line's: an office's or the country's. */
 export function filedMonthWords(line: N400Line, filed: string, whose = "this office's"): string {
-  const range = rangeInSentence(line);
   const half = yearSpeed(line)?.half;
   return half
-    ? `At ${whose} speed of the last 12 months, half of the cases filed in ${month(filed)} and still waiting are decided by about ${month(half)}. Its fastest and slowest recent speeds make that ${range}.`
-    : `For a case filed in ${month(filed)}, ${whose} own counts make that ${range}.`;
+    ? `At ${whose} speed of the last 12 months, half of the cases filed in ${month(filed)} and still waiting are decided by about ${month(half)}. ${spreadWords(line)}`
+    : `For a case filed in ${month(filed)}, ${whose} own counts make that ${rangeInSentence(line)}.`;
+}
+
+/** The range the office's fastest and slowest recent speeds give. */
+const spreadWords = (line: N400Line): string => `Its fastest and slowest recent speeds make that ${rangeInSentence(line)}.`;
+
+/** One office's answer in two parts: the month at the last year's speed, then who that is and the range around it. */
+export function officeAnswer(line: N400Line, place: string): { headline: string; words: string } {
+  const half = yearSpeed(line)?.half;
+  return half
+    ? { headline: `Half are decided by about ${month(half)}.`, words: `That's half of the people still waiting who filed your day in ${place}, at that office's speed of the last 12 months. ${spreadWords(line)}` }
+    : { headline: "Half are more than ten years away.", words: `That's the people still waiting who filed your day in ${place}, at that office's speed of the last 12 months.` };
 }
 
 const oneIn100 = (share: number): string => (share < 0.01 ? "Fewer than 1 in 100" : `About ${Math.round(share * 100)} in 100`);

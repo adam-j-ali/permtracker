@@ -15,8 +15,17 @@ import { SectionFold } from "@/components/ui/section-fold";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { DateRuler, type RulerMark } from "@/components/tools/DateRuler";
 import { SelectedInFull } from "@/components/tools/SelectedInFull";
+import { CaseAnswerLead } from "@/components/tools/CaseAnswerLead";
+import { useN400OfficeCounts } from "@/components/tools/useN400OfficeCounts";
+import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { caseMarks, congressNote, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, postedInSentence, type InquiryAnswer } from "@/lib/uscisInquiry";
 import { formatInt } from "@/lib/format";
+import { caseLead } from "@/lib/caseAnswer";
+import type { FormOutlook } from "@/lib/monthAhead";
+import type { MonthFollowChoice } from "@/lib/monthFollow";
+import { N400_CIVILIAN } from "@/lib/n400Offices";
+import { n400OfficeHref, officeHref, officeKey } from "@/lib/uscisOffices";
 import { readerToday } from "@/lib/readerToday";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -57,6 +66,18 @@ export interface FiledForm {
   officesHref?: string;
 }
 
+/** What the page's own figures add to the posted rows, by form. */
+export interface CaseExtras {
+  /** The months ahead, for the forms whose sum holds. */
+  outlooks: Readonly<Record<string, FormOutlook>>;
+  /** The filing months that can be followed by email. */
+  follows: Readonly<Record<string, MonthFollowChoice>>;
+  /** The forms whose posted time can be followed by email. */
+  postedFollows: readonly string[];
+}
+
+const NO_EXTRAS: CaseExtras = { outlooks: {}, follows: {}, postedFollows: [] };
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * The category a form opens on, where the first one USCIS lists isn't one this site's readers hold: the
@@ -87,7 +108,7 @@ const OMBUDSMAN_PAGE = "https://www.dhs.gov/case-assistance";
  * own figures. Then the steps after that day, in order, and a note for a congressional office. Everything typed
  * stays in this browser: the page sends nothing anywhere.
  */
-export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = null }: { rows: InquiryRow[]; published: string; formNames: Record<string, string>; filedWithYou?: FiledWithYou | null }) {
+export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = null, extras = NO_EXTRAS }: { rows: InquiryRow[]; published: string; formNames: Record<string, string>; filedWithYou?: FiledWithYou | null; extras?: CaseExtras }) {
   const ids = { form: useId(), subtype: useId(), office: useId(), receipt: useId(), name: useId(), number: useId(), asked: useId(), ref: useId(), extra: useId() };
   const forms = useMemo(() => [...new Set(rows.map((r) => r.form))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })), [rows]);
   // A link from a form's own page opens on that form (`?form=I-140`). The address is only read: nothing typed here
@@ -113,6 +134,13 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   const filedMonth = receipt.slice(0, 7);
   const filed = filedWithYou?.forms[form];
   const filedShare = dated ? filed?.shares[filedMonth] : undefined;
+  // Only a civilian N-400 at a field office has a line of its own.
+  const code = row ? officeKey(row.office) : "";
+  const n400Office = form === "N-400" && pickedSubtype === N400_CIVILIAN && n400OfficeHref(code) ? code : null;
+  const n400 = useN400OfficeCounts(dated ? n400Office : null);
+  const lead = dated && !n400.busy ? caseLead({ filed: receipt, office: n400Office, counts: n400.counts, outlook: extras.outlooks[form] ?? null }) : null;
+  const ours = lead && lead.kind !== "posted" ? lead : null;
+  const monthFollow = extras.follows[form];
   const formWide = row?.median?.wholeForm ? row.median : null;
   const marks = row && dated ? caseMarks(receipt, row.median && !formWide ? row.median.months : null, row.posted) : null;
   // The day a question opens: the cutoff already behind the case, or the day USCIS's formula gives.
@@ -209,6 +237,50 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             // The day a question can be asked is a date to act on, so it can go in a calendar.
             remind={askFrom ? `${form} question to USCIS` : undefined}
           />{" "}
+          {dated && n400.busy ? (
+            <p role="status" className="mt-6 text-base text-muted-foreground">
+              Reading this office&apos;s counts.
+            </p>
+          ) : null}{" "}
+          {ours ? <CaseAnswerLead lead={ours} form={form} filed={receipt} office={code} officeHref={officeHref(code)} /> : null}{" "}
+          {ours ? (
+            <>
+              <h3 className="mt-8 font-heading text-lg font-bold">What USCIS posts</h3>{" "}
+              <p className="mt-1 max-w-3xl text-base leading-relaxed">
+                USCIS&apos;s time looks back at cases it finished. Ours looks at the people still waiting, so the two can differ.
+              </p>
+            </>
+          ) : null}
+          {n400.failed && dated ? (
+            <p className="mt-4 text-base text-muted-foreground">This office&apos;s counts couldn&apos;t be read just now, so here&apos;s USCIS&apos;s posted time alone.</p>
+          ) : null}
+          {lead?.kind === "posted" && lead.allButDone ? (
+            <p className="mt-5 text-base leading-relaxed">Nearly everyone who filed then at this office has a decision.</p>
+          ) : null}
+          {notYet ? (
+            <p className="mt-4 text-base text-muted-foreground">That date hasn&apos;t come yet. Enter the receipt date on your notice.</p>
+          ) : !answer ? (
+            <p className="mt-4 text-base text-muted-foreground">Enter the receipt date on your notice to see your case&apos;s dates.</p>
+          ) : answer.kind === "now" ? (
+            <Verdict small={ours !== null || n400.busy} tone="good" headline="You can ask USCIS about your case now.">
+              USCIS takes questions for this one when the receipt date is before {long(answer.cutoff)}, and yours is.
+              Its posted time here is {postedInSentence(row?.postedText) ?? "not printed"}.
+            </Verdict>
+          ) : answer.kind === "edge" ? (
+            <Verdict small={ours !== null || n400.busy} tone="warn" headline="Your receipt date is USCIS's cutoff day itself.">
+              That&apos;s too close to call from the posting. Check it with USCIS&apos;s own tool, linked below, before you ask.
+            </Verdict>
+          ) : answer.kind === "later" ? (
+            <Verdict small={ours !== null || n400.busy} tone="wait" headline={`You can ask from about ${long(answer.from)}.`}>
+              That&apos;s {formatInt(answer.days)} day{answer.days === 1 ? "" : "s"} from today, if USCIS&apos;s time for this one doesn&apos;t
+              change. USCIS takes questions now only for receipt dates before {long(answer.cutoff)}, and the cutoff moves with each
+              monthly posting.
+            </Verdict>
+          ) : (
+            <Verdict small={ours !== null || n400.busy} tone={answer.now ? "good" : "wait"} headline={answer.now ? "You can ask USCIS about your case now." : `You can ask from ${long(answer.from)}.`}>
+              USCIS posts no time for this one, so its default applies: a case may be asked about once it has been pending six months.
+            </Verdict>
+          )}
           {marks && (marks.half || marks.eightInTen || formWide) ? (
             <ul className="mt-5 space-y-2 text-base leading-relaxed">
               {marks.half && row?.median ? (
@@ -233,38 +305,19 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               ) : null}
             </ul>
           ) : null}{" "}
-          {notYet ? (
-            <p className="mt-4 text-base text-muted-foreground">That date hasn&apos;t come yet. Enter the receipt date on your notice.</p>
-          ) : !answer ? (
-            <p className="mt-4 text-base text-muted-foreground">Enter the receipt date on your notice to see your case&apos;s dates.</p>
-          ) : answer.kind === "now" ? (
-            <Verdict tone="good" headline="You can ask USCIS about your case now.">
-              USCIS takes questions for this one when the receipt date is before {long(answer.cutoff)}, and yours is.
-              Its posted time here is {postedInSentence(row?.postedText) ?? "not printed"}.
-            </Verdict>
-          ) : answer.kind === "edge" ? (
-            <Verdict tone="warn" headline="Your receipt date is USCIS's cutoff day itself.">
-              That&apos;s too close to call from the posting. Check it with USCIS&apos;s own tool, linked below, before you ask.
-            </Verdict>
-          ) : answer.kind === "later" ? (
-            <Verdict tone="wait" headline={`You can ask from about ${long(answer.from)}.`}>
-              That&apos;s {formatInt(answer.days)} day{answer.days === 1 ? "" : "s"} from today, if USCIS&apos;s time for this one doesn&apos;t
-              change. USCIS takes questions now only for receipt dates before {long(answer.cutoff)}, and the cutoff moves with each
-              monthly posting.
-            </Verdict>
-          ) : (
-            <Verdict tone={answer.now ? "good" : "wait"} headline={answer.now ? "You can ask USCIS about your case now." : `You can ask from ${long(answer.from)}.`}>
-              USCIS posts no time for this one, so its default applies: a case may be asked about once it has been pending six months.
-            </Verdict>
-          )}
           {filedWithYou && filed && filedShare ? (
             <p className="mt-4 text-base leading-relaxed">
-              <b className="font-bold">
-                {filedShare} of the {form}s filed in {monthYear(filedMonth)} are decided now
-              </b>
-              , by our sample of {long(filedWithYou.asOf)}.{" "}
+              {/* Our own answer already says the share or the office's, so only the way to the month is left. */}
+              {ours ? null : (
+                <>
+                  <b className="font-bold">
+                    {filedShare} of the {form}s filed in {monthYear(filedMonth)} are decided now
+                  </b>
+                  , by our sample of {long(filedWithYou.asOf)}.{" "}
+                </>
+              )}
               <Link href={filed.monthHref.replace("{month}", filedMonth)} className="link">See that month and the ones around it</Link>
-              {filed.officesHref ? (
+              {filed.officesHref && !ours ? (
                 <>
                   , or{" "}
                   <Link href={filed.officesHref} className="link">estimate when your field office reaches you</Link>
@@ -280,6 +333,20 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           </p>
         </div>
       </div>{" "}
+
+      {dated && monthFollow?.months.includes(filedMonth) ? (
+        <MonthFollowForm
+          // A new form or month starts the box afresh, so it never names the last one.
+          key={`${form} ${filedMonth}`}
+          forms={[monthFollow]}
+          pageMonth={filedMonth}
+          source="uscis-case-inquiry"
+          intro={`Want one email when USCIS reaches ${monthYear(filedMonth)}? It comes when at least half the ${form}s filed that month in our sample are decided.`}
+          className="max-w-3xl border-2 border-border bg-card p-5"
+        />
+      ) : dated && extras.postedFollows.includes(form) ? (
+        <PostedFollowForm key={form} form={form} source="uscis-case-inquiry" className="max-w-3xl border-2 border-border bg-card p-5" />
+      ) : null}{" "}
 
       {form === "I-485" && (pickedSubtype === "131A" || pickedSubtype === "131A-FAM") ? (
         <p className="max-w-3xl border-l-[6px] border-l-data-warn pl-4 text-base leading-relaxed">
@@ -397,12 +464,12 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   );
 }
 
-function Verdict({ tone, headline, children }: { tone: "good" | "warn" | "wait"; headline: string; children: React.ReactNode }) {
+function Verdict({ tone, headline, small, children }: { tone: "good" | "warn" | "wait"; headline: string; small: boolean; children: React.ReactNode }) {
   // Green for open now, yellow for waiting: the site's one status code.
   const border = tone === "good" ? "border-l-data-good" : "border-l-data-warn";
   return (
     <div className={`mt-5 border-l-[6px] ${border} pl-4`}>
-      <p className="font-heading text-2xl font-bold">{headline}</p>{" "}
+      <p className={`font-heading font-bold ${small ? "text-lg" : "text-2xl"}`}>{headline}</p>{" "}
       <p className="mt-2 text-base leading-relaxed">{children}</p>
     </div>
   );

@@ -698,7 +698,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-inquiry",
     llms: "data",
     about:
-      "From a form, an office and a receipt date: the day half of such cases were decided by (USCIS's quarterly median), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
+      "When will USCIS decide my case? From a form, an office and a receipt date: a likely answer for the people still waiting (an N-400 field office's own counts, or the months ahead at USCIS's newest pace), the day half of such cases were decided by (USCIS's quarterly median), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
   },
   {
     path: "/tools/job-change-check",

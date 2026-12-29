@@ -3,11 +3,11 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import type { OutlookView } from "@/lib/monthAhead";
 
 /** How many of everyone who filed one month are decided now, and how many by the months ahead, at USCIS's newest pace. */
-export function MonthOutlook({ view, form, filed, as: Heading = "h4", className }: { view: OutlookView; form: string; filed: string; as?: "h2" | "h3" | "h4"; className?: string }) {
+export function MonthOutlook({ view, form, filed, as: Heading = "h4", className, lead = false }: { view: OutlookView; form: string; filed: string; as?: "h2" | "h3" | "h4"; className?: string; /** It's the page's answer, so the headline is the big one. */ lead?: boolean }) {
   return (
     <div className={className}>
       <Heading className="font-heading text-lg font-bold">{keepWhole(`When will the ${form}s filed in ${filed} be decided?`)}</Heading>{" "}
-      <p className="mt-1 text-lg leading-relaxed">{view.headline}</p>{" "}
+      <p className={lead ? "mt-1 font-heading text-2xl font-bold sm:text-3xl" : "mt-1 text-lg leading-relaxed"}>{view.headline}</p>{" "}
       <BarRows
         label={`${form}s filed in ${filed} decided, of every 100: now, and by the months ahead`}
         max={100}

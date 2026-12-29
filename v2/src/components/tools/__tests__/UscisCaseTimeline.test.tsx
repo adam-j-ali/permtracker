@@ -3,6 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { UscisCaseTimeline, type InquiryRow } from "../UscisCaseTimeline";
 
+const asked = vi.hoisted(() => vi.fn<(url: string) => Promise<Response>>(() => Promise.reject(new Error("offline"))));
+vi.mock("@/lib/net/dataFetch", () => ({ dataFetch: asked }));
+
 // The address the tool reads its opening form from.
 const nav = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({
@@ -207,5 +210,14 @@ describe("UscisCaseTimeline", () => {
     expect(note.toLowerCase()).not.toContain("social security number:");
     const section = screen.getByRole("heading", { name: "A note for a congressional office" }).closest("section")!;
     expect(within(section).getByText(/Never put a Social Security number in it\./)).toBeInTheDocument();
+  });
+});
+
+describe("an N-400's office counts", () => {
+  it("are asked for by office code alone, never with the day filed", () => {
+    render(<UscisCaseTimeline rows={[row({ form: "N-400", subtype: "160A", label: "Application for Naturalization", office: "SNJ", officeLabel: "San Jose CA", median: null })]} published="2026-10-19" formNames={{}} />);
+    expect(asked).not.toHaveBeenCalled();
+    receipt("2026-03-12");
+    expect(asked.mock.calls.map(([url]) => url)).toEqual(["/api/uscis-n400-office?office=SNJ"]);
   });
 });
