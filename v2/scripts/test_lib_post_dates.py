@@ -6,8 +6,10 @@ Run: python3 scripts/test_lib_post_dates.py
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -643,6 +645,9 @@ def main() -> int:
     chart = "I filed my I-751 on 10/02/2026.\n(Approval or Denial)\n10/02/2026"
     check("i751_denied" not in (lone(chart) or {}), "a stage that names both outcomes is neither")
     mine = lambda text: pd.own_form(text, dt.date(2026, 6, 1), "mdy")  # noqa: E731
+    other = json.loads((Path(__file__).parent / "data" / "other_forms.json").read_text())
+    known = {(f["id"], None) for f in other["forms"]} | {(form, c["id"]) for form, list_ in other["classes"].items() for c in list_}
+    check(set(pd._OWN_WORDS) <= known, "every form and class read is one that can be shared")
     check(mine("I-90 timeline\nFiled 1/5/2026\nApproved 4/2/2026") ==
           {"form_code": "i90", "form_filed": "2026-01-05", "form_approved": "2026-04-02"}, "an I-90's days are its own")
     check(mine("My L-1B petition was filed 1/5/2026 and approved 2/2/2026") ==

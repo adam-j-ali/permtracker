@@ -36,7 +36,9 @@ given for a pending EB-2 I-485"; `without_other_cases`, `post_basis`).
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
+from pathlib import Path
 
 MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
           "nov": 11, "dec": 12}
@@ -1507,20 +1509,25 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
 # The forms people can also share on their own (data/other_forms.json), by that file's ids and visa classes, as a post
 # names each. Their posts are bare timelines of one form, so only a post about one of them and no other petition is read,
 # with the N-400's reader (every check of a form beside a case) and its fields renamed to the shared ones.
-_OWN_FORMS = (
-    ("i90", None, r"\bi[- ]?90\b"),
-    ("i131", None, r"\bi[- ]?131\b"),
-    ("n600", None, r"\bn[- ]?600\b(?!k)"),
-    ("i601a", None, r"\bi[- ]?601[- ]?a\b|\b601a\b"),
-    ("i526e", None, r"\bi[- ]?526\s?e\b"),
-    ("i129", "l1a", r"\bl[- ]?1a\b"),
-    ("i129", "l1b", r"\bl[- ]?1b\b"),
-    ("i129", "tn", r"\bTN\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)"),
-    ("i129", "e12", r"\be[- ]?[12]\s+(?:visa|petition|status|extension)\b"),
-    ("i129", "e3", r"\be[- ]?3\s+(?:visa|petition|status|extension)\b"),
-    ("i129", "r1", r"\br[- ]?1\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)"),
-    ("i129", "h3", r"\bh[- ]?3\s+(?:visa|petition|status|extension)\b"),
-)
+# How a post writes each of the forms read on their own, keyed by scripts/data/other_forms.json's ids and I-129 classes.
+_OWN_WORDS = {
+    ("i90", None): r"\bi[- ]?90\b",
+    ("i131", None): r"\bi[- ]?131\b",
+    ("n600", None): r"\bn[- ]?600\b(?!k)",
+    ("i601a", None): r"\bi[- ]?601[- ]?a\b|\b601a\b",
+    ("i526e", None): r"\bi[- ]?526\s?e\b",
+    ("i129", "l1a"): r"\bl[- ]?1a\b",
+    ("i129", "l1b"): r"\bl[- ]?1b\b",
+    ("i129", "tn"): r"\bTN\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)",
+    ("i129", "e12"): r"\be[- ]?[12]\s+(?:visa|petition|status|extension)\b",
+    ("i129", "e3"): r"\be[- ]?3\s+(?:visa|petition|status|extension)\b",
+    ("i129", "r1"): r"\br[- ]?1\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)",
+    ("i129", "h3"): r"\bh[- ]?3\s+(?:visa|petition|status|extension)\b",
+}
+# The days each form asks (its `dates` there, "afterFiledOn" and so on), as the record names them.
+with open(Path(__file__).resolve().parent / "data" / "other_forms.json") as _f:
+    _OWN_DAYS = {f["id"]: {"form_" + d.removeprefix("after").removesuffix("On").lower() for d in f["dates"]}
+                 for f in json.load(_f)["forms"]}
 _OWN_ELSEWHERE = re.compile(r"\b(?:i\W?(?:130|140|485|129f|751|539|765|589|730|821d?)|n\W?400|aos|adjust\w*|perm|pwd|opt|stem|h\W?1b?|"
                             r"h\W?4|k\W?1|o\W?1[ab]?|daca|tps|asylum|niw|eb\W?[1-5]\w*|advance\s+parole|naturali[sz]\w*|485|ead|eta|rd|pd|fo|ap)\b", re.I)
 # An I-131 is as often advance parole beside an I-485: its own form only when the post names a re-entry permit or a refugee
@@ -1534,11 +1541,11 @@ _OWN_FIELDS = {"n400_filed": "form_filed", "n400_biometrics": "form_biometrics",
 def own_form(text: str, posted: dt.date, order: str) -> dict | None:
     """One of the forms shared on their own that a post tells the poster's case of: its `form_code`, an I-129's
     `form_class`, and its days; None when the post is about anything else, or can't be told."""
-    named = {(code, cls) for code, cls, words in _OWN_FORMS if re.search(words, text, re.I)}
+    named = {(code, cls) for (code, cls), words in _OWN_WORDS.items() if re.search(words, text, re.I)}
     if len(named) != 1:
         return None
     code, cls = named.pop()
-    words = next(w for c, k, w in _OWN_FORMS if (c, k) == (code, cls))
+    words = _OWN_WORDS[code, cls]
     if code in _OWN_NEEDS and not _OWN_NEEDS[code].search(text) or code in _OWN_NEVER and _OWN_NEVER[code].search(text):
         return None
     said = re.sub(words, "N-400", text, flags=re.I)
@@ -1547,7 +1554,7 @@ def own_form(text: str, posted: dt.date, order: str) -> dict | None:
     if _OWN_ELSEWHERE.search(re.sub(r"\bN-400\b", " ", said)):
         return None
     got = read_post(said, posted, "mixed", order, partial=True) or {}
-    days = {new: got[old] for old, new in _OWN_FIELDS.items() if got.get(old)}
+    days = {new: got[old] for old, new in _OWN_FIELDS.items() if got.get(old) and new in _OWN_DAYS[code]}
     if not days:
         return None
     return {"form_code": code, **({"form_class": cls} if cls else {}), **days}
