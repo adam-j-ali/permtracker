@@ -10,8 +10,10 @@ import { notFound } from "next/navigation";
 import { ClockIcon, TimerIcon, UsersThreeIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { AirportHourPick, type HourGrid } from "@/components/airports/AirportHourPick";
+import { AirportMonthLines, type MonthLines } from "@/components/airports/AirportMonthLines";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { SeriesLines, type SeriesPoint } from "@/components/data/SeriesLines";
 import { FactRows } from "@/components/data/FactRows";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -27,26 +29,34 @@ import {
   airportAnswer,
   airportBySlug,
   airportHref,
+  airportNamed,
   airportPlace,
+  nearbyAirports,
+  NO_GLOBAL_ENTRY_LINE,
   averageMinutes,
   bestAndWorst,
+  bestAndWorstWeek,
+  busiestDays,
   dayWords,
   enoughAverage,
   halfWaitedWords,
   usualByHour,
+  waitByWeek,
+  weekWords,
   type Airport,
+  type DayTotal,
   type Sums,
   type UsualHour,
 } from "@/lib/airportWaits";
 import { hourWords, waitWords, weekdayWords } from "@/lib/clockWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getAirportDetail, getAirportWindow, type AirportDetail, type Window } from "@/lib/db/airportWaits";
+import { getAirportDayTotals, getAirportDetail, getAirportsRecent, getAirportWindow, type AirportDetail, type AirportRecent, type Window } from "@/lib/db/airportWaits";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { fitTitle, metadataTitle, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
-import { MONTH_ABBR, monthYear } from "@convex/lib/months";
+import { longDate, MONTH_ABBR, MONTH_NAMES, monthYear } from "@convex/lib/months";
 
 export const revalidate = 86400;
 
@@ -57,7 +67,7 @@ export function generateStaticParams() {
   return BUILT_AHEAD.map((airport) => ({ airport }));
 }
 
-const TITLE_FRAMES = [(c: string) => `${c} Immigration Wait Times and Best Hour`, (c: string) => `${c} Immigration Wait Times`];
+const TITLE_FRAMES = [(c: string) => `${c} Immigration Wait Times and Best Hour`, (c: string) => `${c} Immigration Wait Times`, (c: string) => `${c} Wait Times`];
 
 async function airportOf(params: Promise<{ airport: string }>): Promise<Airport> {
   const a = airportBySlug((await params).airport);
@@ -69,8 +79,9 @@ export async function generateMetadata({ params }: { params: Promise<{ airport: 
   const a = await airportOf(params);
   const window = await getAirportWindow();
   const path = airportHref(a.code);
-  const fitted = fitTitle(a.code, TITLE_FRAMES);
-  const description = `How long customs and immigration take at ${airportPlace(a)}: average waits, the best and worst hours to land, each terminal.`;
+  // The city's name is what's typed ("Miami airport immigration wait time"), so it leads where it fits.
+  const fitted = fitTitle(airportNamed(a), TITLE_FRAMES);
+  const description = `Passport control, immigration and customs wait times at ${airportPlace(a)}: your date and hour, best hours to land, each terminal.`;
   return withSocialCard(
     {
       title: metadataTitle(fitted),
@@ -116,18 +127,35 @@ const hourColumns = (hours: readonly UsualHour[], who: "non" | "us", words: stri
     };
   });
 
-function monthColumns(months: AirportDetail["months"], who: "non" | "us", words: string, newestDay: string): Column[] {
-  return months.map((m, i) => {
-    const value = who === "non" ? enoughAverage(m.sums.nonSum, m.sums.nonPax) : enoughAverage(m.sums.usSum, m.sums.usPax);
-    const label = monthYear(m.month) ?? m.month;
-    const running = i === months.length - 1 && m.month === newestDay.slice(0, 7);
+/** A line needs a colour of its own, so the newest four years are drawn. */
+const YEAR_LOOKS = ["yellow", "blue", "purple", "green"] as const;
+
+/** Twelve months across, one line a year, newest first. */
+function monthLines(months: AirportDetail["months"], who: "non" | "us"): Pick<MonthLines, "points" | "series"> {
+  const years = [...new Set(months.map((m) => m.month.slice(0, 4)))].sort().reverse().slice(0, YEAR_LOOKS.length);
+  const held = new Map(months.map((m) => [m.month, who === "non" ? enoughAverage(m.sums.nonSum, m.sums.nonPax) : enoughAverage(m.sums.usSum, m.sums.usPax)]));
+  return {
+    series: years.map((year, i) => ({ key: year, label: year, look: YEAR_LOOKS[i]! })),
+    points: MONTH_NAMES.map((name, i) => {
+      const month = String(i + 1).padStart(2, "0");
+      return { key: month, label: name, tick: MONTH_ABBR[i]!, values: Object.fromEntries(years.map((year) => [year, held.get(`${year}-${month}`) ?? null])) };
+    }),
+  };
+}
+
+/** The metro area's other airports over the same days, for a traveller who can choose where to land. */
+function nearbyRows(nearby: readonly Airport[], recent: readonly AirportRecent[]): BarRow[] {
+  return nearby.map((other) => {
+    const sums = recent.find((r) => r.airport === other.code)?.sums;
+    const non = sums ? enoughAverage(sums.nonSum, sums.nonPax) : null;
     return {
-      key: m.month,
-      label,
-      value: value ?? 0,
-      gap: value === null,
-      partial: running,
-      tip: `${label}${running ? " so far" : ""}\n${value === null ? "Too few passengers to say" : `${words}: ${waitWords(value)}`}`,
+      key: other.code,
+      href: airportHref(other.code),
+      label: <Link href={airportHref(other.code)} className="link">{airportNamed(other)}</Link>,
+      value: non,
+      nullText: "Too few flights",
+      text: non === null ? "" : waitWords(non),
+      tone: "yellow",
     };
   });
 }
@@ -161,11 +189,14 @@ export default async function AirportPage({ params }: { params: Promise<{ airpor
   const a = await airportOf(params);
   const window = await getAirportWindow();
   const path = airportHref(a.code);
-  const detail = window ? await getAirportDetail(a.code, window) : null;
+  const nearby = nearbyAirports(a.code);
+  const [detail, days, recent] = window
+    ? await Promise.all([getAirportDetail(a.code, window), getAirportDayTotals(a.code), nearby.length ? getAirportsRecent(window.from) : []])
+    : [null, [], []];
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <CrumbData path={path} name={a.code} />
-      {window && detail ? <AirportBody a={a} window={window} detail={detail} path={path} /> : (
+      {window && detail ? <AirportBody a={a} window={window} detail={detail} days={days} nearby={nearbyRows(nearby, recent)} path={path} /> : (
         <header className="max-w-3xl">
           <PagePicture name="plane" />{" "}
           <h1 className={PAGE_TITLE}>{`${a.code} immigration and customs wait times`}</h1>{" "}
@@ -177,7 +208,66 @@ export default async function AirportPage({ params }: { params: Promise<{ airpor
   );
 }
 
-function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; detail: AirportDetail; path: string }) {
+/** The busiest days on record, and each week of this year against the same week last year. */
+function BusyTimes({ a, days, newestDay }: { a: Airport; days: readonly DayTotal[]; newestDay: string }) {
+  const year = Number(newestDay.slice(0, 4));
+  const ofYear = (y: number) => waitByWeek(days.filter((d) => d.day.startsWith(`${y}-`)));
+  const now = ofYear(year);
+  const before = ofYear(year - 1);
+  const usual = bestAndWorstWeek(waitByWeek(days));
+  const points: SeriesPoint[] = now.map((wait, week) => ({
+    key: String(week),
+    label: `Week of ${weekWords(week)}`,
+    tick: weekWords(week),
+    values: { before: before[week]!, now: wait },
+  }));
+  const busiest: BarRow[] = busiestDays(days).map((d) => {
+    const non = enoughAverage(d.nonSum, d.nonPax);
+    return {
+      key: d.day,
+      label: longDate(d.day) ?? d.day,
+      sub: non === null ? undefined : `Non-US passengers waited ${waitWords(non)}`,
+      value: d.passengers,
+      text: `${formatInt(d.passengers)} passengers`,
+      tone: "blue",
+    };
+  });
+  return (
+    <>
+      {points.some((p) => p.values.now !== null || p.values.before !== null) ? (
+        <FigurePlate
+          title="This year against last, week by week"
+          subject={usual ? `Usually shortest the week of ${weekWords(usual.best.week)}, longest the week of ${weekWords(usual.worst.week)}` : "Non-US passengers"}
+          caption="Average wait of non-US passengers in each week of the year. The shortest and longest weeks are over every year held."
+          source="CBP Airport Wait Times"
+          className="mt-10"
+        >
+          <SeriesLines
+            points={points}
+            series={[
+              { key: "now", label: String(year), look: "yellow" },
+              { key: "before", label: String(year - 1), look: "blue" },
+            ]}
+            label={`Non-US passengers' average wait at ${a.code} each week, ${year} and ${year - 1}`}
+            unit="Minutes"
+            counts={["minute", "minutes"]}
+          />
+        </FigurePlate>
+      ) : null}{" "}
+      <FigurePlate
+        title={`The busiest days at ${a.code}`}
+        subject={`Most arriving passengers since ${longDate(days.reduce((first, d) => (d.day < first ? d.day : first), newestDay)) ?? ""}`}
+        caption="Passengers counted by CBP on international flights that day."
+        source="CBP Airport Wait Times"
+        className="mt-10"
+      >
+        <BarRows inline rows={busiest} label={`The busiest days at ${a.code}`} />
+      </FigurePlate>
+    </>
+  );
+}
+
+function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; window: Window; detail: AirportDetail; days: readonly DayTotal[]; nearby: BarRow[]; path: string }) {
   const hours = usualByHour(detail.hours);
   const pick = bestAndWorst(hours);
   const answer = airportAnswer(a, detail.recent, hours, window.from, window.to);
@@ -205,16 +295,14 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
   // Two charts side by side share one scale, so a taller column is a longer wait in either.
   const hourTop = Math.max(1, ...hours.flatMap((h) => [h.non ?? 0, h.us ?? 0]));
   const charted = hours.filter((h) => h.non !== null || h.us !== null).length >= HOURS_TO_CHART;
-  const monthsNon = monthColumns(detail.months, "non", "Non-US passengers", window.to);
-  const monthsUs = monthColumns(detail.months, "us", "US citizens", window.to);
-  const monthTop = Math.max(1, ...monthsNon.map((c) => c.value), ...monthsUs.map((c) => c.value));
+  const firstMonth = monthYear(detail.months[0]?.month ?? "") ?? "";
   const terminals = terminalRows(detail);
   const dataset = datasetSchemaFor(SITE_URL, ["cbp-airport-waits"], {
     name: `${a.code} passport control wait times`,
     description: `How long arriving passengers took to clear passport control at ${a.name} (${a.code}), by hour, weekday, month and terminal.`,
     url: `${SITE_URL}${path}`,
     dateModified: window.to,
-    temporalCoverage: `2023-05-03/${window.to}`,
+    temporalCoverage: `${days.reduce((first, d) => (d.day < first ? d.day : first), window.to)}/${window.to}`,
     place: `${a.city}, ${a.state}`,
     variableMeasured: ["Average wait of non-US passengers", "Average wait of US citizens", "Longest wait"],
   });
@@ -232,6 +320,15 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         <AnswerShare line={answer} path={path} />{" "}
         <NextTool href="/guides/travel-while-i-485-is-pending">Check what to carry at the desk</NextTool>
       </header>{" "}
+      <FigurePlate
+        title={`How long is the line when you land at ${a.code}?`}
+        subject="Your date and hour, on the airport's clock"
+        caption="The wait of the flights that arrived then, weighted by passengers. A date is compared with the same days in past years, by the holiday where one is near."
+        source="CBP Airport Wait Times"
+        className="mt-8"
+      >
+        <AirportHourPick grid={grid} code={a.code} usualSpan={hourSpan} />
+      </FigurePlate>{" "}
       {r ? (
         <FigureRow className="mt-8">
           {non !== null ? (
@@ -274,15 +371,6 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
           ) : null}
         </FigureRow>
       ) : null}{" "}
-      <FigurePlate
-        title={`Wait times at ${a.code} on the day and hour you land`}
-        subject={`${hourSpan}, on the airport's clock`}
-        caption="The usual wait of the flights that arrived then, weighted by passengers."
-        source="CBP Airport Wait Times"
-        className="mt-10"
-      >
-        <AirportHourPick grid={grid} code={a.code} />
-      </FigurePlate>{" "}
       <FigurePlate
         title="Usual wait by arrival hour"
         subject={pick ? `Best ${hourWords(pick.best.hour)}, worst ${hourWords(pick.worst.hour)}` : "Each hour of the day"}
@@ -331,37 +419,21 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         />
       </FigurePlate>{" "}
       <FigurePlate
-        title={`Wait by month since ${monthsNon[0]?.label ?? ""}`}
-        subject="Each month's average"
-        caption="A month still running is hatched."
+        title={`Wait by month since ${firstMonth}`}
+        subject="One line a year"
+        caption={`Each month's average wait. ${monthYear(window.to.slice(0, 7))} runs only to ${dayWords(window.to)}.`}
         source="CBP Airport Wait Times"
         className="mt-10"
       >
-        <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0">
-          {(
-            [
-              ["Non-US passengers", monthsNon, "yellow"],
-              ["US citizens", monthsUs, "blue"],
-            ] as const
-          ).map(([who, columns, tone]) => (
-            <div key={who}>
-              <p className="font-heading text-lg font-bold">{who}</p>{" "}
-              <ColumnChart
-                columns={columns}
-                tone={tone}
-                label={`${who}: average wait at ${a.code} each month`}
-                first={columns[0]?.label ?? ""}
-                last={columns.at(-1)?.label ?? ""}
-                unit="minutes"
-                scaleMax={monthTop}
-                format={waitWords}
-                partialKey="Month so far"
-                gapKey="Too few passengers"
-              />
-            </div>
-          ))}
-        </div>
+        <AirportMonthLines
+          code={a.code}
+          sets={[
+            { who: "Non-US passengers", ...monthLines(detail.months, "non") },
+            { who: "US citizens", ...monthLines(detail.months, "us") },
+          ]}
+        />
       </FigurePlate>{" "}
+      {days.length > 0 ? <BusyTimes a={a} days={days} newestDay={window.to} /> : null}{" "}
       {terminals.length > 0 ? (
         <section aria-labelledby="terminals-title" className="mt-12">
           <h2 id="terminals-title" className={SECTION_TITLE}>
@@ -369,6 +441,15 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft"><KeepWhole>{`Average wait of non-US passengers, ${span}. A longer bar is a longer wait.`}</KeepWhole></p>{" "}
           <BarRows inline rows={terminals} label={`Average wait at each ${a.code} terminal`} className="mt-5" />
+        </section>
+      ) : null}{" "}
+      {nearby.length > 0 ? (
+        <section aria-labelledby="nearby-title" className="mt-12">
+          <h2 id="nearby-title" className={SECTION_TITLE}>
+            Airports nearby
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft"><KeepWhole>{`Average wait of non-US passengers, ${span}.`}</KeepWhole></p>{" "}
+          <BarRows inline rows={nearby} label={`Average wait at the airports near ${a.code}`} className="mt-5" />
         </section>
       ) : null}{" "}
       <section aria-labelledby="desk-title" className="mt-12 max-w-3xl">
@@ -394,6 +475,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
             { label: "The hour", body: "The hour the flight landed, on the airport's own clock." },
             { label: "Averages", body: "Each hour's average counts for as many passengers as it covers." },
             { label: "Updates", body: "CBP posts its figures about two days behind and can revise recent days." },
+            { label: "Global Entry", body: NO_GLOBAL_ENTRY_LINE },
           ]}
         />
       </section>{" "}

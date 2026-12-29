@@ -777,7 +777,7 @@ export function TimelineQuestions({
                 <label htmlFor={`${uid}-other-form`} className="block text-base font-semibold">
                   Another USCIS form
                 </label>{" "}
-                <select id={`${uid}-other-form`} className={cn(selectCls, "mt-2 w-full min-w-0 max-w-xl")} value={chosen} onChange={(e) => setMenuPick(e.target.value)}>
+                <select id={`${uid}-other-form`} className={cn(selectCls, "mt-2 w-full min-w-0 max-w-xl truncate")} value={chosen} onChange={(e) => setMenuPick(e.target.value)}>
                   <option value="">Pick a form</option>
                   {others.map((f) => (
                     <option key={f.id} value={f.id}>{`${f.form}, to ${f.what}`}</option>

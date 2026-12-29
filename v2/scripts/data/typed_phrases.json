@@ -236,5 +236,9 @@
   "p1 visa processing time": "/p-1-visa-processing-time",
   "r1 visa processing time": "/r-1-visa-processing-time",
   "reentry permit processing time": "/reentry-permit-processing-time",
-  "visa processing times": "/visa-processing-times"
+  "visa processing times": "/visa-processing-times",
+  "jfk customs wait time": "/airport-wait-times/jfk",
+  "miami airport immigration wait time": "/airport-wait-times/mia",
+  "passport control wait time newark": "/airport-wait-times/ewr",
+  "global entry vs regular line": "/airport-wait-times"
 }

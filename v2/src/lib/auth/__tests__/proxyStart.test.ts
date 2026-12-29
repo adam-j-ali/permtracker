@@ -11,7 +11,7 @@ vi.mock("convex/nextjs", () => ({ fetchMutation: vi.fn() }));
 vi.mock("@convex-dev/auth/nextjs/server", () => ({
   convexAuthNextjsMiddleware:
     (handler: (r: NextRequest, ctx: unknown) => Promise<Response | undefined>) => async (request: NextRequest) =>
-      (await handler(request, { convexAuth: { isAuthenticated: async () => signedIn.value } })) ?? NextResponse.next(),
+      (await handler(request, { convexAuth: { getToken: async () => (signedIn.value ? "t" : undefined), isAuthenticated: async () => signedIn.value } })) ?? NextResponse.next(),
   createRouteMatcher: (paths: string[]) => (request: NextRequest) => paths.includes(new URL(request.url).pathname),
   nextjsMiddlewareRedirect: (request: NextRequest, route: string) => {
     const url = request.nextUrl.clone();

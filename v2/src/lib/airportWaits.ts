@@ -5,7 +5,8 @@
  * filled by scripts/ingest_airport_waits.py. Nothing here forecasts a wait.
  */
 import registry from "../../scripts/data/airports.json";
-import { MONTH_ABBR } from "@convex/lib/months";
+import { MONTH_ABBR, shiftMonth } from "@convex/lib/months";
+import { dayFromNumber, dayNumber } from "@convex/lib/time";
 import { hourWords, waitWords } from "@/lib/clockWords";
 
 export const AIRPORT_WAITS_PATH = "/airport-wait-times";
@@ -30,6 +31,16 @@ export const airportNamed = (a: Airport): string =>
   a.name.endsWith(a.code) ? a.name : a.name.endsWith(")") ? `${a.name}, ${a.code}` : `${a.name} (${a.code})`;
 /** Where it is, naming each place once: "Chicago O'Hare, Illinois", "New York JFK". */
 export const airportPlace = (a: Airport): string => [a.name, ...[a.city, a.state].filter((p) => !a.name.includes(p))].join(", ");
+/** The other airports of the same metro area (`metros` in the registry). */
+export const nearbyAirports = (code: string): Airport[] =>
+  registry.metros
+    .find((metro) => metro.includes(code))
+    ?.filter((other) => other !== code)
+    .flatMap((other) => AIRPORTS.find((a) => a.code === other) ?? []) ?? [];
+
+/** CBP's two passenger figures are by citizenship alone. */
+export const NO_GLOBAL_ENTRY_LINE = "CBP's figures don't show the Global Entry line on its own: they're split into US citizens and everyone else.";
+
 export const airportHref = (code: string): string => `${AIRPORT_WAITS_PATH}/${code.toLowerCase()}`;
 
 /** The days the headline figures cover, and the months the hour and weekday figures do. */
@@ -39,6 +50,8 @@ export const HOUR_MONTHS = 3;
 export const MIN_PASSENGERS = 500;
 /** The same, for one arrival hour across the hour months. */
 export const MIN_HOUR_PASSENGERS = 300;
+/** And for one hour of one weekday, which holds about a seventh of the passengers. */
+export const MIN_WEEKDAY_HOUR_PASSENGERS = Math.round(MIN_HOUR_PASSENGERS / 7);
 
 export interface Sums {
   flights: number;
@@ -97,8 +110,7 @@ export function usualByHour(sums: readonly HourSum[], weekday?: number): UsualHo
     h.usPax += s.usPax;
     h.usSum += s.usSum;
   }
-  // One weekday holds about a seventh of the passengers, so it needs a seventh of them.
-  const least = weekday === undefined ? MIN_HOUR_PASSENGERS : Math.round(MIN_HOUR_PASSENGERS / 7);
+  const least = weekday === undefined ? MIN_HOUR_PASSENGERS : MIN_WEEKDAY_HOUR_PASSENGERS;
   return hours.map((h, hour) => ({ hour, non: enoughAverage(h.nonSum, h.nonPax, least), us: enoughAverage(h.usSum, h.usPax, least) }));
 }
 
@@ -113,12 +125,91 @@ export function bestAndWorst(hours: readonly UsualHour[]): { best: UsualHour & {
 
 export const dayWords = (day: string): string => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
 
+/** One held day at an airport, its terminals added up. */
+export interface DayTotal {
+  day: string;
+  passengers: number;
+  nonPax: number;
+  nonSum: number;
+}
+
+export const BUSIEST_DAYS = 10;
+
+/** The days the most passengers arrived, the newer first where two tie. */
+export const busiestDays = (days: readonly DayTotal[]): DayTotal[] =>
+  [...days].sort((a, b) => b.passengers - a.passengers || b.day.localeCompare(a.day)).slice(0, BUSIEST_DAYS);
+
+export const WEEKS = 52;
+/** Seven-day stretches counted from January 1; the year's last day or two join the 52nd. */
+export const weekOfYear = (day: string): number => Math.min(WEEKS - 1, Math.floor((dayNumber(day) - dayNumber(`${day.slice(0, 4)}-01-01`)) / 7));
+/** "Jan 1", "Jan 8": the day a week of the year starts, in a year without February 29. */
+export const weekWords = (week: number): string => dayWords(dayFromNumber(dayNumber("2027-01-01") + week * 7));
+
+/** Each week of the year's usual non-US wait over the days given, null without enough passengers. */
+export function waitByWeek(days: readonly DayTotal[]): (number | null)[] {
+  const weeks = Array.from({ length: WEEKS }, () => ({ nonPax: 0, nonSum: 0 }));
+  for (const d of days) {
+    const w = weeks[weekOfYear(d.day)]!;
+    w.nonPax += d.nonPax;
+    w.nonSum += d.nonSum;
+  }
+  return weeks.map((w) => enoughAverage(w.nonSum, w.nonPax));
+}
+
+/** The weeks of the year with the shortest and the longest usual wait, or null without two that differ. */
+export function bestAndWorstWeek(weeks: readonly (number | null)[]): { best: { week: number; non: number }; worst: { week: number; non: number } } | null {
+  const known = weeks.flatMap((non, week) => (non === null ? [] : [{ week, non }]));
+  if (known.length < 2) return null;
+  const best = known.reduce((a, b) => (b.non < a.non ? b : a));
+  const worst = known.reduce((a, b) => (b.non > a.non ? b : a));
+  return best.non === worst.non ? null : { best, worst };
+}
+
+/** The newest month held to its last day, and the same month a year before. */
+export function comparedMonths(newestDay: string): { month: string; yearBefore: string } {
+  const complete = dayFromNumber(dayNumber(newestDay) + 1).endsWith("-01");
+  const month = complete ? newestDay.slice(0, 7) : shiftMonth(newestDay.slice(0, 7), -1);
+  return { month, yearBefore: shiftMonth(month, -12) };
+}
+
+/** Fewer days held than this and a month is one that started late, not one to set against another. */
+export const MIN_MONTH_DAYS = 20;
+
+export interface MonthOfDays {
+  airport: string;
+  month: string;
+  days: number;
+  nonPax: number;
+  nonSum: number;
+}
+
+export interface YearChange {
+  airport: string;
+  now: number;
+  before: number;
+}
+
+/** Each airport with both months whole enough, the most slowed first. */
+export function yearOverYear(held: readonly MonthOfDays[], { month, yearBefore }: { month: string; yearBefore: string }): YearChange[] {
+  const average = (airport: string, of: string): number | null => {
+    const m = held.find((h) => h.airport === airport && h.month === of);
+    return m && m.days >= MIN_MONTH_DAYS ? enoughAverage(m.nonSum, m.nonPax) : null;
+  };
+  return [...new Set(held.map((h) => h.airport))]
+    .flatMap((airport) => {
+      const now = average(airport, month);
+      const before = average(airport, yearBefore);
+      return now === null || before === null ? [] : [{ airport, now, before }];
+    })
+    .sort((a, b) => b.now - b.before - (a.now - a.before) || a.airport.localeCompare(b.airport));
+}
+
 /** An airport page's first sentence. */
 export function airportAnswer(a: Airport, recent: Sums | null, hours: readonly UsualHour[], from: string, to: string): string {
   const wait = recent ? enoughAverage(recent.nonSum, recent.nonPax) : null;
   if (wait === null) return `Too few international flights reached ${a.code} from ${dayWords(from)} to ${dayWords(to)} to say a wait.`;
   const pick = bestAndWorst(hours);
-  const said = `At ${a.code}, non-US passengers waited ${waitWords(wait)} on average from ${dayWords(from)} to ${dayWords(to)}.`;
+  const said = `Passport control at ${a.code} took non-US passengers ${waitWords(wait)} on average from ${dayWords(from)} to ${dayWords(to)}.`;
   if (!pick) return said;
   return `${said} Best hour to land: ${hourWords(pick.best.hour)}, worst: ${hourWords(pick.worst.hour)}.`;
 }

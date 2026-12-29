@@ -14,6 +14,7 @@ rest of the airport. CBP publishes them about two days behind and revises them.
 WHAT IS STORED (never the raw hours; the server's disk is short):
   airport_wait_days   one row an airport, terminal and day, with the name CBP gave the terminal that day
   airport_wait_hours  one row an airport, terminal, month, weekday and arrival hour
+  airport_wait_day_hours  one row an airport and day, its arrival hours' sums over every terminal packed as text
 
 Every average is weighted by passengers: a row's `*_sum` is each hour's average wait times the passengers it covers,
 added up, and the average over any set of rows is that sum over those passengers. An hour with no passengers of a
@@ -76,7 +77,12 @@ DDL = [
         airport TEXT NOT NULL, terminal TEXT NOT NULL, month TEXT NOT NULL, weekday INTEGER NOT NULL,
         hour INTEGER NOT NULL, days INTEGER NOT NULL, {_INTS},
         PRIMARY KEY (airport, terminal, month, weekday, hour)) WITHOUT ROWID""",
+    # `hours` is a JSON list read as it is by src/lib/airportDates.ts: HOUR_FIELDS for each arrival hour in turn.
+    """CREATE TABLE IF NOT EXISTS airport_wait_day_hours (
+        airport TEXT NOT NULL, weekday INTEGER NOT NULL, day TEXT NOT NULL, hours TEXT NOT NULL,
+        PRIMARY KEY (airport, weekday, day)) WITHOUT ROWID""",
 ]
+HOUR_FIELDS = ("non_pax", "non_sum", "us_pax", "us_sum")
 
 
 class Refusal(Exception):
@@ -142,14 +148,26 @@ def summarize(items: list[dict]) -> tuple[dict, dict]:
     return days, hours
 
 
+def by_day_and_hour(items: list[dict]) -> dict[str, list[int]]:
+    """{day: [hour, *HOUR_FIELDS, ...]} over every terminal, the hours in order."""
+    days: dict[str, dict[int, dict]] = {}
+    for item in items:
+        add(days.setdefault(str(item["FlightDate"]), {}).setdefault(int(str(item["HourRange"])[:2]), {}), figures(item))
+    return {day: [n for hour, s in sorted(hours.items()) for n in (hour, *(s[c] for c in HOUR_FIELDS))]
+            for day, hours in days.items()}
+
+
 def statements(airport: str, month: str, items: list[dict]) -> list[dict]:
     """The writes that replace one airport's month."""
-    days, hours = summarize([i for i in items if str(i.get("FlightDate", "")).startswith(month)])
+    of_month = [i for i in items if str(i.get("FlightDate", "")).startswith(month)]
+    days, hours = summarize(of_month)
     if not days:
         return []
     out = [stmt("DELETE FROM airport_wait_days WHERE airport = ? AND day >= ? AND day < ?",
                 [airport, month, next_month(month)]),
-           stmt("DELETE FROM airport_wait_hours WHERE airport = ? AND month = ?", [airport, month])]
+           stmt("DELETE FROM airport_wait_hours WHERE airport = ? AND month = ?", [airport, month]),
+           stmt("DELETE FROM airport_wait_day_hours WHERE airport = ? AND day >= ? AND day < ?",
+                [airport, month, next_month(month)])]
     day_cols = ("airport", "terminal", "day", "terminal_name", *SUMS, *BAND_COLS)
     hour_cols = ("airport", "terminal", "month", "weekday", "hour", "days", *SUMS)
     for (terminal, day), s in days.items():
@@ -158,6 +176,10 @@ def statements(airport: str, month: str, items: list[dict]) -> list[dict]:
     for (terminal, _, weekday, hour), s in hours.items():
         out.append(_insert("airport_wait_hours", hour_cols,
                            [airport, terminal, month, weekday, hour, s["days"], *(s[c] for c in SUMS)]))
+    for day, packed in by_day_and_hour(of_month).items():
+        out.append(_insert("airport_wait_day_hours", ("airport", "weekday", "day", "hours"),
+                           [airport, datetime.date.fromisoformat(day).isoweekday() % 7, day,
+                            json.dumps(packed, separators=(",", ":"))]))
     return out
 
 

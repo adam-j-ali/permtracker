@@ -10,7 +10,8 @@ import { KEEP_COOKIE, KEEP_SECONDS, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepS
 import { isGoogleSignInCode } from "@/lib/auth/googleCode";
 import { googleWindowReturn } from "@/lib/auth/googleWindowReturn";
 import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
-import { SIGNED_IN_SECTIONS } from "@/lib/auth/signedInSections";
+import { signedInLately } from "@/lib/auth/recentSignIn";
+import { SIGNED_IN_SECTIONS, isSignedInPath } from "@/lib/auth/signedInSections";
 
 // Protected routes (auth required) — unknown routes fall through to Next.js (404 naturally)
 const isProtectedRoute = createRouteMatcher([
@@ -64,7 +65,7 @@ const authWith = (cookieConfig: { maxAge: number | null }) => convexAuthNextjsMi
       return;
     }
 
-    const isAuthenticated = await convexAuth.isAuthenticated();
+    const isAuthenticated = await (isSignedInPath(request.nextUrl.pathname) ? signedInLately(convexAuth) : convexAuth.isAuthenticated());
 
     // Redirect authenticated users away from login/signup pages. One who chose
     // "Save as a case" under the deadline calculator goes straight to the

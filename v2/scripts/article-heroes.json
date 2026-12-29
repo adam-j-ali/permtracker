@@ -2709,5 +2709,10 @@
     "drawing": "globe",
     "credit": "Drawing: PERM Tracker",
     "alt": "A globe with a map pin"
+  },
+  "changelog/share-your-dates-from-any-form": {
+    "drawing": "queue",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Boxes in line on a conveyor, one of them green"
   }
 }

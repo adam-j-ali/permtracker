@@ -27,7 +27,7 @@ export const STATUS_TIMELINES_OPEN = true as boolean;
  * Whether every other USCIS form (scripts/data/other_forms.json: an I-90, an I-129, an N-600 and the rest) can be shared on
  * its own, as the Privacy Policy says. While off, each is refused and shown nowhere, as AFTER_CARD_TIMELINES_OPEN says above.
  */
-export const OTHER_FORM_TIMELINES_OPEN = false as boolean;
+export const OTHER_FORM_TIMELINES_OPEN = true as boolean;
 
 /** How many people must give a country before its TPS wait shows (TPS_COUNTRY_FLOOR in scripts/lib_reported_summary.py). */
 export const TPS_COUNTRY_FLOOR = 20;

@@ -118,6 +118,23 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 LAST_RECORD: dict[str, str | None] = {"code": None}
 
 
+def stand_ins(folder: pathlib.Path) -> str:
+    """The stand-in commands, written once for every run: what they answer comes from the environment, and macOS takes
+    over a second to clear each newly written script (Dec 29 2026: this file ran past its five minutes)."""
+    bodies = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE, "systemctl": FAKE_SYSTEMCTL,
+              "date": FAKE_DATE, "stat": FAKE_STAT, "curl": FAKE_CURL, "flock": FAKE_FLOCK,
+              **dict.fromkeys(("node", "git", "sleep"), RECORD)}
+    for name, body in bodies.items():
+        f = folder / name
+        f.write_text(body)
+        f.chmod(0o755)
+    return str(folder)
+
+
+STAND_INS_DIR = tempfile.TemporaryDirectory()
+STAND_INS = stand_ins(pathlib.Path(STAND_INS_DIR.name))
+
+
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
         slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None,
         ages: tuple[int, ...] = (600,)) -> tuple[int, list[str], str]:
@@ -125,21 +142,10 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
     rebuild left (none by default); `ages` the live release's age in minutes at each look."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
-        (t / "bin").mkdir()
         (t / "repo" / "v2" / "scripts").mkdir(parents=True)
         (t / "env").mkdir()
         (t / "env" / "uscis.env").write_text("DATABASE_URL=http://127.0.0.1:1\n")
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
-        stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
-                     "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE, "stat": FAKE_STAT}
-        for name in ("node", "git", "sleep"):
-            stand_ins[name] = RECORD
-        stand_ins["curl"] = FAKE_CURL
-        stand_ins["flock"] = FAKE_FLOCK
-        for name, body in stand_ins.items():
-            f = t / "bin" / name
-            f.write_text(body)
-            f.chmod(0o755)
         log = t / "calls.log"
         log.write_text("")
         docs_tree = t / "docs-tree"
@@ -149,7 +155,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "ages").write_text(" ".join(map(str, ages)) + "\n")
         now = int(subprocess.run(["/bin/date", "+%s"], capture_output=True, text=True).stdout)
         env = {
-            "PATH": f"{t / 'bin'}:/usr/bin:/bin",
+            "PATH": f"{STAND_INS}:/usr/bin:/bin",
             "PT_REPO": str(t / "repo"), "PT_ENV_DIR": str(t / "env"),
             "SWEEP_LOG": str(log), "SWEEP_FAIL": fail, "SWEEP_WEEKDAY": str(weekday),
             "SWEEP_SLUGS": str(slugs) if slugs else "", "SWEEP_REFUSED": refused,

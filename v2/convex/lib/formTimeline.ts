@@ -127,6 +127,9 @@ export const ROUND_WORDS: Readonly<Partial<Record<FormTimelineId, Readonly<Recor
 };
 export const isFormTimeline = (id: string | null | undefined): id is FormTimelineId => formTimeline(id) !== undefined;
 
+/** Whether a form is one of the sixteen of scripts/data/other_forms.json, which a sentence naming what can be shared calls "another USCIS form". */
+export const isOtherForm = (id: FormTimelineId): boolean => otherForms.forms.some((f) => f.id === id);
+
 /** Whether a timeline of this form can ever be listed. */
 export const isListable = (id: FormTimelineId): boolean => (formTimeline(id) as FormTimeline).listed !== false;
 
