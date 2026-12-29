@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { editionNow, type EditionEntry, type EditionsDoc } from "@/lib/formEditions";
+import { editionNow, editionState, editionVerdict, readEditionDate, type EditionEntry, type EditionsDoc } from "@/lib/formEditions";
 import { easternDay } from "@/lib/time";
 import { FORM_FACTS } from "@/lib/uscisFormFacts";
 
@@ -56,5 +56,54 @@ describe("which edition USCIS takes", () => {
     expect(now("2027-01-18").line).toBe(AHEAD);
     expect(now("2027-01-19").line).toBe(ONLY);
     expect(now("2027-01-18").read).toBe(FORM_FACTS["N-400"]!.edition!.read);
+  });
+});
+
+describe("whether USCIS takes the edition somebody holds", () => {
+  const state = (over: Partial<EditionEntry> = {}, t = typed()) => editionState("N-400", t, doc("N-400", over))!;
+  const say = (held: string, today: string, s = state()) => {
+    const v = editionVerdict(held, s, today);
+    return `${v.head} ${v.body}`;
+  };
+
+  it("says yes to the newest edition, and yes for now to a listed older one up to the day before", () => {
+    expect(say("01/30/26", "2026-12-25")).toBe("Yes. USCIS takes the 01/30/26 edition.");
+    expect(say("01/20/25", "2027-01-18")).toBe("Yes, for now. USCIS takes the 01/20/25 edition until January 18, 2027. From January 19, 2027 it takes only 01/30/26.");
+    expect(say("01/20/25", "2027-01-19")).toBe("No. USCIS takes only the 01/30/26 edition from January 19, 2027.");
+    expect(say("01/20/25", "2027-01-20")).toBe("No. USCIS takes only the 01/30/26 edition from January 19, 2027.");
+    // The line on a form's page stops after 60 days; the answer doesn't, while that edition is the newest.
+    expect(say("01/30/26", "2027-06-01")).toBe("Yes. USCIS takes the 01/30/26 edition.");
+    expect(say("01/20/25", "2027-06-01")).toMatch(/^No\./);
+  });
+
+  it("takes USCIS's words for every earlier edition", () => {
+    expect(say("02/04/19", "2026-12-25", state({ until: [], until_prior: true }))).toMatch(/^Yes, for now\./);
+    expect(say("02/04/19", "2027-01-19", state({ until: [], until_prior: true }))).toMatch(/^No\./);
+  });
+
+  it("never says yes or no to an older edition USCIS's words don't name", () => {
+    expect(say("02/04/19", "2026-12-25")).toBe("We can't tell. USCIS names only 01/20/25 and 01/30/26 as editions it takes before January 19, 2027.");
+    expect(say("02/04/19", "2026-12-25", state({ until: [] }))).toMatch(/^We can't tell\./);
+    expect(say("01/20/25", "2027-01-20", state({ only_from: null, until: [] }))).toBe("We can't tell. The newest edition is 01/30/26. USCIS's page says which older ones it still takes.");
+    expect(say("01/20/25", "2027-01-20", state({ only_from: null, until: [], unread: true }))).toMatch(/^We can't tell\./);
+  });
+
+  it("holds back on a date newer than any read, and on a note it couldn't read", () => {
+    expect(say("03/01/27", "2026-12-25")).toMatch(/^We can't tell\. 03\/01\/27 is newer/);
+    expect(say("01/30/26", "2026-12-25", state({ only_from: null, unread: true }))).toMatch(/^We can't tell\./);
+    expect(say("01/20/25", "2026-12-25", state({ edition: null, only_from: null, unread: true }))).toMatch(/^We can't tell\./);
+    // The form's own page, read after the note, printed it.
+    expect(say("01/30/26", "2026-12-25", editionState("N-400", typed({ printed: "01/30/26", read: "2026-12-29" }), doc("N-400", { only_from: null, unread: true }))!)).toMatch(/^Yes\./);
+  });
+
+  it("answers for a form known only from USCIS's list, or only from its own page", () => {
+    expect(say("01/30/26", "2026-12-25", editionState("G-884", undefined, doc("G-884"))!)).toMatch(/^Yes\./);
+    expect(editionState("G-884", undefined, null)).toBeNull();
+    expect(say("01/20/25", "2026-12-25", editionState("N-400", typed(), null)!)).toMatch(/^Yes\./);
+  });
+
+  it("reads a date however it's typed, and nothing that isn't one", () => {
+    expect(["4/1/24", "04/01/2024", "04-01-24", "040124", " 4.1.24 "].map(readEditionDate)).toEqual(Array(5).fill("04/01/24"));
+    expect(["", "04/24", "13/01/24", "02/30/24", "edition"].map(readEditionDate)).toEqual(Array(5).fill(null));
   });
 });
