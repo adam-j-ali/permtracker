@@ -7,7 +7,7 @@
  */
 import { pickOwnRoad, type OwnRoadCandidate } from "@convex/lib/ownRoad";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
-import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
+import { ownUscisFormOf } from "@convex/lib/roadNumbers";
 import { myCaseRoad, stepStarted, type MyRoadStep } from "@/lib/myCase/road";
 import { caseRoadOf, isCaseBasis, isEbCategory } from "@/lib/perm";
 
@@ -75,7 +75,7 @@ export function waitingChecklist({ cases, receipts, alerts }: WaitingChecklistIn
     // A TPS, DACA, naturalization, O-1 or OPT road (convex/lib/tps.ts, daca.ts, naturalization.ts, o1Road.ts,
     // optRoad.ts): its own form, which the box and the receipt alerts take, then the alert itself.
     const filed = mine.steps[0]!;
-    const form = uscisFormOf(OWN_ROAD_FORM[kind as keyof typeof OWN_ROAD_FORM]);
+    const form = ownUscisFormOf({ caseBasis: kind, otherForm: road.otherForm });
     return [
       {
         id: "add_petition",

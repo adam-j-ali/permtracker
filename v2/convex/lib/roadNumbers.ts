@@ -10,7 +10,7 @@ import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { stateCaseNumber } from "../../src/lib/uscis/receipt";
 import { SITE_URL } from "./links";
 import { dolNumberKey, holdsWageRequest } from "./dolCaseNumber";
-import { petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
+import { otherCaseForm, petitionFormOf, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
 
 // The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
 // go in the petition's slot beside the I-140's (petitionFormOf names the form). The I-821 is a TPS road's
@@ -65,6 +65,11 @@ export function ownRoadOfForm(form: unknown): NoGreenCardBasis | null {
 /** The form USCIS files a pick under, as its notices and case status name it: "I-129 O-1" is an I-129. */
 export function uscisFormOf(form: string): string {
   return form.split(" ")[0] ?? form;
+}
+
+/** The form a case on a road with no green card at its end is filed on, as USCIS names it. A case on another form names its own. */
+export function ownUscisFormOf(c: { caseBasis?: unknown; otherForm?: unknown }): string {
+  return c.caseBasis === "other" ? otherCaseForm(c) : uscisFormOf(OWN_ROAD_FORM[c.caseBasis as Exclude<NoGreenCardBasis, "other">]);
 }
 
 /**
