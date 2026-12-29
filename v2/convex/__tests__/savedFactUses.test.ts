@@ -178,14 +178,6 @@ describe("the question inside a feature", () => {
     expect(await sent(other)).toEqual(["i485_interview"]);
   });
 
-  it("lets a tab opened before the question read the visa count only for an account that allows it", async () => {
-    allOpen();
-    const t = createTestContext();
-    const me = await createAuthenticatedContext(t, "Count");
-    expect(await me.query(api.myRoad.pauseCountOpen, {})).toBe(false);
-    await me.mutation(api.savedFactUses.answer, { use: "visaCount", yes: true });
-    expect(await me.query(api.myRoad.pauseCountOpen, {})).toBe(true);
-  });
 });
 
 it("the version that puts up the banner stays where it was", () => {

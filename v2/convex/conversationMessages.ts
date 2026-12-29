@@ -8,7 +8,6 @@
  * - Message creation for user and assistant roles
  * - Auto-title generation from first user message
  * - Message listing with proper sort order (oldest first for chat display)
- * - Conversation resumption support (getMostRecent)
  *
  * @module convex/conversationMessages
  */
@@ -306,45 +305,6 @@ export const list = query({
 
     // Sort by createdAt ascending (oldest first for chat display)
     return messages.sort((a, b) => a.createdAt - b.createdAt);
-  },
-});
-
-/**
- * Get the most recently updated non-archived conversation
- *
- * Used for "resume conversation" UX - allows users to continue
- * their most recent conversation. Returns null if no non-archived
- * conversations exist.
- *
- * @returns The most recently updated non-archived conversation or null
- *
- * @example
- * ```typescript
- * const lastConversation = await ctx.runQuery(api.conversationMessages.getMostRecent, {});
- *
- * if (lastConversation) {
- *   // Resume this conversation
- *   navigateTo(`/chat/${lastConversation._id}`);
- * } else {
- *   // No recent conversations, start fresh
- *   const newId = await createConversation();
- *   navigateTo(`/chat/${newId}`);
- * }
- * ```
- */
-export const getMostRecent = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId) return null;
-
-    // The newest by updatedAt, one index read (it had read every
-    // conversation the person ever started, on every change to any of them).
-    return await ctx.db
-      .query("conversations")
-      .withIndex("by_user_and_updated", (q) => q.eq("userId", userId))
-      .order("desc")
-      .first();
   },
 });
 

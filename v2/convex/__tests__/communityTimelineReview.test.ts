@@ -172,17 +172,6 @@ describe("nothing shows until the owner approves", () => {
     expect((await rows(t)).find((r) => r._id === first!._id)).toMatchObject({ status: "declined", declineReason: "implausible" });
   });
 
-  it("a timeline saved before reviews existed counts as approved, and the backfill writes that once", async () => {
-    const t = createTestContext();
-    await t.run((ctx) =>
-      ctx.db.insert("communityTimelines", { caseNumber: CASE, editKeyHash: key(1), ipHash: ip(1), public: true, i140FiledOn: "2026-05-01", createdAt: 1, updatedAt: 1 }),
-    );
-    expect((await t.query(api.communityTimelines.board, {})).total).toBe(1);
-    expect(await t.mutation(internal.communityTimelines.backfillStatus, {})).toBe(1);
-    expect(await t.mutation(internal.communityTimelines.backfillStatus, {})).toBe(0);
-    expect((await rows(t))[0]).toMatchObject({ status: "approved" });
-    expect((await t.query(api.communityTimelines.board, {})).total).toBe(1);
-  });
 });
 
 describe("an edit after the owner's decision", () => {

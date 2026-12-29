@@ -26,6 +26,7 @@ const { api, internal } = await import("../_generated/api");
 const { webhookSecret } = await import("../lib/telegramDelivery");
 const { TELEGRAM_CHAT_RATING_LIMIT, TELEGRAM_RATINGS_DAY } = await import("../lib/alertBudgets");
 const { easternDay } = await import("../lib/time");
+const { ratingsSince } = await import("../alertRatings");
 const { reviewUrlWithRating } = await import("../../src/lib/constants/externalLinks");
 
 type T = ReturnType<typeof createTestContext>;
@@ -184,7 +185,7 @@ describe("a tap on a rating button", () => {
       },
     ]);
     // Counted in the week's ratings, as the email's are.
-    expect((await t.query(internal.alertRatings.lastWeek, {})).count).toBe(1);
+    expect((await t.run((ctx) => ratingsSince(ctx, 0))).count).toBe(1);
   });
 
   it("changes nothing on a second tap of the same message", async () => {

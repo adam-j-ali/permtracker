@@ -1614,7 +1614,7 @@ export interface TimelineRecord extends TimelineFields {
   permCertifiedOn?: string;
   /** Where the certification date came from. */
   permCertifiedSource?: "disclosure" | "observed";
-  /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
+  /** The owner's decision. */
   status?: TimelineStatus;
   hiddenAt?: number;
   /** Its author's last save came from a form that says the National Visa Center's steps join the row (NVC_ROW_OPEN). Absent on every timeline saved before. */
@@ -1861,12 +1861,6 @@ export function contactOutcomes(records: readonly TimelineRecord[], today: strin
       waiting: wholeFives(a.waiting) + wholeFives(b.waiting),
     };
   });
-}
-
-/** Of the green cards whose timeline says how the interview went (an answer or a date), how many were waived. */
-export function interviewShare(records: readonly TimelineRecord[]): { answered: number; waived: number } {
-  const told = records.filter((r) => r.hiddenAt === undefined && r.greenCardOn && (r.interview !== undefined || r.interviewOn !== undefined));
-  return { answered: told.length, waived: told.filter((r) => r.interview === "waived").length };
 }
 
 /** Of the held interviews whose timeline says who they were for, how many saw a whole family at once. Each keeps its own day. */

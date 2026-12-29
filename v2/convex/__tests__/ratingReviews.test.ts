@@ -234,22 +234,6 @@ describe("a rating from an alert email", () => {
     expect(JSON.stringify(shown)).not.toContain(CASE);
   });
 
-  it("queues chosen older ratings once, and says why it skips the rest", async () => {
-    // Arrange: one rating with an address, one that went anonymous.
-    const t = trackedTestContext();
-    const [named, anonymous] = await t.run(async (ctx) => [
-      await ctx.db.insert("alertRatings", { key: "a", email: EMAIL, caseNumber: CASE, score: 5, clicks: [], createdAt: 10, updatedAt: 10 }),
-      await ctx.db.insert("alertRatings", { key: "b", anonymous: true, score: 4, clicks: [], createdAt: 11, updatedAt: 11 }),
-    ]);
-    // Act
-    const dry = await t.mutation(internal.alertRatings.queueExistingAsReviews, { ids: [named, anonymous], dryRun: true });
-    expect(await reviews(t)).toHaveLength(0);
-    const done = await t.mutation(internal.alertRatings.queueExistingAsReviews, { ids: [named, anonymous], dryRun: false });
-    // Assert
-    expect(dry.map((d) => d.result)).toEqual(["would queue 5 of 5", "anonymous: no address to count it once"]);
-    expect(done[0]!.result).toBe("queued 5 of 5");
-    expect(await reviews(t)).toMatchObject([{ source: "alert", rating: 5, createdAt: 10, ratingId: named }]);
-  });
 });
 
 /**

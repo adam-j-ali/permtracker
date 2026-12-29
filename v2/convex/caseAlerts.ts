@@ -1575,32 +1575,6 @@ export const markDecided = internalMutation({
   },
 });
 
-/**
- * One-off, Oct 7 2026: rows retired on their decision under the old rule go
- * back on watch, with the decision date as the start of their year. Idempotent;
- * `dryRun` counts without writing.
- *
- *   npx convex run caseAlerts:reopenRetired '{"dryRun": true}' --prod
- */
-export const reopenRetired = internalMutation({
-  args: { dryRun: v.boolean() },
-  returns: v.object({ reopened: v.number() }),
-  handler: async (ctx, args) => {
-    const cutoff = Date.now() - WATCH_AFTER_DECISION_MS;
-    let reopened = 0;
-    for await (const row of ctx.db
-      .query("caseStatusAlerts")
-      .withIndex("by_alert_sweep", (q) => q.eq("unsubscribedAt", undefined).gte("caseClosedAt", cutoff))) {
-      if (row.caseClosedAt === undefined || !row.confirmedAt) continue;
-      reopened += 1;
-      if (!args.dryRun) {
-        await ctx.db.patch(row._id, { decidedAt: row.caseClosedAt, caseClosedAt: undefined });
-      }
-    }
-    return { reopened };
-  },
-});
-
 /** A year after the decision with nothing moved: the row leaves the sweep. */
 export const retireWatched = internalMutation({
   args: { id: v.id("caseStatusAlerts") },

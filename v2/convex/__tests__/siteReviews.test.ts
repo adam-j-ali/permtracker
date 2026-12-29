@@ -274,7 +274,7 @@ describe("approving, declining and the public read", () => {
     expect(second).toMatchObject({ status: "declined", declineReason: "duplicate", reviewedAt: first?.reviewedAt });
     expect(second?.declineNote).toBeUndefined();
 
-    await t.mutation(internal.siteReviews.relabelDeclined, { id, reason: "other", note: "x".repeat(500) });
+    await admin.mutation(api.siteReviews.decline, { id, reason: "other", note: "x".repeat(500) });
     expect((await t.run((ctx) => ctx.db.get(id)))?.declineNote).toHaveLength(DECLINE_NOTE_MAX);
     const listed = await admin.query(api.siteReviews.listForAdmin, {});
     expect(listed.decided[0]).toMatchObject({ declineReason: "other", declineNote: "x".repeat(DECLINE_NOTE_MAX) });

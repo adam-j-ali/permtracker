@@ -116,7 +116,6 @@ async function renderOrTextOnly(
 }
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
-import { stageNewsFor } from "./lib/newsConsent";
 import { removeWaiting, waitingSignups } from "./lib/waitingSignups";
 import { createLogger } from "./lib/logging";
 import { connectionThrottleReply } from "./lib/throttleReply";
@@ -153,24 +152,6 @@ function unsubscribeSecret(): string {
 // ============================================================================
 // Product-news consent (rides the alert double-opt-in)
 // ============================================================================
-
-/**
- * Stage a news opt-in for an address. Inert until an alert confirm lands.
- *
- * A thin wrapper over `stageNewsFor` so the same write is reachable as a
- * standalone mutation. The three alert `subscribe` mutations call the helper
- * directly instead, because a mutation cannot `runMutation` and the staging
- * has to land in the transaction that schedules the confirmation email. See
- * the module docstring.
- */
-export const stageNews = internalMutation({
-  args: { email: v.string(), source: v.optional(v.string()) },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    await stageNewsFor(ctx, args.email, args.source);
-    return null;
-  },
-});
 
 /**
  * Confirm a staged news opt-in, called from the alert confirm handlers.
