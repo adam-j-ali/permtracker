@@ -122,7 +122,6 @@ import { packQuarters } from "@/lib/quarterPick";
 import { PendingWorkPermits } from "@/components/uscis/PendingWorkPermits";
 import { OptWorkPermits } from "@/components/uscis/OptWorkPermits";
 import { LONG_WAIT_DAYS, OPT_SUBTYPE, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
-import { STEP_FORMS } from "@/lib/uscisSteps";
 import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel, quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { FORM_FACES } from "@/lib/uscisFormFaces";
@@ -622,7 +621,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-765" ? getOptQuarters().catch(softFail("uscis-processing-times/[form]/page.opt", [])) : [],
     page.form === "I-765" ? getPostedReadings("I-765", OPT_SUBTYPE).catch(softFail("uscis-processing-times/[form]/page.optTimes", null)) : null,
     // How long each step takes in the receipts our sample watches, on the forms the timelines page draws them for.
-    STEP_FORMS.some((f) => f === page.form) ? getSampleSteps().catch(softFail("uscis-processing-times/[form]/page.sampleSteps", null)) : null,
+    getSampleSteps().catch(softFail("uscis-processing-times/[form]/page.sampleSteps", null)),
     // Every whole fiscal year held for the form. A failed read loses only its section.
     page.postedOnly ? null : getUscisFormYears(page.form).catch(softFail("uscis-processing-times/[form]/page.formYears", null)),
   ]);
@@ -1742,7 +1741,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {hasStepTimes(sampleSteps, [page.form]) ? (
             <PhonePart row shutOn="both" title="How long each step takes" line={stepLine}>
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
-                <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />
+                <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} note={page.sampleMix?.premium} />
               </div>
             </PhonePart>
           ) : null}{" "}
