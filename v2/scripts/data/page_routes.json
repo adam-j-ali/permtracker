@@ -393,6 +393,10 @@
       "day": "2026-12-14",
       "reason": "When do I file my DACA renewal, and how long will it take? The window USCIS recommends worked out from the reader's own DACA end date, USCIS's posted renewal time and quarterly median, what became of the requests received the week the reader filed, and the court status in USCIS's words. The I-821D form page holds the form's processing figures, with no renewal window and nothing by the reader's own day."
     },
+    "/humanitarian-parole": {
+      "day": "2026-12-29",
+      "reason": "Is humanitarian parole still open, and what happened to my program? Each program's standing with its official source, the re-parole USCIS lists, and the parole requests USCIS counts. The I-131 form page holds the form's times and figures, with no program's standing."
+    },
     "/ice-detention": {
       "day": "2026-12-21",
       "reason": "How many people does ICE hold in detention, and where? People held on an average day each month since October 2018, by arresting agency and criminal history, the average stay, each fiscal year's average and every detention facility with its people held and average stay, from ICE's own detention statistics. No other page holds ICE's figures."

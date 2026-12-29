@@ -1093,6 +1093,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "How long USCIS takes with a re-entry permit or refugee travel document (Form I-131): its posted time with its date and every posting, the fees from USCIS's fee schedule, filing from inside the US and how long each document is good for under 8 CFR part 223, and a receipt check.",
   },
   {
+    path: "/humanitarian-parole",
+    sitemap: 159,
+    llms: "data",
+    about:
+      "Where each humanitarian parole program stands, each line with the official page and date: CHNV parole and family reunification parole ended, new Uniting for Ukraine supporter requests (Form I-134A) paused, re-parole on Form I-131 listed for Ukrainians and certain Afghans, and case-by-case parole still taken on Form I-131 with a supporter's Form I-134. With USCIS's quarterly counts of I-131 parole requests received, approved, denied and waiting.",
+  },
+  {
     path: "/tps",
     sitemap: 124,
     llms: "data",
