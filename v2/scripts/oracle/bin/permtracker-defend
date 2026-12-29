@@ -372,7 +372,9 @@ def rule_failed(state: dict, lines: list[str], full: int, now: float) -> bool:
     """Whether people are still turned away with the rule on. The ten minutes behind a rule ten minutes old hold the
     burst that set it off: on Dec 28 2026 one ended two minutes after its rule came on, a dozen requests were refused
     after that, and Under Attack Mode still went on for every visitor."""
-    return in_trouble(people_busy(lines, now, float(state.get("since", now)) + RULE_SETTLES), full)
+    if state.get("mode") != "rule":
+        return False
+    return in_trouble(people_busy(lines, now, float(state.get("since") or now) + RULE_SETTLES), full)
 
 
 def decide(state: dict, trouble: bool, source: dict | None, now: float, failed: bool = True) -> list[tuple[str, dict]]:
