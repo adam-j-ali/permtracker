@@ -35,6 +35,7 @@ import { keyOfSlug } from "@/lib/socTitleKey";
 import { finderHref, DEFAULT_FILTERS } from "@/lib/sponsorFinder";
 import { withSocialCard } from "@/lib/socialCard";
 import { socGroup } from "@/lib/socCode";
+import { replacementsOf } from "@/lib/socCrosswalk";
 import { softFail } from "@/lib/softRead";
 import { socTitleDescription, socTitleFrame, titleCodes, titleQuestions } from "@/lib/socTitleDescription";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -74,15 +75,20 @@ function describe(a: TitleAnswer): string {
 
 /**
  * A code typed where a title goes (/soc-codes/15-1252: its searches are "15-1252 soc code" and "soc code 15-1252")
- * goes to that code's own page, dotted or not; a code with no page is not found.
+ * goes to that code's own page, dotted or not. A 2010 code BLS replaced by one code goes to today's; replaced by
+ * more than one, it keeps its own page (which says so) or opens the finder's choice. A code nobody holds is not found.
  */
 async function codeAddress(slug: string): Promise<void> {
   // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the fixed {2} inside the optional part as nesting; the match is linear
   if (!/^\d{2}-\d{4}(?:\.\d{2})?$/.test(slug)) return;
   const group = socGroup(slug);
   const codes = await getSocCodes().catch(softFail("soc-codes/[title].codeAddress", null));
-  const entry = group ? codes?.codes.get(group) : undefined;
-  if (entry?.slug) permanentRedirect(codeHref(group ?? slug, entry.slug));
+  if (!group) notFound();
+  const replaced = replacementsOf(group);
+  const to = replaced.length === 1 ? replaced[0]! : group;
+  const entry = codes?.codes.get(to);
+  if (entry?.slug) permanentRedirect(codeHref(to, entry.slug));
+  if (entry || replaced.length) permanentRedirect(`/soc-codes?q=${group}`);
   notFound();
 }
 
@@ -185,6 +191,11 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
                 With the code
               </h2>{" "}
               <ul className="mt-2 space-y-1 text-base">
+                <li>
+                  <Link href={codeHref(top.soc, top.slug)} className="link inline-flex min-h-11 items-center">
+                    SOC {top.soc}: what the job is, its pay and its titles
+                  </Link>{" "}
+                </li>{" "}
                 <li>
                   <Link href={`/tools/wage-levels?soc=${top.soc}`} className={buttonVariants({ className: "mb-1" })}>
                     DOL&apos;s wage levels for {top.soc}

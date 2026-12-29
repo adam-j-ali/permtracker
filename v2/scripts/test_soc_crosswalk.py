@@ -33,12 +33,14 @@ def book(extra: int = 900) -> bytes:
 
 
 def main() -> int:
-    codes = bx.build(book())
+    built = bx.build(book())
+    codes = built["codes"]
     check("a 2018 code lists each 2010 code it came from", [p["code"] for p in codes["15-1252"]], ["15-1132", "15-1133"])
     check("BLS's footnote signs are dropped from a title", codes["15-1252"][0]["title"], "Software Developers, Applications")
     check("each predecessor names the other 2018 jobs it also became",
           codes["15-1252"][0]["alsoTo"], [{"code": "15-1253", "title": "Software Quality Assurance Analysts and Testers"}])
     check("a code that maps only to itself is left out", "11-1011" in codes, False)
+    check("a 2010 code the 2018 list dropped is retired", built["retired"], ["15-1132", "15-1133"])
     try:
         bx.build(book(extra=10))
         refused = False

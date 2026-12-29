@@ -24,6 +24,7 @@ function readsOf(names: FindName[], jobs: Record<string, number> = {}): FindRead
       return names.filter((n) => likeMatches(n.name, text));
     },
     jobFilings: async (text) => jobs[text.toLowerCase()] ?? 0,
+    titlePage: async () => null,
     courtPages: async () => unpackCourtPages(COURTS),
   };
 }
@@ -223,7 +224,7 @@ describe("findTarget", () => {
   });
 
   it("searches the words when the names can't be read, never claiming there's no such name", async () => {
-    const reads: FindReads = { names: vi.fn().mockRejectedValue(new Error("down")), jobFilings: vi.fn().mockResolvedValue(0) };
+    const reads: FindReads = { names: vi.fn().mockRejectedValue(new Error("down")), jobFilings: vi.fn().mockResolvedValue(0), titlePage: vi.fn().mockResolvedValue(null) };
     await expect(go("Microsoft", reads)).resolves.toEqual({ href: "/case-search?q=Microsoft", reason: "search" });
   });
 

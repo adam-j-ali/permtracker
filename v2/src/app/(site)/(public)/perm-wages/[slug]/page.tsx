@@ -28,6 +28,11 @@ import { FieldPosition } from "@/components/tools/FieldPosition";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { socMajorGroup } from "@/lib/socGroups";
 import { socGroup } from "@/lib/socCode";
+import { codeShown, occupationTitle } from "@/lib/occupationTitle";
+import { replacementsOf } from "@/lib/socCrosswalk";
+import { CodeIntro } from "@/components/soc/CodeIntro";
+import { SocCodeText } from "@/components/data/SocCodeText";
+import { SITE_URL } from "@/lib/constants/site";
 import { DEFAULT_FILTERS, finderHref } from "@/lib/sponsorFinder";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import {
@@ -36,7 +41,6 @@ import {
   PeerList,
   RankLadder,
   ReliabilityBand,
-  entityTitle,
 } from "@/components/tools/EntityContext";
 import {
   EntityStatCards,
@@ -177,32 +181,14 @@ export async function generateMetadata({
     permanentRedirect(`${BASE}/${target}`);
   }
   const name = displayTitle(row);
-  // SOC titles are themselves the searched phrase and run to 79 characters,
-  // so padding a long one just pushes it past what Google shows. `entityTitle`
-  // takes the longest qualifier that still fits and drops the brand suffix
-  // before it drops anything a searcher typed.
-  // THE COUNT, NOT THE RATE. A specific number in the title is the difference
-  // between a generic label and a result someone recognises as the page they
-  // wanted in the SERP. But only the count is safe to put here: these pages
-  // WITHHOLD the
-  // approval rate whenever the sample is too small to support one, and a title
-  // has nowhere to carry that caveat - a snippet claiming a perfect rate over
-  // three cases is exactly the claim the whole ReliabilityBand exists to
-  // prevent. Every entity has a truthful filing count.
-  //
-  // (This comment deliberately does NOT spell the percent-approved phrase.
-  // EntityContext.test.tsx greps each page for it and then demands the
-  // ratePct guard beside it; the first draft of this note tripped that gate on
-  // the wages page, which publishes a wage and no rate at all.)
-  //
-  // entityTitle takes the first qualifier that fits under the 62-char limit and
-  // falls back through the rest, so a long name simply keeps the short form.
-  // "<job> perm salary" is how people search these (Oct 2026); the filing
-  // count is in the description.
-  const { title, absolute } = entityTitle(name, ["PERM Salaries", "PERM Salary"]);
+  // The code leads the title, as people type it (lib/occupationTitle). No approval rate goes here: these pages
+  // withhold one on a small sample, and a title has nowhere to carry that caveat.
+  const fitted = occupationTitle(row.title === UNUSABLE_TITLE ? null : row.title, row.code);
+  const code = codeShown(row.code);
   const wagePart =
     row.medianAnnualWage != null ? `: ${formatDollars(row.medianAnnualWage)} median offered` : "";
-  const head = `${name} PERM wages${wagePart} across ${formatInt(row.total)} filing${row.total === 1 ? "" : "s"}`;
+  const who = code && row.title !== UNUSABLE_TITLE ? `SOC ${code} ${name}` : name;
+  const head = `${who}, PERM wages${wagePart} across ${formatInt(row.total)} filing${row.total === 1 ? "" : "s"}`;
   // The richest that fits 155 (lib/describe). No approval rate: this page
   // publishes a wage and no rate.
   const description = firstThatFits([
@@ -223,8 +209,8 @@ export async function generateMetadata({
   // brand suffix is the least valuable thing in it - `absolute` drops the
   // "| PERM Tracker" template rather than crowding out the searched phrase.
   return entityMetadata({
-    title,
-    absolute,
+    title: fitted.title,
+    absolute: fitted.absolute,
     description,
     path: `${BASE}/${slug}`,
     noindex: !hasOwnPage(row),
@@ -368,6 +354,7 @@ export default async function OccupationPage({
   const hasWhere = showMap || stateLadders.length >= 2 || Boolean(facets.state || facets.city);
 
   const chapters: ChapterItem[] = [
+    ...(row.code ? [{ id: "code", label: "The code" }] : []),
     { id: "pay", label: "What it pays" },
     ...(hasWhere ? [{ id: "where", label: "Where" }] : []),
     { id: "who", label: "Who files it" },
@@ -378,19 +365,28 @@ export default async function OccupationPage({
     { id: "notes", label: "Notes" },
   ];
 
+  const code = codeShown(row.code);
+  // The code in the first sentence: the search is "what is 15-1252".
+  const lead =
+    code && row.title !== UNUSABLE_TITLE
+      ? `SOC ${code} is ${replacementsOf(code).length ? "BLS's 2010 code for " : ""}${name}: `
+      : "";
+  const capital = (s: string) => (lead ? s : `${s.charAt(0).toUpperCase()}${s.slice(1)}`);
   const answerLine =
-    row.medianAnnualWage != null
-      ? `The median wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`
-      : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`;
+    lead +
+    (row.medianAnnualWage != null
+      ? capital(`the median wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`)
+      : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={schema} />
 
       <ProfileHeader
-        eyebrow={`PERM occupation${row.code ? `, SOC ${row.code}` : ""}, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by filings`}
+        eyebrow={`PERM occupation, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by filings`}
         name={name}
-        answer={answerLine}
-        share={<AnswerShare line={`${name}: ${answerLine}`} path={`/perm-wages/${row.slug}`} />}
+        tag={lead ? `SOC ${code}` : undefined}
+        answer={<SocCodeText text={answerLine} />}
+        share={<AnswerShare line={lead ? answerLine : `${name}: ${answerLine}`} path={`/perm-wages/${row.slug}`} />}
         facts={facts}
         tags={tags}
         recordLead="Also on this page"
@@ -462,6 +458,10 @@ export default async function OccupationPage({
 
       <ChapterNav items={chapters} className="mt-10" />
       <OpenOnHash />
+
+      {row.code && code ? (
+        <CodeIntro code={row.code} shown={code} name={name} url={`${SITE_URL}${BASE}/${row.slug}`} />
+      ) : null}
 
       <Chapter
         id="pay"
