@@ -75,7 +75,7 @@ function kindOf(c: Doc<"cases">): string {
   if (type !== "green-card") return `${CASE_TYPE_LABELS[type]} case`;
   if (!c.caseBasis) return "A case";
   // The same name the case's own card gives it, less the "Your".
-  const name = yourCaseOfKind(c.caseBasis).replace(/^Your /, "");
+  const name = yourCaseOfKind(c.caseBasis, c.otherForm).replace(/^Your /, "");
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
@@ -182,7 +182,7 @@ export const possibleOthers = query({
       return [{
         caseId: o._id,
         name: caseOneLine(o, "A case"),
-        kind: isCaseType(o.caseType) && o.caseType !== "green-card" ? CASE_TYPE_LABELS[o.caseType] : greenCardKindName(o.caseBasis),
+        kind: isCaseType(o.caseType) && o.caseType !== "green-card" ? CASE_TYPE_LABELS[o.caseType] : greenCardKindName(o.caseBasis, o.otherForm),
         caseStatus: String(o.caseStatus),
         ...otherPetition(o),
         number: why.by === "number" ? why.number : null,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { firmRoadRefused, firmRoadsOffered } from "./firmRoads";
 import { ALL_CLOSED } from "./roadSwitches";
 
-const ALL_OPEN = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: true, h4: true, k1: true };
+const ALL_OPEN = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: true, h4: true, k1: true, other: true };
 
 describe("a client's asylum, TPS, DACA and other cases", () => {
   it("can't be made by the managing side while the switch is off, and a person's own always can", () => {
@@ -18,6 +18,6 @@ describe("a client's asylum, TPS, DACA and other cases", () => {
   it("offers only the kinds whose own switch is on", () => {
     expect(firmRoadsOffered(false, ALL_OPEN)).toEqual([]);
     expect(firmRoadsOffered(true, ALL_CLOSED)).toEqual(["asylum"]);
-    expect(firmRoadsOffered(true, ALL_OPEN)).toHaveLength(9);
+    expect(firmRoadsOffered(true, ALL_OPEN)).toHaveLength(10);
   });
 });

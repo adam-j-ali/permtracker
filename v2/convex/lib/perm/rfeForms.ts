@@ -51,6 +51,8 @@ export const WORK_VISA_RFE_FORMS = ["I-129"] as const satisfies readonly RfeEntr
 export function rfeFormsFor(c: { caseType?: string | null; caseBasis?: string | null }): readonly RfeEntryForm[] {
   if (c.caseType && c.caseType !== "green-card") return WORK_VISA_RFE_FORMS;
   if (c.caseBasis === "family") return FAMILY_RFE_FORMS;
+  // Another form's case keeps the day USCIS asked, never a request with a due date (lib/otherForm.ts).
+  if (c.caseBasis === "other") return [];
   const own = OWN_FILING_RFE_OPEN ? OWN_FILING_RFE_FORM[c.caseBasis ?? ""] : undefined;
   return own ? [own, ...GREEN_CARD_RFE_FORMS] : GREEN_CARD_RFE_FORMS;
 }

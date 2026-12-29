@@ -60,7 +60,7 @@ export function askPurgeAt(asks: readonly ClientAsk[]): number | undefined {
  * An ask's words as they may leave the app (the Monday email): the rule a to-do's words follow, and only words that are
  * plain text, so a link, an address or a phone number somebody typed never goes out under our name.
  */
-export const outsideAskWords = (c: Pick<Doc<"cases">, "caseBasis" | "courtHearings">, words: string): string =>
+export const outsideAskWords = (c: Pick<Doc<"cases">, "caseBasis" | "otherForm" | "courtHearings">, words: string): string =>
   (isPlainText(words) && outsideTodoWords(c, words)) || ASK_OUTSIDE_FALLBACK;
 
 /** What a calendar calls one, so it's never read as a legal deadline. */

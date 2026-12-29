@@ -709,6 +709,10 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   i751Biometrics: "We'll email you when USCIS moves your I-751.",
   i751Interview: "We'll email you when USCIS moves your I-751.",
   i751Decision: "We'll email you when USCIS moves your I-751.",
+  otherFiled: null,
+  otherBiometrics: "We'll email you when USCIS moves your case.",
+  otherInterview: "We'll email you when USCIS moves your case.",
+  otherDecision: "We'll email you when USCIS moves your case.",
 };
 
 function CaughtUp({ caseId, caseData, nowStep }: { caseId: Id<"cases">; caseData: Record<string, unknown>; nowStep: MyRoadStep | null }) {

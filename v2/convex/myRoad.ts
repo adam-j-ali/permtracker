@@ -4,6 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { OTHER_PICK_FORM, otherFormEntry } from "./lib/otherForm";
 import { dolCaseNumberOnUpdate, dolNumberKey, holdsWageRequest } from "./lib/dolCaseNumber";
 import { restage } from "./lib/caseRestage";
 import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
@@ -245,7 +246,7 @@ export const premiumFormsOpen = query({
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean(), k1: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean(), k1: v.boolean(), other: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -289,6 +290,11 @@ async function ensureVisa(ctx: MutationCtx, userId: Id<"users">, by: string): Pr
 }
 
 /** The person's own road, made empty when they have none, and marked as theirs when found unmarked. */
+/** A case of the person's own beside the road, as a number of another kind makes one (myRoad.add). */
+function insertOwnCase(ctx: MutationCtx, userId: Id<"users">, fields: { caseBasis?: CaseBasis; otherForm?: string }): Promise<Id<"cases">> {
+  return insertCaseByCreateRules(ctx, userId, fields, { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ownRoad: true }) }, "myRoad.start", { ownCase: true });
+}
+
 async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string, basis?: CaseBasis): Promise<Doc<"cases">> {
   const found = await ownRoad(ctx, userId);
   if (found) {
@@ -397,6 +403,8 @@ export const start = mutation({
     h4: v.optional(v.boolean()),
     /** An H-4 case for a spouse's status alone, with no work permit (a child's always is). */
     statusOnly: v.optional(v.boolean()),
+    /** Which other USCIS form, for basis "other": always a case of its own, never the road (convex/lib/otherForm.ts). */
+    form: v.optional(v.string()),
   },
   returns: v.object({ caseId: v.id("cases") }),
   handler: async (ctx, args) => {
@@ -404,6 +412,14 @@ export const start = mutation({
     const closed = closedFor(args.basis);
     if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    if (args.basis === "other") {
+      if (!otherFormEntry(args.form)) throw new ConvexError(OTHER_PICK_FORM);
+      await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+      // Their green card case is marked as the road first, so a second case of their own never leaves it unpicked.
+      const found = await ownRoad(ctx, userId);
+      if (found && found.ownRoad !== true) await ctx.db.patch(found._id, { ownRoad: true });
+      return { caseId: await insertOwnCase(ctx, userId, { caseBasis: "other", otherForm: args.form }) };
+    }
     if (args.whose === "spouse" || args.whose === "child") {
       const { whose, mainCaseId, derivative, h4, statusOnly } = args;
       return { caseId: await startHouseholdCase(ctx, userId, whose, { mainCaseId, derivative, h4, statusOnly }) };
@@ -412,17 +428,7 @@ export const start = mutation({
       const found = await ownRoad(ctx, userId);
       if (found && roadUnderWay(found)) {
         await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
-        const fields = args.basis && args.basis !== "employment" ? { caseBasis: args.basis } : {};
-        // A green card case of the person's own beside the road, as a number of another kind makes one (myRoad.add).
-        const id = await insertCaseByCreateRules(
-          ctx,
-          userId,
-          fields,
-          { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ownRoad: true }) },
-          "myRoad.start",
-          { ownCase: true },
-        );
-        return { caseId: id };
+        return { caseId: await insertOwnCase(ctx, userId, args.basis && args.basis !== "employment" ? { caseBasis: args.basis } : {}) };
       }
     }
     const road = await ensureRoad(ctx, userId, "myRoad.start", args.basis);
@@ -486,7 +492,7 @@ const result = v.object({
 /** A green card case of the person's own, named for picking: its kind and the number that names it. */
 function caseChoiceLabel(c: Doc<"cases">): string {
   const kind = roadKindOf(c);
-  const name = kind === null ? "Your green card case" : greenCardKindName(kind);
+  const name = kind === null ? "Your green card case" : greenCardKindName(kind, c.otherForm);
   const number =
     c.i140ReceiptNumber ||
     c.i130ReceiptNumber ||
@@ -498,6 +504,7 @@ function caseChoiceLabel(c: Doc<"cases">): string {
     c.o1ReceiptNumber ||
     c.optReceiptNumber ||
     c.i751ReceiptNumber ||
+    c.otherReceiptNumber ||
     c.h4ReceiptNumber ||
     c.k1ReceiptNumber ||
     c.i485ReceiptNumber;
@@ -747,6 +754,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("o1ReceiptNumber") || held("o1FilingDate")) return "o1";
   if (held("optReceiptNumber") || held("optFilingDate")) return "opt";
   if (held("i751ReceiptNumber") || held("i751FilingDate")) return "i751";
+  if (held("otherReceiptNumber") || held("otherFilingDate")) return "other";
   if (held("h4ReceiptNumber") || held("h4FilingDate")) return "h4";
   if (held("k1ReceiptNumber") || held("k1FilingDate")) return "k1";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
@@ -786,7 +794,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "other", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -801,6 +809,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   i751: { caseBasis: "i751" },
   h4: { caseBasis: "h4" },
   k1: { caseBasis: "k1" },
+  other: { caseBasis: "other" },
 };
 
 const FAMILY_H1B = "Only your own H-1B can be followed here. Pick another kind for this case.";

@@ -16,7 +16,7 @@
  * that case's road files the form and its field for it is empty. A field that holds another receipt is never replaced.
  */
 import { CASE_RECEIPT_FIELDS, receiptsOfCase } from "./caseReceipts";
-import { caseBasisOf, hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
+import { caseBasisOf, hasNoGreenCard, otherFormNumber, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
 import { PETITION_FORMS, RECEIPT_DATE_FIELDS } from "./receiptReconcile";
 import { OWN_ROAD_FORM, ownRoadAlsoFiles, RECEIPT_FIELD, uscisFormOf } from "./roadNumbers";
 import { ALL_CLOSED, closedRoadMessage, type SwitchedRoad } from "./roadSwitches";
@@ -51,9 +51,11 @@ const ADJUSTMENT_FORMS: ReadonlySet<string> = new Set(["I-485", "I-765", "I-131"
  */
 export function slotFor(form: string, c: CaseLike): string | null {
   const basis = caseBasisOf(c as { caseBasis?: CaseBasis });
+  // A case on any other form holds that form's receipt alone.
+  if (basis === "other") return form === otherFormNumber((c as { otherForm?: unknown }).otherForm) ? "otherReceiptNumber" : null;
   if (hasNoGreenCard(c)) {
     // Each road with no green card files its own form (the I-129 an O-1's, the I-765 OPT's), and what it files beside it (a K-1's I-485).
-    const own = OWN_ROAD_FORM[basis as NoGreenCardBasis];
+    const own = OWN_ROAD_FORM[basis as Exclude<NoGreenCardBasis, "other">];
     if (uscisFormOf(own) === form) return RECEIPT_FIELD[own];
     return ADJUSTMENT_FORMS.has(form) && ownRoadAlsoFiles(basis, form) ? RECEIPT_FIELD[form as "I-485" | "I-765" | "I-131"] : null;
   }

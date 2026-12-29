@@ -77,6 +77,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "nvc-timeframes": "agency",
   "visa-wait-times": "agency",
   "nvc-waiting-list": "agency",
+  "refugee-admissions": "agency",
   "visa-annual-limits": "agency",
   "uscis-monthly-forms": "agency",
   "uscis-i140-counts": "agency",

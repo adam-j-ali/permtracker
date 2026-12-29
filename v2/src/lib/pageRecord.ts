@@ -1093,6 +1093,27 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "How long USCIS takes with a re-entry permit or refugee travel document (Form I-131): its posted time with its date and every posting, the fees from USCIS's fee schedule, filing from inside the US and how long each document is good for under 8 CFR part 223, and a receipt check.",
   },
   {
+    path: "/humanitarian-parole",
+    sitemap: 160,
+    llms: "data",
+    about:
+      "Where each humanitarian parole program stands, each line with the official page and date: CHNV parole and family reunification parole ended, new Uniting for Ukraine supporter requests (Form I-134A) paused, re-parole on Form I-131 listed for Ukrainians and certain Afghans, and case-by-case parole still taken on Form I-131 with a supporter's Form I-134. With USCIS's quarterly counts of I-131 parole requests received, approved, denied and waiting.",
+  },
+  {
+    path: "/refugee-admissions",
+    sitemap: 161,
+    llms: "data",
+    about:
+      "Where refugee admissions stand: entry suspended with exceptions since January 27, 2025, the FY2027 ceiling of 17,500 (primarily Afrikaners from South Africa), and the State Department's Refugee Admissions Report: refugees admitted each fiscal year since FY2001 against its ceiling, this year month by month, and by nationality. With the I-730, the green card after a year and the refugee travel document.",
+  },
+  {
+    path: "/diversity-visa",
+    sitemap: 162,
+    llms: "data",
+    about:
+      "The diversity visa (green card lottery) status: State paused all diversity visa issuances (its update of August 31, 2026), DV-2026 ended September 30, 2026 and State's instructions page lists no DV-2027 registration, with the diversity visas State's consulates issued each month and by country.",
+  },
+  {
     path: "/tps",
     sitemap: 124,
     llms: "data",

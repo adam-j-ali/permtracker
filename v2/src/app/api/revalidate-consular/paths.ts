@@ -31,6 +31,9 @@ export const CONSULAR_PAGES = [
   "/perm-queue",
   "/visa-bulletin",
   "/visa-issuances",
+  // Diversity visas issued, and State's refugee admissions report (scripts/ingest_refugee_admissions.py).
+  "/diversity-visa",
+  "/refugee-admissions",
   // The visa class pages: State's visas issued by class and consulate.
   ...Object.values(VISA_TIME_PAGES).map((p) => p.href),
   // The embeds other sites carry, the same blocks.

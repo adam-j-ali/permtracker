@@ -56,6 +56,7 @@ import {
   H4_TEXT_FIELDS,
   I751_TEXT_FIELDS,
   K1_TEXT_FIELDS,
+  OTHER_TEXT_FIELDS,
   N400_TEXT_FIELDS,
   O1_TEXT_FIELDS,
   OPT_TEXT_FIELDS,
@@ -99,6 +100,7 @@ import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefuse
 import { importableRequests, requestEntryProblems } from "./lib/perm/validators/requestEntries";
 import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, auditFieldsOf, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
+import { otherOf, otherProblems } from "./lib/otherForm";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
 import { validateI539 } from "./lib/perm/validators/i539";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
@@ -616,12 +618,13 @@ const OWN_KIND_FIELDS = [
   ...I751_TEXT_FIELDS,
   ...H4_TEXT_FIELDS,
   ...K1_TEXT_FIELDS,
+  ...OTHER_TEXT_FIELDS,
   ...CASE_DETAIL_TEXT_FIELDS,
 ] as const;
 type OwnKindStored = Partial<Pick<StoredCase, (typeof OWN_KIND_FIELDS)[number]>>;
 
 /**
- * An asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4 or K-1 case's own details, and the field office, NVC number
+ * An asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4, K-1 or other-form case's own details, and the field office, NVC number
  * and name of any case, as a new case stores them: empty text is no value, and the name is cleaned as an edit cleans it.
  * planCaseCreate refused any whose switch is off.
  */
@@ -697,6 +700,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
     stemReportsKept(c),
   );
   take("V-I539-01", i539Refused(c, i539Open(), holdsI539(c)) ?? validateI539(c, today).errors[0]?.message, i539Of(c));
+  take("V-OTHER-02", otherProblems(c, today)[0]?.message, otherOf(c));
   return { kept, leftOut };
 }
 
@@ -866,6 +870,8 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const reviewRefusal = dolReviewRefused(args, dolReviewStepsOpen(), hasPermRoad(args));
   if (reviewRefusal) validationErrors.push(`[V-DRS-01] dol_review: ${reviewRefusal}`);
   else for (const e of dolReviewProblems(args, easternDay())) validationErrors.push(`[V-DRS-02] ${e.field}: ${e.message}`);
+  // And a case on any other USCIS form: its form, its days and class (lib/otherForm.ts).
+  for (const e of otherProblems(args, easternDay())) validationErrors.push(`[V-OTHER-02] ${e.field}: ${e.message}`);
   // And a revoked approval, a denied permit or H-2 petition and BALCA's decision (LATER_DECISIONS_OPEN: lib/laterDecisions.ts).
   const laterRefusal = laterDecisionsRefused(args, LATER_DECISIONS_OPEN, args);
   if (laterRefusal) validationErrors.push(`[V-LDC-01] later_decisions: ${laterRefusal}`);
@@ -1492,6 +1498,11 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     const facts = Object.fromEntries(DOL_REVIEW_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of dolReviewProblems(facts, easternDay())) validationErrors.push(`[V-DRS-02] ${e.field}: ${e.message}`);
+  }
+  // And a case on any other USCIS form, judged with the form and days this save leaves (lib/otherForm.ts).
+  if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries(OTHER_TEXT_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of otherProblems({ ...facts, caseBasis: caseDoc.caseBasis, rfeEntries: args.rfeEntries ?? caseDoc.rfeEntries }, easternDay())) validationErrors.push(`[V-OTHER-02] ${e.field}: ${e.message}`);
   }
   // And the days decided later (lib/laterDecisions.ts), each judged with the day it comes after as this save leaves it.
   const kindNow: LaterDecisionKind = { caseType: args.caseType === undefined ? caseDoc.caseType : args.caseType, caseBasis: caseDoc.caseBasis, ebCategory: args.ebCategory === undefined ? caseDoc.ebCategory : args.ebCategory };

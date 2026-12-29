@@ -164,6 +164,8 @@ const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
   i751: ["greenCard"],
   h4: ["greenCard"],
   k1: ["greenCard"],
+  // So is a case on any other form.
+  other: ["greenCard"],
 };
 
 /** How the "What comes later" line names each section. */
@@ -188,6 +190,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
   i751: "greenCard",
   h4: "greenCard",
   k1: "greenCard",
+  other: "greenCard",
 };
 
 /** The I-130 section's fields, so an error on one opens it. */

@@ -111,6 +111,7 @@ const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = {
   i751: OWN_ROAD_STAGES,
   h4: OWN_ROAD_STAGES,
   k1: OWN_ROAD_STAGES,
+  other: OWN_ROAD_STAGES,
 };
 
 /** Each stage as the case's chip names it (caseStageVisual): "Asylum" or "TPS" where the case has no I-485. */

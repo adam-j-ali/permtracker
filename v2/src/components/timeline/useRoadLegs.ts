@@ -19,7 +19,7 @@ import { comparePosted, paperPosted, postedStepOf, postedTimeOf, type PostedComp
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { shortDate } from "@convex/lib/months";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
-import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
+import { ownUscisFormOf } from "@convex/lib/roadNumbers";
 
 type BesideProps = Parameters<typeof StepBeside>[0];
 
@@ -93,7 +93,7 @@ export function useRoadLegs(caseData: Record<string, unknown>, today: string, { 
   const t = timeline ?? myTimeline(caseData, today);
   // A TPS, DACA, naturalization, O-1 or OPT road has no green card at its end: its own words when it rests
   // (convex/lib/road/caseRoadView.ts), its form as USCIS names it.
-  const ownForm = !timeline && hasNoGreenCard(caseData) ? uscisFormOf(OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM]) : null;
+  const ownForm = !timeline && hasNoGreenCard(caseData) ? ownUscisFormOf(caseData) : null;
   // The bulletin belongs to the green card road; an H-1B waits on none.
   const withVisa = useVisaCurrent(timeline ? null : [caseData]);
   const window = useRoadWindow(withVisa(caseData));

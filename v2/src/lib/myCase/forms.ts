@@ -2,6 +2,7 @@
  * Each form a case can hold dates for, and which field holds its filing and its decision. The cases at a glance
  * (./caseCards.ts) and the timeline's bars (src/lib/timeline/milestones.ts) both read this.
  */
+import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import { claimDecidedOn, type CaseOutcomeFacts } from "@convex/lib/caseOutcomes";
 import { holdsPermNumber, holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
@@ -62,6 +63,8 @@ export const FORMS: readonly FormRow[] = [
   { form: "I-129F", name: "Fiancé(e) petition", filed: "k1FilingDate", yes: "k1ApprovalDate", no: "k1DenialDate", receipt: "k1ReceiptNumber" },
   { form: "I-730", name: "Petition for a spouse or child", filed: "i730FilingDate", yes: "i730ApprovalDate", no: "i730DenialDate", receipt: "i730ReceiptNumber" },
   { form: "I-539", name: "Change or extension of status", filed: "i539FilingDate", yes: "i539ApprovalDate", no: "i539DenialDate", receipt: "i539ReceiptNumber" },
+  // A case on any other form, named by the form it's on.
+  { form: "USCIS form", name: "Another USCIS form", filed: "otherFilingDate", yes: "otherApprovalDate", no: "otherDenialDate", receipt: "otherReceiptNumber", formOf: (c) => otherCaseForm(c) },
   { form: "LCA", name: "Labor condition application", filed: "lcaFilingDate", yes: "lcaCertificationDate", word: "Certified" },
   { form: "I-129", name: "H-1B petition", filed: "h1bFilingDate", yes: "h1bApprovalDate", no: "h1bDenialDate", receipt: "h1bReceiptNumber" },
   { form: "ETA 9142", name: "Temporary labor certification", filed: "h2ApplicationDate", yes: "h2CertificationDate", no: "h2DenialDate", word: "Certified" },

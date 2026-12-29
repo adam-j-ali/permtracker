@@ -49,6 +49,8 @@ export type DateSource =
   | "airportWaits"
   /** The day State's newest NVC Timeframes page is as of. */
   | "nvc"
+  /** The day State's refugee admissions report is as of. */
+  | "refugees"
   /** The Eastern day State's refusals-by-ground table last changed here (a new year, or a corrected one). */
   | "refusals"
   /** The day the USCIS sample's newest load is for (its `as_of`). */
@@ -240,6 +242,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
 
   "/consular-posts": "consular",
   "/nvc-processing-times": "nvc",
+  "/refugee-admissions": "refugees",
   // Nov 26 2026: a block page said "Updated November 25" over figures loaded on the 26th.
   "/uscis-receipt-blocks": "uscisSample",
   "/uscis-receipt-blocks/[block]": "uscisSample",

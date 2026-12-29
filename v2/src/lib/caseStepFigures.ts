@@ -29,15 +29,18 @@ import type { OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
+import { otherPostedSubtypes } from "@convex/lib/otherForm";
+import otherForms from "../../scripts/data/other_forms.json";
 
 /**
  * The green card steps, whose figures come from all three sources (a family road's I-130 too, its posted time by the
  * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT, H-4, K-1 or I-751 road's are USCIS's posted times alone.
  */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1" | "other">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
-const SAMPLE_FORM: Record<EstimateStep, string> = {
+// A case on another form is counted by its own form number (sampleForm below).
+const SAMPLE_FORM: Record<Exclude<EstimateStep, "other">, string> = {
   i485: "I-485",
   ead: "I-765",
   ap: "I-131",
@@ -225,6 +228,27 @@ export function k1PostedTime(posted: UscisPosted | null, today: string): Officia
   return { min: only.min, max: only.max, postedOn: posted.published, where: places.join(" and the ") };
 }
 
+/**
+ * USCIS's posted time for another form, from its newest posting while it's current: the rows of the case's own kind
+ * (otherPostedSubtypes), shortest to longest across their offices, since a case holds none. Null where no row is its.
+ */
+export function otherPostedTime(posted: UscisPosted | null, today: string, other: { id: string; form: string; visa: string | null }): OfficialTime | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const subtypes = otherPostedSubtypes(other.id, other.visa);
+  const rows = posted.newest.flatMap((r) => (r.form === other.form && subtypes.includes(r.subtype) && r.posted !== null ? [{ ...r, posted: r.posted }] : []));
+  if (rows.length === 0) return null;
+  const months = rows.map((r) => r.posted);
+  const places = [...new Set(rows.map((r) => (/^all field offices$/i.test(r.officeLabel ?? "") ? "field offices" : (r.officeLabel ?? r.office))))];
+  return { min: Math.min(...months), max: Math.max(...months), postedOn: posted.published, where: places.length > 2 ? "offices that decide it" : places.join(" and the ") };
+}
+
+/** The reported step for another form's approval: its class's own, or the figure the form already had. */
+function otherReportedStep(id: string, visa: string | null): string {
+  const form = otherForms.forms.find((f) => f.id === id);
+  if (form && "approvedStep" in form) return form.approvedStep as string;
+  return form && "classes" in form && visa ? `own-${id}-${visa}` : `own-${id}`;
+}
+
 /** The I-751's row in USCIS's posted times: one subtype, posted for every field office together. */
 export const I751_POSTED = { form: "I-751", subtype: "148A" } as const;
 
@@ -346,12 +370,12 @@ function official(step: GreenCardStep, posted: UscisPosted | null, today: string
   return basis ? i485PostedTimes(posted, today, null)?.[basis === "family" ? "131A-FAM" : "131A"] ?? null : null;
 }
 
-function measured(step: EstimateStep, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
-  if (!sample) return null;
+function measured(form: string | undefined, sample: SampleMonthsDoc | null): StepFigureSet["measured"] {
+  if (!sample || !form) return null;
   // The month the sample is dated in is still filling: its share reads low, so it's left out, as on the form pages.
   const filling = sample.as_of.slice(0, 7);
-  const open = new Map(monthProgress(sample, SAMPLE_FORM[step], MONTHS_SENT).map((m) => [m.month, m.open]));
-  const months = monthRows(sample, SAMPLE_FORM[step])
+  const open = new Map(monthProgress(sample, form, MONTHS_SENT).map((m) => [m.month, m.open]));
+  const months = monthRows(sample, form)
     .filter((r) => r.month < filling && r.counted > 0)
     .slice(0, MONTHS_SENT)
     .map((r) => ({ month: r.month, counted: r.counted, share: r.approved.share, low: r.approved.low, high: r.approved.high, open: open.get(r.month) }));
@@ -420,10 +444,12 @@ export function buildStepFigures(input: {
   openOdds?: OpenOddsDoc | null;
   /** USCIS's newest quarter of form figures (getUscisFormQuarter), read for a DACA road. */
   formQuarter?: FormQuarterRows | null;
+  /** A case on another form: the form, its visa class and what people reported of it. */
+  other?: { id: string; form: string; visa: string | null; reports: ReportedSummary | null } | null;
 }): StepFiguresPayload {
   const set = (step: GreenCardStep): StepFigureSet => ({
     official: official(step, input.posted, input.today, input.basis === undefined ? "employment" : input.basis),
-    measured: measured(step, input.sample),
+    measured: measured(SAMPLE_FORM[step], input.sample),
     community: community(step, input.summary),
   });
   // A TPS road's steps carry their posted times by country, in `tps`, a DACA road's in `daca`, a naturalization road's
@@ -431,7 +457,7 @@ export function buildStepFigures(input: {
   // in `opt`, and an I-751 road's petition its row in `i751`; nobody's reports date them, and our sample gives each form
   // its share by receipt month.
   // Their figure sets hold only our sample's share by receipt month, read like the green card steps'.
-  const sampled = (step: EstimateStep): StepFigureSet => ({ official: null, measured: measured(step, input.sample), community: null });
+  const sampled = (step: Exclude<EstimateStep, "other">): StepFigureSet => ({ official: null, measured: measured(SAMPLE_FORM[step], input.sample), community: null });
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc"), transfer: officeStep(input.office.summary, "office-gc") }
     : null;
@@ -454,7 +480,9 @@ export function buildStepFigures(input: {
       h4: sampled("h4"),
       h4Stay: sampled("h4Stay"),
       k1: sampled("k1"),
+      other: { official: null, measured: measured(input.other?.form, input.sample), community: input.other ? sideStep(input.other.reports, otherReportedStep(input.other.id, input.other.visa)) : null },
     },
+    ...(input.other ? { other: otherPostedTime(input.posted, input.today, input.other) } : {}),
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     i485RfeDecision: sideStep(input.summary, "i485-rfe-decision"),

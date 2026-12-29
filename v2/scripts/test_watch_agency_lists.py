@@ -79,6 +79,7 @@ def test_next_quarters_file_is_no_new_report_on_any_page() -> None:
                       "november-2026.xlsx"), ["immigration enforcement and legal processes tables"]),
         "cbp": (href("/newsroom/stats/custody-and-transfer-statistics-fy2027"), ["custody-and-transfer-statistics"]),
         "ice": (href("https://www.ice.gov/doclib/detention/FY27_detentionStats01202027.xlsx"), ["detentionstats"]),
+        "refugee-reports": (href("/documents/Refugee Admissions Report as of November 30, 2027.xlsx"), ["refugee admissions report"]),
     }
     for e in LISTS:
         if e["id"] in cases:

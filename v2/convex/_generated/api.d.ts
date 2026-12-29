@@ -334,6 +334,7 @@ import type * as lib_ownDates from "../lib/ownDates.js";
 import type * as lib_ownFilingRfe from "../lib/ownFilingRfe.js";
 import type * as lib_ownJobDescription from "../lib/ownJobDescription.js";
 import type * as lib_ownNumbers from "../lib/ownNumbers.js";
+import type * as lib_otherForm from "../lib/otherForm.js";
 import type * as lib_ownRoad from "../lib/ownRoad.js";
 import type * as lib_ownerMail from "../lib/ownerMail.js";
 import type * as lib_ownerWorker from "../lib/ownerWorker.js";
@@ -1012,6 +1013,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ownFilingRfe": typeof lib_ownFilingRfe;
   "lib/ownJobDescription": typeof lib_ownJobDescription;
   "lib/ownNumbers": typeof lib_ownNumbers;
+  "lib/otherForm": typeof lib_otherForm;
   "lib/ownRoad": typeof lib_ownRoad;
   "lib/ownerMail": typeof lib_ownerMail;
   "lib/ownerWorker": typeof lib_ownerWorker;

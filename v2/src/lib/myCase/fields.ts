@@ -14,6 +14,8 @@ export interface MyCaseField {
   value: string | null;
   /** A choice that says something of the person's own case: the privacy mask blurs it, as it does a number or a name. */
   personal?: boolean;
+  /** A choice's own list, where MY_CASE_CHOICES can't say it (it depends on the case). */
+  choices?: readonly { value: string; label: string }[];
   /** How the value reads on this case, where its choice's own name is wrong for it (an H-4 case with no work permit). */
   reads?: string;
   /** What finds the number in DOL's record when the person doesn't have it: who filed it, and the day. */

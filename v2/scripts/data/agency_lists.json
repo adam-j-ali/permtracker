@@ -722,22 +722,22 @@
     "local removal statistics": "Nothing reads it: ICE's yearly enforcement reports, the last for FY2020.",
     "over72hourfacilities": "Nothing reads it: a list of the centers holding people over three days; the detention figures name each center."
    }
+  },
+  {
+   "id": "refugee-reports",
+   "agency": "State Department",
+   "what": "report",
+   "page": "https://www.rpc.state.gov/admissions-and-arrivals/",
+   "find": "href=\"/documents/([^\"]+?\\.(?:xlsx|pdf))\"",
+   "fold": true,
+   "atLeast": 4,
+   "known": {
+    "refugee admissions report": "ingest_refugee_admissions.py: admissions by month, nationality and year, on /refugee-admissions.",
+    "refugee arrivals by state and nationality": "Next: arrivals by US state, a month's snapshot.",
+    "amerasian arrivals by nationality and state": "Amerasian arrivals, a few a year: not shown.",
+    "siv arrivals by nationality and state": "Next: special immigrant visa arrivals by state.",
+    "affiliate directory": "Resettlement offices' addresses: nobody's case."
+   }
   }
- ],
- "byHand": {
-  "about": "State refuses scripts (travel.state.gov answers 403), so no reader: these are read by the browser timers, which save copies in .planning/state-copies/, and by the loaders named. State's forms page (eforms.state.gov) shows 25 rows a page behind buttons and refused a second read: read by hand.",
-  "reports": {
-   "Visa bulletin": "ingest_visa_bulletin.py",
-   "Immigrant visa issuances, monthly, by country and by consulate": "ingest_visa_issuances.py",
-   "Nonimmigrant visa issuances, monthly, by consulate": "ingest_niv_issuances.py",
-   "Report of the Visa Office, visa refusals by ground": "ingest_visa_refusals.py",
-   "Report of the Visa Office, annual limits and Table V": "ingest_visa_limits.py",
-   "Waiting list at the National Visa Center, yearly": "ingest_nvc_waiting_list.py",
-   "NVC timeframes": "ingest_nvc_timeframes.py, from the saved copy",
-   "Visa appointment wait times": "ingest_visa_wait_times.py, from the saved copy",
-   "IV scheduling status by consulate": "ingest_iv_scheduling.py",
-   "Visa news": "ingest_state_news.py, from the saved copy",
-   "Embassy and consulate notices": "the embassies browser timer"
-  }
- }
+ ]
 }

@@ -521,6 +521,17 @@ export default async function TpsPage() {
           </p>
         </Fold>
       </FoldList>{" "}
+      <p className="mt-8 max-w-3xl">
+        Your country isn&apos;t listed? See which{" "}
+        <Link href="/humanitarian-parole" className="link">
+          humanitarian parole programs
+        </Link>{" "}
+        still take requests, and{" "}
+        <Link href="/refugee-admissions" className="link">
+          how many refugees have been admitted
+        </Link>{" "}
+        this year.
+      </p>{" "}
       <ToolPageFooter
         guide={{ href: "/guides/re-registering-for-tps", label: "Re-registering for TPS" }}
         currentHref={PATH}

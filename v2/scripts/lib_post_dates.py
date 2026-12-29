@@ -36,7 +36,9 @@ given for a pending EB-2 I-485"; `without_other_cases`, `post_basis`).
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
+from pathlib import Path
 
 MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
           "nov": 11, "dec": 12}
@@ -1115,7 +1117,9 @@ _ACCOUNT_SCHEDULED = re.compile(r"\bwe\s+scheduled\b", re.I)
 _PETITION = re.compile(r"129|\bnoa\s*-?\s*2\b|\bpetition\b", re.I)
 _UPGRADE_BEFORE = re.compile(r"\bupgrad\w*[^\n]{0,40}$", re.I)
 # The account history's own receipt sentence: its screenshot's dates are often read apart from their lines.
-_ACCOUNT_RECEIPT = re.compile(r"\bsent\s+you\s+a\s+receipt\s+notice\b", re.I)
+_ACCOUNT_RECEIPT = re.compile(r"\b(?:sent\s+you\s+a|appointment)\s+receipt\s+notice\b", re.I)
+# A history entry's date before "We have approved" is that entry's day, whatever "Receipt" line sits above it.
+_ACCOUNT_OUTCOME = re.compile(r"\W{0,4}we\s+(?:have\s+)?(?:approved|ordered|produced)\b", re.I)
 _BIO_NOTICE = re.compile(r"\bnotice\s*(?:date\s*)?[:\-]?\s*(?:on\s+)?$", re.I)
 _PENDING_APPROVAL = re.compile(r"\bpending\s+approval\s*(?:on|as\s+of|since)?\s*[:\-]?\s*$", re.I)
 _EITHER_OUTCOME = re.compile(r"\bapproval\s+or\s+denial\b[^\n\d]{0,10}\n?[^\n\d]{0,10}$", re.I)
@@ -1254,6 +1258,8 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
             if step in ("approved", "denied") and _EITHER_OUTCOME.search(t[max(0, m.start() - 60):m.start()]):
                 continue  # a tracker's "(Approval or Denial)" names a stage, never the outcome
             if step == "approved" and _PENDING_APPROVAL.search(t[max(0, m.start() - 40):m.start()]):
+                continue
+            if step == "filed" and _ACCOUNT_OUTCOME.match(t, m.end()):
                 continue
             if step == "filed" and _ACCOUNT_RECEIPT.search(words) and any(
                     other and other[1] and other[0] < v for other in (_from_match(x, order) for x in matches)):
@@ -1502,3 +1508,57 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
         if kind_:
             out["i539_kind"] = kind_
     return out
+
+
+# The forms people can also share on their own (data/other_forms.json), by that file's ids and visa classes, as a post
+# names each. Their posts are bare timelines of one form, so only a post about one of them and no other petition is read,
+# with the N-400's reader (every check of a form beside a case) and its fields renamed to the shared ones.
+# How a post writes each of the forms read on their own, keyed by scripts/data/other_forms.json's ids and I-129 classes.
+_OWN_WORDS = {
+    ("i90", None): r"\bi[- ]?90\b",
+    ("i131", None): r"\bi[- ]?131\b",
+    ("n600", None): r"\bn[- ]?600\b(?!k)",
+    ("i601a", None): r"\bi[- ]?601[- ]?a\b|\b601a\b",
+    ("i526e", None): r"\bi[- ]?526\s?e\b",
+    ("i129", "l1a"): r"\bl[- ]?1a\b",
+    ("i129", "l1b"): r"\bl[- ]?1b\b",
+    ("i129", "tn"): r"\bTN\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)",
+    ("i129", "e12"): r"\be[- ]?[12]\s+(?:visa|petition|status|extension)\b",
+    ("i129", "e3"): r"\be[- ]?3\s+(?:visa|petition|status|extension)\b",
+    ("i129", "r1"): r"\br[- ]?1\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)",
+    ("i129", "h3"): r"\bh[- ]?3\s+(?:visa|petition|status|extension)\b",
+}
+# The days each form asks (its `dates` there), as the record names them.
+with open(Path(__file__).resolve().parent / "data" / "other_forms.json") as _f:
+    _OWN_DAYS = {f["id"]: {"form_" + d.removeprefix("after").removesuffix("On").lower() for d in f["dates"]}
+                 for f in json.load(_f)["forms"]}
+_OWN_ELSEWHERE = re.compile(r"\b(?:i\W?(?:130|140|485|129f|751|539|765|589|730|821d?)|n\W?400|aos|adjust\w*|perm|pwd|opt|stem|h\W?1b?|"
+                            r"h\W?4|k\W?1|i\W?(?:601(?![- ]?a)|824|829|290b)|n\W?(?:336|565|600k)|o\W?1[ab]?|daca|tps|asylum|niw|eb\W?[1-5]\w*|advance\s+parole|naturali[sz]\w*|485|ead|eta|rd|pd|fo|ap)\b", re.I)
+# An I-131 is as often advance parole beside an I-485: its own form only when the post names a re-entry permit or a refugee
+# travel document. A petition's I-129 takes no fingerprints or interview, so a post with them tells of something else.
+_OWN_NEEDS = {"i131": re.compile(r"\bre-?entry\b|\brefugee\s+travel\b|\btravel\s+document\b", re.I)}
+_OWN_NEVER = {"i129": re.compile(r"\bbio\w*|\bfinger\w*|\binterview\w*", re.I)}
+_OWN_FIELDS = {"n400_filed": "form_filed", "n400_biometrics": "form_biometrics", "n400_interview": "form_interview",
+               "n400_approved": "form_approved", "n400_denied": "form_denied"}
+
+
+def own_form(text: str, posted: dt.date, order: str) -> dict | None:
+    """One of the forms shared on their own that a post tells the poster's case of: its `form_code`, an I-129's
+    `form_class`, and its days; None when the post is about anything else, or can't be told."""
+    named = {(code, cls) for (code, cls), words in _OWN_WORDS.items() if re.search(words, text, re.I)}
+    if len(named) != 1:
+        return None
+    code, cls = named.pop()
+    words = _OWN_WORDS[code, cls]
+    if code in _OWN_NEEDS and not _OWN_NEEDS[code].search(text) or code in _OWN_NEVER and _OWN_NEVER[code].search(text):
+        return None
+    said = re.sub(words, "N-400", text, flags=re.I)
+    if code == "i129":
+        said = re.sub(r"\b(?:i[- ]?)?129\b", "petition", said, flags=re.I)
+    if _OWN_ELSEWHERE.search(re.sub(r"\bN-400\b", " ", said)):
+        return None
+    got = read_post(said, posted, "mixed", order, partial=True) or {}
+    days = {new: got[old] for old, new in _OWN_FIELDS.items() if got.get(old) and new in _OWN_DAYS[code]}
+    if not days:
+        return None
+    return {"form_code": code, **({"form_class": cls} if cls else {}), **days}

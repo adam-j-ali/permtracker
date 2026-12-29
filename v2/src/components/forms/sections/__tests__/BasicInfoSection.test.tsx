@@ -112,7 +112,7 @@ describe('BasicInfoSection', () => {
       expect(stage({ caseBasis: 'asylum' })).toEqual(['i485', 'Asylum']);
       expect(stage({ caseBasis: 'asylum', i485FilingDate: '2026-02-01' })).toEqual(['i485', 'I-485']);
       const own = Object.fromEntries([...NO_GREEN_CARD_BASES].map((caseBasis) => [caseBasis, stage({ caseBasis })[1]]));
-      expect(own).toEqual({ tps: 'TPS', daca: 'DACA', n400: 'Citizenship', o1: 'O-1', opt: 'OPT', i751: 'I-751', h4: 'H-4 work permit', k1: 'K-1' });
+      expect(own).toEqual({ tps: 'TPS', daca: 'DACA', n400: 'Citizenship', o1: 'O-1', opt: 'OPT', i751: 'I-751', h4: 'H-4 work permit', k1: 'K-1', other: 'USCIS form' });
       expect(stage({ caseBasis: 'family' })).toEqual(['i485', 'I-485']);
     });
 

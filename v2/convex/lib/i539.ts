@@ -64,9 +64,9 @@ export function i539Open(): boolean {
   return process.env.I539_OPEN === "on";
 }
 
-/** The cases no I-539 sits beside: a permanent resident's own two, and an H-1B's or H-2's, which is the petition's. */
+/** The cases no I-539 sits beside: a case on a form alone (an I-539 there is its own), a permanent resident's own two, and an H-1B's or H-2's, which is the petition's. */
 export function holdsI539(c: { caseBasis?: unknown; caseType?: unknown }): boolean {
-  if (c.caseBasis === "n400" || c.caseBasis === "i751") return false;
+  if (c.caseBasis === "n400" || c.caseBasis === "i751" || c.caseBasis === "other") return false;
   return !c.caseType || c.caseType === "green-card";
 }
 

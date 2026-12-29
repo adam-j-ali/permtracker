@@ -122,7 +122,7 @@ function programsReadAt(json: number | string | null | undefined): Pick<LiveTime
 }
 
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [own, sweep, corpus, consular, visaWaits, borderWaits, airportWaits, nvc, wageCases, debarments, policy, courts, statePage, checks] = await Promise.all([
+  const [own, sweep, corpus, consular, visaWaits, borderWaits, airportWaits, nvc, refugees, wageCases, debarments, policy, courts, statePage, checks] = await Promise.all([
     ownValues(),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
@@ -131,6 +131,7 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
     safely("borderWaits", async () => (await getFreshness())["border-waits"]?.asOf ?? null),
     safely("airportWaits", async () => (await getFreshness())["cbp-airport-waits"]?.asOf ?? null),
     safely("nvc", async () => (await getFreshness())["nvc-timeframes"]?.asOf ?? null),
+    safely("refugees", async () => (await getFreshness())["refugee-admissions"]?.asOf ?? null),
     safely("wageCases", async () => (await getFreshness())["whd-cases"]?.asOf ?? null),
     safely("debarments", async () => (await getFreshness())["debarments"]?.asOf ?? null),
     safely("policy", async () => newestOf(await getFreshness(), (d) => d.startsWith("policy-"))),
@@ -141,7 +142,7 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
   const reported = stamp(own.reported);
   const uscisSample = text(own.sampleDay);
   return {
-    sweep, corpus, consular, visaWaits, borderWaits, airportWaits, nvc, wageCases, debarments, policy, courts, statePage, uscisSample,
+    sweep, corpus, consular, visaWaits, borderWaits, airportWaits, nvc, refugees, wageCases, debarments, policy, courts, statePage, uscisSample,
     dol: text(own.dol),
     bulletin: dayOf(stamp(own.bulletin)),
     refusals: text(own.refusals),

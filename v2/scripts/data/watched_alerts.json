@@ -26,6 +26,69 @@
         "content/guides/bia-appeal-deadline-and-steps.mdx"
       ],
       "text": "A Notice of Appeal (Form EOIR-26) must be filed no later than 30 calendar days after the Immigration Judge renders an oral decision or mails a written decision."
+    },
+    {
+      "key": "parole-i134a-pause",
+      "sentence": true,
+      "title": "Update on Form I-134A",
+      "url": "https://www.uscis.gov/newsroom/alerts/update-on-form-i-134a",
+      "holds": "pausing acceptance of Form I-134A",
+      "read_on": "2026-12-29",
+      "used_by": [
+        "src/lib/paroleStatus.ts",
+        "src/app/(site)/(public)/humanitarian-parole/page.tsx"
+      ],
+      "text": "pausing acceptance of Form I-134A, Online Request to be a Supporter and Declaration of Financial Support, until we review all categorical parole processes as required by that order."
+    },
+    {
+      "key": "chnv-supreme-court",
+      "sentence": true,
+      "title": "Litigation-Related Update: Supreme Court stay of CHNV Preliminary Injunction",
+      "url": "https://www.uscis.gov/newsroom/alerts/litigation-related-update-supreme-court-stay-of-chnv-preliminary-injunction",
+      "holds": "On May 30, 2025, the Supreme Court",
+      "read_on": "2026-12-29",
+      "used_by": [
+        "src/lib/paroleStatus.ts",
+        "src/app/(site)/(public)/humanitarian-parole/page.tsx"
+      ],
+      "text": "On May 30, 2025, the Supreme Court of the United States issued an order lifting the U.S."
+    },
+    {
+      "key": "parole-request-supporter",
+      "sentence": true,
+      "title": "Humanitarian or Significant Public Benefit Parole for Aliens Outside the United States",
+      "url": "https://www.uscis.gov/humanitarian/humanitarian_parole",
+      "holds": "The petitioner reads the instructions for Form I-131",
+      "read_on": "2026-12-29",
+      "used_by": [
+        "src/lib/paroleStatus.ts",
+        "src/app/(site)/(public)/humanitarian-parole/page.tsx"
+      ],
+      "text": "The petitioner reads the instructions for Form I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records , and Form I-134, Declaration of Financial Support ."
+    },
+    {
+      "key": "refugee-entry-suspension",
+      "title": "Refugees",
+      "url": "https://www.uscis.gov/humanitarian/refugees-and-asylum/refugees",
+      "holds": "Executive Order 14163",
+      "read_on": "2026-12-29",
+      "used_by": [
+        "src/app/(site)/(public)/refugee-admissions/page.tsx"
+      ],
+      "text": "ALERT: On January 20, 2025, President Trump issued Executive Order 14163, Realigning the United States Refugee Admissions Program. Section 3(a) of the Executive Order suspended entry of refugees into the United States through the U.S. Refugee Admissions Program (USRAP) as of January 27, 2025, unless an exception under section 3(c) applies."
+    },
+    {
+      "key": "dv-adjustment-hold",
+      "sentence": true,
+      "title": "Court Order on Diversity Immigrant Visa Program Hold Policy",
+      "url": "https://www.uscis.gov/newsroom/alerts/court-order-on-diversity-immigrant-visa-program-hold-policy",
+      "holds": "temporarily vacating PM-602-0193",
+      "read_on": "2026-12-29",
+      "used_by": [
+        "src/app/(site)/(public)/diversity-visa/page.tsx",
+        "src/lib/diversityVisa.ts"
+      ],
+      "text": "temporarily vacating PM-602-0193 pending further litigation."
     }
   ]
 }

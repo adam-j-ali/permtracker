@@ -31,6 +31,7 @@ export function keepTodoPeople<T extends { id: string; assignedTo?: Id<"users"> 
 
 export interface TodoCase {
   caseBasis?: unknown;
+  otherForm?: unknown;
   courtHearings?: readonly unknown[];
   caseStatus?: string;
   deletedAt?: number;

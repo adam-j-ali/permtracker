@@ -9,7 +9,7 @@ import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf, recruitmentDays
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, travelDocumentOnAsylum, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { eta9089Filed, i140Filed, receivedOnly, type FiledInput } from "@convex/lib/perm/filed";
-import { greenCardStepStatesOf, isH4StatusOnly, ownRoadNameOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { greenCardStepStatesOf, isH4StatusOnly, otherRoadOf, ownRoadNameOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
   H4_ROAD,
@@ -24,6 +24,7 @@ import {
   type H4StayStepId,
   type H4StepId,
   type I751StepId,
+  type OtherStepId,
   type K1StepId,
   type N400StepId,
   type O1StepId,
@@ -33,6 +34,8 @@ import {
 import { RECRUITMENT_DAY_LABELS, recruitmentDayLabel } from "@convex/lib/road/recruitmentDays";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
+import { otherClassesOf, otherDaysOf, otherFormEntry } from "@convex/lib/otherForm";
+import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import { isDerivative } from "@convex/lib/derivative";
 import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
 import { ASYLEE_RELATIVE_LABELS, asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
@@ -91,7 +94,8 @@ export interface MyRoadStep {
     | H4StepId
     | H4StayStepId
     | K1StepId
-    | I751StepId;
+    | I751StepId
+    | OtherStepId;
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -178,6 +182,10 @@ export const END: Record<MyRoadStep["key"], string> = {
   i751Filed: "i751FilingDate",
   i751Biometrics: "i751BiometricsDate",
   i751Interview: "i751InterviewDate",
+  otherFiled: "otherFilingDate",
+  otherBiometrics: "otherBiometricsDate",
+  otherInterview: "otherInterviewDate",
+  otherDecision: "otherApprovalDate",
   i751Decision: "i751ApprovalDate",
 };
 
@@ -266,7 +274,10 @@ export function myCaseRoad(
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, isH4StatusOnly(c) ? H4_STAY : OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, { premium, stemReports, details });
+  if (hasNoGreenCard({ caseBasis: road })) {
+    const spec = road === "other" ? otherSpec(c) : isH4StatusOnly(c) ? H4_STAY : OWN_CASE_ROADS[road as Exclude<NoGreenCardBasis, "other">];
+    return ownCaseRoad(c, spec, one, val, skip, { premium, stemReports, details });
+  }
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -563,6 +574,8 @@ interface OwnCaseRoad {
   road: readonly { id: MyRoadStep["key"]; name: string }[];
   about: (val: (f: string) => string | null) => [string, MyCaseFieldKind, string][];
   fields: Partial<Record<MyRoadStep["key"], StepFields>>;
+  /** A choice field's own list, where it depends on the case (a form's visa classes). */
+  choices?: Partial<Record<string, readonly { value: string; label: string }[]>>;
   asks: (now: MyRoadStep | null, steps: readonly MyRoadStep[], val: (f: string) => string | null) => OwnRoadAsk[];
 }
 
@@ -592,7 +605,44 @@ const H4_STAY: OwnCaseRoad = {
   },
 };
 
-const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
+/** A case on any other form (convex/lib/otherForm.ts): the form it's on, then only the days that form has. */
+function otherSpec(c: CaseLike): OwnCaseRoad {
+  const form = otherCaseForm(c);
+  const has = new Set<string>(otherDaysOf(c.otherForm).map((d) => d.field));
+  const classes = otherClassesOf(c.otherForm);
+  return {
+    road: otherRoadOf(c),
+    about: () => [["otherForm", "choice", "Form"], ...(classes ? [["otherClass", "choice", "Visa class"] as [string, MyCaseFieldKind, string]] : [])],
+    fields: {
+      otherFiled: { numbers: [["otherReceiptNumber", "number", `${form} receipt number`]], dates: [["otherFilingDate", "Filed"]] },
+      otherBiometrics: { numbers: [], dates: [["otherBiometricsDate", "Appointment"]] },
+      otherInterview: { numbers: [], dates: [["otherInterviewDate", "Interview"]] },
+      otherDecision: {
+        numbers: [],
+        dates: [
+          ...(has.has("otherRfeDate") ? [["otherRfeDate", "Evidence asked for"] as [string, string]] : []),
+          ["otherApprovalDate", "Approved"],
+          ["otherDenialDate", "Denied"],
+        ],
+      },
+    },
+    choices: classes ? { otherClass: classes.map((o) => ({ value: o.id, label: o.label })) } : {},
+    // The form first: it decides which days are asked at all. A decision is never asked.
+    asks: (now) => {
+      const early = now?.key === "otherFiled" || now?.key === "otherBiometrics";
+      const picked = otherFormEntry(c.otherForm) !== undefined;
+      return [
+        { field: "otherForm", kind: "choice", question: "Which form is it?", help: "The form number is on your receipt notice.", step: null, reached: true },
+        { field: "otherReceiptNumber", kind: "number", question: `What's your ${form} receipt number?`, help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: form, reached: picked && early },
+        { field: "otherFilingDate", kind: "date", question: `When was your ${form} filed?`, help: "The day on your receipt notice. The days are counted from it.", step: form, reached: picked && early },
+        { field: "otherBiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: has.has("otherBiometricsDate") && now?.key === "otherBiometrics" },
+        { field: "otherInterviewDate", kind: "date", question: "When is your interview?", help: "If you get an interview notice, its day goes here; if not, skip this.", step: "Interview", reached: has.has("otherInterviewDate") && now?.key === "otherInterview" },
+      ];
+    },
+  };
+}
+
+const OWN_CASE_ROADS: Record<Exclude<NoGreenCardBasis, "other">, OwnCaseRoad> = {
   tps: {
     road: TPS_ROAD,
     about: () => [["tpsCountry", "choice", "TPS for"]],
@@ -875,7 +925,7 @@ function ownCaseRoad(
   const states = ownRoadStepStates(c as RoadCase) ?? {};
   // A K-2 child rides on the parent's case: its kind is the main case's, and it has only its own steps.
   const child = isDerivative(c as { derivative?: unknown; householdOf?: unknown });
-  const about: MyCaseField[] = [...(child ? [] : [{ ...one("caseBasis", "basis", "Kind of case"), ...(isH4StatusOnly(c) ? { reads: ownRoadNameOf(c)! } : {}) }]), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
+  const about: MyCaseField[] = [...(child ? [] : [{ ...one("caseBasis", "basis", "Kind of case"), ...(isH4StatusOnly(c) ? { reads: ownRoadNameOf(c)! } : {}) }]), ...spec.about(val).map(([field, kind, name]) => ({ ...one(field, kind, name), ...(spec.choices?.[field] ? { choices: spec.choices[field] } : {}), ...(field === "otherForm" || field === "otherClass" ? { personal: true } : {}) }))];
   const steps: MyRoadStep[] = spec.road.filter(({ id }) => !child || id in states).map(({ id, name }) => {
     const state = states[id as keyof typeof states] ?? "ahead";
     const f = spec.fields[id] ?? { numbers: [], dates: [] };

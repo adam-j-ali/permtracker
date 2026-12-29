@@ -12,6 +12,8 @@ const NAMES = /\b(after(Filed|Biometrics|Rfe|Interview|PermitFiled|PermitApprove
 const MAY = [
   "convex/schema.ts",
   "convex/lib/formTimeline.ts",
+  // Names the days only to give a case its own field for each: it reads no shared timeline.
+  "convex/lib/otherForm.ts",
   "convex/lib/communityTimeline.ts",
   "convex/communityTimelines.ts",
   "convex/http.ts",

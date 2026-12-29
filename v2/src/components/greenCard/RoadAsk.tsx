@@ -120,7 +120,7 @@ function CaseLine({ c }: { c: AskCase }): ReactNode {
   return (
     <div className="min-w-0">
       <p className="font-heading text-lg font-bold">
-        <KeepWhole>{greenCardKindName(c.caseBasis)}</KeepWhole>
+        <KeepWhole>{greenCardKindName(c.caseBasis, c.otherForm)}</KeepWhole>
       </p>{" "}
       {step ? (
         <p className="text-base">

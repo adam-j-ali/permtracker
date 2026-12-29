@@ -30,4 +30,7 @@ export const WINDOW_STEP: Partial<Record<WindowStepId, MyRoadStep["key"]>> = {
   k1GreenCard: "k1GreenCard",
   i751Biometrics: "i751Biometrics",
   i751Interview: "i751Interview",
+  otherBiometrics: "otherBiometrics",
+  otherInterview: "otherInterview",
+  otherDecision: "otherDecision",
 };
