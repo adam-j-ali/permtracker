@@ -182,7 +182,7 @@ export function PermDeadlineCalculator({ className, offer }: PermDeadlineCalcula
             <div className="space-y-1">
               <Label htmlFor={noSundayId} className="cursor-pointer text-sm font-bold leading-snug">
                 {NO_SUNDAY_PAPER_LABEL}
-              </Label>
+              </Label>{" "}
               <p id={`${noSundayId}-rule`} className="text-sm text-muted-foreground">
                 {NO_SUNDAY_PAPER_RULE}
               </p>
