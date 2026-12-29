@@ -604,6 +604,10 @@ export interface CaseDataForCalendar
 
   // The green card's appointments, and the decisions that end them
   i485BiometricsDate?: string;
+  // Another form's appointment and decision (lib/otherForm.ts).
+  otherBiometricsDate?: string;
+  otherApprovalDate?: string;
+  otherDenialDate?: string;
   i485InterviewDate?: string;
   i485ApprovalDate?: string;
   i485DenialDate?: string;

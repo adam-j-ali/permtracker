@@ -280,6 +280,10 @@ export function extractCalendarEvents(
     if (!caseData.cardProducedDate && !caseData.cardReceivedDate) {
       tryAddEvent("consular_interview", caseData.consularInterviewDate);
     }
+    // Another form's fingerprint appointment, until USCIS decides (lib/otherForm.ts).
+    if (caseData.caseBasis === "other" && !caseData.otherApprovalDate && !caseData.otherDenialDate) {
+      tryAddEvent("biometrics_appointment", caseData.otherBiometricsDate);
+    }
     // An asylum case's, until the asylum office decides, and an I-130's, until USCIS does. The case carries these days
     // only while their switch is on (lib/caseDates.ts calendarSyncCase), and they go only for an account that allows it.
     if (preferences.uscisAppointments) {

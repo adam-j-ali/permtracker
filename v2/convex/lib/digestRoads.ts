@@ -34,6 +34,7 @@ import { dacaWeekLines } from "./daca";
 import { h4WeekLines } from "./h4Road";
 import { i751WeekLines } from "./i751Road";
 import { k1WeekLines } from "./k1Road";
+import { otherWeekLines } from "./otherForm";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { capGapWeekLines, optWeekLines } from "./optRoad";
@@ -55,6 +56,7 @@ const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: str
   i751: i751WeekLines,
   h4: h4WeekLines,
   k1: k1WeekLines,
+  other: otherWeekLines,
 };
 
 /** The week a Monday email covers: today and the six days before, so each week's email starts where the last ended. */

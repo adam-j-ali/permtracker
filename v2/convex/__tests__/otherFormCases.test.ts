@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { outsideNamesOf } from "../lib/calendarNames";
 import { receiptsOfCase } from "../lib/caseReceipts";
 import { COUNTED_FIELDS, countedFacts } from "../lib/countedFacts";
-import { otherDaysOf, otherProblems, OTHER_FORMS } from "../lib/otherForm";
+import { otherDaysOf, otherProblems, otherWeekLines, OTHER_FORMS } from "../lib/otherForm";
 import { OTHER_TEXT_FIELDS, withoutPersonalOnlyDetails } from "../lib/perm/greenCard";
 import { calculateAutoStatus } from "../lib/perm/statusCalculation";
 import { caseRoadView } from "../lib/road/caseRoadView";
@@ -134,5 +135,22 @@ describe("who sees it", () => {
   it("counts its form and days, never its receipt", () => {
     expect(countedFacts(SAVED)).toEqual({ basis: "other", otherForm: "i90", otherFilingDate: "2026-03-02" });
     expect(COUNTED_FIELDS.other).not.toContain("otherReceiptNumber");
+  });
+});
+
+describe("what leaves the app", () => {
+  it("never carries a given name for a form whose timelines aren't listed", () => {
+    vi.stubEnv("CALENDAR_CASE_NAMES_OPEN", "on");
+    const c = (otherForm: string) => outsideNamesOf({ caseBasis: "other", otherForm, beneficiaryIdentifier: "Mum's papers", roadName: "Mum's papers" } as never);
+    expect(c("i90").roadName).toBeDefined();
+    for (const form of ["i601", "i601a", "i730"]) expect(c(form).roadName).toBeUndefined();
+  });
+
+  it("names an appointment in the Monday email only while it's ahead, within its month, and undecided", () => {
+    const lines = (more: object) => otherWeekLines({ ...SAVED, ...more }, TODAY, (d) => d);
+    expect(lines({ otherBiometricsDate: "2027-01-05" })).toEqual(["Your biometrics appointment is on 2027-01-05."]);
+    expect(lines({ otherBiometricsDate: "2026-12-28" })).toEqual([]);
+    expect(lines({ otherInterviewDate: "2027-03-01" })).toEqual([]);
+    expect(lines({ otherBiometricsDate: "2027-01-05", otherDenialDate: "2026-12-01" })).toEqual([]);
   });
 });

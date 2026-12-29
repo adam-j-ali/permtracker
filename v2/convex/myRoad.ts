@@ -415,6 +415,9 @@ export const start = mutation({
     if (args.basis === "other") {
       if (!otherFormEntry(args.form)) throw new ConvexError(OTHER_PICK_FORM);
       await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+      // Their green card case is marked as the road first, so a second case of their own never leaves it unpicked.
+      const found = await ownRoad(ctx, userId);
+      if (found && found.ownRoad !== true) await ctx.db.patch(found._id, { ownRoad: true });
       return { caseId: await insertOwnCase(ctx, userId, { caseBasis: "other", otherForm: args.form }) };
     }
     if (args.whose === "spouse" || args.whose === "child") {

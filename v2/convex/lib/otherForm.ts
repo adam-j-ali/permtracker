@@ -9,9 +9,11 @@
  */
 import otherForms from "../../scripts/data/other_forms.json";
 import { isValidISODate } from "./dateValidation";
+import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import { formDates, formTimeline, type FormDateId } from "./formTimeline";
 import { OTHER_DATE_FIELDS, OTHER_TEXT_FIELDS, type OtherDateField, type OtherTextField } from "./perm/greenCard";
 import { firstOutOfOrder } from "./stepOrder";
+import { daysBetween } from "./time";
 
 /** The case's field for each day a form asks. */
 export const OTHER_FIELD_OF_DAY: Readonly<Partial<Record<FormDateId, OtherDateField>>> = {
@@ -87,6 +89,19 @@ export function otherProblems(c: OtherFacts, today: string): { field: string; me
   const order = firstOutOfOrder<FormDateId>(days, Object.fromEntries(days.flatMap((d) => (c[d.field] ? [[d.id, c[d.field]!]] : []))));
   if (order) out.push({ field: OTHER_FIELD_OF_DAY[order.field]!, message: order.message });
   return out;
+}
+
+/**
+ * What the Monday email says of a case on another form: an appointment or an interview the person entered that's still
+ * to come, from its month ahead (WEEK_NOTE_LEAD_DAYS). Nothing once it's decided.
+ */
+export function otherWeekLines(c: OtherFacts, today: string, day: (iso: string) => string): string[] {
+  if (c.otherApprovalDate || c.otherDenialDate) return [];
+  return ([["otherBiometricsDate", "biometrics appointment"], ["otherInterviewDate", "interview"]] as const).flatMap(([field, what]) => {
+    const on = c[field];
+    const ahead = on ? daysBetween(today, on) : -1;
+    return on && ahead >= 0 && ahead <= WEEK_NOTE_LEAD_DAYS ? [`Your ${what} is on ${day(on)}.`] : [];
+  });
 }
 
 /** The fields a case holds a value in, and nothing else. */

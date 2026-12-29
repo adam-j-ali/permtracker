@@ -12,15 +12,20 @@
  * @module
  */
 import { givenNameOf } from "./caseLabel";
+import { otherFormEntry } from "./otherForm";
 
 /** The kinds of case that say something about a person a stranger shouldn't learn from a calendar. */
 const PRIVATE_BASES: ReadonlySet<unknown> = new Set(["asylum", "tps", "daca"]);
+/** Those, and a case on another form whose timelines are never listed (a waiver, an I-730: convex/lib/formTimeline.ts). */
+const isPrivateKind = (c: { caseBasis?: unknown; otherForm?: unknown }): boolean =>
+  PRIVATE_BASES.has(c.caseBasis) || (c.caseBasis === "other" && (otherFormEntry(c.otherForm) as { listed?: boolean } | undefined)?.listed === false);
 
 /** Words that give such a case away in a label somebody typed. */
 const TELLING = /asyl|refugee|removal|deport|withholding|\bdaca\b|\btps\b|\beoir\b|immigration (?:court|judge)|\bi-?(?:589|821d?)\b/i;
 
 interface NamedCase {
   caseBasis?: unknown;
+  otherForm?: unknown;
   courtHearings?: readonly unknown[];
   employerName?: string;
   beneficiaryIdentifier?: string;
@@ -33,7 +38,7 @@ interface NamedCase {
  * an internal number typed with such a word stays behind too; anywhere else "TPS Logistics" is only a company.
  */
 export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiaryIdentifier: string; internalCaseNumber?: string; roadName?: string } {
-  const privateBasis = PRIVATE_BASES.has(c.caseBasis);
+  const privateBasis = isPrivateKind(c);
   const guarded = privateBasis || (c.courtHearings?.length ?? 0) > 0;
   const kept = (s: string | undefined) => (guarded && s && TELLING.test(s) ? undefined : s);
   const given = calendarCaseNamesOpen() && !privateBasis ? givenNameOf(c) : {};
@@ -49,8 +54,8 @@ export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiar
  * A to-do's words as they may leave the app (an email, a push, a calendar address): none ("") on an asylum, TPS or
  * DACA case, on one with a court hearing, or when they hold a telling word. What's sent then says only "Your to-do".
  */
-export function outsideTodoWords(c: Pick<NamedCase, "caseBasis" | "courtHearings">, words: string): string {
-  return PRIVATE_BASES.has(c.caseBasis) || (c.courtHearings?.length ?? 0) > 0 || TELLING.test(words) ? "" : words;
+export function outsideTodoWords(c: Pick<NamedCase, "caseBasis" | "otherForm" | "courtHearings">, words: string): string {
+  return isPrivateKind(c) || (c.courtHearings?.length ?? 0) > 0 || TELLING.test(words) ? "" : words;
 }
 
 export function calendarCaseNamesOpen(): boolean {
