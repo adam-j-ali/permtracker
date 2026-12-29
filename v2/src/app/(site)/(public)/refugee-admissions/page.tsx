@@ -26,7 +26,7 @@ import { longDate, monthYear } from "@convex/lib/months";
 const PATH = "/refugee-admissions";
 const TITLE = "Refugee Admissions 2027: Ceiling and Arrivals";
 const DESCRIPTION =
-  "Where refugee admissions stand: the FY2027 ceiling, arrivals by month and nationality from the State Department, and what a person waiting can check.";
+  "Is refugee entry open? The FY2027 ceiling, how many refugees arrived each month and from where, and what someone already here can file next.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -35,7 +35,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   },
-  "uscis-processing-times",
+  "refugee-admissions",
 );
 
 // State posts the report monthly; a day bounds the page.
@@ -91,6 +91,13 @@ export default async function RefugeeAdmissionsPage() {
   const months = doc && year ? monthsReached(year, doc.asOf) : [];
   const sofar = year && months.length ? ` ${formatInt(year.total)} arrived in FY${year.fy} by ${longDate(doc!.asOf)}.` : "";
   const answer = `Refugee entry is suspended, with exceptions. The FY2027 ceiling is ${formatInt(CEILING_2027)}.${sofar}`;
+  const lastYear = doc?.years[1];
+  const monthColumns: Column[] = doc && year && lastYear
+    ? [...monthsReached(lastYear, doc.asOf).map((m) => ({ ...m, tone: undefined })), ...months.map((m) => ({ ...m, tone: "green" as const }))].map((m) => {
+        const label = monthYear(m.month) ?? m.month;
+        return { key: m.month, label, value: m.admitted, tone: m.tone, tip: `${label}\n${formatInt(m.admitted)} admitted` };
+      })
+    : [];
   const nations = doc
     ? nationalityRows(doc).map((r) => ({
         key: r.name,
@@ -107,7 +114,7 @@ export default async function RefugeeAdmissionsPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={getFAQPageSchema(FAQS)} />
       <header>
-        <PagePicture name="shield" />{" "}
+        <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Refugee admissions</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>{answer}</KeepWhole>
@@ -136,10 +143,19 @@ export default async function RefugeeAdmissionsPage() {
               first={`FY${doc.years[doc.years.length - 1]!.fy}`}
               last={`FY${year.fy}`}
             />{" "}
-            <p className="mt-4 text-base">
-              <KeepWhole>{`FY${year.fy} by month: ${months.map((m) => `${monthYear(m.month)}, ${formatInt(m.admitted)}`).join("; ")}.`}</KeepWhole>
-            </p>
           </PageSection>{" "}
+          {months.length && lastYear ? (
+            <PageSection id="months" title="Admitted each month" lede={`All of FY${lastYear.fy}, then FY${year.fy} so far in green.`}>
+              <ColumnChart
+                columns={monthColumns}
+                tone="blue"
+                label={`Refugees admitted each month, FY${lastYear.fy} and FY${year.fy}`}
+                unit="admitted"
+                first={monthColumns[0]!.label}
+                last={monthColumns.at(-1)!.label}
+              />
+            </PageSection>
+          ) : null}{" "}
           <PageSection id="nationalities" title="By nationality" lede={`Arrivals since FY${doc.nationalities[doc.nationalities.length - 1]!.fy}, by the principal applicant's nationality.`}>
             <BarRowsSearch rows={nations} label="Search" placeholder="Nationality" noun="nationalities" listLabel="Refugees admitted from the nationalities that match">
               <BarRows inline rows={nations} id="refugee-nationalities" label="Refugees admitted by nationality" />{" "}

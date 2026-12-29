@@ -107,6 +107,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Can I download the data?](https://permtracker.app/open-data)
 - [Where can I find immigration data?](https://permtracker.app/open-data)
 - [How do I read USCIS API data?](https://permtracker.app/uscis-account-reader)
+- [What comes after FTA0 in my USCIS account?](https://permtracker.app/uscis-account-reader#next-codes)
 - [How do I check for a USCIS silent update?](https://permtracker.app/uscis-account-reader)
 - [Is there an API?](https://permtracker.app/developers)
 - [Is there an immigration MCP server?](https://permtracker.app/developers/mcp)

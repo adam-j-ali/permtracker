@@ -1543,5 +1543,26 @@
    2048,
    1280
   ]
+ },
+ {
+   "slug": "humanitarian-parole",
+   "path": "/humanitarian-parole",
+   "title": "Humanitarian parole",
+   "label": "Which parole programs ended, which requests USCIS still takes, and what comes next for someone already paroled.",
+   "picture": "plane"
+ },
+ {
+   "slug": "refugee-admissions",
+   "path": "/refugee-admissions",
+   "title": "Refugee admissions",
+   "label": "The FY2027 ceiling, arrivals each month and by nationality, and what a refugee can file next.",
+   "picture": "belongings"
+ },
+ {
+   "slug": "diversity-visa",
+   "path": "/diversity-visa",
+   "title": "Diversity visa lottery",
+   "label": "Issuances paused, no new registration open, and visas issued by month and country.",
+   "picture": "globe"
  }
 ]

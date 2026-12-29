@@ -92,6 +92,8 @@ const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US 
 const I130A = { href: "/guides/form-i-130a", label: "Form I-130A: what your spouse fills in, and who signs it" };
 const DERIVED = { href: "/guides/naturalized-or-derived-citizen", label: "Naturalized or derived citizen: which one you are" };
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
+const PAROLE = { href: "/humanitarian-parole", label: "Humanitarian parole: what's open and what ended" };
+const REFUGEES = { href: "/refugee-admissions", label: "Refugee admissions: the ceiling and who has arrived" };
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
 // People with your priority date, on the timelines page (N27 Q.2): asked about the I-485, the work permit beside it.
@@ -215,7 +217,7 @@ const PAGES: readonly FormPage[] = [
         factsheet: "Based on a pending asylum application",
       },
     ],
-    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE],
+    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE, PAROLE],
     terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time backlog pending waiting how many",
   },
   {
@@ -261,6 +263,7 @@ const PAGES: readonly FormPage[] = [
       LOOKUP,
       REACHED,
       TIMELINE,
+      PAROLE,
     ],
     terms: "i-131 i131 advance parole travel document reentry permit ap processing time backlog pending waiting how many",
   },
@@ -419,6 +422,7 @@ const PAGES: readonly FormPage[] = [
       { href: "/guides/asylum-sent-to-court-without-an-interview", label: "Sent to court without an interview: the July 2026 rule" },
       { href: "/tools/annual-asylum-fee", label: "Annual asylum fee: when it's due and how to pay" },
       { href: "/immigration-courts", label: "Asylum cases in immigration court" },
+      REFUGEES,
       HUB,
     ],
     terms: "i-589 i589 asylum withholding of removal backlog pending waiting how many uscis grant rate approval rate asylum office",
@@ -506,7 +510,7 @@ const PAGES: readonly FormPage[] = [
     // 8 CFR 207.7(d) and 208.21(c). https://www.law.cornell.edu/cfr/text/8/207.7 https://www.law.cornell.edu/cfr/text/8/208.21
     who: "A refugee or asylee files it for a spouse or unmarried child under 21 to join them, within two years of arriving or being granted asylum. USCIS can extend that for humanitarian reasons.",
     lines: [{ key: "all", label: "Every I-730", inSentence: "I-730s", titles: ["Refugee/Asylee Relative Petition"] }],
-    links: [LOOKUP, formLink("i-485", "The I-485, the green card application after a year"), HUB],
+    links: [LOOKUP, formLink("i-485", "The I-485, the green card application after a year"), REFUGEES, HUB],
     terms: "i-730 i730 refugee asylee relative petition follow to join spouse child processing time backlog pending waiting how many",
   },
   {

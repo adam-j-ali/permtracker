@@ -25,7 +25,7 @@ import { formPage } from "@/lib/uscisForms";
 const PATH = "/humanitarian-parole";
 const TITLE = "Humanitarian Parole: What's Open, What Ended";
 const DESCRIPTION =
-  "Which humanitarian parole programs have ended or paused, which USCIS still takes, the re-parole it lists and its counts of parole requests.";
+  "Which humanitarian parole programs ended, which requests USCIS still takes, and what someone already paroled can do next, with USCIS's own counts.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -34,7 +34,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   },
-  "uscis-processing-times",
+  "humanitarian-parole",
 );
 
 // The quarterly loader expires this page when it loads a quarter; a day bounds it otherwise.
@@ -89,7 +89,7 @@ export default async function HumanitarianParolePage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={getFAQPageSchema(FAQS)} />
       <header>
-        <PagePicture name="shield" />{" "}
+        <PagePicture name="plane" />{" "}
         <h1 className={PAGE_TITLE}>Humanitarian parole</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>{answer}</KeepWhole>

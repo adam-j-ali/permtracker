@@ -12,6 +12,9 @@
  */
 
 export const PAGE_CARD_ALT = {
+  "humanitarian-parole": "Humanitarian parole. Which parole programs ended, which requests USCIS still takes, and what comes next for someone already paroled.",
+  "refugee-admissions": "Refugee admissions. The FY2027 ceiling, arrivals each month and by nationality, and what a refugee can file next.",
+  "diversity-visa": "Diversity visa lottery. Issuances paused, no new registration open, and visas issued by month and country.",
   "perm-cities": "PERM jobs by city. Every worksite city with 20 or more PERM decisions since FY2016, with approval rates, wages and sponsors, from DOL's files.",
   "perm-industries": "PERM by industry. Every industry by the employer's NAICS code, with approval rates, wages, sponsors and jobs, from DOL's files.",
   "perm-countries": "PERM by country of citizenship. Each country's PERM decisions by year from FY2008, with sponsors, jobs and education, from DOL's old-form files.",

@@ -47,7 +47,7 @@ export const PAROLE_PROGRAMS: readonly ParoleProgram[] = [
     name: "CHNV parole",
     who: "Cubans, Haitians, Nicaraguans and Venezuelans with a U.S. supporter.",
     newRequests: { text: "Ended", tint: "bad" },
-    already: { text: "DHS may end it", tint: "bad" },
+    already: { text: "Ended April 24, 2025, unless DHS decided otherwise for you", tint: "bad" },
     sources: [S.chnv, S.chnvCourt],
   },
   {

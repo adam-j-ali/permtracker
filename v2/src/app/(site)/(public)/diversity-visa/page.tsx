@@ -27,7 +27,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 const PATH = "/diversity-visa";
 const TITLE = "Diversity Visa Lottery 2027: Paused";
 const DESCRIPTION =
-  "The diversity visa (green card lottery) status: State has paused all issuances, DV-2026 ended, and visas issued by month and country from State's figures.";
+  "No new diversity visa registration is open and State paused all issuances. See what happened to DV-2026 and how many visas were issued by country.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -36,7 +36,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   },
-  "uscis-processing-times",
+  "diversity-visa",
 );
 
 // State's monthly issuance files load monthly; a day bounds the page.
@@ -54,6 +54,10 @@ const FAQS = [
     a: `State's instructions page still lists DV-2026 as the newest program, read ${DV_READ}. It lists no DV-2027 registration and no instructions for one.`,
   },
   {
+    q: "When does DV-2028 registration open?",
+    a: `State has announced no DV-2028 registration (its instructions page, read ${DV_READ}).`,
+  },
+  {
     q: "Is my DV number current?",
     a: `No diversity visas are being issued, and the January 2027 visa bulletin has no diversity section, so there is no cutoff to check (read ${DV_READ}).`,
   },
@@ -63,7 +67,7 @@ const FAQS = [
   },
   {
     q: "Can I still adjust status with a diversity visa inside the United States?",
-    a: "A court vacated USCIS's hold on diversity adjustment applications on August 28, 2026, but the DV-2026 year ended September 30, 2026 and visas can't be carried over to the next.",
+    a: "USCIS says the court in Medani v. Trump temporarily set aside its hold on diversity adjustment applications on August 28, 2026. The DV-2026 year ended September 30, 2026 and visas can't be carried over to the next.",
   },
 ];
 
@@ -79,14 +83,14 @@ export default async function DiversityVisaPage() {
     const n = summary!.byMonth[month]?.[DIVERSITY_CATEGORY] ?? 0;
     return { key: month, label: monthName(month), value: n, tip: `${monthName(month)}\n${formatInt(n)} diversity visas issued` };
   });
-  const answer = "On August 31, 2026, State paused all diversity visa issuances. DV-2026 ended September 30, 2026.";
+  const answer = "No new registration is open. State paused all diversity visa issuances on August 31, 2026, and DV-2026 ended September 30, 2026.";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={getFAQPageSchema(FAQS)} />
       <header>
-        <PagePicture name="shield" />{" "}
+        <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>Diversity visa lottery</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>{answer}</KeepWhole>

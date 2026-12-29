@@ -252,5 +252,10 @@
   "humanitarian parole status": "/humanitarian-parole",
   "refugee admissions 2027": "/refugee-admissions",
   "dv lottery status": "/diversity-visa",
-  "green card lottery 2027": "/diversity-visa"
+  "green card lottery 2027": "/diversity-visa",
+  "dv lottery": "/diversity-visa",
+  "green card lottery": "/diversity-visa",
+  "dv 2027": "/diversity-visa",
+  "uscis parole": "/humanitarian-parole",
+  "refugee ceiling": "/refugee-admissions"
 }

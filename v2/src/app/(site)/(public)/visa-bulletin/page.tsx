@@ -612,6 +612,7 @@ export default async function VisaBulletinPage() {
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the month-by-month cutoffs both tables above are summarised from, and the whole inventory ahead of your own priority date" },
           { href: "/visa-bulletin/family", label: "Family-sponsored cutoffs", note: "F1 to F4 by country, how far each moved, month by month" },
           { href: pdHref(), label: "People with your priority date", note: "how many who share your date reported filing the I-485, a work permit, an interview and a green card" },
+          { href: "/diversity-visa", label: "Diversity visa lottery", note: "the pause, and visas issued" },
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "the whole road from PERM to adjustment, with the wait at each stage" },
         ]}
       />
