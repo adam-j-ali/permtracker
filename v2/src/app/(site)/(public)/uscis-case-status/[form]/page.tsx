@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { isMonthForm } from "@convex/lib/monthAlerts";
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { LinkRows, type LinkRow } from "@/components/data/LinkRows";
@@ -194,7 +195,8 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
         <h2 id="next-title" className={SECTION_TITLE}>
           Where to go next
         </h2>{" "}
-        <LinkRows className="mt-3" rows={nextSteps} />
+        <LinkRows className="mt-3" rows={nextSteps} />{" "}
+        <ShareFormDates form={form} className="mt-4" />
       </section>{" "}
       <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
         <h2 id="faq-title" className={SECTION_TITLE}>

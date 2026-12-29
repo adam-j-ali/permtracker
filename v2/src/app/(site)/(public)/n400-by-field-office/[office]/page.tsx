@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -111,7 +112,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const change = yearChange(history);
   const here = quarters ? officeFormHere(quarters) : null;
 
-  const postedDay = posted ? longDate(posted.published) : "";
+  const postedDay = posted ? (longDate(posted.published) ?? posted.published) : "";
   const postedWords = own ? postedN400Words(own.posted!, office.name, postedDay) : null;
   const frontWords = now ? `It's halfway through people who filed in ${monthYear(now.front)}.` : null;
   const answer = [postedWords, frontWords].filter(Boolean).join(" ");
@@ -321,6 +322,13 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
           </section>
         </PhonePart>
       ) : null}{" "}
+
+      <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
+        <h2 id="your-dates-title" className={SECTION_TITLE}>
+          <KeepWhole>{`Add your N-400's dates in ${office.name}`}</KeepWhole>
+        </h2>{" "}
+        <ShareFormDates form="N-400" office={office.code} className="mt-2" />
+      </section>{" "}
 
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>

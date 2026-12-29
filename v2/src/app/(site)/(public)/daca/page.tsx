@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
@@ -257,6 +258,12 @@ export default async function DacaPage() {
             <KeepWhole>{"Read its status on USCIS's own Case Status page, and get an email when it changes."}</KeepWhole>
           </p>
         </div>
+      </section>{" "}
+      <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
+        <h2 id="your-dates-title" className={SECTION_TITLE}>
+          Add your DACA dates
+        </h2>{" "}
+        <ShareFormDates form="I-821D" className="mt-2" />
       </section>{" "}
       <DacaRequestsByYear requests={requests} />{" "}
       <DacaHolders byCountry={byCountry} byState={byState} />{" "}

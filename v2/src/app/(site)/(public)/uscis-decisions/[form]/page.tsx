@@ -6,6 +6,7 @@
  * The nightly history load writes the figures and expires the page (api/revalidate-uscis-sample).
  */
 
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -194,6 +195,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           </SearchParamsBoundary>
         </section>
       ) : null}{" "}
+      <ShareFormDates form={form} className="mt-12" />{" "}
       {faqs.length ? (
         <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
           <JsonLdScript schema={getFAQPageSchema(faqs)} />{" "}

@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { LineChart } from "@/components/numbers/LineChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -257,6 +258,13 @@ export default async function N400ByFieldOfficePage() {
           </section>
         </PhonePart>
       ) : null}{" "}
+
+      <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
+        <h2 id="your-dates-title" className={SECTION_TITLE}>
+          <KeepWhole>{"Add your N-400's dates"}</KeepWhole>
+        </h2>{" "}
+        <ShareFormDates form="N-400" className="mt-2" />
+      </section>{" "}
 
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>

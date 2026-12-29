@@ -194,7 +194,8 @@ export function ShareTimeline({
   // A case's own path starts the form, so its answers merged in never sit under the other path's boxes.
   const startRoute = road?.route ?? "adjustment";
   const empty = useMemo<TimelineInput>(
-    () => ({ route: startRoute, public: false, ...(office ? { fieldOffice: office } : {}), ...(onlyKind ? { category: onlyKind } : {}) }),
+    // A form shared on its own keeps its office in a field of its own.
+    () => ({ route: startRoute, public: false, ...(office ? { [onlyKind ? "afterOffice" : "fieldOffice"]: office } : {}), ...(onlyKind ? { category: onlyKind } : {}) }),
     [office, startRoute, onlyKind],
   );
   const [form, setForm] = useState<TimelineInput>(empty);

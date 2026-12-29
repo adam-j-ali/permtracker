@@ -50,12 +50,6 @@ import { StepFigures, WaitingSteps } from "@/components/community/StepFigures";
 import { waitingLine } from "@/lib/stepStages";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
-/** The forms people add under a shared timeline's "Other papers", each with the road the form opens on (null: they pick). */
-const PAPER_SHARE: ReadonlyMap<string, TimelineRoad | null> = new Map([
-  ["I-751", { route: null, basis: "family" }],
-  ["N-400", null],
-]);
-
 /** The step that answers "how soon do people get it?" on each form's page, and what it brings, as a reader calls it. */
 const SOON_STEP: Partial<Record<string, { step: string; title: string }>> = {
   "I-131": { step: "i485-ap", title: "How soon do people get advance parole?" },
@@ -96,9 +90,8 @@ import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, ge
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { TpsCountryWaits } from "@/components/community/TpsCountryWaits";
-import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { easternDay } from "@/lib/time";
@@ -1045,32 +1038,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // People's reported cases, beside USCIS's figures or on their own when USCIS's quarterly file isn't loaded:
   // the reported figures never wait on the official read.
   // Where people read the reported figures, they can add their own (Dec 8 2026: a reader asked a group for regular
-  // I-140 dates, and the page offered none): the same form the timelines page carries, folded to one line.
-  const shareYours = (
-    <div className="mt-6 max-w-3xl">
-      <p className="text-base leading-relaxed text-soft">
-        <KeepWhole>{`Waiting on your ${page.form}, or decided? Add your dates. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
-      </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
-    </div>
-  );
-  // A form that comes after the green card has no step of its own on a timeline: it's one of the "Other papers" there.
-  const sharePaper = ownForm || PAPER_SHARE.has(page.form) ? (
-    <div className="mt-6 max-w-3xl">
-      <p className="text-base leading-relaxed text-soft">
-        <KeepWhole>{`Filed an ${page.form}? Add its days${ownForm ? "" : " under Other papers, with at least one date from your green card"}. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
-      </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ownForm ? { route: null, basis: ownForm } : PAPER_SHARE.get(page.form)} className="mt-2" />
-    </div>
-  ) : page.form === "I-129F" ? (
-    <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
-      <KeepWhole>{"Had your K-1 interview? "}</KeepWhole>
-      <Link href="/consular-posts" className="link">
-        Pick your consulate
-      </Link>{" "}
-      <KeepWhole>{"and add your I-129F's days with your report."}</KeepWhole>
-    </p>
-  ) : null;
+  // I-140 dates, and the page offered none), and on a form shared on its own whether or not anyone has yet.
+  const reads = (page.form === "I-140" && summary !== null) || reportedSteps.some((st) => st.median !== null);
+  const shareYours = reads || summary ? <ShareFormDates form={page.form} /> : null;
   const soon = SOON_STEP[page.form];
   const soonFigure = soon ? reportedSteps.find((st) => st.id === soon.step) : undefined;
   const stepChoices = soonFigure ? await getStepChoices().catch(softFail("uscis-processing-times/step-choices", null)) : null;
@@ -1181,7 +1151,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}
       <StepPlacesSection data={places} foldOnPhone foldOnWide />{" "}
       {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} premium={premiumSpeed} /> : null}{" "}
-      {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : summary ? sharePaper : null}
+      {shareYours}
     </>
   );
 
