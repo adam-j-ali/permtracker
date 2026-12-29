@@ -16,6 +16,7 @@ const OWN_LOOK: Record<string, string> = {
   "app/global-error.tsx": "drawn without the site's styles, which may be what failed",
   "components/cases/detail/CasePrintSheet.tsx": "a printed sheet",
   "components/dashboard/DeadlinesPrintSheet.tsx": "a printed sheet",
+  "components/tools/n400/TripList.tsx": "a printed sheet",
   "components/chat/ChatMarkdown.tsx": "a heading inside a chat answer",
   "components/embed/EmbedFrame.tsx": "a small box on someone else's page",
   "components/entities/ProfileHeader.tsx": "an employer's or a firm's card, where names run long",

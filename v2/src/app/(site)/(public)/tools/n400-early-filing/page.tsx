@@ -80,7 +80,7 @@ export default function N400EarlyFilingPage() {
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           <KeepWhole>{"Trips abroad count too: "}</KeepWhole>
           <Link href="/tools/n400-physical-presence" className="link">
-            check them in the N-400 physical presence calculator
+            <KeepWhole>{"check them in the N-400 physical presence calculator"}</KeepWhole>
           </Link>
           .
         </p>

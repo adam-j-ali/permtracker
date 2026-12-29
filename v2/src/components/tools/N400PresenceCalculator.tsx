@@ -17,6 +17,7 @@ import {
   type Trip,
   type TripsCheck,
 } from "@/lib/perm";
+import { CARD_TITLE } from "@/lib/pageTitle";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
@@ -95,7 +96,7 @@ export function N400PresenceCalculator() {
           </p>
         ) : null}
       </div>{" "}
-      <h2 className="mt-6 font-heading text-xl font-bold">Your trips abroad</h2>{" "}
+      <h2 className={cn(CARD_TITLE, "mt-6")}>Your trips abroad</h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">
         <KeepWhole>{"The day you leave and the day you come back count as days in the US. Nothing you type is sent or saved, and analytics can't see it."}</KeepWhole>
       </p>{" "}

@@ -40,6 +40,7 @@ export function PasteTrips({ onTrips }: { onTrips: (trips: Trip[]) => void }) {
       <Textarea
         id={id}
         rows={6}
+        maxLength={20_000}
         value={text}
         onChange={(e) => {
           setText(e.target.value);

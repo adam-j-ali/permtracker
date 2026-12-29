@@ -18,8 +18,10 @@ export function TripList({ trips, filingOn }: { trips: readonly TripRow[]; filin
   const text = [HEAD, ...rows].map((r) => r.join("\t")).join("\n");
   const { print, sheet } = usePrintSheet(() => (
     <>
-      <h1>Time outside the United States</h1>
-      <p>{`Form N-400, Part 10 of the 01/30/26 edition (Part 8 of 01/20/25). Trips counted for filing on ${longDate(filingOn)}.`}</p>
+      <h1 className="text-xl font-bold">Time outside the United States</h1>{" "}
+      <p>
+        <KeepWhole>{`Form N-400, Part 10 of the 01/30/26 edition (Part 8 of 01/20/25). Trips counted for filing on ${longDate(filingOn)}.`}</KeepWhole>
+      </p>
       <table>
         <thead>
           <tr>
