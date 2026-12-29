@@ -9,6 +9,7 @@
  * (perm_entities), the law firm rankings (firm_ranks) and each firm's work outside PERM (firm_programs).
  */
 
+import { AIRPORTS } from "@/lib/airportWaits";
 import { GREEN_CARD_FIELD_LABELS } from "@convex/lib/perm/greenCard";
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
@@ -3262,6 +3263,40 @@ const CBP_ENCOUNTERS: RecordSet = {
 
 // ── What people report ──────────────────────────────────────────────────────
 
+const TRAVEL = "Travel";
+const minutesOf = (sum: string, pax: string) => `ROUND(1.0 * ${sum} / NULLIF(${pax}, 0))`;
+const MINUTE_BANDS = [0, 15, 30, 45, 60, 90, 120] as const;
+
+/** CBP's passport-control waits, each airport terminal and day (scripts/ingest_airport_waits.py writes `airport_wait_days`). */
+const AIRPORT_WAITS: RecordSet = {
+  key: "airport-waits",
+  label: "Airport passport control waits",
+  one: "terminal day",
+  many: "terminal days",
+  shelf: TRAVEL,
+  table: "airport_wait_days",
+  fields: [
+    { key: "airport", label: "Airport", kind: "choice", sql: "airport", choices: Object.fromEntries(AIRPORTS.map((a) => [a.code, `${a.code}, ${a.city}`])) },
+    { key: "day", label: "Day", kind: "date", sql: "day" },
+    { key: "terminal", label: "Terminal", kind: "text", sql: "terminal_name", words: true, group: true },
+    { key: "non_wait", label: "Non-US average wait (minutes)", kind: "number", sql: minutesOf("non_sum", "non_pax"), bands: MINUTE_BANDS },
+    { key: "us_wait", label: "US citizens' average wait (minutes)", kind: "number", sql: minutesOf("us_sum", "us_pax"), bands: MINUTE_BANDS },
+    { key: "non_max", label: "Longest non-US wait (minutes)", kind: "number", sql: "non_max", bands: MINUTE_BANDS },
+    count("non_pax", "Non-US passengers"),
+    count("us_pax", "US citizen passengers"),
+    count("passengers", "Passengers"),
+    count("flights", "Flights"),
+  ],
+  title: "day",
+  rowLink: { path: "/airport-wait-times" },
+  tie: ["airport", "terminal", "day"],
+  sort: { key: "day", dir: "desc" },
+  lead: ["airport", "non_wait", "us_wait"],
+  time: { dates: [{ field: "day", finest: "day" }], figure: "non_pax" },
+  source:
+    "From US Customs and Border Protection's Airport Wait Times: how long arriving passengers took to clear passport control, not bags or the rest of the airport. Each day's average is its hours weighted by passengers; averages aren't added up across rows.",
+};
+
 const REPORTS = "Cases people report";
 /** Why a shared timeline is no row of the reports, and where it is one. */
 const SHARED_ELSEWHERE = `A timeline shared on this site isn't a row here, since we never list its exact dates: ${
@@ -3650,4 +3685,5 @@ export const RECORD_SETS: readonly RecordSet[] = [
   ICE_MONTHS,
   ICE_FACILITIES,
   CBP_ENCOUNTERS,
+  AIRPORT_WAITS,
 ];

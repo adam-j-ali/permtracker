@@ -197,6 +197,14 @@
     "/~offline"
   ],
   "added": {
+    "/airport-wait-times": {
+      "day": "2026-12-29",
+      "reason": "How long does passport control take at US airports right now? Every airport CBP reports, ranked by the newest four weeks' average wait."
+    },
+    "/airport-wait-times/[airport]": {
+      "day": "2026-12-29",
+      "reason": "How long will passport control take when I land at this airport, and at what hour is it quickest? One airport's waits by hour, weekday, month and terminal."
+    },
     "/visa-wait-times/[country]": {
       "day": "2026-12-29",
       "reason": "How long is the visa interview wait in my country, for a visitor, student or work visa? The whole table is /visa-wait-times; this is one country's consulates side by side."

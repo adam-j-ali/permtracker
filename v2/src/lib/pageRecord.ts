@@ -809,6 +809,21 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "US Customs and Border Protection's encounters at the borders each month since October 2020: the southwest border, the northern border and airports and seaports, by group (single adults, families, unaccompanied children, accompanied minors), with each citizenship's and each state's encounters over the last 12 months, from CBP's own nationwide encounter files. An encounter is an event, so a person met twice counts twice. Counts only; no person is named.",
   },
   {
+    path: "/airport-wait-times",
+    sitemap: 147,
+    card: "airport-wait-times",
+    llms: "data",
+    about:
+      "How long arriving passengers took to clear passport control at 46 US airports, from US Customs and Border Protection's Airport Wait Times: each airport's average wait for non-US passengers and for US citizens over the newest four weeks, the longest first. It counts passport control only, not bags or the walk through the airport, and runs about two days behind.",
+  },
+  {
+    path: "/airport-wait-times/jfk",
+    llms: "data",
+    family: "One page per US airport's passport control waits",
+    about:
+      "A page for each US airport CBP publishes waits for, at /airport-wait-times/<code> (jfk, sfo, lax, ord, ewr and the rest): the usual wait of non-US passengers and of US citizens, the best and worst hours to land, by hour, weekday, month since May 2023 and terminal, and the longest wait of the last four weeks, from CBP's own figures.",
+  },
+  {
     path: "/ice-detention",
     sitemap: 127,
     card: "ice-detention",

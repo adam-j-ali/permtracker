@@ -62,6 +62,7 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "eoir-appeals": { basedOn: EOIR_FOIA_LIBRARY },
   "ice-detention": { basedOn: ICE_DETENTION_MANAGEMENT },
   "cbp-encounters": { basedOn: CBP_NATIONWIDE_ENCOUNTERS },
+  "cbp-airport-waits": { basedOn: "https://awt.cbp.gov/" },
   // O*NET's occupations, joined to DOL's files here.
   onet: { basedOn: "https://www.onetonline.org/" },
   // USCIS's Case Status page, checked for a spread of receipt numbers every day.

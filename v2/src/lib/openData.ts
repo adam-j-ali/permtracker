@@ -172,6 +172,11 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
     what: "CBP's encounters at the US borders each month since October 2020, by border, group, country and state, from CBP's own files.",
   },
   {
+    dataset: "cbp-airport-waits",
+    href: "/airport-wait-times",
+    what: "How long passport control took at each US airport over the newest four weeks, non-US passengers and US citizens apart, from CBP's Airport Wait Times.",
+  },
+  {
     dataset: "reported-cases",
     href: "/green-card-timelines",
     what: "How long each green card step took for the cases people reported themselves, as medians and counts, each person once. Self-reported and unchecked.",

@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|job-boards|careers-links|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|airport-waits|seasonal-jobs|job-boards|careers-links|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -426,6 +426,8 @@ case "$job" in
     refresh_if_changed revalidate-policy build_supreme_court_cases.py ;;
   ice-detention) timeout 15m python3 scripts/ingest_ice_detention.py || { rc=1; fail ingest_ice_detention.py "exited non-zero or ran past 15m"; } ;;
   cbp-encounters) timeout 20m python3 scripts/ingest_cbp_encounters.py || { rc=1; fail ingest_cbp_encounters.py "exited non-zero or ran past 20m"; } ;;
+  # CBP's passport-control waits, the recent weeks of all its airports: 46 reads, five seconds apart.
+  airport-waits) timeout 30m python3 scripts/ingest_airport_waits.py daily || { rc=1; fail ingest_airport_waits.py "exited non-zero or ran past 30m"; } ;;
   i140)
     watch_pages
     t=$(mktemp -d)

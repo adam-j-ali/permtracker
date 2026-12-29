@@ -1,0 +1,124 @@
+/**
+ * /airport-wait-times: how long passport control took at each US airport CBP reports, non-US passengers and US
+ * citizens apart, from CBP's Airport Wait Times (airport_wait_days, scripts/ingest_airport_waits.py). Each airport has
+ * its own page at /airport-wait-times/<code>.
+ */
+import type { Metadata } from "next";
+
+import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { BarRowsSearch } from "@/components/data/BarRowsSearch";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { NextTool } from "@/components/tools/NextTool";
+import { ListPages } from "@/components/ui/list-pages";
+import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
+import {
+  AIRPORTS,
+  AIRPORT_WAITS_PATH,
+  airportHref,
+  dayWords,
+  enoughAverage,
+  halfWaitedWords,
+} from "@/lib/airportWaits";
+import { waitWords } from "@/lib/clockWords";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getAirportsRecent, getAirportWindow } from "@/lib/db/airportWaits";
+import { formatInt } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+
+// CBP publishes about two days behind; the job reads it each morning.
+export const revalidate = 86400;
+
+const TITLE = "Airport Wait Times: Immigration and Customs";
+const DESCRIPTION =
+  "How long passport control takes at US airports, non-US passengers and US citizens apart, with the best hour to land, from CBP's own figures.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: AIRPORT_WAITS_PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: AIRPORT_WAITS_PATH },
+  },
+  "airport-wait-times",
+);
+
+export default async function AirportWaitsPage() {
+  const window = await getAirportWindow();
+  const recent = window ? await getAirportsRecent(window.from) : [];
+  const byCode = new Map(recent.map((r) => [r.airport, r]));
+  const ranked = AIRPORTS.map((a) => {
+    const r = byCode.get(a.code);
+    return { a, r, non: r ? enoughAverage(r.sums.nonSum, r.sums.nonPax) : null };
+  }).sort((x, y) => (y.non ?? -1) - (x.non ?? -1) || x.a.name.localeCompare(y.a.name));
+  const top = ranked[0];
+  const span = window ? `from ${dayWords(window.from)} to ${dayWords(window.to)}` : "";
+  const answer =
+    window && top && top.non !== null
+      ? `Non-US passengers waited longest at ${top.a.code}: ${waitWords(top.non)} on average ${span}, of ${AIRPORTS.length} US airports.`
+      : "CBP's airport wait times aren't in yet.";
+  const rows: (BarRow & { find: string })[] = ranked.map(({ a, r, non }) => {
+    const us = r ? enoughAverage(r.sums.usSum, r.sums.usPax) : null;
+    const half = r ? halfWaitedWords(r.bands) : null;
+    return {
+      key: a.code,
+      href: airportHref(a.code),
+      find: `${a.code} ${a.city} ${a.state} ${a.words}`,
+      label: <span className="font-semibold">{`${a.name} (${a.code})`}</span>,
+      sub: [us !== null ? `US citizens ${waitWords(us)}` : null, half, r ? `${formatInt(r.sums.nonPax)} non-US passengers` : null]
+        .filter(Boolean)
+        .join(", "),
+      value: non,
+      nullText: "Too few flights",
+      text: non === null ? "" : waitWords(non),
+      tone: "yellow",
+    };
+  });
+  const dataset = datasetSchemaFor(SITE_URL, ["cbp-airport-waits"], {
+    name: "US airport passport control wait times",
+    description: DESCRIPTION,
+    url: `${SITE_URL}${AIRPORT_WAITS_PATH}`,
+    ...(window ? { dateModified: window.to, temporalCoverage: `2023-05-03/${window.to}` } : {}),
+    variableMeasured: ["Average wait of non-US passengers", "Average wait of US citizens", "Longest wait"],
+  });
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">
+      <JsonLdScript schema={dataset} />
+      <header className="max-w-3xl">
+        <PagePicture name="plane" />{" "}
+        <h1 className={PAGE_TITLE}>Airport wait times for immigration and customs</h1>{" "}
+        <p className="mt-4 text-lg leading-relaxed" data-answer="">
+          {answer}
+        </p>{" "}
+        {window ? <AnswerShare line={answer} path={AIRPORT_WAITS_PATH} /> : null}{" "}
+        {top && top.non !== null ? <NextTool href={airportHref(top.a.code)}>{`See the hours at ${top.a.code}`}</NextTool> : null}
+      </header>{" "}
+      {window ? (
+        <section aria-labelledby="airports-title" className="mt-10">
+          <h2 id="airports-title" className={SECTION_TITLE}>
+            Find your airport
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+            {`The average wait of non-US passengers at each airport ${span}, the longest first. CBP counts the time to clear passport control, not bags or the rest of the airport.`}
+          </p>{" "}
+          <BarRowsSearch
+            rows={rows}
+            label="Search"
+            placeholder="Code, airport or city"
+            noun="airports"
+            listLabel="Average wait of non-US passengers at the airports that match"
+          >
+            <BarRows inline rows={rows} id="cbp-airport-waits" label="Average wait of non-US passengers at each airport" className="mt-5" />{" "}
+            <ListPages listId="cbp-airport-waits" total={rows.length} perPage={20} phonePerPage={10} noun="airports" />
+          </BarRowsSearch>
+        </section>
+      ) : null}{" "}
+      <DataProvenance datasets={["cbp-airport-waits"]} className="mt-10" />
+    </div>
+  );
+}

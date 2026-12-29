@@ -72,6 +72,10 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
     hub: "/consular-posts",
     owed: `The table renders every row (89 of 89 posts linked on the live index, Nov 20 2026). ${UNTESTED}`,
   },
+  "/airport-wait-times/[airport]": {
+    hub: "/airport-wait-times",
+    owed: `The list renders every airport's row, with a pager and a search box. ${UNTESTED}`,
+  },
   "/visa-wait-times/[country]": {
     hub: "/visa-wait-times",
     owed: `The list of countries renders every row, with a pager and a search box (CountryWaitList). ${UNTESTED}`,
