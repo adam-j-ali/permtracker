@@ -25,6 +25,7 @@ import { NextStatusMethod, windowLine } from "@/components/uscis/NextStatuses";
 import { StatusPath } from "@/components/uscis/StatusPath";
 import { TrackerGrid } from "@/components/uscis/TrackerGrid";
 import { WeekLine } from "@/components/uscis/WeekAgainstLast";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getTwoWeeks } from "@/lib/db/uscisDecisions";
@@ -191,6 +192,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
         </section>
       ) : null}{" "}
       {monthly ? <WeekLine doc={weeks} form={form} href={`/uscis-decisions/${slug}`} more={`${form} approvals day by day`} /> : null}{" "}
+      <SilentUpdateLink className="mt-10 max-w-3xl" />{" "}
       <section aria-labelledby="next-title" className="mt-12 max-w-3xl">
         <h2 id="next-title" className={SECTION_TITLE}>
           Where to go next

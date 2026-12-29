@@ -73,6 +73,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { SandboxLookup } from "./SandboxLookup";
 import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
@@ -483,7 +484,7 @@ export default async function UscisCaseStatusPage({
         </Fold>
       </FoldList>
 
-      {receipt ? <TimelinePictureLink className="mt-14" /> : null}{" "}
+      {receipt ? <TimelinePictureLink className="mt-14" /> : <SilentUpdateLink className="mt-10 max-w-3xl" />}{" "}
       <p className="mt-6 text-base">
         Choosing an app to follow a receipt? <Link href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</Link>.
       </p>

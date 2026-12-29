@@ -106,6 +106,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { centerHref } from "@/lib/serviceCenters";
 import { PagePicture } from "@/components/ui/page-picture";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 
 const INDEX = "/i485-by-field-office";
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -1371,6 +1372,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             </Fold>
           </FoldList>
         ) : null}
+
+        <SilentUpdateLink className="mt-12 max-w-3xl" />
 
         <section className="mt-12">
           <h2 className={SECTION_TITLE}>Questions about this office</h2>

@@ -3,6 +3,7 @@
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedList } from "@/components/ui/paged-list";
 import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
+import { NextCodeLine } from "@/components/uscis/NextCodeLine";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { cn } from "@/lib/utils";
@@ -64,10 +65,11 @@ function Meaning({ code, open }: { code: string; open: boolean }) {
 /**
  * One case's steps from its own account, newest first, a page at a time, on a line of dots in the status colours: each
  * update's day and time, its code, what kind of event it is, what it means and where that meaning comes from; the day
- * USCIS received it; and a silent touch, drawn hollow.
+ * USCIS received it; and a silent touch, drawn hollow. Above them, what came next for other people after the newest code.
  */
-export function AccountSteps({ steps, name }: { steps: readonly AccountStep[]; name: string }) {
+export function AccountSteps({ steps, name, form }: { steps: readonly AccountStep[]; name: string; form: string | null }) {
   const newestFirst = [...steps].reverse();
+  const newestCode = newestFirst.find((s) => s.code)?.code;
   const newestOfCode = new Set<AccountStep>();
   const seen = new Set<string>();
   for (const s of newestFirst) {
@@ -77,6 +79,7 @@ export function AccountSteps({ steps, name }: { steps: readonly AccountStep[]; n
   return (
     <section className="mt-5" aria-label="Your steps, from your account">
       <h4 className="text-base font-bold">Your steps, from your account</h4>{" "}
+      {newestCode ? <NextCodeLine form={form} code={newestCode} className="mt-3" /> : null}{" "}
       <PagedList
         items={newestFirst}
         noun="updates"
