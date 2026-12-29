@@ -66,6 +66,7 @@ case "$*" in *"$SWEEP_FAIL"*) [ -n "$SWEEP_FAIL" ] && exit 1 ;; esac
 # With $SWEEP_REFUSED naming the pass, it ends as DOL refusing every request does: exit 3, nothing written.
 case "$*" in *"$SWEEP_REFUSED"*) [ -n "$SWEEP_REFUSED" ] && exit 3 ;; esac
 case "$*" in *build_entity_detail.py*) [ -n "$SWEEP_SLUGS" ] && echo '{"slugs":["a"]}' > changed-employer-slugs.json ;; esac
+case "$*" in *builder_files.py*) echo "lib_db.py" ;; esac
 case "$*" in *resume-check*) echo "nothing to resume" ;; *"-c "*) echo "${SWEEP_SLUGS:-0}" ;; esac
 exit 0
 """
@@ -168,7 +169,7 @@ def scripts_run(calls: list[str]) -> list[str]:
     out = []
     for c in calls:
         m = re.match(r"python3 scripts/(\S+\.py)((?: --[a-z-]+(?: \d+)?)*)", c)
-        if m and m.group(1) not in ("record_ingest_failure.py", "purge_edge.py", "indexnow_submit.py", "check_in_step.py"):
+        if m and m.group(1) not in ("record_ingest_failure.py", "purge_edge.py", "indexnow_submit.py", "check_in_step.py", "builder_files.py"):
             out.append((m.group(1) + m.group(2)).strip())
     return out
 
@@ -310,6 +311,9 @@ def main() -> int:
     code, calls, out = run("case-status-docs", next_sweep_min=400, record="123 456")
     check("with other code recorded it rebuilds everything and records the new code",
           code == 0 and len(scripts_run(calls)) == 10 and LAST_RECORD["code"] == same, f"{scripts_run(calls)} {LAST_RECORD}")
+    code, calls, out = run("case-status-docs", next_sweep_min=400, record=same, fail="builder_files.py")
+    check("when the builders' files can't be worked out it rebuilds everything",
+          code == 0 and len(scripts_run(calls)) == 10, f"{code} {scripts_run(calls)}")
     for step in ("build_employer_map.py", "build_census_days.py"):
         code, calls, out = run("case-status-docs", next_sweep_min=400, fail=step)
         check(f"a rebuild with a failed step ({step}) records nothing, so the next release rebuilds again",
@@ -337,7 +341,7 @@ def main() -> int:
     # (about 40 GB) was being deleted beside it: the step ran out of its 30 minutes, the unit ended red at 3 AM, and
     # the 4:10 AM sweep rebuilt the map in six. The step gets an hour, the unit 75 minutes, and the rest still fits.
     code, calls, out = run("case-status-docs", next_sweep_min=400)
-    at = next(i for i, c in enumerate(calls) if c.startswith("python3") and "build_employer_map.py" in c)
+    at = next(i for i, c in enumerate(calls) if c.startswith("python3 scripts/build_employer_map.py"))
     map_limit = int(re.fullmatch(r"timeout (\d+)m", calls[at - 1]).group(1))
     check("the employer map has an hour, inside the unit's own limit", map_limit == 60 and map_limit < limit, f"map {map_limit}m, unit {limit}min")
     check("the release goes live about 100 minutes before the 4:10 AM sweep, so the rebuild still runs after it", give_way <= 90, f"give way {give_way}")

@@ -114,6 +114,12 @@ check("every copy and page on its source's newest day is in step", behind() == {
 got = behind(__visa_bulletin="<p>December 2026 visa bulletin</p>", __consular_posts="")
 check("a page still on last month's bulletin is named, and one that couldn't be read never passes",
       got == {"the bulletin pages": ["/visa-bulletin says December 2026, not January 2027"], "the consulate pages": ["/consular-posts couldn't be read"]}, got)
+BLOCK = "/uscis-receipt-blocks/IOE09100"
+WEEK = "in block IOE09100 in the 7 days to December {}, 2026, 18 of them I-485s.</p>"
+got = [behind_on({**SITE, BLOCK: f"<p>{said} {WEEK.format(day)}"}.get)
+       for said, day in (("USCIS approved at least 61 cases", 22), ("No approvals seen yet", 22), ("USCIS approved at least 61 cases", 21))]
+check("a block page that opens on the week's approvals is read by that sentence's day",
+      got[:2] == [{}, {}] and got[2] == {"the receipt pages": [f"{BLOCK} says December 21, 2026, not December 22, 2026"]}, got)
 got = behind(__today="<p>reworded</p>")
 check("a page whose words changed says so instead of passing", got == {"the bulletin pages": ["/today doesn't say its day where this looks for it"]}, got)
 for path, stale, name, said in [

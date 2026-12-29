@@ -189,10 +189,19 @@ minutes_to_next_case_sweep(){  # whole minutes until the next case-status timer 
   echo "$soonest"
 }
 
-# The builders' own code: every file under v2/scripts but the tests and these server files, as git lists it (each
-# file's content id), folded to one checksum. The stored documents change only when this does.
+# The builders' own code: the files the scripts named in this one are made of (scripts/builder_files.py), as git lists
+# them (each file's content id), folded to one checksum. The stored documents change only when this does. Until Dec 29
+# 2026 it was every file under v2/scripts, so a new picture's name started the rebuild and pages waited beside it.
+# Nothing is printed when the files can't be worked out, and then the documents are rebuilt.
 DOCS_TREE="${PT_DOCS_TREE:-$(dirname "$R")/health/docs-builders-tree}"
-builders_code(){ git -C "$R" ls-tree -r HEAD -- v2/scripts | grep -v -e '/test_[^/]*$' -e '/scripts/oracle/' | cksum; }
+builders_code(){
+  local roots files
+  roots=$(grep -oE 'scripts/(ingest_case_status_direct|build_[a-z_]+)\.py' "$0" | sed 's#.*/##' | sort -u)
+  # shellcheck disable=SC2086
+  files=$(python3 scripts/builder_files.py $roots) && [ -n "$files" ] || return 0
+  # shellcheck disable=SC2046
+  git -C "$R" ls-tree -r HEAD -- $(printf 'v2/scripts/%s ' $files) | cksum
+}
 
 docs_after_deploy(){
   # The stored documents are still the last sweep's, built by the rules of the release before this one. A release

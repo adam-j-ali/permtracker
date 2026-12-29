@@ -218,7 +218,9 @@ def sources_behind(db, read, wait=time.sleep) -> dict[str, list[str]]:
                    "LIMIT 1 OFFSET (SELECT COUNT(*) / 2 FROM uscis_sample_block_rows WHERE kind = 'online')")
     receipts = [("/uscis-receipt-blocks", rf"sees approvals, {DAY}")]
     if block:
-        receipts.append((f"/uscis-receipt-blocks/{block}", rf"that start {re.escape(block)} are moving, {DAY}"))
+        # Its first sentence: the week's approvals where the block has any day of them (lib/blockDays.weekAnswer), or how it's moving.
+        said = rf"(?:that start {re.escape(block)} are moving,|in block {re.escape(block)} in the \d+ days to) {DAY}"
+        receipts.append((f"/uscis-receipt-blocks/{block}", said))
     for name, day, pages in (
         ("the receipt pages", sample, receipts),
         ("the bulletin pages", newest("SELECT MAX(bulletin_month) FROM visa_bulletins")[:7], BULLETIN_PAGES),
