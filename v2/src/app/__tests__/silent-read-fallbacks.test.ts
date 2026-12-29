@@ -65,11 +65,13 @@ const DB_REMAINING: Record<string, number> = {
  * lists' cache (src/lib/lists/listCache.ts) drops a read that failed in the same way: the caller still gets the failure.
  * The chat's two (src/lib/ai) let go of a model's stream after its failure or time limit has already been told.
  * A device's own choice about its notifications (src/lib/quietPush.ts) that can't be read counts as the private one.
+ * An Excel file's unpacking (src/lib/import/xlsx.ts) fails in the reader's own await; the writer's copy of that error is let go.
  */
 const LIB_ALLOWED: Record<string, number> = {
   "src/lib/ai/answerDeadline.ts": 1,
   "src/lib/ai/providers.ts": 1,
   "src/lib/api/employerLookup.ts": 1,
+  "src/lib/import/xlsx.ts": 1,
   "src/lib/lists/listCache.ts": 1,
   "src/lib/api/route.ts": 1,
   "src/lib/auth/authGate.ts": 1,
