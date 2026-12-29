@@ -4,22 +4,25 @@
  */
 import type { Side } from "../../convex/lib/audience";
 import { SITE_URL } from "../../convex/lib/links";
-import { WHATS_NEW, WHATS_NEW_LEAD, WHATS_NEW_SUBJECT } from "../../convex/lib/whatsNew";
-import { EmailLayout, ItemList, NextStep, Para, SignOff } from "./components";
+import { WHATS_NEW_LEAD, WHATS_NEW_QUESTION, WHATS_NEW_SUBJECT, whatsNewItems, type WhatsNewLook } from "../../convex/lib/whatsNew";
+import { HERO_FILL } from "./components/EmailHero";
+import { EmailLayout, FeatureCards, NextStep, Para, SignOff } from "./components";
 
 export interface WhatsNewProps {
   side: Side;
   name: string;
+  /** Whether they have a case of their own: the first card opens it, or helps them add one. */
+  started: boolean;
   /** The page that turns product updates off, signed for this address. */
   stopUrl: string;
   baseUrl?: string;
 }
 
-export function WhatsNew({ side, name, stopUrl, baseUrl = SITE_URL }: WhatsNewProps) {
-  const { items, question } = WHATS_NEW[side];
+export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: WhatsNewProps) {
+  const items = whatsNewItems(side, started);
   return (
     <EmailLayout
-      previewText={items.map((i) => i.name).join(" ")}
+      previewText={`${items.map((i) => i.name).join(". ")}.`}
       settingsUrl={stopUrl}
       settingsLabel="Stop product updates"
       footerText="You get this because you have a PERM Tracker account with product updates on. We send it once."
@@ -27,15 +30,16 @@ export function WhatsNew({ side, name, stopUrl, baseUrl = SITE_URL }: WhatsNewPr
     >
       <Para>{`Hi ${name},`}</Para>
       <Para>{WHATS_NEW_LEAD}</Para>
-      {/* The plain-text copy runs each item into its address; here the item's name is the link, so it ends as a sentence. */}
-      <ItemList
-        items={items.map((i) => ({
-          title: i.name.replace(/\.$/, ""),
+      <FeatureCards
+        cards={items.map((i) => ({
+          look: lookOf(i.look),
+          title: i.name,
+          body: i.words,
           href: `${baseUrl}${i.path}`,
-          body: i.words.replace(/:$/, "."),
+          button: i.button,
         }))}
       />
-      <NextStep {...splitQuestion(question)} />
+      <NextStep {...splitQuestion(WHATS_NEW_QUESTION[side])} />
       <SignOff>
         Best regards,
         <br />
@@ -44,6 +48,11 @@ export function WhatsNew({ side, name, stopUrl, baseUrl = SITE_URL }: WhatsNewPr
     </EmailLayout>
   );
 }
+
+const lookOf = (look: WhatsNewLook) =>
+  "screen" in look
+    ? { src: `${SITE_URL}/images/email/whats-new-${look.screen}.jpg`, alt: look.alt }
+    : { drawing: `${SITE_URL}/images/email/${look.drawing}.png`, side: look.side, ground: HERO_FILL[look.ground] };
 
 /** The closing question, then how to answer it: "What would help you most right now? Reply and tell us. ..." */
 function splitQuestion(question: string): { title: string; body: string } {
@@ -55,6 +64,7 @@ function splitQuestion(question: string): { title: string; body: string } {
 WhatsNew.PreviewProps = {
   side: "waiting",
   name: "Jordan",
+  started: true,
   stopUrl: "https://permtracker.app/prefs/unsubscribe?token=preview&kind=news",
 } satisfies WhatsNewProps;
 
