@@ -595,6 +595,11 @@ export class PermTracker {
     return this.get("/visa-bulletin", { month });
   }
 
+  /** CBP's waits at the land crossings; with a crossing, every lane, the usual wait today and the crossings nearby. */
+  borderWaits(crossing?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/border-waits", { crossing });
+  }
+
   /** Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice states. */
   uscisCharts(): Promise<Answer<Record<string, unknown>>> {
     return this.get("/visa-bulletin/uscis-charts");

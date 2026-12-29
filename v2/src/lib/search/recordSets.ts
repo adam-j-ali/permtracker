@@ -9,6 +9,7 @@
  * (perm_entities), the law firm rankings (firm_ranks) and each firm's work outside PERM (firm_programs).
  */
 
+import { CROSSINGS, LANES as BORDER_LANES } from "@/lib/borderWaits";
 import { GREEN_CARD_FIELD_LABELS } from "@convex/lib/perm/greenCard";
 import type { RecordField, RecordSet } from "./records";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
@@ -1867,6 +1868,63 @@ const VISA_WAITS: RecordSet = {
     "From the State Department's Global Visa Wait Times, each monthly update since November 2025: for each consulate, the wait for the next interview by kind of visa, and the visitor visa's average wait last month, as State printed them. State counts a month as 30 days; it never defines \"NA\", so that reads as no figure, never as zero.",
 };
 
+/** The crossing and the lane, the same two choices for a wait now and a usual wait. */
+const BORDER_WHO: readonly RecordField[] = [
+  { key: "crossing", label: "Crossing", kind: "choice", sql: "crossing", choices: Object.fromEntries(CROSSINGS.map((c) => [c.slug, c.name])) },
+  { key: "lane", label: "Lane", kind: "choice", sql: "lane", choices: Object.fromEntries(BORDER_LANES.map((l) => [l.key, l.label])) },
+];
+const BORDER_ROW = { to: "border-crossing", cols: ["crossing"] } as const;
+
+/** CBP's newest reading of each lane at each land crossing (scripts/ingest_border_waits.py writes `border_wait_now`). */
+const BORDER_WAITS_NOW: RecordSet = {
+  key: "border-waits",
+  label: "Land border waits now",
+  one: "lane",
+  many: "lanes",
+  shelf: CONSULAR,
+  table: "border_wait_now",
+  base: "status <> 'unlisted'",
+  fields: [
+    ...BORDER_WHO,
+    { key: "status", label: "In CBP's feed", kind: "choice", sql: "status", choices: { open: "A wait posted", closed: "Closed", pending: "Not posted" } },
+    { key: "minutes", label: "Wait in minutes", kind: "number", sql: "minutes", bands: [0, 1, 15, 30, 60, 120] },
+    { key: "lanes_open", label: "Lanes open", kind: "number", sql: "lanes_open" },
+    { key: "read_on", label: "CBP's day", kind: "date", sql: "substr(read_at, 1, 10)" },
+    { key: "read_hour", label: "CBP's hour, on the crossing's clock", kind: "number", sql: "CAST(substr(read_at, 12) AS INTEGER)" },
+  ],
+  title: "crossing",
+  rowLink: BORDER_ROW,
+  tie: ["crossing", "lane"],
+  sort: { key: "minutes", dir: "desc" },
+  lead: ["lane", "minutes", "read_on", "read_hour"],
+  source:
+    "From US Customs and Border Protection's border wait times feed, read every 15 minutes: the wait CBP last posted for each lane, with its day and hour. A lane CBP hasn't updated or has closed has no figure, never a zero.",
+};
+
+/** The sums behind each usual wait (`border_wait_hours`): by crossing, lane, weekday and hour. */
+const BORDER_WAIT_HOURS: RecordSet = {
+  key: "border-wait-hours",
+  label: "Usual land border waits",
+  one: "hour",
+  many: "hours",
+  shelf: CONSULAR,
+  table: "border_wait_hours",
+  fields: [
+    ...BORDER_WHO,
+    { key: "weekday", label: "Day of the week", kind: "choice", sql: "weekday", numeric: true, choices: { "0": "Sunday", "1": "Monday", "2": "Tuesday", "3": "Wednesday", "4": "Thursday", "5": "Friday", "6": "Saturday" } },
+    { key: "hour", label: "Hour, on the crossing's clock", kind: "number", sql: "hour" },
+    { key: "average", label: "Average wait in minutes", kind: "number", sql: "ROUND(1.0 * minutes_total / readings)", bands: [0, 1, 15, 30, 60, 120] },
+    count("readings", "Readings averaged"),
+  ],
+  title: "crossing",
+  rowLink: BORDER_ROW,
+  tie: ["crossing", "lane", "weekday", "hour"],
+  sort: { key: "average", dir: "desc" },
+  lead: ["lane", "weekday", "hour", "average", "readings"],
+  source:
+    "Averaged here from US Customs and Border Protection's hourly border wait figures since December 2026, by the crossing's own weekday and hour, with how many readings each average holds. It describes what was read and forecasts nothing.",
+};
+
 const COMPLIANCE = "Employer compliance";
 
 /** An employer page through every spelling the nightly map gives it, for a table that stores each row's spelling. */
@@ -3626,6 +3684,8 @@ export const RECORD_SETS: readonly RecordSet[] = [
   IV_SCHEDULING,
   NVC_TIMEFRAMES,
   VISA_WAITS,
+  BORDER_WAITS_NOW,
+  BORDER_WAIT_HOURS,
   WARN_NOTICES,
   DEBARMENTS,
   WHD_CASES,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chartStart, crossingAnswer, crossingBySlug, isCurrent, laneSays, portNow, readWords, usualByHour, type LaneNow } from "../borderWaits";
+import { chartStart, crossingAnswer, crossingBySlug, crossingNamed, isCurrent, laneSays, portNow, readWords, usualByHour, type LaneNow } from "../borderWaits";
 
 const sanYsidro = crossingBySlug("san-ysidro")!;
 /** 9:30 UTC on Tuesday Dec 29 2026: 1:30 a.m. in San Diego. */
@@ -37,5 +37,14 @@ describe("border waits: the crossing's own day and hour", () => {
       { hour: 8, readings: 3, minutes: 17 },
     ]);
     expect(chartStart("2026-12-29")).toBe("2027-01-12");
+  });
+});
+
+describe("border waits: what a typed line opens", () => {
+  it("opens a crossing only when the line means the border", () => {
+    expect(crossingNamed("tijuana border wait")?.slug).toBe("san-ysidro");
+    expect(crossingNamed("peace arch wait")?.slug).toBe("peace-arch");
+    expect(crossingNamed("columbus field office wait time")).toBeUndefined();
+    expect(crossingNamed("san diego processing wait")).toBeUndefined();
   });
 });

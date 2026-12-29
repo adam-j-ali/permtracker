@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.32.0",
+    date: "2026-12-29",
+    changes: [
+      "A new endpoint, /border-waits: CBP's wait at each US land crossing with Canada and Mexico with CBP's day and hour, and for one crossing every lane, the usual wait by hour today and the crossings nearby. Assistants get it from get_consulates with crossing, and the lists /records/border-waits and /records/border-wait-hours hold the same.",
+    ],
+  },
+  {
     version: "1.31.0",
     date: "2026-12-29",
     changes: [

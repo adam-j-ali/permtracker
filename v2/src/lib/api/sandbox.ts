@@ -575,6 +575,25 @@ const SAMPLE_QUARTERLY = {
   ],
 };
 
+const SAMPLE_BORDER_WAITS = {
+  crossings: [
+    {
+      slug: "peace-arch",
+      name: "Peace Arch",
+      border: "canada",
+      city: "Blaine",
+      state: "WA",
+      across: "Surrey",
+      timeZone: "America/Los_Angeles",
+      url: `${SITE}/border-wait-times/peace-arch`,
+      lanes: [{ lane: "car", status: "open", minutes: 15, lanesOpen: 3, readAt: "2026-12-29T14", current: true }],
+    },
+  ],
+  answer: "At Peace Arch, cars wait 15 minutes with 3 lanes open, CBP said at 2 p.m. PST on Dec 29.",
+  usualToday: { weekday: 2, lane: "car", since: "2026-12-29", hours: [{ hour: 14, minutes: 15, readings: 1 }] },
+  nearby: ["pacific-highway", "lynden"],
+};
+
 const SAMPLE_FILING_CHARTS = {
   newest: "2026-11",
   months: [
@@ -954,6 +973,7 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   }
   if (head === "cases") return { ok: true, data: SAMPLE_FOUND, meta: meta("/perm-queue/2026-02/10") };
   if (head === "queue") return { ok: true, data: SAMPLE_QUEUE, meta: meta("/perm-queue") };
+  if (head === "border-waits") return { ok: true, data: SAMPLE_BORDER_WAITS, meta: meta("/border-wait-times/peace-arch", "2026-12-29") };
   if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };

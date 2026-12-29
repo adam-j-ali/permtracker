@@ -96,6 +96,7 @@ import {
   UscisProcessingTimesInputSchema,
   LcaWagesInputSchema,
   UscisFilingChartsInputSchema,
+  BorderWaitsInputSchema,
   EstimateAccuracyInputSchema,
   MyRoadInputSchema,
   MY_ROAD_DESCRIPTION,
@@ -117,6 +118,7 @@ import {
   readStepTimes,
   readTimelines,
   readUscisFilingCharts,
+  readBorderWaits,
   readUscisAsylum,
   readUscisI130,
   readUscisI140,
@@ -252,6 +254,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_step_times: 'uscisStepTimes',
   get_uscis_processing_times: 'uscisProcessingTimes',
   get_uscis_filing_charts: 'uscisFilingCharts',
+  get_border_waits: 'borderWaits',
   get_lca_wages: 'lcaWages',
   get_wage_levels: 'lcaWages',
   list_consulates: 'consulates',
@@ -919,6 +922,12 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.uscisFilingCharts,
       inputSchema: UscisFilingChartsInputSchema,
       execute: async () => publicRecord(() => readUscisFilingCharts()),
+    },
+
+    borderWaits: {
+      description: chatRecordWords.borderWaits,
+      inputSchema: BorderWaitsInputSchema,
+      execute: async ({ crossing }: { crossing?: string }) => publicRecord(() => readBorderWaits(crossing)),
     },
 
     consulates: {

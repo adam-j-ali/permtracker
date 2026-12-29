@@ -33,7 +33,6 @@ import {
   laneSays,
   nearby,
   portNow,
-  readWords,
   usualByHour,
   waitWords,
   weekdayWords,

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `borderWaits(crossing?)`: CBP's waits at the US land crossings with Canada and Mexico.
+
 ## 0.9.0
 
 - `calculateDate(calculation, dates)`: a filing date or deadline from your own dates, including a child's CSPA age (`cspa_age`), which is sent as a POST so a date of birth is never in an address.

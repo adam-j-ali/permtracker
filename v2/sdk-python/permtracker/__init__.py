@@ -222,6 +222,10 @@ class PermTracker:
     def visa_bulletin(self, month: Optional[str] = None) -> Answer:
         return self.get("/visa-bulletin", {"month": month})
 
+    def border_waits(self, crossing: Optional[str] = None) -> Answer:
+        """CBP's waits at the land crossings; with a crossing, every lane, the usual wait today and those nearby."""
+        return self.get("/border-waits", {"crossing": crossing})
+
     def uscis_charts(self) -> Answer:
         """Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice
         states."""

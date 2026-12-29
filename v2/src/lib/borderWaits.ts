@@ -190,19 +190,25 @@ export function extremeWords(hours: readonly UsualHour[], which: "busiest" | "qu
   return `${hourWords(best.hour)}${more}: ${waitWords(best.minutes)} on average`;
 }
 
-/** Words that ask about a crossing, beside its name or the town across. */
-const BORDER_LINE = /\b(border|crossing|bridge|port of entry|wait|waits)\b/i;
+/** Words that can only mean the border. */
+const BORDER_WORD = /\b(border|crossing|port of entry)\b/i;
+/** Words that ask about a crossing when the line also gives its own name ("peace arch wait"). */
+const CROSSING_LINE = /\b(border|crossing|bridge|port of entry|wait|waits)\b/i;
 const squash = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
- * The crossing a typed line names ("san ysidro border wait", "peace arch", "tijuana crossing"), or undefined. A town's
- * own name alone says the town, so only a crossing whose name is more than its town opens without a border word.
+ * The crossing a typed line names ("san ysidro wait", "peace arch", "tijuana border"), or undefined. A crossing named
+ * for its town, and a town or the town across, say the border only beside a border word, so a field office's wait in
+ * the same town isn't taken for it.
  */
 export function crossingNamed(line: string): Crossing | undefined {
   const text = ` ${squash(line)} `;
-  const alone = CROSSINGS.find((c) => squash(c.name) === text.trim() && c.name !== c.city);
+  const distinct = (c: Crossing) => c.name !== c.city;
+  const alone = CROSSINGS.find((c) => distinct(c) && squash(c.name) === text.trim());
   if (alone) return alone;
-  if (!BORDER_LINE.test(line)) return undefined;
-  const byName = CROSSINGS.filter((c) => text.includes(` ${squash(c.name)} `)).sort((a, b) => b.name.length - a.name.length)[0];
-  return byName ?? CROSSINGS.find((c) => text.includes(` ${squash(c.across)} `) || text.includes(` ${squash(c.city)} `));
+  if (!CROSSING_LINE.test(line)) return undefined;
+  const border = BORDER_WORD.test(line);
+  const byName = CROSSINGS.filter((c) => (border || distinct(c)) && text.includes(` ${squash(c.name)} `)).sort((a, b) => b.name.length - a.name.length)[0];
+  if (byName || !border) return byName;
+  return CROSSINGS.find((c) => text.includes(` ${squash(c.across)} `) || text.includes(` ${squash(c.city)} `));
 }
