@@ -1502,3 +1502,52 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
         if kind_:
             out["i539_kind"] = kind_
     return out
+
+
+# The forms people can also share on their own (data/other_forms.json), by that file's ids and visa classes, as a post
+# names each. Their posts are bare timelines of one form, so only a post about one of them and no other petition is read,
+# with the N-400's reader (every check of a form beside a case) and its fields renamed to the shared ones.
+_OWN_FORMS = (
+    ("i90", None, r"\bi[- ]?90\b"),
+    ("i131", None, r"\bi[- ]?131\b"),
+    ("n600", None, r"\bn[- ]?600\b(?!k)"),
+    ("i601a", None, r"\bi[- ]?601[- ]?a\b|\b601a\b"),
+    ("i526e", None, r"\bi[- ]?526\s?e\b"),
+    ("i129", "l1a", r"\bl[- ]?1a\b"),
+    ("i129", "l1b", r"\bl[- ]?1b\b"),
+    ("i129", "tn", r"\bTN\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)"),
+    ("i129", "e12", r"\be[- ]?[12]\s+(?:visa|petition|status|extension)\b"),
+    ("i129", "e3", r"\be[- ]?3\s+(?:visa|petition|status|extension)\b"),
+    ("i129", "r1", r"\br[- ]?1\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)"),
+    ("i129", "h3", r"\bh[- ]?3\s+(?:visa|petition|status|extension)\b"),
+)
+_OWN_ELSEWHERE = re.compile(r"\b(?:i\W?(?:130|140|485|129f|751|539|765|589|730|821d?)|n\W?400|aos|adjust\w*|perm|pwd|opt|stem|h\W?1b?|"
+                            r"h\W?4|k\W?1|o\W?1[ab]?|daca|tps|asylum|niw|eb\W?[1-5]\w*|advance\s+parole|naturali[sz]\w*|485|ead|eta|rd|pd|fo|ap)\b", re.I)
+# An I-131 is as often advance parole beside an I-485: its own form only when the post names a re-entry permit or a refugee
+# travel document. A petition's I-129 takes no fingerprints or interview, so a post with them tells of something else.
+_OWN_NEEDS = {"i131": re.compile(r"\bre-?entry\b|\brefugee\s+travel\b|\btravel\s+document\b", re.I)}
+_OWN_NEVER = {"i129": re.compile(r"\bbio\w*|\bfinger\w*|\binterview\w*", re.I)}
+_OWN_FIELDS = {"n400_filed": "form_filed", "n400_biometrics": "form_biometrics", "n400_interview": "form_interview",
+               "n400_approved": "form_approved", "n400_denied": "form_denied"}
+
+
+def own_form(text: str, posted: dt.date, order: str) -> dict | None:
+    """One of the forms shared on their own that a post tells the poster's case of: its `form_code`, an I-129's
+    `form_class`, and its days; None when the post is about anything else, or can't be told."""
+    named = {(code, cls) for code, cls, words in _OWN_FORMS if re.search(words, text, re.I)}
+    if len(named) != 1:
+        return None
+    code, cls = named.pop()
+    words = next(w for c, k, w in _OWN_FORMS if (c, k) == (code, cls))
+    if code in _OWN_NEEDS and not _OWN_NEEDS[code].search(text) or code in _OWN_NEVER and _OWN_NEVER[code].search(text):
+        return None
+    said = re.sub(words, "N-400", text, flags=re.I)
+    if code == "i129":
+        said = re.sub(r"\b(?:i[- ]?)?129\b", "petition", said, flags=re.I)
+    if _OWN_ELSEWHERE.search(re.sub(r"\bN-400\b", " ", said)):
+        return None
+    got = read_post(said, posted, "mixed", order, partial=True) or {}
+    days = {new: got[old] for old, new in _OWN_FIELDS.items() if got.get(old)}
+    if not days:
+        return None
+    return {"form_code": code, **({"form_class": cls} if cls else {}), **days}
