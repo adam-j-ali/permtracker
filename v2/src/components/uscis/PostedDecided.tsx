@@ -21,13 +21,12 @@ const inHundred = (share: number) => Math.round(share * 100);
 const at = (differs: PostedDecidedRow["differs"]) =>
   differs === "office" ? " at the slowest office" : differs === "category" ? " at the longest category" : differs ? " at the longest category or office" : "";
 
-const share = (r: PostedDecidedRow & { decided: number }) => `${inHundred(r.decided)} in 100${r.margin === null ? "" : `, ${marginWords(r.margin)}`}`;
+const share = (r: PostedDecidedRow) => `${inHundred(r.decided)} in 100${r.margin === null ? "" : `, ${marginWords(r.margin)}`}`;
 
 /** The newest month said aloud. */
-function newestSentence(r: PostedDecidedRow, asOf: string): string | null {
-  if (r.decided === null) return null;
+function newestSentence(r: PostedDecidedRow, asOf: string): string {
   const posted = `${r.differs ? "at most " : ""}${monthsPhrase(r.months)}`;
-  return `When people filed in ${monthYear(r.month)}, USCIS posted ${posted}. By ${longDate(asOf)}, ${share({ ...r, decided: r.decided })} of them had a decision.`;
+  return `When people filed in ${monthYear(r.month)}, USCIS posted ${posted}. By ${longDate(asOf)}, ${share(r)} of them had a decision.`;
 }
 
 /** The time USCIS posted when each month was filed, beside how many of that month have a decision now. */
@@ -37,12 +36,10 @@ export function PostedDecided({ form, data, className }: { form: string; data: P
     label: `Filed in ${monthYear(r.month)}`,
     sub: `USCIS posted ${monthsPhrase(r.months)}${at(r.differs)}. That time ran out in ${monthYear(r.ranOut.slice(0, 7))}.`,
     value: r.decided,
-    nullText: "Too few to say",
-    text: r.decided === null ? "" : share({ ...r, decided: r.decided }),
+    text: share(r),
     tone: "info",
   }));
   const listId = `${POSTED_DECIDED_ID}-list`;
-  const aloud = newestSentence(data.rows[0]!, data.asOf);
   return (
     <section id={POSTED_DECIDED_ID} aria-labelledby={`${POSTED_DECIDED_ID}-title`} className={`scroll-mt-24 ${className ?? ""}`}>
       <h2 id={`${POSTED_DECIDED_ID}-title`} className={SECTION_TITLE}>
@@ -51,11 +48,9 @@ export function PostedDecided({ form, data, className }: { form: string; data: P
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
         A posted time is the time within which USCIS finished 8 in 10 of the cases it closed over six months, so it looks back.
       </p>{" "}
-      {aloud ? (
-        <p className="mt-2 max-w-3xl text-base leading-relaxed">
-          <KeepWhole>{aloud}</KeepWhole>
-        </p>
-      ) : null}{" "}
+      <p className="mt-2 max-w-3xl text-base leading-relaxed">
+        <KeepWhole>{newestSentence(data.rows[0]!, data.asOf)}</KeepWhole>
+      </p>{" "}
       {offersPremium(form) ? (
         <p className="mt-2 max-w-3xl text-base leading-relaxed">{keepWhole(`Some ${form}s are filed with premium processing and decided in weeks, which raises the share.`)}</p>
       ) : null}{" "}
