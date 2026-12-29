@@ -144,6 +144,8 @@ export interface OfficeMove {
   until: string;
   /** "the California Service Center and the Vermont Service Center". */
   centers: string;
+  /** More than one office handed it over. */
+  several: boolean;
 }
 
 /**
@@ -161,6 +163,7 @@ export function officeMove(times: OfficeTimes | null): OfficeMove | null {
     under: only.name,
     until,
     centers: andList([...times.ended].sort((a, b) => a.name.localeCompare(b.name)).map((l) => `the ${l.name}`)),
+    several: times.ended.length > 1,
   };
 }
 

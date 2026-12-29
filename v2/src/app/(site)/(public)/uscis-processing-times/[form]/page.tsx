@@ -1308,7 +1308,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {movedOffices ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
             {keepWhole(
-              `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of their own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
+              `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of ${movedOffices.several ? "their" : "its"} own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
             )}
           </p>
         ) : null}{" "}

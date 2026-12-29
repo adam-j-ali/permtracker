@@ -228,7 +228,7 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
             {move
               ? keepWhole(
-                  `Since its ${day(move.since)} posting, USCIS posts one time for ${plural}, under ${move.under}. Until its ${day(move.until)} posting, ${move.centers} each posted their own. `,
+                  `Since its ${day(move.since)} posting, USCIS posts one time for ${plural}, under ${move.under}. Until its ${day(move.until)} posting, ${move.centers} ${move.several ? "each posted their own" : "posted its own"}. `,
                 )
               : null}
             From{" "}
