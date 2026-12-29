@@ -590,6 +590,7 @@ import type * as lib_visaLooks from "../lib/visaLooks.js";
 import type * as lib_visaReadingConsent from "../lib/visaReadingConsent.js";
 import type * as lib_visaRefusal from "../lib/visaRefusal.js";
 import type * as lib_visaStatus from "../lib/visaStatus.js";
+import type * as lib_visaWaitFollows from "../lib/visaWaitFollows.js";
 import type * as lib_waitingCase from "../lib/waitingCase.js";
 import type * as lib_waitingSignups from "../lib/waitingSignups.js";
 import type * as lib_watchedNumber from "../lib/watchedNumber.js";
@@ -1267,6 +1268,7 @@ declare const fullApi: ApiFromModules<{
   "lib/visaReadingConsent": typeof lib_visaReadingConsent;
   "lib/visaRefusal": typeof lib_visaRefusal;
   "lib/visaStatus": typeof lib_visaStatus;
+  "lib/visaWaitFollows": typeof lib_visaWaitFollows;
   "lib/waitingCase": typeof lib_waitingCase;
   "lib/waitingSignups": typeof lib_waitingSignups;
   "lib/watchedNumber": typeof lib_watchedNumber;

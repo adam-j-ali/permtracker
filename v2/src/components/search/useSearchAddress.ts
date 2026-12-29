@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 
-import { addressWithPage, readAddress, type SearchView } from "@/lib/search/address";
+import { addressOf, addressWithPage, readAddress, type SearchView } from "@/lib/search/address";
 import type { SearchQuery } from "@/lib/search/query";
 
 /**
@@ -15,6 +15,10 @@ import type { SearchQuery } from "@/lib/search/query";
  *
  * A page the search sits on can keep keys of its own in the address (a board's period pick, its program picker): a
  * search writes its own keys and leaves those as they were (addressWithPage).
+ *
+ * A page about something else that holds a search of its own records (RecordsHere) keeps that search to itself: `own` is
+ * the search it starts from, which it returns to when everything is taken off. The page's lists read some of the same
+ * keys (`page`, `per`), and turning the search's page would turn theirs.
  */
 
 /** The event the site's other address readers listen for (pagination.tsx's useQueryParam): one change, every reader. */
@@ -40,20 +44,23 @@ export interface SearchAddress extends ReturnType<typeof readAddress> {
   go: (query: SearchQuery, view: SearchView, opts?: { replace?: boolean }) => void;
 }
 
-export function useSearchAddress(): SearchAddress {
-  const search = useSyncExternalStore(subscribe, () => window.location.search, () => "");
+export function useSearchAddress(own?: string): SearchAddress {
+  const inAddress = useSyncExternalStore(subscribe, () => window.location.search, () => "");
+  const [kept, setKept] = useState(own ?? "");
+  const search = own === undefined ? inAddress : kept;
   const ready = useSyncExternalStore(noop, () => true, () => false);
   const parsed = useMemo(() => {
     const params = new URLSearchParams(search);
     return { ...readAddress(params), perChosen: params.has("per") };
   }, [search]);
   const go = useCallback((query: SearchQuery, view: SearchView, opts: { replace?: boolean } = {}) => {
+    if (own !== undefined) return setKept(addressOf(query, view) || own);
     const href = `${window.location.pathname}${addressWithPage(new URLSearchParams(window.location.search), query, view)}${window.location.hash}`;
     const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (href === here) return;
     if (opts.replace) window.history.replaceState(window.history.state, "", href);
     else window.history.pushState(window.history.state, "", href);
     window.dispatchEvent(new Event(CHANGE));
-  }, []);
+  }, [own]);
   return { ...parsed, ready, go };
 }

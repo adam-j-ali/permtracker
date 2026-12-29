@@ -37,7 +37,7 @@ export function titleAsked(line: string): string | null {
   const text = line.trim().toLowerCase().replace(/\s+/g, " ").replace(/\?$/, "");
   for (const re of TITLE_ASKED) {
     const title = re.exec(text)?.[1];
-    if (title && !CODE.test(title) && !/^(?:my|a|the|what|find|your)\b/.test(title)) return title;
+    if (title && !CODE.test(title) && !/^(?:my|a|the|what|find|your|how|why|when|where|can|do|does|should)\b/.test(title)) return title;
   }
   return null;
 }

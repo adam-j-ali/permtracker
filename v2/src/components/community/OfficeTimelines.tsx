@@ -11,7 +11,7 @@ import { formatInt } from "@/lib/format";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
 import { OfficeGroupPanel } from "@/components/uscis/OfficeGroups";
 
-import { ShareTimeline } from "./ShareTimeline";
+import { ShareTimelineOnTap } from "./ShareTimelineOnTap";
 import { StepsByStage } from "./StepFigures";
 import { AccountCodes, contactsText, h4Text, rfeText, updatesText } from "./TimelineBoard";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -180,7 +180,7 @@ export function OfficeTimelines({
       {/* The way in comes before the figures: one folded line, so it costs a phone almost nothing. With nobody yet,
           the line above already says so and invites the first, so no "0 people have shared" goes under it. The count is
           said once: beside the form until enough have shared to open the list, above it from then on. */}
-      <ShareTimeline
+      <ShareTimelineOnTap
         office={office.code}
         sharePath={sharePath}
         shareLabel={`${office.name}'s timelines`}

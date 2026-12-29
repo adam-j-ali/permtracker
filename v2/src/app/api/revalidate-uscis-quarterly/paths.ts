@@ -5,7 +5,7 @@
  * I-129 requests for evidence, the I-140 counts and trends, and the busiest H-1B employers from the hub.
  *
  * Derived by following every reader of those tables (`lib/db/uscisQuarterly`, `lib/db/uscisRfe`, `lib/db/uscisI140`,
- * `lib/db/h1bRanks`, `getI140Trends`) to its page through everything the page renders; `route.test.ts` derives the
+ * `lib/db/uscisRecords`, `lib/db/h1bRanks`, `getI140Trends`) to its page through everything the page renders; `route.test.ts` derives the
  * list the same way (test-utils/pageReads.ts), so a page that starts printing one can't keep last quarter's figures
  * for its week-long window. Each employer's own page reads the hub's rows too: those are expired one by one by the
  * hub's loader (`ingest_uscis_h1b_hub.py`, through `/api/revalidate-live-employers`).
@@ -13,6 +13,7 @@
  * IN ITS OWN MODULE BECAUSE A `route.ts` MAY NOT EXPORT ANYTHING ELSE (see `revalidate-dol/paths.ts`).
  */
 import { BADGE_KINDS } from "@/lib/badge";
+import { VISA_TIME_PAGES } from "@/lib/siteMap";
 
 export const USCIS_QUARTERLY_PAGES = [
   // The step's official figures and the sample's count, on the bar beside people's reports (src/lib/db/stepMarks.ts).
@@ -43,6 +44,8 @@ export const USCIS_QUARTERLY_PAGES = [
   "/guides/how-many-u-t-and-vawa-petitions-are-approved",
   "/uscis-processing-times",
   "/uscis-rfe-rates",
+  // The visa class pages: USCIS's I-129 evidence requests by class.
+  ...Object.values(VISA_TIME_PAGES).map((p) => p.href),
   // Premium processing requests by form, from the quarterly I-907 file.
   "/premium-processing",
   "/h1b-employers",

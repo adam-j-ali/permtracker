@@ -4,38 +4,39 @@
  */
 import type { Side } from "../../convex/lib/audience";
 import { SITE_URL } from "../../convex/lib/links";
-import { WHATS_NEW, WHATS_NEW_LEAD, WHATS_NEW_SUBJECT } from "../../convex/lib/whatsNew";
-import { EmailLayout, ItemList, NextStep, Para, SignOff } from "./components";
+import { WHATS_NEW, WHATS_NEW_MORE, WHATS_NEW_QUESTION, WHATS_NEW_START, WHATS_NEW_SUBJECT } from "../../convex/lib/whatsNew";
+import { EmailLayout, ItemList, MainButton, Para, PartTitle, Screen, SignOff } from "./components";
 
 export interface WhatsNewProps {
   side: Side;
   name: string;
+  /** Whether they have a case of their own: the email starts from it, or helps them add one. */
+  started: boolean;
   /** The page that turns product updates off, signed for this address. */
   stopUrl: string;
   baseUrl?: string;
 }
 
-export function WhatsNew({ side, name, stopUrl, baseUrl = SITE_URL }: WhatsNewProps) {
-  const { items, question } = WHATS_NEW[side];
+export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: WhatsNewProps) {
+  const start = WHATS_NEW_START[side][started ? "started" : "new"];
+  const items = WHATS_NEW[side];
+  const href = `${baseUrl}${start.path}`;
   return (
     <EmailLayout
-      previewText={items.map((i) => i.name).join(" ")}
+      previewText={`${[start.title, ...items.map((i) => i.name)].join(". ")}.`}
       settingsUrl={stopUrl}
       settingsLabel="Stop product updates"
       footerText="You get this because you have a PERM Tracker account with product updates on. We send it once."
       hero={{ title: WHATS_NEW_SUBJECT, tint: "blue", picture: "news" }}
     >
       <Para>{`Hi ${name},`}</Para>
-      <Para>{WHATS_NEW_LEAD}</Para>
-      {/* The plain-text copy runs each item into its address; here the item's name is the link, so it ends as a sentence. */}
-      <ItemList
-        items={items.map((i) => ({
-          title: i.name.replace(/\.$/, ""),
-          href: `${baseUrl}${i.path}`,
-          body: i.words.replace(/:$/, "."),
-        }))}
-      />
-      <NextStep {...splitQuestion(question)} />
+      <PartTitle>{start.title}</PartTitle>
+      <Para>{start.words}</Para>
+      <Screen src={`${SITE_URL}/images/email/whats-new-${start.screen}.jpg`} alt={start.alt} href={href} />
+      <MainButton href={href}>{start.button}</MainButton>
+      <PartTitle>{WHATS_NEW_MORE}</PartTitle>
+      <ItemList items={items.map((i) => ({ picture: `${SITE_URL}/images/email/${i.drawing}.png`, title: i.name, body: i.words, href: `${baseUrl}${i.path}` }))} />
+      <Para>{WHATS_NEW_QUESTION[side]}</Para>
       <SignOff>
         Best regards,
         <br />
@@ -45,16 +46,11 @@ export function WhatsNew({ side, name, stopUrl, baseUrl = SITE_URL }: WhatsNewPr
   );
 }
 
-/** The closing question, then how to answer it: "What would help you most right now? Reply and tell us. ..." */
-function splitQuestion(question: string): { title: string; body: string } {
-  const at = question.indexOf("? ") + 1;
-  return { title: question.slice(0, at), body: question.slice(at).trim() };
-}
-
 /** Preview props for the React Email dev server: the waiting side. */
 WhatsNew.PreviewProps = {
   side: "waiting",
   name: "Jordan",
+  started: true,
   stopUrl: "https://permtracker.app/prefs/unsubscribe?token=preview&kind=news",
 } satisfies WhatsNewProps;
 

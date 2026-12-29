@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { O_POSTED, O_PREMIUM, o1Faqs, o1Lead } from "@/lib/o1Visa";
+import { O1, O_POSTED, O_PREMIUM } from "@/lib/o1Visa";
+import { postedFaqs, postedLead } from "@/lib/postedTimePage";
 import { officeTimes, type PostedReading } from "@/lib/postedOffices";
 
 const r = (office: string, published: string, months: number, extra: Partial<PostedReading> = {}): PostedReading => ({
@@ -35,31 +36,31 @@ describe("the O petitions' row and premium processing", () => {
     expect(O_PREMIUM.businessDays).toBe(15);
     expect(O_PREMIUM.source.href).toBe("https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing");
     expect(O_PREMIUM.source.updated).toBe("2026-11-10");
-    expect(O_PREMIUM.source.read).toBe("2026-12-09");
+    expect(O_PREMIUM.source.read).toBe("2026-12-29");
     expect(O_PREMIUM.quote).toContain("15 business days");
     expect(words(O_PREMIUM.quote)).toBeLessThan(15);
   });
 });
 
-describe("o1Lead", () => {
+describe("the O-1 lead", () => {
   it("gives the posted time with its date, and premium processing, in 25 words at most", () => {
-    const lead = o1Lead(NOW);
+    const lead = postedLead(NOW, O1);
     expect(lead).toBe("USCIS posts 16 months for an O-1 petition, as of November 20, 2026. With premium processing, it acts within 15 business days.");
     expect(words(lead)).toBeLessThanOrEqual(25);
   });
 
   it("gives a range when several offices post, and says so when the newest posting printed none", () => {
     const two = officeTimes([...O_ROWS, r("XYZ", "2026-11-20", 9.5)], "2026-11-20");
-    expect(o1Lead(two)).toBe("USCIS posts 9.5 to 16 months for an O-1 petition, as of November 20, 2026. With premium processing, it acts within 15 business days.");
-    expect(words(o1Lead(two))).toBeLessThanOrEqual(25);
+    expect(postedLead(two, O1)).toBe("USCIS posts 9.5 to 16 months for an O-1 petition, as of November 20, 2026. With premium processing, it acts within 15 business days.");
+    expect(words(postedLead(two, O1))).toBeLessThanOrEqual(25);
     const none = officeTimes(O_ROWS, "2026-12-15");
-    expect(o1Lead(none)).toBe("USCIS's December 15, 2026 posting prints no time for O-1 petitions. With premium processing, it acts within 15 business days.");
-    expect(words(o1Lead(null))).toBeLessThanOrEqual(25);
+    expect(postedLead(none, O1)).toBe("USCIS's December 15, 2026 posting prints no time for O-1 petitions. With premium processing, it acts within 15 business days.");
+    expect(words(postedLead(null, O1))).toBeLessThanOrEqual(25);
   });
 });
 
-describe("o1Faqs", () => {
-  const faqs = o1Faqs(NOW);
+describe("the O-1 questions", () => {
+  const faqs = postedFaqs(NOW, O1);
   const answer = (q: RegExp) => faqs.find((f) => q.test(f.q))?.a;
 
   it("answers how long, from the posting, with what the figure means", () => {
@@ -95,14 +96,14 @@ describe("o1Faqs", () => {
   });
 
   it("asks only what the figures answer: no posting, only premium processing", () => {
-    expect(o1Faqs(null).map((f) => f.q)).toEqual(["How long does O-1 premium processing take?"]);
+    expect(postedFaqs(null, O1).map((f) => f.q)).toEqual(["How long does O-1 premium processing take?"]);
     const one = officeTimes([r("SCD", "2026-11-20", 16)], "2026-11-20");
-    expect(o1Faqs(one).map((f) => f.q)).toEqual(["How long does an O-1 petition take at USCIS?", "How long does O-1 premium processing take?"]);
+    expect(postedFaqs(one, O1).map((f) => f.q)).toEqual(["How long does an O-1 petition take at USCIS?", "How long does O-1 premium processing take?"]);
   });
 
   it("says when the newest posting printed no time, with the last one", () => {
     const none = officeTimes(O_ROWS, "2026-12-15");
-    expect(o1Faqs(none)[0]!.a).toBe(
+    expect(postedFaqs(none, O1)[0]!.a).toBe(
       "USCIS's December 15, 2026 posting prints no time for O petitions. Its last, in its November 20, 2026 posting, was 16 months at Service Center Operations (SCOPS).",
     );
   });

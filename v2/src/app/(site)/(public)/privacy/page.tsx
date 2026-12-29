@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, OTHER_FORM_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
         <PagePicture name="safe" />{" "}
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 28, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 29, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -1325,6 +1325,20 @@ export default function PrivacyPage() {
                       "If you tick \"Show my timeline in the public lists\", the list shows days from filing, never the " +
                       "dates, and says whether it's a first request or a renewal only once at least five listed timelines " +
                       "say the same."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
+              {OTHER_FORM_TIMELINES_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"You can also share another USCIS form on its own: an I-90, I-129, I-129F, I-131, I-290B, I-526E, I-539, I-601, I-601A, " +
+                      "I-730, I-824, I-829, N-336, N-565, N-600 or N-600K. We ask for the days it was filed, your biometrics were taken, USCIS " +
+                      "asked for more evidence, your interview was held and it was approved or denied, the visa class for an I-129 or an I-539, " +
+                      "whether you paid for premium processing, and the USCIS office or service center that has it. Each is optional. We never " +
+                      "ask for your name, your A-number or a receipt number. They count in totals from at least five people. If you tick \"Show " +
+                      "my timeline in the public lists\", the list shows days from filing, never the dates, and names the visa class or the " +
+                      "office only once at least five listed timelines name it. An I-601, an I-601A or an I-730 counts only in totals and is " +
+                      "never listed."}
                   </KeepWhole>
                 </li>
               ) : null}{" "}
@@ -3040,7 +3054,9 @@ export default function PrivacyPage() {
                   "counts of five people or more. " +
                   "From a post about an asylum case we keep only the I-589’s dates, the asylum office and whether it was " +
                   "granted, sent to an immigration judge or denied. We use them only in the totals that “Timelines You " +
-                  "Share” describes, and never list them."}
+                  "Share” describes, and never list them. " +
+                  "From a post about TPS or DACA we keep only the I-821’s or I-821D’s dates and whether it was approved " +
+                  "or denied. We use them only in totals and never list them."}
               </KeepWhole>
             </p>{" "}
             <h3 id="uscis-sample" className="font-heading text-lg font-bold mt-6 mb-3">Our sample of USCIS cases</h3>{" "}

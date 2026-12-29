@@ -66,6 +66,7 @@ case "$*" in *"$SWEEP_FAIL"*) [ -n "$SWEEP_FAIL" ] && exit 1 ;; esac
 # With $SWEEP_REFUSED naming the pass, it ends as DOL refusing every request does: exit 3, nothing written.
 case "$*" in *"$SWEEP_REFUSED"*) [ -n "$SWEEP_REFUSED" ] && exit 3 ;; esac
 case "$*" in *build_entity_detail.py*) [ -n "$SWEEP_SLUGS" ] && echo '{"slugs":["a"]}' > changed-employer-slugs.json ;; esac
+case "$*" in *builder_files.py*) echo "lib_db.py" ;; esac
 case "$*" in *resume-check*) echo "nothing to resume" ;; *"-c "*) echo "${SWEEP_SLUGS:-0}" ;; esac
 exit 0
 """
@@ -117,6 +118,23 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 LAST_RECORD: dict[str, str | None] = {"code": None}
 
 
+def stand_ins(folder: pathlib.Path) -> str:
+    """The stand-in commands, written once for every run: what they answer comes from the environment, and macOS takes
+    over a second to clear each newly written script (Dec 29 2026: this file ran past its five minutes)."""
+    bodies = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE, "systemctl": FAKE_SYSTEMCTL,
+              "date": FAKE_DATE, "stat": FAKE_STAT, "curl": FAKE_CURL, "flock": FAKE_FLOCK,
+              **dict.fromkeys(("node", "git", "sleep"), RECORD)}
+    for name, body in bodies.items():
+        f = folder / name
+        f.write_text(body)
+        f.chmod(0o755)
+    return str(folder)
+
+
+STAND_INS_DIR = tempfile.TemporaryDirectory()
+STAND_INS = stand_ins(pathlib.Path(STAND_INS_DIR.name))
+
+
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
         slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None,
         ages: tuple[int, ...] = (600,)) -> tuple[int, list[str], str]:
@@ -124,21 +142,10 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
     rebuild left (none by default); `ages` the live release's age in minutes at each look."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
-        (t / "bin").mkdir()
         (t / "repo" / "v2" / "scripts").mkdir(parents=True)
         (t / "env").mkdir()
         (t / "env" / "uscis.env").write_text("DATABASE_URL=http://127.0.0.1:1\n")
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
-        stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
-                     "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE, "stat": FAKE_STAT}
-        for name in ("node", "git", "sleep"):
-            stand_ins[name] = RECORD
-        stand_ins["curl"] = FAKE_CURL
-        stand_ins["flock"] = FAKE_FLOCK
-        for name, body in stand_ins.items():
-            f = t / "bin" / name
-            f.write_text(body)
-            f.chmod(0o755)
         log = t / "calls.log"
         log.write_text("")
         docs_tree = t / "docs-tree"
@@ -148,7 +155,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "ages").write_text(" ".join(map(str, ages)) + "\n")
         now = int(subprocess.run(["/bin/date", "+%s"], capture_output=True, text=True).stdout)
         env = {
-            "PATH": f"{t / 'bin'}:/usr/bin:/bin",
+            "PATH": f"{STAND_INS}:/usr/bin:/bin",
             "PT_REPO": str(t / "repo"), "PT_ENV_DIR": str(t / "env"),
             "SWEEP_LOG": str(log), "SWEEP_FAIL": fail, "SWEEP_WEEKDAY": str(weekday),
             "SWEEP_SLUGS": str(slugs) if slugs else "", "SWEEP_REFUSED": refused,
@@ -168,7 +175,7 @@ def scripts_run(calls: list[str]) -> list[str]:
     out = []
     for c in calls:
         m = re.match(r"python3 scripts/(\S+\.py)((?: --[a-z-]+(?: \d+)?)*)", c)
-        if m and m.group(1) not in ("record_ingest_failure.py", "purge_edge.py", "indexnow_submit.py", "check_in_step.py"):
+        if m and m.group(1) not in ("record_ingest_failure.py", "purge_edge.py", "indexnow_submit.py", "check_in_step.py", "builder_files.py"):
             out.append((m.group(1) + m.group(2)).strip())
     return out
 
@@ -310,6 +317,9 @@ def main() -> int:
     code, calls, out = run("case-status-docs", next_sweep_min=400, record="123 456")
     check("with other code recorded it rebuilds everything and records the new code",
           code == 0 and len(scripts_run(calls)) == 10 and LAST_RECORD["code"] == same, f"{scripts_run(calls)} {LAST_RECORD}")
+    code, calls, out = run("case-status-docs", next_sweep_min=400, record=same, fail="builder_files.py")
+    check("when the builders' files can't be worked out it rebuilds everything",
+          code == 0 and len(scripts_run(calls)) == 10, f"{code} {scripts_run(calls)}")
     for step in ("build_employer_map.py", "build_census_days.py"):
         code, calls, out = run("case-status-docs", next_sweep_min=400, fail=step)
         check(f"a rebuild with a failed step ({step}) records nothing, so the next release rebuilds again",
@@ -337,7 +347,7 @@ def main() -> int:
     # (about 40 GB) was being deleted beside it: the step ran out of its 30 minutes, the unit ended red at 3 AM, and
     # the 4:10 AM sweep rebuilt the map in six. The step gets an hour, the unit 75 minutes, and the rest still fits.
     code, calls, out = run("case-status-docs", next_sweep_min=400)
-    at = next(i for i, c in enumerate(calls) if c.startswith("python3") and "build_employer_map.py" in c)
+    at = next(i for i, c in enumerate(calls) if c.startswith("python3 scripts/build_employer_map.py"))
     map_limit = int(re.fullmatch(r"timeout (\d+)m", calls[at - 1]).group(1))
     check("the employer map has an hour, inside the unit's own limit", map_limit == 60 and map_limit < limit, f"map {map_limit}m, unit {limit}min")
     check("the release goes live about 100 minutes before the 4:10 AM sweep, so the rebuild still runs after it", give_way <= 90, f"give way {give_way}")

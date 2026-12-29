@@ -323,6 +323,9 @@ export {
 } from './naturalization';
 export {
   n400TripsCheck,
+  n400FirstFilingDay,
+  n400RefileDay,
+  overlappingTrips,
   N400_PRESENCE_DAYS,
   PRESUMED_BREAK_AFTER_DAYS,
   BREAK_AT_DAYS,

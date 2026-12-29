@@ -581,19 +581,27 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "The first day a green card holder can apply for citizenship: 90 days before five years as a permanent resident, or three married to a U.S. citizen (INA 334(a), 8 CFR 334.2(b), USCIS Policy Manual Volume 12), and no earlier than three years of marriage on that path.",
   },
   {
+    path: "/tools/n400-physical-presence",
+    sitemap: 150,
+    card: "n400-physical-presence",
+    llms: "data",
+    about:
+      "Days in the US for the N-400 from the trips entered: whether 913 of five years (548 of three, married to a U.S. citizen) are met, what a trip over 180 days or a year or more does to continuous residence, the first day to file again, and the trips laid out as the form asks (8 CFR 316.5, USCIS Policy Manual Volume 12). Runs in the browser.",
+  },
+  {
     path: "/n400-by-field-office",
     sitemap: 146,
     card: "n400-by-field-office",
     llms: "data",
     about:
-      "When an N-400 (citizenship application) is likely decided, by the day it was filed and the USCIS field office it's at: the months a quarter, half and four in five of the people still waiting from that day are decided by, at three speeds the office has really worked at. With every office's posted time, the filing month it's halfway through, how many are waiting and decided a month, which offices are fastest and slowest for someone filing now, where the line is growing, the N-400s of members of the military, the country's decisions by month, and what the same sum would have said on past quarter ends beside what happened. Built from USCIS's quarterly counts by office, its monthly report and our own checks of N-400 receipts.",
+      "When an N-400 (citizenship application) is likely decided, by the day it was filed and the USCIS field office it's at: the months a quarter, half and four in five of the people still waiting from that day are decided by, at three speeds the office has really worked at. With every office's posted time, the filing month it's halfway through, how many are waiting and decided a month, which offices are fastest and slowest for someone filing now, where the line is growing, the N-400s of members of the military, the country's decisions by month, and what the same sum would have said on past quarter ends beside what happened. It also shows how the answer for one filing day has moved over past quarters, compares two field offices for the same filing day (#two-offices, the offices in the address, never the day), and sets the time USCIS posted when each recent month's applicants filed beside how many of them have a decision now. Built from USCIS's quarterly counts by office, its monthly report and our own checks of N-400 receipts.",
   },
   {
     path: "/n400-by-field-office/chicago-illinois",
     llms: "data",
     family: "One page per USCIS field office for the N-400",
     about:
-      `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, how long someone filing now waits there against the other offices, whether its line grows, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
+      `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, how long someone filing now waits there against the other offices, whether its line grows, how the answer for one filing day has moved quarter by quarter, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
   },
   {
     path: "/immigration-by-state",
@@ -690,7 +698,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-case-inquiry",
     llms: "data",
     about:
-      "From a form, an office and a receipt date: the day half of such cases were decided by (USCIS's quarterly median), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
+      "When will USCIS decide my case? From a form, an office and a receipt date: a likely answer for the people still waiting (an N-400 field office's own counts, or the months ahead at USCIS's newest pace), the day half of such cases were decided by (USCIS's quarterly median), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
   },
   {
     path: "/tools/job-change-check",
@@ -847,14 +855,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "airport-wait-times",
     llms: "data",
     about:
-      "How long arriving passengers took to clear passport control at 46 US airports, from US Customs and Border Protection's Airport Wait Times: each airport's average wait for non-US passengers and for US citizens over the newest four weeks, the longest first. It counts passport control only, not bags or the walk through the airport, and runs about two days behind.",
+      "How long arriving passengers took to clear passport control at 46 US airports, from US Customs and Border Protection's Airport Wait Times: each airport's average wait for non-US passengers and for US citizens over the newest four weeks, the longest first, and which airports got slower or faster than the same month a year ago. It counts passport control only, not bags or the walk through the airport, and runs about two days behind.",
   },
   {
     path: "/airport-wait-times/jfk",
     llms: "data",
     family: "One page per US airport's passport control waits",
     about:
-      "A page for each US airport CBP publishes waits for, at /airport-wait-times/<code> (jfk, sfo, lax, ord, ewr and the rest): the usual wait of non-US passengers and of US citizens, the best and worst hours to land, by hour, weekday, month since May 2023 and terminal, and the longest wait of the last four weeks, from CBP's own figures.",
+      "A page for each US airport CBP publishes waits for, at /airport-wait-times/<code> (jfk, sfo, lax, ord, ewr and the rest): the usual wait of non-US passengers and of US citizens, the passport control wait for a date and hour you give compared with the same days of past years (by the holiday near Thanksgiving, Easter, the Fourth of July and Christmas), the best and worst hours to land, by hour, weekday, month and terminal, each week of this year against last, the busiest days, and the longest wait of the last four weeks, from CBP's own figures.",
   },
   {
     path: "/ice-detention",
@@ -885,7 +893,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      `Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andList(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.`,
+      `Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andList(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed. Where a posted processing time has run out, the page also answers whether USCIS processing times are accurate: the time posted when each month was filed beside how many of that month have a decision now.`,
   },
   {
     path: "/uscis-first-in-first-out",
@@ -1022,6 +1030,69 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "How long an O-1 petition (Form I-129, the O category, O-1 and O-2 together) takes at USCIS: the time USCIS's processing-times page posts for O petitions at each office posting it now, the time within which it finished 80% of the O petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the California and Vermont Service Centers until July 2025, Service Center Operations since); and premium processing's 15 business days for USCIS to act, from USCIS's own premium processing page. An approved petition isn't the visa: from abroad, the visa is applied for at a consulate.",
   },
   {
+    path: "/visa-processing-times",
+    sitemap: 151,
+    llms: "data",
+    about:
+      "USCIS's posted processing time for each visa's petition or application on one list, the longest first: L-1, E-1 and E-2, TN, P-1, R-1, O-1, a change to F-1, J-1 or M-1, a B-2 extension and a re-entry permit or refugee travel document, with whether premium processing is sold for it and its business days. Each row leads to the visa's own page.",
+  },
+  {
+    path: "/l-1-visa-processing-time",
+    sitemap: 152,
+    llms: "data",
+    about:
+      "How long an L-1A or L-1B petition (Form I-129, blanket L included) takes at USCIS: its posted time with the posting's date, every posting office by office, premium processing's 15 business days, the posted months beside H-1B extensions, the L-1 and L-2 visas the consulates issued month by month and where, USCIS's requests for evidence and approvals by fiscal year, the fee, and a receipt check.",
+  },
+  {
+    path: "/e-2-visa-processing-time",
+    sitemap: 153,
+    llms: "data",
+    about:
+      "How long USCIS takes with an E-1, E-2 or E-3 petition (a change or extension of status inside the US): its posted times with their dates and every posting, premium processing for E petitions, the E visas the consulates issued month by month and where, the fee, and that from abroad E visas are applied for at a consulate with no USCIS petition.",
+  },
+  {
+    path: "/tn-visa-processing-time",
+    sitemap: 154,
+    llms: "data",
+    about:
+      "How long USCIS takes with a TN petition: its posted time with its date and every posting, premium processing's 15 business days, the posted months beside H-1B extensions, the TN and TD visas issued month by month and where, requests for evidence and approvals, the fee, and how Canadians and Mexicans apply without a petition.",
+  },
+  {
+    path: "/p-1-visa-processing-time",
+    sitemap: 155,
+    llms: "data",
+    about:
+      "How long a P-1, P-2 or P-3 petition takes at USCIS: its posted time with its date and every posting, premium processing's 15 business days, the posted months beside O-1 petitions, the P visas issued month by month and where, requests for evidence and approvals, and the fee.",
+  },
+  {
+    path: "/r-1-visa-processing-time",
+    sitemap: 156,
+    llms: "data",
+    about:
+      "How long USCIS takes with a religious worker's R-1 petition (Form I-129) and green card petition (Form I-360): both posted times with their dates and every posting, premium processing for the R-1, the R visas issued month by month and where, requests for evidence and approvals, and the fee.",
+  },
+  {
+    path: "/f-1-change-of-status-processing-time",
+    sitemap: 157,
+    llms: "data",
+    about:
+      "How long USCIS takes to change status to F, J or M, extend it or reinstate it (Form I-539): the posted times with their dates and every posting, premium processing's 30 business days for a change to F, J or M, the student and exchange visas issued month by month, the fee, and a receipt check.",
+  },
+  {
+    path: "/b-2-extension-processing-time",
+    sitemap: 158,
+    llms: "data",
+    about:
+      "How long USCIS takes to extend a B-1 or B-2 visit, or change to one (Form I-539): both posted times with their dates and every posting, the fee and a receipt check. No premium processing is sold for either.",
+  },
+  {
+    path: "/reentry-permit-processing-time",
+    sitemap: 159,
+    llms: "data",
+    about:
+      "How long USCIS takes with a re-entry permit or refugee travel document (Form I-131): its posted time with its date and every posting, the fees from USCIS's fee schedule, filing from inside the US and how long each document is good for under 8 CFR part 223, and a receipt check.",
+  },
+  {
     path: "/tps",
     sitemap: 124,
     llms: "data",
@@ -1086,7 +1157,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "i485-by-field-office",
     llms: "data",
     about:
-      "I-485 applications received, approved, denied and pending at every USCIS field office and service center per quarter, employment-based and family-based apart, the busiest offices, the offices holding the most family-based cases, and quarters of work at each office's pace. Two offices can be set side by side, quarter by quarter, with the picks in the address (#two-offices). From USCIS's quarterly count. Withheld cells stay withheld.",
+      "I-485 applications received, approved, denied and pending at every USCIS field office and service center per quarter, employment-based and family-based apart, the busiest offices, the offices holding the most family-based cases, and quarters of work at each office's pace. Two offices can be compared side by side, quarter by quarter, for employment-based I-485s, family-based I-485s or I-130 petitions, with the picks in the address (#two-offices). From USCIS's quarterly counts. Withheld cells stay withheld.",
   },
   {
     path: "/i485-by-field-office/hartford-connecticut",

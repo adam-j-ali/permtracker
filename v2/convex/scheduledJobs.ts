@@ -73,6 +73,8 @@ import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src
 import type { UscisPosted } from "../src/lib/uscisPosted";
 import { buildStepFigures } from "../src/lib/caseStepFigures";
 import type { StepFiguresPayload } from "../src/lib/caseStepEstimates";
+import { countryRun, firstQuarterEnd, n400CountsOf, N400_COUNTS_SELECT } from "../src/lib/n400Counts";
+import { parseUscisMonthly } from "../src/lib/uscisMonthly";
 import { stepFiguresRequestOf, type StepFiguresRequest } from "../src/lib/stepFiguresRequest";
 import { parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary } from "../src/lib/reportedSummary";
 import type { SampleMonthsDoc } from "./lib/sampleMonths";
@@ -724,7 +726,19 @@ function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }
         return parseSummary<T>(row && typeof row.body === "string" ? row.body : null);
       }),
     );
-  const build = async ({ reported, office }: StepFiguresRequest): Promise<StepFiguresPayload | null> => {
+  // A naturalization road's office line, as the route sends it: USCIS's monthly report beside the sample, then the office's quarters.
+  const n400Line = (office: { code: string; name: string }, held: SampleMonthsDoc | null) =>
+    remember(`n400Line:${office.code}`, () =>
+      settled(async () => {
+        const row = await one("SELECT json FROM perm_docs WHERE key = ?", ["uscis_monthly_forms"]);
+        const country = countryRun(row && typeof row.json === "string" ? parseUscisMonthly(row.json) : null, held);
+        if (country.length === 0) return null;
+        const list = await rows(`${N400_COUNTS_SELECT} WHERE code = ? AND quarter_end >= ? ORDER BY fy, quarter`, [office.code, firstQuarterEnd(country)]);
+        const counts = n400CountsOf(country, list);
+        return counts ? { office: office.code, name: office.name, counts } : null;
+      }),
+    );
+  const build = async ({ reported, office, quarterly }: StepFiguresRequest): Promise<StepFiguresPayload | null> => {
     const [s, r, o] = await Promise.all([
       sample(),
       reported ? summary<ReportedSummary>(reportedSummaryKey(reported)) : Promise.resolve({ value: null, failed: false }),
@@ -732,7 +746,9 @@ function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }
     ]);
     const unreadable: StepFigureSource[] = [...(posted.failed ? ["posted" as const] : []), ...(s.failed ? ["sample" as const] : []), ...(r.failed ? ["reported" as const] : [])];
     if (unreadable.length === 3) return null;
+    const line = quarterly === "n400" && office ? await n400Line(office, s.value) : null;
     return buildStepFigures({
+      n400Line: line?.value ?? null,
       posted: posted.doc,
       sample: s.value,
       summary: r.value as ReportedSummary | null,
@@ -745,7 +761,7 @@ function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }
   /** The figures a saved case's pages are dated from. */
   return (c: Record<string, unknown>): Promise<StepFiguresPayload | null> => {
     const request = stepFiguresRequestOf(c);
-    return remember(`figures:${request.reported ?? "none"}:${request.office?.code ?? ""}`, () => build(request));
+    return remember(`figures:${request.reported ?? "none"}:${request.office?.code ?? ""}:${request.quarterly ?? ""}`, () => build(request));
   };
 }
 

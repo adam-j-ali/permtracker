@@ -4,12 +4,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gate = vi.hoisted(() => ({ open: true, status: true }));
+const gate = vi.hoisted(() => ({ open: true, status: true, other: true }));
 vi.mock("@convex/lib/formTimelineSwitches", async (importOriginal) => {
   const real = await importOriginal<typeof import("@convex/lib/formTimelineSwitches")>();
   return Object.defineProperties({ ...real }, {
     AFTER_CARD_TIMELINES_OPEN: { enumerable: true, get: () => gate.open },
     STATUS_TIMELINES_OPEN: { enumerable: true, get: () => gate.status },
+    OTHER_FORM_TIMELINES_OPEN: { enumerable: true, get: () => gate.other },
   });
 });
 
@@ -24,7 +25,7 @@ const stored: Record<string, object> = {};
 const calls: { url: string; body: Record<string, unknown> }[] = [];
 
 beforeEach(() => {
-  gate.open = gate.status = true;
+  gate.open = gate.status = gate.other = true;
   calls.length = 0;
   for (const k of Object.keys(stored)) delete stored[k];
   window.localStorage.clear();
@@ -203,10 +204,10 @@ describe("the list", () => {
 });
 
 it("is offered nowhere while it's off", () => {
-  gate.open = gate.status = false;
+  gate.open = gate.status = gate.other = false;
   form();
   expect(text()).toContain("What is your case based on?");
-  expect(text()).not.toMatch(/Form (I-751|N-400|I-821)/);
+  expect(text()).not.toMatch(/Form (I-751|N-400|I-821)|Another USCIS form/);
   expect(["i751", "n400", "tps", "daca"].map(roadFromParam)).toEqual([null, null, null, null]);
 });
 

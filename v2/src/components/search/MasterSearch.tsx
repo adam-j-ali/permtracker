@@ -80,6 +80,9 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  * the route switched off: the box still opens a case number, and the list's place says so.
  */
 
+/** An answer starting lower than this share of the screen after a search is brought up to its top. */
+const LOW_ON_SCREEN = 0.7;
+
 /** The bars a day or week view draws when the search names no range for its date: a screen's worth, never 1,000. */
 
 /** The search the bars read: a day or week view without its own range gets the last few months or two years. */
@@ -135,6 +138,7 @@ export function MasterSearch({
   paused = false,
   seed,
   inColumn = false,
+  own,
 }: {
   /** Shown right under the box and its filters: how fresh the search is. */
   afterBox?: ReactNode;
@@ -166,8 +170,13 @@ export function MasterSearch({
   seed?: SeedAnswer | null;
   /** A narrow page (a filing month's, in its fold): one column, the filters opened from their buttons at every width. */
   inColumn?: boolean;
+  /**
+   * The page is about something else (RecordsHere): the search this one starts from, as an address ("?programs=..."). It
+   * stays out of the page's address, and is shared as the main search's.
+   */
+  own?: string;
 }) {
-  const address = useSearchAddress();
+  const address = useSearchAddress(own);
   const { view, refused: addressRefused, carried, ready, go, perChosen } = address;
   const bare = addressOf(address.query, DEFAULT_VIEW) === "";
   // Once the reader changes the search here, the address is theirs: the page's scope fills only an arrival's.
@@ -317,7 +326,7 @@ export function MasterSearch({
   const marked = compare.data
     ? { base: compare.data.base.period.start, against: compare.data.against.period.start }
     : null;
-  const shareUrl = ready ? `${window.location.origin}${window.location.pathname}${addressOf(query, view)}` : "";
+  const shareUrl = ready ? `${window.location.origin}${own === undefined ? window.location.pathname : SEARCH_PATH}${addressOf(query, view)}` : "";
   // A page scoped to one program offers the same search across every program (the scope's visa class goes with it).
   const scope = preset?.scope;
   const everyProgram = scope?.programs
@@ -357,8 +366,11 @@ export function MasterSearch({
         // The press is drawn first: the search redraws the filters, the counts and the list.
         afterPaint(() => {
           show(withTyped(query, w));
-          // With the page's own figures between, the answer is further down: the list comes into view.
-          if (between) listTop.current?.scrollIntoView?.({ block: "start" });
+          // The answer comes into view when it's further down: past the page's own figures, or under a phone's filter buttons.
+          afterPaint(() => {
+            const list = listTop.current;
+            if (list && (between || list.getBoundingClientRect().top > window.innerHeight * LOW_ON_SCREEN)) list.scrollIntoView?.({ block: "start" });
+          });
         })
       }
       className="mt-6 sm:mt-8"

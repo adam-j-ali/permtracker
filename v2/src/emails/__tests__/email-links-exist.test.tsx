@@ -322,8 +322,8 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ["DaySevenCheckIn.tsx", "no case, waiting", () => DaySevenCheckIn({ content: { side: "waiting", name: "Sam", body: { kind: "none" } } })],
   ["DaySevenCheckIn.tsx", "no case, managing", () => DaySevenCheckIn({ content: { side: "managing", name: "Sam", body: { kind: "none" } } })],
   ["DeadlineDigest.tsx", "preview", () => preview(DeadlineDigest)],
-  ["WhatsNew.tsx", "waiting", () => WhatsNew({ side: "waiting", name: "Sam", stopUrl: oneClickUnsubscribeUrl(TOKEN, "news") })],
-  ["WhatsNew.tsx", "managing", () => WhatsNew({ side: "managing", name: "Sam", stopUrl: oneClickUnsubscribeUrl(TOKEN, "news") })],
+  ["WhatsNew.tsx", "waiting", () => WhatsNew({ side: "waiting", name: "Sam", started: true, stopUrl: oneClickUnsubscribeUrl(TOKEN, "news") })],
+  ["WhatsNew.tsx", "managing", () => WhatsNew({ side: "managing", name: "Sam", started: false, stopUrl: oneClickUnsubscribeUrl(TOKEN, "news") })],
   ["DigestConfirm.tsx", "preview", () => preview(DigestConfirm)],
   ["EmailPreferencesLink.tsx", "a link", () => EmailPreferencesLink({ prefsUrl: actionUrl("/prefs", TOKEN) })],
   [

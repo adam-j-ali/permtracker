@@ -5,7 +5,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { formatAsOf } from "@/lib/dolFormat";
 import { editionNow, formAnchor, type EditionsDoc } from "@/lib/formEditions";
-import { feeWords, formFacts } from "@/lib/uscisFormFacts";
+import { feeWords, formFacts, type FeeFacts } from "@/lib/uscisFormFacts";
 
 /**
  * A form page's filing facts in one row, under its answer: the fee in USCIS's fee schedule, the edition USCIS prints,
@@ -14,9 +14,21 @@ import { feeWords, formFacts } from "@/lib/uscisFormFacts";
  * updates, read daily (`editions`), with what a filer has to know about older ones on `today`, the Eastern day. Links
  * only: no address is copied and no form is kept here.
  */
-export function FormFacts({ form, editions, today }: { form: string; editions: EditionsDoc | null; today: string }) {
-  const f = formFacts(form);
-  if (!f) return null;
+export function FormFacts({
+  form,
+  editions,
+  today,
+  fee: feeOverride,
+}: {
+  form: string;
+  editions: EditionsDoc | null;
+  today: string;
+  /** A category's own fee entry, where the form's usual fee is another category's (an L petition isn't the H-1B's). */
+  fee?: FeeFacts;
+}) {
+  const facts = formFacts(form);
+  if (!facts) return null;
+  const f = feeOverride ? { ...facts, fee: feeOverride } : facts;
   const edition = editionNow(form, f.edition, editions, today);
   const read = [f.edition?.read, f.fee?.read, f.whereToFile?.read, f.page.read].filter((d): d is string => !!d).sort();
   const newest = read[read.length - 1] ?? null;
@@ -101,7 +113,7 @@ export function FormFacts({ form, editions, today }: { form: string; editions: E
       {f.change ? (
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           {keepWhole(f.change.words)}{" "}
-          <NewTabLink href={f.change.source}>{keepWhole(f.change.label)}</NewTabLink>
+          <NewTabLink href={f.change.source} inline>{keepWhole(f.change.label)}</NewTabLink>
           {`, read ${formatAsOf(f.change.read)}.`}
         </p>
       ) : null}{" "}

@@ -15,6 +15,7 @@
  * charts, never a zero and never a line drawn through it.
  */
 
+import { VISA_TIME_PAGES } from "@/lib/siteMap";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { trackerHref } from "@/lib/uscisFormFaces";
 import { HEARING_IN_TIME } from "@/lib/uscis/formNext";
@@ -81,6 +82,9 @@ export interface FormPage {
 }
 
 const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole green card, step by step" };
+/** A visa's own processing time page, from the form its petition or application is filed on. */
+const visaTime = (page: { href: string }, label: string) => ({ href: page.href, label });
+
 const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
 // The forms a marriage to a citizen runs through: the three roads, their forms in order and their fees.
 const MARRIAGE = { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen: K-1, spouse visa or green card in the US" };
@@ -93,6 +97,7 @@ const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which rec
 // People with your priority date, on the timelines page (N27 Q.2): asked about the I-485, the work permit beside it.
 // The road past a green card, and the forms that follow another one.
 const N400_EARLY = { href: "/tools/n400-early-filing", label: "The first day you can file your N-400 for citizenship" };
+const N400_DAYS = { href: "/tools/n400-physical-presence", label: "Count your days outside the US for the N-400" };
 const formLink = (slug: string, label: string) => ({ href: `/uscis-processing-times/${slug}`, label });
 const ADJUST = formLink("i-485", "The I-485, the green card application that can follow");
 const EB5_DATES = { href: "/visa-bulletin", label: "When an EB-5 priority date is current, from the visa bulletin" };
@@ -250,7 +255,13 @@ const PAGES: readonly FormPage[] = [
       { key: "travel-old", label: "Travel documents (until FY2025)", inSentence: "I-131s for travel documents (until FY2025)", titles: ["Application for Travel Document"], factsheet: "Travel Documents" },
       { key: "humanitarian-old", label: "Humanitarian parole (until FY2025)", inSentence: "I-131s for humanitarian parole (until FY2025)", titles: ["Application for Travel Document (Humanitarian Parole)"] },
     ],
-    links: [{ href: "/guides/ead-and-advance-parole-timelines", label: "The work permit and advance parole, step by step" }, LOOKUP, REACHED, TIMELINE],
+    links: [
+      { href: "/guides/ead-and-advance-parole-timelines", label: "The work permit and advance parole, step by step" },
+      visaTime(VISA_TIME_PAGES.reentry, "A re-entry permit or refugee travel document: the posted time and the fees"),
+      LOOKUP,
+      REACHED,
+      TIMELINE,
+    ],
     terms: "i-131 i131 advance parole travel document reentry permit ap processing time backlog pending waiting how many",
   },
   {
@@ -274,7 +285,12 @@ const PAGES: readonly FormPage[] = [
     ],
     links: [
       { href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },
-      { href: "/o1-visa-processing-time", label: "An O-1 petition's posted time at every posting, and premium processing" },
+      visaTime(VISA_TIME_PAGES.o1, "An O-1 petition's posted time at every posting, and premium processing"),
+      visaTime(VISA_TIME_PAGES.l1, "L-1 petitions: posted time, visas issued and evidence requests"),
+      visaTime(VISA_TIME_PAGES.e2, "E-1, E-2 and E-3 posted times"),
+      visaTime(VISA_TIME_PAGES.tn, "TN petitions: posted time and premium processing"),
+      visaTime(VISA_TIME_PAGES.p1, "P-1, P-2 and P-3 petitions: posted time and premium processing"),
+      visaTime(VISA_TIME_PAGES.r1, "R-1 religious workers: posted time and premium processing"),
       { href: "/uscis-rfe-rates", label: "How often USCIS asks for more evidence on an I-129" },
       { href: "/h1b-employers", label: "The busiest H-1B employers" },
     ],
@@ -291,7 +307,12 @@ const PAGES: readonly FormPage[] = [
     name: "Application to Extend or Change Nonimmigrant Status",
     who: "Filed to extend a stay or change to another status, often by an H-4 or L-2 spouse beside the worker's I-129.",
     lines: [{ key: "all", label: "Every I-539", inSentence: "I-539s", titles: ["Application To Extend/Change Nonimmigrant Status"] }],
-    links: [{ href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },{ href: "/uscis-processing-times", label: "Every form's median, side by side" }],
+    links: [
+      visaTime(VISA_TIME_PAGES.student, "A change to F-1, J-1 or M-1: the posted time and premium processing"),
+      visaTime(VISA_TIME_PAGES.b2, "A B-2 extension: the posted time and its history"),
+      { href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },
+      HUB,
+    ],
     terms: "i-539 i539 extend change status h-4 extension processing time backlog pending waiting how many",
   },
   {
@@ -321,7 +342,7 @@ const PAGES: readonly FormPage[] = [
     name: "Petition for Amerasian, Widow(er), or Special Immigrant",
     who: "Filed for special immigrants: religious workers, VAWA self-petitioners, special immigrant juveniles and others.",
     lines: [{ key: "all", label: "Every I-360", inSentence: "I-360s", titles: ["Petition for Amerasian, Widow(er), or Special Immigrant"] }],
-    links: [{ href: "/i140-awaiting-visa", label: "Approved petitions waiting for a visa number" }, HUB],
+    links: [visaTime(VISA_TIME_PAGES.r1, "A religious worker's I-360: the posted time and its history"), { href: "/i140-awaiting-visa", label: "Approved petitions waiting for a visa number" }, HUB],
     terms: "i-360 i360 special immigrant religious worker sij vawa processing time backlog pending waiting how many",
   },
   {
@@ -423,6 +444,7 @@ const PAGES: readonly FormPage[] = [
     ],
     links: [
       { href: "/n400-by-field-office", label: "When yours is likely decided, at your field office" },
+      N400_DAYS,
       { href: "/guides/new-n-400-form", label: "What the new N-400 asks, and what to gather" },
       { href: "/guides/n-400-good-moral-character", label: "Benefits, child support, taxes and arrests: what can hurt an N-400" },
       HUB,

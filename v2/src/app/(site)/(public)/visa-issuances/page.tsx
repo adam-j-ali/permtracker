@@ -28,6 +28,7 @@ import { changeTrend, changeWords, PAUSE_CHART_FROM, yearOnYear } from "@/lib/co
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { formatInt } from "@/lib/format";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { RecordsHere } from "@/components/search/RecordsHere";
 import { searchOn } from "@/lib/search/switch";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -199,6 +200,22 @@ export default async function VisaIssuancesPage() {
           granted inside the United States, and those aren&apos;t counted here.
         </p>
       </header>
+      {searchOn() ? (
+        <RecordsHere
+          set="iv-issued"
+          filters={{ dim: "fsc" }}
+          label="Search every immigrant visa issued"
+          note="Type a country. Then narrow it by visa class, category or month, sort it, or see it as bars."
+          placeholder="India"
+          starts={[
+            { label: "By consulate", filters: { dim: "post" } },
+            { label: "EB-2 and EB-3", filters: { category: "EB-2,EB-3" } },
+            { label: "Spouses of U.S. citizens", filters: { visa_class: ["IR1", "CR1"] } },
+            { label: "Parents of U.S. citizens", filters: { visa_class: "IR5" } },
+          ]}
+          className="mt-6"
+        />
+      ) : null}{" "}
       <StageClosingBox stage="consular" source="visa-issuances" className="mt-6 max-w-5xl" />{" "}
 
       <FigurePlate

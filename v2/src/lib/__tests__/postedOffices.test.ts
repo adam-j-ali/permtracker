@@ -132,6 +132,7 @@ describe("officeMove", () => {
       under: "Service Center Operations (SCOPS)",
       until: "2025-07-28",
       centers: "the California Service Center and the Vermont Service Center",
+      several: true,
     });
   });
 

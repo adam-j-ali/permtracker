@@ -2,6 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db/uscisPosted", () => ({ getPostedReadings: vi.fn() }));
+// State's visas, USCIS's evidence requests and the form editions: the page's later sections, empty here.
+vi.mock("@/lib/db/nivIssuances", () => ({ nivSummary: vi.fn(async () => null), classMonths: vi.fn(), classesByPost: vi.fn() }));
+vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: vi.fn(async () => []) }));
+vi.mock("@/lib/db/formEditions", () => ({ getFormEditions: vi.fn(async () => null) }));
+vi.mock("@/components/tools/UscisReceiptForm", () => ({ UscisReceiptForm: () => null }));
 // Reads the database for the freshness line; not what this file is about.
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => <div data-testid="provenance" /> }));
 
@@ -71,7 +76,7 @@ describe("/o1-visa-processing-time", () => {
   it("gives premium processing's rule in USCIS's words, with the day USCIS updated its page and the day it was read", async () => {
     const { out, text } = await html();
     expect(text).toContain("“adjudicative action to be taken within 15 business days”");
-    expect(text).toContain("which USCIS updated on November 10, 2026. We read it on December 9, 2026.");
+    expect(text).toContain("which USCIS updated on November 10, 2026. We read it on December 29, 2026.");
     expect(out).toContain('href="https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing" target="_blank" rel="noopener noreferrer"');
   });
 

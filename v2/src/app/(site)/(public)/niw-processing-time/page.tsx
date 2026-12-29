@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { UsersIcon } from "@phosphor-icons/react/ssr";
 
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { ShareTimelineOnTap } from "@/components/community/ShareTimelineOnTap";
 import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { StepFigures } from "@/components/community/StepFigures";
 import { WorkDetailOutcomes } from "@/components/community/WorkDetailOutcomes";
@@ -133,7 +133,7 @@ export default async function NiwProcessingTimePage() {
                   {"Waiting on your NIW, or approved? Add your dates. It takes a minute, with no account and no case number, and we check each timeline before it counts."}
                 </KeepWhole>
               </p>{" "}
-              <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
+              <ShareTimelineOnTap sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
             </div>
           </PageSection>
         ) : undefined

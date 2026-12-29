@@ -22,6 +22,7 @@ import { visaPetitionWhen, type StepFiguresPayload } from "@/lib/caseStepEstimat
 import { stepAsk, stepWords } from "@/lib/myCase/stepWords";
 
 import { bulletinWhen } from "./bulletinWhen";
+import { whenWords } from "./whenWords";
 import { workVisaWhen } from "./workVisaWhen";
 
 type Day = (iso: string) => string;
@@ -71,6 +72,10 @@ export function laneWhen(c: Record<string, unknown>, facts: LaneFacts, today: st
   // A wage request DOL's line has passed keeps its line with no day to name, so it's read before the window.
   if (facts.estimate.step === "pwd" && lines.pwd) return { text: lines.pwd, stage: expectedStage(pwdExpected(facts.estimate.pwd), today) };
   const window = roadEstimateWindow(facts.estimate, facts.figures, c);
+  // The N-400's own line tells its three speeds, which the case page has the room for: here, the month alone.
+  if (window?.basis === "office-line" && window.to >= today) {
+    return { text: `Likely decided around ${whenWords(window, window.likely ?? window.to, day)}, at your office's speed of the last 12 months.`, stage: expectedStage(window, today) };
+  }
   const line = window && lines[window.step];
   if (line) return { text: line, stage: expectedStage(window, today) };
   if (facts.household) return null;

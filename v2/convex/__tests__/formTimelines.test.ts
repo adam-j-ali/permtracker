@@ -6,13 +6,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gate = vi.hoisted(() => ({ open: true, office: true, status: true }));
+const gate = vi.hoisted(() => ({ open: true, office: true, status: true, other: false }));
 vi.mock("../lib/formTimelineSwitches", async (importOriginal) => {
   const real = await importOriginal<typeof import("../lib/formTimelineSwitches")>();
   return Object.defineProperties({ ...real }, {
     AFTER_CARD_TIMELINES_OPEN: { enumerable: true, get: () => gate.open },
     AFTER_CARD_OFFICE_OPEN: { enumerable: true, get: () => gate.office },
     STATUS_TIMELINES_OPEN: { enumerable: true, get: () => gate.status },
+    OTHER_FORM_TIMELINES_OPEN: { enumerable: true, get: () => gate.other },
   });
 });
 
@@ -34,6 +35,7 @@ const originalFetch = global.fetch;
 
 beforeEach(() => {
   gate.open = gate.office = gate.status = true;
+  gate.other = false;
   vi.useFakeTimers({ now: new Date(`${TODAY}T17:00:00Z`), toFake: ["Date"] });
   global.fetch = (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
 });
@@ -117,6 +119,44 @@ describe("the rules", () => {
   it("is no green card timeline", () => {
     expect([I751, N400, TPS, DACA, { category: "asylum" }].map(isGreenCardTimeline)).toEqual([false, false, false, false, false]);
     expect([{ category: "eb2" }, { category: "f2a" }, {}].map(isGreenCardTimeline)).toEqual([true, true, true]);
+  });
+});
+
+const I539 = { category: "i539", afterFiledOn: "2025-01-10", afterApprovedOn: "2025-09-02", afterStatus: "h4", afterPremium: "no", afterOffice: "NEW" } as const;
+
+describe("every other form", () => {
+  it("saves nothing while its switch is off", async () => {
+    const t = createTestContext();
+    expect(await save(t, { ...I539, public: true })).toMatchObject({ ok: false });
+    expect(await t.run(async (ctx) => (await ctx.db.query("communityTimelines").collect()).length)).toBe(0);
+    expect(await t.query(api.communityTimelines.afterCard, { form: "i539" })).toEqual({ open: false, rows: [] });
+  });
+
+  it("never lists a waiver or an I-730, whatever a save asks, and still counts it", async () => {
+    gate.other = true;
+    const t = createTestContext();
+    const waivers = ["i601", "i601a", "i730"] as const;
+    let person = 0;
+    for (const category of waivers) for (let n = 0; n < 12; n++) await save(t, { category, afterFiledOn: "2025-01-10", afterApprovedOn: "2025-09-02", public: true }, ++person);
+    await approveAll(t);
+    expect(await t.run(async (ctx) => (await ctx.db.query("communityTimelines").collect()).some((r) => r.public))).toBe(false);
+    for (const form of waivers) {
+      expect(await t.query(api.communityTimelines.afterCard, { form })).toEqual({ open: false, rows: [] });
+      expect(toFormRow({ category: form, afterFiledOn: "2025-01-10", afterApprovedOn: "2025-09-02" }, TODAY)).toBeNull();
+    }
+    expect(await t.query(internal.communityTimelines.exportForms, {})).toHaveLength(36);
+  });
+
+  it("names a visa class only once five listed timelines name it, and gives no date or premium", async () => {
+    gate.other = true;
+    const t = createTestContext();
+    const told = { officeOnRow: true };
+    for (let n = 1; n <= 6; n++) await save(t, { ...I539, public: true }, n, told);
+    for (let n = 7; n <= 10; n++) await save(t, { ...I539, afterStatus: "l2", public: true }, n, told);
+    await approveAll(t);
+    const list = await t.query(api.communityTimelines.afterCard, { form: "i539" });
+    expect(list.rows.map((r) => r.visaClass).sort()).toEqual([...Array(6).fill("h4"), ...Array(4).fill(undefined)]);
+    expect(JSON.stringify(list)).not.toMatch(/\d{4}-\d{2}|premium|"no"|l2/);
   });
 });
 

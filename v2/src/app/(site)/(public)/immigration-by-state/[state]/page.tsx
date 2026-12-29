@@ -22,10 +22,15 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { ASYLUM_BY_OFFICE_ID } from "@/components/uscis/AsylumByOffice";
+import { ASYLUM_HISTORY_ID, ASYLUM_YEARS_NOTE } from "@/components/uscis/AsylumHistory";
+import { AsylumOfficeYears, FearScreeningYears } from "@/components/uscis/AsylumYearsCharts";
 import { asylumOfficeLabel } from "@/lib/asylumOffices";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getAsylumMonths, getFearMonths, getI140Places } from "@/lib/db/uscisRecords";
+import { asylumYears, fearYears, i140PlaceOfState, SCREENINGS } from "@/lib/uscisRecords";
+import { StateI140 } from "@/components/uscis/I140Places";
 import { getFirmRanksSummary } from "@/lib/db/firmRanks";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getIceDetention } from "@/lib/db/iceDetention";
@@ -149,7 +154,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const offices = servingOffices(code);
   const today = easternDay();
 
-  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms] = await Promise.all([
+  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms, asylumMonths, fearMonths, i140] = await Promise.all([
     getUscisPosted(),
     getN400Offices(),
     getI130Offices(),
@@ -160,6 +165,9 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
     getStateProfiles().catch(softFail("immigration-by-state/profiles", null)),
     warnMonth(null, today).catch(softFail("immigration-by-state/warn", null)),
     getFirmRanksSummary().catch(softFail("immigration-by-state/firms", null)),
+    getAsylumMonths().catch(softFail("immigration-by-state/asylum", [])),
+    getFearMonths().catch(softFail("immigration-by-state/fear", [])),
+    getI140Places(i140PlaceOfState(code)).catch(softFail("immigration-by-state/i140", [])),
   ]);
 
   const postedAt = (form: string, subtype: string, office: string): number | null =>
@@ -369,7 +377,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </Link>
         </section>
       ) : null}{" "}
-      <section aria-labelledby="asylum-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="asylum-title" className="mt-12 max-w-5xl">
         <h2 id="asylum-title" className={SECTION_TITLE}>
           {`Asylum office for ${place}`}
         </h2>{" "}
@@ -384,9 +392,35 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           })}
         />{" "}
         {asylum.length > 1 ? <p className="mt-2 text-sm text-muted-foreground">{`Which one is yours depends on your ZIP code.`}</p> : null}{" "}
-        <Link href={`/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}`} className="link mt-2 inline-flex min-h-11 items-center font-bold">
-          <KeepWhole>Every asylum office and its I-589 counts</KeepWhole>
-        </Link>
+        {asylum.filter((o) => asylumYears(asylumMonths, o.name).length).map((o) => (
+          <div key={o.id} className="mt-6">
+            <h3 className={CARD_TITLE}>{`${o.name} asylum office, year by year`}</h3>{" "}
+            <p className="mt-1 text-base leading-relaxed text-soft">
+              <KeepWhole>{ASYLUM_YEARS_NOTE}</KeepWhole>
+            </p>{" "}
+            <div className="mt-3">
+              <AsylumOfficeYears years={asylumYears(asylumMonths, o.name)} place={`the ${o.name} asylum office`} />
+            </div>{" "}
+            <details className="group/fold mt-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                Credible and reasonable fear screenings <FoldCaret />
+              </summary>{" "}
+              <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
+                {SCREENINGS.map((sc) => (
+                  <FearScreeningYears key={sc.id} years={fearYears(fearMonths, sc.id, o.name)} screening={sc.id} place={`the ${o.name} asylum office`} />
+                ))}
+              </div>
+            </details>
+          </div>
+        ))}{" "}
+        <p className="mt-2 flex flex-wrap gap-x-4">
+          <Link href={`/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>Every asylum office and its I-589 counts</KeepWhole>
+          </Link>{" "}
+          <Link href={`/uscis-processing-times/i-589#${ASYLUM_HISTORY_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+            Every office, year by year
+          </Link>
+        </p>
       </section>{" "}
       {detention ? (
         <section aria-labelledby="detention-title" className="mt-12 max-w-3xl">
@@ -406,6 +440,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </Link>
         </section>
       ) : null}{" "}
+      <StateI140 rows={i140} place={i140PlaceOfState(code)} inPlace={place} />{" "}
       {perm || layoffs ? (
         <section aria-labelledby="work-title" className="mt-12 max-w-3xl">
           <h2 id="work-title" className={SECTION_TITLE}>

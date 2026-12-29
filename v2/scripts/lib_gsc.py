@@ -84,21 +84,26 @@ class Tokens:
         return self._token
 
 
-def query(token: str, start: str, end: str, dimensions: list[str], start_row: int = 0) -> list[dict]:
-    """One page of search analytics rows for the days start..end (YYYY-MM-DD, inclusive)."""
+#: Only what Google's own AI features showed and sent (AI Overviews, AI Mode); left out, everything, those included.
+#: Google gives it by day, page and country, never by query.
+AI_ANSWERS = "GENERATIVE_AI"
+
+
+def query(token: str, start: str, end: str, dimensions: list[str], start_row: int = 0, scope: str | None = None) -> list[dict]:
+    """One page of search analytics rows for the days start..end (YYYY-MM-DD, inclusive), of all Search or one `scope` of it."""
     body = {"startDate": start, "endDate": end, "dimensions": dimensions, "rowLimit": ROW_LIMIT, "startRow": start_row,
-            "dataState": "final"}
+            "dataState": "final", **({"scope": scope} if scope else {})}
     req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.loads(r.read()).get("rows", [])
 
 
-def all_rows(token: str, start: str, end: str, dimensions: list[str], max_pages: int = 8) -> list[dict]:
+def all_rows(token: str, start: str, end: str, dimensions: list[str], scope: str | None = None, max_pages: int = 8) -> list[dict]:
     """Every row, a page at a time (the API pages by startRow)."""
     out: list[dict] = []
     for page in range(max_pages):
-        rows = query(token, start, end, dimensions, start_row=page * ROW_LIMIT)
+        rows = query(token, start, end, dimensions, start_row=page * ROW_LIMIT, scope=scope)
         out.extend(rows)
         if len(rows) < ROW_LIMIT:
             break

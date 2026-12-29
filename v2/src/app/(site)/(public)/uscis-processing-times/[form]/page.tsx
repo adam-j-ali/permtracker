@@ -50,12 +50,6 @@ import { StepFigures, WaitingSteps } from "@/components/community/StepFigures";
 import { waitingLine } from "@/lib/stepStages";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
-/** The forms people add under a shared timeline's "Other papers", each with the road the form opens on (null: they pick). */
-const PAPER_SHARE: ReadonlyMap<string, TimelineRoad | null> = new Map([
-  ["I-751", { route: null, basis: "family" }],
-  ["N-400", null],
-]);
-
 /** The step that answers "how soon do people get it?" on each form's page, and what it brings, as a reader calls it. */
 const SOON_STEP: Partial<Record<string, { step: string; title: string }>> = {
   "I-131": { step: "i485-ap", title: "How soon do people get advance parole?" },
@@ -73,6 +67,8 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
 };
 
 import { getFormEditions } from "@/lib/db/formEditions";
+import { POSTED_DECIDED_ID, POSTED_DECIDED_TITLE } from "@/components/uscis/PostedDecided";
+import { getPostedDecided } from "@/lib/db/postedDecided";
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
@@ -94,9 +90,8 @@ import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, ge
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { TpsCountryWaits } from "@/components/community/TpsCountryWaits";
-import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { easternDay } from "@/lib/time";
@@ -188,6 +183,8 @@ import { I130Offices } from "@/components/uscis/I130Offices";
 import { ASYLUM_BY_OFFICE_ID, ASYLUM_BY_OFFICE_LABEL, AsylumByOffice } from "@/components/uscis/AsylumByOffice";
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
+import { AsylumHistory, ASYLUM_HISTORY_ID, ASYLUM_HISTORY_LABEL, FearScreenings, FEAR_SCREENINGS_ID, FEAR_SCREENINGS_LABEL } from "@/components/uscis/AsylumHistory";
+import { getAsylumMonths, getFearMonths } from "@/lib/db/uscisRecords";
 import { ASYLUM_INVITED_LABEL, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
 import { ASYLUM_REPORTED_ID } from "@/components/uscis/AsylumWaits";
 import { openForms } from "@convex/lib/formTimeline";
@@ -758,6 +755,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const startLine = fresh && start && startPoints.length > 1 ? postedLine(fresh, choices, start.choice, start.office, startPoints) : null;
   const keyHistory = key && start?.choice.subtype === key.time.subtype && start.office === key.time.code ? startPoints : [];
   const keyYear = yearChange(keyHistory);
+  // Whether the form's decisions page sets this posted time beside what became of each filing month.
+  const thenAndNow = isMonthForm(page.form)
+    ? await getPostedDecided(page.form).catch(softFail("uscis-processing-times/[form]/page.postedDecided", null))
+    : null;
   // The I-140's Nebraska and Texas centers stopped posting times of their own: said with the day, from the postings
   // held for the EB-2 row (every employment category moved on the same days).
   const movedOffices =
@@ -776,6 +777,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       : [null, null];
   // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
   const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
+  // The asylum offices' own record by year, on the I-589 page. A failed read loses only its two sections.
+  const [asylumMonths, fearMonths] = page.form === "I-589"
+    ? await Promise.all([
+        getAsylumMonths().catch(softFail("uscis-processing-times/[form]/page.asylumMonths", [])),
+        getFearMonths().catch(softFail("uscis-processing-times/[form]/page.fearMonths", [])),
+      ])
+    : [[], []];
   // What people's shared asylum timelines add up to. A failed read loses only its figures.
   const asylumShared = page.form === "I-589" && ASYLUM_TIMELINES_OPEN;
   const asylumFigures = asylumShared ? await getAsylumFigures().catch(softFail("uscis-processing-times/[form]/page.asylumFigures", null)) : null;
@@ -1030,32 +1038,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // People's reported cases, beside USCIS's figures or on their own when USCIS's quarterly file isn't loaded:
   // the reported figures never wait on the official read.
   // Where people read the reported figures, they can add their own (Dec 8 2026: a reader asked a group for regular
-  // I-140 dates, and the page offered none): the same form the timelines page carries, folded to one line.
-  const shareYours = (
-    <div className="mt-6 max-w-3xl">
-      <p className="text-base leading-relaxed text-soft">
-        <KeepWhole>{`Waiting on your ${page.form}, or decided? Add your dates. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
-      </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
-    </div>
-  );
-  // A form that comes after the green card has no step of its own on a timeline: it's one of the "Other papers" there.
-  const sharePaper = ownForm || PAPER_SHARE.has(page.form) ? (
-    <div className="mt-6 max-w-3xl">
-      <p className="text-base leading-relaxed text-soft">
-        <KeepWhole>{`Filed an ${page.form}? Add its days${ownForm ? "" : " under Other papers, with at least one date from your green card"}. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
-      </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ownForm ? { route: null, basis: ownForm } : PAPER_SHARE.get(page.form)} className="mt-2" />
-    </div>
-  ) : page.form === "I-129F" ? (
-    <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
-      <KeepWhole>{"Had your K-1 interview? "}</KeepWhole>
-      <Link href="/consular-posts" className="link">
-        Pick your consulate
-      </Link>{" "}
-      <KeepWhole>{"and add your I-129F's days with your report."}</KeepWhole>
-    </p>
-  ) : null;
+  // I-140 dates, and the page offered none), and on a form shared on its own whether or not anyone has yet.
+  const reads = (page.form === "I-140" && summary !== null) || reportedSteps.some((st) => st.median !== null);
+  const shareYours = reads || summary ? <ShareFormDates form={page.form} /> : null;
   const soon = SOON_STEP[page.form];
   const soonFigure = soon ? reportedSteps.find((st) => st.id === soon.step) : undefined;
   const stepChoices = soonFigure ? await getStepChoices().catch(softFail("uscis-processing-times/step-choices", null)) : null;
@@ -1166,7 +1151,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}
       <StepPlacesSection data={places} foldOnPhone foldOnWide />{" "}
       {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} premium={premiumSpeed} /> : null}{" "}
-      {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : summary ? sharePaper : null}
+      {shareYours}
     </>
   );
 
@@ -1250,6 +1235,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: asylumFigures ? ASYLUM_REPORTED_LABEL : ASYLUM_INVITED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(page.form === "I-589" ? [{ id: ASYLUM_BY_OFFICE_ID, label: ASYLUM_BY_OFFICE_LABEL }] : []),
+    ...(asylumMonths.length ? [{ id: ASYLUM_HISTORY_ID, label: ASYLUM_HISTORY_LABEL }] : []),
+    ...(fearMonths.length ? [{ id: FEAR_SCREENINGS_ID, label: FEAR_SCREENINGS_LABEL }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
@@ -1321,7 +1308,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {movedOffices ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
             {keepWhole(
-              `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of their own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
+              `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of ${movedOffices.several ? "their" : "its"} own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
             )}
           </p>
         ) : null}{" "}
@@ -1351,6 +1338,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </ul>
           </FinePrint>
         ))}{" "}
+        {thenAndNow ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed">
+            <Link href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
+              <span>{POSTED_DECIDED_TITLE}</span>
+            </Link>
+          </p>
+        ) : null}{" "}
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
         <div id="posted-follow" className="scroll-mt-24">
           <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
@@ -2240,6 +2234,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {asylumShared ? <AsylumReported figures={asylumFigures} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
       {page.form === "I-589" ? <AsylumByOffice /> : null}{" "}
+      {page.form === "I-589" ? <AsylumHistory rows={asylumMonths} /> : null}{" "}
+      {page.form === "I-589" ? <FearScreenings rows={fearMonths} /> : null}{" "}
       {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
       {page.form === "I-130" ? (
@@ -2370,7 +2366,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
   <GuidesFor page={`/uscis-processing-times/${page.slug}`} />{" "}
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : []), ...(asylumMonths.length ? ["uscis-asylum-office-months"] : []), ...(fearMonths.length ? ["uscis-fear-office-months"] : [])]}
   />
         </>
       }

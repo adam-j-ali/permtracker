@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { LineChart } from "@/components/numbers/LineChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -20,12 +21,14 @@ import { getN400Follow } from "@/lib/db/n400Follow";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
 import { N400Replays } from "@/components/uscis/N400Replays";
+import { PostedDecided } from "@/components/uscis/PostedDecided";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { ZipSection } from "@/components/uscis/ZipSection";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
+import { getPostedDecided } from "@/lib/db/postedDecided";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
 import { replay, yearAhead, yearSpeed, type LineReplay, type N400Line } from "@/lib/n400Line";
@@ -60,11 +63,12 @@ export const revalidate = 604800;
 const lower = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
 
 export default async function N400ByFieldOfficePage() {
-  const [counts, posted, military, follow] = await Promise.all([
+  const [counts, posted, military, follow, postedThen] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office.military", null)),
     getN400Follow(),
+    getPostedDecided("N-400").catch(softFail("n400-by-field-office.posted", null)),
   ]);
   const country = counts ? countryMonths(counts.country) : [];
   const all = counts ? officeQuarters(counts, WHOLE_COUNTRY) : [];
@@ -187,11 +191,18 @@ export default async function N400ByFieldOfficePage() {
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>{`${fastestWords} Speeds change, so read a very long wait as a warning, and look again when USCIS posts new counts.`}</KeepWhole>
           </p>{" "}
-          <OfficeWaits waits={waits} />
+          <OfficeWaits waits={waits} />{" "}
+          <p className="mt-4">
+            <a href="#two-offices" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"Compare two field offices for your own N-400 filing day"}</KeepWhole>
+            </a>
+          </p>
         </section>
       ) : null}{" "}
 
       <PostedFollowForm form="N-400" source="n400-field-office-page" className="mt-8 max-w-3xl border-2 border-border bg-card p-5" />{" "}
+
+      {postedThen ? <PostedDecided form="N-400" data={postedThen} className="mt-12" /> : null}{" "}
 
       {months.length > 0 ? (
         <PhonePart row title="Every filing month still open" line={now ? `Halfway through ${monthYear(now.line.front)}.` : undefined}>
@@ -253,6 +264,13 @@ export default async function N400ByFieldOfficePage() {
         </PhonePart>
       ) : null}{" "}
 
+      <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
+        <h2 id="your-dates-title" className={SECTION_TITLE}>
+          <KeepWhole>{"Add your N-400's dates"}</KeepWhole>
+        </h2>{" "}
+        <ShareFormDates form="N-400" className="mt-2" />
+      </section>{" "}
+
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>
           <KeepWhole>{"Questions about N-400 times"}</KeepWhole>
@@ -268,6 +286,7 @@ export default async function N400ByFieldOfficePage() {
             ["/uscis-decisions/n-400", "N-400 approvals this month, day by day"],
             ["/uscis-case-status/n-400", "What each N-400 status means, and how to track yours"],
             ["/tools/n400-early-filing", "The first day you can file the N-400"],
+            ["/tools/n400-physical-presence", "Your days outside the US for the N-400"],
             ["/guides/new-n-400-form", "The new N-400 form"],
             ["/guides/n-400-good-moral-character", "What can hurt an N-400: benefits, child support, taxes, arrests"],
             ["/i485-by-field-office", "Green cards (I-485) at every field office"],

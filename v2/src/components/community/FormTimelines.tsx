@@ -1,7 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@convex/_generated/api";
-import { formDates, ROUND_WORDS, type FormDateId, type FormTimelineId } from "@convex/lib/formTimeline";
+import { classLabel, formDates, ROUND_WORDS, type FormDateId, type FormTimelineId } from "@convex/lib/formTimeline";
 import { MarkKey, markLook, StepTrack, trackSpan } from "@/components/community/TimelineBoard";
 import { ChartTips } from "@/components/data/ChartTips";
 import { PageSection } from "@/components/data/PageSection";
@@ -12,7 +12,7 @@ import { officeByCode } from "@/lib/uscisOffices";
 
 /**
  * The timelines of one form people shared on its own and chose to list, on that form's page: one row each, the days from its
- * filing to each step, and its office, or whether it's a first request, once enough of them say the same (convex/communityTimelines.ts
+ * filing to each step, and its office, visa class, or whether it's a first request, once enough of them say the same (convex/communityTimelines.ts
  * `afterCard`), drawn as the green card list draws a case. The query sends rows only once enough people have listed theirs. Draws nothing before.
  */
 
@@ -70,7 +70,7 @@ export function FormTimelines({ form, name, view }: { form: FormTimelineId; name
                 <th scope="row" className={`${cell} text-left font-semibold`}>
                   {`${short(r.steps.at(-1)?.id ?? "")} `}
                   {/* Each only once enough listed timelines say the same. */}
-                  {[r.office && officeByCode(r.office) ? `${name} at ${officeByCode(r.office)!.name}` : null, r.round ? ROUND_WORDS[form]?.[r.round] : null].map((said) =>
+                  {[r.office && officeByCode(r.office) ? `${name} at ${officeByCode(r.office)!.name}` : null, r.visaClass ? classLabel(r.visaClass) : null, r.round ? ROUND_WORDS[form]?.[r.round] : null].map((said) =>
                     said ? (
                       <span key={said} className="block text-sm font-normal text-muted-foreground"><KeepWhole>{said}</KeepWhole></span>
                     ) : null,

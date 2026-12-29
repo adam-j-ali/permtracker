@@ -1467,6 +1467,29 @@ def check_unread_uscis_reports(db) -> int:
     return 0
 
 
+AGENCY_LISTS_DAYS = 3
+
+
+def check_agency_lists(db) -> int:
+    """Warn when an agency's own list names a form or a report this side says nothing about, no longer names one, or
+    hasn't been read for AGENCY_LISTS_DAYS (scripts/watch_agency_lists.py). Never a failure: what to do is a person's call."""
+    try:
+        got = query_rows(db, "SELECT json FROM perm_docs WHERE key = 'agency_lists'")
+        lists = json.loads(got[0][0]) if got else {}
+    except (RuntimeError, ValueError, TypeError) as exc:
+        print(f"agencies' own lists: unreadable ({str(exc)[:100]})")
+        return 0
+    for name, r in lists.items():
+        news = [f"{word} {', '.join(r[key])}" for key, word in (("added", "new:"), ("gone", "gone:")) if r[key]]
+        if (today_et() - datetime.date.fromisoformat(r["readOn"])).days > AGENCY_LISTS_DAYS:
+            news.append(f"not read since {r['readOn']}")
+        print(f"{name:22s} {r['listed']} on {r['agency']}'s page, read {r['readOn']}  {'; '.join(news) + '  UNREAD' if news else 'ok'}")
+        if news:
+            print(f"::warning::{r['agency']}'s own list ({r['page']}): {'; '.join(news)}. A new name gets a line where "
+                  "scripts/data/agency_lists.json says the list is known")
+    return 0
+
+
 def check_posted_vs_typed(db) -> int:
     """Warn when the typed I-140 figures (the fallback in i140ProcessingTimes.ts) differ from USCIS's newest posting,
     as the posted-times loader compared them (`handCheck` in perm_docs['uscis_posted_times']). Never a failure: the
@@ -1879,6 +1902,7 @@ def main() -> int:
     check_policy_sources(db)          # a warning only; see its docstring
     check_data_gov_key(db)            # a warning only; see its docstring
     check_unread_uscis_reports(db)    # a warning only; see its docstring
+    check_agency_lists(db)            # a warning only; see its docstring
     check_browser_timers(db)          # a warning only; see its docstring
     check_posted_vs_typed(db)         # a warning only; see its docstring
     check_consular_facts()            # a warning only; see its docstring

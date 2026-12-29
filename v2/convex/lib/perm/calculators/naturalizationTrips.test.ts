@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { n400TripsCheck } from './naturalizationTrips';
+import { n400FirstFilingDay, n400RefileDay, n400TripsCheck, overlappingTrips } from './naturalizationTrips';
 
-// USCIS Policy Manual, Volume 12, Part D, Chapters 3 and 4, and Part G, Chapter 3 (current as of Dec 9 2026).
+// USCIS Policy Manual, Volume 12, Part D, Chapters 3 and 4, and Part G, Chapter 3 (current as of Dec 18 2026), and
+// 8 CFR 316.5(c)(1).
 describe('n400TripsCheck', () => {
   it('counts the day of leaving and the day of coming back as days in the US', () => {
     const r = n400TripsCheck({ path: 'five', filingOn: '2026-12-14', trips: [{ left: '2026-03-01', returned: '2026-03-12' }] });
@@ -53,10 +54,10 @@ describe('n400TripsCheck', () => {
     expect(short.presenceMet).toBe(false);
   });
 
-  it('counts only the part of a trip inside the period, and still names a long trip that reaches into it', () => {
+  it('counts and judges only the part of a trip inside the period', () => {
     const r = n400TripsCheck({ path: 'three', filingOn: '2026-12-14', trips: [{ left: '2023-06-01', returned: '2024-01-04' }] });
     // The period starts 2023-12-14: abroad Dec 14 to Jan 3 inside it, 21 days.
-    expect(r.trips[0]).toMatchObject({ inPeriod: 21, verdict: 'presumed' });
+    expect(r.trips[0]).toMatchObject({ daysAbroad: 216, inPeriod: 21, verdict: 'fine' });
     // A trip wholly before the period plays no part.
     const before = n400TripsCheck({ path: 'three', filingOn: '2026-12-14', trips: [{ left: '2020-01-01', returned: '2021-06-01' }] });
     expect(before.trips[0]).toMatchObject({ inPeriod: 0, verdict: 'outside' });
@@ -64,5 +65,55 @@ describe('n400TripsCheck', () => {
 
   it('refuses a trip that comes back before it left', () => {
     expect(() => n400TripsCheck({ path: 'five', filingOn: '2026-12-14', trips: [{ left: '2026-03-12', returned: '2026-03-01' }] })).toThrow();
+  });
+
+  // Part D, Chapter 3: left January 1, 2010, back January 2, 2011, a year's absence of exactly 365 days.
+  it('follows the Policy Manual example of a year abroad, filing day by filing day', () => {
+    const trips = [{ left: '2010-01-01', returned: '2011-01-02' }];
+    const at = (filingOn: string) => n400TripsCheck({ path: 'five', filingOn, trips }).trips[0]!.verdict;
+    expect(at('2015-01-02')).toBe('breaks');
+    expect(at('2015-01-03')).toBe('presumed');
+    expect(at('2015-07-05')).toBe('presumed');
+    expect(at('2015-07-06')).toBe('fine');
+    expect(n400RefileDay('five', trips[0]!)).toBe('2015-01-03');
+    expect(n400FirstFilingDay({ path: 'five', from: '2012-01-01', trips })).toBe('2015-01-03');
+    expect(n400FirstFilingDay({ path: 'five', from: '2012-01-01', trips, unpresumed: true })).toBe('2015-07-06');
+  });
+
+  it('gives the refile day two years and one day after the return on the three-year path', () => {
+    expect(n400RefileDay('three', { left: '2024-01-01', returned: '2025-03-01' })).toBe('2027-03-02');
+  });
+
+  it('gives the later refile day when a leap year leaves 365 days of the trip in the period', () => {
+    // Four years and a day after January 2, 2025 is January 3, 2029; the period then starts January 3, 2024, a leap
+    // year, with 365 days of the trip still inside it.
+    const trip = { left: '2023-06-01', returned: '2025-01-02' };
+    expect(n400RefileDay('five', trip)).toBe('2029-01-04');
+  });
+
+  it('counts a February 29 return on March 1 in a year without one', () => {
+    expect(n400RefileDay('three', { left: '2022-01-01', returned: '2024-02-29' })).toBe('2026-03-02');
+  });
+
+  it('finds the first filing day the presence count is met', () => {
+    const trips = [
+      { left: '2024-01-01', returned: '2024-06-29' },
+      { left: '2024-08-01', returned: '2025-01-27' },
+      { left: '2025-03-01', returned: '2025-08-28' },
+      { left: '2025-10-01', returned: '2025-10-15' },
+    ];
+    // A day short on December 14. The first day abroad, January 2, 2024, leaves the period for filing on January 3.
+    expect(n400FirstFilingDay({ path: 'three', from: '2026-12-14', trips })).toBe('2027-01-03');
+    expect(n400FirstFilingDay({ path: 'five', from: '2026-12-14', trips })).toBe('2026-12-14');
+  });
+
+  it('refuses trips whose days abroad overlap, and takes ones that meet on a day', () => {
+    const over = [{ left: '2025-01-01', returned: '2025-02-01' }, { left: '2025-01-15', returned: '2025-03-01' }];
+    expect(overlappingTrips(over)).toEqual([0, 1]);
+    expect(() => n400TripsCheck({ path: 'five', filingOn: '2026-12-14', trips: over })).toThrow(/overlap/);
+    expect(overlappingTrips([over[0]!, { left: '2025-02-01', returned: '2025-03-01' }])).toBeNull();
+    expect(overlappingTrips([over[0]!, { left: '2025-01-10', returned: '2025-01-10' }])).toBeNull();
+    // A long trip holding two short ones is caught against the second as well.
+    expect(overlappingTrips([{ left: '2025-01-01', returned: '2025-06-01' }, { left: '2025-07-01', returned: '2025-07-05' }, { left: '2025-03-01', returned: '2025-03-05' }])).toEqual([0, 2]);
   });
 });

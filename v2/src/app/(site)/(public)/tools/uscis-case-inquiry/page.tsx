@@ -5,10 +5,20 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { UscisCaseTimeline, type InquiryRow } from "@/components/tools/UscisCaseTimeline";
+import { UscisCaseTimeline, type CaseExtras, type FiledWithYou, type InquiryRow } from "@/components/tools/UscisCaseTimeline";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { getOpenOdds } from "@/lib/db/uscisDecisions";
+import { getSampleMonths } from "@/lib/db/uscisSample";
+import { estimateMonthsAhead } from "@/lib/monthAhead";
+import { decidedShares, formFollow } from "@/lib/monthFollow";
+import { queryStatic } from "@/lib/convexStatic";
+import { api } from "@convex/_generated/api";
+import { softFail } from "@/lib/softRead";
+import { formPage } from "@/lib/uscisForms";
+import { formMonthPath } from "@/lib/uscisMonthShare";
+import { N400_OFFICES_PATH } from "@/lib/uscisOffices";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { medianCoversWholeForm, medianLineFor, pickMedian } from "@/lib/uscisInquiry";
@@ -21,19 +31,19 @@ import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
- * A USCIS case on its own calendar: from the form, the office and the receipt date, the day half of such cases
- * were decided by, the day eight in ten were, and the day USCIS will take a question about it.
+ * A USCIS case on its own calendar: from the form, the office and the receipt date, when it's likely decided by our
+ * own counts (src/lib/caseAnswer.ts), then USCIS's posted time and the day USCIS will take a question about it.
  *
- * Every figure is USCIS's own. The posted time and the inquiry cutoff come from its processing-times page as
+ * The posted figures are USCIS's own. The posted time and the inquiry cutoff come from its processing-times page as
  * posted (`getUscisPosted`, expired by /api/revalidate-uscis-times the run a new posting is copied), and the
  * median from its quarterly report, only where a line of that report counts the same cases as the posted
  * category (`medianLineFor`). A failed read of the posting throws, so the page keeps its last good render; the
  * quarterly report is a soft read, and without it the page shows the posted figures alone.
  */
 
-const TITLE = "USCIS Case Inquiry Date Calculator";
+const TITLE = "When will USCIS decide my case? Dates by form";
 const DESCRIPTION =
-  "From your form, office and receipt date: when half of such cases were decided, when 8 in 10 were, and the day USCIS will take a question about yours.";
+  "Pick your form, office and receipt date: when cases like yours are likely decided, what USCIS posts, and the day you can ask about yours.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -45,6 +55,10 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 const FAQS = [
+  {
+    q: "When will USCIS decide my case?",
+    a: "It depends on the form, the office and the day you filed. For many forms we estimate how many of the people who filed your month will be decided 3, 6 and 12 months from now, at the pace USCIS has just worked at. For an N-400 we estimate it from your field office's own counts. Beside either one is the time USCIS posts, which looks back at cases it already finished.",
+  },
   {
     q: "When can I ask USCIS about my case?",
     a: "Once it has waited longer than the time USCIS took to finish 93% of similar cases. USCIS's processing-times page turns that into a receipt date for each form, category and office: a case received before it may be asked about. Where USCIS posts no time for a form, its default is six months from the receipt date. For Form I-129 and Form I-129CW it counts 130% of the cycle time instead, already worked into the date it posts.",
@@ -79,7 +93,7 @@ const FAQS = [
   },
   {
     q: "Is anything I type here sent anywhere?",
-    a: "No. The dates and the note are worked out in your browser. The page stores nothing and sends nothing.",
+    a: "Your dates and the note are worked out in your browser and aren't sent. For an N-400 the page asks our server for the picked office's counts, and an email follow sends the address and what you follow.",
   },
   {
     q: "Is this legal advice?",
@@ -87,11 +101,17 @@ const FAQS = [
   },
 ];
 
+/** How far back a receipt date finds its month's decided share: older cases are nearly all decided or long past asking. */
+const SHARE_MONTHS = 48;
+
 export default async function UscisCaseInquiryPage() {
-  const [posted, quarter] = await Promise.all([
+  const [posted, quarter, sample, odds, followOpen] = await Promise.all([
     getUscisPosted(),
     // Both reads throw when the database can't be read: the page then keeps its last good render for the week.
     getUscisFormQuarter(),
+    getSampleMonths().catch(softFail("tools/uscis-case-inquiry.sampleMonths", null)),
+    getOpenOdds().catch(softFail("tools/uscis-case-inquiry.openOdds", null)),
+    queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("tools/uscis-case-inquiry.followOpen", false)),
   ]);
   const medians = quarter?.forms ?? [];
   const quarterName = quarter ? quarterLabel(quarter.fy, quarter.quarter) : "";
@@ -113,6 +133,35 @@ export default async function UscisCaseInquiryPage() {
   const formNames: Record<string, string> = {};
   for (const m of medians) if (!formNames[m.form]) formNames[m.form] = m.title.replace(/\s*\([^)]*\)\s*$/, "");
 
+  // Only forms with a page of their own: that page is where a month's answer opens.
+  const filedWithYou: FiledWithYou | null = sample
+    ? {
+        asOf: sample.as_of,
+        forms: Object.fromEntries(
+          [...new Set(rows.map((row) => row.form))].flatMap((form) => {
+            const page = formPage(form.toLowerCase());
+            const shares = page ? decidedShares(sample, form, SHARE_MONTHS) : null;
+            if (!page || !shares?.size) return [];
+            const officesHref = form === "N-400" ? N400_OFFICES_PATH : undefined;
+            return [[form, { shares: Object.fromEntries(shares), monthHref: formMonthPath(page.slug, "{month}"), officesHref }]];
+          }),
+        ),
+      }
+    : null;
+
+  const posts = [...new Set(rows.map((row) => row.form))];
+  const extras: CaseExtras = {
+    outlooks: Object.fromEntries(posts.flatMap((form) => {
+      const outlook = estimateMonthsAhead(odds, sample, form);
+      return outlook ? [[form, outlook]] : [];
+    })),
+    follows: Object.fromEntries(posts.flatMap((form) => {
+      const follow = followOpen && sample ? formFollow(sample, form) : null;
+      return follow ? [[form, follow]] : [];
+    })),
+    postedFollows: posts.filter((form) => formPage(form.toLowerCase())),
+  };
+
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -122,18 +171,18 @@ export default async function UscisCaseInquiryPage() {
         <PagePicture name="find" />{" "}
         <h1 className={PAGE_TITLE}>When will USCIS decide my case, and when can I ask?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          You can ask USCIS about a case once your receipt date is earlier than the one it posts for your form and office.
+          When USCIS decides your case depends on your form, your office and the day you filed.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          {`Pick your form and office and type your date. The day you can ask comes from USCIS's own figures${
-            posted ? `, posted ${longDate(posted.published) ?? posted.published}` : ""
-          }.`}
+          {`Pick them and type your date for the likely answer, USCIS's own posted time${
+            posted ? ` of ${longDate(posted.published) ?? posted.published}` : ""
+          } and the day you can ask.`}
         </p>
       </header>
       <section data-embed="uscis-case-inquiry" className="mt-10">
         {rows.length > 0 && posted ? (
           <SearchParamsBoundary>
-            <UscisCaseTimeline rows={rows} published={posted.published} formNames={formNames} />
+            <UscisCaseTimeline rows={rows} published={posted.published} formNames={formNames} filedWithYou={filedWithYou} extras={extras} />
           </SearchParamsBoundary>
         ) : (
           <p className="object p-5 text-base leading-relaxed sm:p-8">

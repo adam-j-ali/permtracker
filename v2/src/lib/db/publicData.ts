@@ -1212,7 +1212,9 @@ function wageWhere(f: WageFilters): { sql: string; args: unknown[] } {
   const args: unknown[] = [];
   const status = f.status ?? "certified";
   if (status !== "all") {
-    parts.push("status = ?");
+    // With a job and a state both picked, the plus keeps SQLite off the (job, status) index, which read every filing of
+    // the job in the country for one state's few hundred (0.19 s against 0.006, Dec 29 2026): it takes (state, job).
+    parts.push(f.socCode && f.state ? "+status = ?" : "status = ?");
     args.push(status);
   }
   if (f.socCode) {

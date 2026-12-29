@@ -6,6 +6,7 @@
  * The nightly history load writes the figures and expires the page (api/revalidate-uscis-sample).
  */
 
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -51,6 +52,8 @@ import { formMonthRow } from "@/lib/uscisMonthShare";
 import { waitsOf } from "@/lib/weeklyWaits";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PostedDecided } from "@/components/uscis/PostedDecided";
+import { getPostedDecided } from "@/lib/db/postedDecided";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -83,7 +86,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const page = formPage((await params).form);
   if (!page || !isMonthForm(page.form)) notFound();
   const { form, slug } = page;
-  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces, moves, countedForms, rfe, letters] = await Promise.all([
+  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces, moves, countedForms, rfe, letters, postedDecidedData] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render.
     getMonthSoFar(),
     getUscisMonthly().catch(softFail("uscis-decisions/[form].monthly", null)),
@@ -97,6 +100,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
     getDecisionForms().catch(softFail("uscis-decisions/[form].forms", [])),
     getSampleRfe().catch(softFail("uscis-decisions/[form].rfe", null)),
     getDecisionLetters().catch(softFail("uscis-decisions/[form].letters", null)),
+    getPostedDecided(form).catch(softFail("uscis-decisions/[form].posted", null)),
   ]);
   const waits = waitsOf(allWaits, form);
   const stopped = paceOf(paces, form, easternDay());
@@ -180,6 +184,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         </section>
       ) : null}{" "}
       {pace ? <MonthDays pace={pace} official={official} /> : null}{" "}
+      {postedDecidedData ? <PostedDecided form={form} data={postedDecidedData} className="mt-12" /> : null}{" "}
       <MovesByDay doc={moves} form={form} className="mt-12" />{" "}
       <DecisionLetters doc={letters} rfe={rfe} form={form} className="mt-12" />{" "}
       <WeekAgainstLast doc={weeks} form={form} className="mt-12" />{" "}
@@ -190,6 +195,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           </SearchParamsBoundary>
         </section>
       ) : null}{" "}
+      <ShareFormDates form={form} className="mt-12" />{" "}
       {faqs.length ? (
         <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
           <JsonLdScript schema={getFAQPageSchema(faqs)} />{" "}
@@ -212,7 +218,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           </Link>
         </p>
       </section>{" "}
-      <DataProvenance datasets={["uscis-sample"]} className="mt-10" />
+      <DataProvenance datasets={postedDecidedData ? ["uscis-sample", "uscis-posted-times"] : ["uscis-sample"]} className="mt-10" />
     </div>
   );
 }

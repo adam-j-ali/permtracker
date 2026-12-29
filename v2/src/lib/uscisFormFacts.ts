@@ -58,7 +58,10 @@ export interface FormFacts {
   checklist?: { href: string; read: string; pdf?: boolean };
 }
 
-const fee = (topic: number, lines: readonly FeeLine[], plus?: string, read: string = FEE_SCHEDULE.readIso): FormFacts["fee"] => ({
+/** One fee entry: the lines, what goes with them, and the schedule page it was read from. */
+export type FeeFacts = NonNullable<FormFacts["fee"]>;
+
+export const fee = (topic: number, lines: readonly FeeLine[], plus?: string, read: string = FEE_SCHEDULE.readIso): FormFacts["fee"] => ({
   lines,
   ...(plus ? { plus } : {}),
   source: `${USCIS}/g-1055?topic_id=${topic}`,
@@ -95,7 +98,7 @@ const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 const S = FEE_SCHEDULE;
 const FEE_WAIVER = "Some can ask for a fee waiver on Form I-912.";
-const ASYLUM_FEE = `Plus a $${S.asylumProgramFee.regular} Asylum Program Fee ($${S.asylumProgramFee.small} for a small employer or a self-petitioner, none for a nonprofit).`;
+export const ASYLUM_FEE = `Plus a $${S.asylumProgramFee.regular} Asylum Program Fee ($${S.asylumProgramFee.small} for a small employer or a self-petitioner, none for a nonprofit).`;
 
 /** By the form's name as the form pages print it (FormPage.form). */
 export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {

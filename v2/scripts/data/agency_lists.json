@@ -1,0 +1,743 @@
+{
+ "about": "The pages where an agency lists its own forms or reports. scripts/watch_agency_lists.py reads each one every day and compares every name on it with what this file (`known`: each name and what the site does about it, or the file it names) says about it, so a form or a report the site has nothing for is noticed the day it's listed. A line beginning 'Next' is a report worth loading. `find` is a pattern whose first group is one name; `fold` and `strip` turn a dated file name into its report's name, so next quarter's file is the same report; `as_one` gives one name to a family of files; `pages` are read after `page`; `walk` takes the names another job already read; `atLeast` is the fewest names a whole list can hold, and a list with fewer wasn't read.",
+ "lists": [
+  {
+   "id": "uscis-forms",
+   "agency": "USCIS",
+   "what": "form",
+   "page": "https://www.uscis.gov/forms/all-forms",
+   "find": "link--form-title\">\\s*([^<|]+?)\\s*\\|",
+   "atLeast": 95,
+   "known": "form_coverage.json"
+  },
+  {
+   "id": "dol-forms",
+   "agency": "Labor Department",
+   "what": "form",
+   "page": "https://www.dol.gov/agencies/eta/foreign-labor/forms",
+   "find": ">\\s*(?:H-2B )?(?:Form )?(ETA[ -]\\d{3,4}(?:-?[A-D]\\b)?)",
+   "atLeast": 13,
+   "known": {
+    "ETA-9089": "The PERM application: /case-search, live and from DOL's file.",
+    "ETA-9141": "The prevailing wage request: /pwd-cases, live and from DOL's file.",
+    "ETA-9141C": "The CW-1 wage request: /seasonal-cases, beside the CW-1 application.",
+    "ETA-9035": "The H-1B labor condition application: /lca-cases, live and from DOL's file.",
+    "ETA-9142A": "The H-2A application: /seasonal-cases, live and from DOL's file.",
+    "ETA-9142B": "The H-2B application: /seasonal-cases, live and from DOL's file.",
+    "ETA-9142C": "The CW-1 application: /seasonal-cases, live and from DOL's file.",
+    "ETA-790": "The H-2A job order, filed with the ETA-9142A: its job is on that case's page.",
+    "ETA-790A": "The H-2A job order, filed with the ETA-9142A: its job is on that case's page.",
+    "ETA-9142-B": "The yearly attestation for the extra H-2B visas, kept by the employer: no case of its own.",
+    "ETA-9155": "The old H-2B registration, no longer taken.",
+    "ETA-9165": "The employer's own wage survey, filed with an H-2B wage request.",
+    "ETA-9033": "For ships' crews working at the docks: a few a year.",
+    "ETA-9033-A": "For ships' crews working at the docks in Alaska: a few a year.",
+    "ETA-232": "A state's farm wage survey: nobody's case.",
+    "ETA 385": "The handbook for a state's farm wage survey: nobody's case."
+   }
+  },
+  {
+   "id": "eoir-forms",
+   "agency": "immigration courts",
+   "what": "form",
+   "page": "https://www.justice.gov/eoir/eoir-forms",
+   "find": "usa-accordion__button\\\"[^>]*>\\s*([A-Z]+[ -][0-9][0-9A-Z/]*)(?:\\s|&nbsp;)+-",
+   "atLeast": 22,
+   "known": {
+    "EOIR 26": "The appeal of a judge's decision: /immigration-appeals and its guide.",
+    "EOIR 26A": "A fee waiver, filed with the appeal or the application it's for.",
+    "EOIR 27": "The lawyer's or helper's own paper in somebody's case.",
+    "EOIR 28": "The lawyer's or helper's own paper in somebody's case.",
+    "EOIR 29": "The appeal of a USCIS family petition's denial: on USCIS's list too (form_coverage.json).",
+    "EOIR 30": "For the office that hears employers' cases: nobody's immigration case.",
+    "EOIR 31": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 31A": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 33/BIA": "The address change for an appeal.",
+    "EOIR 33/IC": "The address change for a court case: the guide on checking a court case.",
+    "EOIR 40": "For cases begun before April 1997: no new ones come.",
+    "EOIR 42A": "Cancellation of removal for a green card holder: decided inside the court case (/immigration-courts/explore).",
+    "EOIR 42B": "Cancellation of removal for somebody without a green card: decided inside the court case (/immigration-courts/explore).",
+    "EOIR 44": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 45": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 56": "About lawyers and legal organizations: nobody's immigration case.",
+    "EOIR 58": "For the office that hears employers' cases: nobody's immigration case.",
+    "EOIR 59": "A records request.",
+    "EOIR 60": "The lawyer's or helper's own paper in somebody's case.",
+    "EOIR 61": "The lawyer's or helper's own paper in somebody's case.",
+    "G-28": "USCIS's form: on its own list (form_coverage.json).",
+    "I-130": "USCIS's form: on its own list (form_coverage.json).",
+    "I-140": "USCIS's form: on its own list (form_coverage.json).",
+    "I-290B": "USCIS's form: on its own list (form_coverage.json).",
+    "I-485": "USCIS's form: on its own list (form_coverage.json).",
+    "I-589": "USCIS's form: on its own list (form_coverage.json).",
+    "I-881": "USCIS's form: on its own list (form_coverage.json)."
+   }
+  },
+  {
+   "id": "uscis-data",
+   "agency": "USCIS",
+   "what": "data report",
+   "page": "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data",
+   "walk": "uscis_data_files",
+   "find": "([^\\n]+)",
+   "fold": true,
+   "strip": "^(?:ped|apso) ?",
+   "as_one": [
+    [
+     "cfprocessing|top5 cf|characteristicspeople",
+     "credible and reasonable fear reports (old)"
+    ],
+    [
+     "ead expiration",
+     "answers to members of Congress (old)"
+    ],
+    [
+     "affirmative ?asylum|\\d*asylum ?stat|asylum ?office ?workload|additionalstatistic|^ngo |artesia|refugees asylum parole|psg claims",
+     "affirmative asylum statistics (old)"
+    ],
+    [
+     "nacara",
+     "nacara reports (old)"
+    ],
+    [
+     "^(?!asylumdivision).*(?:cf ?and ?rf|credible ?(?:and ?)?(?:reasonable ?)?fear|cred ?fear|crediblefear|reasonable ?fear|reasonablefear|^cf |^rf |cumulative cf|rfr|credible reasonable)",
+     "credible and reasonable fear reports (old)"
+    ],
+    [
+     "^asylumdivisionquarterlystats",
+     "asylum division quarterly statistics (old)"
+    ],
+    [
+     "(?:afg|afghan|afganistan|iraq|libya|syria|cuba)",
+     "asylum applications by nationality (old)"
+    ],
+    [
+     "mpa|minor|uac|unaccompanied",
+     "asylum minors and MPA reports (old)"
+    ],
+    [
+     "asylumfiscalyear|asylumfiscalyear todatestats|asylum division quarterly statistics report|asylum workload",
+     "asylum division statistics reports"
+    ],
+    [
+     "^demograph|^demos",
+     "DACA demographics tables (old)"
+    ],
+    [
+     "daca",
+     "DACA tables"
+    ],
+    [
+     "^i129 rfe|rfe h1b|rfe completions|h 1b quarterly request",
+     "i129 rfe tables (old)"
+    ],
+    [
+     "^i129 quarterly request",
+     "i129 quarterly request for evidence"
+    ],
+    [
+     "^i129 h1b",
+     "i129 h1b healthcare tables"
+    ],
+    [
+     "^i129 l1b|^i129 l 1b",
+     "i129 l1b performancedata"
+    ],
+    [
+     "^i ?129 ?h2a|^i129sep",
+     "i129 h2a performancedata"
+    ],
+    [
+     "eb ?i485 pending|eb ?i485 pendinginventory|employment based i485 pending|pendingemploymentbased|eb pending inventory",
+     "eb i485 pending inventory (old)"
+    ],
+    [
+     "^i485 lrif (?!performancedata)",
+     "i485 lrif tables (old)"
+    ],
+    [
+     "^i485 (?:performanced|q)|^i485sep",
+     "i485 performancedata"
+    ],
+    [
+     "^i130 (?:q|sep)",
+     "i130 performancedata"
+    ],
+    [
+     "awaiting a visa availability|awaiting visa availability",
+     "i130 awaiting a visa availability"
+    ],
+    [
+     "^i140 (?:rec|app)|^i140 by class|^i140 radp",
+     "i140 country and state tables"
+    ],
+    [
+     "^i526 i526e",
+     "i526 i526e r cob pref"
+    ],
+    [
+     "^i ?8294|^i ?526qtr|^i526 i924|^i526 i829|^i829",
+     "i526 and i829 performancedata (old)"
+    ],
+    [
+     "^i ?9(?:14|18)",
+     "t and u visa statistics"
+    ],
+    [
+     "^i360 sij (?:adjudications|pending|processing|rfe)",
+     "i360 sij tables (old)"
+    ],
+    [
+     "allforms|all forms|allform|all form types|quarterly all forms|allformtypes|ecn",
+     "quarterly all forms"
+    ],
+    [
+     "l1? approved petitions|l approved",
+     "approved L-1 petitions by employer (old)"
+    ],
+    [
+     "approved h1b petitions|h1b employers|top h1b employer",
+     "approved H-1B petitions by employer (old)"
+    ],
+    [
+     "h1b (?:petitions|trend|quarterly|rfe)|characteristics of h1b|h2b|report on h1b|buy american|extension of stay|beneficiaries who changed status",
+     "H-1B and H-2B special tables (old)"
+    ],
+    [
+     "^eads|^h eads|employment authorization documents",
+     "EAD tables (old)"
+    ],
+    [
+     "^i821|tps|refugee and asylee",
+     "TPS tables"
+    ],
+    [
+     "^(?:appropriationrequirement)",
+     "appropriation requirement"
+    ],
+    [
+     "^n 400|natz stats",
+     "n400 performancedata"
+    ],
+    [
+     "^i90\\b|^i765 rad",
+     "i765 annual report update"
+    ]
+   ],
+   "atLeast": 45,
+   "known": {
+    "quarterly all forms": "ingest_uscis_quarterly.py",
+    "i485 performancedata": "ingest_uscis_quarterly.py",
+    "i130 performancedata": "ingest_uscis_quarterly.py",
+    "n400 performancedata": "ingest_uscis_quarterly.py",
+    "eb i140 i360 i526 performancedata": "ingest_uscis_quarterly.py",
+    "i130 awaiting a visa availability": "ingest_uscis_quarterly.py",
+    "i765 application for employment": "ingest_uscis_quarterly.py",
+    "i765 p allcat c08": "ingest_uscis_quarterly.py",
+    "i907 premium processing": "ingest_uscis_quarterly.py",
+    "net backlog frontlog": "ingest_uscis_quarterly.py",
+    "net backlog": "ingest_uscis_quarterly.py",
+    "net frontlog": "ingest_uscis_quarterly.py",
+    "i360 sij performancedata": "ingest_uscis_quarterly.py",
+    "i360 sij congressional": "ingest_uscis_quarterly.py",
+    "i360 vawa performancedata": "ingest_uscis_quarterly.py",
+    "waivers": "ingest_uscis_quarterly.py",
+    "i526 i526e r cob pref": "ingest_uscis_quarterly.py",
+    "DACA tables": "ingest_uscis_quarterly.py",
+    "TPS tables": "ingest_uscis_quarterly.py",
+    "t and u visa statistics": "ingest_uscis_quarterly.py",
+    "i140 country and state tables": "ingest_uscis_quarterly.py",
+    "i485 lrif performancedata": "ingest_uscis_quarterly.py",
+    "form i821 application for temporary protected status": "Nothing reads it: an older printing of counts the quarterly TPS and T visa files carry.",
+    "form i914 application for t nonimmigrant status": "Nothing reads it: an older printing of counts the quarterly TPS and T visa files carry.",
+    "i140": "ingest_uscis_i140.py",
+    "eb inventory": "ingest_i485_inventory.py",
+    "appropriation requirement": "ingest_uscis_monthly_forms.py",
+    "i129 quarterly request for evidence": "ingest_uscis_rfe.py",
+    "i129 rfe tables (old)": "ingest_uscis_rfe.py",
+    "io i407 performancedata": "uscis_i407.py (ingest_uscis_quarterly.py --local)",
+    "asylum division statistics reports": "read_asylum_office_counts.py and uscis_asylum.py read the asylum office workbooks.",
+    "i130": "Older printings read by uscis_older.py from a local copy; the current files carry the figures.",
+    "i485": "Older printings read by uscis_older.py from a local copy; the current files carry the figures.",
+    "i129": "Older printings read by uscis_older.py from a local copy; the current files carry the figures.",
+    "affirmative asylum statistics (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "asylum applications by nationality (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "asylum minors and MPA reports (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "nacara reports (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "DACA demographics tables (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "EAD tables (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "answers to members of Congress (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "H-1B and H-2B special tables (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "approved H-1B petitions by employer (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "approved L-1 petitions by employer (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "dastats": "Nothing reads it: an older report USCIS has stopped posting.",
+    "i360 performancedata": "Nothing reads it: an older report USCIS has stopped posting.",
+    "i360 sij tables (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "i485 lrif tables (old)": "Nothing reads it: an older report USCIS has stopped posting.",
+    "i765 annual report update": "Nothing reads it: an older report USCIS has stopped posting.",
+    "credible and reasonable fear reports (old)": "uscis_fear.py reads the newer monthly files from a local copy; these older printings aren't read.",
+    "asylum division quarterly statistics (old)": "uscis_fear.py reads the newer monthly files from a local copy; these older printings aren't read.",
+    "i129 l1b performancedata": "Nothing reads it: the L-1B columns of the same counts are in the I-129 request-for-evidence files.",
+    "i129 h2a performancedata": "Nothing reads it: USCIS stopped posting it for FY2020; the H-2A petition counts by quarter are older than what the site shows.",
+    "i129 h1b healthcare tables": "Nothing reads it: a single table from 2021 of I-129 petitions in health care jobs.",
+    "i526 performancedata": "Nothing reads it: a closed program (investor green card conditions and petitions), last posted for FY2020.",
+    "i526 and i829 performancedata (old)": "Nothing reads it: a closed program (investor green card conditions and petitions), last posted for FY2020.",
+    "hfrp performancedata": "Nothing reads it: closed parole programs, last posted for FY2020.",
+    "fwvp performancedata": "Nothing reads it: closed parole programs, last posted for FY2020.",
+    "count of approved i130 petitions as of with a priority date on or after": "Nothing reads it: a single count of approved petitions waiting by priority date, April 2018.",
+    "count of approved i140 i360 and i526 petitions as of with a priority date on or after": "Nothing reads it: a single count of approved petitions waiting by priority date, April 2018.",
+    "eb i485 pending inventory (old)": "Nothing reads it: a single count of approved petitions waiting by priority date, April 2018.",
+    "benefit state save": "Nothing reads it: benefit agencies' status checks, no immigration case in it.",
+    "form i765 application for employment authorization granted applications for h holders": "Nothing reads it: a single count of H-4 work permit applications from 2017 or so.",
+    "temporary protected status calendar year annual report": "Nothing reads it: a one-off table of TPS or naturalization trends, years old.",
+    "trends in naturalization rates update": "Nothing reads it: a one-off table of TPS or naturalization trends, years old.",
+    "u visa approval and denial ratios": "Nothing reads it: a one-off table of TPS or naturalization trends, years old."
+   }
+  },
+  {
+   "id": "uscis-reports",
+   "agency": "USCIS",
+   "what": "report",
+   "page": "https://www.uscis.gov/tools/reports-and-studies",
+   "pages": [
+    "https://www.uscis.gov/archive/h-1b-employer-data-hub-files",
+    "https://www.uscis.gov/records/electronic-reading-room"
+   ],
+   "find": "href=\"[^\"]*/sites/default/files/document/[^\"]*\"[^>]*>((?:(?!</a>)[\\s\\S])*?)</a>",
+   "fold": true,
+   "as_one": [
+    [
+     "^foia ",
+     "FOIA manuals and guidance"
+    ],
+    [
+     "^characteristics of h2b",
+     "characteristics of H-2B workers"
+    ],
+    [
+     "^h2b nonagricultural temporary workers? visa",
+     "H-2B petitions by half year"
+    ],
+    [
+     "^fact sheet$",
+     "citizenship grant fact sheets"
+    ]
+   ],
+   "atLeast": 35,
+   "known": {
+    "annual report h1b petitions": "Next: H-1B petitions approved and denied, new and continuing, by year. Nothing reads it.",
+    "characteristics of specialty occupation workers h1b": "Next: H-1B approvals by birth country, education, job and pay. Nothing reads it.",
+    "uscis statistical annual report": "Next: every form's filings, approvals and denials by year. Nothing reads it.",
+    "annual report on immigration applications and petitions made by victims of abuse": "Next: U, T and abuse-victim petitions, approved, denied and how long they took. Nothing reads it.",
+    "afghan iraqi report": "Next: Afghan and Iraqi special immigrant applicants, approved and denied, each year. Nothing reads it.",
+    "h1b employer data": "The same figures as USCIS's H-1B Employer Data Hub, which ingest_uscis_h1b_hub.py reads.",
+    "H-2B petitions by half year": "Nothing reads it: H-2B visas issued and petitions, half year by half year; the site shows DOL's own H-2B cases.",
+    "uscis h2b congressional appropriations report": "Nothing reads it: H-2B visas issued and petitions, half year by half year; the site shows DOL's own H-2B cases.",
+    "characteristics of H-2B workers": "Nothing reads it: who H-2B workers are, by country and job; no wait in it.",
+    "h2a nonimmigrant temporary agricultural worker trends report": "Nothing reads it: who H-2B workers are, by country and job; no wait in it.",
+    "i140 approvals awaiting visa for alien workers in stem and non stem job categories": "Nothing reads it: a one-off count of approved I-140s waiting for a visa by STEM job and birth decade, November 2023.",
+    "backlog snapshot": "Nothing reads it: the same net backlog the quarterly files carry (read).",
+    "annual report on the impact of the homeland security act on immigration functions transferred to the department of homeland security": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "arrest histories of u visa petitioners": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "change of status for nonimmigrants factsheet": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "characteristics of people who naturalized between": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "citizenship grant fact sheets": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "criminality gangs and program integrity concerns in special immigrant juvenile petitions": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "daca requestors with an ident response update": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "dhs response to gao 146 employment verification federal agencies have taken steps to improve e verify but significant challenges remain": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "eb investor program": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "factsheet characteristics of t nonimmigrant status t visa applicants": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "h1b authorized to work population estimate report": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "humanitarian petitions u visa processing times": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "internal affairs investigations semi annual report to congress": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "monitoring eb program changes on form i526 receipts": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "report f students obtaining another nonimmigrant classification": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "report on the number of waivers of grounds of inadmissibility granted to refugees under ina section 207 c": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "section 4103 plan pursuant to the emergency stopgap uscis stabilization act": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "stem related petition trends factsheet": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "temporary protected status calendar year annual report": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "the practices and opinions of employers who do not participate in e verify": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "the triennial comprehensive report on immigration": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "trends in naturalization rates update": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "trends in u visa law enforcement certifications qualifying crimes and evidence of helpfulness": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "trig report": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "u visa approval and denial ratios": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "u visa demographics report": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "u visa filing trends report": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "u visa technical appendix": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "understanding requests for evidence rfes a breakdown of why rfes were issued for h1b petitions in": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "united states immigrant investor program eb study": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "uscis fees used for immigration enforcement purposes": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "uscis response to study of eb program": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "uscis statistical annual report h1 b": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "uscis statistical annual report l": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "westat evaluation of the e verify program uscis synopsis of key findings and program implications": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for.",
+    "FOIA manuals and guidance": "Nothing reads it: a one-off study, fact sheet or audit; no figure a waiting person would look for."
+   }
+  },
+  {
+   "id": "dol-performance",
+   "agency": "Labor Department",
+   "what": "data file",
+   "page": "https://www.dol.gov/agencies/eta/foreign-labor/performance",
+   "find": "href=\"[^\"]*/(?:media|files)/(?:[^\"]*/)?([^\"/]{3,})\\.(?:xlsx?|pdf|docx|csv)\"",
+   "fold": true,
+   "strip": "\\b(?:old|new|revised) form\\b|\\brecord layout\\b.*$|\\beoy\\b|\\bdisclosure(?: data)?\\b|\\bupdated\\b",
+   "as_one": [
+    [
+     "annual report|oflc report|oflcperformance|^ar$",
+     "OFLC annual report"
+    ],
+    [
+     "^h2a addendum ?a|^h2a addendum ?a$",
+     "h2a addendum a"
+    ],
+    [
+     "^h2a addendum ?b employ",
+     "h2a addendum b employment"
+    ],
+    [
+     "^h2a addendum ?b housing",
+     "h2a addendum b housing"
+    ],
+    [
+     "^cw appendix ?a",
+     "cw appendix a"
+    ],
+    [
+     "^cw appendix ?b",
+     "cw appendix b"
+    ],
+    [
+     "^lca appendix ?a",
+     "lca appendix a"
+    ],
+    [
+     "^lca worksites?$",
+     "lca worksites"
+    ],
+    [
+     "^h1b selected statistics",
+     "lca selected statistics"
+    ],
+    [
+     "^(?:h1b|h1b case data|h1b icert lca|icert lca|lca)$",
+     "lca"
+    ],
+    [
+     "^pw ?(?:case data|form)?$|^pwd$|^pw +form$",
+     "pw"
+    ],
+    [
+     "^pw worksites",
+     "pw worksites"
+    ]
+   ],
+   "atLeast": 20,
+   "known": {
+    "perm": "ingest_perm_disclosure.py",
+    "pw": "ingest_flag_disclosure.py",
+    "lca": "ingest_flag_disclosure.py",
+    "h2a": "ingest_flag_disclosure.py",
+    "h2b": "ingest_flag_disclosure.py",
+    "cw": "ingest_flag_disclosure.py",
+    "perm selected statistics": "ingest_dol_selected_stats.py",
+    "pw selected statistics": "ingest_dol_selected_stats.py",
+    "lca selected statistics": "Next: each program's one-page totals for the year, certified and denied by state and job. Nothing reads it.",
+    "h2a selected statistics": "Next: each program's one-page totals for the year, certified and denied by state and job. Nothing reads it.",
+    "h2b selected statistics": "Next: each program's one-page totals for the year, certified and denied by state and job. Nothing reads it.",
+    "cw selected statistics": "Next: each program's one-page totals for the year, certified and denied by state and job. Nothing reads it.",
+    "pw worksites": "Next: every job site named on a wage request. Nothing reads it.",
+    "lca worksites": "Next: every job site of an LCA beyond the first. Nothing reads it.",
+    "h2b appendix a": "Next: every job site and crop of a seasonal case. Nothing reads it.",
+    "h2a addendum a": "Next: every job site and crop of a seasonal case. Nothing reads it.",
+    "h2a addendum b employment": "Next: every job site and crop of a seasonal case. Nothing reads it.",
+    "cw appendix b": "Next: every job site and crop of a seasonal case. Nothing reads it.",
+    "h2a addendum b housing": "Next: where the farm workers are housed and how many each place holds. Nothing reads it.",
+    "h2b appendix c": "Nothing reads it: the foreign recruiters named on an H-2B filing, people's names among them.",
+    "h2b appendix d": "Nothing reads it: the employer-clients on a job contractor's filing, with contact people.",
+    "cw appendix a": "Nothing reads it: the employer-clients on a job contractor's filing, with contact people.",
+    "lca appendix a": "Nothing reads it: the degrees behind H-1B wage exemptions, a few hundred rows.",
+    "OFLC annual report": "Nothing reads it: a year's summary report, the newest for FY2016.",
+    "dos dol h2b selected statistical factsheet": "Nothing reads it: a single fact sheet on H-2B for FY2024."
+   }
+  },
+  {
+   "id": "dol-news",
+   "agency": "Labor Department",
+   "what": "data file",
+   "page": "https://www.dol.gov/agencies/eta/foreign-labor/news",
+   "find": "href=\"[^\"]*/(?:[^\"]*/)?([^\"/]+)\\.(?:xlsx?|csv)\"",
+   "fold": true,
+   "as_one": [
+    [
+     "peak public ?facing|randomization",
+     "H-2B assignment group list"
+    ],
+    [
+     "disclosure|^h1b h ?1b",
+     "disclosure data extracts"
+    ],
+    [
+     "appendix a|professional occupations|job zones?|education",
+     "wage year job zone and education tables"
+    ],
+    [
+     "aewr|certs non range|non range|oews",
+     "H-2A wage rate tables"
+    ],
+    [
+     "recruiter list",
+     "foreign labor recruiter list"
+    ],
+    [
+     "^oes|hybrid structure",
+     "BLS occupation tables"
+    ]
+   ],
+   "atLeast": 4,
+   "known": {
+    "H-2B assignment group list": "ingest_h2b_groups.py",
+    "disclosure data extracts": "Nothing reads it: DOL's one-off extracts from before the quarterly files.",
+    "wage year job zone and education tables": "ingest_oflc_wages.py reads the same tables from the wage data downloads.",
+    "H-2A wage rate tables": "Next: the lowest hourly pay a farm employer must offer, state by state. Nothing reads it.",
+    "foreign labor recruiter list": "Nothing reads it: DOL's list of foreign recruiters, people's names among them.",
+    "BLS occupation tables": "Nothing reads it: a Bureau of Labor Statistics table DOL links."
+   }
+  },
+  {
+   "id": "flag-times",
+   "agency": "Labor Department",
+   "what": "processing times table",
+   "page": "https://flag.dol.gov/processingtimes",
+   "find": "<caption[^>]*>(?:\\s|<[^>]+>)*([^<&]+)",
+   "strip": "\\s*(?:\\(.*|from .*)$",
+   "atLeast": 4,
+   "known": {
+    "Applications Received for Requested Date of Need": "The processing times page, read every hour by the server's processing-times job.",
+    "CW-1 Processing Times": "The processing times page, read every hour by the server's processing-times job.",
+    "I. Issuance of Initial Notices of Acceptance": "The processing times page, read every hour by the server's processing-times job.",
+    "II. Average Case Processing Times": "The processing times page, read every hour by the server's processing-times job.",
+    "PERM Processing Times": "The processing times page, read every hour by the server's processing-times job.",
+    "Types of Applications": "The processing times page, read every hour by the server's processing-times job."
+   }
+  },
+  {
+   "id": "eoir-statistics",
+   "agency": "immigration courts",
+   "what": "statistics page",
+   "page": "https://www.justice.gov/eoir/workload-and-adjudication-statistics",
+   "pages": [
+    "https://www.justice.gov/eoir/foia-library-0",
+    "https://www.justice.gov/eoir/statistics-and-reports"
+   ],
+   "find": "<a\\b[^>]*href=\"(?:[^\"]*/(?:media|file)/[^\"]*|/eoir/page/file/[^\"]*|https://fileshare[^\"]*|[^\"]*complaint-stats[^\"]*)\"[^>]*>((?:(?!</a>)[\\s\\S])*?)</a>",
+   "fold": true,
+   "as_one": [
+    [
+     "^matter of|^in re|bia decision|underlying decision|^pm$|^part$",
+     "precedent decisions and policy memos"
+    ],
+    [
+     "manual|docketing|booklet|advisal|ethics|policy statement|performance|hiring process|zip code",
+     "court manuals, notices and staff documents"
+    ],
+    [
+     "^foia log",
+     "FOIA logs"
+    ],
+    [
+     "legal orientation|lop cohort|legal case study",
+     "legal orientation program studies"
+    ],
+    [
+     "^credible fear and asylum",
+     "credible fear and asylum by country"
+    ],
+    [
+     "amnesty",
+     "amnesty cases"
+    ]
+   ],
+   "atLeast": 20,
+   "known": {
+    "eoir case data": "ingest_eoir_courts.py",
+    "eoir case data code key": "ingest_eoir_courts.py",
+    "all appeals filed completed and pending": "ingest_eoir_appeals.py",
+    "pending cases new cases and total completions": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "new cases and total completions": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "new cases and total completions historical": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "asylum decisions": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "total asylum applications": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "decision outcomes": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "current representation rates": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "in absentia removal orders": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "asylum applicant in absentia removal orders": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "motions": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "hearing adjournments by medium": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "pending unaccompanied alien child uac cases": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "median unaccompanied alien child uac case completion and case pending time": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "unaccompanied alien child statistics": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "credible fear and asylum by country": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "asylum statistics chart": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "statistics": "Next: in EOIR's monthly case file, which ingest_eoir_courts.py reads; this printed total isn't shown.",
+    "immigration judge ij hiring": "Nothing reads it: EOIR's own count of its judges and complaints; the court pages name each judge from the case file.",
+    "immigration judge ij complaints": "Nothing reads it: EOIR's own count of its judges and complaints; the court pages name each judge from the case file.",
+    "legal orientation program studies": "Nothing reads it: a single study of one program or of the 2021 to 2025 amnesty cases.",
+    "amnesty cases": "Nothing reads it: a single study of one program or of the 2021 to 2025 amnesty cases.",
+    "precedent decisions and policy memos": "Nothing reads it: not a figure (a decision, a manual, a notice or a records log).",
+    "court manuals, notices and staff documents": "Nothing reads it: not a figure (a decision, a manual, a notice or a records log).",
+    "FOIA logs": "Nothing reads it: not a figure (a decision, a manual, a notice or a records log).",
+    "ocaho receipts and completions": "Nothing reads it: a count of cases at the office that hears employers', no immigration case of a person."
+   }
+  },
+  {
+   "id": "ohss",
+   "agency": "Homeland Security statistics",
+   "what": "report page",
+   "page": "https://ohss.dhs.gov/topics/immigration",
+   "pages": [
+    "https://ohss.dhs.gov/topics/immigration/immigration-enforcement",
+    "https://ohss.dhs.gov/topics/immigration/immigration-enforcement/monthly-tables",
+    "https://ohss.dhs.gov/topics/immigration/lawful-permanent-residents",
+    "https://ohss.dhs.gov/topics/immigration/naturalizations",
+    "https://ohss.dhs.gov/topics/immigration/nonimmigrant",
+    "https://ohss.dhs.gov/topics/immigration/refugees",
+    "https://ohss.dhs.gov/topics/immigration/asylees",
+    "https://ohss.dhs.gov/topics/immigration/yearbook",
+    "https://ohss.dhs.gov/topics/immigration/state-immigration-data",
+    "https://ohss.dhs.gov/topics/immigration/illegal"
+   ],
+   "find": "href=\"(?:/topics/immigration/[a-z0-9-]+/|/(?:sites/default|system)/files/[0-9-]+/(?=[0-9_-]*[a-z]))([A-Za-z0-9_-]+?)(?:\\.(?:xlsx|csv))?\"",
+   "fold": true,
+   "strip": "^\\d{4} |\\b(?:ohss|plcy) ",
+   "atLeast": 20,
+   "known": {
+    "annual flow report": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "immigrant classes admission": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "lawful permanent residents type broad class admission": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "lpr state county country birth and major class": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "lpr yearbook tables expanded": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "lprs country birth and major classes admission": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "adjustments lawful permanent residence year entry": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "naturalizations annual flow report": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "profiles": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "profiles naturalized citizens": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "state immigration data sheets": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "state immigration statistics": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "state immigration statistics map": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "state data": "Next: green cards, citizenship, refugee and visa counts each year, by country and class. Nothing reads it.",
+    "nonimmigrant afr": "Nothing reads it: visitor and temporary worker admissions, or the number of people living here; no wait in it.",
+    "nonimmigrant coa sex age": "Nothing reads it: visitor and temporary worker admissions, or the number of people living here; no wait in it.",
+    "nonimmigrant fact sheet": "Nothing reads it: visitor and temporary worker admissions, or the number of people living here; no wait in it.",
+    "nonimmigrantcoa": "Nothing reads it: visitor and temporary worker admissions, or the number of people living here; no wait in it.",
+    "population estimates": "Nothing reads it: visitor and temporary worker admissions, or the number of people living here; no wait in it.",
+    "asylum processing rule cohort reports": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "asylum workload": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "border security metrics report": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "credible fear referrals outcome and nationality": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "enforcement lifecycle reports": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "family unit actions reports": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "immigration enforcement actions annual flow report": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "immigration enforcement and legal processes tables": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "migrant protection protocols cohort reports": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "monthly tables": "Nothing reads it: border and enforcement counts, last posted for late 2024.",
+    "southwest border enforcement report": "Nothing reads it: border and enforcement counts, last posted for late 2024."
+   }
+  },
+  {
+   "id": "cbp",
+   "agency": "CBP",
+   "what": "statistics page",
+   "page": "https://www.cbp.gov/newsroom/stats",
+   "pages": [
+    "https://www.cbp.gov/newsroom/stats/cbp-public-data-portal"
+   ],
+   "find": "href=\"/(?:newsroom/stats|document/stats)/([a-z0-9-]+)\"",
+   "strip": "-fy\\d{2,4}$",
+   "atLeast": 25,
+   "known": {
+    "agriculture-enforcement-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "agriculture-passenger-inspections-and-penalties-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "amo-drug-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "assault-incidents-and-officersagents-assaulted": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "assault-types": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "assaults-use-force": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "border-rescues-and-mortality-data": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "cbp-drugs-dosage-value-and-weight": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "cbp-enforcement-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "cbp-public-data-portal": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "cbp-snapshot": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "currency-and-other-monetary-instrument-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "currency-other-monetary-instrument-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "custody-and-transfer-statistics": "Nothing reads it: how many people CBP holds and hands over, month by month.",
+    "drug-seizure-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "emergency-action-notifications": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "intellectual-property-rights-ipr-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "ipr-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "migrant-protection-protocols": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "nationwide-drug-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "nationwide-encounters": "ingest_cbp_encounters.py",
+    "quarantine-materials-inspections-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "reported-employee-arrests": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "southwest-land-border-encounters": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "southwest-land-border-encounters-by-component": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "trade": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "travel": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "traveler-and-conveyance-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "typical-day": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "use-force-incidents-and-officersagents-using-force": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "use-force-type": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "uyghur-forced-labor-prevention-act-statistics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "weapons-and-ammunition-seizures": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "webmetrics": "Nothing reads it: a border, trade or staff count; nothing about a person's wait.",
+    "withhold-release-orders-findings": "Nothing reads it: a border, trade or staff count; nothing about a person's wait."
+   }
+  },
+  {
+   "id": "ice",
+   "agency": "ICE",
+   "what": "statistics file",
+   "page": "https://www.ice.gov/detain/detention-management",
+   "pages": [
+    "https://www.ice.gov/statistics"
+   ],
+   "find": "href=\"[^\"]*/([^\"/]*(?:[Ss]tat|[Rr]eport|[Rr]emoval|Facilities|Numbers)[^\"/]*)\\.(?:xlsx|pdf)\"",
+   "fold": true,
+   "strip": "\\d{6,}$",
+   "as_one": [
+    [
+     "local ?stat",
+     "local removal statistics"
+    ],
+    [
+     "ero ?report|ice ?report|removals?$|removalstats|hsibythenumbers",
+     "annual enforcement reports"
+    ]
+   ],
+   "atLeast": 3,
+   "known": {
+    "detentionstats": "ingest_ice_detention.py",
+    "annual enforcement reports": "Nothing reads it: ICE's yearly enforcement reports, the last for FY2020.",
+    "local removal statistics": "Nothing reads it: ICE's yearly enforcement reports, the last for FY2020.",
+    "over72hourfacilities": "Nothing reads it: a list of the centers holding people over three days; the detention figures name each center."
+   }
+  }
+ ],
+ "byHand": {
+  "about": "State refuses scripts (travel.state.gov answers 403), so no reader: these are read by the browser timers, which save copies in .planning/state-copies/, and by the loaders named. State's forms page (eforms.state.gov) shows 25 rows a page behind buttons and refused a second read: read by hand.",
+  "reports": {
+   "Visa bulletin": "ingest_visa_bulletin.py",
+   "Immigrant visa issuances, monthly, by country and by consulate": "ingest_visa_issuances.py",
+   "Nonimmigrant visa issuances, monthly, by consulate": "ingest_niv_issuances.py",
+   "Report of the Visa Office, visa refusals by ground": "ingest_visa_refusals.py",
+   "Report of the Visa Office, annual limits and Table V": "ingest_visa_limits.py",
+   "Waiting list at the National Visa Center, yearly": "ingest_nvc_waiting_list.py",
+   "NVC timeframes": "ingest_nvc_timeframes.py, from the saved copy",
+   "Visa appointment wait times": "ingest_visa_wait_times.py, from the saved copy",
+   "IV scheduling status by consulate": "ingest_iv_scheduling.py",
+   "Visa news": "ingest_state_news.py, from the saved copy",
+   "Embassy and consulate notices": "the embassies browser timer"
+  }
+ }
+}

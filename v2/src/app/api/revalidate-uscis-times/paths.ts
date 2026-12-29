@@ -1,4 +1,5 @@
 import { BADGE_DEFS } from "@/lib/badge";
+import { VISA_TIMES_PAGE, VISA_TIME_PAGES } from "@/lib/siteMap";
 
 /**
  * The pages that print USCIS's posted processing times (`lib/db/uscisPosted`), expired the run the posted-times
@@ -18,7 +19,8 @@ export const USCIS_TIMES_PAGES = [
   "/h-4-visa",
   "/opt-tracker",
   "/niw-processing-time",
-  "/o1-visa-processing-time",
+  VISA_TIMES_PAGE.href,
+  ...Object.values(VISA_TIME_PAGES).map((p) => p.href),
   // The OPT employers page opens with the OPT work permit's posted time.
   "/opt-employers",
   // TPS prints the I-821 and TPS work permit times by country, DACA the renewal time.
@@ -51,6 +53,8 @@ export const USCIS_TIMES_PAGE_FAMILIES = [
   "/(site)/(public)/n400-by-field-office/[office]",
   "/(site)/(public)/immigration-by-state/[state]",
   "/(site)/(public)/uscis-service-centers/[center]",
+  // Each form's decisions page sets the time posted when a month was filed beside what became of it.
+  "/(site)/(public)/uscis-decisions/[form]",
   "/(site)/(public)/uscis-processing-times/[form]",
   // Each form's month page prints that month's posting beside the reported cases.
   "/(site)/(public)/uscis-processing-times/[form]/[month]",

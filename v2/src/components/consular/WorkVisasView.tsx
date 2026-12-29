@@ -10,6 +10,7 @@ import { PagedTable } from "@/components/ui/paged-table";
 import { classRows, nivClass, WORK_CLASSES } from "@/lib/consular/niv";
 import type { PostNiv } from "@/lib/db/nivIssuances";
 import { sparkInk } from "@/lib/figureTrend";
+import { VISA_TIMES_PAGE } from "@/lib/siteMap";
 import { formatInt } from "@/lib/format";
 import { monthTick, monthYear } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -104,6 +105,11 @@ export function WorkVisasView({
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Nonimmigrant visas the consulate in {name} issued, from State&apos;s monthly tables. {monthName(newestPosted ?? newest)} is the newest
         month State has posted.
+      </p>{" "}
+      <p className="mt-2 text-base">
+        <Link href={VISA_TIMES_PAGE.href} className="link inline-flex min-h-11 items-center">
+          How long USCIS takes with each visa&apos;s petition
+        </Link>
       </p>{" "}
       {controls}
       <FigureRow className="mt-6">

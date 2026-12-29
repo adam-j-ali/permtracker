@@ -53,7 +53,7 @@ export const officeQuarters = (counts: N400Counts, code: string): N400Quarter[] 
 /** Each field office's line for someone filing in the last counted month; an office USCIS withholds counts for is left out. */
 export function newFilerLines(counts: N400Counts): Map<string, N400Line> {
   const country = countryMonths(counts.country);
-  const newest = country.at(-1)?.month;
+  const newest = country[country.length - 1]?.month;
   return new Map(
     Object.keys(counts.offices).flatMap((code) => {
       const line = newest && officeByCode(code) ? estimateN400Line(officeQuarters(counts, code), country, `${newest}-15`) : null;

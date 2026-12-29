@@ -27,6 +27,8 @@ export function useNameSuggestions(
   kind: SuggestKind | "all",
   query: string,
   enabled: boolean,
+  /** How long the words rest before they're asked about: none for a search already run, whose words are no longer typed. */
+  restMs = DEBOUNCE_MS,
 ): {
   suggestions: NameSuggestion[];
   loading: boolean;
@@ -66,13 +68,13 @@ export function useNameSuggestions(
           if (!ctl.signal.aborted) setLoading(false);
         });
     };
-    const t = setTimeout(() => ask(true), DEBOUNCE_MS);
+    const t = setTimeout(() => ask(true), restMs);
     return () => {
       clearTimeout(t);
       clearTimeout(retry);
       ctl.abort();
     };
-  }, [active, key, kind, q]);
+  }, [active, key, kind, q, restMs]);
 
   return {
     suggestions: active && state.key === key ? state.suggestions : [],

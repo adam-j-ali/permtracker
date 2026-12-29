@@ -137,9 +137,9 @@ const FAQ = [
       "There’s no premium processing for PERM. An individual case can take longer if DOL issues a request for information (RFI) or selects it for audit. Audited cases sit in a separate, slower queue, and DOL hasn’t printed where it stands since October 31, 2026.",
   },
   {
-    question: "Where do these numbers come from?",
+    question: "Are these DOL's processing times?",
     answer:
-      "Directly from the Department of Labor's Office of Foreign Labor Certification, at flag.dol.gov/processingtimes, each with the date DOL attached to it. PERM Tracker keeps every publication, because DOL overwrites its own and keeps no archive. Where a number is missing here, DOL didn't publish one.",
+      "DOL's processing times here come from its Office of Foreign Labor Certification, at flag.dol.gov/processingtimes, each with the date DOL attached to it. The month in line and our median wait are PERM Tracker's own count, and say so. PERM Tracker keeps every publication, because DOL overwrites its own and keeps no archive. Where a number is missing here, DOL didn't publish one.",
   },
 ];
 

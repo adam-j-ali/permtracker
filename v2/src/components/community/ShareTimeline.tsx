@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { CheckIcon, ImageSquareIcon, WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
@@ -23,35 +23,18 @@ import {
   type TimelineStatus,
 } from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
+import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
-import { formTimeline, openForms } from "@convex/lib/formTimeline";
+import { FORM_TIMELINES, formTimeline, openForms, type FormTimelineId } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 import { ASYLUM_REPORTED_HREF } from "@/components/uscis/AsylumWaits";
 import { TimelineQuestions } from "./TimelineQuestions";
 import { TimelineStanding } from "./TimelineStanding";
-import {
-  APART_KINDS,
-  adoptKey,
-  canShare,
-  caseKey,
-  forgetKey,
-  isEditKey,
-  kindKey,
-  kindOf,
-  loadMine,
-  newKey,
-  ownKey,
-  rememberKey,
-  removeTimeline,
-  rowSaid,
-  saveTimeline,
-  statusNote,
-  type Mine,
-  type TimelineKind,
-  EDIT_KEY_TEXT_MAX,
-} from "./timelineClient";
+import { SHARE_BOX, SHARE_HEADING } from "./shareHeading";
+import { adoptKey, canShare, forgetKey, newKey, rememberKey, removeTimeline, rowSaid, saveTimeline, loadMine, statusNote, type Mine, EDIT_KEY_TEXT_MAX } from "./timelineClient";
+import { APART_KINDS, caseKey, isEditKey, kindKey, kindOf, ownKey, type TimelineKind } from "./timelineKeys";
 
 /**
  * THE share form: every way to share a timeline (a USCIS office's page, the timelines page, a PERM case's page, a
@@ -108,8 +91,14 @@ const copy = async (text: string): Promise<boolean> => {
 };
 
 /** Each kind as a refusal names it, after its article. */
-const KIND_WORDS: Readonly<Record<TimelineKind, readonly [article: "a" | "an", name: string]>> = {
-  "green-card": ["a", "green card"], asylum: ["an", "asylum"], i751: ["an", "I-751"], n400: ["an", "N-400"], tps: ["a", "TPS"], daca: ["a", "DACA"],
+type KindWords = readonly [article: string, name: string];
+const KIND_WORDS: Readonly<Record<TimelineKind, KindWords>> = {
+  "green-card": ["a", "green card"],
+  asylum: ["an", "asylum"],
+  // A form goes by its number, TPS and DACA by their names, each after the article its own entry gives it.
+  ...(Object.fromEntries(
+    FORM_TIMELINES.map((f): [string, KindWords] => [f.id, [f.one.startsWith("an ") ? "an" : "a", f.label.startsWith("Form ") ? f.form : f.label.split(" ")[0]!]]),
+  ) as Record<FormTimelineId, KindWords>),
 };
 
 /** One list for every form that offers none. */
@@ -139,6 +128,7 @@ export function ShareTimeline({
   picture = true,
   consent = null,
   accountUpdates = NO_UPDATES,
+  startsOpen = false,
   className,
 }: {
   /** The form's anchor: "share" on most pages; a page with two forms gives the second its own (ids are global). */
@@ -178,6 +168,8 @@ export function ShareTimeline({
   consent?: { label: string; note: string } | null;
   /** The updates the extension saved for this case (convex/uscisAccountReads.ts `forTimeline`), offered behind a box. */
   accountUpdates?: readonly AccountEvent[];
+  /** Open from the start, with the keyboard on its heading: the person pressed the same heading to load it (ShareTimelineOnTap). */
+  startsOpen?: boolean;
   className?: string;
 }) {
   const uid = useId();
@@ -194,7 +186,8 @@ export function ShareTimeline({
   // A case's own path starts the form, so its answers merged in never sit under the other path's boxes.
   const startRoute = road?.route ?? "adjustment";
   const empty = useMemo<TimelineInput>(
-    () => ({ route: startRoute, public: false, ...(office ? { fieldOffice: office } : {}), ...(onlyKind ? { category: onlyKind } : {}) }),
+    // A form shared on its own keeps its office in a field of its own.
+    () => ({ route: startRoute, public: false, ...(office ? { [onlyKind ? "afterOffice" : "fieldOffice"]: office } : {}), ...(onlyKind ? { category: onlyKind } : {}) }),
     [office, startRoute, onlyKind],
   );
   const [form, setForm] = useState<TimelineInput>(empty);
@@ -209,7 +202,11 @@ export function ShareTimeline({
   const saved = savedAs === kind;
   const [status, setStatus] = useState<TimelineStatus | undefined>(undefined);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startsOpen);
+  const heading = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (startsOpen) heading.current?.focus({ preventScroll: true });
+  }, [startsOpen]);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [copied, setCopied] = useState<"link" | "code" | null>(null);
   const [code, setCode] = useState("");
@@ -416,8 +413,8 @@ export function ShareTimeline({
         </p>
       ) : null}
       {progress && !saved && !apart ? <p className="mb-2 text-sm text-muted-foreground">{progress}</p> : null}
-      <details className="group border-t-2 border-border" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <details className={cn("group", SHARE_BOX)} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+        <summary ref={heading} className={cn(SHARE_HEADING, "list-none [&::-webkit-details-marker]:hidden")}>
           <CaretDownIcon className="size-4 shrink-0 fold-caret" weight="bold" aria-hidden="true" />{" "}
           {saved ? (fixedCase ? "Your timeline for this case" : "Your timeline") : loading ? "Loading your timeline…" : "Add your dates"}
         </summary>

@@ -1,10 +1,8 @@
 import type { BarRow } from "@/components/data/BarRows";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
+import { waitColumnChoice } from "@/lib/visaWaitColumns";
 import { NEXT_INTERVIEWS, cellKey, waitBarDays, waitWords, type WaitCell } from "@/lib/visaWaits";
-
-/** The search's choice for a column: its key in lowercase, hyphenated (recordSets.ts). */
-const columnChoice = (c: WaitCell) => cellKey(c).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
 
 /**
  * A consulate's next interview as a bar: yellow for the longest waits, or green and named when it's the shortest of
@@ -22,7 +20,7 @@ export function waitRow(
   const kind = NEXT_INTERVIEWS.find((k) => k.visaClass === c.visaClass)?.label ?? "visa";
   return {
     key: c.post,
-    href: href ?? (searchOn() && onlyName(c.post, names) ? searchRows("visa-waits", { reading, post: c.post, column: columnChoice(c) }) : undefined),
+    href: href ?? (searchOn() && onlyName(c.post, names) ? searchRows("visa-waits", { reading, post: c.post, column: waitColumnChoice(cellKey(c)) }) : undefined),
     label: c.post,
     sub: shortest ? "Shortest" : undefined,
     value: days,

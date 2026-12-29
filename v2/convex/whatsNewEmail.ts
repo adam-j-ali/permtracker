@@ -60,7 +60,7 @@ function unsubscribeSecret(): string {
 }
 
 const sideValidator = v.union(v.literal("waiting"), v.literal("managing"));
-const accountValidator = v.object({ userId: v.id("users"), to: v.string(), name: v.string(), side: sideValidator });
+const accountValidator = v.object({ userId: v.id("users"), to: v.string(), name: v.string(), side: sideValidator, started: v.boolean() });
 
 export function whatsNewOn(): boolean {
   return process.env.WHATS_NEW_EMAIL === "on";
@@ -75,11 +75,17 @@ async function owed(ctx: QueryCtx, profile: Doc<"userProfiles">, now: number) {
   if (!user?.email || user.deletedAt !== undefined || isEmailBlocked(user.email)) return null;
   if (easternDay(user._creationTime) >= WHATS_NEW_MADE_BEFORE || user._creationTime > now - WHATS_NEW_AFTER_DAYS * MS_PER_DAY) return null;
   if (!(await isEmailVerified(ctx, user._id))) return null;
+  const ownCase = await ctx.db
+    .query("cases")
+    .withIndex("by_user_id", (q) => q.eq("userId", profile.userId))
+    .filter((q) => q.and(q.neq(q.field("isSample"), true), q.eq(q.field("deletedAt"), undefined)))
+    .first();
   return {
     userId: user._id,
     to: user.email,
     name: replyGreetingName(profile.fullName || user.name, user.email),
     side: sideOf(profile),
+    started: ownCase !== null,
   };
 }
 
@@ -195,7 +201,7 @@ export const sendPage = internalAction({
 
 async function sendOne(
   ctx: Parameters<typeof sendOrQueue>[0],
-  { to, name, side }: { to: string; name: string; side: "waiting" | "managing" },
+  { to, name, side, started }: { to: string; name: string; side: "waiting" | "managing"; started: boolean },
 ): Promise<void> {
   const baseUrl = process.env.APP_URL || SITE_URL;
   const stopUrl = oneClickUnsubscribeUrl(await makeUnsubscribeToken(to, unsubscribeSecret(), "prefs"), "news");
@@ -204,8 +210,8 @@ async function sendOne(
     to: [to],
     replyTo: REPLY_TO,
     subject: WHATS_NEW_SUBJECT,
-    html: await render(WhatsNew({ side, name, stopUrl, baseUrl })),
-    text: [...whatsNewText(side, name, baseUrl), "", "Stop product updates:", stopUrl, "", TEXT_LEGAL_LINE].join("\n"),
+    html: await render(WhatsNew({ side, name, started, stopUrl, baseUrl })),
+    text: [...whatsNewText(side, name, started, baseUrl), "", "Stop product updates:", stopUrl, "", TEXT_LEGAL_LINE].join("\n"),
     headers: { "List-Unsubscribe": `<${stopUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   });
   if (error) throw new Error(`${error.name}: ${error.message}`);

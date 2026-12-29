@@ -129,6 +129,10 @@ const pick = (forms: readonly UscisFormRow[], spec: { form: string; contains?: s
 
 const FAQS = [
   {
+    q: "Are USCIS processing times accurate?",
+    a: "They describe cases USCIS has already closed: the time within which it finished 8 in 10 of them over six months. That looks back, so it isn't a promise to someone filing now. Our N-400 and I-140 approval pages set the time posted when people filed beside how many of them have a decision now.",
+  },
+  {
     q: "Is this the same number as the USCIS processing-times page?",
     a: "No. For each form and office, USCIS's processing-times page posts the time within which it finished 8 in 10 cases. The quarterly figures here are medians: the months it took to decide half of the cases finished in a quarter. Both are USCIS's own, and they can be far apart.",
   },

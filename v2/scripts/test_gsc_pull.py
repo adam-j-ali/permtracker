@@ -22,11 +22,27 @@ def check(ok: bool, what: str) -> None:
 def pulls() -> None:
     asked: list[tuple] = []
 
-    def fetch(day: str, dims: list[str]) -> list[dict]:
-        asked.append(tuple(dims))
+    def fetch(start: str, end: str, dims: list[str], scope: str | None = None) -> list[dict]:
+        if start == end:
+            asked.append(tuple(dims))
         return []
     rc = g.main(["--days", "1", "--dry-run"], fetch=fetch)
     check(rc == 0 and sorted(asked) == [("page",), ("query",)], f"each day asks for pages and queries: {asked}")
+
+
+def ai_answers() -> None:
+    def fetch(start: str, end: str, dims: list[str], scope: str | None = None) -> list[dict]:
+        def row(key: str, clicks: int, shown: int) -> dict:
+            return {"keys": [key], "clicks": clicks, "impressions": shown}
+        if dims == ["date"]:
+            days = [("2026-12-05", 2, 20), ("2026-12-18", 3, 30)] if scope else [("2026-12-05", 10, 100), ("2026-12-11", 7, 70), ("2026-12-18", 12, 120)]
+            return [row(*d) for d in days]
+        return [row("/a", 1, 9), row("/b", 2, 5)] if end == "2026-12-18" else [row("/a", 4, 40)]
+    ai = g.ai_answers(fetch, "2026-12-18")
+    check(ai["days"] == [["2026-12-05", 10, 100, 2, 20], ["2026-12-11", 7, 70, 0, 0], ["2026-12-18", 12, 120, 3, 30]],
+          f"sets the AI answers' figures beside every search's, zero on a day they sent nobody: {ai['days']}")
+    check([(p["page"], p["clicks"], p["before"]) for p in ai["pages"]] == [("/b", 2, 0), ("/a", 1, 4)], f"names the pages they sent the most people to: {ai['pages']}")
+    check(g.ai_week(ai["days"], "2026-12-18") == {"clicks": [2, 3], "impressions": [20, 30], "allClicks": [17, 12]}, "adds up the week and the one before it")
 
 
 class Held:
@@ -169,6 +185,7 @@ def main() -> int:
     rows = g.as_rows("2026-12-18", [{"keys": ["https://permtracker.app/"], "clicks": 7.0, "impressions": 90, "position": 2.345}])
     check(rows == [("2026-12-18", "https://permtracker.app/", 7, 90, 2.35)], f"keeps a row's figures as numbers: {rows}")
     pulls()
+    ai_answers()
     totals()
     week()
     intents()

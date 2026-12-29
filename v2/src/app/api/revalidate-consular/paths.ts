@@ -1,3 +1,5 @@
+import { VISA_TIME_PAGES } from "@/lib/siteMap";
+
 /**
  * The pages that read State's consular tables, expired when one is stored: the IV Scheduling
  * Status Tool (`lib/db/consularPosts`, `permtracker-uscis iv-tool`, scripts/ingest_iv_scheduling.py),
@@ -29,6 +31,8 @@ export const CONSULAR_PAGES = [
   "/perm-queue",
   "/visa-bulletin",
   "/visa-issuances",
+  // The visa class pages: State's visas issued by class and consulate.
+  ...Object.values(VISA_TIME_PAGES).map((p) => p.href),
   // The embeds other sites carry, the same blocks.
   "/embed/consular-posts",
   "/embed/green-card-timeline",

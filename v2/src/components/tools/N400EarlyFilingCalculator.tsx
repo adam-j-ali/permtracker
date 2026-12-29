@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -8,6 +8,7 @@ import { DateRuler } from "@/components/tools/DateRuler";
 import { N400_RULES } from "@/lib/calculatorRules";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { N400TripsCheck } from "@/components/tools/N400TripsCheck";
+import { n400FilingDay } from "@/lib/n400FilingDayCarry";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
@@ -61,6 +62,11 @@ export function N400EarlyFilingCalculator() {
   const years = NATURALIZATION_RESIDENCE_YEARS[path];
   const canFileNow = r !== null && r.earliest <= today;
   const needsMarriage = path === "three" && !DATE_RE.test(married);
+  const filingOn = r ? (canFileNow ? today : r.earliest) : null;
+  // The trips calculator opens on this day, in this tab, so it isn't typed twice.
+  useEffect(() => {
+    if (filingOn) n400FilingDay.put({ path, day: filingOn });
+  }, [path, filingOn]);
 
   return (
     <div className="object p-5 sm:p-8">
@@ -137,7 +143,7 @@ export function N400EarlyFilingCalculator() {
         </Note>
       ) : null}{" "}
       {/* Trips are held against the filing day above: today once it has passed, else the first day allowed. */}
-      {r ? <N400TripsCheck path={path} filingOn={canFileNow ? today : r.earliest} /> : null}{" "}
+      {filingOn ? <N400TripsCheck path={path} filingOn={filingOn} /> : null}{" "}
       <div className="mt-4">
         <RuleNotes
           items={N400_RULES}

@@ -88,7 +88,7 @@ describe("the what's-new email", () => {
     expect(await sendAll(t)).toEqual({ sent: 2, skipped: 0 });
     const to = (email: string) => sent.mail.find((m) => m.to[0] === email)!;
     expect(to(waiting.email).text).toContain("permtracker.app/uscis-case-status");
-    expect(to(managing.email).text).toContain("permtracker.app/for-attorneys");
+    expect(to(managing.email).text).toContain("permtracker.app/cases?open=import");
     for (const m of sent.mail) {
       expect(m.subject).toBe(WHATS_NEW_SUBJECT);
       expect(m.replyTo).toBe("support@permtracker.app");

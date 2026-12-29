@@ -26,13 +26,18 @@ export interface MonthFollowChoice {
 
 const by = (source: string, day: string | null) => `by ${source}${longDate(day) ? ` of ${longDate(day)}` : ""}`;
 
+/** Each ended month's decided share in words ("9%"), newest `n` months; a month with too few cases to say is left out. */
+export function decidedShares(doc: SampleMonthsDoc, form: string, n = Number.POSITIVE_INFINITY): Map<string, string> {
+  return new Map(monthProgress(doc, form, n).filter((m) => m.counted >= MONTH_FLOOR).map((m) => [m.month, formatWholeShare(1 - m.open)]));
+}
+
 /** One form's choice from the sample's months; null for a form nobody can follow, or one with no month left to wait for. */
 export function formFollow(doc: SampleMonthsDoc, form: string, name: string = form): MonthFollowChoice | null {
   if (!isMonthForm(form)) return null;
   const months = followableMonths(doc, form);
   if (months.length === 0) return null;
   const at = formReached(doc, form)?.reached.month ?? null;
-  const shares = new Map(monthProgress(doc, form, Number.POSITIVE_INFINITY).filter((m) => m.counted >= MONTH_FLOOR).map((m) => [m.month, formatWholeShare(1 - m.open)]));
+  const shares = decidedShares(doc, form);
   return {
     form,
     name,

@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -44,7 +45,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { replay, type LineReplay } from "@/lib/n400Line";
 import { countryMonths, countsFor, N400_CIVILIAN, newFilerLines, officeQuarters, officeWaits } from "@/lib/n400Offices";
-import { filedMonthWords, growthWords, rankWords } from "@/lib/n400Words";
+import { filedMonthWords, growthWords, postedN400Words, rankWords } from "@/lib/n400Words";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -111,8 +112,8 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const change = yearChange(history);
   const here = quarters ? officeFormHere(quarters) : null;
 
-  const postedDay = posted ? longDate(posted.published) : "";
-  const postedWords = own ? `USCIS posts ${monthsPhrase(own.posted!)} for an N-400 in ${office.name}, as of ${postedDay}.` : null;
+  const postedDay = posted ? (longDate(posted.published) ?? posted.published) : "";
+  const postedWords = own ? postedN400Words(own.posted!, office.name, postedDay) : null;
   const frontWords = now ? `It's halfway through people who filed in ${monthYear(now.front)}.` : null;
   const answer = [postedWords, frontWords].filter(Boolean).join(" ");
 
@@ -321,6 +322,13 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
           </section>
         </PhonePart>
       ) : null}{" "}
+
+      <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
+        <h2 id="your-dates-title" className={SECTION_TITLE}>
+          <KeepWhole>{`Add your N-400's dates in ${office.name}`}</KeepWhole>
+        </h2>{" "}
+        <ShareFormDates form="N-400" office={office.code} className="mt-2" />
+      </section>{" "}
 
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>

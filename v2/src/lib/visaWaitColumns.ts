@@ -29,6 +29,9 @@ export const WAIT_COLUMNS = [
   { key: "C,D,C1/D|next", visaClass: "C,D,C1/D", measure: "next", label: "Crew and transit (C, D)", short: "C, D" },
 ] as const;
 
+/** A column as the search's addresses write it: its key in lowercase, hyphenated. */
+export const waitColumnChoice = (key: string): string => key.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+
 export type WaitColumnKey = (typeof WAIT_COLUMNS)[number]["key"];
 
 /** The column H-1B, H-4 and L workers read: the next interview for a petition-based visa. */

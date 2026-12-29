@@ -60,6 +60,7 @@ export const MAIN_JOBS: readonly string[] = [
  * "naics" or "nationality" to the page that filters by it.
  */
 export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
+  "/i140-awaiting-visa": "approved i-140 i140 backlog by country waiting for a visa number",
   "/visa-bulletin": "cross-chargeability chargeability spouse country of birth priority date two countries compare visa bulletin countries bulletin history chart eb-2 india vs rest of world over time",
   // Renamed Nov 25 2026 (one name per page): the words people searched under the old names stay findable.
   "/perm-queue": "queue backlog pending waiting in process how many cases ahead line processing time processing times how long perm takes",
@@ -77,6 +78,15 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/h-4-visa": "h-4 h4 h-4 ead h4 ead h-4 visa h4 work permit spouse dependent c26 (c)(26) i-539 i-765 processing time extension renewal status tracker",
   "/opt-tracker": "opt tracker opt status check stem opt extension f-1 work permit ead (c)(3) c3 i-765 processing time how long pending approved",
   "/niw-processing-time": "niw eb-2 niw eb2 niw eb2niw national interest waiver i-140 i140 self petition how long processing time wait premium processing i-907 45 business days scops service center",
+  "/visa-processing-times": "visa processing time by visa how long uscis petition l-1 e-2 tn p-1 r-1 o-1 f-1 b-2 reentry wait",
+  "/l-1-visa-processing-time": "l-1 l1 l-1a l-1b l1a l1b blanket l intracompany transferee visa petition i-129 how long processing time wait premium processing",
+  "/e-2-visa-processing-time": "e-2 e2 e-1 e1 e-3 e3 treaty investor trader australian visa petition i-129 how long processing time premium",
+  "/tn-visa-processing-time": "tn visa usmca nafta canadian mexican professional petition i-129 how long processing time premium",
+  "/p-1-visa-processing-time": "p-1 p1 p-2 p-3 athlete entertainer artist visa petition i-129 how long processing time premium",
+  "/r-1-visa-processing-time": "r-1 r1 religious worker minister visa petition i-129 i-360 eb-4 green card how long processing time",
+  "/f-1-change-of-status-processing-time": "f-1 f1 j-1 m-1 student change of status i-539 i539 reinstatement extension how long processing time premium",
+  "/b-2-extension-processing-time": "b-2 b2 b-1 b1 visitor tourist visa extension stay i-539 i539 how long processing time",
+  "/reentry-permit-processing-time": "re-entry reentry permit refugee travel document i-131 i131 green card travel abroad how long processing time",
   "/o1-visa-processing-time": "o-1 o1 o-1a o-1b o-2 o1a o1b extraordinary ability visa petition i-129 how long processing time wait premium processing i-907 scops service center",
   "/policy-changes": "policy changes news rule rules proposed rule final rule federal register executive order proclamation bill congress court case ruling lawsuit supreme court scotus docket oral argument granted decided opinion balca",
   "/tps": "tps temporary protected status countries country list designated designation end date ends terminated termination extended extension re-register re-registration window i-821 i821 el salvador sudan ukraine lebanon venezuela haiti honduras nepal nicaragua syria somalia ethiopia yemen burma myanmar south sudan afghanistan cameroon court order supreme court federal register",
@@ -90,6 +100,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/perm-industries": "industry industries naics sector",
   "/bright-outlook-jobs": "bright outlook fast growing fastest growing jobs occupations in demand onet o*net bls projections growth sponsorship h-1b perm",
   "/tools/job-change-check": "change jobs job change changing jobs switch employer new employer laid off layoff lost my job fired terminated h-1b transfer what happens to my green card ac21 portability supplement j same or similar 60 day grace period keep priority date retention i-140 withdrawn withdrawal revoked 180 days approval date exact day i-485 portable date",
+  "/tools/n400-physical-presence": "n400 n-400 citizenship naturalization physical presence continuous residence travel trips abroad outside us days out of country 913 548 6 months one year break",
   "/tools/uscis-case-inquiry": "uscis case inquiry outside normal processing time when can i ask e-request service request congressional inquiry ombudsman mandamus i-485 i-140 i-765 n-400 how long 93% receipt date",
   "/tools/ead-extension": "ead work permit automatic extension renewal h-4 ead h4 ead spouse h-4 work permit c26 i-765 processing time",
   "/soc-codes": "soc code occupation code job title lookup onet o*net 15-1252 occupational classification",
@@ -116,7 +127,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/immigration-appeals": "bia appeal appeals board of immigration appeals eoir how long wait time pending backlog appeal immigration judge decision remand remanded dismissed affirmed bond appeal motion to reopen reconsider i-130 denied denial eoir-26 eoir-29 detained removal order",
   "/border-wait-times": "border wait times crossing crossings port of entry how long lanes open now usual cars pedestrian walking trucks sentri nexus ready lane fast cbp canada mexico bridge tunnel thousand islands alexandria bay lansdowne pacific highway blaine surrey peace arch point roberts delta lewiston queenston buffalo fort erie rainbow niagara falls whirlpool calais ferry st stephen international avenue milltown champlain lacolle derby line 91 stanstead ambassador detroit windsor gordie howe tunnel highgate springs saint armand houlton woodstock frances jackman armstrong lynden aldergrove madawaska edmundston massena cornwall norton stanhope ogdensburg prescott pembina emerson blue water port huron sarnia sault ste marie sumas abbotsford sweetgrass coutts andrade algodones brownsville b m matamoros gateway indios lucio blanco veterans americas el paso ciudad juarez del norte stanton street ysleta hancock porvenir calexico east mexicali west columbus puerto palomas rio acuna douglas agua prieta eagle pass piedras negras ii anzalduas mission reynosa hidalgo pharr laredo nuevo colombia solidarity world trade lukeville sonoyta tornillo guadalupe naco nogales deconcini mariposa morley gate otay mesa san diego tijuana donna bravo progreso grande city camargo roma miguel aleman luis colorado ysidro cross border xpress pedwest presidio ojinaga santa teresa jeronimo tecate",
   "/border-encounters": "border encounters cbp border patrol apprehensions crossings migrants southwest border northern border mexico canada families unaccompanied children by country by state monthly statistics",
-  "/airport-wait-times": "airport immigration customs passport control wait times queue line how long at the airport cbp arrivals jfk sfo lax ord ewr iad sea dfw atl bos mia iah new york san francisco los angeles chicago newark dulles seattle dallas atlanta boston miami houston",
+  "/airport-wait-times": "airport immigration customs passport control wait times queue line how long at the airport cbp arrivals jfk sfo lax ord ewr iad sea dfw atl bos mia iah new york san francisco los angeles chicago newark dulles seattle dallas atlanta boston miami houston global entry regular line",
   "/ice-detention": "ice detention detained detainees immigration jail detention center facility facilities how many people held average daily population adp length of stay cbp border patrol arrests criminal history",
   "/immigration-courts/explore": "immigration court decisions eoir data explore explorer raw data download csv by court by judge by year by nationality country detained custody released lawyer attorney representation represented in absentia removal relief voluntary departure terminated case type credible fear outcome outcomes compare judges courts every case list of cases one by one pending waiting cases next hearing date hearing dates",
   "/perm-layoff-disclosures": "layoff layoffs laid off reduction rif disclosed reported question g12 item 12 656.17(k) six months notify consider employers microsoft perm application",
@@ -282,7 +293,7 @@ export function staticIndex(): SiteIndexEntry[] {
   // Each airport's passport control waits ("jfk customs wait time", "orlando airport immigration line"); the subject
   // comes first, so a bare city's name still opens its USCIS office.
   for (const a of AIRPORTS) {
-    add({ href: airportHref(a.code), name: `Airport wait times: ${airportNamed(a)}` }, "Airports", `${a.code} ${a.city} ${a.state} ${a.words} airport customs immigration passport control line how long arrivals`);
+    add({ href: airportHref(a.code), name: `Airport wait times: ${airportNamed(a)}` }, "Airports", `${a.code} ${a.city} ${a.state} ${a.words} airport customs immigration passport control line how long arrivals wait time`);
   }
   // The places USCIS posts times for outside the quarterly file ("scops processing time", "ipo eb-5").
   for (const code of IMMIGRATION_STATES) {

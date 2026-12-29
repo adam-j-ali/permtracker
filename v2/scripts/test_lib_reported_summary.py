@@ -210,7 +210,7 @@ def main() -> int:
         "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-first", "i821-renewal", "i821-bio", "i821-rfe", "i821-denied",
         "i821d-bio", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-rfe", "i821d-denied", "i730", "wage-redetermination",
         "wage-director", "wage-balca", "perm-audit-answer", "perm-audit-decision", "perm-reconsideration", "perm-appeal", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied", "i130-interview",
-        "consular-notice", "hold-visa", "hold-documents-visa", "visa-passport"]
+        "consular-notice", "hold-visa", "hold-documents-visa", "visa-passport", *(x["id"] for x in rs.OTHER_FORM_STEPS)]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     # Notices of intent to deny: apart from the RFEs, no figure under five, and people who aren't listed join by fives.
@@ -470,7 +470,7 @@ def main() -> int:
           and all(x["from"] in rc.FIELDS and x["to"] in rc.FIELDS for x in rs.STEPS),
           "every step reads fields the merge carries, in a known group")
     side_fields = {f for x in rs.SIDE_STEPS for pair in (x.get("pairs") or ((x["from"], x["to"]),)) for f in pair}
-    check(side_fields <= {*rc.FIELDS, *rc.STATUS_FORM_DATES} and not {x["id"] for x in rs.SIDE_STEPS} & {x["id"] for x in rs.STEPS},
+    check(side_fields <= {*rc.FIELDS, *rc.STATUS_FORM_DATES, *rc.OTHER_FORM_DATES} and not {x["id"] for x in rs.SIDE_STEPS} & {x["id"] for x in rs.STEPS},
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))

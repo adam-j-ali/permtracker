@@ -13,6 +13,14 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { officeMove, postedRange, type OfficeTimes } from "@/lib/postedOffices";
 import type { WaitSource } from "@/lib/uscisWaits";
 
+/** USCIS's page for premium processing, the day it says it was last updated and the day we last read it. */
+export const PREMIUM_PAGE_SOURCE: WaitSource = {
+  name: "How Do I Request Premium Processing?",
+  href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
+  updated: "2026-11-10",
+  read: "2026-12-29",
+};
+
 /** Premium processing's rule for the row, as USCIS's premium processing page states it. */
 export interface PremiumRule {
   businessDays: number;
@@ -23,13 +31,20 @@ export interface PremiumRule {
   /** One of them, after "for": "an O-1 or O-2 petition". */
   forOne: string;
   source: WaitSource;
+  /** What starts the clock, after "the day USCIS", where receiving Form I-907 isn't it (the I-539 waits for every prerequisite). */
+  startsWhen?: string;
 }
 
 /** One posted row and the words its page says it in. */
 export interface PostedSubject {
   /** The row in `uscis_posted_times`. */
   posted: { form: string; subtype: string };
-  premium: PremiumRule;
+  /** Null where USCIS sells no premium processing for the row. */
+  premium: PremiumRule | null;
+  /** What the form asks for, in one word: a petition (the usual), or an application (I-539, I-131). */
+  noun?: "petition" | "application";
+  /** The row's short name, where a page draws several rows and each figure says which it is: "Extension of stay". */
+  row?: string;
   /** The cases the row counts, inside a sentence: "O petitions". */
   plural: string;
   /** One of them: "an O petition". */
@@ -45,6 +60,8 @@ export interface PostedSubject {
   howLongAfter?: string;
 }
 
+export const nounOf = (s: PostedSubject) => s.noun ?? "petition";
+
 export interface PostedFaq {
   q: string;
   a: string;
@@ -54,13 +71,22 @@ const day = (iso: string) => formatAsOf(iso) ?? iso;
 
 /** The opening line under the heading: the posted time with its date, then premium processing. 25 words at most. */
 export function postedLead(times: OfficeTimes | null, s: PostedSubject): string {
-  const premium = `With premium processing, it acts within ${s.premium.businessDays} business days.`;
-  if (!times) return `How long USCIS takes with ${s.leadOne}, from its own posted times. ${premium}`;
-  if (times.now.length === 0) return `USCIS's ${day(times.published)} posting prints no time for ${s.leadPlural}. ${premium}`;
-  return `USCIS posts ${postedRange(times.now)} for ${s.leadOne}, as of ${day(times.published)}. ${premium}`;
+  const premium = s.premium ? ` With premium processing, it acts within ${s.premium.businessDays} business days.` : "";
+  if (!times) return `How long USCIS takes with ${s.leadOne}, from its own posted times.${premium}`;
+  if (times.now.length === 0) return `USCIS's ${day(times.published)} posting prints no time for ${s.leadPlural}.${premium}`;
+  return `USCIS posts ${postedRange(times.now)} for ${s.leadOne}, as of ${day(times.published)}.${premium}`;
 }
 
-/** The questions the figures answer, each answer worded from them. Premium processing's is always there. */
+/** The opening line of a page that draws several rows: each row's posted time and the posting's day, 25 words at most. */
+export function postedRowsLead(rows: readonly { times: OfficeTimes | null; subject: PostedSubject }[]): string {
+  const shown = rows.flatMap(({ times, subject }) =>
+    times && times.now.length > 0 ? [{ words: `${postedRange(times.now)} for ${subject.leadOne}`, published: times.published }] : [],
+  );
+  if (shown.length === 0) return `How long USCIS takes with ${andList(rows.map((r) => r.subject.leadOne))}, from its own posted times.`;
+  return `USCIS posts ${andList(shown.map((r) => r.words))}, as of ${day(shown[0]!.published)}.`;
+}
+
+/** The questions the figures answer, each answer worded from them. Premium processing's is there where USCIS sells it. */
 export function postedFaqs(times: OfficeTimes | null, s: PostedSubject): PostedFaq[] {
   const out: PostedFaq[] = [];
   const when = times ? day(times.published) : null;
@@ -89,15 +115,17 @@ export function postedFaqs(times: OfficeTimes | null, s: PostedSubject): PostedF
       });
     }
   }
-  const n = s.premium.businessDays;
-  out.push({
-    q: s.ask.premium,
-    a:
-      `USCIS takes action within ${n} business days of receiving Form I-907, the premium processing ` +
-      `request, for ${s.premium.forOne}: it approves or denies it, or sends a request for evidence or a notice of ` +
-      `intent to deny. A request for evidence stops the clock, and a new ${n} business days begins ` +
-      `when USCIS receives the answer. From USCIS's premium processing page, updated ${day(s.premium.source.updated)}.`,
-  });
+  if (s.premium) {
+    const n = s.premium.businessDays;
+    out.push({
+      q: s.ask.premium,
+      a:
+        `USCIS takes action within ${n} business days of ${s.premium.startsWhen ? `the day it ${s.premium.startsWhen}` : "receiving Form I-907, the premium processing request"}, ` +
+        `for ${s.premium.forOne}: it approves or denies it, or sends a request for evidence or a notice of ` +
+        `intent to deny. A request for evidence stops the clock, and a new ${n} business days begins ` +
+        `when USCIS receives the answer. From USCIS's premium processing page, updated ${day(s.premium.source.updated)}.`,
+    });
+  }
   const only = times?.now.length === 1 ? times.now[0]! : null;
   if (only && only.points.length > 1) {
     const { first, last } = only;

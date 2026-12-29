@@ -8,12 +8,13 @@ import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { needsStepFigures, roadStepFacts, roadStepLines, type WindowStepId } from "@/lib/caseRoadView";
+import { needsStepFigures, roadStepFacts, roadStepLines, roadStepWindow, type WindowStepId } from "@/lib/caseRoadView";
 import { stepDayRows, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { formatInt } from "@/lib/format";
 import { peerHistogram } from "@/lib/greenCard/pictures";
 import { readerToday } from "@/lib/readerToday";
+import { n400OfficeHref } from "@/lib/uscisOffices";
 import { cn } from "@/lib/utils";
 
 const REPORTED_AT: Partial<Record<WindowStepId, readonly ReportedGroupStep[]>> = { i130: ["i130"], i140: ["i140"], i485: ["i485", "ead", "ap"] };
@@ -52,7 +53,10 @@ export function RoadStepEstimate({
   // What people reported is for papers filed with an I-485, never an asylum case's that came before it.
   const reported = (REPORTED_AT[step] ?? []).filter((s) => !(s === "ead" && workPermitOnAsylum(caseData)) && !(s === "ap" && travelDocumentOnAsylum(caseData)));
   const rows = stepDayRows(reported, figures, caseData as EstimateCaseDates, readerToday());
-  if (!line && !fact && rows.length === 0) return null;
+  // The N-400's line is the public office page's own, so that page is where to read the rest of it.
+  const officePage = figures?.n400Line && step !== "visaPetition" && roadStepWindow(figures, caseData, step)?.basis === "office-line" ? figures.n400Line : null;
+  const href = officePage ? n400OfficeHref(officePage.office) : null;
+  if (!line && !fact && !href && rows.length === 0) return null;
   // The step's own reports as a picture, which says the share in its first line; the other steps keep theirs in words.
   const own = answered && !theirs ? rows.find((r) => r.step === step) : undefined;
   const chart = own ? peerHistogram(own.bins, own.days) : null;
@@ -61,6 +65,13 @@ export function RoadStepEstimate({
       {line ? (
         <p>
           <KeepWhole>{line}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {href && officePage ? (
+        <p>
+          <Link href={href} className="link">
+            <KeepWhole>{`N-400 processing time at the ${officePage.name} field office`}</KeepWhole>
+          </Link>
         </p>
       ) : null}{" "}
       {fact ? (

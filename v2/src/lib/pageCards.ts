@@ -84,6 +84,7 @@ export const PAGE_CARD_ALT = {
   "unlawful-presence": "Unlawful presence calculator. Whether the 3 or 10-year bar applies to a stay past an I-94, and the day it ends.",
   "i751-filing-window": "I-751 filing window. The 90 days to file to remove the conditions on a two-year green card, from the date the card expires.",
   "green-card-renewal": "Green card renewal window. The first day to file Form I-90, six months before a ten-year green card expires.",
+  "n400-physical-presence": "N-400 physical presence calculator. Your days in the US against the 913 or 548 you need, what a long trip does, and the first day you could file.",
   "n400-early-filing": "N-400 early filing date. The first day a green card holder can apply for citizenship, 90 days before five years, or three married to a U.S. citizen.",
   "visa-bulletin-family": "Family-sponsored visa bulletin history. Every F1, F2A, F2B, F3 and F4 cutoff from the bulletin archive, by country, with every retrogression.",
   "sponsor-finder": "Find a green card sponsor. Employers that file PERM cases for a job, filtered by state, industry, recent filings, approval rate, offered wage and timing.",

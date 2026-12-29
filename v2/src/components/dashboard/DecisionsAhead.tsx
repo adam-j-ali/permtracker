@@ -16,6 +16,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { useStepFiguresFor } from "@/hooks/useStepFigures";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { needsStepFigures, type RoadWindow } from "@/lib/caseRoadView";
+import { whenWords } from "@/lib/greenCard/whenWords";
 import { decisionsAhead, decisionsAnswer, decisionScale, type DecisionAhead, type DecisionScale } from "@/lib/cases/decisionsAhead";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -60,7 +61,8 @@ function DecisionRow({ d, scale, today }: { d: DecisionAhead<WaitingCase>; scale
   const { c, w } = d;
   const title = c.ownTitle ?? caseTitle(c);
   // The span under the day, unless the line above it already ends in it.
-  const range = !w || w.from === w.to ? null : w.from <= today ? `By ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
+  const said = (iso: string) => (w ? whenWords(w, iso, day) : day(iso));
+  const range = !w || w.from === w.to ? null : w.from <= today ? `By ${said(w.to)}` : `${said(w.from)} to ${said(w.to)}`;
   const span = range && !d.when.endsWith(range.replace(/^By/, "by")) ? range : null;
   return (
     <li>

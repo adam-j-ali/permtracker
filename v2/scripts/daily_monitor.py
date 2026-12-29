@@ -2865,6 +2865,11 @@ def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
                f"({(ca - cb) / cb if cb else 0:+.0%}).")
     lines = [summary] + [f"Lost: {m['page']} {m['before']:,} to {m['after']:,} impressions" for m in (doc.get("lost") or [])[:5]]
     lines += [f"Gained: {m['page']} {m['before']:,} to {m['after']:,}" for m in (doc.get("gained") or [])[:3]]
+    ai = doc.get("ai")
+    if ai and ai["allClicks"][1]:
+        lines += [f"From Google's AI answers: {ai['clicks'][1]:,} clicks (week before {ai['clicks'][0]:,}), "
+                  f"{ai['clicks'][1] / ai['allClicks'][1]:.0%} of every click, {ai['impressions'][1]:,} impressions"]
+        lines += [f"AI answers sent {p['clicks']:,} to {p['page']} (week before {p['before']:,})" for p in ai["pages"][:5]]
     lines += [f"Search that lost: \"{m['query']}\" {m['before']:,} to {m['after']:,} impressions"
               for m in (doc.get("queriesLost") or [])[:5]]
     lines += [f"On Google's first page, few clicks: {m['page']} at position {m['position']}, {m['ctr']:.1%} of "

@@ -13,7 +13,7 @@ vi.mock("convex/nextjs", () => ({ fetchMutation: vi.fn() }));
 vi.mock("@convex-dev/auth/nextjs/server", () => ({
   convexAuthNextjsMiddleware:
     (handler: (r: NextRequest, ctx: unknown) => Promise<Response | undefined>) => async (request: NextRequest) =>
-      (await handler(request, { convexAuth: { isAuthenticated: async () => signedIn } })) ?? NextResponse.next(),
+      (await handler(request, { convexAuth: { getToken: async () => (signedIn ? "t" : undefined), isAuthenticated: async () => signedIn } })) ?? NextResponse.next(),
   createRouteMatcher: (paths: string[]) => (request: NextRequest) => {
     const path = new URL(request.url).pathname;
     return paths.some((p) => (p.endsWith("(.*)") ? path.startsWith(p.slice(0, -4)) : path === p));

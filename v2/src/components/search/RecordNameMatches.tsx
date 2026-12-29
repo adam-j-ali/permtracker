@@ -7,11 +7,13 @@ import { useNameSuggestions } from "./DidYouMean";
 import type { RecordListsWire } from "./searchParts";
 import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { recordSet } from "@/lib/search/records";
 import type { NameSuggestion } from "@/lib/search/suggestTypes";
+import { cn } from "@/lib/utils";
 
 /** How many names of each kind the box shows. */
 const SHOWN = 3;
@@ -42,25 +44,21 @@ export function RecordNameMatches({
 }) {
   const asked = words.trim();
   const on = asked.length >= 2;
-  const employers = useNameSuggestions("employer", asked, on);
-  const firms = useNameSuggestions("attorney", asked, on);
+  const employers = useNameSuggestions("employer", asked, on, 0);
+  const firms = useNameSuggestions("attorney", asked, on, 0);
   const groups = [
     { ...namesFor(asked, employers.suggestions), noun: "Employers", kind: "employer" as const },
     { ...namesFor(asked, firms.suggestions), noun: "Law firms", kind: "attorney" as const },
   ];
-  const shown = groups.filter((g) => g.names.length);
-  if (!shown.length) return null;
+  // Closest names are a guess, made only when no name of either kind holds the words.
+  const held = groups.some((g) => g.how === "named");
+  const shown = groups.filter((g) => g.names.length && (g.how === "named" || !held));
+  // Most searches name an employer: one name's room is kept while they're asked for, so the cases under it don't jump.
+  if (!shown.length) return on && !(employers.settled && firms.settled) ? <Skeleton className="mt-4 h-32 w-full" /> : null;
   return (
     <div className="@container mt-4 space-y-4">
       {shown.map((g) => (
-        <div key={g.kind}>
-          <p className="text-sm font-semibold">{`${g.noun} ${g.how} "${asked}": their pages, cases and records`}</p>{" "}
-          <ul className="mt-2 space-y-2">
-            {g.names.map((n) => (
-              <NameRow key={n.slug} kind={g.kind} name={n} casesOn={casesOn} onCases={onCases} onRows={onRows} />
-            ))}
-          </ul>
-        </div>
+        <NameGroup key={`${g.kind} ${asked}`} title={`${g.noun} ${g.how} "${asked}"`} names={g.names} kind={g.kind} casesOn={casesOn} onCases={onCases} onRows={onRows} />
       ))}
     </div>
   );
@@ -72,11 +70,32 @@ function namesFor(asked: string, found: readonly NameSuggestion[]): { how: "name
   return holding.length ? { how: "named", names: holding.slice(0, SHOWN) } : { how: "closest to", names: found.slice(0, SHOWN) };
 }
 
-function NameRow({ kind, name: n, casesOn, onCases, onRows }: { kind: Kind; name: NameSuggestion; casesOn: boolean; onCases: (kind: Kind, slug: string) => void; onRows: OnRows }) {
+/** One kind's names: all of them on a wide screen; on a phone the first, with the others behind a button, so the cases stay near. */
+function NameGroup({ title, names, ...row }: { title: string; names: NameSuggestion[]; kind: Kind; casesOn: boolean; onCases: (kind: Kind, slug: string) => void; onRows: OnRows }) {
+  const [all, setAll] = useState(false);
+  const more = names.length - 1;
+  return (
+    <div>
+      <p className="text-sm font-semibold">{`${title}: their pages, cases and records`}</p>{" "}
+      <ul className="mt-2 space-y-2">
+        {names.map((n, i) => (
+          <NameRow key={n.slug} name={n} className={i > 0 && !all ? "max-sm:hidden" : undefined} {...row} />
+        ))}
+      </ul>{" "}
+      {more > 0 && !all ? (
+        <button type="button" onClick={() => setAll(true)} className={cn(BUTTON, "sm:hidden")}>
+          {more === 1 ? "Show 1 more name" : `Show ${more} more names`}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function NameRow({ kind, name: n, casesOn, onCases, onRows, className }: { kind: Kind; name: NameSuggestion; className?: string; casesOn: boolean; onCases: (kind: Kind, slug: string) => void; onRows: OnRows }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   return (
-    <li className="border-2 border-border bg-card px-3 py-1">
+    <li className={cn("border-2 border-border bg-card px-3 py-1", className)}>
       <p className="flex flex-wrap items-baseline gap-x-3 text-base">
         <IntentLink href={n.href} className="link inline-flex min-h-11 items-center">
           {keepWhole(n.name)}

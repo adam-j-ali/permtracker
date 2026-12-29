@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -76,6 +77,13 @@ export default function N400EarlyFilingPage() {
       <section data-embed="n400-early-filing" className="mt-10">
         <N400EarlyFilingCalculator />
         <N400EditionNote className="mt-6 max-w-2xl" />
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          <KeepWhole>{"Trips abroad count too: "}</KeepWhole>
+          <Link href="/tools/n400-physical-presence" className="link">
+            <KeepWhole>{"check them in the N-400 physical presence calculator"}</KeepWhole>
+          </Link>
+          .
+        </p>
       </section>
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>

@@ -3,7 +3,7 @@
  * the facts of one thing, and the one next step. Type is 16px, small print 14px, and a link or button on its own line
  * is at least 44px tall.
  */
-import { Link, Section, Text } from "react-email";
+import { Img, Link, Section, Text } from "react-email";
 import type * as React from "react";
 
 import { EmailButton } from "./EmailButton";
@@ -135,10 +135,10 @@ export function Facts({ rows }: { rows: readonly { label: string; value: React.R
 }
 
 /**
- * Several things that happened, one row each: a coloured edge (the status colour code, never the only sign), a small
- * line, and what happened as the row's own 44px link.
+ * Several things, one row each: a coloured edge (the status colour code, never the only sign) or a small drawing, a small
+ * line, and what it is as the row's own 44px link.
  */
-export function ItemList({ items }: { items: readonly { mark?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
+export function ItemList({ items }: { items: readonly { mark?: string; picture?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
   return (
     <Section style={items.some((it) => it.mark) ? styles.itemsMarked : styles.items}>
       {items.map((it, i) => (
@@ -146,6 +146,11 @@ export function ItemList({ items }: { items: readonly { mark?: string; over?: st
           <tbody>
             <tr>
               {it.mark ? <td width={8} style={{ width: "8px", backgroundColor: it.mark }}>&nbsp;</td> : null}
+              {it.picture ? (
+                <td width={64} style={styles.itemPictureCell}>
+                  <Img src={it.picture} alt="" width={64} height={52} style={styles.itemPicture} />
+                </td>
+              ) : null}
               <td style={it.mark ? styles.itemMarked : styles.itemPlain}>
                 {it.over ? (
                   <Text className="em-text-secondary" style={styles.itemOver}>
@@ -176,6 +181,17 @@ export function ItemList({ items }: { items: readonly { mark?: string; over?: st
           </tbody>
         </table>
       ))}
+    </Section>
+  );
+}
+
+/** One real screen, linked, as wide as the email's text. The file is twice the width it's shown at (1104 pixels). */
+export function Screen({ src, alt, href }: { src: string; alt: string; href: string }) {
+  return (
+    <Section style={styles.screenRow}>
+      <Link href={href}>
+        <Img src={src} alt={alt} width={552} style={styles.screen} />
+      </Link>
     </Section>
   );
 }
@@ -243,6 +259,10 @@ const styles = {
     padding: "10px 0",
   },
   itemBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
+  screenRow: { margin: "4px 0 16px 0" },
+  screen: { display: "block", width: "100%", height: "auto", border: "2px solid #000001", boxSizing: "border-box" as const },
+  itemPictureCell: { width: "64px", padding: "14px 14px 14px 0", verticalAlign: "top" as const },
+  itemPicture: { display: "block", border: 0 },
   next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "16px 0 24px 0" },
   nextTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 4px 0" },
   nextBodyLast: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: 0 },

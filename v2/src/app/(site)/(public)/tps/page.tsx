@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { SectionFold } from "@/components/ui/section-fold";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
@@ -492,6 +493,12 @@ export default async function TpsPage() {
       </SectionFold>
       </section>{" "}
       <TpsDecisions tps={tps} />{" "}
+      <section id="your-dates" aria-labelledby="your-dates-title" className="mt-12 scroll-mt-24">
+        <h2 id="your-dates-title" className={SECTION_TITLE}>
+          Add your TPS dates
+        </h2>{" "}
+        <ShareFormDates form="I-821" className="mt-2" />
+      </section>{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={faqs} />

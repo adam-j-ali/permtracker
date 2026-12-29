@@ -16,7 +16,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, HELD_STATUS_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, CONSULATE_OPEN, MORE_PAPERS_OPEN, NOID_OPEN, NVC_ROW_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, PRIORITY_DATE_OPEN, RFE_DAYS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, OTHER_FORM_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
@@ -81,6 +81,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: STATUS_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share a TPS case (Form I-821) or a DACA case (Form I-821D) on its own", "to the nearest month, once at least"),
+  },
+  {
+    name: "OTHER_FORM_TIMELINES_OPEN (every other USCIS form shared on its own)",
+    on: OTHER_FORM_TIMELINES_OPEN,
+    heading: "Timelines You Share",
+    says: passage("You can also share another USCIS form on its own", "counts only in totals and is never listed"),
   },
   {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",
@@ -645,6 +651,17 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage(
       "From a post about an asylum case we keep only the I-589's dates, the asylum office and whether it was granted, sent to an immigration judge or denied.",
       "We use them only in the totals that “Timelines You Share” describes, and never list them.",
+      10,
+    ),
+  },
+  {
+    name: "posts about TPS and DACA (the I-821's and I-821D's days and outcome, for totals alone)",
+    // The sentence is on the page before the reader keeps anything, so it's held to its words from the start.
+    on: true,
+    heading: "Posts people share about their own cases",
+    says: passage(
+      "From a post about TPS or DACA we keep only the I-821's or I-821D's dates and whether it was approved or denied.",
+      "We use them only in totals and never list them.",
       10,
     ),
   },
