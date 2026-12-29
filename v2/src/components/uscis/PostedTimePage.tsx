@@ -29,6 +29,7 @@ import { monthsLabel } from "@/lib/uscisQuarterlyShape";
 import { shortDate } from "@convex/lib/months";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhonePart } from "@/components/ui/phone-part";
 
 /**
  * A page that answers "How long does it take?" from one row of USCIS's posted processing times and premium processing:
@@ -85,6 +86,9 @@ function OfficeHistory({ line, scaleMax, plural }: { line: OfficeLine; scaleMax:
   );
 }
 
+/** How many offices that stopped posting are drawn in the open: past it their charts wait under one line. */
+const SHOWN_ENDED = 4;
+
 export interface PostedTimePageProps {
   path: string;
   /** The page's one name (src/lib/siteMap.ts), its H1. */
@@ -118,6 +122,14 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
   const scaleMax = Math.max(1, ...lines.flatMap((l) => l.points.map((p) => p[1])));
   const since = drawn.map((r) => r.times.since).sort()[0];
   const noun = nounOf(subject);
+  const ended = drawn.flatMap((r) => r.times.ended.map((l) => ({ key: `${r.subject.posted.subtype}-${l.office}`, line: named(r.subject, l), plural: r.subject.plural })));
+  const endedCharts = (
+    <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+      {ended.map((e) => (
+        <OfficeHistory key={e.key} line={e.line} scaleMax={scaleMax} plural={e.plural} />
+      ))}
+    </ul>
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -201,14 +213,17 @@ export function PostedTimePage({ path, name, subject, times, also = [], lead, fa
               )),
             )}
           </ul>{" "}
-          {drawn.some((r) => r.times.ended.length > 0) ? (
-            <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-              {drawn.flatMap((r) =>
-                r.times.ended.map((l) => (
-                  <OfficeHistory key={`${r.subject.posted.subtype}-${l.office}`} line={named(r.subject, l)} scaleMax={scaleMax} plural={r.subject.plural} />
-                )),
-              )}
-            </ul>
+          {ended.length > SHOWN_ENDED ? (
+            <PhonePart
+              title={move ? `Each service center, before ${day(move.since)}` : "The service centers that stopped posting"}
+              line={`${ended.length} more charts, since ${day(since)}`}
+              shutOn="both"
+              className="mt-6"
+            >
+              {endedCharts}
+            </PhonePart>
+          ) : ended.length > 0 ? (
+            endedCharts
           ) : null}{" "}
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
             {move
