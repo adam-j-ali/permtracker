@@ -73,6 +73,8 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
 };
 
 import { getFormEditions } from "@/lib/db/formEditions";
+import { POSTED_DECIDED_ID } from "@/components/uscis/PostedDecided";
+import { getPostedDecided } from "@/lib/db/postedDecided";
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
@@ -758,6 +760,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const startLine = fresh && start && startPoints.length > 1 ? postedLine(fresh, choices, start.choice, start.office, startPoints) : null;
   const keyHistory = key && start?.choice.subtype === key.time.subtype && start.office === key.time.code ? startPoints : [];
   const keyYear = yearChange(keyHistory);
+  // Whether the form's decisions page sets this posted time beside what became of each filing month.
+  const thenAndNow = isMonthForm(page.form)
+    ? await getPostedDecided(page.form).catch(softFail("uscis-processing-times/[form]/page.postedDecided", null))
+    : null;
   // The I-140's Nebraska and Texas centers stopped posting times of their own: said with the day, from the postings
   // held for the EB-2 row (every employment category moved on the same days).
   const movedOffices =
@@ -1351,6 +1357,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </ul>
           </FinePrint>
         ))}{" "}
+        {thenAndNow ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed">
+            <Link href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
+              <span>What USCIS posted when people filed, and how many are decided now</span>
+            </Link>
+          </p>
+        ) : null}{" "}
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
         <div id="posted-follow" className="scroll-mt-24">
           <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />

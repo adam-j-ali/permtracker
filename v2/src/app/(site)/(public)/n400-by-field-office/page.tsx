@@ -20,12 +20,14 @@ import { getN400Follow } from "@/lib/db/n400Follow";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
 import { N400Replays } from "@/components/uscis/N400Replays";
+import { PostedDecided } from "@/components/uscis/PostedDecided";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { ZipSection } from "@/components/uscis/ZipSection";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
+import { getPostedDecided } from "@/lib/db/postedDecided";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
 import { replay, yearAhead, yearSpeed, type LineReplay, type N400Line } from "@/lib/n400Line";
@@ -60,11 +62,12 @@ export const revalidate = 604800;
 const lower = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
 
 export default async function N400ByFieldOfficePage() {
-  const [counts, posted, military, follow] = await Promise.all([
+  const [counts, posted, military, follow, postedThen] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office.military", null)),
     getN400Follow(),
+    getPostedDecided("N-400").catch(softFail("n400-by-field-office.posted", null)),
   ]);
   const country = counts ? countryMonths(counts.country) : [];
   const all = counts ? officeQuarters(counts, WHOLE_COUNTRY) : [];
@@ -192,6 +195,8 @@ export default async function N400ByFieldOfficePage() {
       ) : null}{" "}
 
       <PostedFollowForm form="N-400" source="n400-field-office-page" className="mt-8 max-w-3xl border-2 border-border bg-card p-5" />{" "}
+
+      {postedThen ? <PostedDecided form="N-400" data={postedThen} className="mt-12" /> : null}{" "}
 
       {months.length > 0 ? (
         <PhonePart row title="Every filing month still open" line={now ? `Halfway through ${monthYear(now.line.front)}.` : undefined}>
