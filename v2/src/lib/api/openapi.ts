@@ -38,6 +38,7 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
 import { CSPA_FIELDS, DATE_CALCULATION_NAMES } from "./dateCalculations";
+import { API_CHANGES } from "./changes";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
@@ -105,8 +106,8 @@ import { SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED, SAMPLE_ROTATED } 
 import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
-/** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.31.0";
+/** The description's own version: the change log's newest. Additions raise the middle number; nothing is removed inside version 1. */
+export const API_VERSION = API_CHANGES[0]!.version;
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
