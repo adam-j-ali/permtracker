@@ -73,7 +73,7 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
 };
 
 import { getFormEditions } from "@/lib/db/formEditions";
-import { POSTED_DECIDED_ID } from "@/components/uscis/PostedDecided";
+import { POSTED_DECIDED_ID, POSTED_DECIDED_TITLE } from "@/components/uscis/PostedDecided";
 import { getPostedDecided } from "@/lib/db/postedDecided";
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -1360,7 +1360,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {thenAndNow ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
             <Link href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
-              <span>What USCIS posted when people filed, and how many are decided now</span>
+              <span>{POSTED_DECIDED_TITLE}</span>
             </Link>
           </p>
         ) : null}{" "}

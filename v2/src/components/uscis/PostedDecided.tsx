@@ -11,6 +11,8 @@ import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { longDate, monthYear } from "@convex/lib/months";
 
 export const POSTED_DECIDED_ID = "posted-and-decided";
+/** The section's heading, and the words of the link to it. */
+export const POSTED_DECIDED_TITLE = "What USCIS posted when people filed, and how many are decided now";
 
 const PER_PAGE = 10;
 
@@ -44,7 +46,7 @@ export function PostedDecided({ form, data, className }: { form: string; data: P
   return (
     <section id={POSTED_DECIDED_ID} aria-labelledby={`${POSTED_DECIDED_ID}-title`} className={`scroll-mt-24 ${className ?? ""}`}>
       <h2 id={`${POSTED_DECIDED_ID}-title`} className={SECTION_TITLE}>
-        What USCIS posted when they filed, and how many are decided now
+        {POSTED_DECIDED_TITLE}
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
         A posted time is the time within which USCIS finished 8 in 10 of the cases it closed over six months, so it looks back.
