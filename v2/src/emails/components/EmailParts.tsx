@@ -136,9 +136,9 @@ export function Facts({ rows }: { rows: readonly { label: string; value: React.R
 
 /**
  * Several things, one row each: a coloured edge (the status colour code, never the only sign) or a small drawing, a small
- * line, and what it is as the row's own 44px link.
+ * line, and what it is as the row's own 44px link. A drawing sits on the left unless its `side` says right.
  */
-export function ItemList({ items }: { items: readonly { mark?: string; picture?: string; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
+export function ItemList({ items }: { items: readonly { mark?: string; picture?: string; side?: "left" | "right"; over?: string; title: string; href?: string; body?: string; note?: string }[] }) {
   return (
     <Section style={items.some((it) => it.mark) ? styles.itemsMarked : styles.items}>
       {items.map((it, i) => (
@@ -146,11 +146,7 @@ export function ItemList({ items }: { items: readonly { mark?: string; picture?:
           <tbody>
             <tr>
               {it.mark ? <td width={8} style={{ width: "8px", backgroundColor: it.mark }}>&nbsp;</td> : null}
-              {it.picture ? (
-                <td width={64} style={styles.itemPictureCell}>
-                  <Img src={it.picture} alt="" width={64} height={52} style={styles.itemPicture} />
-                </td>
-              ) : null}
+              {it.picture && it.side !== "right" ? <ItemPicture src={it.picture} style={styles.itemPictureLeft} /> : null}
               <td style={it.mark ? styles.itemMarked : styles.itemPlain}>
                 {it.over ? (
                   <Text className="em-text-secondary" style={styles.itemOver}>
@@ -177,11 +173,20 @@ export function ItemList({ items }: { items: readonly { mark?: string; picture?:
                   </Text>
                 ) : null}
               </td>
+              {it.picture && it.side === "right" ? <ItemPicture src={it.picture} style={styles.itemPictureRight} /> : null}
             </tr>
           </tbody>
         </table>
       ))}
     </Section>
+  );
+}
+
+function ItemPicture({ src, style }: { src: string; style: React.CSSProperties }) {
+  return (
+    <td width={64} style={style}>
+      <Img src={src} alt="" width={64} height={52} style={styles.itemPicture} />
+    </td>
   );
 }
 
@@ -261,7 +266,8 @@ const styles = {
   itemBody: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "24px", margin: "2px 0 0 0" },
   screenRow: { margin: "4px 0 16px 0" },
   screen: { display: "block", width: "100%", height: "auto", border: "2px solid #000001", boxSizing: "border-box" as const },
-  itemPictureCell: { width: "64px", padding: "14px 14px 14px 0", verticalAlign: "top" as const },
+  itemPictureLeft: { width: "64px", padding: "14px 14px 14px 0", verticalAlign: "middle" as const },
+  itemPictureRight: { width: "64px", padding: "14px 0 14px 14px", verticalAlign: "middle" as const },
   itemPicture: { display: "block", border: 0 },
   next: { backgroundColor: "#F1F1F3", border: "2px solid #000001", padding: "18px", margin: "16px 0 24px 0" },
   nextTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 4px 0" },
