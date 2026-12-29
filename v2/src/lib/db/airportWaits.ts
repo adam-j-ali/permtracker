@@ -2,7 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 
-import { HOUR_MONTHS, RECENT_DAYS, type HourSum, type Sums } from "@/lib/airportWaits";
+import { HOUR_MONTHS, RECENT_DAYS, type DayTotal, type HourSum, type MonthOfDays, type Sums } from "@/lib/airportWaits";
+import { shiftMonth } from "@convex/lib/months";
 
 import { rows } from "./client";
 
@@ -40,6 +41,8 @@ const shift = (day: string, days: number): string =>
 
 /** The first day of the newest RECENT_DAYS days, and of the months the hour figures cover. */
 export interface Window {
+  /** The first day held of any airport. */
+  first: string;
   from: string;
   to: string;
   hourMonth: string;
@@ -47,12 +50,15 @@ export interface Window {
 
 export const getAirportWindow = cache(async (): Promise<Window | null> =>
   orNull(async () => {
-    const [r] = await rows<{ day: string | null }>("SELECT MAX(day) day FROM airport_wait_days");
+    // One aggregate to a subquery, so each is read from the end of the day index.
+    const [r] = await rows<{ first: string | null; day: string | null }>(
+      "SELECT (SELECT MIN(day) FROM airport_wait_days) first, (SELECT MAX(day) FROM airport_wait_days) day",
+    );
     if (!r?.day) return null;
     const to = String(r.day);
     const [y, m] = to.split("-").map(Number) as [number, number];
-    const first = new Date(Date.UTC(y, m - HOUR_MONTHS, 1)).toISOString().slice(0, 7);
-    return { from: shift(to, 1 - RECENT_DAYS), to, hourMonth: first };
+    const month = new Date(Date.UTC(y, m - HOUR_MONTHS, 1)).toISOString().slice(0, 7);
+    return { first: String(r.first), from: shift(to, 1 - RECENT_DAYS), to, hourMonth: month };
   }),
 );
 
@@ -136,4 +142,34 @@ export const getAirportDetail = cache(async (airport: string, window: Window): P
       ? { day: String(longest[0].day), terminal: String(longest[0].terminal_name), minutes: Number(longest[0].non_max) }
       : null,
   };
+});
+
+/** Every held day of one weekday at an airport with its arrival hours, as src/lib/airportDates.ts reads them; null before the first load. */
+export const getAirportDays = cache(async (airport: string, weekday: number): Promise<Record<string, number[]> | null> =>
+  orNull(async () => {
+    const found = await rows<{ day: string; hours: string }>(
+      "SELECT day, hours FROM airport_wait_day_hours WHERE airport = ? AND weekday = ? ORDER BY day",
+      [airport, weekday],
+    );
+    return Object.fromEntries(found.map((r) => [String(r.day), JSON.parse(String(r.hours)) as number[]]));
+  }),
+);
+
+/** Every held day of one airport, its terminals added up: the busiest days and the weeks of each year. */
+export const getAirportDayTotals = cache(async (airport: string): Promise<DayTotal[]> => {
+  const found = await rows<Row>(
+    "SELECT day, SUM(passengers) passengers, SUM(non_pax) nonPax, SUM(non_sum) nonSum FROM airport_wait_days WHERE airport = ? GROUP BY day",
+    [airport],
+  );
+  return found.map((r) => ({ day: String(r.day), ...numbers(r, ["passengers", "nonPax", "nonSum"] as const) }));
+});
+
+/** Every airport's two compared months (`comparedMonths`). */
+export const getAirportMonths = cache(async (month: string, yearBefore: string): Promise<MonthOfDays[]> => {
+  const found = await rows<Row>(
+    `SELECT airport, substr(day, 1, 7) month, COUNT(DISTINCT day) days, SUM(non_pax) nonPax, SUM(non_sum) nonSum
+       FROM airport_wait_days WHERE (day >= ? AND day < ?) OR (day >= ? AND day < ?) GROUP BY airport, month`,
+    [month, shiftMonth(month, 1), yearBefore, shiftMonth(yearBefore, 1)],
+  );
+  return found.map((r) => ({ airport: String(r.airport), month: String(r.month), ...numbers(r, ["days", "nonPax", "nonSum"] as const) }));
 });

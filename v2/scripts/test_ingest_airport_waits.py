@@ -70,6 +70,9 @@ def main() -> int:
     check(query_rows(db, "SELECT passengers FROM airport_wait_days WHERE day = '2026-12-27'")[0][0] == "9",
           "a month read again replaces what was held")
 
+    check(query_rows(db, "SELECT weekday, hours FROM airport_wait_day_hours WHERE day = '2026-12-27'")
+          == [["0", "[7,0,0,9,36]"]], "a day keeps each hour's sums, under the weekday the site counts")
+
     check(aw.month_span("2026-12", "2023-05-03", "2026-12-27") == ("2026-12-01", "2026-12-27"), "the last month stops at CBP's day")
     check(aw.month_span("2023-05", "2023-05-03", "2026-12-27") == ("2023-05-03", "2023-05-31"), "the first starts at CBP's")
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")

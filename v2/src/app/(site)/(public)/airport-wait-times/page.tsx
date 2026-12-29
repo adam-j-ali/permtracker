@@ -19,19 +19,24 @@ import {
   AIRPORT_WAITS_PATH,
   airportHref,
   airportNamed,
+  comparedMonths,
+  NO_GLOBAL_ENTRY_LINE,
   dayWords,
   enoughAverage,
+  yearOverYear,
+  type YearChange,
 } from "@/lib/airportWaits";
 import { BORDER_WAITS_PATH } from "@/lib/borderWaits";
 import { waitWords } from "@/lib/clockWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getAirportsRecent, getAirportWindow } from "@/lib/db/airportWaits";
+import { getAirportMonths, getAirportsRecent, getAirportWindow } from "@/lib/db/airportWaits";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { monthYear } from "@convex/lib/months";
 
 // CBP publishes about two days behind; the job reads it each morning.
 export const revalidate = 86400;
@@ -50,9 +55,31 @@ export const metadata: Metadata = withSocialCard(
   "airport-wait-times",
 );
 
+/** An airport's wait in the newest full month against the same month a year before. */
+function changeRow({ airport, now, before }: YearChange, month: string, yearBefore: string): BarRow[] {
+  const a = AIRPORTS.find((x) => x.code === airport);
+  if (!a) return [];
+  const by = now - before;
+  return [
+    {
+      key: airport,
+      href: airportHref(airport),
+      label: <Link href={airportHref(airport)} className="link">{airportNamed(a)}</Link>,
+      sub: `${month}: ${waitWords(now)}. ${yearBefore}: ${waitWords(before)}.`,
+      value: Math.abs(by),
+      text: by === 0 ? "The same" : `${waitWords(Math.abs(by))} ${by > 0 ? "slower" : "faster"}`,
+      tone: by > 0 ? "red" : "green",
+    },
+  ];
+}
+
 export default async function AirportWaitsPage() {
   const window = await getAirportWindow();
   const recent = window ? await getAirportsRecent(window.from) : [];
+  const compared = window ? comparedMonths(window.to) : null;
+  const changes = compared ? yearOverYear(await getAirportMonths(compared.month, compared.yearBefore), compared) : [];
+  const [month, yearBefore] = compared ? [monthYear(compared.month) ?? compared.month, monthYear(compared.yearBefore) ?? compared.yearBefore] : ["", ""];
+  const changed = changes.flatMap((c) => changeRow(c, month, yearBefore));
   const byCode = new Map(recent.map((r) => [r.airport, r]));
   const ranked = AIRPORTS.map((a) => {
     const r = byCode.get(a.code);
@@ -84,7 +111,7 @@ export default async function AirportWaitsPage() {
     name: "US airport passport control wait times",
     description: DESCRIPTION,
     url: `${SITE_URL}${AIRPORT_WAITS_PATH}`,
-    ...(window ? { dateModified: window.to, temporalCoverage: `2023-05-03/${window.to}` } : {}),
+    ...(window ? { dateModified: window.to, temporalCoverage: `${window.first}/${window.to}` } : {}),
     variableMeasured: ["Average wait of non-US passengers", "Average wait of US citizens", "Longest wait"],
   });
 
@@ -120,6 +147,21 @@ export default async function AirportWaitsPage() {
           </BarRowsSearch>
         </section>
       ) : null}{" "}
+      {changed.length > 0 ? (
+        <section aria-labelledby="change-title" className="mt-12">
+          <h2 id="change-title" className={SECTION_TITLE}>
+            Slower or faster than a year ago
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+            <KeepWhole>{`Non-US passengers' average wait in ${month} against ${yearBefore}, the most slowed first. Red is slower, green is faster.`}</KeepWhole>
+          </p>{" "}
+          <BarRows inline rows={changed} id="airport-year-change" label={`Change in each airport's average wait, ${month} against ${yearBefore}`} className="mt-5" />{" "}
+          <ListPages listId="airport-year-change" total={changed.length} perPage={12} phonePerPage={8} noun="airports" />
+        </section>
+      ) : null}{" "}
+      <p className="mt-8 max-w-3xl text-base leading-relaxed text-soft">
+        <KeepWhole>{NO_GLOBAL_ENTRY_LINE}</KeepWhole>
+      </p>{" "}
       <p className="mt-8 text-base">
         Coming by road or on foot?{" "}
         <Link href={BORDER_WAITS_PATH} className="link inline-flex min-h-11 items-center">

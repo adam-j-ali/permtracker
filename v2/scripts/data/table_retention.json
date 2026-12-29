@@ -988,6 +988,12 @@
    "by": "scripts/ingest_airport_waits.py",
    "fresh": "dataset:cbp-airport-waits"
   },
+  "main:airport_wait_day_hours": {
+   "kind": "record",
+   "rule": "kept: one row an airport and day, its arrival hours packed, about 17,000 rows a year (4 MB)",
+   "by": "scripts/ingest_airport_waits.py",
+   "fresh": "dataset:cbp-airport-waits"
+  },
   "main:airport_wait_hours": {
    "kind": "record",
    "rule": "kept: sums by airport terminal, month, weekday and arrival hour, about 60,000 rows a year (5 MB)",

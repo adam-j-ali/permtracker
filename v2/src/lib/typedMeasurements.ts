@@ -231,6 +231,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/components/onboarding/OnboardingTour.tsx", DESIGN, "USUAL_CARD", "PHONE"),
   ...not("src/lib/employerStarts.ts", WINDOW, "PACE_MAX_MONTHS"),
   ...not("src/lib/uscisWeeks.ts", CUT_OFF, "LEVEL_PCT"),
+  ...not("src/lib/airportDates.ts", CUT_OFF, "USUAL_SHARE"),
   ...not("src/lib/uscis/formEndings.ts", CUT_OFF, "DENIED_SEEN_SHARE"),
   ...not("src/lib/uscisMonthPace.ts", CUT_OFF, "SETTLING_DAYS", "PACE_MIN_WORKDAYS", "PACE_MIN_APPROVED"),
   ...not("src/lib/board.ts", CUT_OFF, "LEVEL_SHARE"),

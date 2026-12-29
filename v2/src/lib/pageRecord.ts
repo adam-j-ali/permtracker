@@ -855,14 +855,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "airport-wait-times",
     llms: "data",
     about:
-      "How long arriving passengers took to clear passport control at 46 US airports, from US Customs and Border Protection's Airport Wait Times: each airport's average wait for non-US passengers and for US citizens over the newest four weeks, the longest first. It counts passport control only, not bags or the walk through the airport, and runs about two days behind.",
+      "How long arriving passengers took to clear passport control at 46 US airports, from US Customs and Border Protection's Airport Wait Times: each airport's average wait for non-US passengers and for US citizens over the newest four weeks, the longest first, and which airports got slower or faster than the same month a year ago. It counts passport control only, not bags or the walk through the airport, and runs about two days behind.",
   },
   {
     path: "/airport-wait-times/jfk",
     llms: "data",
     family: "One page per US airport's passport control waits",
     about:
-      "A page for each US airport CBP publishes waits for, at /airport-wait-times/<code> (jfk, sfo, lax, ord, ewr and the rest): the usual wait of non-US passengers and of US citizens, the best and worst hours to land, by hour, weekday, month since May 2023 and terminal, and the longest wait of the last four weeks, from CBP's own figures.",
+      "A page for each US airport CBP publishes waits for, at /airport-wait-times/<code> (jfk, sfo, lax, ord, ewr and the rest): the usual wait of non-US passengers and of US citizens, the passport control wait for a date and hour you give compared with the same days of past years (by the holiday near Thanksgiving, Easter, the Fourth of July and Christmas), the best and worst hours to land, by hour, weekday, month and terminal, each week of this year against last, the busiest days, and the longest wait of the last four weeks, from CBP's own figures.",
   },
   {
     path: "/ice-detention",
