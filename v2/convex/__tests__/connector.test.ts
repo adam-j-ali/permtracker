@@ -8,7 +8,7 @@ import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { readAuthorizationRequest } from "../lib/connectorRequest";
-import { ISSUER, RESOURCE, challengeOf, sha256Hex } from "../lib/connectorRules";
+import { ISSUER, MAX_APPS, RESOURCE, challengeOf, sha256Hex } from "../lib/connectorRules";
 import { allowedRedirect } from "../lib/connectorClients";
 import { endSessions } from "../lib/accountLock";
 import { purgeAllUserData } from "../lib/deletion";
@@ -72,7 +72,7 @@ const renew = (t: T, refreshToken: string, clientId = CHATGPT, resource = RESOUR
   t.action(api.connectorTokens.refresh, { refreshToken, clientId, resource });
 
 beforeEach(() => {
-  vi.stubEnv("CONNECTOR_SIGN_IN_OPEN", "1");
+  vi.stubEnv("CONNECTOR_SIGN_IN_OPEN", "on");
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -336,6 +336,74 @@ describe("what ends a connection", () => {
     vi.advanceTimersByTime(61 * 86_400_000);
     await t.mutation(internal.connectorApps.prune, {});
     expect(await as(t, userId).query(api.connectorApps.mine, {})).toEqual([]);
+  });
+});
+
+describe("ending a connection", () => {
+  /** The connection ids the site has been told to drop. */
+  const told = async (t: T) =>
+    (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))
+      .filter((f) => f.name.includes("pushRevoke"))
+      .flatMap((f) => (f.args[0] as { keyIds: string[] }).keyIds);
+  const apps = (t: T) => t.run((ctx) => ctx.db.query("connectorGrants").collect());
+
+  it("tells the site at once, however it ends", async () => {
+    // Held, so nothing scheduled runs after the test.
+    vi.useFakeTimers();
+    const ways: [string, (t: T, userId: Id<"users">) => Promise<unknown>][] = [
+      ["Remove", async (t, userId) => as(t, userId).mutation(api.connectorApps.remove, { id: (await apps(t))[0]!._id })],
+      ["a password change", (t, userId) => t.run((ctx) => endSessions(ctx, userId))],
+    ];
+    for (const [name, end] of ways) {
+      const t = createTestContext();
+      const userId = await makeUser(t, "a@example.com");
+      await connect(t, userId);
+      const [grant] = await apps(t);
+      await end(t, userId);
+      expect(await told(t), name).toEqual([grant!.appId]);
+    }
+    for (const which of ["handed back", "a code used twice", "a refresh token used twice"]) {
+      const t = createTestContext();
+      const userId = await makeUser(t, "a@example.com");
+      const code = await codeFor(t, userId);
+      const first = await redeem(t, code);
+      if (!first.ok) throw new Error(first.error);
+      const [grant] = await apps(t);
+      if (which === "handed back") await t.action(api.connectorTokens.revoke, { token: first.access });
+      if (which === "a code used twice") await redeem(t, code);
+      if (which === "a refresh token used twice") {
+        await renew(t, first.refresh);
+        await renew(t, first.refresh);
+      }
+      expect(await told(t), which).toEqual([grant!.appId]);
+    }
+  });
+
+  it("tells it of the oldest one, when a new one takes its room", async () => {
+    vi.useFakeTimers();
+    const t = createTestContext();
+    const userId = await makeUser(t, "a@example.com");
+    await connect(t, userId);
+    const [oldest] = await apps(t);
+    for (let i = 0; i < MAX_APPS; i++) {
+      vi.advanceTimersByTime(3 * 60_000);
+      await connect(t, userId);
+    }
+    expect((await apps(t)).length).toBe(MAX_APPS);
+    expect(await told(t)).toEqual([oldest!.appId]);
+  });
+
+  it("by ending sessions takes what was allowed after the moment they're ended from", async () => {
+    vi.useFakeTimers();
+    const t = createTestContext();
+    const userId = await makeUser(t, "a@example.com");
+    const from = Date.now();
+    vi.advanceTimersByTime(1000);
+    const later = await connect(t, userId);
+    const code = await codeFor(t, userId);
+    await t.run((ctx) => endSessions(ctx, userId, null, from));
+    expect(await verify(t, later.access)).toBeNull();
+    expect((await redeem(t, code)).ok).toBe(false);
   });
 });
 

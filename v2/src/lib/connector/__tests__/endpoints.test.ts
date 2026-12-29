@@ -235,6 +235,53 @@ describe("where a token works", () => {
     vi.useRealTimers();
   });
 
+  const asApp = (token: string) => authenticate(bearer(token, RESOURCE), undefined, { apps: true });
+
+  it("is judged by its own end on every call, the cached one too", async () => {
+    const start = Date.now();
+    grant!.expiresAt = start + 5_000;
+    expect((await asApp(TOKEN_VALUE)).ok).toBe(true);
+    vi.useFakeTimers({ now: start + 6_000 });
+    expect((await asApp(TOKEN_VALUE)).ok).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("is refused in words about the connection, never about keys", async () => {
+    const words = "This connection has ended. Connect the app again.";
+    for (const set of [() => (grant!.expiresAt = Date.now() - 1), () => (grant!.revoked = true), () => (grant = null)]) {
+      set();
+      clearKeyCacheForTests();
+      const res = await mcpCall(TOKEN_VALUE);
+      expect([res.status, ((await res.json()) as { error: { message: string } }).error.message]).toEqual([401, words]);
+      expect(res.headers.get("www-authenticate")).toContain(`error_description="${words}"`);
+      grant = { keyId: "APP00001", revoked: false, expiresAt: Date.now() + 3_600_000 };
+    }
+    expect(await asApp("pt_oat_short")).toMatchObject({ ok: false, message: words });
+  });
+
+  it("isn't refused because others from the same address were dead", async () => {
+    const good = grant;
+    grant = null;
+    for (let i = 0; i < 25; i++) expect((await asApp(`pt_oat_${String(i).padStart(43, "0")}`)).ok).toBe(false);
+    grant = good;
+    expect((await asApp(TOKEN_VALUE)).ok).toBe(true);
+  });
+
+  it("is kept through a switch that can't be read, and answered 503 when it was never read", async () => {
+    const start = Date.now();
+    expect((await mcpCall(TOKEN_VALUE)).status).toBe(200);
+    open = "down";
+    vi.useFakeTimers({ now: start + 5 * 60_000 });
+    expect((await mcpCall(TOKEN_VALUE)).status).toBe(200);
+    vi.useRealTimers();
+    clearConnectorOpenForTests();
+    clearKeyCacheForTests();
+    const res = await mcpCall(TOKEN_VALUE);
+    expect(res.status).toBe(503);
+    // Without a token nothing changes.
+    expect((await mcpCall(null)).status).toBe(200);
+  });
+
   it("leaves keys and no key as they were", async () => {
     expect((await mcpCall(null)).status).toBe(200);
     const bad = await mcpCall("nonsense");

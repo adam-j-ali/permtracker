@@ -12,6 +12,7 @@ import { lockedByAdmin, openIdentity, signedInNow } from "./lib/accountLock";
 import { randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { allowedRedirect, clientName } from "./lib/connectorClients";
+import { endGrant } from "./lib/connectorGrants";
 import { connectorOpen } from "./lib/connectorOpen";
 import { answerUrl } from "./lib/connectorRequest";
 import { CHALLENGE_RE, CODE_LENGTH, CODE_MS, RESOURCE, SCOPE, sha256Hex } from "./lib/connectorRules";
@@ -127,9 +128,7 @@ export const remove = mutation({
     if (!userId) throw new ConvexError("Sign in to remove an app.");
     const grant = await ctx.db.get(args.id);
     if (!grant || grant.userId !== userId) throw new ConvexError("That app isn't connected to your account.");
-    await ctx.db.delete(grant._id);
-    // The site drops its minute's copy at once.
-    await ctx.scheduler.runAfter(0, internal.apiKeys.pushRevoke, { keyIds: [grant.appId] });
+    await endGrant(ctx, grant);
     return null;
   },
 });

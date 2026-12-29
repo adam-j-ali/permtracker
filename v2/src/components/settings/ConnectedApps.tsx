@@ -36,7 +36,7 @@ export function ConnectedApps({ lastUsed }: { lastUsed: (appId: string) => strin
   };
 
   return (
-    <SettingsCard title="Connected apps" description="Apps you signed in to with your account. Their calls count against your limits.">
+    <SettingsCard title="Connected apps" description="Apps you signed in to with your account. Their calls count against your limits. Changing your password disconnects them.">
       <PagedList
         listClassName="divide-y divide-border border-y-2 border-border"
         items={apps}

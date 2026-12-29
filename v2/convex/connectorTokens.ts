@@ -13,6 +13,7 @@ import { action, internalMutation, query, type MutationCtx } from "./_generated/
 import { lockedByAdmin } from "./lib/accountLock";
 import { randomBase62 } from "./lib/apiKeyFormat";
 import { entitlementFor } from "./lib/apiPlans";
+import { endGrant, endGrants } from "./lib/connectorGrants";
 import { connectorOpen } from "./lib/connectorOpen";
 import {
   ACCESS_MS,
@@ -99,7 +100,8 @@ export const redeem = internalMutation({
     if (!code) return false;
     // A code tried a second time was copied: what it made ends.
     if (code.usedAt !== undefined) {
-      if (code.grantId && (await ctx.db.get(code.grantId))) await ctx.db.delete(code.grantId);
+      const made = code.grantId && (await ctx.db.get(code.grantId));
+      if (made) await endGrant(ctx, made);
       return false;
     }
     const now = Date.now();
@@ -117,7 +119,7 @@ export const redeem = internalMutation({
       .withIndex("by_user", (q) => q.eq("userId", code.userId))
       .collect();
     const oldest = held.sort((a, b) => a.createdAt - b.createdAt).slice(0, Math.max(0, held.length - (MAX_APPS - 1)));
-    for (const g of oldest) await ctx.db.delete(g._id);
+    await endGrants(ctx, oldest);
     const grantId = await ctx.db.insert("connectorGrants", {
       userId: code.userId,
       appId: args.appId,
@@ -165,7 +167,7 @@ export const rotate = internalMutation({
     const now = Date.now();
     // Any token of this connection but the newest one has been used already: two holders, so nobody keeps it.
     if (!sameText(grant.refreshHash, args.presentedHash) || grant.refreshExpiresAt <= now) {
-      await ctx.db.delete(grant._id);
+      await endGrant(ctx, grant);
       return false;
     }
     if (grant.clientId !== args.clientId || !(await standing(ctx, grant.userId))) return false;
@@ -205,8 +207,7 @@ export const end = internalMutation({
         ? await ctx.db.query("connectorGrants").withIndex("by_family", (q) => q.eq("familyHash", familyHash)).unique()
         : null;
     if (!grant || (args.clientId !== undefined && grant.clientId !== args.clientId)) return null;
-    await ctx.db.delete(grant._id);
-    await ctx.scheduler.runAfter(0, internal.apiKeys.pushRevoke, { keyIds: [grant.appId] });
+    await endGrant(ctx, grant);
     return null;
   },
 });

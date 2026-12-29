@@ -83,7 +83,7 @@ export async function endSessions(
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
   for (const row of extension) if (row._creationTime <= madeBefore) await ctx.db.delete(row._id);
-  await endConnectedApps(ctx, userId, madeBefore);
+  await endConnectedApps(ctx, userId);
   const chat = await ctx.db
     .query("telegramAccounts")
     .withIndex("by_user", (q) => q.eq("userId", userId))

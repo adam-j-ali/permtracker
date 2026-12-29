@@ -49,21 +49,31 @@ async function serve(request: Request): Promise<Response> {
   const { next, message } = await readCalls(request);
   const hasToken = request.headers.get("authorization")?.includes(ACCESS_PREFIX) === true;
   // The switch is asked only where the answer depends on it, so a handshake costs what it did.
-  const signIn = (hasToken || message !== undefined) && (await connectorOpen()) === true;
+  const state = hasToken || message !== undefined ? await connectorOpen() : false;
+  // A token and a switch nobody can read: try again, rather than telling the app its connection ended.
+  if (hasToken && state === null) {
+    return withHeaders(
+      Response.json(
+        { error: { code: "key_check_failed", message: "We couldn't check your connection just now. Try again in a minute." } },
+        { status: 503, headers: { "Retry-After": "10" } },
+      ),
+    );
+  }
+  const signIn = state === true;
   const auth = await authenticate(request, Date.now(), { apps: signIn && hasToken });
   if (!auth.ok) {
     // A key that's wrong is refused outright rather than quietly treated as
     // no key, so its owner finds out.
+    const unchecked = auth.code === "key_check_failed";
+    const app = signIn && hasToken;
+    // A token's refusal says where to sign in again, which is how an app knows to renew it. One we couldn't check says
+    // neither: the connection may well be good.
+    const says = app ? (unchecked ? null : challenge(auth.message)) : `Bearer error="invalid_token", error_description="${auth.message.replace(/"/g, "'")}"`;
     return withHeaders(
-      new Response(JSON.stringify({ error: { code: auth.code, message: auth.message } }), {
-        status: auth.code === "key_check_failed" ? 503 : 401,
-        headers: {
-          "Content-Type": "application/json",
-          // A token's refusal says where to sign in again, which is how an app knows to renew it.
-          "WWW-Authenticate":
-            signIn && hasToken ? challenge("Connect the app again.") : `Bearer error="invalid_token", error_description="${auth.message.replace(/"/g, "'")}"`,
-        },
-      }),
+      Response.json(
+        { error: { code: auth.code, message: auth.message } },
+        { status: unchecked ? 503 : 401, headers: says ? { "WWW-Authenticate": says } : {} },
+      ),
     );
   }
   if (signIn && auth.caller.kind === "anonymous") {
