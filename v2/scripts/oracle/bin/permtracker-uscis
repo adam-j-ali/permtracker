@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|agency-lists|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|border-waits|airport-waits|seasonal-jobs|job-boards|careers-links|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|agency-lists|refugees|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|border-waits|airport-waits|seasonal-jobs|job-boards|careers-links|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -429,6 +429,9 @@ case "$job" in
   # exit 0; the dataset ages out after two days.
   border-waits) timeout 3m python3 scripts/ingest_border_waits.py || { rc=1; fail ingest_border_waits.py "exited non-zero or ran past 3m"; } ;;
   cbp-encounters) timeout 20m python3 scripts/ingest_cbp_encounters.py || { rc=1; fail ingest_cbp_encounters.py "exited non-zero or ran past 20m"; } ;;
+  # State's monthly refugee admissions report (Dec 29 2026): its page once a day and the newest workbook, for
+  # /refugee-admissions. A file whose nationalities don't add up, or an older one, is refused.
+  refugees) timeout 5m python3 scripts/ingest_refugee_admissions.py || { rc=1; fail ingest_refugee_admissions.py "exited non-zero or ran past 5m"; } ;;
   # Each agency's own list of its forms and reports, against ours, once a day.
   agency-lists) timeout 15m python3 scripts/watch_agency_lists.py || { rc=1; fail watch_agency_lists.py "exited non-zero or ran past 15m"; } ;;
   # CBP's passport-control waits, the recent weeks of all its airports: 46 reads, five seconds apart.
