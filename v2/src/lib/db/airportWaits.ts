@@ -137,3 +137,14 @@ export const getAirportDetail = cache(async (airport: string, window: Window): P
       : null,
   };
 });
+
+/** Every held day of one weekday at an airport with its arrival hours, as src/lib/airportDates.ts reads them; null before the first load. */
+export const getAirportDays = cache(async (airport: string, weekday: number): Promise<Record<string, number[]> | null> =>
+  orNull(async () => {
+    const found = await rows<{ day: string; hours: string }>(
+      "SELECT day, hours FROM airport_wait_day_hours WHERE airport = ? AND weekday = ? ORDER BY day",
+      [airport, weekday],
+    );
+    return Object.fromEntries(found.map((r) => [String(r.day), JSON.parse(String(r.hours)) as number[]]));
+  }),
+);

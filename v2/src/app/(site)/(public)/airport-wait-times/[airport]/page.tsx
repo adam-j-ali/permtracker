@@ -232,6 +232,15 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         <AnswerShare line={answer} path={path} />{" "}
         <NextTool href="/guides/travel-while-i-485-is-pending">Check what to carry at the desk</NextTool>
       </header>{" "}
+      <FigurePlate
+        title={`How long is the line when you land at ${a.code}?`}
+        subject="Your date and hour, on the airport's clock"
+        caption="The wait of the flights that arrived then, weighted by passengers. A date is compared with the same days in past years, by the holiday where one is near."
+        source="CBP Airport Wait Times"
+        className="mt-8"
+      >
+        <AirportHourPick grid={grid} code={a.code} usualSpan={hourSpan} />
+      </FigurePlate>{" "}
       {r ? (
         <FigureRow className="mt-8">
           {non !== null ? (
@@ -274,15 +283,6 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
           ) : null}
         </FigureRow>
       ) : null}{" "}
-      <FigurePlate
-        title={`Wait times at ${a.code} on the day and hour you land`}
-        subject={`${hourSpan}, on the airport's clock`}
-        caption="The usual wait of the flights that arrived then, weighted by passengers."
-        source="CBP Airport Wait Times"
-        className="mt-10"
-      >
-        <AirportHourPick grid={grid} code={a.code} />
-      </FigurePlate>{" "}
       <FigurePlate
         title="Usual wait by arrival hour"
         subject={pick ? `Best ${hourWords(pick.best.hour)}, worst ${hourWords(pick.worst.hour)}` : "Each hour of the day"}

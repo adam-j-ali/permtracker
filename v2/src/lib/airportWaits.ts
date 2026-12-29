@@ -39,6 +39,8 @@ export const HOUR_MONTHS = 3;
 export const MIN_PASSENGERS = 500;
 /** The same, for one arrival hour across the hour months. */
 export const MIN_HOUR_PASSENGERS = 300;
+/** And for one hour of one weekday, which holds about a seventh of the passengers. */
+export const MIN_WEEKDAY_HOUR_PASSENGERS = Math.round(MIN_HOUR_PASSENGERS / 7);
 
 export interface Sums {
   flights: number;
@@ -97,8 +99,7 @@ export function usualByHour(sums: readonly HourSum[], weekday?: number): UsualHo
     h.usPax += s.usPax;
     h.usSum += s.usSum;
   }
-  // One weekday holds about a seventh of the passengers, so it needs a seventh of them.
-  const least = weekday === undefined ? MIN_HOUR_PASSENGERS : Math.round(MIN_HOUR_PASSENGERS / 7);
+  const least = weekday === undefined ? MIN_HOUR_PASSENGERS : MIN_WEEKDAY_HOUR_PASSENGERS;
   return hours.map((h, hour) => ({ hour, non: enoughAverage(h.nonSum, h.nonPax, least), us: enoughAverage(h.usSum, h.usPax, least) }));
 }
 
