@@ -42,9 +42,17 @@ export function answerWords(line: N400Line, place: string): string {
   const year = yearSpeed(line) ?? line.speeds[0];
   if (!year) return "";
   const at = `${formatInt(Math.round(year.perMonth))} decided a month in ${place}`;
-  return year.half
-    ? `At the speed of the last 12 months, ${at}, half of the people still waiting from your day are decided by ${month(year.half)}.`
-    : `At the speed of the last 12 months, ${at}, that's more than ten years away.`;
+  if (!year.half) return `At the speed of the last 12 months, ${at}, that's more than ten years away.`;
+  const usual = `At the speed of the last 12 months, ${at}, half of the people still waiting from your day are decided by ${month(year.half)}.`;
+  return halfRange(line)?.to === null ? `${usual} ${spreadWords(line)}` : usual;
+}
+
+/** What the office's fastest and slowest recent speeds make it, said outright where the slowest reaches no month. */
+function spreadWords(line: N400Line): string {
+  const r = halfRange(line);
+  return r && r.to === null
+    ? `At its fastest recent speed that's ${month(r.from)}, and at its slowest it's more than ten years away.`
+    : `Its fastest and slowest recent speeds make that ${rangeInSentence(line)}.`;
 }
 
 /** What USCIS posts for one office, with the day it posted it. */
@@ -65,11 +73,10 @@ export function savedCaseWords(line: N400Line, filed: string, officeName: string
 
 /** The answer for everyone who filed in one month, by the last year's speed first and then the span. `whose` is the line's: an office's or the country's. */
 export function filedMonthWords(line: N400Line, filed: string, whose = "this office's"): string {
-  const range = rangeInSentence(line);
   const half = yearSpeed(line)?.half;
   return half
-    ? `At ${whose} speed of the last 12 months, half of the cases filed in ${month(filed)} and still waiting are decided by about ${month(half)}. Its fastest and slowest recent speeds make that ${range}.`
-    : `For a case filed in ${month(filed)}, ${whose} own counts make that ${range}.`;
+    ? `At ${whose} speed of the last 12 months, half of the cases filed in ${month(filed)} and still waiting are decided by about ${month(half)}. ${spreadWords(line)}`
+    : `For a case filed in ${month(filed)}, ${whose} own counts make that ${rangeInSentence(line)}.`;
 }
 
 const oneIn100 = (share: number): string => (share < 0.01 ? "Fewer than 1 in 100" : `About ${Math.round(share * 100)} in 100`);

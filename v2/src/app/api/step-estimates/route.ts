@@ -12,6 +12,7 @@ import { getJobOrderTiming } from "@/lib/db/seasonalTiming";
 import { getStepPeers } from "@/lib/db/stepPeers";
 import { getN400Counts } from "@/lib/db/n400Offices";
 import { countsFor } from "@/lib/n400Offices";
+import { isCenter, officeByCode } from "@/lib/uscisOffices";
 import { getPremiumSpeed, getSampleMonths } from "@/lib/db/uscisSample";
 import { premiumSpeed } from "@/lib/premiumSpeed";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -32,6 +33,9 @@ import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
  *
  * `?view=asylum`: what shared asylum timelines add up to instead (src/lib/asylumFigures.ts), totals alone; null while too
  * few people have shared.
+ *
+ * `?view=n400&office=SNJ`: one field office's N-400 counts alone (the `n400Line` above), for the public case tool, which
+ * works its line out in the browser (src/lib/caseAnswer.ts). A code that isn't a field office answers 404.
  *
  * Each source reads on its own: one that fails is named in `unreadable` and the others still answer. With all three
  * failed it answers 503 and says so, never an empty set of figures.
@@ -57,6 +61,17 @@ export async function GET(request: Request) {
       console.error("[step-estimates] asylum read failed", e);
       return NextResponse.json({ ok: false, message: "The asylum figures couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
+  }
+  if (params.get("view") === "n400") {
+    const office = known ? officeByCode(known.code) : undefined;
+    if (!office || isCenter(office)) {
+      return NextResponse.json({ ok: false, message: "office must be a USCIS field office's three-letter code, like office=SNJ." }, { status: 404, ...kept });
+    }
+    const counts = await getN400Counts().catch(softFail("step-estimates.n400Office", null));
+    if (!counts) {
+      return NextResponse.json({ ok: false, message: "This office's counts couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    return NextResponse.json({ ok: true, n400Line: { office: office.code, name: office.name, counts: countsFor(counts, office.code) } }, kept);
   }
   if (params.get("view") === "peers") {
     if (!reported) return NextResponse.json({ ok: true, today: null, steps: {}, dol: null, premium: null }, kept);

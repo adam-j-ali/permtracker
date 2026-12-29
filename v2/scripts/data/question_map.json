@@ -497,6 +497,7 @@
     { "id": "cspa", "step": "any", "question": "Will my child age out?", "page": "/tools/cspa-age-calculator", "asks": ["age out|aging out|ages out|aged out", "cspa"] },
     { "id": "lca-wage-sources", "step": "pwd", "question": "Where do H-1B prevailing wages come from?", "page": "/lca-wage-sources", "asks": ["wage source|wage sources|wage survey|wage surveys", "where + h1b|lca + wage|wages + come from"] },
     { "id": "recruitment-where", "step": "perm", "question": "Where do employers recruit for PERM?", "page": "/perm-recruitment", "asks": ["where + recruit|advertise + perm|employers", "perm + newspaper|newspapers"] },
+    { "id": "when-decided", "step": "status", "question": "When will USCIS decide my case?", "page": "/tools/uscis-case-inquiry", "asks": ["when + will|would|is|does + uscis + decide|decision|approve|process + my + case|application|petition"] },
     { "id": "when-inquire", "step": "status", "question": "When can I ask USCIS about my pending case?", "page": "/tools/uscis-case-inquiry", "asks": ["when + ask|inquire|inquiry + uscis + case|pending"] },
     { "id": "bright-outlook", "step": "any", "question": "Which fast-growing jobs get sponsored?", "page": "/bright-outlook-jobs", "asks": ["bright outlook", "fast growing|fastest growing + job|jobs|occupations"] },
     { "id": "i140-trends", "step": "i-140", "question": "Are more I-140s being denied in EB-2 or EB-3?", "page": "/tools/i140-trends", "asks": ["i140|i140s + denial rate|being denied|denied more|trends|trend"] },

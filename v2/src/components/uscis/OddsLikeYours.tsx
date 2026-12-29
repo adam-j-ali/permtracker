@@ -7,6 +7,7 @@ import { getSampleMonths } from "@/lib/db/uscisSample";
 import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
 import { oddsHeadline, oddsLine, oddsOf, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { softFail } from "@/lib/softRead";
+import { N400_OFFICES_PATH } from "@/lib/uscisOffices";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { monthYear } from "@convex/lib/months";
 
@@ -29,6 +30,13 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
       <p className="mt-3 font-heading text-3xl font-bold">{oddsHeadline(doc, mine)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(doc, form, mine))}</p>{" "}
       {ahead ? <MonthOutlook as="h3" view={ahead} form={form} filed={monthYear(month) ?? month} className="mt-6 max-w-2xl" /> : null}{" "}
+      {form === "N-400" ? (
+        <p>
+          <Link href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center font-semibold">
+            Pick your field office to see when it reaches you
+          </Link>
+        </p>
+      ) : null}{" "}
       <Link href={`${OPEN_ODDS_PATH}?form=${form}&filed=${month}`} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
         Is USCIS going in order? Compare your month
       </Link>

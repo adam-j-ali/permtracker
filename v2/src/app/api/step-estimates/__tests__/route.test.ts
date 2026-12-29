@@ -20,6 +20,8 @@ vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummar
 const getN400OfficeQuarters = vi.fn();
 const getUscisFormQuarter = vi.fn();
 vi.mock("@/lib/db/uscisQuarterly", () => ({ getN400OfficeQuarters, getUscisFormQuarter }));
+const getN400Counts = vi.fn();
+vi.mock("@/lib/db/n400Offices", () => ({ getN400Counts }));
 
 const ask = (query = "") => new Request(`https://permtracker.app/api/step-estimates${query}`);
 
@@ -60,6 +62,18 @@ describe("GET /api/step-estimates", () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     getAsylumFigures.mockRejectedValueOnce(new Error("down"));
     expect((await GET(ask("?view=asylum"))).status).toBe(503);
+  });
+
+  it("hands over one field office's N-400 counts alone, and nothing for another code or a failed read", async () => {
+    const counts = { country: { first: "2024-10", months: [] }, ends: ["2026-09-30"], offices: { ATL: [[1, 2, 3]], BOS: [[4, 5, 6]] } };
+    getN400Counts.mockReset().mockResolvedValue(counts);
+    expect(await (await GET(ask("?view=n400&office=atl"))).json()).toEqual({ ok: true, n400Line: { office: "ATL", name: "Atlanta", counts: { ...counts, offices: { ATL: [[1, 2, 3]] } } } });
+    expect(getUscisPosted).not.toHaveBeenCalled();
+    for (const code of ["NSC", "ZZZ", ""]) expect((await GET(ask(`?view=n400&office=${code}`))).status, code).toBe(404);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getN400Counts.mockRejectedValueOnce(new Error("down"));
+    expect((await GET(ask("?view=n400&office=ATL"))).status).toBe(503);
+    vi.restoreAllMocks();
   });
 
   it("reads USCIS's quarterly counts only for the road whose step shows them", async () => {
