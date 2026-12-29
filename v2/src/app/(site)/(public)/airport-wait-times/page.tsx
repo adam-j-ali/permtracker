@@ -21,7 +21,6 @@ import {
   airportNamed,
   dayWords,
   enoughAverage,
-  halfWaitedWords,
 } from "@/lib/airportWaits";
 import { waitWords } from "@/lib/clockWords";
 import { SITE_URL } from "@/lib/constants/site";
@@ -66,13 +65,12 @@ export default async function AirportWaitsPage() {
       : "CBP's airport wait times aren't in yet.";
   const rows: (BarRow & { find: string })[] = ranked.map(({ a, r, non }) => {
     const us = r ? enoughAverage(r.sums.usSum, r.sums.usPax) : null;
-    const half = r ? halfWaitedWords(r.bands) : null;
     return {
       key: a.code,
       href: airportHref(a.code),
       find: `${a.code} ${a.city} ${a.state} ${a.words}`,
       label: <Link href={airportHref(a.code)} className="link">{airportNamed(a)}</Link>,
-      sub: [us !== null ? `US citizens ${waitWords(us)}` : null, half, r ? `${formatInt(r.sums.nonPax)} non-US passengers` : null]
+      sub: [us !== null ? `US citizens ${waitWords(us)}` : null, r ? `${formatInt(r.sums.nonPax)} non-US passengers` : null]
         .filter(Boolean)
         .join(", "),
       value: non,
