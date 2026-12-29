@@ -1130,7 +1130,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "for-attorneys",
     llms: "product",
     about:
-      "The case-management side for attorneys, paralegals and HR teams, with every deadline computed per case, reminders and calendar sync",
+      "The case-management side for attorneys, paralegals and HR teams, with every deadline computed per case, reminders and calendar sync, and a check of a firm's own Excel or CSV case list in the browser, with no account",
   },
   {
     path: "/for-employers",

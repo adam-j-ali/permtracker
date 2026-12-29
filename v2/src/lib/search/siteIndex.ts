@@ -105,7 +105,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/perm-recruitment": "recruitment sunday ad ads advertisement newspaper newspapers job order notice of filing additional steps professional journal timing",
   "/perm-case-alerts": "email alerts notification notify me track perm case status updates changes watch my case filing month visa bulletin employer follow free telegram browser push uscis receipt block",
   "/uscis-decisions": "uscis approvals approved today approval denials denied rfe evidence requests decided decisions daily by day by form service center i-485 i-140 i-765 i-130 receipt month",
-  "/for-attorneys": "attorney attorneys lawyer lawyers paralegal law firm case management deadlines reminders calendar h-1b h1b h-2a h2a h-2b h2b case tracking share case with client client view read-only",
+  "/for-attorneys": "attorney attorneys lawyer lawyers paralegal law firm case management check spreadsheet excel csv case list deadlines reminders calendar h-1b h1b h-2a h2a h-2b h2b case tracking share case with client client view read-only",
   "/immigration-judges": "judge judges eoir asylum grant rate denial rate decisions in absentia removal court",
   "/immigration-appeals": "bia appeal appeals board of immigration appeals eoir how long wait time pending backlog appeal immigration judge decision remand remanded dismissed affirmed bond appeal motion to reopen reconsider i-130 denied denial eoir-26 eoir-29 detained removal order",
   "/border-encounters": "border encounters cbp border patrol apprehensions crossings migrants southwest border northern border mexico canada families unaccompanied children by country by state monthly statistics",

@@ -172,6 +172,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [What goes in a PERM audit file?](https://permtracker.app/guides/perm-audit-file-index#the-index)
 - [How long must an employer keep the PERM audit file?](https://permtracker.app/guides/perm-audit-file-index#the-clocks-that-touch-the-file)
 - [Why does my employer show up under several names?](https://permtracker.app/guides/look-up-a-sponsor#one-firm-several-spellings)
+- [Can I check my PERM case spreadsheet for missed deadlines?](https://permtracker.app/for-attorneys#check-your-list)
 - [Is there a PERM case tracking spreadsheet template?](https://permtracker.app/guides/perm-case-tracking-spreadsheet#the-template)
 - [Is there a PERM employer questionnaire template?](https://permtracker.app/guides/perm-employer-questionnaire#a-questionnaire-to-adapt)
 - [How far back does the PERM layoff rule look?](https://permtracker.app/guides/perm-layoff-rule-for-employers#the-six-months-run-back-from-filing)
@@ -614,7 +615,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [PERM trackers compared](https://permtracker.app/compare): 36 other PERM case trackers and green card sites checked beside this one on their own pages (9 days from October 28, 2026 to December 23, 2026): what each looks up, where its data comes from, how fresh it is and what it costs, each mark quoted and linked
 - [USCIS case tracker apps compared](https://permtracker.app/compare/uscis-apps): Every tracker that follows a USCIS receipt, side by side: where each works, what it costs, whether it reads your account or a receipt number, its alerts, languages, account and ads, with filters and each mark from the tracker's own pages
 - [One tracker compared with PERM Tracker](https://permtracker.app/compare/lawfully): A page for each of the 36 trackers on /compare (/compare/lawfully, /compare/casesignal and the rest): whether it's on Android, iPhone or the web, what it costs, what it does that PERM Tracker doesn't, what PERM Tracker does that it doesn't, and every mark with its source
-- [For professionals](https://permtracker.app/for-attorneys): The case-management side for attorneys, paralegals and HR teams, with every deadline computed per case, reminders and calendar sync
+- [For professionals](https://permtracker.app/for-attorneys): The case-management side for attorneys, paralegals and HR teams, with every deadline computed per case, reminders and calendar sync, and a check of a firm's own Excel or CSV case list in the browser, with no account
 - [For employers](https://permtracker.app/for-employers): For HR, global mobility and in-house immigration staff. Search a company to see every PERM case it has at DOL counted by status, and follow it for one email on any day one of its cases is certified, denied, questioned, put on hold, withdrawn or appealed, listed by case number. Free, no account
 - [FAQ](https://permtracker.app/faq): Questions about PERM and about this site
 - [Email preferences](https://permtracker.app/email-preferences): See and stop everything the site emails an address
