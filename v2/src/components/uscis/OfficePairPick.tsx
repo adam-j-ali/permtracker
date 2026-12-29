@@ -9,7 +9,7 @@ import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { formatInt } from "@/lib/format";
 import { approvedPer100, countOrSmall, per100Words } from "@/lib/uscisQuarterlyShape";
-import { COUNTS_A_QUARTER, type OfficeQuarterCounts } from "@/components/uscis/officeQuarterCounts";
+import { COUNTS_A_QUARTER, type OfficeQuarterCounts, type PairForm } from "@/components/uscis/officeQuarterCounts";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 const MEASURES = [
@@ -26,37 +26,43 @@ const PATH = "/i485-by-field-office";
 
 const slugOf = (href: string | null) => href?.split("/").pop() ?? "";
 
-/** Two offices side by side, employment-based: the newest quarter's counts, then one count quarter by quarter. */
-export function OfficePairPick({ quarters, offices }: {
-  /** Each quarter in words, oldest first. */
-  quarters: readonly string[];
+/** Two offices side by side for one form: the newest quarter's counts, then one count quarter by quarter. */
+export function OfficePairPick({ forms, offices }: {
+  /** The first is shown until another is picked. */
+  forms: readonly PairForm[];
   offices: readonly OfficeQuarterCounts[];
 }) {
   const params = useUrlSearchParams();
+  const form = forms.find((f) => f.value === params.get("form")) ?? forms[0]!;
+  const { quarters } = form;
   const [measure, setMeasure] = useState<Measure>("approved");
-  const listed = offices.filter(([, href]) => href).sort(([a], [b]) => a.localeCompare(b));
-  const picks = PARAMS.map((p) => listed.find(([, href]) => slugOf(href) === params.get(p)));
+  const listed = offices.map(([name, href], i) => ({ name, href, i })).filter((o) => o.href).sort((a, b) => a.name.localeCompare(b.name));
+  const picks = PARAMS.map((p) => listed.find((o) => slugOf(o.href) === params.get(p)));
   const [a, b] = picks;
   const newest = quarters.length - 1;
   const chosen = MEASURES.find((m) => m.value === measure)!;
-  const at = (o: OfficeQuarterCounts, q: number, column: number) => o[2][q * COUNTS_A_QUARTER + column] ?? null;
+  const at = (o: { i: number }, q: number, column: number) => form.counts[o.i]?.[q * COUNTS_A_QUARTER + column] ?? null;
   const series = a && b ? [a, b].map((o) => quarters.map((_, q) => at(o, q, chosen.at))) : [];
   const scaleMax = Math.max(1, ...series.flat().map((n) => n ?? 0));
-  const rate = (o: OfficeQuarterCounts) => {
+  const rate = (o: { i: number }) => {
     const n = approvedPer100(at(o, newest, 1), at(o, newest, 3));
     return n === null ? "not given" : per100Words(n);
   };
-  const address = a && b ? `${PATH}?${PARAMS[0]}=${slugOf(a[1])}&${PARAMS[1]}=${slugOf(b[1])}#two-offices` : "";
+  const picked = form === forms[0] ? "" : `&form=${form.value}`;
+  const address = a && b ? `${PATH}?${PARAMS[0]}=${slugOf(a.href)}&${PARAMS[1]}=${slugOf(b.href)}${picked}#two-offices` : "";
   return (
     <div>
+      {forms.length > 1 ? (
+        <ChoiceRow<PairForm["value"]> label="Form" className="mb-4" options={forms} value={form.value} onChange={(v) => patchAddress({ form: v === forms[0]!.value ? null : v })} />
+      ) : null}{" "}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {PARAMS.map((p, i) => (
           <Fragment key={p}>{" "}
           <label className="block text-sm font-semibold">
             {i === 0 ? "First office" : "Second office"}{" "}
-            <select value={slugOf(picks[i]?.[1] ?? null)} onChange={(e) => patchAddress({ [p]: e.target.value || null })} className={`mt-1 block w-full ${FIELD_BOX}`}>
+            <select value={slugOf(picks[i]?.href ?? null)} onChange={(e) => patchAddress({ [p]: e.target.value || null })} className={`mt-1 block w-full ${FIELD_BOX}`}>
               <option value="">Pick an office</option>
-              {listed.map(([name, href]) => (
+              {listed.map(({ name, href }) => (
                 <option key={href} value={slugOf(href)}>
                   {name}
                 </option>
@@ -69,12 +75,12 @@ export function OfficePairPick({ quarters, offices }: {
       {a && b ? (
         <div aria-live="polite">
           <table className="mt-4 w-full border-collapse text-base">
-            <caption className="pb-2 text-left font-bold"><KeepWhole>{`Employment-based I-485s, ${quarters[newest]}`}</KeepWhole></caption>
+            <caption className="pb-2 text-left font-bold"><KeepWhole>{`${form.what}, ${quarters[newest]}`}</KeepWhole></caption>
             <thead className="border-b-2 border-foreground">
               <tr>
                 <th scope="col" className="py-2 pr-2 text-left">Count{" "}</th>
                 {[a, b].map((o, i) => (
-                  <th key={i} scope="col" className="px-1 py-2 text-right">{o[0]}{" "}</th>
+                  <th key={i} scope="col" className="px-1 py-2 text-right">{o.name}{" "}</th>
                 ))}
               </tr>
             </thead>
@@ -111,11 +117,11 @@ export function OfficePairPick({ quarters, offices }: {
               }));
               return (
                 <div key={i}>
-                  <h3 className="font-heading text-lg font-bold">{o[0]}</h3>{" "}
+                  <h3 className="font-heading text-lg font-bold">{o.name}</h3>{" "}
                   <ColumnChart
                     columns={columns}
                     tone={chosen.tone}
-                    label={`${o[0]}: ${chosen.label.toLowerCase()} by quarter`}
+                    label={`${o.name}: ${form.what}, ${chosen.label.toLowerCase()} by quarter`}
                     unit={chosen.label}
                     first={quarters[0]}
                     last={quarters[newest]}
@@ -128,7 +134,7 @@ export function OfficePairPick({ quarters, offices }: {
             })}
           </div>{" "}
           <div className="mt-5">
-            <ShareButtons title={`I-485s at ${a[0]} and ${b[0]}, ${quarters[newest]}`} url={address} />
+            <ShareButtons title={`${form.what} at ${a.name} and ${b.name}, ${quarters[newest]}`} url={address} />
           </div>
         </div>
       ) : null}

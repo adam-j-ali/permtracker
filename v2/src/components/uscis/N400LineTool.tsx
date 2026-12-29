@@ -6,6 +6,7 @@
  * put in the address.
  */
 
+import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -13,19 +14,22 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { NextTool } from "@/components/tools/NextTool";
 import { OfficeByZip } from "@/components/uscis/OfficeByZip";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { N400Moved } from "@/components/uscis/N400Moved";
+import { N400Pair } from "@/components/uscis/N400Pair";
 import { SpeedBars } from "@/components/uscis/SpeedBars";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { monthYear } from "@convex/lib/months";
-import { estimateN400Line } from "@/lib/n400Line";
+import { estimateN400Line, movedAnswer } from "@/lib/n400Line";
 import type { MonthFollowChoice } from "@/lib/monthFollow";
 import { countryMonths, n400Place, officeQuarters, WHOLE_COUNTRY, type N400Counts } from "@/lib/n400Offices";
 import { aheadWords, answerWords, nearlyAllDecided, rangeWords, sharePicture, shareWords } from "@/lib/n400Words";
 import { readerToday } from "@/lib/readerToday";
-import { FIELD_OFFICES, N400_OFFICES_PATH, n400OfficeHref, officePlace } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, N400_OFFICES_PATH, n400OfficeHref, officeByCode, officePlace } from "@/lib/uscisOffices";
 
 /** What a share of the answer records: the office's newest counted month, never the reader's day. */
 const SHARED = "n400_line_shared";
@@ -51,7 +55,9 @@ export function N400LineTool({ counts, office, follow }: {
   const country = useMemo(() => countryMonths(counts.country), [counts.country]);
   const given = DATE_RE.test(filed) && filed <= today;
   const line = useMemo(() => (given ? estimateN400Line(officeQuarters(counts, picked), country, filed) : null), [given, counts, picked, country, filed]);
+  const moved = useMemo(() => (line ? movedAnswer(officeQuarters(counts, picked), country, filed) : []), [line, counts, picked, country, filed]);
   const place = n400Place(picked);
+  const slug = office ? officeByCode(office)?.slug : null;
   const share = line ? shareWords(line, filed, place, n400OfficeHref(picked) ?? N400_OFFICES_PATH) : null;
   const month = filed.slice(0, 7);
   const tooEarly = given && filed < `${counts.country.first}-01`;
@@ -59,6 +65,7 @@ export function N400LineTool({ counts, office, follow }: {
   const pickByZip = useCallback((code: string) => setPicked(FIELD_OFFICES.some((o) => o.code === code) ? code : WHOLE_COUNTRY), []);
 
   return (
+    <>
     <div className="object p-5 sm:p-8">
       {office ? null : <OfficeByZip onOffice={pickByZip} className="mb-6" />}{" "}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
@@ -107,6 +114,7 @@ export function N400LineTool({ counts, office, follow }: {
                 className="mt-6 max-w-3xl border-2 border-border bg-card p-5"
               />
             ) : null}{" "}
+            <N400Moved answers={moved} place={place} />{" "}
             <NextTool href="/uscis-case-status">Check your receipt and get an email when it moves</NextTool>{" "}
             {share ? (
               <ShareLine
@@ -127,7 +135,20 @@ export function N400LineTool({ counts, office, follow }: {
         ) : (
           <p className="mt-6 text-base text-muted-foreground">Put in your day to see when it&apos;s likely decided.</p>
         )}
-      </div>
-    </div>
+      </div>{" "}
+      {slug ? (
+        <p className="mt-4">
+          <Link href={`${N400_OFFICES_PATH}?office=${slug}#two-offices`} className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>{"Compare this N-400 processing time with another field office"}</KeepWhole>
+          </Link>
+        </p>
+      ) : null}
+    </div>{" "}
+    {office ? null : (
+      <SearchParamsBoundary>
+        <N400Pair counts={counts} filed={given ? filed : null} />
+      </SearchParamsBoundary>
+    )}
+    </>
   );
 }

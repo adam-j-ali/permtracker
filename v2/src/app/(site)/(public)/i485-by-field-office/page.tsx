@@ -42,11 +42,11 @@ import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { OfficeQuartersPick, type NationalQuarter } from "@/components/uscis/OfficeQuartersPick";
 import { OfficePairPick } from "@/components/uscis/OfficePairPick";
-import type { OfficeQuarterCounts } from "@/components/uscis/officeQuarterCounts";
+import type { OfficeQuarterCounts, PairForm } from "@/components/uscis/officeQuarterCounts";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ALL_FIELD_OFFICES, officeHref, POSTED_PLACES } from "@/lib/uscisOffices";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
-import { getI485OfficeQuarters, getI485Offices } from "@/lib/db/uscisQuarterly";
+import { getI130OfficeSeries, getI485OfficeQuarters, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { softFail } from "@/lib/softRead";
@@ -104,7 +104,7 @@ const FAQS = [
   },
   {
     q: "Can I compare my field office with another one for the I-485?",
-    a: "Pick both under Set two offices side by side. It shows each office's employment-based I-485s approved, still waiting, received and denied, quarter by quarter, from USCIS's file. USCIS can move a case to another office before it's decided, so an office's approvals aren't one case's odds or wait.",
+    a: "Pick both under Compare two USCIS field offices. It shows each office's employment-based or family-based I-485s, or its I-130 petitions, approved, still waiting, received and denied, quarter by quarter, from USCIS's files. USCIS can move a case to another office before it's decided, so an office's approvals aren't one case's odds or wait.",
   },
   {
     q: "Why does my field office show so few employment-based approvals?",
@@ -160,12 +160,14 @@ function fmt(n: number | null): string {
 const EB_I485 = "131A";
 
 export default async function I485ByFieldOfficePage() {
-  const [data, quarters, posted] = await Promise.all([
+  const [data, quarters, posted, i130] = await Promise.all([
     getI485Offices(),
     // Only the quarter picker reads these; without them the page stands on its newest quarter.
     getI485OfficeQuarters().catch(softFail("i485-by-field-office/getI485OfficeQuarters", [])),
     // The page's answer to "how long at a field office"; a failed read only drops that line.
     getUscisPosted().catch(softFail("i485-by-field-office/getUscisPosted", null)),
+    // Only the two-office comparison reads these; without them it offers the two I-485s.
+    getI130OfficeSeries().catch(softFail("i485-by-field-office/getI130OfficeSeries", null)),
   ]);
   const postedRow = posted?.newest.find((r) => r.form === "I-485" && r.subtype === EB_I485 && r.office === ALL_FIELD_OFFICES);
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
@@ -210,7 +212,8 @@ export default async function I485ByFieldOfficePage() {
   const ledger = ledgerCandidates.filter((f): f is RecordFigure => f !== null);
 
   // Each office's employment-based counts by quarter, for the two pickers (one array, sent to the page once).
-  const officeCounts = [...fieldOffices, ...serviceCenters].map((o): OfficeQuarterCounts => [
+  const listed = [...fieldOffices, ...serviceCenters];
+  const officeCounts = listed.map((o): OfficeQuarterCounts => [
     o.office,
     officeHref(o.code),
     quarters.flatMap((q) => {
@@ -218,6 +221,32 @@ export default async function I485ByFieldOfficePage() {
       return [row?.empReceived ?? null, row?.empApproved ?? null, row?.empDenied ?? null, row?.empPending ?? null];
     }),
   ]);
+
+  const i485Quarters = quarters.map((q) => quarterMonths(q.fy, q.quarter));
+  const pairForms: PairForm[] = [
+    { value: "eb", label: "Employment I-485", what: "Employment-based I-485s", quarters: i485Quarters, counts: officeCounts.map((o) => o[2]) },
+    {
+      value: "family",
+      label: "Family I-485",
+      what: "Family-based I-485s",
+      quarters: i485Quarters,
+      counts: listed.map((o) =>
+        quarters.flatMap((q) => {
+          const row = q.byCode[o.code];
+          return [row?.famReceived ?? null, row?.famApproved ?? null, row?.famDenied ?? null, row?.famPending ?? null];
+        }),
+      ),
+    },
+  ];
+  if (i130?.quarters.length) {
+    pairForms.push({
+      value: "i130",
+      label: "I-130",
+      what: "I-130 petitions",
+      quarters: i130.quarters.map((q) => quarterMonths(q.fy, q.quarter)),
+      counts: listed.map((o) => i130.byCode[o.code] ?? []),
+    });
+  }
 
   const busiest = rankOffices(fieldOffices, "empPending", 15);
   const prev = data?.previous ?? null;
@@ -355,15 +384,15 @@ export default async function I485ByFieldOfficePage() {
             ) : null}
           </section>{" "}
           {quarters.length > 0 ? (
-            <PhonePart row title="Set two offices side by side" line="Approved, waiting, received and denied, quarter by quarter.">
+            <PhonePart row title="Compare two USCIS field offices" line="I-485 and I-130: approved, waiting, received and denied, quarter by quarter.">
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <section id="two-offices" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="two-offices-h">
                   <h2 id="two-offices-h" className={SECTION_TITLE}>
-                    Set two offices side by side
+                    <KeepWhole>{"Compare two USCIS field offices: I-485 and I-130"}</KeepWhole>
                   </h2>{" "}
                   <div className="mt-4">
                     <SearchParamsBoundary>
-                      <OfficePairPick quarters={quarters.map((q) => quarterMonths(q.fy, q.quarter))} offices={officeCounts} />
+                      <OfficePairPick forms={pairForms} offices={officeCounts} />
                     </SearchParamsBoundary>
                   </div>
                 </section>

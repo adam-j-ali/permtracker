@@ -1,19 +1,22 @@
 /** What the N-400 line's sum says, in sentences the tool, the office pages and the share line all print. Plain module. */
 
-import { yearAhead, yearSpeed, type N400Line } from "@/lib/n400Line";
+import { yearAhead, yearSpeed, type N400Line, type PastAnswer } from "@/lib/n400Line";
 import { formatInt } from "@/lib/format";
 import { andList } from "@/lib/describe";
 import type { OfficeWait } from "@/lib/n400Offices";
 import type { FigureSpec } from "@/lib/shareSpecs";
 import { fieldOfficeName, officeByCode } from "@/lib/uscisOffices";
 import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
-import { monthYear } from "@convex/lib/months";
+import { monthIndex, monthYear } from "@convex/lib/months";
 
 /** Past this share decided, the reader's question isn't when: it's why theirs is still open. */
 const NEARLY_ALL = 0.85;
 const STANDING_STILL = 0.02;
 
 const month = (m: string) => monthYear(m) ?? m;
+
+/** A month the sum doesn't reach. */
+export const PAST_REACH = "More than ten years away";
 
 export const nearlyAllDecided = (line: N400Line): boolean => line.done >= NEARLY_ALL;
 
@@ -29,7 +32,7 @@ export function halfRange(line: N400Line): { from: string; to: string | null; la
 /** "Between May 2027 and October 2030", the answer in one line. */
 export function rangeWords(line: N400Line): string {
   const r = halfRange(line);
-  if (!r) return "More than ten years away";
+  if (!r) return PAST_REACH;
   if (r.to === null) return `${month(r.from)} at the earliest`;
   return r.from === r.to ? `Around ${month(r.from)}` : `Between ${month(r.from)} and ${month(r.to)}`;
 }
@@ -139,4 +142,44 @@ export function sharePicture(line: N400Line, filed: string, place: string): Figu
     ...(half ? { unit: "at the speed of the last 12 months" } : {}),
     under: [...(half ? [rangeWords(line)] : []), `${oneIn100(line.done)} who filed then are decided`],
   };
+}
+
+/** "At the end of March 2026 the same counts said April 2027. Now they say October 2028: 18 months later." */
+export function movedWords(answers: readonly PastAnswer[]): string | null {
+  const [first, now] = [answers[0], answers[answers.length - 1]];
+  if (!first || !now || first === now) return null;
+  const later = monthIndex(now.half) - monthIndex(first.half);
+  if (later === 0) return null;
+  return `At the end of ${month(first.on.slice(0, 7))} the same counts said ${month(first.half)}. Now they say ${month(now.half)}: ${monthsPhrase(Math.abs(later))} ${later > 0 ? "later" : "sooner"}.`;
+}
+
+/** The method under the moved answer, once. */
+export const MOVED_METHOD =
+  "Each earlier point is the month half of those still waiting were decided by, from the counts up to that quarter's end only, at the speed of the 12 months before it. How early some people are decided is measured today, because our own checks began in November 2026.";
+
+/** An office's line, or null where USCIS holds its counts back. */
+export interface PairSide {
+  place: string;
+  line: N400Line | null;
+}
+
+/** The headline for two offices and one filing time: who reaches those people later, and by how much. */
+export function pairWords(a: PairSide, b: PairSide, filers: string): string {
+  const half = (s: PairSide) => (s.line && !nearlyAllDecided(s.line) ? (yearSpeed(s.line)?.half ?? null) : null);
+  const [x, y] = [half(a), half(b)];
+  if (x && y) {
+    const gap = monthIndex(x) - monthIndex(y);
+    if (gap === 0) return `${a.place} and ${b.place} both reach ${filers} in about ${month(x)}.`;
+    const [late, early] = gap > 0 ? [a, b] : [b, a];
+    return `${late.place} reaches ${filers} about ${monthsPhrase(Math.abs(gap))} after ${early.place}.`;
+  }
+  return [a, b]
+    .map((s) => {
+      const at = half(s);
+      if (at) return `${s.place} reaches ${filers} in about ${month(at)}.`;
+      if (!s.line) return `USCIS holds back some counts for ${s.place}, so its line can't be worked out.`;
+      if (nearlyAllDecided(s.line)) return `At ${s.place}, nearly everyone who filed then has a decision.`;
+      return `At the speed of the last 12 months in ${s.place}, that's more than ten years away.`;
+    })
+    .join(" ");
 }
