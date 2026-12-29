@@ -286,6 +286,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- USCIS quarterly performance workbooks --------------------------------
   "uscis-form-quarters":
     official("Every USCIS form's receipts, approvals, denials, pending count and MEDIAN months to a decision, per quarter, as USCIS publishes them. The median isn't the 80th-percentile figure on USCIS's processing-times page."),
+  "uscis-i140-places":
+    official("I-140 petitions by the beneficiary's state or country of birth and preference category, received and approved, FY2022 and FY2023, each file covering a quarter or the year to date."),
   "uscis-i407-offices":
     official("Green cards given up (Form I-407) by the USCIS office that processed the form, each quarter from FY2017, as USCIS publishes them."),
   "uscis-asylum-office-months":
@@ -564,6 +566,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-i130-offices": "I-130 by field office",
   "uscis-asylum-office-months": "Asylum office work by month",
   "uscis-i407-offices": "Green cards given up, by office",
+  "uscis-i140-places": "I-140s by state and country of birth",
   "uscis-family-awaiting-visa": "Family petitions awaiting a visa",
   "uscis-daca-active": "Active DACA recipients",
   "uscis-daca-requests": "DACA requests",

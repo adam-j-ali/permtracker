@@ -44,6 +44,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "uscis-asylum-office-months": "agency",
   // USCIS's own file, searched and downloaded on the site's own search.
   "uscis-i407-offices": "agency",
+  "uscis-i140-places": "agency",
   "perm-cases": "compilation",
   "pw-disclosure": "compilation",
   "lca-disclosure": "compilation",

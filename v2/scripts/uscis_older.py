@@ -97,8 +97,14 @@ def named(name: str) -> tuple[str, int, int] | None:
 LAST_OLDER_FY = 2023
 
 
+# DACA's FY2022 and FY2023 tables, a csv each; the loader takes the quarter from the day each prints.
+DACA_ACTIVE_RE = re.compile(r"^(?:demographics|demos|current_daca|active_daca)_.*\.csv$", re.I)
+
+
 def identify(name: str) -> tuple[str, int, int] | None:
     """(kind, fiscal year, quarter) for an older file's name, or None."""
+    if DACA_ACTIVE_RE.match(name):
+        return ("daca_active", LAST_OLDER_FY, 1)
     got = named(name)
     return got if got and got[1] <= LAST_OLDER_FY else None
 

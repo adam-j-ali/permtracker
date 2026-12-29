@@ -1215,6 +1215,48 @@ const I407_OFFICES: RecordSet = {
     "From USCIS's performance data on Form I-407, the record of a permanent resident giving up that status (FY2017 on), by the office that processed it. A count USCIS left blank is shown blank.",
 };
 
+const I140_CATEGORIES: Record<string, string> = {
+  E11: "Extraordinary ability (E11)",
+  E12: "Outstanding professors and researchers (E12)",
+  E13: "Multinational executives and managers (E13)",
+  E21: "Advanced degree (E21)",
+  NIW: "National interest waiver (NIW)",
+  E31: "Skilled workers (E31)",
+  E32: "Professionals with a bachelor's degree (E32)",
+  EW3: "Other workers (EW3)",
+};
+
+/** A report's period: the year and the quarters it covers, so two periods of one year are never added together. */
+const I140_PERIOD = "fy || '-' || first_quarter || last_quarter";
+
+/** I-140s by the beneficiary's state or country of birth and preference category. */
+const I140_PLACES: RecordSet = {
+  key: "uscis-i140-places",
+  label: "I-140s by state and country of birth",
+  one: "place, category and report",
+  many: "places, categories and reports",
+  shelf: USCIS,
+  table: "uscis_i140_places",
+  fields: [
+    { key: "place", label: "State or country", kind: "text", sql: "place", words: true, group: true },
+    { key: "place_kind", label: "Place is", kind: "choice", sql: "place_kind", choices: { state: "State", country: "Country of birth" } },
+    { key: "measure", label: "Count of", kind: "choice", sql: "measure", choices: { received: "Received", approved: "Approved" } },
+    { key: "category", label: "Preference category", kind: "choice", sql: "category", choices: I140_CATEGORIES },
+    { key: "report", label: "Report covers", kind: "text", sql: `'FY' || fy || ' Q' || first_quarter || CASE WHEN last_quarter > first_quarter THEN ' to Q' || last_quarter ELSE '' END`, group: true },
+    { key: "period_end", label: "Period ending", kind: "date", sql: "period_end" },
+    fiscalYear(2022),
+    count("count", "Petitions", { stock: `${I140_PERIOD} || measure || place_kind` }),
+  ],
+  title: "place",
+  rowLink: { path: "/uscis-processing-times/i-140" },
+  tie: ["period_end", "place_kind", "place", "category", "measure", "fy"],
+  sort: { key: "count", dir: "desc" },
+  lead: ["report", "place", "category", "count"],
+  start: { filters: { place_kind: ["country"], measure: ["received"] } },
+  source:
+    "From USCIS's quarterly I-140 files by beneficiary state and country of birth, FY2022 and FY2023. A report covers one quarter or the year to date, as named, so two reports can count the same petitions. Approved petitions count the person the petition is for, not dependents. USCIS's printed totals are now and then a few petitions apart from their parts.",
+};
+
 /** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
 const REPORT_DAY =
   "(CASE substr(as_of, 7, 1) WHEN '1' THEN (CAST(substr(as_of, 1, 4) AS INTEGER) - 1) || '-12-31' " +
@@ -2950,7 +2992,7 @@ const DACA_ACTIVE: RecordSet = {
   lead: ["counted", "quarter_end", "active"],
   bound: newestQuarter(["who"]),
   start: { filters: { counted: ["country"] } },
-  source: `From USCIS's quarterly report on active DACA recipients, from December 2023: the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
+  source: `From USCIS's quarterly reports on active DACA recipients, from December 2021 (September 2021 isn't read, and June 2022 has metro areas alone): the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
 };
 
 /** DACA requests over time, and since 2012 by country of birth and state. */
@@ -3531,6 +3573,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   ASYLUM_OFFICES_SET,
   ASYLUM_OFFICE_MONTHS,
   I407_OFFICES,
+  I140_PLACES,
   I140_CLASS_COUNTRY,
   I485_INVENTORY,
   EB_AWAITING,

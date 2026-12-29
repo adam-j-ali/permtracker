@@ -627,6 +627,12 @@ function makeUscisFigures(db: DatabaseSync): void {
       office TEXT NOT NULL, code TEXT NOT NULL, processed INTEGER, source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, code, office));
     INSERT INTO uscis_i407_offices VALUES (2018, 2, '2018-03-31', 'China', 'Beijing', 'BEI', 108, 'i.csv'),
       (2018, 2, '2018-03-31', 'Germany', 'Frankfurt', 'FKG', NULL, 'i.csv');
+    CREATE TABLE uscis_i140_places (fy INTEGER NOT NULL, first_quarter INTEGER NOT NULL, last_quarter INTEGER NOT NULL,
+      period_end TEXT NOT NULL, measure TEXT NOT NULL, place_kind TEXT NOT NULL, place TEXT NOT NULL, category TEXT NOT NULL,
+      count INTEGER, source_file TEXT NOT NULL, PRIMARY KEY (fy, first_quarter, last_quarter, measure, place_kind, place, category));
+    INSERT INTO uscis_i140_places VALUES (2023, 2, 2, '2023-03-31', 'received', 'country', 'INDIA', 'E21', 10028, 'p.csv'),
+      (2023, 2, 2, '2023-03-31', 'received', 'country', 'CHINA', 'E11', 1435, 'p.csv'),
+      (2022, 1, 4, '2022-09-30', 'approved', 'state', 'Texas', 'E13', 1365, 's.csv');
     CREATE TABLE uscis_eb_awaiting_visa (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL, count INTEGER NOT NULL,
       source_file TEXT NOT NULL, PRIMARY KEY (as_of, country, category));
     INSERT INTO uscis_eb_awaiting_visa VALUES
