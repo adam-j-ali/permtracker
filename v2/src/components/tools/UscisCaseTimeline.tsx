@@ -19,7 +19,7 @@ import { CaseAnswerLead } from "@/components/tools/CaseAnswerLead";
 import { useN400OfficeCounts } from "@/components/tools/useN400OfficeCounts";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
-import { caseMarks, congressNote, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, postedInSentence, type InquiryAnswer } from "@/lib/uscisInquiry";
+import { caseMarks, congressNote, decidedByWords, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, postedInSentence, type InquiryAnswer } from "@/lib/uscisInquiry";
 import { formatInt } from "@/lib/format";
 import { caseLead } from "@/lib/caseAnswer";
 import type { FormOutlook } from "@/lib/monthAhead";
@@ -285,14 +285,17 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
             <ul className="mt-5 space-y-2 text-base leading-relaxed">
               {marks.half && row?.median ? (
                 <li>
-                  <b className="font-bold">Half of cases like yours were decided by {long(marks.half)}.</b> USCIS&apos;s median for this kind of
-                  case was {row.median.months} months in {row.median.quarter}, across every office.
+                  <b className="font-bold">{decidedByWords("Half of cases like yours", marks.half, today, `its median of ${row.median.months} months`)}</b>{" "}
+                  {marks.half < today ? <>USCIS&apos;s median for this kind of case was {row.median.months} months in</> : <>That median is for this kind of case in</>}{" "}
+                  {row.median.quarter}, across every office.
                 </li>
               ) : null}{" "}
               {marks.eightInTen ? (
                 <li>
-                  <b className="font-bold">Eight in ten were decided by {long(marks.eightInTen)}.</b> USCIS&apos;s posted time for this
-                  office is {postedInSentence(row?.postedText) ?? "not printed"}.{" "}
+                  <b className="font-bold">
+                    {decidedByWords("Eight in ten", marks.eightInTen, today, `its posted time of ${postedInSentence(row?.postedText) ?? `${row?.posted} months`}`)}
+                  </b>{" "}
+                  {marks.eightInTen < today ? <>USCIS&apos;s posted time for this office is {postedInSentence(row?.postedText) ?? "not printed"}.</> : null}{" "}
                   {/* No window given: the ruler above already counts the days past. */}
                   <ExpectedSign w={null} stage={expectedStage({ to: marks.eightInTen }, today)} today={today} className="mt-1.5" />
                 </li>

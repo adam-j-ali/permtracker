@@ -10,6 +10,7 @@
  */
 
 import { addDays, addMonths, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { longDate } from "@convex/lib/months";
 
 export type InquiryAnswer =
   /** The receipt date is before USCIS's cutoff: the case is outside normal processing. */
@@ -66,6 +67,15 @@ export function caseMarks(receipt: string, medianMonths: number | null, postedMo
   // describe the same cases (another quarter, or a wider group), and the posted time, which is this
   // category's own and newer, is the one that stands.
   return { half: half !== null && eightInTen !== null && half > eightInTen ? null : half, eightInTen };
+}
+
+/**
+ * A calendar mark as a sentence's opening, by the day: a day behind the reader is what happened, and a day still to
+ * come is a projection that holds only if USCIS keeps the figure it came from.
+ */
+export function decidedByWords(who: "Half of cases like yours" | "Eight in ten", day: string, today: string, keeps: string): string {
+  const at = longDate(day) ?? day;
+  return day < today ? `${who} were decided by ${at}.` : `${who} are decided by about ${at}, if USCIS keeps ${keeps}.`;
 }
 
 /**
