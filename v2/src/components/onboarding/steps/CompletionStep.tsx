@@ -3,6 +3,7 @@
 import { CertifiedFormArt } from "@/components/illustrations/CertifiedFormArt";
 import { Button } from "@/components/ui/button";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { useSetupExit } from "@/hooks/useSetupExit";
 import { useOnboarding } from "../OnboardingProvider";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
@@ -13,6 +14,7 @@ interface CompletionStepProps {
 
 export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
   const { onboardingCaseInfo, side } = useOnboarding();
+  const exit = useSetupExit("Go to my dashboard");
   // The waiting side gets no sample case (onboarding.createSampleCase), so this step names none there.
   const waiting = side === "waiting";
 
@@ -92,7 +94,7 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
           size="lg"
           className="w-full text-muted-foreground text-sm"
         >
-          Go to my dashboard
+          {exit}
         </Button>
       </div>
 

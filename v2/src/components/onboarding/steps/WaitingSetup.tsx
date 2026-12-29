@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
 import { useCarriedNumber, usePastedNumber } from "@/hooks/useCarriedDates";
+import { useSetupExit } from "@/hooks/useSetupExit";
 import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { caseRoadView, roadNameOf, stepAt, stepInSentence } from "@/lib/caseRoadView";
@@ -416,6 +417,7 @@ function AskScreen({ caseId, ask, onNext }: { caseId: Id<"cases">; ask: MyRoadAs
  * drawn for a sample case), and the tour's offer. It promises emails only once a case holds a number to watch.
  */
 export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; onSkip: () => void }): ReactNode {
+  const exit = useSetupExit(`Open ${WAITING_HOME_NAME.toLowerCase()}`);
   const cases = useQuery(api.cases.list, {}) as Row[] | undefined;
   const rows = cases ?? [];
   const drawn = roadOf(cases ? roadCaseOf(rows) : null, cases ? visaCaseOf(rows) : null, readerToday());
@@ -444,7 +446,7 @@ export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; on
           Take a short tour
         </Button>{" "}
         <Button onClick={onSkip} variant="ghost" size="lg" className="w-full sm:w-auto">
-          {`Open ${WAITING_HOME_NAME.toLowerCase()}`}
+          {exit}
         </Button>
       </div>{" "}
       <p className="mt-4 text-sm text-muted-foreground">You can replay the tour from Support in Settings.</p>
