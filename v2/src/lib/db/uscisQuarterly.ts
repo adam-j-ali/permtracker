@@ -531,7 +531,9 @@ export const getEbAwaitingVisa = cache(async (): Promise<EbAwaitingVisa | null> 
  */
 export const getEbAwaitingHistory = cache(async (): Promise<AwaitingHistory> => {
   const got = await rows<{ as_of: string; country: string; category: string; count: number | string }>(
-    "SELECT as_of, country, category, count FROM uscis_eb_awaiting_visa ORDER BY as_of",
+    "SELECT as_of, country, category, count FROM uscis_eb_awaiting_visa WHERE as_of >= ? ORDER BY as_of",
+    // A fiscal year starts in October. The older sheets count the 4th and 5th preferences whole, so they'd break a line.
+    [`${PAGES_FROM_FY - 1}-10`],
   ).catch(beforeFirstLoad([]));
   return packAwaiting(got.map((r) => ({ asOf: String(r.as_of), country: String(r.country), category: String(r.category), count: Number(r.count) })));
 });

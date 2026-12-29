@@ -13,6 +13,8 @@ const q = await import("../uscisQuarterly");
  */
 describe("the USCIS quarterly page readers", () => {
   it("never reach back past the first year the pages draw", async () => {
+    await q.getEbAwaitingHistory();
+    expect(rows.mock.calls.pop()?.[1]).toEqual([`${q.PAGES_FROM_FY - 1}-10`]);
     await q.getUscisFormHistory("I-485");
     await q.getUscisFormRows("I-485");
     await q.getUscisFormMedianSeries("I-485");

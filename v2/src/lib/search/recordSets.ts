@@ -1328,7 +1328,7 @@ const EB_AWAITING: RecordSet = {
   lead: ["report", "country", "count"],
   bound: { field: "report", max: 1, unless: [] },
   source:
-    "From USCIS's count of approved employment-based petitions (I-140, I-360 and I-526) whose worker is waiting for a visa number, by preference and country of birth, as of each report. USCIS's totals are left out, so a sum over countries or categories is the report's total.",
+    "From USCIS's count of approved employment-based petitions (I-140, I-360 and I-526) whose worker is waiting for a visa number, by preference and country of birth, as of each report. USCIS's totals are left out, so a sum over countries or categories is the report's total. Before FY2024 the reports count EB-4 and EB-5 whole, with religious workers and set-asides inside them.",
 };
 
 /**

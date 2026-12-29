@@ -813,7 +813,8 @@ def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str,
 # eb_awaiting
 # ---------------------------------------------------------------------------
 
-def parse_eb_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
+def parse_eb_awaiting(rows: list[dict[int, str]], listed: Listed,
+                      categories: list[tuple[re.Pattern[str], str]] = AWAITING_CATEGORIES) -> Parsed:
     p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
     header_at = None
     for i, r in enumerate(rows):
@@ -826,8 +827,14 @@ def parse_eb_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
             break
     if header_at is None or not p.as_of:
         raise Refusal(f"{listed.name}: no Country header or 'As of' line")
-    read_awaiting(p, rows, header_at, AWAITING_CATEGORIES)
+    read_awaiting(p, rows, header_at, categories)
     return p
+
+
+def printed_categories(rows: list[dict[int, str]]) -> list[tuple[re.Pattern[str], str]]:
+    """The categories an older sheet heads a column with: the 4th and 5th split in two only from 2022 on."""
+    heads = [norm(v) for r in rows if norm(r.get(0)) == "Country" for c, v in r.items() if c]
+    return [(rx, code) for rx, code in AWAITING_CATEGORIES if any(rx.search(h) for h in heads)]
 
 
 def parse_family_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
@@ -2726,6 +2733,11 @@ def read_ahead(items: list[Listed], read) -> Ahead:
 def parse_older(listed: Listed, blob: bytes) -> Parsed:
     """A file in an older layout (uscis_older). FY2022 and FY2023's all-forms csv is the current layout."""
     path = pathlib.Path(listed.url)
+    if listed.kind == "eb_awaiting":
+        if path.suffix.lower() == ".pdf":
+            raise Refusal(f"{listed.name}: the awaiting-a-visa table is read from its csv only")
+        rows = uscis_older.tidy_awaiting(csv_rows(blob), listed)
+        return parse_eb_awaiting(rows, listed, printed_categories(rows))
     if listed.kind != "all_forms":
         return uscis_older.parse_offices_file(listed, path)
     rows = None if listed.name.lower().endswith(".pdf") else csv_rows(blob)

@@ -54,11 +54,18 @@ ALL_FORMS_RE = re.compile(
     r"[_-]?(?:qtr|q)(?P<q>[1-4])(?:_final)?(?:_v[\d.]+)?\.(?:csv|pdf)$", re.I)
 
 
+# Approved petitions waiting for a visa: "..._fy2022_Q1_Q2" is the count as of the second of those quarters' end.
+AWAITING_RE = re.compile(
+    r"^eb_i140_i360_i526_performance_?data_fy(?P<fy>\d{4})(?:_q[1-4])*_(?:qtr|q)(?P<q>[1-4])\.(?:csv|pdf)$", re.I)
+
+
 def named(name: str) -> tuple[str, int, int] | None:
     """(kind, fiscal year, quarter) from a file name in an older style, whatever its year."""
     if got := ALL_FORMS_RE.match(name):
         fy = int(got["fy"])
         return "all_forms", fy + 2000 if fy < 100 else fy, int(got["q"])
+    if got := AWAITING_RE.match(name):
+        return "eb_awaiting", int(got["fy"]), int(got["q"])
     m = NAME_RE.match(name)
     if not m:
         return None
@@ -555,3 +562,38 @@ def parse_all_forms_file(listed: Listed, path: pathlib.Path, rows: list[dict[int
         quarterly_table(p, rows)
     reconcile_forms(p)
     return p
+
+
+def tidy_awaiting(rows: list[dict[int, str]], listed: Listed) -> list[dict[int, str]]:
+    """The older awaiting-a-visa csv, headed the way the current sheet is: its country column has no heading and its
+    total row is "Total"."""
+    end = quarter_end(listed.fy, listed.quarter)
+    month = list(MONTHS)[int(end[5:7]) - 1]
+    if not any(norm(r.get(0)) == f"As of {month} {end[:4]}" for r in rows):
+        raise Refusal(f"{listed.name}: no 'As of {month} {end[:4]}' line, the end of its quarter")
+    out = []
+    for r in rows:
+        if norm(r.get(1)).startswith("1st"):
+            # "Grand Total" is printed one heading row up.
+            above = {c: "Total" for c, v in out[-1].items() if norm(v) == "Grand Total"} if out else {}
+            r = {**above, **r, 0: "Country"}
+        elif norm(r.get(0)) == "Total":
+            r = {**r, 0: "TOTAL"}
+        out.append(r)
+    return fold_into_rest(out, listed.name)
+
+
+# The sheets before FY2024 list these apart from "Rest of the World"; the current ones count them inside it.
+FOLDED_COUNTRIES = ("El Salvador", "Guatemala", "Honduras")
+
+
+def fold_into_rest(rows: list[dict[int, str]], name: str) -> list[dict[int, str]]:
+    apart = [r for r in rows if norm(r.get(0)) in FOLDED_COUNTRIES]
+    rest = next((r for r in rows if norm(r.get(0)) == "Rest of the World"), None)
+    if not apart:
+        return rows
+    if rest is None:
+        raise Refusal(f"{name}: no 'Rest of the World' row")
+    summed = {0: rest[0], **{c: str(sum(strict_count(norm(r.get(c)), name) for r in (rest, *apart)))
+                             for c in rest if c}}
+    return [summed if r is rest else r for r in rows if r not in apart]

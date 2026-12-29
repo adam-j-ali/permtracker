@@ -189,6 +189,15 @@ def main() -> int:
     check("FY2021 Q4: its quarter in words becomes the dates, a spaced footnote comes off",
           tidy[0][0] == "July 1, 2021 - September 30, 2021" and tidy[1][0] == "N-400")
 
+    old = [{0: "As of September 2021"}, {7: "Grand Total"}, {1: "1st (Priority)"}, {0: "Total", 1: "3", 7: "12"},
+           {0: "El Salvador", 1: " -   ", 7: "4"}, {0: "Rest of the World", 1: "3", 7: "8"}]
+    tidy = o.tidy_awaiting(old, Listed("eb_awaiting", 2021, 4, "x.csv", ""))
+    check("awaiting: the country column and total headed as today's, a country listed apart counted in Rest of the World",
+          tidy[2] == {0: "Country", 1: "1st (Priority)", 7: "Total"} and tidy[3][0] == "TOTAL"
+          and len(tidy) == 5 and tidy[4] == {0: "Rest of the World", 1: "3", 7: "12"})
+    refuses("awaiting: another quarter's snapshot is refused",
+            lambda: o.tidy_awaiting(old, Listed("eb_awaiting", 2022, 1, "x.csv", "")), "As of December 2021")
+
     print("all probes passed" if not FAILURES else f"FAILED: {FAILURES}")
     return 1 if FAILURES else 0
 
