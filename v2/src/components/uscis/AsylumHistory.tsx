@@ -89,6 +89,7 @@ export function FearScreeningYears({ rows, screening, office, place }: { rows: r
       </p>{" "}
       <ColumnChart
         {...CHART_KEYS}
+        partialKey="Part of the year only, outlined"
         {...span(years)}
         label={`${name} screenings decided by ${place} each fiscal year`}
         unit="Decided"
@@ -116,7 +117,7 @@ function officeNames(rows: readonly { office: string }[]): string[] {
   return [...new Set(rows.map((r) => r.office))].sort();
 }
 
-function EachOffice({ names, children }: { names: readonly string[]; children: (name: string) => React.ReactNode }) {
+function EachOffice({ names, what, children }: { names: readonly string[]; what: string; children: (name: string) => React.ReactNode }) {
   return (
     <details className="group/fold mt-6">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -125,7 +126,7 @@ function EachOffice({ names, children }: { names: readonly string[]; children: (
       <ul className="mt-3 grid grid-cols-1 gap-4 [&>*]:min-w-0">
         {names.map((n) => (
           <li key={n} className="border-2 border-border bg-card p-4">
-            <h3 className="mb-2 font-heading text-lg font-bold">{n}</h3>{" "}
+            <h3 className="mb-2 font-heading text-lg font-bold">{`${n}: ${what}`}</h3>{" "}
             {children(n)}
           </li>
         ))}
@@ -148,7 +149,7 @@ export function AsylumHistory({ rows }: { rows: readonly AsylumMonth[] }) {
   const full = years.filter((y) => y.months === 12 && y.received !== null && y.completed !== null).at(-1);
   if (!years.length) return null;
   return (
-    <PageSection id={ASYLUM_HISTORY_ID} title="Asylum office cases, year by year">
+    <PageSection id={ASYLUM_HISTORY_ID} title="Asylum office cases, year by year" foldOnPhone foldLine="Received, completed and waiting, FY2010 to December 2024.">
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
         <KeepWhole>
           {`${full ? `USCIS's asylum offices received ${formatInt(full.received!)} I-589s and completed ${formatInt(full.completed!)} in fiscal year ${full.fy}. ` : ""}${ASYLUM_YEARS_NOTE}`}
@@ -157,7 +158,7 @@ export function AsylumHistory({ rows }: { rows: readonly AsylumMonth[] }) {
       <div className="mt-5">
         <AsylumOfficeYears rows={rows} place="every asylum office" />
       </div>{" "}
-      <EachOffice names={officeNames(rows)}>{(n) => <AsylumOfficeYears rows={rows} office={n} place={`the ${n} asylum office`} />}</EachOffice>{" "}
+      <EachOffice names={officeNames(rows)} what="cases">{(n) => <AsylumOfficeYears rows={rows} office={n} place={`the ${n} asylum office`} />}</EachOffice>{" "}
       <RowsLink set={RECEIVED_SET} label="Every office and month in the search, with a CSV" />
     </PageSection>
   );
@@ -175,14 +176,14 @@ export function FearScreenings({ rows }: { rows: readonly FearRow[] }) {
     </div>
   );
   return (
-    <PageSection id={FEAR_SCREENINGS_ID} title="Credible and reasonable fear screenings">
+    <PageSection id={FEAR_SCREENINGS_ID} title="Credible and reasonable fear screenings" foldOnPhone foldLine="How each year came out, FY2010 to December 2024.">
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
         <KeepWhole>
           {`${last ? `In fiscal year ${last.fy} asylum officers found a credible fear in ${formatInt(last.found!)} cases and didn't in ${formatInt(last.notFound ?? 0)}. ` : ""}A credible fear screening is given at the border or a port of entry, and a reasonable fear screening when a removal order is reinstated. ${ASYLUM_YEARS_NOTE}`}
         </KeepWhole>
       </p>{" "}
       <div className="mt-5">{charts(undefined, "every asylum office")}</div>{" "}
-      <EachOffice names={officeNames(rows)}>{(n) => charts(n, `the ${n} asylum office`)}</EachOffice>{" "}
+      <EachOffice names={officeNames(rows)} what="screenings">{(n) => charts(n, `the ${n} asylum office`)}</EachOffice>{" "}
       <RowsLink set={FEAR_SET} label="Every office, screening and month in the search, with a CSV" />
     </PageSection>
   );

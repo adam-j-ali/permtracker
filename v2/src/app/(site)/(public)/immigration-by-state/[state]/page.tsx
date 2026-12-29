@@ -400,11 +400,16 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
             <div className="mt-3">
               <AsylumOfficeYears rows={asylumMonths} office={o.name} place={`the ${o.name} asylum office`} />
             </div>{" "}
-            <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
-              {SCREENINGS.map((sc) => (
-                <FearScreeningYears key={sc.id} rows={fearMonths} screening={sc.id} office={o.name} place={`the ${o.name} asylum office`} />
-              ))}
-            </div>
+            <details className="group/fold mt-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                Credible and reasonable fear screenings <FoldCaret />
+              </summary>{" "}
+              <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
+                {SCREENINGS.map((sc) => (
+                  <FearScreeningYears key={sc.id} rows={fearMonths} screening={sc.id} office={o.name} place={`the ${o.name} asylum office`} />
+                ))}
+              </div>
+            </details>
           </div>
         ))}{" "}
         <p className="mt-2 flex flex-wrap gap-x-4">
