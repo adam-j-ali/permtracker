@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import html as html_mod
+import functools
 import json
 from datetime import date
 import re
@@ -152,6 +153,19 @@ def prose_em_dashes(html: str) -> list[str]:
 # A page cached a little before or after its sitemap was built can carry a
 # day either side of the sitemap's; more than this and the two disagree.
 DATE_SLACK_DAYS = 2
+PAGE_DATES_TS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "lib", "pageDates.ts")
+PAGE_DATES_JSON = os.path.join(os.path.dirname(PAGE_DATES_TS), "sitemap", "page-dates.json")
+
+
+@functools.lru_cache(maxsize=1)
+def dated_by_code_alone() -> frozenset[str]:
+    """The single pages whose day is the day their code last changed: no DATE_SOURCE, and no date of their own."""
+    with open(PAGE_DATES_TS, encoding="utf-8") as f:
+        ts = f.read()
+    with open(PAGE_DATES_JSON, encoding="utf-8") as f:
+        pages = json.load(f)
+    named = set(re.findall(r'"(/[^"]*)"', ts[ts.index("export const DATE_SOURCE"):]))
+    return frozenset(p for p in pages if p not in named)
 
 # Every tag a link preview reads: the Open Graph set (Facebook, WhatsApp, Slack, LinkedIn) and X's card and picture.
 SOCIAL_TAGS = ("og:title", "og:description", "og:image", "og:url", "twitter:card", "twitter:image")
@@ -232,7 +246,7 @@ def freshest_figure(html: str, today: date) -> str | None:
     return max(days).isoformat() if days else None
 
 
-def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
+def check_dates(path: str, html: str, lastmod: str | None, *, live: bool = False) -> list[str]:
     """The page's day: in its structured data, on the page, and in the sitemap.
 
     Google shows a date beside a result when the page shows one and its
@@ -262,7 +276,10 @@ def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     # site's statuses run (Dec 22 2026: that line held a release over one whose own cases last moved in November).
     own = r"/(guides|blog|changelog|perm-updates|perm-employers(?!/(browse|compare|under-review)))/"
     fresh = None if re.match(own, path) else freshest_figure(html, date.fromisoformat(str(today_et())))
-    if fresh and (date.fromisoformat(fresh) - date.fromisoformat(day)).days > DATE_SLACK_DAYS:
+    # On the live site a page dated by its code alone gets no slack: its day never moves, so a figure one day newer today
+    # is three days newer soon, and held a release whose own changes were fine (Dec 29 2026).
+    slack = 0 if live and path in dated_by_code_alone() else DATE_SLACK_DAYS
+    if fresh and (date.fromisoformat(fresh) - date.fromisoformat(day)).days > slack:
         out.append(f"{path}: Updated {day}, but its figures run to {fresh}")
     return out
 
@@ -340,7 +357,7 @@ def audit(base: str, path: str, lastmod: str | None = None, heads: dict[str, tup
     if size > PAGE_MAX_BYTES:
         out.append(f"{path}: page is {size / 1e6:.1f} MB; Googlebot reads only the first 2 MB")
 
-    out.extend(check_dates(path, html, lastmod))
+    out.extend(check_dates(path, html, lastmod, live="127.0.0.1" not in base and "localhost" not in base))
     out.extend(f"{path}: no {tag}" for tag in missing_social_tags(html))
 
     m = re.search(r"<title>(.*?)</title>", html, re.S)

@@ -51,7 +51,11 @@ export type DateSource =
   /** The Eastern day people's reported timelines were last summed (scripts/lib_reported_summary.py, nightly). */
   | "reported"
   /** The day DOL's Wage and Hour cases run to. */
-  | "wageCases";
+  | "wageCases"
+  /** The day DOL's two debarment lists were last read (daily). */
+  | "debarments"
+  /** The newest day any of the policy feed's sources was read. */
+  | "policy";
 
 export type DateSources = { readonly [K in DateSource]?: string | null } & {
   /** When each self-refreshing source was last read, for the "Live" tag beside the day (src/lib/live.ts). */
@@ -161,8 +165,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/perm-wages": "corpus",
   "/perm-layoff-disclosures": "corpus",
   "/lca-wages": "dol",
-  "/policy-changes": "dol",
-  "/debarments": "dol",
+  "/policy-changes": "policy",
+  "/debarments": "debarments",
   "/estimate-scorecard": "sweep",
   "/layoffs": "dol",
   "/perm-employers": "corpus",
@@ -195,6 +199,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/lca-cases": "sweep",
   "/seasonal-cases": "sweep",
   "/case-search": "sweep",
+  // It lists every source with the day its data runs to; the case statuses are the newest.
+  "/methodology": "sweep",
   "/perm-by-the-numbers": "sweep",
   "/today": "sweep",
   "/perm-employers/compare": "sweep",
@@ -230,6 +236,13 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
 
   "/uscis-decisions/[form]": "uscisSample",
   "/uscis-first-in-first-out": "uscisSample",
+  "/uscis-decisions": "uscisSample",
+  "/uscis-case-statuses": "uscisSample",
+  "/uscis-rfe-rates": "uscisSample",
+  "/premium-processing": "uscisSample",
+  "/tools/eb2-vs-eb3": "uscisSample",
+  "/tools/i140-trends": "uscisSample",
+  "/press": "uscisSample",
   "/uscis-case-status/[form]": "uscisSample",
   "/uscis-case-statuses/[status]": "uscisSample",
   "/uscis-processing-times/[form]": "uscisSample",
@@ -238,6 +251,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/eb-1-green-card": "reported",
   "/h-4-visa": "reported",
   "/niw-processing-time": "reported",
+  "/self-petition": "reported",
   "/opt-tracker": "uscisSample",
   "/uscis-account-reader": "reported",
   "/i485-by-field-office": "reported",
