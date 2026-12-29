@@ -86,7 +86,7 @@ export default function PrivacyPage() {
         <PagePicture name="safe" />{" "}
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 28, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 29, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -3040,7 +3040,9 @@ export default function PrivacyPage() {
                   "counts of five people or more. " +
                   "From a post about an asylum case we keep only the I-589’s dates, the asylum office and whether it was " +
                   "granted, sent to an immigration judge or denied. We use them only in the totals that “Timelines You " +
-                  "Share” describes, and never list them."}
+                  "Share” describes, and never list them. " +
+                  "From a post about TPS or DACA we keep only the I-821’s or I-821D’s dates and whether it was approved " +
+                  "or denied. We use them only in totals and never list them."}
               </KeepWhole>
             </p>{" "}
             <h3 id="uscis-sample" className="font-heading text-lg font-bold mt-6 mb-3">Our sample of USCIS cases</h3>{" "}
