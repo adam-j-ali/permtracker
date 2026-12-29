@@ -1706,7 +1706,8 @@ async function programOut(program: keyof typeof PROGRAM_PAGES) {
     answer: refugeeAnswer(doc),
     asOf: doc?.asOf ?? null,
     ceiling: REFUGEE_CEILING,
-    years: doc?.years.map((y) => ({ fiscalYear: y.fy, ceiling: y.ceiling, admitted: y.total, months: monthsReached(y, doc.asOf) })) ?? null,
+    // Month by month for the two newest years, the ones the page charts.
+    years: doc?.years.map((y, i) => ({ fiscalYear: y.fy, ceiling: y.ceiling, admitted: y.total, ...(i < 2 ? { months: monthsReached(y, doc.asOf) } : {}) })) ?? null,
     nationalities: doc ? nationalityRows(doc).map(({ name: country, total }) => ({ country, total })) : null,
     questions: REFUGEE_FAQS,
     sources: [
