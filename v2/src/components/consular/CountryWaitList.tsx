@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 
-import { RecentSearchesField } from "@/components/search/RecentSearchesField";
+import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { PagedTable } from "@/components/ui/paged-table";
 import { hasEveryWord } from "@/lib/fuzzy";
 
