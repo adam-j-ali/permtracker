@@ -42,7 +42,7 @@ import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { OfficeQuartersPick, type NationalQuarter } from "@/components/uscis/OfficeQuartersPick";
 import { OfficePairPick } from "@/components/uscis/OfficePairPick";
-import type { OfficeQuarterCounts, PairForm } from "@/components/uscis/officeQuarterCounts";
+import { packCounts, type OfficeQuarterCounts, type PairForm } from "@/components/uscis/officeQuarterCounts";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ALL_FIELD_OFFICES, officeHref, POSTED_PLACES } from "@/lib/uscisOffices";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
@@ -224,17 +224,19 @@ export default async function I485ByFieldOfficePage() {
 
   const i485Quarters = quarters.map((q) => quarterMonths(q.fy, q.quarter));
   const pairForms: PairForm[] = [
-    { value: "eb", label: "Employment I-485", what: "Employment-based I-485s", quarters: i485Quarters, counts: officeCounts.map((o) => o[2]) },
+    { value: "eb", label: "Employment I-485", what: "Employment-based I-485s", quarters: i485Quarters },
     {
       value: "family",
       label: "Family I-485",
       what: "Family-based I-485s",
       quarters: i485Quarters,
       counts: listed.map((o) =>
-        quarters.flatMap((q) => {
-          const row = q.byCode[o.code];
-          return [row?.famReceived ?? null, row?.famApproved ?? null, row?.famDenied ?? null, row?.famPending ?? null];
-        }),
+        packCounts(
+          quarters.flatMap((q) => {
+            const row = q.byCode[o.code];
+            return [row?.famReceived ?? null, row?.famApproved ?? null, row?.famDenied ?? null, row?.famPending ?? null];
+          }),
+        ),
       ),
     },
   ];
@@ -244,7 +246,7 @@ export default async function I485ByFieldOfficePage() {
       label: "I-130",
       what: "I-130 petitions",
       quarters: i130.quarters.map((q) => quarterMonths(q.fy, q.quarter)),
-      counts: listed.map((o) => i130.byCode[o.code] ?? []),
+      counts: listed.map((o) => packCounts(i130.byCode[o.code] ?? [])),
     });
   }
 

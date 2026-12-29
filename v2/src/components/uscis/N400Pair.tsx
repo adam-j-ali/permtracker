@@ -99,7 +99,7 @@ export function N400Pair({ counts, filed }: { counts: N400Counts; filed: string 
             />
           </div>{" "}
           <table className="mt-6 w-full border-collapse text-base">
-            <caption className="pb-2 text-left font-bold">{`Each office at the end of ${month(counted)}, a month by the last 12`}</caption>
+            <caption className="pb-2 text-left font-bold">{`At the end of ${month(counted)}, with monthly figures from the last 12 months`}</caption>
             <thead className="border-b-2 border-foreground">
               <tr>
                 <th scope="col" className="py-2 pr-2 text-left">Count{" "}</th>

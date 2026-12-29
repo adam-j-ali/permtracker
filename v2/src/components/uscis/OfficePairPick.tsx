@@ -9,7 +9,7 @@ import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { formatInt } from "@/lib/format";
 import { approvedPer100, countOrSmall, per100Words } from "@/lib/uscisQuarterlyShape";
-import { COUNTS_A_QUARTER, type OfficeQuarterCounts, type PairForm } from "@/components/uscis/officeQuarterCounts";
+import { COUNTS_A_QUARTER, unpackCounts, type OfficeQuarterCounts, type PairForm } from "@/components/uscis/officeQuarterCounts";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 const MEASURES = [
@@ -41,11 +41,12 @@ export function OfficePairPick({ forms, offices }: {
   const [a, b] = picks;
   const newest = quarters.length - 1;
   const chosen = MEASURES.find((m) => m.value === measure)!;
-  const at = (o: { i: number }, q: number, column: number) => form.counts[o.i]?.[q * COUNTS_A_QUARTER + column] ?? null;
+  const countsOf = (o: { i: number }) => (form.counts ? unpackCounts(form.counts[o.i] ?? "") : offices[o.i]![2]);
+  const at = (o: { i: number }, q: number, column: number) => countsOf(o)[q * COUNTS_A_QUARTER + column] ?? null;
   const series = a && b ? [a, b].map((o) => quarters.map((_, q) => at(o, q, chosen.at))) : [];
   const scaleMax = Math.max(1, ...series.flat().map((n) => n ?? 0));
   // An office the form's file doesn't list has no counts at all, which isn't the same as a withheld one.
-  const cell = (o: { i: number }, column: number) => (form.counts[o.i]?.length ? countOrSmall(at(o, newest, column)) : "Not listed");
+  const cell = (o: { i: number }, column: number) => (countsOf(o).length ? countOrSmall(at(o, newest, column)) : "Not listed");
   const rate = (o: { i: number }) => {
     const n = approvedPer100(at(o, newest, 1), at(o, newest, 3));
     return n === null ? "not given" : per100Words(n);
