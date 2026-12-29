@@ -1118,6 +1118,7 @@ _UPGRADE_BEFORE = re.compile(r"\bupgrad\w*[^\n]{0,40}$", re.I)
 _ACCOUNT_RECEIPT = re.compile(r"\bsent\s+you\s+a\s+receipt\s+notice\b", re.I)
 _BIO_NOTICE = re.compile(r"\bnotice\s*(?:date\s*)?[:\-]?\s*(?:on\s+)?$", re.I)
 _PENDING_APPROVAL = re.compile(r"\bpending\s+approval\s*(?:on|as\s+of|since)?\s*[:\-]?\s*$", re.I)
+_EITHER_OUTCOME = re.compile(r"\bapproval\s+or\s+denial\b[^\n\d]{0,10}\n?[^\n\d]{0,10}$", re.I)
 _PREMIUM_NOTICE = re.compile(r"\bfiled\s+under\s+(?:the\s+)?premium\b", re.I)
 _MOVED_APPOINTMENT = re.compile(r"\b(?:resched\w*|cancel\w*|postpon\w*|de-?scheduled)\b", re.I)
 _INTERVIEW_NOTICE = re.compile(r"\bnotice\s+(?:of\s+|for\s+)?(?:\w+\s+)?interview\b"
@@ -1250,6 +1251,8 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
             if field.endswith("_biometrics") and _BIO_NOTICE.search(t[max(0, m.start() - 60):m.start()]) \
                     and not (len(v) == 10 and dt.date.fromisoformat(v) > posted):
                 continue  # a past day beside "appointment notice" is the day the letter came
+            if step in ("approved", "denied") and _EITHER_OUTCOME.search(t[max(0, m.start() - 60):m.start()]):
+                continue  # a tracker's "(Approval or Denial)" names a stage, never the outcome
             if step == "approved" and _PENDING_APPROVAL.search(t[max(0, m.start() - 40):m.start()]):
                 continue
             if step == "filed" and _ACCOUNT_RECEIPT.search(words) and any(
