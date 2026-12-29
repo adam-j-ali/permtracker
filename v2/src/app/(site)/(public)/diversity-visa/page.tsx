@@ -115,7 +115,7 @@ export default async function DiversityVisaPage() {
           {year && countries.length ? (
             <PageSection id="countries" title={`By country, FY${year.fy}`} lede={`${monthName(year.from)} to ${monthName(year.to)}, by foreign state of chargeability (usually the country of birth).`}>
               <BarRowsSearch rows={countries} label="Search" placeholder="Country" noun="countries" listLabel="Diversity visas issued to the countries that match">
-                <BarRows inline rows={countries} id="dv-countries" label="Diversity visas issued by country" />{" "}
+                <BarRows inline rows={countries} id="dv-countries" label="Diversity visas issued by country" className="mt-5" />{" "}
                 <ListPages listId="dv-countries" total={countries.length} perPage={20} phonePerPage={10} noun="countries" />
               </BarRowsSearch>
             </PageSection>

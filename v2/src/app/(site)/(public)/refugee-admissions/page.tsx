@@ -158,7 +158,7 @@ export default async function RefugeeAdmissionsPage() {
           ) : null}{" "}
           <PageSection id="nationalities" title="By nationality" lede={`Arrivals since FY${doc.nationalities[doc.nationalities.length - 1]!.fy}, by the principal applicant's nationality.`}>
             <BarRowsSearch rows={nations} label="Search" placeholder="Nationality" noun="nationalities" listLabel="Refugees admitted from the nationalities that match">
-              <BarRows inline rows={nations} id="refugee-nationalities" label="Refugees admitted by nationality" />{" "}
+              <BarRows inline rows={nations} id="refugee-nationalities" label="Refugees admitted by nationality" className="mt-5" />{" "}
               <ListPages listId="refugee-nationalities" total={nations.length} perPage={20} phonePerPage={10} noun="nationalities" />
             </BarRowsSearch>{" "}
             <p className="mt-3 text-sm text-muted-foreground">
