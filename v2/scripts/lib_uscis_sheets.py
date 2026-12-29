@@ -258,7 +258,7 @@ def csv_rows(blob: bytes) -> list[dict[int, str]]:
 
 
 def reconcile_offices(p: Parsed, columns: list[str] = OFFICE_COLUMNS, *, slack: int = 0,
-                      unbounded: frozenset[str] | set[str] = frozenset()) -> None:
+                      unbounded: frozenset[str] | set[str] = frozenset(), over: float = 0.0) -> None:
     total = next((r for r in p.rows if r["code"] == "ALL"), None)
     if not total:
         raise Refusal(f"{p.name}: no Total row")
@@ -282,10 +282,12 @@ def reconcile_offices(p: Parsed, columns: list[str] = OFFICE_COLUMNS, *, slack: 
         parts = [r[col] for r in offices]
         held = sum(v for v in parts if v is not None)
         missing = sum(1 for v in parts if v is None)
-        if missing == 0 and abs(held - published) > slack:
+        # `over` is the share by which the file's own Total may exceed its offices, where USCIS prints it that way.
+        room = slack + int(over * published)
+        if missing == 0 and not -slack <= published - held <= room:
             raise Refusal(f"{p.name}: {col} sums to {held:,} against a published {published:,}")
         # A column with a blank cell (some older files) can hide any number, so only the floor holds.
-        if missing and not (held - slack <= published and (col in unbounded or published <= held + 9 * missing + slack)):
+        if missing and not (held - slack <= published and (col in unbounded or published <= held + 9 * missing + room)):
             raise Refusal(f"{p.name}: {col} sums to {held:,} with {missing} suppressed "
                           f"cells against a published {published:,}")
 
