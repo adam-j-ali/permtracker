@@ -49,3 +49,15 @@ export function nextCode(form: string | null | undefined, code: string | null | 
     overcounted: c.next.some((n) => n.code === OVERCOUNTED),
   };
 }
+
+/** Every code the count can speak for, the forms and codes most people shared first. */
+export const NEXT_CODE_ROWS: readonly (NextCode & { form: string; code: string })[] = Object.entries(FORMS)
+  .sort(([, a], [, b]) => b.people - a.people)
+  .flatMap(([form, { codes }]) =>
+    Object.keys(codes)
+      .flatMap((code) => {
+        const next = nextCode(form, code);
+        return next ? [{ ...next, form, code }] : [];
+      })
+      .sort((a, b) => b.people - a.people),
+  );

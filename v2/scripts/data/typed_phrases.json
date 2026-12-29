@@ -77,6 +77,8 @@
   "Should I file in EB-2 or EB-3 for my priority date?": "/tools/eb2-vs-eb3",
   "has my perm been approved": "/perm-case-status",
   "fta0 meaning": "/uscis-account-reader",
+  "what comes after fta0": "/uscis-account-reader#next-codes",
+  "fta1 what next": "/uscis-account-reader#next-codes",
   "paste uscis account json": "/uscis-account-reader",
   "uscis api tracker": "/uscis-account-reader",
   "uscis api case tracker": "/uscis-account-reader",
