@@ -40,7 +40,7 @@ function Listed<T>({ items, draw }: { items: readonly T[]; draw: (t: T) => React
  * how its number relates to BLS's 2010 codes. The question and answer are also the page's FAQ data and the code a
  * `DefinedTerm`.
  */
-export async function CodeIntro({ code, shown, name, url }: { code: string; shown: string; name: string; url: string }) {
+export async function CodeIntro({ code, shown, name, url }: { code: string; shown: string; name: string | null; url: string }) {
   const soc = socGroup(code);
   if (!soc) return null;
   const [onet, titles, codes] = await Promise.all([
@@ -53,6 +53,8 @@ export async function CodeIntro({ code, shown, name, url }: { code: string; show
     : [];
   const job = onet?.occupations.find((o) => o.code === code) ?? onet?.occupations[0];
   const zone = job?.jobZone != null ? onet?.zones[String(job.jobZone)]?.name.replace(/^Job Zone [\w-]+: /, "") : null;
+  // Where DOL prints no usable title, O*NET's own name for the job stands in.
+  const label = name ?? job?.title ?? null;
   const description = job?.description
     ? job.description.length <= DESCRIPTION_MAX
       ? job.description
@@ -64,7 +66,7 @@ export async function CodeIntro({ code, shown, name, url }: { code: string; show
   const named = titles.filed.slice(0, TITLES_NAMED);
   const question = `What is SOC code ${shown}?`;
   const answer = [
-    `SOC ${shown} is ${name}${replaced.length ? ", one of BLS's 2010 codes" : ""}.`,
+    label ? `SOC ${shown} is ${label}${replaced.length ? ", one of BLS's 2010 codes" : ""}.` : `SOC ${shown} has no job title in DOL's files.`,
     description ? `O*NET describes the job this way: ${description}` : null,
     job?.jobZone != null ? `It's in O*NET Job Zone ${zoneLabelOf(job.jobZone)} of 5${zone ? ` (${zone.toLowerCase()})` : ""}.` : null,
   ]
@@ -73,7 +75,7 @@ export async function CodeIntro({ code, shown, name, url }: { code: string; show
   const term = {
     "@context": "https://schema.org",
     "@type": "DefinedTerm",
-    name,
+    name: label ?? `SOC ${shown}`,
     termCode: shown,
     url,
     inDefinedTermSet: SOC_SET,
@@ -119,7 +121,7 @@ export async function CodeIntro({ code, shown, name, url }: { code: string; show
       ) : null}{" "}
       {named.length ? (
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          Job titles employers filed under it most:{" "}
+          Job titles employers filed under {soc} most:{" "}
           <Listed
             items={named}
             draw={(t) =>

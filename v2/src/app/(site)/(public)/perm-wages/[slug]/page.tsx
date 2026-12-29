@@ -204,6 +204,8 @@ export async function generateMetadata({
     ),
     `${head}, from DOL's own files.`,
     `${head}.`,
+    // A long occupation name: the code and the wage still arrive whole.
+    ...(code ? [`SOC ${code}, PERM wages${wagePart} across ${formatInt(row.total)} filings, from DOL's own files.`] : []),
   ]);
   // When the SOC title alone already fills the space Google shows, the
   // brand suffix is the least valuable thing in it - `absolute` drops the
@@ -460,7 +462,7 @@ export default async function OccupationPage({
       <OpenOnHash />
 
       {row.code && code ? (
-        <CodeIntro code={row.code} shown={code} name={name} url={`${SITE_URL}${BASE}/${row.slug}`} />
+        <CodeIntro code={row.code} shown={code} name={row.title === UNUSABLE_TITLE ? null : name} url={`${SITE_URL}${BASE}/${row.slug}`} />
       ) : null}
 
       <Chapter

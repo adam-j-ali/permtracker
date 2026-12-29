@@ -18,7 +18,7 @@ export const TITLE_SUFFIX = " | PERM Tracker";
 const ELLIPSIS = "…";
 
 /** Words a cut title must not end on: they promise a word that isn't there. */
-const JOINERS = new Set(["and", "or", "of", "for", "the", "in", "with", "to", "a", "an", "at", "by", "on", "&", "-", "–", "—"]);
+const JOINERS = new Set(["and", "or", "of", "for", "the", "in", "with", "to", "a", "an", "at", "by", "on", "except", "&", "-", "–", "—"]);
 
 export interface FittedTitle {
   /** The title without the brand. */
