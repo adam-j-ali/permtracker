@@ -229,10 +229,14 @@ export function FilterableStatTable<T>({
   const fitPhone = fitPhoneAsked ?? phoneColumns.length <= PHONE_FIT_COLUMNS;
   const foldHost = foldUnder ?? phoneColumns[0]?.key;
   const [query, setQuery] = useState("");
+  /** The search the route is asked; one that arrives in the address is settled already. */
+  const [settledQuery, setSettledQuery] = useState("");
   useEffect(() => {
     if (!queryFromUrl || address !== undefined) return;
     const fromUrl = new URLSearchParams(window.location.search).get("q");
-    if (fromUrl) setQuery(fromUrl.slice(0, SEARCH_TEXT_MAX));
+    if (!fromUrl) return;
+    setQuery(fromUrl.slice(0, SEARCH_TEXT_MAX));
+    setSettledQuery(fromUrl.slice(0, SEARCH_TEXT_MAX).trim());
   }, [queryFromUrl, address]);
 
   // THE VIEW: the sort, the page, the rows a page and the filters. With `address` it lives in the address and the
@@ -280,7 +284,9 @@ export function FilterableStatTable<T>({
   // The search in the address: read when it changes (a link, Back), written once typing settles, in place.
   const urlQuery = urlView?.q ?? null;
   const takeUrlQuery = useEffectEvent((q: string) => {
-    if (q !== query.trim()) setQuery(q.slice(0, SEARCH_TEXT_MAX));
+    if (q === query.trim()) return;
+    setQuery(q.slice(0, SEARCH_TEXT_MAX));
+    setSettledQuery(q.slice(0, SEARCH_TEXT_MAX).trim());
   });
   useEffect(() => {
     if (urlQuery !== null) takeUrlQuery(urlQuery);
@@ -324,7 +330,6 @@ export function FilterableStatTable<T>({
   const [serverAttempt, setServerAttempt] = useState(0);
   const serverSeq = useRef(0);
   // The search box asks the route once typing settles, not on every key.
-  const [settledQuery, setSettledQuery] = useState("");
   useEffect(() => {
     if (serverEndpoint === null) return;
     const t = setTimeout(() => setSettledQuery(query.trim()), 250);
@@ -370,10 +375,15 @@ export function FilterableStatTable<T>({
   }, [wantsWhole, ensureAll]);
 
   const working = serverPhase ? serverAnswer.rows : (allRows ?? rows);
+  /**
+   * A search waiting on the route's first answer. The rows already drawn stay: searching the seed alone emptied the
+   * table for a moment and pulled everything under it up the screen.
+   */
+  const searchAwaited = serverEndpoint !== null && serverOn && serverAnswer === null && serverFailure === null && query.trim() !== "";
 
   const visible = useMemo(() => {
     // The route searched, filtered and sorted it: this is the page.
-    if (serverPhase) return working;
+    if (serverPhase || searchAwaited) return working;
     let out = query.trim()
       ? working.filter((r) => hasEveryWord(query, [searchText(r)]))
       : [...working];
@@ -388,7 +398,7 @@ export function FilterableStatTable<T>({
       out.sort((a, b) => compareNullsLast(col.sortValue(a), col.sortValue(b), sortDesc ? -1 : 1));
     }
     return out;
-  }, [serverPhase, working, columns, query, sortKey, sortDesc, searchText, facets, facetValues]);
+  }, [serverPhase, searchAwaited, working, columns, query, sortKey, sortDesc, searchText, facets, facetValues]);
 
   /** Rows that match the search and the filters: the route's count, or the browser's. */
   const matchedCount = serverPhase ? serverAnswer.matched : visible.length;
@@ -440,7 +450,7 @@ export function FilterableStatTable<T>({
   const [remoteAttempt, setRemoteAttempt] = useState(0);
   const remoteSeq = useRef(0);
   const q = query.trim();
-  const wantRemote = searchRemote !== undefined && q.length >= 2;
+  const wantRemote = searchRemote !== undefined && q.length >= 2 && !searchAwaited;
   const localHasRows = matchedCount > 0;
 
   useEffect(() => {
@@ -470,11 +480,15 @@ export function FilterableStatTable<T>({
   }, [wantRemote, q, localHasRows, searchRemote, remoteAttempt]);
 
   const remoteRows = remote?.rows ?? null;
+  /** The route matched nothing and the search by name hasn't answered yet: the rows hold until it does, for the same reason. */
+  const nameAwaited = wantRemote && serverPhase && serverAnswer.matched === 0 && remote === null;
+  /** The rows drawn are still the ones from before the search. */
+  const holding = searchAwaited || nameAwaited;
   // Remote ROWS only stand in when the local list came up empty. When the
   // table answered, the caller asked for the live half only and `rows` is
   // legitimately empty - substituting it would blank a table that had results.
   const remoteStandsIn = matchedCount === 0 && remoteRows !== null;
-  const shown = remoteStandsIn ? remoteRows : visible;
+  const shown = remoteStandsIn ? remoteRows : nameAwaited ? rows.slice(0, pageSize || rows.length) : visible;
   const usingRemote = remoteStandsIn && remoteRows.length > 0;
   // The extra block is NOT gated on the table being empty: it is the half
   // that has to survive the table having answered.
@@ -709,7 +723,7 @@ export function FilterableStatTable<T>({
             never let a partial dataset read as a complete answer. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-            {firstLoading ? (
+            {firstLoading || nameAwaited ? (
               fullListFloor !== undefined ? (
                 <>Loading every one of the {noun} {floorWords}…</>
               ) : (
@@ -866,8 +880,8 @@ export function FilterableStatTable<T>({
           </thead>
           {/* A server page on its way: the rows in hand stay, dimmed, until it lands. */}
           <tbody
-            aria-busy={serverPhase && serverBusy ? true : undefined}
-            className={cn("bg-card", serverPhase && serverBusy && "opacity-60")}
+            aria-busy={(serverPhase && serverBusy) || holding ? true : undefined}
+            className={cn("bg-card", ((serverPhase && serverBusy) || holding) && "opacity-60")}
           >
             {pageRows.map((row, i) => (
               <tr key={safePage * pageSize + i} className={cn("border-t border-border/40", pickedSize === null && i >= phoneSize && NARROW_HIDDEN)}>

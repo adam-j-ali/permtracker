@@ -4,7 +4,7 @@
  * A group of links folded shut on a phone and open from 640px up.
  *
  * It's served open, so every link is in the HTML, search engines read it and a reader without scripts sees it; on a
- * narrow screen it closes once the page is live, and follows the screen when it turns. From 640px up the summary is a
+ * narrow screen a script closes it as the page arrives (lib/foldStart.ts), and it follows the screen when it turns. From 640px up the summary is a
  * plain heading: no caret, no click, not a tab stop. `shutOn` shuts it at every width (a long record low on a page), or
  * from 640px up alone.
  *
@@ -15,6 +15,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
+import { foldAtStart } from "@/lib/foldStart";
 import { cn } from "@/lib/utils";
 
 import { FoldClose } from "./fold-close";
@@ -68,14 +69,12 @@ export function PhoneFold({
   const still = shutOn === "phone" ? WIDE[until] : shutOn === "wide" ? NARROW[until] : null;
   useEffect(() => {
     const wide = window.matchMedia(WIDE[until].query);
-    const follow = () => {
+    const turned = () => follow(false);
+    // A page that arrived as HTML was settled as it arrived (FOLD_BOOT): a reader's tap since then stands.
+    const follow = (keep: boolean) => {
       const fold = ref.current;
       if (!fold) return;
-      const shuts = shutOn === "both" || (shutOn === "wide") === wide.matches;
-      // A link straight to something inside keeps its group open.
-      const target = document.getElementById(window.location.hash.slice(1));
-      // An embedded view is the section itself on someone's page: nothing in it starts shut.
-      fold.open = !shuts || window.location.pathname.startsWith("/embed/") || (target !== null && (fold.contains(target) || (anchored && target.contains(fold))));
+      const shuts = foldAtStart(fold, keep);
       const summary = fold.querySelector("summary");
       if (!shuts) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
@@ -96,7 +95,8 @@ export function PhoneFold({
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href*='#']") : null;
       if (link && link.origin === window.location.origin && link.pathname === window.location.pathname) show(link.hash.slice(1));
     };
-    follow();
+    follow(ref.current?.hasAttribute("data-settled") ?? false);
+    reveal();
     // Folds above the linked part shut after the browser has already jumped, which moves the part up past the screen: the
     // jump is made again once every fold has settled.
     const linked = document.getElementById(window.location.hash.slice(1));
@@ -110,12 +110,12 @@ export function PhoneFold({
             if (holds || linked.getBoundingClientRect().top < 0) linked.scrollIntoView?.();
           })
         : null;
-    wide.addEventListener("change", follow);
+    wide.addEventListener("change", turned);
     window.addEventListener("hashchange", reveal);
     document.addEventListener("click", clicked);
     return () => {
       if (again !== null) cancelAnimationFrame(again);
-      wide.removeEventListener("change", follow);
+      wide.removeEventListener("change", turned);
       window.removeEventListener("hashchange", reveal);
       document.removeEventListener("click", clicked);
     };
@@ -125,6 +125,11 @@ export function PhoneFold({
     <details
       ref={ref}
       open
+      data-shut={shutOn}
+      data-wide={WIDE[until].query}
+      data-anchored={anchored ? "" : undefined}
+      // FOLD_BOOT shuts it before React arrives: that's no mismatch.
+      suppressHydrationWarning
       className={cn(
         "group/phonefold",
         row && "fold-row max-sm:mt-3 max-sm:[&>summary]:py-2 max-sm:[&>summary_h2]:text-lg",
