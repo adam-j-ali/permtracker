@@ -150,6 +150,8 @@ export function ColumnsSortBox({
     const first = Boolean(c.descending);
     return [first, !first].map((desc) => ({ value: `${i}:${desc ? "desc" : "asc"}`, words: sortWords(label, desc, kind) }));
   });
+  // A short table's headers don't sort: a box holding "As listed" alone would change nothing.
+  if (options.length === 0) return null;
   return (
     <PhoneSortBox
       className={className}
