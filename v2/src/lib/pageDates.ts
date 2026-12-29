@@ -282,6 +282,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/n400-by-field-office/[office]": "uscisSample",
   "/i485-by-field-office": "reported",
   "/i485-by-field-office/[office]": "reported",
+  "/uscis-service-centers": "uscisSample",
+  "/uscis-service-centers/[center]": "uscisSample",
 };
 
 /**

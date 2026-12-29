@@ -50,7 +50,6 @@ import { getOfficeReportedCases, getReportedCasesBuiltAt } from "@/lib/db/commun
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { api } from "@convex/_generated/api";
-import { followChoices } from "@convex/lib/postedAlerts";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import ShareButtons from "@/components/content/ShareButtons";
 import { Neighbours } from "@/components/content/Neighbours";
@@ -72,10 +71,7 @@ import { defaultOfficeGroup, OFFICE_GROUPS, type OfficeGroupId } from "@/lib/off
 import { basisOf } from "@/lib/communityTimeline";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
 import { PostedPlacePage, POSTED_PLACE_WORDS } from "@/components/uscis/PostedPlacePage";
-import { ServiceCenters } from "@/components/uscis/ServiceCenters";
-import { getCenterSummaries } from "@/lib/db/reportedSummary";
-import { getSampleCenters } from "@/lib/db/uscisSample";
-import { getLastPosted, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, FAMILY_I485, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -95,7 +91,7 @@ import {
   standing,
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
-import { ALL_FIELD_OFFICES, isCenter, n400OfficeHref, officeBySlug, officeKey, officePlace, placeHref, POSTED_PLACES, postedPlaceBySlug, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+import { ALL_FIELD_OFFICES, isCenter, n400OfficeHref, officeBySlug, officeKey, officePlace, POSTED_PLACES, postedPlaceBySlug, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt, formatDays } from "@/lib/format";
@@ -105,6 +101,7 @@ import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSumma
 import { stepTrend, windowText, type InterviewShare, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { centerHref } from "@/lib/serviceCenters";
 import { PagePicture } from "@/components/ui/page-picture";
 
 const INDEX = "/i485-by-field-office";
@@ -282,14 +279,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const office = officeBySlug(slug);
   if (!office) notFound();
 
-  // A service center's I-140 parts, and the code the sources write it under (TSC for Texas).
-  const centerSource = sourceCodes(office.code).find((c) => c === "NSC" || c === "TSC");
-  const [centerReports, centerChecks] = centerSource
-    ? await Promise.all([
-        getCenterSummaries().catch(softFail("i485-by-field-office/[office].centers", null)),
-        getSampleCenters().catch(softFail("i485-by-field-office/[office].sampleCenters", null)),
-      ])
-    : [null, null];
   const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows, i130Rows] = await Promise.all([
     getI485OfficeQuarters(),
     getUscisPosted(),
@@ -447,17 +436,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     ? posted.newest
         .filter((r) => officeKey(r.office) === office.code && r.posted !== null)
         .sort((a, b) => a.form.localeCompare(b.form) || a.subtype.localeCompare(b.subtype))
-    : [];
-  // A service center with nothing in the newest posting: the last figures it did post, dated, under the ones SCOPS
-  // posts for all centers now.
-  const lastPosted =
-    isCenter(office) && officeForms.length === 0 && posted
-      ? await getLastPosted(sourceCodes(office.code).join(",")).catch(softFail("i485-by-field-office/[office].lastPosted", null))
-      : null;
-  const scopsNow = lastPosted && posted ? posted.newest.filter((r) => r.office === "SCD") : [];
-  // What a center's page offers a follow of: the forms timed there, or for all the centers together where it has none.
-  const centerFollows = center
-    ? followChoices((officeForms.length > 0 ? officeForms : scopsNow).filter((r) => r.posted !== null).map((r) => r.form))
     : [];
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
   // USCIS's one posted I-751 time, for every field office together: it posts none for one office.
@@ -967,7 +945,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               </a>{" "}
             </>
           ) : null}
-          {officeForms.length > 0 && posted ? (
+          {!center && officeForms.length > 0 && posted ? (
             <a href="#every-form" className="link inline-flex min-h-11 items-center font-bold">
               Every form USCIS times here
             </a>
@@ -1220,7 +1198,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </OfficeGroupPanel>
         ) : null}{" "}
 
-        {officeForms.length > 0 && posted ? (
+        {!center && officeForms.length > 0 && posted ? (
           <PhonePart row title="Every form USCIS times here" line={formsLine}>
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
@@ -1237,42 +1215,13 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </PhonePart>
         ) : null}{" "}
 
-        {lastPosted && posted ? (
-          <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
-            <h2 id="every-form-h" className={SECTION_TITLE}>
-              Posted times for this center
-            </h2>{" "}
-            {scopsNow.length > 0 ? (
-              <>
-                <h3 className="mt-4 font-heading text-xl font-bold">Now, for all service centers together</h3>{" "}
-                <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-                  <KeepWhole>{`USCIS's ${day(posted.published)} posting, under `}</KeepWhole>
-                  <Link href={placeHref("SCD")!} className="link">
-                    Service Center Operations (SCOPS)
-                  </Link>
-                  .
-                </p>{" "}
-                <PostedFormsTable rows={scopsNow} label="Posted times for all service centers together" />
-              </>
-            ) : null}{" "}
-            <h3 className="mt-8 font-heading text-xl font-bold">{`Last posted for this center, ${day(lastPosted.published)}`}</h3>{" "}
-            <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-              <KeepWhole>{`These are old figures, from ${day(lastPosted.published)}. USCIS hasn't posted a time for this center on its own since.`}</KeepWhole>
-            </p>{" "}
-            <PostedFormsTable rows={lastPosted.rows} label={`Times last posted for the ${office.name} on ${day(lastPosted.published)}`} />
-          </section>
+        {center ? (
+          <p className="mt-10 text-base">
+            <Link href={centerHref(office.code)!} className="link inline-flex min-h-11 items-center font-bold">
+              <KeepWhole>{`${office.name} processing times, every form`}</KeepWhole>
+            </Link>
+          </p>
         ) : null}{" "}
-
-        {centerFollows.length > 0 ? (
-          <PostedFollowForm
-            form={centerFollows[0]!}
-            choices={centerFollows}
-            source="uscis-center-page"
-            className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
-          />
-        ) : null}{" "}
-
-        {centerSource ? <ServiceCenters reports={centerReports} checks={centerChecks} only={centerSource} /> : null}{" "}
 
         {i751 && i751.posted !== null && posted ? (
           <p className="mt-6 max-w-3xl text-base leading-relaxed">

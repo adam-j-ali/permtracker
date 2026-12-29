@@ -101,6 +101,7 @@ export const PAGE_LINES: Readonly<Record<string, string>> = {
   "/tools/i140-trends": "Petitions received, approved and denied, by quarter.",
   "/uscis-rfe-rates": "How often USCIS asked work visa petitions for more evidence.",
   "/visa-bulletin": "This month's cutoffs, and what each earlier bulletin did.",
+  "/uscis-service-centers": "Which center has your case, and each center's posted times.",
   "/i485-by-field-office": "Employment-based I-485s received, approved and pending at each field office.",
   "/uscis-processing-times/i-485": "USCIS's median months for the I-485.",
   "/uscis-processing-times/i-765": "The work permit's median months at USCIS.",

@@ -149,6 +149,7 @@ export type DataSection =
   | "rfe-deadline"
   | "n400-early-filing"
   | "n400-offices"
+  | "service-centers"
   | "i751-window";
 
 export interface DataNavSection extends SitePage {
@@ -274,6 +275,8 @@ export const SECTIONS: DataNavSection[] = [
   // Every step files a form; it sits with the step where the person files the most of them, and "Your case" is full.
   t("which-uscis-form", "I-485", "Which USCIS form do I need", "/tools/which-uscis-form", "A few questions, then the form and its fee."),
   s("i485-offices", "I-485", "I-485 by field office", "/i485-by-field-office"),
+  // The I-140 group is at its ten, so the centers sit with the I-485's offices, which list them too.
+  s("service-centers", "I-485", "USCIS service centers", "/uscis-service-centers"),
   s("i485-time", "I-485", "I-485 processing time", "/uscis-processing-times/i-485"),
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),
   s("ap-time", "I-485", "I-131 processing time", "/uscis-processing-times/i-131"),

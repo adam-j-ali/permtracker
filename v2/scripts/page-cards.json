@@ -506,6 +506,13 @@
   "picture": "email"
  },
  {
+  "slug": "uscis-service-centers",
+  "path": "/uscis-service-centers",
+  "title": "USCIS service centers",
+  "label": "Which center has your case, and each center's posted times.",
+  "picture": "map"
+ },
+ {
   "slug": "i485-by-field-office",
   "path": "/i485-by-field-office",
   "title": "I-485s by field office",

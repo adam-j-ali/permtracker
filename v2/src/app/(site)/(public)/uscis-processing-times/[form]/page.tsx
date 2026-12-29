@@ -139,6 +139,7 @@ import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOd
 import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
+import { centerHref } from "@/lib/serviceCenters";
 import { getPremiumSpeed, getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
@@ -715,7 +716,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       (posted?.newest ?? [])
         .filter((r) => r.form === page.form)
         .flatMap((r) => {
-          const href = placeHref(r.office);
+          const href = centerHref(r.office) ?? placeHref(r.office);
           return href && !officeByCode(r.office)?.state ? [[href, { href, name: r.officeLabel ?? r.office }] as const] : [];
         }),
     ).values(),
