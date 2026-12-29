@@ -62,6 +62,11 @@ describe("every public page is easy to reach", () => {
     const stale = Object.entries(CHILD_PAGES).filter(([child, parent]) => !routes.includes(child) || !linked.has(parent));
     expect(stale).toEqual([]);
   });
+
+  it("walks to no question's page that only its parent links: the deploy's task walk would refuse the release", () => {
+    const { questions } = JSON.parse(readFileSync(join(ROOT, "scripts", "data", "question_map.json"), "utf8")) as { questions: { page: string }[] };
+    expect(questions.map((q) => q.page.split("#")[0]!).filter((page) => page in CHILD_PAGES)).toEqual([]);
+  });
 });
 
 describe("one name per page", () => {

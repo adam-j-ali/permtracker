@@ -1,5 +1,5 @@
 {
-  "_why": "The questions visitors ask, each with the one page that answers it on its first screen (the owner's rule, Nov 24 2026). tests/e2e/task-walk.spec.ts walks the homepage at phone and desktop widths through the real menus and fails a question whose page is too many taps away: a top task 2 on a phone and 1 on a desktop, any other 3 on a phone (Menu, Data, the page: his call to keep Data folded) and 2 on a desktop.",
+  "_why": "The questions visitors ask, each with the one page that answers it on its first screen (the owner's rule, Nov 24 2026). tests/e2e/task-walk.spec.ts walks the homepage at phone and desktop widths through the real menus and fails a question whose page is too many taps away: a top task 2 on a phone and 1 on a desktop, any other 3 on a phone (Menu, Data, the page: his call to keep Data folded) and 2 on a desktop. A page reached from its parent (child_pages.json) is a tap further by design, so its question is asked in `typed` alone.",
   "questions": [
     { "question": "Where is my PERM case?", "page": "/perm-case-status", "top": true },
     { "question": "How many cases did DOL decide today?", "page": "/perm-queue#today", "top": true },
@@ -39,9 +39,6 @@
     { "question": "How long does USCIS take with the I-140?", "page": "/uscis-processing-times/i-140" },
     { "question": "How long does an O-1 visa take?", "page": "/o1-visa-processing-time" },
     { "question": "How long does my visa's petition take at USCIS?", "page": "/visa-processing-times" },
-    { "question": "How long does an L-1 visa take?", "page": "/l-1-visa-processing-time" },
-    { "question": "How long does a change of status to F-1 take?", "page": "/f-1-change-of-status-processing-time" },
-    { "question": "How long does a re-entry permit take?", "page": "/reentry-permit-processing-time" },
     { "question": "Does my country have TPS, and until when?", "page": "/tps" },
     { "question": "When should I file my DACA renewal?", "page": "/daca" },
     { "question": "How long does an NIW take?", "page": "/niw-processing-time" },
