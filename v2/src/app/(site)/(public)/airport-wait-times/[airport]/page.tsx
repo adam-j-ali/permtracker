@@ -10,9 +10,10 @@ import { notFound } from "next/navigation";
 import { ClockIcon, TimerIcon, UsersThreeIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { AirportHourPick, type HourGrid } from "@/components/airports/AirportHourPick";
+import { AirportMonthLines, type MonthLines } from "@/components/airports/AirportMonthLines";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { SeriesLines, type SeriesDef, type SeriesPoint } from "@/components/data/SeriesLines";
+import { SeriesLines, type SeriesPoint } from "@/components/data/SeriesLines";
 import { FactRows } from "@/components/data/FactRows";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -130,7 +131,7 @@ const hourColumns = (hours: readonly UsualHour[], who: "non" | "us", words: stri
 const YEAR_LOOKS = ["yellow", "blue", "purple", "green"] as const;
 
 /** Twelve months across, one line a year, newest first. */
-function monthLines(months: AirportDetail["months"], who: "non" | "us"): { points: SeriesPoint[]; series: SeriesDef[] } {
+function monthLines(months: AirportDetail["months"], who: "non" | "us"): Pick<MonthLines, "points" | "series"> {
   const years = [...new Set(months.map((m) => m.month.slice(0, 4)))].sort().reverse().slice(0, YEAR_LOOKS.length);
   const held = new Map(months.map((m) => [m.month, who === "non" ? enoughAverage(m.sums.nonSum, m.sums.nonPax) : enoughAverage(m.sums.usSum, m.sums.usPax)]));
   return {
@@ -424,18 +425,13 @@ function AirportBody({ a, window, detail, days, nearby, path }: { a: Airport; wi
         source="CBP Airport Wait Times"
         className="mt-10"
       >
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-          {(["non", "us"] as const).map((who) => {
-            const { points, series } = monthLines(detail.months, who);
-            const name = who === "non" ? "Non-US passengers" : "US citizens";
-            return (
-              <div key={who}>
-                <p className="font-heading text-lg font-bold">{keepWhole(name)}</p>{" "}
-                <SeriesLines points={points} series={series} label={`${name}: average wait at ${a.code} each month, a line a year`} unit="Minutes" counts={["minute", "minutes"]} className="mt-3" />
-              </div>
-            );
-          })}
-        </div>
+        <AirportMonthLines
+          code={a.code}
+          sets={[
+            { who: "Non-US passengers", ...monthLines(detail.months, "non") },
+            { who: "US citizens", ...monthLines(detail.months, "us") },
+          ]}
+        />
       </FigurePlate>{" "}
       {days.length > 0 ? <BusyTimes a={a} days={days} newestDay={window.to} /> : null}{" "}
       {terminals.length > 0 ? (
