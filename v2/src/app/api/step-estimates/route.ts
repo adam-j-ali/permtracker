@@ -6,10 +6,12 @@ import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { getAsylumFigures, getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { softFail } from "@/lib/softRead";
-import { getMonthSoFar } from "@/lib/db/uscisDecisions";
+import { getMonthSoFar, getOpenOdds } from "@/lib/db/uscisDecisions";
 import { caseMonth } from "@/lib/uscisMonthPace";
 import { getJobOrderTiming } from "@/lib/db/seasonalTiming";
 import { getStepPeers } from "@/lib/db/stepPeers";
+import { getN400Counts } from "@/lib/db/n400Offices";
+import { countsFor } from "@/lib/n400Offices";
 import { getPremiumSpeed, getSampleMonths } from "@/lib/db/uscisSample";
 import { premiumSpeed } from "@/lib/premiumSpeed";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -22,7 +24,7 @@ import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
  * The three kinds of figure for the I-485 and the work permit (src/lib/caseStepFigures.ts): USCIS's posted time, our
  * receipt sample by the month USCIS received each case, and the cases people reported. The case page's green card tab
  * reads it in the browser and works the case's own dates out there, so it takes no case data. Aggregates only. For a
- * naturalization road it adds its field office's quarterly N-400 counts, and for a DACA road the I-821D's quarterly
+ * naturalization road it adds its field office's quarterly N-400 counts and the counts its line is worked from, and for a DACA road the I-821D's quarterly
  * median, each shown beside the step's estimate.
  *
  * `?view=peers`: everyone a case's steps are set beside instead (src/lib/stepPeers.ts), whole, for the case's basis. The
@@ -78,16 +80,18 @@ export async function GET(request: Request) {
     }
   };
   // USCIS's quarterly counts, only for the road whose step shows them: a field office's N-400s, the I-821D's median, the I-130's two.
-  const [posted, sample, summary, officeSummary, n400Rows, formQuarter, month, speed, jobOrder] = await Promise.all([
+  const [posted, sample, summary, officeSummary, n400Rows, n400Counts, formQuarter, month, speed, jobOrder, openOdds] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", reportedOf),
     known ? officeOf(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
     quarterly === "n400" && known ? getN400OfficeQuarters(known.code).catch(softFail("step-estimates.n400Quarter", null)) : Promise.resolve(null),
+    quarterly === "n400" && known ? getN400Counts().catch(softFail("step-estimates.n400Line", null)) : Promise.resolve(null),
     quarterly === "daca" || quarterly === "family" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
     getMonthSoFar().catch(softFail("step-estimates.month", null)),
     getPremiumSpeed().then(premiumSpeed).catch(softFail("step-estimates.premiumSpeed", null)),
     getJobOrderTiming(),
+    getOpenOdds().catch(softFail("step-estimates.openOdds", null)),
   ]);
   const here = n400Rows ? officeFormHere(n400Rows) : null;
   const counts = ({ fy, quarter, received, approved, denied, pending }: OfficeFormQuarter) => ({ fy, quarter, received, approved, denied, pending });
@@ -108,7 +112,9 @@ export async function GET(request: Request) {
     unreadable,
     office: known ? { code: known.code, name: known.name, summary: officeSummary } : null,
     n400Quarter: here && known ? { office: known.code, name: known.name, now: counts(here.now), before: here.before ? counts(here.before) : null } : null,
+    n400Line: n400Counts && known ? { office: known.code, name: known.name, counts: countsFor(n400Counts, known.code) } : null,
     formQuarter,
+    openOdds,
   });
   return NextResponse.json(
     { ok: true, ...figures, premiumI140: speed ? [speed.low, speed.high] : null, jobOrder, thisMonth: { i485: caseMonth(month, "I-485"), ead: caseMonth(month, "I-765"), ap: caseMonth(month, "I-131") } },

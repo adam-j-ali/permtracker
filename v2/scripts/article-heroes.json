@@ -2701,8 +2701,8 @@
     "alt": "A wall calendar with one day raised in green"
   },
   "changelog/count-your-days-outside-the-us": {
-    "drawing": "globe",
+    "drawing": "wait",
     "credit": "Drawing: PERM Tracker",
-    "alt": "A globe with a map pin"
+    "alt": "A stopwatch"
   }
 }

@@ -7,10 +7,9 @@ import { DateInput } from "@/components/forms/DateInput";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatInt } from "@/lib/format";
 import type { NaturalizationPath, TripResult } from "@/lib/perm";
 
-import { emptyRow, isBackwards, isComplete, refileWords, VERDICT, type TripRow } from "./trips";
+import { abroadWords, emptyRow, isBackwards, isComplete, refileWords, VERDICT, type TripRow } from "./trips";
 
 /**
  * The trips as rows, each with what it does under it. `results` is n400TripsCheck's, one per complete row in order;
@@ -62,6 +61,7 @@ export function TripRows({
                   aria-label={`Remove trip ${i + 1}`}
                 >
                   <XIcon size={18} weight="bold" aria-hidden="true" />
+                  <span className="ml-2 text-sm font-semibold sm:hidden">Remove</span>
                 </button>
               </div>{" "}
               {isBackwards(t) ? (
@@ -69,7 +69,7 @@ export function TripRows({
               ) : null}{" "}
               {r ? (
                 <p className={`mt-2 border-2 border-border p-2 text-sm ${VERDICT[r.verdict].tone}`}>
-                  <b className="font-bold tabular-nums">{`${formatInt(r.daysAbroad)} ${r.daysAbroad === 1 ? "day" : "days"} abroad. `}</b>
+                  <b className="font-bold tabular-nums">{abroadWords(r)}</b>{" "}
                   <KeepWhole>{VERDICT[r.verdict].words}</KeepWhole>
                   {again ? <KeepWhole>{`. ${again}`}</KeepWhole> : null}
                 </p>

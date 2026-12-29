@@ -1,5 +1,6 @@
 /** One row of the trip list as typed, and the words each verdict of n400TripsCheck gets. */
 import { n400RefileDay, overlappingTrips, type NaturalizationPath, type Trip, type TripResult } from "@/lib/perm";
+import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 
 export interface TripRow extends Trip {
@@ -37,6 +38,12 @@ export const VERDICT: Record<TripResult["verdict"], { words: string; tone: strin
   breaks: { words: "A year or more: breaks your residence unless an approved N-470 kept it", tone: "bg-soft-bad" },
   outside: { words: "Before the years USCIS counts", tone: "" },
 };
+
+/** How long a trip was, and how much of it counts when it starts before the years USCIS counts or ends after the filing day. */
+export function abroadWords(t: TripResult): string {
+  const days = `${formatInt(t.daysAbroad)} ${t.daysAbroad === 1 ? "day" : "days"} abroad`;
+  return t.inPeriod > 0 && t.inPeriod < t.daysAbroad ? `${days}, ${formatInt(t.inPeriod)} of them in the years USCIS counts.` : `${days}.`;
+}
 
 /** The line a trip that broke residence adds: the day filing opens again. */
 export function refileWords(path: NaturalizationPath, t: TripResult): string | null {

@@ -24,6 +24,8 @@ import { PETITION_KINDS } from "@convex/lib/petitionKind";
 import { officeByCode } from "@/lib/uscisOffices";
 import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
 import { h4EadTimes, isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
+import { estimateMonthsAhead } from "@/lib/monthAhead";
+import type { OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
@@ -412,6 +414,10 @@ export function buildStepFigures(input: {
   office?: { code: string; name: string; summary: PlaceSummary | null } | null;
   /** A naturalization road's field office in USCIS's quarterly N-400 file (the route reads it; the email doesn't). */
   n400Quarter?: StepFiguresPayload["n400Quarter"];
+  /** A naturalization road's field office's counts for the line. */
+  n400Line?: StepFiguresPayload["n400Line"];
+  /** The nightly counts of who was approved out of those waiting (getOpenOdds), for the outlook; the route reads them. */
+  openOdds?: OpenOddsDoc | null;
   /** USCIS's newest quarter of form figures (getUscisFormQuarter), read for a DACA road. */
   formQuarter?: FormQuarterRows | null;
 }): StepFiguresPayload {
@@ -468,6 +474,10 @@ export function buildStepFigures(input: {
     petitions: petitionPostedTimes(input.posted, input.today),
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
+    ...(input.n400Line ? { n400Line: input.n400Line } : {}),
+    ...(input.openOdds
+      ? { ahead: { i485: estimateMonthsAhead(input.openOdds, input.sample, SAMPLE_FORM.i485), ead: estimateMonthsAhead(input.openOdds, input.sample, SAMPLE_FORM.ead) } }
+      : {}),
     ...(input.formQuarter
       ? input.basis === "family"
         ? { i130Quarter: i130QuarterOf(input.formQuarter) }

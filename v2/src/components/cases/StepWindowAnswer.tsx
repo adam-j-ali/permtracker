@@ -11,6 +11,7 @@ import { shortDate } from "@convex/lib/months";
 function windowNote(w: RoadWindow): string {
   if (w.basis === "premium") return "Premium processing's clock: the day USCIS must act by, unless it asks for evidence";
   if (w.basis === "nvc") return "An estimate at this week's pace, not a set day";
+  if (w.basis === "office-line") return "Our estimate from USCIS's own counts for your field office: half of those who filed when you did are decided by then. Never a promise";
   const posted = windowSourceWords(w, (d) => shortDate(d) ?? d);
   return posted ? `${posted}: a time for most cases, not a set day` : "An estimate, not a set day";
 }

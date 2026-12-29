@@ -66,24 +66,23 @@ export interface PostedDecidedRow extends PostedThen {
   /** The filing month (YYYY-MM). */
   month: string;
   ranOut: string;
-  /** The share with a decision (0 to 1), or null for a month with too few cases to say. */
-  decided: number | null;
+  /** The share with a decision (0 to 1). */
+  decided: number;
   /** Percentage points either way, for a month read from a sample; null for a full count. */
   margin: number | null;
 }
 
-/** Every filing month whose posted time ran out in the year up to the reading, newest month first. */
+/** Every filing month whose posted time ran out in the year up to the reading, newest month first. A month with too few cases to say is left out. */
 export function postedDecided(doc: SampleMonthsDoc, form: string, points: readonly PostedPoint[]): PostedDecidedRow[] {
   if (POSTED_DECIDED_LEFT_OUT.has(form)) return [];
   const since = sameDayYearsOn(doc.as_of, -1);
   return monthProgress(doc, form, Number.POSITIVE_INFINITY).flatMap((m) => {
-    if (m.month < FROM_MONTH) return [];
+    if (m.month < FROM_MONTH || m.counted < MONTH_FLOOR) return [];
     const then = postedOn(points, `${m.month}-15`);
     if (!then) return [];
     const ranOut = ranOutOn(m.month, then.months);
     if (ranOut > doc.as_of || ranOut <= since) return [];
-    const enough = m.counted >= MONTH_FLOOR;
-    const decided = enough ? 1 - m.open : null;
-    return [{ month: m.month, ...then, ranOut, decided, margin: decided === null || m.full ? null : marginPoints(decided * m.counted, m.counted) }];
+    const decided = 1 - m.open;
+    return [{ month: m.month, ...then, ranOut, decided, margin: m.full ? null : marginPoints(decided * m.counted, m.counted) }];
   });
 }

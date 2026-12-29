@@ -5,7 +5,7 @@
  *
  * Off until its Privacy Policy line is live: ESTIMATE_MOVED_OPEN=on. Off, no range is kept and nothing is said.
  */
-import { shortDate } from "./months";
+import { whenWords } from "../../src/lib/greenCard/whenWords";
 import { daysBetween, formatWeekdayDay } from "./time";
 
 export function estimateMovedOpen(): boolean {
@@ -32,8 +32,11 @@ export function roundingDays(basis: string): number {
   return basis === "premium" ? 0 : REPORTED_ROUNDING_DAYS;
 }
 
-const say = (iso: string) => shortDate(iso) ?? iso;
-const range = (e: { from: string; to: string }) => (e.from === e.to ? `around ${say(e.to)}` : `${say(e.from)} to ${say(e.to)}`);
+/** A range in words, by month where the figures behind it are months (the N-400's line). */
+const range = (e: { from: string; to: string; basis: string }) => {
+  const say = (iso: string) => whenWords({ byMonth: e.basis === "office-line" }, iso);
+  return e.from === e.to ? `around ${say(e.to)}` : `${say(e.from)} to ${say(e.to)}`;
+};
 
 /**
  * The line, or null when there's nothing to say: no earlier range, another step, or a move within the rounding. Each
