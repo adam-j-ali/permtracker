@@ -6,9 +6,9 @@ from audit_badges import problems
 
 
 def row(kind: str, unavailable: bool, stopped: bool) -> str:
-    flag = {True: "true", False: "false"}
-    return (f'{{\\"kind\\":\\"{kind}\\",\\"group\\":\\"g\\",\\"label\\":\\"l\\",\\"href\\":\\"/h\\",'
-            f'\\"unavailable\\":{flag[unavailable]},\\"stopped\\":{flag[stopped]},\\"variants\\":[]}}')
+    spec = "null" if unavailable else f'{{"kind":"{kind}","label":"l","value":"v","href":"/h"}}'
+    flag = "true" if stopped else "false"
+    return f'{{"kind":"{kind}","group":"g","label":"l","href":"/h","spec":{spec},"stopped":{flag},"styles":["card"]}}'.replace('"', '\\"')
 
 
 def test_names_only_the_empty_ones() -> None:
