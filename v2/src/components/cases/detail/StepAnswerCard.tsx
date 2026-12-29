@@ -20,7 +20,7 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
  */
 /** The card's place while its figures load, about its own height, so the road under it doesn't move when they land. */
 export function StepAnswerRoom(): ReactNode {
-  return <Skeleton variant="block" className="h-[25rem] sm:h-72" aria-hidden="true" />;
+  return <Skeleton variant="block" className="h-[26rem] sm:h-96" aria-hidden="true" />;
 }
 
 export function StepAnswerCard({

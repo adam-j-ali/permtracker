@@ -39,7 +39,7 @@ export function LaneAnswer({
   data: GreenCardHomeData;
   caseId: string | null;
   moved?: Moved;
-  /** The figures it's worked out from are still loading: with nothing to say yet, it keeps its place. */
+  /** The step's own figures are still loading: it keeps its place, or a rougher day shows first and then changes. */
   pending?: boolean;
 }): ReactNode {
   const step = stepAt(data.road) ?? null;
@@ -51,10 +51,10 @@ export function LaneAnswer({
   // The estimate's own sentence is the figure above, so the fold keeps what's under it: what was counted, and when.
   const how = place ? placeWords(place).filter((l) => l !== data.nowLine) : [];
   const placeless = place && !place.ahead && !a ? place.lines[0] : null;
-  if (!a && !place?.ahead && !placeless && pending) {
+  if (pending) {
     return (
       <div className="border-t-2 border-foreground px-4 py-5 sm:px-6 sm:py-6" aria-hidden="true">
-        <Skeleton variant="block" className="h-72 sm:h-52" />
+        <Skeleton variant="block" className="h-[22rem] sm:h-72" />
       </div>
     );
   }
