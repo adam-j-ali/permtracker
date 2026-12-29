@@ -20,7 +20,7 @@ export function yoursClause(standing: PeerStanding | null, waiting: number, coun
 export const standingOf = (shown: Pick<ShownStatus, "grp" | "status">): PeerStanding =>
   shown.grp === "approved" ? "ahead" : isFinalStatus(shown.grp, shown.status) ? "decided" : "waiting";
 
-/** The month's line for a receipt; null without a month on record. `form` names the month's cases. */
+/** The month's line for a receipt. `form` names the month's cases. */
 export function receiptMonthLine(cohort: NonNullable<ReceiptFigures["cohort"]>, form: string, standing: PeerStanding | null): string {
   const month = monthYear(cohort.month) ?? cohort.month;
   return `${progressShare(cohort.decided, cohort.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - cohort.decided, cohort.counted)}`;
