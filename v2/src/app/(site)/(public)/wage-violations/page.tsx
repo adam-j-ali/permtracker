@@ -137,10 +137,10 @@ export default async function WageViolationsPage() {
         <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}><KeepWhole>{"Visa wage violations: H-1B, H-2A and H-2B"}</KeepWhole></h1>{" "}
         {board && board.firstFy !== null && board.lastFy !== null ? (
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed">
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
             <KeepWhole>
               {`DOL's Wage and Hour cases show ${money(board.programs.reduce((sum, p) => sum + p.backWages, 0))} in back wages ` +
-                `owed to H-1B, H-2A and H-2B workers, fiscal years ${board.firstFy} to ${board.lastFy}.`}
+                `agreed for H-1B, H-2A and H-2B workers, fiscal years ${board.firstFy} to ${board.lastFy}.`}
             </KeepWhole>
           </p>
         ) : null}{" "}
