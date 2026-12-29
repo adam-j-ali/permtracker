@@ -1586,6 +1586,8 @@ function weekdayAsked(input: string): number | null {
   return at < 0 ? null : at;
 }
 
+const NO_READING = { nonUsMinutes: null, usMinutes: null, nonUsPassengers: null };
+
 const minutesOf = (sums: Sums) => ({
   nonUsMinutes: enoughAverage(sums.nonSum, sums.nonPax),
   usMinutes: enoughAverage(sums.usSum, sums.usPax),
@@ -1612,7 +1614,7 @@ export async function readAirportWaits(airportInput?: string | null, weekdayInpu
       const recent = new Map((await getAirportsRecent(window.from)).map((r) => [r.airport, r.sums]));
       data.airports = AIRPORTS.map((a) => {
         const sums = recent.get(a.code);
-        return { code: a.code, name: a.name, city: a.city, state: a.state, url: `${SITE_URL}${airportHref(a.code)}`, ...(sums ? minutesOf(sums) : { nonUsMinutes: null, usMinutes: null, nonUsPassengers: 0 }) };
+        return { code: a.code, name: a.name, city: a.city, state: a.state, url: `${SITE_URL}${airportHref(a.code)}`, ...(sums ? minutesOf(sums) : NO_READING) };
       });
     } else {
       const detail = await getAirportDetail(one.code, window);
@@ -1620,7 +1622,7 @@ export async function readAirportWaits(airportInput?: string | null, weekdayInpu
       const pick = bestAndWorst(hours);
       data.airport = { code: one.code, name: one.name, city: one.city, state: one.state };
       data.answer = airportAnswer(one, detail.recent, airportByHour(detail.hours), window.from, window.to);
-      Object.assign(data, detail.recent ? minutesOf(detail.recent) : { nonUsMinutes: null, usMinutes: null, nonUsPassengers: 0 });
+      Object.assign(data, detail.recent ? minutesOf(detail.recent) : NO_READING);
       data.halfWaited = halfWaitedWords(detail.bands);
       data.weekday = weekday;
       data.hoursSince = `${window.hourMonth}-01`;
