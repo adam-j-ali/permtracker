@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import ShareButtons from "@/components/content/ShareButtons";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -50,7 +50,8 @@ export function OfficePairPick({ quarters, offices }: {
     <div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {PARAMS.map((p, i) => (
-          <label key={p} className="block text-sm font-semibold">
+          <Fragment key={p}>{" "}
+          <label className="block text-sm font-semibold">
             {i === 0 ? "First office" : "Second office"}{" "}
             <select value={slugOf(picks[i]?.[1] ?? null)} onChange={(e) => patchAddress({ [p]: e.target.value || null })} className={`mt-1 block w-full ${FIELD_BOX}`}>
               <option value="">Pick an office</option>
@@ -61,6 +62,7 @@ export function OfficePairPick({ quarters, offices }: {
               ))}
             </select>
           </label>
+          </Fragment>
         ))}
       </div>{" "}
       {a && b ? (

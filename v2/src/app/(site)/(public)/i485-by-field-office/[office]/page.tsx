@@ -110,6 +110,8 @@ import { PagePicture } from "@/components/ui/page-picture";
 const INDEX = "/i485-by-field-office";
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["uscis-i485-offices"] as const;
+/** A year of quarters on a phone; the rest are a page away, so the figures above don't lengthen it. */
+const PHONE_QUARTERS = 4;
 const USCIS_OFFICE_FINDER = "https://www.uscis.gov/about-us/find-a-uscis-office/field-offices";
 /** USCIS's category for an employment-based I-485; it posts one time for it for every field office together. */
 const EB_I485 = "131A";
@@ -410,7 +412,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       figures.push({
         href: "#quarters-table",
         value: r.empApproved,
-        label: "approved here in the quarter",
+        label: "employment-based approved in the quarter",
         asOf: current.quarterEnd,
         asOfKind: "through",
         trend: before ? countVs(r.empApproved, before.row.empApproved, prior, "more") : undefined,
@@ -430,7 +432,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       figures.push({
         href: "#quarters-table",
         value: r.empReceived,
-        label: "received here in the quarter",
+        label: "employment-based received in the quarter",
         asOf: current.quarterEnd,
         asOfKind: "through",
         trend: before ? countVs(r.empReceived, before.row.empReceived, prior, null) : undefined,
@@ -610,15 +612,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   // Each group's first-screen figures: USCIS's posted time, then how long people here report the steps took.
   const empAnswer = postedMonths !== null || answerSteps.length > 0;
   const famAnswer = ownNow !== null || famAnswerSteps.length > 0;
-  const answerShown = figures.length > 0 || empAnswer || famAnswer || n400Now !== null;
+  const answerShown = empAnswer || famAnswer || n400Now !== null;
   /** One group's green cards here that came without an interview. */
   const interviewsHere = (group: "employment-based" | "family-based", share: InterviewShare, frames: PlaceSummary["interviewFrames"]): ReactNode => {
     const id = `${group}-interviews`;
+    const title = `Interviews for ${group} green cards`;
     return (
-      <section id={id} className="mt-8 scroll-mt-24" aria-labelledby={`${id}-h`}>
-        <h2 id={`${id}-h`} className={SECTION_TITLE}>{`Interviews for ${group} green cards`}</h2>{" "}
-        <InterviewShares className="mt-3" groups={[{ group, share, frames }]} at={theOffice(office)} />
-      </section>
+      <PhonePart row title={title}>
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section id={id} className="mt-8 scroll-mt-24" aria-labelledby={`${id}-h`}>
+            <h2 id={`${id}-h`} className={SECTION_TITLE}>{title}</h2>{" "}
+            <InterviewShares className="mt-3" groups={[{ group, share, frames }]} at={theOffice(office)} />
+          </section>
+        </div>
+      </PhonePart>
     );
   };
 
@@ -668,14 +675,15 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </div>
         </header>{" "}
 
+        {/* This office's own quarter is the first figure whichever group the page opens on. */}
+        {figures.length > 0 ? (
+          <div id="this-quarter" className="mt-6">
+            <RecordStrip tiles record={figures} label={`Employment-based, the quarter at ${theOffice(office)}`} />
+          </div>
+        ) : null}{" "}
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}
         {answerShown ? (
           <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-4">
-            {figures.length > 0 ? (
-              <OfficeGroupPanel groups={["employment"]}>
-                <RecordStrip record={figures} label={`The quarter at ${theOffice(office)}`} />
-              </OfficeGroupPanel>
-            ) : null}{" "}
             {empAnswer ? (
               <OfficeGroupPanel groups={["employment"]}>
                 <FigureRow>
@@ -724,17 +732,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                     note={`For this office alone, in USCIS's ${day(posted.published)} posting.`}
                   />{" "}
                 </FigureRow>
-              </OfficeGroupPanel>
-            ) : null}{" "}
-            {current && newest ? (
-              <OfficeGroupPanel groups={["employment"]}>
-                <OfficeBeside
-                  offices={sameKind}
-                  code={office.code}
-                  name={office.name}
-                  quarterEnd={newest.quarterEnd}
-                  compareHref={`${INDEX}?office=${office.slug}#two-offices`}
-                />
               </OfficeGroupPanel>
             ) : null}{" "}
             {!center ? (
@@ -806,6 +803,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               </OfficeGroupPanel>
             ) : null}
           </section>
+        ) : null}{" "}
+
+        {current && newest ? (
+          <OfficeBeside
+            offices={sameKind}
+            code={office.code}
+            name={office.name}
+            quarterEnd={newest.quarterEnd}
+            kind={center ? "center" : "office"}
+            compareHref={`${INDEX}?office=${office.slug}#two-offices`}
+          />
         ) : null}{" "}
 
         {/* USCIS posts no I-130 time for one office, so its counts are what that choice opens on. */}
@@ -1014,6 +1022,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   headClassName="dark border-b border-black bg-[#141414] text-foreground"
                   bodyClassName="bg-card"
                   noun="quarters"
+                  phonePerPage={PHONE_QUARTERS}
                   columns={quarterColumns([...year].reverse().map((p) => [p.fy * 10 + p.quarter, p.row.empReceived, p.row.empApproved, p.row.empDenied, p.row.empPending]))}
                   rows={[...year].reverse().map((p) => (
                         <tr key={`${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">
@@ -1079,6 +1088,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                         headClassName="dark border-b border-black bg-[#141414] text-foreground"
                         bodyClassName="bg-card"
                         noun="quarters"
+                        phonePerPage={PHONE_QUARTERS}
                         columns={quarterColumns([...famYear].reverse().map((p) => [p.fy * 10 + p.quarter, p.row.famReceived ?? null, p.row.famApproved ?? null, p.row.famDenied ?? null, p.row.famPending ?? null]))}
                         rows={[...famYear].reverse().map((p) => (
                                     <tr key={`fam-${p.fy}-${p.quarter}`} className="border-t-2 border-border/30">

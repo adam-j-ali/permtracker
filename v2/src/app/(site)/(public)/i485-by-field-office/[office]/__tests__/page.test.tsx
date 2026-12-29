@@ -171,7 +171,7 @@ describe("a USCIS office's page", () => {
     expect(cards(container)).toEqual([{ kind: "official", label: "Posted time, employment-based", value: "9.5 months" }]);
     expect(text).toContain("For every field office together, in USCIS's October 19, 2026 posting.");
     // The office's own counts lead the first screen, with their day, in the quarter's ledger.
-    const ledger = container.querySelector("#how-long [data-answer]")!;
+    const ledger = container.querySelector("#this-quarter [data-answer]")!;
     expect(ledger.textContent).toContain("2,699");
     expect(ledger.textContent).toContain("employment-based I-485s pending here");
     expect(ledger.textContent).toContain("through Jun 30 2026");
