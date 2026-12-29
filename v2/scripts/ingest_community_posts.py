@@ -50,6 +50,7 @@ import time
 from pathlib import Path
 
 import lib_asylum_posts as asylum_posts
+import lib_protection_posts as protection_posts
 import lib_offices as offices
 import lib_post_dates as post_dates
 import lib_posts as posts
@@ -355,6 +356,17 @@ def load_asylum(db, records: list[dict], force: bool = False) -> int:
     return replace(db, asylum_posts.TABLE, asylum_posts.COLUMNS, records, force)
 
 
+def load_protection(db, records: list[dict], force: bool = False) -> int:
+    """Store what people's posts say of their own TPS or DACA cases, in a table of their own (lib_protection_posts), for
+    totals alone; how many were stored."""
+    if not protection_posts.OPEN:
+        raise RuntimeError("TPS and DACA posts are closed (lib_protection_posts.OPEN): nothing was stored")
+    for r in records:
+        protection_posts.check(r)
+    ensure_table(db, protection_posts.TABLE, protection_posts.COLUMNS)
+    return replace(db, protection_posts.TABLE, protection_posts.COLUMNS, records, force)
+
+
 def replace(db, table: str, columns: tuple[str, ...], records: list[dict], force: bool = False) -> int:
     """Replace each source's rows with these, refusing a source that lost more than half its stored rows."""
     from lib_db import query_rows, stmt
@@ -402,19 +414,19 @@ def stamp_sources(db, records: list[dict], stamp) -> list[str]:
     return sources
 
 
-def store_asylum(db, records: list[dict], force: bool, started: float) -> int:
-    """`load_asylum` with its own run on record, so its failure never hides behind the green card posts' next load."""
+def store_apart(db, records: list[dict], force: bool, started: float, cmd: str, loader, noun: str) -> int:
+    """A load kept in its own table, with its own run on record, so its failure never hides behind the green card posts'."""
     from lib_db import record_run
-    run = "ingest_community_posts.py load-asylum"
+    run = f"ingest_community_posts.py {cmd}"
     try:
-        n = load_asylum(db, records, force)
+        n = loader(db, records, force)
     except Exception as e:  # noqa: BLE001
         msg = f"{type(e).__name__}: {str(e)[:300]}"
         print(f"::error::{msg}", flush=True)
         record_run(db, run, status="failed", rows_written=None, note=msg, started_at=started)
         return 1
-    record_run(db, run, status="ok", rows_written=n, note=f"{n:,} people's asylum cases", started_at=started)
-    print(f"{n:,} people's asylum cases stored")
+    record_run(db, run, status="ok", rows_written=n, note=f"{n:,} people's {noun} cases", started_at=started)
+    print(f"{n:,} people's {noun} cases stored")
     return 0
 
 
@@ -433,7 +445,7 @@ def main() -> int:
     p.add_argument("--as-of", help="--sheet-pdf: the day the sheet was saved, YYYY-MM-DD")
     p.add_argument("--forms", help="--sheet-pdf: also write each person's forms and dates here (private)")
     p.add_argument("--out", required=True)
-    for name in ("load", "load-asylum"):
+    for name in ("load", "load-asylum", "load-protection"):
         l_ = sub.add_parser(name)
         l_.add_argument("records")
         l_.add_argument("--force", action="store_true")
@@ -489,7 +501,9 @@ def main() -> int:
     db = Database()
     records = json.load(open(a.records, encoding="utf-8"))
     if a.cmd == "load-asylum":
-        return store_asylum(db, records, a.force, started)
+        return store_apart(db, records, a.force, started, a.cmd, load_asylum, "asylum")
+    if a.cmd == "load-protection":
+        return store_apart(db, records, a.force, started, a.cmd, load_protection, "TPS and DACA")
     for r in records:
         rc.check_record(r)
     try:
