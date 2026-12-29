@@ -30,6 +30,7 @@ import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
+import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
@@ -2828,6 +2829,67 @@ const DOL_YEARLY: RecordSet = {
     "From DOL's Selected Statistics, one sheet per program and fiscal year, rounded as DOL prints them. Where DOL's quarters don't add up to its year's applications received, the year's figure is shown as printed.",
 };
 
+/** Who USCIS's approved H-1B petitions were for, a row per year, kind and name (perm_docs, scripts/ingest_uscis_h1b_reports.py). */
+const H1B_WHO_KINDS = { country: "Country of birth", education: "Highest degree", occupation: "Kind of job", age: "Age" } as const;
+const H1B_DOC_YEARS = (list: string) =>
+  `perm_docs AS d, json_each(d.json, '$.${list}') AS y WHERE d.key = '${H1B_ANNUAL_DOC}'`;
+const H1B_WHO_FROM = `(${Object.keys(H1B_WHO_KINDS)
+  .map(
+    (k) =>
+      `SELECT json_extract(y.value, '$.fy') AS fy, '${k}' AS kind, json_extract(c.value, '$[0]') AS name, ` +
+      `json_extract(c.value, '$[1]') AS approved FROM perm_docs AS d, json_each(d.json, '$.characteristics') AS y, ` +
+      `json_each(y.value, '$.${k}') AS c WHERE d.key = '${H1B_ANNUAL_DOC}'`,
+  )
+  .join(" UNION ALL ")}) AS h1b_who`;
+
+const H1B_WHO: RecordSet = {
+  key: "h1b-approvals-by-worker",
+  label: "H-1B approvals by birth country, degree, job and age",
+  one: "row",
+  many: "rows",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: H1B_WHO_FROM,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2011 },
+    { key: "kind", label: "Counted by", kind: "choice", sql: "kind", choices: H1B_WHO_KINDS },
+    { key: "name", label: "Country, degree, job or age", kind: "text", sql: "name" },
+    count("approved", "Petitions approved", { bands: [0, 100, 1000, 10_000, 100_000] }),
+  ],
+  title: "name",
+  tie: ["fy", "kind", "name"],
+  sort: { key: "approved", dir: "desc" },
+  lead: ["fy", "kind", "approved"],
+  source:
+    "From USCIS's yearly report to Congress on the characteristics of H-1B workers. Country lists hold the twenty largest each year. A petition isn't a person: an extension or a change of employer counts too.",
+};
+
+const H1B_YEARS: RecordSet = {
+  key: "h1b-petitions-by-year",
+  label: "H-1B petitions filed and approved each year, and the middle pay",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT p.fy, p.filed, p.approved, c.pay FROM (SELECT json_extract(y.value, '$.fy') AS fy, ` +
+    `json_extract(y.value, '$.filed') AS filed, json_extract(y.value, '$.approved') AS approved FROM ${H1B_DOC_YEARS("petitions")}) AS p ` +
+    `LEFT JOIN (SELECT json_extract(y.value, '$.fy') AS fy, json_extract(y.value, '$.pay.all') AS pay ` +
+    `FROM ${H1B_DOC_YEARS("characteristics")}) AS c ON c.fy = p.fy) AS h1b_years`,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2000 },
+    count("filed", "Petitions filed", { bands: [0, 100_000, 300_000] }),
+    count("approved", "Petitions approved", { bands: [0, 100_000, 300_000] }),
+    { key: "pay", label: "Middle yearly pay", kind: "number", sql: "pay", unit: "dollars" },
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["filed", "approved", "pay"],
+  source:
+    "From USCIS's yearly reports to Congress on H-1B petitions. A year no report here gives is left out, and so is the pay where its report wasn't read.",
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3778,6 +3840,8 @@ export const RECORD_SETS: readonly RecordSet[] = [
   RECRUITMENT_MONTHS,
   DOL_TIMES,
   DOL_YEARLY,
+  H1B_WHO,
+  H1B_YEARS,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,

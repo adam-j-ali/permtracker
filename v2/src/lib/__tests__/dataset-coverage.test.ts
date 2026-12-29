@@ -144,10 +144,11 @@ describe("dataset coverage", () => {
     // 97 with CBP's land border waits (border-waits); 98 with CBP's airport passport-control waits (cbp-airport-waits).
     // 99 with State's refugee admissions report (refugee-admissions, Dec 29 2026).
     // 100 with DOL's yearly totals for the LCA, H-2A, H-2B and CW-1 programs (dol-selected-statistics, Dec 29 2026).
+    // 101 with USCIS's yearly H-1B reports (uscis-h1b-annual, Dec 29 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());
-    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(100);
+    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(101);
     const read = new Set<string>();
     for (const f of ["ingest_warn.py", "warn_states.py"]) {
       const src = readFileSync(join(ROOT, "scripts", f), "utf8");
