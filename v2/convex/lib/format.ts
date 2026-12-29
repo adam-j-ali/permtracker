@@ -94,3 +94,8 @@ export const fullStop = (words: string): string => (words.endsWith(".") ? words 
 export function lowerFirst(words: string): string {
   return /^(?:[A-Z][A-Z0-9-]|[B-Z]\b)/.test(words) ? words : words.charAt(0).toLowerCase() + words.slice(1);
 }
+
+/** "a", "a and b", "a, b and c". */
+export function andWords(parts: readonly string[]): string {
+  return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}

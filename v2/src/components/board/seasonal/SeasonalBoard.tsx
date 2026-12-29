@@ -1,3 +1,6 @@
+import { DolYearlySection } from "@/components/board/DolYearlySection";
+import { getDolYearly } from "@/lib/db/dolYearly";
+import { DOL_YEARLY_DATASET, type DolYearly, type DolYearlyProgram } from "@/lib/dolYearly";
 import { TypedCaseAlert } from "@/components/tools/TypedCaseAlert";
 import { PhonePart } from "@/components/ui/phone-part";
 import { LinePicture } from "@/components/tools/LinePicture";
@@ -104,6 +107,10 @@ const DECIDED_SERIES: readonly { visa: SeasonalVisa; source: string }[] = [
 ];
 
 const ALL_ROLES: readonly FormRole[] = ["application", "wage", "jobOrder"];
+/** The programs of DOL's yearly count that a picked program draws. */
+const yearlyOf = (p: SeasonalProgram): DolYearlyProgram[] => programVisas(p).map((v) => YEARLY_OF_VISA[v]);
+const YEARLY_OF_VISA: Readonly<Record<SeasonalVisa, DolYearlyProgram>> = { "H-2A": "h2a", "H-2B": "h2b", "CW-1": "cw1" };
+
 /** The filing months a month picker offers: a year of them. */
 const MONTHS_OPENED = 12;
 
@@ -159,11 +166,12 @@ function timingRow(visa: SeasonalVisa, t: SeasonalTiming | null): TimingRow | nu
 }
 
 export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data: SeasonalBoardData) => ReactNode } = {}) {
-  const [summary, published, timing, times, ...decided] = await Promise.all([
+  const [summary, published, timing, times, yearly, ...decided] = await Promise.all([
     getSeasonalSummary(),
     getSeasonalPublishedSummary().catch(softFail("seasonal-cases/board.getSeasonalPublishedSummary", [])),
     getSeasonalTiming(),
     getProcessingTimes().catch(softFail("seasonal-cases/board.getProcessingTimes", null)),
+    getDolYearly().catch(softFail<DolYearly>("seasonal-cases/board.getDolYearly", {})),
     // No catch: one visa's series missing would leave that visa out of the decided months and the rates, so a failed
     // read fails the render and the last good page stays.
     ...DECIDED_SERIES.map((s) => getDailyDecisions(s.source)),
@@ -498,6 +506,13 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
             .map((p) => ({ visa: p.visa, rows: p.summary.rows, latestDecision: p.summary.latestDecision }))}
         />
       </PhonePart>{" "}
+      {yearlyOf(v.program).some((p) => yearly[p]) ? (
+        <PhonePart shutOn="both" title="DOL's count, year by year" line="Applications DOL received and certified each fiscal year.">
+          <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
+            <DolYearlySection yearly={yearly} programs={yearlyOf(v.program)} />
+          </div>
+        </PhonePart>
+      ) : null}{" "}
       <SectionNext
         label="Next steps"
         steps={[
@@ -533,6 +548,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     { id: "days", label: "Each day" },
     { id: "wait", label: "How long" },
     { id: "forms", label: "Forms" },
+    ...(yearlyOf("all").some((p) => yearly[p]) ? [{ id: "dol-years", label: "By year" }] : []),
     ...(capYears.length ? [{ id: "h2b-cap", label: "H-2B cap" }] : []),
     ...(cases ? [{ id: "browse", label: "Filings" }] : []),
   ];
@@ -671,7 +687,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         </div>
       }
       questions={<PageBasics page="seasonal-cases" />}
-      sources={<DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />}
+      sources={<DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS, DOL_YEARLY_DATASET])]} className="mt-8 border-t-2 border-border pt-4" />}
     />
   );
 }

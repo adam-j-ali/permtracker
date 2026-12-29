@@ -49,6 +49,7 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "perm-cases": { basedOn: DOL_PERFORMANCE },
   entities: { basedOn: DOL_PERFORMANCE },
   "pw-disclosure": { basedOn: DOL_PERFORMANCE },
+  "dol-selected-statistics": { basedOn: DOL_PERFORMANCE },
   "lca-disclosure": { basedOn: DOL_PERFORMANCE },
   "daily-decisions": { basedOn: DOL_PERFORMANCE },
   // DOL's live case-status service, read by this site every day.

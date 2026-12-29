@@ -98,7 +98,7 @@ const RULES: ReadonlyArray<[RegExp, AgencyKey | "reports"]> = [
   [/^uscis-|^i485-inventory$|^i140-trends$|^policy-notices-uscis/, "uscis"],
   [/^visa-|^niv-|^nvc-|^refugee-|^iv-scheduling$|^policy-notices-(state|embassies)$/, "state"],
   [
-    /^(perm|pwd?|lca|h2a|h2b|cw1|seasonal|bls|oflc|whd|osha)-|^(daily-decisions|entities|stage-cohorts|live-recent|decisions-observed|review-stages|rfi-funnel|processing-times|debarments|onet|taa-petitions|policy-notices-(oflc|dol|oig|balca))$/,
+    /^(perm|pwd?|lca|h2a|h2b|cw1|seasonal|bls|oflc|whd|osha|dol)-|^(daily-decisions|entities|stage-cohorts|live-recent|decisions-observed|review-stages|rfi-funnel|processing-times|debarments|onet|taa-petitions|policy-notices-(oflc|dol|oig|balca))$/,
     "dol",
   ],
   [/^(policy-notices(-(pi|wh|congress|dockets))?|policy-comments|rule-pipeline(-agenda)?|census-geo|bea-rpp|ppp-loans|sam-exclusions)$/, "federal"],

@@ -30,6 +30,7 @@ import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
+import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
@@ -2790,6 +2791,43 @@ const DOL_TIMES: RecordSet = {
     "From DOL's processing times page (flag.dol.gov/processingtimes), every reading kept: the month of filings DOL is working on for each PERM queue and for wage requests, PERM's average days to a decision, and the PERM wage requests still waiting by the month received. Where DOL printed \"--\" the month is blank. DOL republishes about once a month; each date shows the reading recorded last.",
 };
 
+/** Each program's fiscal years in DOL's Selected Statistics (perm_docs, scripts/ingest_dol_selected_stats.py). */
+const DOL_YEARLY_FROM = `(${DOL_YEARLY_PROGRAMS.map(
+  (p) =>
+    `SELECT '${p}' AS program, json_extract(y.value, '$.fy') AS fy, json_extract(y.value, '$.asOf') AS as_of, ` +
+    `json_extract(y.value, '$.received.year') AS received, json_extract(y.value, '$.certified.year') AS certified, ` +
+    `json_extract(y.value, '$.denied.year') AS denied, json_extract(y.value, '$.withdrawn.year') AS withdrawn, ` +
+    `json_extract(y.value, '$.positionsCertified.year') AS positions, json_extract(y.value, '$.timelyPct.year') AS timely ` +
+    `FROM perm_docs AS d, json_each(d.json, '$.${p}.years') AS y WHERE d.key = '${DOL_YEARLY_DOC}'`,
+).join(" UNION ALL ")}) AS dol_yearly`;
+
+const DOL_YEARLY: RecordSet = {
+  key: "dol-yearly-totals",
+  label: "DOL's yearly totals for LCA, H-2A, H-2B and CW-1",
+  one: "program year",
+  many: "program years",
+  shelf: DOL_FIGURES,
+  table: "perm_docs",
+  from: DOL_YEARLY_FROM,
+  fields: [
+    { key: "program", label: "Program", kind: "choice", sql: "program", choices: DOL_YEARLY_NAMES },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2017 },
+    { key: "as_of", label: "Counted to", kind: "date", sql: "as_of" },
+    count("received", "Applications received", { bands: [0, 1000, 10_000, 100_000] }),
+    count("certified", "Certified", { bands: [0, 1000, 10_000, 100_000] }),
+    count("denied", "Denied", { bands: [0, 100, 1000] }),
+    count("withdrawn", "Withdrawn", { bands: [0, 100, 1000] }),
+    count("positions", "Positions certified", { bands: [0, 10_000, 100_000] }),
+    { key: "timely", label: "Processed on time", kind: "number", sql: "timely", unit: "percent" },
+  ],
+  title: "program",
+  tie: ["program", "fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "received", "certified", "denied"],
+  source:
+    "From DOL's Selected Statistics, one sheet per program and fiscal year, rounded as DOL prints them. Where DOL's quarters don't add up to its year's applications received, the year's figure is shown as printed.",
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3739,6 +3777,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   DAILY_DECISIONS,
   RECRUITMENT_MONTHS,
   DOL_TIMES,
+  DOL_YEARLY,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,

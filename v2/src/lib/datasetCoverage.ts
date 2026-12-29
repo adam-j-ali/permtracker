@@ -65,6 +65,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     measured("Decided PERM cases only. A case still waiting isn't in here, so counts and durations describe finished cases."),
   "pw-disclosure":
     measured("Decided prevailing wage requests only, with the wage DOL determined. Pending requests are absent."),
+  "dol-selected-statistics":
+    official("DOL's own yearly count of its LCA, H-2A, H-2B and CW-1 programs: applications received, certified, denied and withdrawn, the positions certified and, except for CW-1, the share processed on time, as DOL rounds them."),
   "lca-disclosure":
     measured("Certified and denied H-1B labor condition applications only, with the wage offered."),
   "h2a-disclosure":
@@ -451,6 +453,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "perm-cases": "Case data",
   "pw-disclosure": "Wage determinations",
   "lca-disclosure": "LCA disclosures",
+  "dol-selected-statistics": "DOL yearly totals",
   "h2a-disclosure": "H-2A disclosures",
   "h2b-disclosure": "H-2B disclosures",
   "cw1-disclosure": "CW-1 disclosures",

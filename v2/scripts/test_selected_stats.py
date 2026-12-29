@@ -3,7 +3,8 @@
 
 The fixtures are the text pdfplumber takes from DOL's own PDFs, fetched from OFLC's performance page on Nov 25 2026:
 PERM FY2026 Q4 and FY2024 Q4 (no Total row then), PERM FY2023 Q4 (pending split between two systems, which the reader
-refuses) and the wage request sheet FY2026 Q4. Each figure below is as the sheet prints it.
+refuses), the wage request sheet FY2026 Q4, and the program sheets LCA FY2022 (its received row is DOL's own
+misprint), H-2B FY2023 and CW-1 FY2019 (the program's first quarters printed "--"). Each figure below is as the sheet prints it.
 
     python3 scripts/test_selected_stats.py
 """
@@ -14,8 +15,8 @@ import pathlib
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest_dol_selected_stats import newest_sheet, read_on  # noqa: E402
-from lib_selected_stats import SelectedStatsError, parse_perm, parse_pw  # noqa: E402
+from ingest_dol_selected_stats import newest_sheet, read_on, sheets_by_year  # noqa: E402
+from lib_selected_stats import SelectedStatsError, parse_perm, parse_program, parse_pw  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent / "fixtures" / "dol" / "selected-stats"
 fails: list[str] = []
@@ -37,6 +38,26 @@ def refused(fn, t: str, needle: str) -> bool:
     except SelectedStatsError as exc:
         return needle in str(exc)
     return False
+
+
+def test_program_sheets():
+    lca = parse_program(text("LCA_Selected_Statistics_FY2022_Q4"), "lca")
+    check(lca["certified"]["year"] == 590326 and lca["total"]["year"] == 626084, "LCA FY2022: certified of processed")
+    check(lca["received"]["year"] == 602206 and lca["received"].get("quartersDisagree") is True,
+          "LCA FY2022: DOL's received year kept as printed and marked, its quarters adding to 672,206")
+    check(lca["positionsCertified"]["year"] == 1041124, "LCA FY2022: positions certified")
+    h2b = parse_program(text("H-2B_Selected_Statistics_FY2023_Q4"), "h2b")
+    check(h2b["denied"]["year"] == 1340 and h2b["rejected"]["year"] == 107, "H-2B FY2023: denied and rejected")
+    check(h2b["timelyPct"]["year"] == 46.1, "H-2B FY2023: processed on time")
+    cw = parse_program(text("CW-1_Selected_Statistics_FY2019_Q4"), "cw1")
+    check(cw["received"] == {"year": 5584, "quarters": [0, 0, 1706, 3878]} and cw["certified"]["year"] == 3018,
+          "CW-1 FY2019: the quarters before the first filings count none, and no change is invented")
+    check(refused(lambda t: parse_program(t, "h2a"), text("H-2B_Selected_Statistics_FY2023_Q4"), "not a h2a sheet"),
+          "a sheet read as another program's is refused")
+    years = sheets_by_year({"H-1B_Selected_Statistics_FY2019_Q4.pdf": "a", "LCA_Selected_Statistics_FY2021.pdf": "b",
+                            "LCA_Selected_Statistics_FY2021_Q1.pdf": "c"}, ("LCA", "H-1B"))
+    check(years == {2019: ("H-1B_Selected_Statistics_FY2019_Q4.pdf", "a"),
+                    2021: ("LCA_Selected_Statistics_FY2021.pdf", "b")}, "one sheet a fiscal year, the whole year's")
 
 
 def test_perm_fy2026():
@@ -110,7 +131,7 @@ def test_document_writes_as_json():
 
 def main() -> int:
     for fn in (test_perm_fy2026, test_perm_fy2024_without_a_total_row, test_perm_fy2023_two_systems_refused,
-               test_pw_fy2026, test_probes, test_newest_sheet, test_document_writes_as_json):
+               test_program_sheets, test_pw_fy2026, test_probes, test_newest_sheet, test_document_writes_as_json):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

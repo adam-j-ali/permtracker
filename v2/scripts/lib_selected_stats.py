@@ -1,4 +1,4 @@
-"""DOL's quarterly "Selected Statistics" sheets for PERM and wage requests, read strictly (Batch 4, Nov 25 2026).
+"""DOL's quarterly "Selected Statistics" sheets (PERM, wage requests, LCA, H-2A, H-2B, CW-1), read strictly.
 
 Each is a one-page PDF on OFLC's performance page (https://www.dol.gov/agencies/eta/foreign-labor/performance):
 the fiscal year's applications received, the determinations by outcome, each by quarter, and what was still pending
@@ -22,6 +22,10 @@ ROUNDING = 3
 MONTHS = {m: i for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
      "December"], start=1)}
+# DOL's own misspelling on the FY2019 H-2A sheet.
+MONTHS["Setpember"] = 9
+# DOL's own misspelling on the FY2019 H-2A sheet.
+MONTHS["Setpember"] = 9
 # A federal fiscal year's quarters end in December, March, June and September.
 QUARTER_BY_MONTH = {12: 1, 3: 2, 6: 3, 9: 4}
 
@@ -35,7 +39,8 @@ def _int(s: str) -> int:
 
 
 def _fiscal_year(text: str) -> int:
-    m = re.search(r"Selected Statistics, Fiscal Year \(FY\) (\d{4})", text)
+    # Older sheets write "Selected Statistics, FY 2019".
+    m = re.search(r"Selected Statistics, (?:Fiscal Year \(FY\)|FY) (\d{4})", text)
     if not m:
         raise SelectedStatsError("no 'Selected Statistics, Fiscal Year (FY) YYYY' title")
     return int(m.group(1))
@@ -43,7 +48,7 @@ def _fiscal_year(text: str) -> int:
 
 def _as_of(text: str) -> tuple[str, int]:
     """The sheet's date as an ISO day, and the fiscal quarter it closes."""
-    m = re.search(r"Data as of (" + "|".join(MONTHS) + r") (\d{1,2}), (\d{4})\.", text)
+    m = re.search(r"Data as of (" + "|".join(MONTHS) + r") (\d{1,2}),\s*(\d{4})\.", text)
     if not m:
         raise SelectedStatsError("no 'Data as of Month D, YYYY.' line")
     month = MONTHS[m.group(1)]
@@ -136,3 +141,82 @@ def parse_pw(text: str) -> dict:
         raise SelectedStatsError("the determinations remaining line disagrees with the pending row or the sheet's date")
     return {"program": "pw", "fy": fy, "quarter": quarters, "asOf": as_of, "receivedPerm": perm, "receivedAll": total,
             "determinations": determinations, "withdrawn": withdrawn, "pending": pending}
+
+
+# Each program's sheet title, as DOL has written it over the years. The H-1B name is the LCA sheet's until FY2019.
+PROGRAM_TITLES = {
+    "lca": ("LCA (H-1B, H-1B1, and E-3)", "H-1B Temporary Specialty Occupations Labor Condition Program"),
+    "h2a": ("H-2A Temporary Agricultural",),
+    "h2b": ("H-2B Temporary Non-Agricultural",),
+    "cw1": ("CW-1 Transitional Worker Program",),
+}
+OUTCOMES = (("certified", "Certified"), ("denied", "Denied"), ("withdrawn", "Withdrawn"), ("rejected", "Rejected"))
+
+
+def parse_program(text: str, program: str) -> dict:
+    """An LCA, H-2A, H-2B or CW-1 sheet: received and processed by outcome, the positions asked and certified, and
+    (not on CW-1's) the share processed on time, each for the year and by quarter. The top ten states, occupations
+    and employers beside them aren't read: our case files give the same.
+
+    DOL misprints the odd figure. A received row whose quarters don't add to its year keeps the year as printed and
+    is marked, never corrected."""
+    if not any(title in text for title in PROGRAM_TITLES[program]):
+        raise SelectedStatsError(f"not a {program} sheet")
+    fy = _fiscal_year(text)
+    as_of, quarters = _as_of(text)
+    # "--" is a quarter before the program's first filings.
+    cell = rf"(?:{NUM}|--)"
+    five = rf"({NUM})((?: {cell}){{{quarters}}})"
+    rec = re.search(rf"^{five} ([+-]?\d+(?:\.\d+)?%|--)", text, re.M)
+    if not rec:
+        raise SelectedStatsError(f"no applications-received row with a year, {quarters} quarters and a change")
+    received = _cells(rec)
+    if rec.group(3) != "--":
+        received["changePct"] = float(rec.group(3).rstrip("%"))
+    if abs(sum(received["quarters"]) - received["year"]) > ROUNDING:
+        received["quartersDisagree"] = True
+
+    rows: dict = {}
+    last_outcome = 0
+    for name, label in OUTCOMES:
+        # The label can fall on the line under its figures, and "Rejected" can carry a footnote's number.
+        m = (re.search(rf"^- ?{label}\d? {five}(?: |$)", text, re.M)
+             or re.search(rf"^{five}\n{label}$", text, re.M))
+        if not m:
+            if name == "rejected":
+                continue
+            raise SelectedStatsError(f"no '{label}' row with a year and {quarters} quarters")
+        rows[name] = _cells(m)
+        _sums(name, rows[name])
+        last_outcome = max(last_outcome, m.end())
+    added = sum(r["year"] for r in rows.values())
+    # The total is printed beside one label or another, so it's found by being the outcomes added.
+    total = next((row for row in (_cells(m) for m in re.finditer(rf"^\D{{0,40}}?{five}(?: |$)", text, re.M)
+                                  if m.start() != rec.start()) if abs(row["year"] - added) <= ROUNDING), None)
+    if total is None:
+        raise SelectedStatsError(f"no total processed row near the outcomes added, {added:,}")
+    _sums("total", total)
+
+    after = text[last_outcome:]
+    positions = [_cells(m) for m in re.finditer(rf"^(?:[A-Za-z ]+ )?{five}(?: |$)", after, re.M)]
+    if len(positions) < 2:
+        raise SelectedStatsError("no positions requested and certified rows after the outcomes")
+    requested, certified = positions[0], positions[1]
+    for name, row in (("positions requested", requested), ("positions certified", certified)):
+        _sums(name, row)
+    if certified["year"] > requested["year"]:
+        raise SelectedStatsError("more positions certified than requested")
+
+    out = {"program": program, "fy": fy, "quarter": quarters, "asOf": as_of, "received": received, **rows,
+           "total": total, "positionsRequested": requested, "positionsCertified": certified}
+    timely = re.search(rf"(?<![\d.])(\d+(?:\.\d+)?)%((?: \d+(?:\.\d+)?%){{{quarters}}})(?!\S)", after)
+    if timely:
+        shares = [float(timely.group(1))] + [float(x.rstrip("%")) for x in timely.group(2).split()]
+        out["timelyPct"] = {"year": shares[0], "quarters": shares[1:]}
+    elif program != "cw1":
+        raise SelectedStatsError("no processed-timely percentages")
+    return out
+
+
+def _cells(m: re.Match) -> dict:
+    return {"year": _int(m.group(1)), "quarters": [0 if x == "--" else _int(x) for x in m.group(2).split()]}
