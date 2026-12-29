@@ -362,6 +362,9 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- ICE detention statistics (added Dec 21 2026) ---------------------------
   "ice-detention":
     official("People held in ICE detention on an average day and the average length of a stay, each month since October 2018, by the agency that made the arrest and by criminal history, and each detention facility's figures for the newest fiscal year, from ICE's own detention statistics workbooks. Totals only, as ICE publishes them; ICE posts them every few months, so the newest month can trail by several."),
+  // --- refugee admissions (added Dec 29 2026) ---------------------------------
+  "refugee-admissions":
+    official("Refugees admitted to the United States each month and fiscal year since FY2001, by the nationality of the principal applicant, against each year's ceiling, from the State Department's Refugee Admissions Report. Refugees only: asylum grants, special immigrant visas and parole aren't in it. Recent months are provisional."),
   // --- what a job is, pays and costs where it is (added Oct 5 2026) -----------
   onet:
     official("O*NET's account of each occupation: its description, tasks, Job Zone and the education workers report. It describes the job in general. It doesn't describe any one employer's opening."),
@@ -597,6 +600,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "eoir-appeals": "Immigration appeal figures",
   "eoir-hearing-links": "EOIR hearing rooms",
   "ice-detention": "ICE detention statistics",
+  "refugee-admissions": "State Department refugee admissions",
   "cbp-encounters": "CBP border encounters",
   "border-waits": "CBP border waits",
   "cbp-airport-waits": "CBP airport wait times",
