@@ -16,7 +16,7 @@ export function TrackerGrid({ current, className = "" }: { current?: string; cla
           <li key={f}>
             <Link href={trackerHref(f)!} className="flex h-full min-h-11 flex-col border-2 border-border bg-card px-3 py-2 hover:border-foreground hover:bg-tint">
               <span className="text-base font-bold leading-snug">{keepWhole(trackerName(f))}</span>{" "}
-              <span className="text-sm text-soft">{keepWhole(FORM_FACES[f]!.called)}</span>
+              <span className="text-sm text-soft max-sm:hidden">{keepWhole(FORM_FACES[f]!.called)}</span>
             </Link>{" "}
           </li>
         ))}

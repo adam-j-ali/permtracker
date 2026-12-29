@@ -127,5 +127,5 @@ export function trackerTitle(form: string): string {
   return `${trackerName(form)} Case Status Tracker${tail ? `: ${tail}` : ""}`;
 }
 
-/** The tracker forms in the order the list of forms groups them. */
-export const TRACKER_FORMS: readonly string[] = FORM_GROUPS.flatMap((g) => g.forms).filter((f) => TRACKER_FACES[f]);
+/** The tracker forms, the most looked up first (TRACKER_FACES' order). */
+export const TRACKER_FORMS: readonly string[] = Object.keys(TRACKER_FACES);
