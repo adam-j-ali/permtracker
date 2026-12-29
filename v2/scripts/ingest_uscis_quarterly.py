@@ -1223,6 +1223,18 @@ def reconcile_i765(p: Parsed) -> None:
             p.notes.append(f"{col}: codes {gap:,} below the Total")
 
 
+#: Figures USCIS's own two files give further apart than the room allows, read by eye on Dec 29 2026: each office file adds
+#: up to its own total, so it loads and the pair is noted. Held to both figures: any other reading is still refused.
+KNOWN_APART: dict[tuple[str, str], tuple[int, int]] = {
+    ("N400_performancedata_fy2014qtr2.csv", "Total mil_pending"): (3472, 3680),
+    ("N400_performancedata_fy2018_qtr3.csv", "Total mil_received"): (705, 644),
+    ("N400_performancedata_fy2019_qtr1.csv", "Total mil_received"): (648, 715),
+    ("N400_performancedata_fy2019_qtr2.csv", "Total mil_received"): (734, 0),
+    ("N400_performancedata_fy2020_qtr2.pdf", "Total civ_pending"): (697232, 675050),
+    ("N400_performancedata_fy2020_qtr2.pdf", "Total mil_received"): (1280, 1226),
+}
+
+
 def compare_files(p: Parsed, what: str, mine: int | None, theirs: int | None, found: list[str],
                   *, exact: bool) -> None:
     """One figure against the all-forms file's: equal, or (unless `exact`) within CROSS_FILE_ROOM, noted.
@@ -1236,7 +1248,7 @@ def compare_files(p: Parsed, what: str, mine: int | None, theirs: int | None, fo
     if mine is None or theirs is None or mine == theirs:
         return
     room = 0 if exact else max(CROSS_FILE_FLOOR, round(CROSS_FILE_SHARE * theirs))
-    if abs(mine - theirs) > room:
+    if abs(mine - theirs) > room and KNOWN_APART.get((p.name, what)) != (mine, theirs):
         raise Refusal(f"{p.name}: {what} is {mine:,}; the all-forms file says {theirs:,}"
                       + (f" (more than {room:,} apart)" if room else ""))
     found.append(f"{what} {mine:,}, the all-forms file {theirs:,}")
@@ -1538,6 +1550,11 @@ def reconcile_i907(p: Parsed) -> None:
 # n400_offices against the all-forms file
 # ---------------------------------------------------------------------------
 
+#: How the all-forms file names the military's N-400 row: "Application for Naturalization (Military)" since FY2020,
+#: "Military Naturalization" beside "Non-Military Naturalization" from FY2014 to FY2019.
+_MILITARY_N400 = re.compile(r"(?<!non-)military", re.I)
+
+
 def check_n400_against_all_forms(p: Parsed, forms: list[dict]) -> list[str]:
     """The office file's Total row against the all-forms file's two N-400 rows, civilian and military.
 
@@ -1546,8 +1563,8 @@ def check_n400_against_all_forms(p: Parsed, forms: list[dict]) -> list[str]:
     """
     total = next(r for r in p.rows if r["code"] == "ALL")
     n400 = [f for f in forms if f["form"] == "N-400"]
-    mil = next((f for f in n400 if "(military)" in f["title"].lower()), None)
-    civ = next((f for f in n400 if "(military)" not in f["title"].lower()), None)
+    mil = next((f for f in n400 if _MILITARY_N400.search(f["title"])), None)
+    civ = next((f for f in n400 if not _MILITARY_N400.search(f["title"])), None)
     if civ is None or mil is None:
         raise Refusal(f"{p.name}: the all-forms file lacks an N-400 civilian or military row to check against")
     found: list[str] = []

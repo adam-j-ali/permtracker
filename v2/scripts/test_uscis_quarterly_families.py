@@ -802,6 +802,10 @@ def probe_offices() -> None:
             lambda: q.reconcile_offices(bad, q.N400_COLUMNS), "civ_received")
     forms = all_forms_rows()
     check("FY2026 Q3 matches the all-forms file's two N-400 rows", q.cross_check(p, forms) == "matches the all-forms file")
+    # The same two rows under the names USCIS gave them from FY2014 to FY2019.
+    older = [{**f, "title": "Military Naturalization" if "Military" in f["title"] else "Non-Military Naturalization"}
+             if f["form"] == "N-400" else f for f in forms]
+    check("the two N-400 rows are told apart by their FY2014 to FY2019 names too", q.cross_check(p, older) == "matches the all-forms file")
     # FY2024 Q3's two files disagree by up to 1.6% on every measure: 2% (at least 25) is allowed, and noted.
     room = max(q.CROSS_FILE_FLOOR, round(q.CROSS_FILE_SHARE * 727371))
     near = clone(p)
@@ -812,6 +816,12 @@ def probe_offices() -> None:
     far = clone(p)
     next(r for r in far.rows if r["code"] == "ALL")["civ_pending"] += room + 1
     refuses(f"{room + 1:,} off is refused", lambda: q.check_n400_against_all_forms(far, forms), "more than")
+    q.KNOWN_APART[(far.name, "Total civ_pending")] = next((r["civ_pending"], f["pending"]) for r in far.rows for f in forms
+        if r["code"] == "ALL" and f["form"] == "N-400" and "Military" not in f["title"])
+    check("a pair of figures read by eye and written down loads, and says so", q.cross_check(far, forms).startswith("DIFFERS"))
+    next(r for r in far.rows if r["code"] == "ALL")["civ_pending"] += 1
+    refuses("one more than the written pair is refused again", lambda: q.check_n400_against_all_forms(far, forms), "more than")
+    del q.KNOWN_APART[(far.name, "Total civ_pending")]
     small = clone(p)
     next(r for r in small.rows if r["code"] == "ALL")["mil_denied"] += 26
     refuses("a small figure (military denied, 251) 26 off is refused: the floor is 25",
