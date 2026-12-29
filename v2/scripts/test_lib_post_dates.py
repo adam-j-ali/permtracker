@@ -625,6 +625,14 @@ def main() -> int:
     lone = lambda text: pd.read_post(text, later, "mixed", "mdy", partial=True)  # noqa: E731
     check(read("I filed N-400 on 3/2/2026, waiting.", "mixed", later) is None, "one step alone is no case")
     check(lone("I filed N-400 on 3/2/2026, waiting.") == {"n400_filed": "2026-03-02"}, "asked for, it's a partial")
+    history = ("We received your Form N-400, Application for Naturalization, and sent you a receipt notice.\n"
+               "April 27, 2026\nApril 9, 2026\nDecember 30, 2025\nI am waiting")
+    check("n400_filed" not in (lone(history) or {}), "a history's newest day beside older ones is no filing day")
+    above = "My OPT timeline\nFeb 25, 2026\nApplication filed\nFeb 28, 2026\nBiometrics appointment notice"
+    check((lone(above) or {}).get("opt_filed") != "2026-02-28", "a date written over its step isn't the step above's")
+    check("i751_biometrics" not in (lone("I filed my I-751. Biometrics Appointment Notice: March 1, 2026") or {}),
+          "a letter's day is no appointment")
+    check("opt_approved" not in (lone("I applied for OPT. Pending approval on May 4, 2026") or {}), "pending isn't approved")
     for told in ("My wife filed her I-751 on 3/2/2026.", "My husband's I-485 was filed 3/2/2026",
                  "N-400 filed 3/2/2026", "I filed N-400 on 3/2/2024 and my friend says it's slow"):
         check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")

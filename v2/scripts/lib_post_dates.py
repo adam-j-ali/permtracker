@@ -1108,6 +1108,10 @@ _NOT_THE_FORM = re.compile(r"\W*(?:an?\s+)?(?:\w+\s+){0,2}(?:rfe|notice|response
 _ACCOUNT_SCHEDULED = re.compile(r"\bwe\s+scheduled\b", re.I)
 _PETITION = re.compile(r"129|\bnoa\s*-?\s*2\b|\bpetition\b", re.I)
 _UPGRADE_BEFORE = re.compile(r"\bupgrad\w*[^\n]{0,40}$", re.I)
+# The account history's own receipt sentence: its screenshot's dates are often read apart from their lines.
+_ACCOUNT_RECEIPT = re.compile(r"\bsent\s+you\s+a\s+receipt\s+notice\b", re.I)
+_BIO_NOTICE = re.compile(r"\bnotice\s*(?:date\s*)?[:\-]?\s*(?:on\s+)?$", re.I)
+_PENDING_APPROVAL = re.compile(r"\bpending\s+approval\s*(?:on|as\s+of|since)?\s*[:\-]?\s*$", re.I)
 _PREMIUM_NOTICE = re.compile(r"\bfiled\s+under\s+(?:the\s+)?premium\b", re.I)
 _MOVED_APPOINTMENT = re.compile(r"\b(?:resched\w*|cancel\w*|postpon\w*|de-?scheduled)\b", re.I)
 _INTERVIEW_NOTICE = re.compile(r"\bnotice\s+(?:of\s+|for\s+)?(?:\w+\s+)?interview\b"
@@ -1143,6 +1147,25 @@ def _side_label(t: str, matches: list, i: int, after: bool):
     return best.lastgroup, window
 
 
+def _date_above(t: str, m: re.Match) -> bool:
+    """True when a date on its own line sits in a history that writes each date over its step, so the step on the line
+    above it is the previous date's: dates and step lines take turns, a date comes first and a step line comes after."""
+    lines = [x.strip() for x in t.split("\n")]
+    i = t.count("\n", 0, m.start())
+
+    def bare(k: int) -> bool:
+        return 0 <= k < len(lines) and len(DATE_RE.sub("", lines[k]).strip(" *-:.,_()|")) == 0 and bool(DATE_RE.search(lines[k]))
+
+    def step(k: int) -> bool:
+        return 0 <= k < len(lines) and not DATE_RE.search(lines[k]) and bool(LABEL_RE.search(lines[k]))
+
+    if not (bare(i) and step(i + 1)):
+        return False
+    while step(i - 1) and bare(i - 2):
+        i -= 2
+    return not step(i - 1)
+
+
 def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int], dict[str, str]]:
     """(the dates that belong to a form beside the case, its fields read from them). A claimed date is never read as
     the green card's; a field given two days at the same closeness (_RANKS) is left out."""
@@ -1167,7 +1190,7 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
             after = bool(_starts_line(t, m) and _after_labels(t, matches, i)[1]) or bool(
                 _starts_line(t, m) and _SIDE_LABEL.search(t[m.end():pos - 1][:STEP_NEAR + 20]))
             label, words = _side_label(t, matches, i, after)
-            if label is None:
+            if label is None or not after and _date_above(t, m):
                 continue
             if label in _NAMED_STEP:
                 form, step = _NAMED_STEP[label]
@@ -1218,6 +1241,14 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
                     or len(v) == 7 and v > posted.isoformat()[:7] \
                     or not has_year and dt.date.fromisoformat(v) > posted:
                 continue  # a day with no year is never one still to come
+            if field.endswith("_biometrics") and _BIO_NOTICE.search(t[max(0, m.start() - 60):m.start()]) \
+                    and not (len(v) == 10 and dt.date.fromisoformat(v) > posted):
+                continue  # a past day beside "appointment notice" is the day the letter came
+            if step == "approved" and _PENDING_APPROVAL.search(t[max(0, m.start() - 40):m.start()]):
+                continue
+            if step == "filed" and _ACCOUNT_RECEIPT.search(words) and any(
+                    other and other[1] and other[0] < v for other in (_from_match(x, order) for x in matches)):
+                continue  # a history's filing is its oldest day; with an older one beside it, this is a later line's
             if step in ("notice", "oath_notice") and not (len(v) == 10 and dt.date.fromisoformat(v) > posted):
                 continue  # the day a notice was sent is no step of these forms
             rank = next((r for fields, pattern, r in _RANKS if field.split("_", 1)[1] in fields and pattern.search(words)), 1)
