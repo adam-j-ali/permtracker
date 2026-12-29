@@ -405,7 +405,9 @@ export function roadEstimateWindow(
     for (const { step, estimate, whileNow } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return { ...ofUscis(step, w), ...(whileNow ? { dates: `${formDated(c, estimate)} decision` } : {}) };
+      // A case on another form waits from its filing, whichever of its own days its step holds first.
+      const since = estimate === "other" && c.otherFilingDate ? { started: c.otherFilingDate } : {};
+      if (w) return { ...ofUscis(step, w), ...since, ...(whileNow ? { dates: `${formDated(c, estimate)} decision` } : {}) };
     }
     return null;
   }

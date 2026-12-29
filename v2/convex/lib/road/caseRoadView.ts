@@ -1193,7 +1193,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     });
   }
   // An I-751 road: beside its first step, the day the 90 days to file open and the day the card ends, until it's filed.
-  if (c.caseBasis === "other") return factRoadView(c, otherRoadOf(c), otherStepStates(c) as Record<string, RoadStepState>, {});
+  // A request for evidence sits on the decision without starting it: the step is waited on from the filing.
+  if (c.caseBasis === "other") return factRoadView(c, otherRoadOf(c), otherStepStates(c) as Record<string, RoadStepState>, {}).map((s) => (s.id === "otherDecision" ? { ...s, started: s.ended } : s));
   if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c), i751Decision: noticeEvents(c, "i751Decision") });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
   const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
