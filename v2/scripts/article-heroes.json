@@ -2684,5 +2684,10 @@
     "drawing": "map",
     "credit": "Drawing: PERM Tracker",
     "alt": "A folded map with a pin and a route"
+  },
+  "changelog/visa-interview-waits-by-country": {
+    "drawing": "signpost",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A signpost with three arrows"
   }
 }

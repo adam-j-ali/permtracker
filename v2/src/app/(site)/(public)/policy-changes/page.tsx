@@ -245,8 +245,8 @@ export default async function PolicyChangesPage() {
             <span id="oflc" aria-hidden="true" />
             <SectionFold headingId="agencies-title" foldOnWide headingClass="" title="From the agencies" line={`${feed.announcements.length} ${feed.announcements.length === 1 ? "announcement" : "announcements"}${newestDay(feed.announcements[0]?.publicationDate)}.`}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              {feed.announcements.length} announcements from USCIS&apos;s newsroom and
-              Policy Manual, ICE&apos;s newsroom, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
+              {feed.announcements.length} announcements from USCIS&apos;s newsroom,
+              Policy Manual and policy memos, ICE&apos;s newsroom, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
               and White House actions the Federal Register hasn&apos;t printed
               {ledger.announcementsSince ? `, back to ${ledger.announcementsSince.slice(0, 4)}` : ""}. A change
               often appears here before it reaches the Federal Register.
