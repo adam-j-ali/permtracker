@@ -38,6 +38,9 @@ import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { postPage } from "@/lib/consular/postCountries";
+import { countriesOf } from "@/lib/consular/postNamed";
+import { getVisaWaits } from "@/lib/db/visaWaits";
+import { theCountry, waitHrefForCountry } from "@/lib/visaWaitCountries";
 import { FinePrint } from "@/components/data/FinePrint";
 import type { Column } from "@/components/numbers/ColumnChart";
 import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
@@ -203,7 +206,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   }
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, petitionOpen, monthFollowsOpen, holds, reportedCases, reportedAt] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, petitionOpen, monthFollowsOpen, holds, reportedCases, reportedAt, waits] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -224,7 +227,10 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     // Each case people reported here, a row with its dates: the page stands without it.
     getPostReportedCases(post.slug).catch(softFail<PostReportedCase[] | null>("consular-posts/post.reportedCases", null)),
     getReportedCasesBuiltAt().catch(softFail("consular-posts/post.reportedAt", null)),
+    // Whether State's visa wait table lists a consulate in this country, so the page can link the country's waits.
+    getVisaWaits().catch(softFail("consular-posts/post.waits", null)),
   ]);
+  const countryWaits = waitHrefForCountry(waits?.newest ?? [], countriesOf(post.slug)[0]);
   const postMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const everyConsulate = postMeasured
     ? []
@@ -284,7 +290,14 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         ) : null}
         <div className="mt-4">
           <ShareButtons title={`${post.name}: immigrant visas`} url={path} />
-        </div>
+        </div>{" "}
+        {countryWaits ? (
+          <p className="mt-3">
+            <Link href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
+              {`Visitor, student and work visa waits in ${theCountry(countryWaits.country)}`}
+            </Link>
+          </p>
+        ) : null}
       </header>
 
       {/* This post's own status first (State says it isn't holding interviews), then the worldwide pause: both before

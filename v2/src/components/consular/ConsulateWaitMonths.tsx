@@ -5,16 +5,10 @@ import { Fragment } from "react";
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { monthYear } from "@convex/lib/months";
+import type { PostMonths } from "@/lib/visaWaitCountries";
 
-/** One consulate's next work-visa interview, a month a row: the days (null where there's no figure) and its words. */
-export interface IndiaPost {
-  post: string;
-  now: string;
-  months: { month: string; days: number | null; words: string; href?: string }[];
-}
-
-/** India's consulates month by month, over every month held or the ones the reader picks. */
-export function IndiaWaitMonths({ posts }: { posts: IndiaPost[] }) {
+/** A country's consulates month by month, over every month held or the ones the reader picks. `visa` names the interview. */
+export function ConsulateWaitMonths({ posts, visa = "work-visa" }: { posts: PostMonths[]; visa?: string }) {
   const months = posts[0]?.months.map((m) => m.month) ?? [];
   const first = months[0]!;
   const newest = months[months.length - 1]!;
@@ -40,7 +34,7 @@ export function IndiaWaitMonths({ posts }: { posts: IndiaPost[] }) {
                 <p className="text-sm text-soft">Now: {p.now}{" "}</p>{" "}
                 <ColumnChart
                   columns={cols}
-                  label={`${p.post}: the next work-visa interview, each month`}
+                  label={`${p.post}: the next ${visa} interview, each month`}
                   first={cols[0]!.label}
                   last={cols[cols.length - 1]!.label}
                   unit="days"

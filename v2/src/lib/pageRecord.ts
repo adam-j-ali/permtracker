@@ -996,6 +996,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "The State Department's Global Visa Wait Times table, read each month: the next interview for work visas (H-1B, L, O, P, Q), students, visitors and crew at every U.S. embassy and consulate, with each Indian consulate's work-visa wait month by month since November 2025. Nonimmigrant visas only. State's NA is kept as no figure.",
   },
   {
+    path: "/visa-wait-times/india",
+    llms: "data",
+    family: "One page per country's visa interview waits",
+    about:
+      "A page for each country with a U.S. consulate in the State Department's Global Visa Wait Times table, at /visa-wait-times/<country> (India, China, Mexico, the Philippines and the rest): the shortest wait for a visitor, a student and a work visa interview there and the consulate that has it, every consulate side by side, how each wait moved over State's monthly readings, and whether the country is on the travel proclamation. Temporary visas only. State's NA is kept as no figure.",
+  },
+  {
     path: "/green-card-timelines",
     sitemap: 29,
     card: "green-card-timelines",

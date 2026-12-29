@@ -42,6 +42,8 @@ export type DateSource =
   | "bulletin"
   /** State's newest IV Scheduling Status Tool update held (its own "Last Updated" day). */
   | "consular"
+  /** State's newest visa wait table's own day. */
+  | "visaWaits"
   /** The day State's newest NVC Timeframes page is as of. */
   | "nvc"
   /** The Eastern day State's refusals-by-ground table last changed here (a new year, or a corrected one). */
@@ -122,6 +124,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/visa-bulletin/[month]": "2026-10-17",
   // Nov 3 2026: the consulate pages are new. Nov 5 2026: each gained the work visas it issued and every nonimmigrant class.
   "/consular-posts/[post]": "2026-11-05",
+  // Dec 29 2026: the country wait pages are new.
+  "/visa-wait-times/[country]": "2026-12-29",
   // Dec 22 2026: a page for each tracker compared is new.
   "/compare/[tracker]": "2026-12-24",
   "/compare/uscis-apps": "2026-12-24",
@@ -223,6 +227,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/uscis-receipt-blocks/[block]": "uscisSample",
   "/uscis-receipt-blocks/[block]/numbers": "uscisSample",
   "/consular-posts/[post]": "consular",
+  "/visa-wait-times": "visaWaits",
+  "/visa-wait-times/[country]": "visaWaits",
 
   "/visa-refusals": "refusals",
   "/wage-violations": "wageCases",

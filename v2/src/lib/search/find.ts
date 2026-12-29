@@ -5,7 +5,8 @@
  * whole before the line is cut to the words' cap; one number pasted more than once opens its record. A DOL case
  * number or a USCIS receipt opens its record. A receipt cut to 7 to 12 characters opens its range of receipts; any
  * other number cut short opens the page that says what one looks like. A US consulate, by its city or its country, opens
- * its page, and a country with several opens their list ("Mumbai", "US embassy in Mongolia", "India"); a country that's
+ * its page, a country with several opens their list ("Mumbai", "US embassy in Mongolia", "India"), and a country
+ * beside "visa wait" opens its wait page; a country that's
  * also a state ("Georgia") or a city that's also a USCIS office ("San Jose") needs the word. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
  * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
  * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
@@ -18,6 +19,7 @@
  * Pure but for `reads`, which the route fills from the database (src/lib/db/findNames.ts) and the tests by hand.
  */
 import { postsHref, postsNamed } from "@/lib/consular/postNamed";
+import { countryWaitHref } from "@/lib/visaWaitCountries";
 import { programKey } from "@/lib/entitySlug";
 import { caseSearchHref, CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
 import { looksLikeReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
@@ -36,6 +38,11 @@ import { understand } from "./understand";
 import { socAsked, titleAsked } from "./socAsked";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
+
+/** A line asking how long a visa interview wait is. */
+const VISA_WAIT_LINE = /\b(?:visas?|appointment)\b.*\bwait|\bwait\w*\b.*\b(?:visas?|appointment)/i;
+/** The words that say the green card side instead. */
+const IMMIGRANT_LINE = /\b(?:immigrant|green ?card|nvc)\b/i;
 
 /** The longest line read: the search's own cap, applied before anything walks the words. */
 export const FIND_TEXT_MAX = SEARCH_TEXT_MAX;
@@ -214,6 +221,10 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   if (looksLikeReceipt(line) || readPartialReceipt(line).suggestion) {
     return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
   }
+  // A temporary visa's wait in a country ("india visa wait", "visa wait times mexico"): that country's wait page. A
+  // green card interview's wait is the consulates' own pages.
+  const waitCountry = VISA_WAIT_LINE.test(line) && !IMMIGRANT_LINE.test(line) ? postsNamed(line, { consular: true })?.country : null;
+  if (waitCountry) return { href: countryWaitHref(waitCountry), reason: "page" };
   // The whole line is a consulate's city or a country, before a page or a name that only starts with the word ("India"
   // opened Indianapolis's field office, and "Mumbai" a restaurant).
   const consulates = postsNamed(line);

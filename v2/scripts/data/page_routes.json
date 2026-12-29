@@ -197,6 +197,10 @@
     "/~offline"
   ],
   "added": {
+    "/visa-wait-times/[country]": {
+      "day": "2026-12-29",
+      "reason": "How long is the visa interview wait in my country, for a visitor, student or work visa? The whole table is /visa-wait-times; this is one country's consulates side by side."
+    },
     "/how-perm-works": {
       "day": "2026-12-26",
       "reason": "How does a job get from a wage request to a green card, and who does what at each step? The walk in pictures for someone new to it. The PERM guide holds the rules and every date."

@@ -32,7 +32,7 @@
   "/compare/[tracker]": "2026-12-27",
   "/compare/uscis-apps": "2026-12-28",
   "/consular-posts": "2026-12-28",
-  "/consular-posts/[post]": "2026-12-28",
+  "/consular-posts/[post]": "2026-12-29",
   "/contact": "2026-12-25",
   "/daca": "2026-12-27",
   "/dashboard": "2026-12-28",
@@ -233,6 +233,7 @@
   "/visa-bulletin/family": "2026-12-29",
   "/visa-issuances": "2026-12-28",
   "/visa-refusals": "2026-12-28",
-  "/visa-wait-times": "2026-12-27",
+  "/visa-wait-times": "2026-12-29",
+  "/visa-wait-times/[country]": "2026-12-29",
   "/wage-violations": "2026-12-28"
 }

@@ -17,13 +17,15 @@ import { CalendarCheckIcon, HourglassMediumIcon, ProhibitIcon, TimerIcon } from 
 import { NextTool } from "@/components/tools/NextTool";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { PageSection } from "@/components/data/PageSection";
 import { VisaWaitTable } from "@/components/consular/VisaWaitTable";
-import { workWaitRow } from "@/components/consular/workWaitRow";
-import { IndiaWaitMonths, type IndiaPost } from "@/components/consular/IndiaWaitMonths";
+import { STATE_WAIT_PAGE, WaitTableNotes } from "@/components/consular/WaitTableNotes";
+import { waitRow } from "@/components/consular/waitRow";
+import { CountryWaitList, type CountryWaitRow } from "@/components/consular/CountryWaitList";
+import { ConsulateWaitMonths } from "@/components/consular/ConsulateWaitMonths";
+import { countryWaitHref, postMonths, shortestByKind, waitCountries } from "@/lib/visaWaitCountries";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate, monthYear } from "@convex/lib/months";
 import { searchOn } from "@/lib/search/switch";
@@ -41,8 +43,6 @@ import { GuidesFor } from "@/components/content/GuidesFor";
 const TITLE = "Visa Interview and Appointment Wait Times";
 const DESCRIPTION =
   "How long until the next visa interview at every U.S. embassy and consulate, for H-1B and other work visas, students and visitors, from State's own table.";
-const STATE_PAGE = "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html";
-const IV_TOOL = "https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -66,7 +66,7 @@ export default async function VisaWaitTimesPage() {
         <h1 className={PAGE_TITLE}>Visa interview wait times by consulate</h1>{" "}
         <p className="mt-4 max-w-2xl text-base text-soft">
           State&apos;s table isn&apos;t loaded yet. It&apos;s on{" "}
-          <a href={STATE_PAGE} target="_blank" rel="noopener noreferrer" className="link">
+          <a href={STATE_WAIT_PAGE} target="_blank" rel="noopener noreferrer" className="link">
             State&apos;s own page
           </a>
           .
@@ -91,21 +91,19 @@ export default async function VisaWaitTimesPage() {
   const quick = work.filter(isQuickWork).length;
   const noFigure = work.filter((c) => waitBarDays(c) === null).length;
   const slots = monthSlots(data.readings);
-  const indiaMonths: IndiaPost[] = india.map((c) => ({
-    post: c.post,
-    now: waitWords(c),
-    months: slots.map((s) => {
-      const cell = s.reading ? data.history.find((h) => h.reading === s.reading && h.post === c.post) : undefined;
-      const days = cell ? waitBarDays(cell) : null;
-      if (!cell || days === null) {
-        return { month: s.month, days: null, words: s.reading ? "State printed no figure" : "No copy of State's table from this month is held" };
-      }
-      const href = searchOn() && onlyName(c.post, [...byPost.keys()]) ? searchRows("visa-waits", { reading: cell.reading, post: c.post }) : undefined;
-      return { month: s.month, days, words: waitWords(cell), href };
-    }),
-  }));
+  const indiaMonths = postMonths(india, data.history, data.readings, (cell) =>
+    searchOn() && onlyName(cell.post, [...byPost.keys()]) ? searchRows("visa-waits", { reading: cell.reading, post: cell.post }) : undefined,
+  );
   const posts = [...byPost.keys()].sort((a, b) => a.localeCompare(b));
   const readingDate = longDate(reading) ?? reading;
+  const countries: CountryWaitRow[] = waitCountries(data.newest).map((entry) => {
+    const kinds = shortestByKind(data.newest, entry.posts);
+    const figure = (id: "visitor" | "work") => {
+      const best = kinds.find((k) => k.id === id)?.shortest;
+      return { words: best?.words ?? "No figure", days: best?.days ?? null };
+    };
+    return { country: entry.country, href: countryWaitHref(entry.country), posts: entry.posts.length, visitor: figure("visitor"), work: figure("work") };
+  });
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
@@ -173,6 +171,13 @@ export default async function VisaWaitTimesPage() {
         />
       </FigureRow>{" "}
       <PageSection
+        id="countries"
+        title="Visa wait times by country" foldOnPhone
+        lede="Each country's page sets its consulates side by side. The waits here are the shortest among them."
+      >
+        <CountryWaitList rows={countries} />
+      </PageSection>{" "}
+      <PageSection
         id="work"
         title="The next work-visa interview, country by country" foldOnPhone
         lede="H-1B, L, O, P and Q visas share one column in State's table. A longer bar is a longer wait, and the longest are drawn in yellow."
@@ -184,7 +189,7 @@ export default async function VisaWaitTimesPage() {
                 <p className="font-heading text-lg font-bold">{g.country}{" "}</p>{" "}
                 <BarRows
                   label={`${g.country}: the next work-visa interview at each consulate`}
-                  rows={g.cells.map((c) => workWaitRow(c, longest, reading, posts))}
+                  rows={g.cells.map((c) => waitRow(c, longest, reading, posts))}
                   max={longest}
                   className="mt-3"
                 />{" "}
@@ -205,7 +210,7 @@ export default async function VisaWaitTimesPage() {
           lede={`The next work-visa interview at each, month by month from ${monthYear(slots[0]!.month) ?? slots[0]!.month}.`}
         >
           <SearchParamsBoundary>
-            <IndiaWaitMonths posts={indiaMonths} />
+            <ConsulateWaitMonths posts={indiaMonths} />
           </SearchParamsBoundary>{" "}
           {slots.some((s) => !s.reading) ? (
             <p className="mt-3 text-sm text-soft">
@@ -230,28 +235,7 @@ export default async function VisaWaitTimesPage() {
           ))}
         </dl>
       </PageSection>{" "}
-      <FinePrint summary="What State's table is, and isn't" className="mt-10">
-        <ul className="max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed">
-          <li>
-            It&apos;s the wait for a <strong>nonimmigrant</strong> visa interview. The immigrant visa (green card) interview
-            is scheduled by the National Visa Center:{" "}
-            <a href={IV_TOOL} target="_blank" rel="noopener noreferrer" className="link">
-              its own timeframes
-            </a>
-            .
-          </li>{" "}
-          <li>Visitors&apos; average wait runs from paying the fee to the interview, over the month before, and State prints it only where the next appointment is more than three months out.</li>{" "}
-          <li>Applicants who qualify for an interview waiver aren&apos;t in it.</li>{" "}
-          <li>State doesn&apos;t say what &ldquo;NA&rdquo; means. It&apos;s shown here as &ldquo;No figure&rdquo;.</li>{" "}
-          <li>
-            State updates it about once a month.{" "}
-            <a href={STATE_PAGE} target="_blank" rel="noopener noreferrer" className="link">
-              State&apos;s own page
-            </a>{" "}
-            is the authority on any one consulate.
-          </li>
-        </ul>
-      </FinePrint>{" "}
+      <WaitTableNotes />{" "}
       <GuidesFor page="/visa-wait-times" />{" "}
       <DataProvenance datasets={["visa-wait-times"]} />
     </div>

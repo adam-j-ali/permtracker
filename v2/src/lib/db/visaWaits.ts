@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { rows } from "./client";
 import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
+import { NEXT_INTERVIEWS } from "@/lib/visaWaits";
 import type { WaitCell, WaitKind } from "@/lib/visaWaits";
 
 /**
@@ -58,6 +59,22 @@ export const getVisaWaits = cache(async (): Promise<VisaWaits | null> => {
   return {
     readings,
     newest: newest.map(cellOf),
-    history: history.map((r) => ({ ...cellOf(r), reading: String(r.reading) })),
+    history: history.map(historyOf),
   };
+});
+
+const historyOf = (r: Record<string, unknown>) => ({ ...cellOf(r), reading: String(r.reading) });
+
+/** Every reading of the next visitor, student and work visa interview at these consulates, oldest first. */
+export const getPostWaitHistory = cache(async (posts: readonly string[]): Promise<VisaWaits["history"]> => {
+  if (posts.length === 0) return [];
+  const kinds = NEXT_INTERVIEWS.map((k) => k.visaClass);
+  const found = await rows<Record<string, unknown>>(
+    `SELECT reading, post, visa_class, measure, wait_text, kind, amount, unit, bound, days
+       FROM visa_wait_times
+      WHERE measure = 'next' AND visa_class IN (${kinds.map(() => "?").join(",")}) AND post IN (${posts.map(() => "?").join(",")})
+      ORDER BY reading, post`,
+    [...kinds, ...posts],
+  );
+  return found.map(historyOf);
 });

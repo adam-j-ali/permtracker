@@ -54,6 +54,8 @@ import { FIELD_OFFICES, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { getVisaWaits } from "@/lib/db/visaWaits";
+import { countryWaitHref, hasFigure, waitCountries } from "@/lib/visaWaitCountries";
 import { shownCourts } from "@/lib/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { shownJudges } from "@/lib/eoirJudges";
@@ -196,6 +198,14 @@ export async function pagesEntries(): Promise<Entry[]> {
     consularPosts = [...(await getConsularIndex()).posts, ...(await getWorkPosts())];
   } catch {
     consularPosts = [];
+  }
+  // A page per country in State's visa wait table with a figure to show (the others ask not to be indexed).
+  let waitPaths: string[] = [];
+  try {
+    const waits = await getVisaWaits();
+    waitPaths = waits ? waitCountries(waits.newest).filter((c) => hasFigure(waits.newest, c.posts)).map((c) => countryWaitHref(c.country)) : [];
+  } catch {
+    waitPaths = [];
   }
   // A page per immigration court, from the same figures the court pages read; a failed read lists none and keeps the
   // rest of the file.
@@ -366,6 +376,7 @@ export async function pagesEntries(): Promise<Entry[]> {
   // The families of pages read above, each listed right after the fixed page it follows. The fixed pages, their order
   // and their cards are the record's (src/lib/pageRecord.ts).
   const after: Record<string, Entry[]> = {
+    "/visa-wait-times": waitPaths.map((p) => ({ url: `${base}${p}`, lastModified: at("/visa-wait-times/[country]") })),
     // A page per consulate State's tables name, from the same read the index makes; then each immigration court, each
     // judge and each receipt block, from the reads their pages make.
     "/consular-posts": [
