@@ -1,5 +1,6 @@
 import "server-only";
 
+import { crossingBySlug, crossingHref } from "@/lib/borderWaits";
 import { postSlug } from "@convex/lib/consularReport";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
@@ -109,6 +110,7 @@ const ROW_PAGES: Record<RowPage, (v: RecordRow["values"]) => string | null> = {
     return v.family === "family" ? "/visa-bulletin/family" : `/visa-bulletin/${month}`;
   },
   "uscis-form": (v) => FORM_HREF.get(String(v.form ?? "").toUpperCase()) ?? null,
+  "border-crossing": (v) => (crossingBySlug(String(v.crossing ?? "")) ? crossingHref(String(v.crossing)) : null),
   "uscis-office": (v) => (typeof v.code === "string" ? officeHref(v.code) : null),
   // The office a reported case names, else its consulate.
   "reported-place": (v) =>

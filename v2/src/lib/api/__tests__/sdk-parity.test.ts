@@ -24,6 +24,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getQueue: { js: "queue", py: "queue" },
   getVisaBulletin: { js: "visaBulletin", py: "visa_bulletin" },
   getUscisFilingCharts: { js: "uscisCharts", py: "uscis_charts" },
+  getBorderWaits: { js: "borderWaits", py: "border_waits" },
   searchEmployers: { js: "employers", py: "employers" },
   getEmployer: { js: "employer", py: "employer" },
   searchLawFirms: { js: "lawFirms", py: "law_firms" },

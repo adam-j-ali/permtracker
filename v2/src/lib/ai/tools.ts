@@ -1642,6 +1642,9 @@ export const LcaWagesInputSchema = z.object({
   levels: z.boolean().optional().describe("True for DOL's Level I to IV prevailing wages in each area of the state instead; needs state."),
 });
 export const UscisFilingChartsInputSchema = z.object({});
+export const BorderWaitsInputSchema = z.object({
+  crossing: z.string().max(80).optional().describe("A land crossing by name or slug, like Peace Arch or San Ysidro. Leave out for every crossing's car wait."),
+});
 export const EstimateAccuracyInputSchema = z.object({});
 export const MyRoadInputSchema = z.object({});
 export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, when their PERM can be filed, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";

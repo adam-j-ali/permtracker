@@ -958,6 +958,30 @@
    "by": "scripts/ingest_ice_detention.py",
    "fresh": "dataset:ice-detention"
   },
+  "main:border_wait_now": {
+   "kind": "mirror",
+   "rule": "the newest reading of each lane at each land crossing, about 370 rows, replaced as CBP posts; a lane CBP stops listing keeps its row",
+   "by": "scripts/ingest_border_waits.py",
+   "fresh": "dataset:border-waits"
+  },
+  "main:border_wait_crossings": {
+   "kind": "mirror",
+   "rule": "one row per land crossing: its hours, CBP's notice and when the feed was last read",
+   "by": "scripts/ingest_border_waits.py",
+   "fresh": "dataset:border-waits"
+  },
+  "main:border_wait_readings": {
+   "kind": "record",
+   "rule": "kept: a row each time a lane's figure or status changed; CBP posts by the hour, so at most about 9,000 rows a day, about 60 MB a year as expected and 180 MB at the most",
+   "by": "scripts/ingest_border_waits.py",
+   "fresh": "dataset:border-waits"
+  },
+  "main:border_wait_hours": {
+   "kind": "record",
+   "rule": "kept: readings and minutes added up by crossing, lane, weekday and hour, so it stops growing near 62,000 rows (about 4 MB)",
+   "by": "scripts/ingest_border_waits.py",
+   "fresh": "dataset:border-waits"
+  },
   "main:airport_wait_days": {
    "kind": "record",
    "rule": "kept: one row an airport terminal and day, about 25,000 a year (3 MB)",

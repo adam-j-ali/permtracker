@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule for permtracker-uscis@border-waits
+# CBP's waits at the land crossings, every 15 minutes (CBP posts them by the
+# hour). Not Persistent: a missed quarter hour is read by the next.
+[Timer]
+OnCalendar=*-*-* *:08/15:00
+Unit=permtracker-uscis@border-waits.service
+
+[Install]
+WantedBy=timers.target

@@ -927,6 +927,54 @@ export const UscisFilingChartsSchema = z
   })
   .describe("Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, employment-based and family-sponsored, as its own notice states.");
 
+const borderLane = z.looseObject({
+  lane: z.string().describe("car, car_ready, car_trusted (SENTRI or NEXUS), walk, walk_ready, truck or truck_fast."),
+  status: z.enum(["open", "closed", "pending"]).describe("open: a wait is posted. pending: CBP has posted none."),
+  minutes: z.number().nullable().describe("The wait in minutes, as CBP posted it. Null when none is posted, never zero."),
+  lanesOpen: z.number().nullable().describe("How many lanes of this kind are open, where CBP says."),
+  readAt: z.string().nullable().describe("CBP's day and hour on the crossing's own clock, as YYYY-MM-DDTHH."),
+  current: z.boolean().describe("Whether the wait is recent enough to be the wait now."),
+});
+
+export const BorderWaitsSchema = z
+  .looseObject({
+    crossings: z
+      .array(
+      z.looseObject({
+        slug: z.string().describe("The crossing's name in addresses."),
+        name: z.string().describe("The crossing's name."),
+        border: z.enum(["canada", "mexico"]).describe("Which border it's on."),
+        city: z.string().describe("The US town."),
+        state: z.string().describe("The state, as two letters."),
+        across: z.string().describe("The town on the other side."),
+        timeZone: z.string().describe("The crossing's time zone."),
+        url: z.string().describe("The crossing's page on PERM Tracker."),
+        lanes: z.array(borderLane).describe("The car lane alone in the list of every crossing; every lane for one crossing."),
+      }),
+    )
+      .describe("One crossing, or every one."),
+    answer: z.string().optional().describe("The wait in one sentence, for one crossing."),
+    usualToday: z
+      .looseObject({
+        weekday: z.number().describe("Today at the crossing, Sunday 0."),
+        lane: z.string().describe("The lane the average is for."),
+        since: z.string().nullable().describe("The first day of readings held, as YYYY-MM-DD."),
+        hours: z
+          .array(
+            z.looseObject({
+              hour: z.number().describe("The hour on the crossing's clock."),
+              minutes: z.number().describe("The average wait in minutes."),
+              readings: z.number().describe("How many readings the average holds."),
+            }),
+          )
+          .describe("The hours with a reading."),
+      })
+      .optional()
+      .describe("The average wait at each hour of today's weekday, with how many readings."),
+    nearby: z.array(z.string()).optional().describe("Slugs of the crossings on the same stretch of border."),
+  })
+  .describe("CBP's waits at the US land crossings with Canada and Mexico. CBP's figures; nothing is forecast.");
+
 const i140Counts = {
   received: count("Petitions USCIS received in the quarter."),
   approved: count("Petitions USCIS approved in the quarter."),

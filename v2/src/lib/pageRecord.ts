@@ -816,6 +816,21 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Every immigration court decision of the last ten fiscal years, from the Justice Department's monthly EOIR case file, counted by any mix of court, judge, fiscal year, outcome (ordered removed, protection granted, relief granted, voluntary departure, terminated, other), in absentia, representation, custody (detained, released, never detained), case type and nationality: grouped by one or several, filtered by any, every column sorted, with each group's shares over every outcome and a CSV of the view. It's the master search opened on the immigration courts. The cases can be listed one by one too, decided or still waiting, by court, judge, nationality or day, with the hearing and decision days. No person is named.",
   },
   {
+    path: "/border-wait-times",
+    sitemap: 148,
+    card: "border-wait-times",
+    llms: "data",
+    about:
+      "CBP's latest wait at every US land crossing with Canada and Mexico, by lane (cars, Ready Lane, SENTRI or NEXUS, on foot, trucks, FAST), with the lanes open and the hour CBP read it, searchable by crossing, town, state or the town across. CBP's own figures, posted by the hour; a lane CBP hasn't updated shows no figure, never a zero.",
+  },
+  {
+    path: "/border-wait-times/san-ysidro",
+    llms: "data",
+    family: "One page per land crossing's border wait",
+    about:
+      "A page for each land crossing at /border-wait-times/<crossing> (san-ysidro, peace-arch, ambassador-bridge and the rest): the wait now in each lane with CBP's hour, the nearest other crossings, the usual wait by hour for today's weekday once two weeks of readings are held, with how many readings, and what to know before crossing with a case pending. No forecast.",
+  },
+  {
     path: "/border-encounters",
     sitemap: 128,
     card: "border-encounters",
@@ -825,7 +840,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/airport-wait-times",
-    sitemap: 147,
+    sitemap: 149,
     card: "airport-wait-times",
     llms: "data",
     about:

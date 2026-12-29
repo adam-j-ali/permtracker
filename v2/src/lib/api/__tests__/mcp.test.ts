@@ -490,6 +490,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_relatives",
       "get_uscis_asylum",
       "get_uscis_quarterly_figures",
+      "get_border_waits",
       "get_six_year_limit",
       "list_record_lists",
       "search_groups",

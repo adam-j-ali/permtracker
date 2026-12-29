@@ -93,7 +93,7 @@ const RULES: ReadonlyArray<[RegExp, AgencyKey | "reports"]> = [
   [/^community-|^reported-cases$|^firm-email-domains$/, "reports"],
   [/^warn-/, "states"],
   [/^eoir-|^policy-notices-doj$/, "justice"],
-  [/^ice-|^cbp-|^sevp-|^policy-notices-ice$/, "enforcement"],
+  [/^ice-|^cbp-|^sevp-|^border-waits$|^policy-notices-ice$/, "enforcement"],
   [/^policy-notices-courts$/, "courts"],
   [/^uscis-|^i485-inventory$|^i140-trends$|^policy-notices-uscis/, "uscis"],
   [/^visa-|^niv-|^nvc-|^iv-scheduling$|^policy-notices-(state|embassies)$/, "state"],

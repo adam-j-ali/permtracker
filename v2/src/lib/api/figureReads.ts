@@ -20,6 +20,22 @@ import { shiftMonth } from "@convex/lib/months";
 
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
+import {
+  BORDER_WAITS_PATH,
+  CROSSINGS,
+  crossingAnswer,
+  crossingBySlug,
+  crossingHref,
+  crossingNamed,
+  headlineLane,
+  isCurrent,
+  nearby,
+  portNow,
+  usualByHour,
+  type Crossing,
+  type LaneNow,
+} from "@/lib/borderWaits";
+import { getBorderNow, getBorderUsual } from "@/lib/db/borderWaits";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
@@ -1427,6 +1443,62 @@ export async function readUscisFilingCharts(): Promise<ReadResult<Record<string,
         asOf: null,
         url: `${SITE_URL}/visa-bulletin`,
       },
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Land border waits                                                    */
+/* ------------------------------------------------------------------ */
+
+const BORDER_SOURCE = "US Customs and Border Protection's border wait times feed; the usual waits are averaged from it by PERM Tracker.";
+
+/**
+ * CBP's waits at the land crossings: every crossing's car wait, or one crossing's lanes, its usual wait today by hour
+ * and the crossings nearby. A wait is CBP's figure with CBP's hour; `current` says whether it's recent enough to be
+ * the wait now.
+ */
+export async function readBorderWaits(crossingInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  // "all" asks for every crossing: the assistants' tool needs a value to tell this read from the consulates'.
+  const asked = (crossingInput ?? "").slice(0, 80).trim().replace(/^all$/i, "");
+  const one = asked ? (crossingBySlug(asked.toLowerCase()) ?? crossingNamed(`${asked} border crossing`)) : undefined;
+  if (asked && !one) return bad("No land crossing by that name. Leave crossing out for every crossing and its slug.");
+  return keep(`border-waits:${one?.slug ?? ""}`, async () => {
+    const { lanes } = await getBorderNow();
+    if (lanes.size === 0) return notLoaded("CBP's border waits");
+    const now = new Date();
+    const laneOut = (l: LaneNow, c: Crossing) => ({
+      lane: l.lane,
+      status: l.status,
+      minutes: l.minutes,
+      lanesOpen: l.lanesOpen,
+      readAt: l.readAt,
+      current: l.status === "open" && l.readAt !== null && isCurrent(l.readAt, c.tz, now),
+    });
+    const crossingOut = (c: Crossing) => ({
+      slug: c.slug,
+      name: c.name,
+      border: c.border,
+      city: c.city,
+      state: c.state,
+      across: c.across,
+      timeZone: c.tz,
+      url: `${SITE_URL}${crossingHref(c.slug)}`,
+      lanes: (lanes.get(c.slug) ?? []).filter((l) => one || l.lane === "car").map((l) => laneOut(l, c)),
+    });
+    const data: Record<string, unknown> = { crossings: (one ? [one] : CROSSINGS).map(crossingOut) };
+    if (one) {
+      const today = portNow(one.tz, now);
+      const usual = await getBorderUsual(one.slug, today.weekday);
+      const lane = headlineLane(lanes.get(one.slug) ?? [])?.lane ?? "car";
+      data.answer = crossingAnswer(one, lanes.get(one.slug) ?? [], now);
+      data.usualToday = { weekday: today.weekday, lane, since: usual.firstDay, hours: usualByHour(usual.sums, lane) };
+      data.nearby = nearby(one.slug).map((c) => c.slug);
+    }
+    return {
+      ok: true,
+      data,
+      meta: { source: BORDER_SOURCE, asOf: portNow("America/New_York", now).day, url: `${SITE_URL}${one ? crossingHref(one.slug) : BORDER_WAITS_PATH}` },
     };
   });
 }
