@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
@@ -80,6 +81,7 @@ export default function N400EarlyFilingPage() {
         <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/n400-early-filing" />{" "}
       <ToolPageFooter
         currentHref="/tools/n400-early-filing"
         reading={[
