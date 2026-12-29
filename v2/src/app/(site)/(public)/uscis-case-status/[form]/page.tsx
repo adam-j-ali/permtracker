@@ -11,7 +11,7 @@ import { isMonthForm } from "@convex/lib/monthAlerts";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { LinkRows, type LinkRow } from "@/components/data/LinkRows";
-import { GuidesFor } from "@/components/content/GuidesFor";
+import { GuidesTagged } from "@/components/content/GuidesFor";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -36,7 +36,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { formEndingsOf } from "@/lib/uscis/formEndings";
-import { nextStepLine } from "@/lib/uscis/statusGroups";
+import { whatToDo } from "@/lib/uscis/statusGroups";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { formView } from "@/lib/uscisBoard";
 import { FORM_FACES, trackerHref, trackerName, trackerTitle, TRACKER_FACES, TRACKER_FORMS } from "@/lib/uscisFormFaces";
@@ -157,7 +157,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
             steps={road}
             label={`The usual road for the ${form}, step by step`}
             hrefOf={(s) => statusHref(nextDoc, s)}
-            belowStep={nextStepLine}
+            belowStep={whatToDo}
           />{" "}
           {form === "I-130" ? <I130CategoryNote className="mt-3" /> : null}{" "}
           <NextStatusMethod doc={nextDoc} className="mt-3" />
@@ -195,7 +195,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
         </h2>{" "}
         <FaqList items={faqs} openFirst={false} />
       </section>{" "}
-      <GuidesFor page="/uscis-case-status" skip={["what-uscis-case-statuses-mean", "i140-sent-to-nvc-by-mistake", "uscis-api"]} />{" "}
+      <GuidesTagged tag={slug} fallback="/uscis-case-status" />{" "}
       <TrackerGrid current={form} className="mt-12" />{" "}
       <DataProvenance datasets={["uscis-sample"]} className="mt-10" />{" "}
       <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />

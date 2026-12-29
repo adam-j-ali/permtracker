@@ -52,7 +52,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/tools/i140-trends": ["i140 approval rate"],
   "/tools/i485-queue-position": ["priority date calculator"],
   "/uscis-case-status": [
-    "uscis case status tracker", "h1b case status", "uscis case tracker", "uscis case tracking", "uscis receipt tracker",
+    "uscis case status tracker", "uscis case tracker", "uscis case tracking", "uscis receipt tracker",
     "uscis receipt tracking", "uscis receipt number", "uscis receipt number lookup", "uscis receipt status", "receipt tracker",
     "receipt number tracker", "uscis case lookup", "uscis status check", "check uscis status", "egov uscis case status",
     "case status online", "immigration case tracker", "immigration case status",

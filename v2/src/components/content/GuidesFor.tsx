@@ -1,5 +1,5 @@
 import { LinkRows } from "@/components/data/LinkRows";
-import { getPostBySlug } from "@/lib/content";
+import { getAllPosts, getPostBySlug } from "@/lib/content";
 import data from "../../../scripts/data/guide_pages.json";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
@@ -14,6 +14,25 @@ export function GuidesFor({ page, skip = [] }: { page: string; skip?: readonly s
       const title = getPostBySlug("guides", slug)?.meta.title;
       return title ? [{ slug, title }] : [];
     });
+  return <GuideRows guides={guides} />;
+}
+
+const TAGGED_SHOWN = 6;
+
+/**
+ * The guides about one form: those tagged with it, its main subject first (the first tag is what a guide is about). `fallback` names the
+ * page whose guides fill in for a form that has fewer than two.
+ */
+export function GuidesTagged({ tag, fallback }: { tag: string; fallback: string }) {
+  const own = getAllPosts("guides")
+    .filter((p) => p.meta.tags.includes(tag))
+    .sort((a, b) => a.meta.tags.indexOf(tag) - b.meta.tags.indexOf(tag) || a.meta.title.localeCompare(b.meta.title))
+    .slice(0, TAGGED_SHOWN)
+    .map((p) => ({ slug: p.slug, title: p.meta.title }));
+  return own.length < 2 ? <GuidesFor page={fallback} /> : <GuideRows guides={own} />;
+}
+
+function GuideRows({ guides }: { guides: readonly { slug: string; title: string }[] }) {
   if (guides.length === 0) return null;
   return (
     <nav aria-labelledby="guides-here" className="mt-10 max-w-3xl">
