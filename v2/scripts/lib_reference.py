@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
 import time
 import zipfile
 from collections.abc import Iterator, Sequence
@@ -157,6 +158,23 @@ def sheet_rows(xlsx: bytes, name: str | None = None) -> Iterator[list[str]]:
     for row in iter_rows(archive, path, shared):
         width = max(row) + 1 if row else 0
         yield [row.get(i, "") for i in range(width)]
+
+
+# A cell a workbook holds as a number. "01" is a code written as text and stays text.
+_NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:E[+-]?\d+)?", re.I)
+
+
+def typed_rows(xlsx: bytes, name: str | None = None) -> list[tuple[int | float | str | None, ...]]:
+    """`sheet_rows` with each cell as a number, text, or None for a blank one."""
+    def typed(text: str) -> int | float | str | None:
+        if not text.strip():
+            return None
+        if not _NUMBER.fullmatch(text):
+            return text
+        value = float(text)
+        return int(value) if value.is_integer() else value
+
+    return [tuple(typed(cell) for cell in row) for row in sheet_rows(xlsx, name)]
 
 
 def sheet_cells(xlsx: bytes, name: str | None = None) -> Iterator[tuple[int, list[str], dict[int, str]]]:

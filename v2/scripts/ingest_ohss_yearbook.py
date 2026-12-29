@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import html
-import io
 import json
 import os
 import re
@@ -22,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_days import today_et  # noqa: E402
 from lib_gov_data import fetch, log  # noqa: E402
 from lib_ohss_yearbook import OhssError, classes, classes_by_country, countries, series, states  # noqa: E402
+from lib_reference import typed_rows  # noqa: E402
 
 HOST = "https://ohss.dhs.gov"
 PAGE = f"{HOST}/topics/immigration/yearbook"
@@ -66,13 +66,10 @@ def find(year_page: str, state_page: str) -> dict[str, str]:
 
 
 def sheets(data: bytes, *names: str) -> list[list[tuple]]:
-    import openpyxl  # the server and the Mac both have it; the tests never reach here
-
-    book = openpyxl.load_workbook(io.BytesIO(data), read_only=True)
-    missing = [n for n in names if n not in book.sheetnames]
-    if missing:
-        raise OhssError(f"the workbook lacks {', '.join(missing)}")
-    return [list(book[n].iter_rows(values_only=True)) for n in names]
+    try:
+        return [typed_rows(data, name) for name in names]
+    except KeyError as error:
+        raise OhssError(str(error)) from error
 
 
 def document(fy: int, files: dict[str, str], data: dict[str, bytes]) -> dict:

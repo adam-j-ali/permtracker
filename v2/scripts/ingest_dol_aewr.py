@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_days import today_et  # noqa: E402
 from lib_dol_aewr import AewrError, period_of, range_rates, skill_rates, squash, state_rates  # noqa: E402
 from lib_gov_data import fetch, log  # noqa: E402
+from lib_reference import typed_rows  # noqa: E402
 
 PAGE = "https://flag.dol.gov/wage-data/adverse-effect-wage-rates"
 DOC = "dol_aewr"
@@ -60,10 +61,7 @@ def files_on(page: str) -> list[dict]:
 def read_file(data: bytes, kind: str) -> tuple[dict, str]:
     """(rates, the file's text for the range rate)."""
     if kind == "skill":
-        import openpyxl
-
-        sheet = openpyxl.load_workbook(io.BytesIO(data), data_only=True).worksheets[0]
-        return skill_rates(list(sheet.iter_rows(values_only=True))), ""
+        return skill_rates(typed_rows(data)), ""
     import pdfplumber  # the server and the Mac both have it; the tests never reach here
 
     with pdfplumber.open(io.BytesIO(data)) as doc:
