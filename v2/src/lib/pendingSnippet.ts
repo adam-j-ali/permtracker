@@ -73,10 +73,25 @@ export function profileLines(
   if (!newestFiled) return null;
   const day = longDate(newestFiled);
   if (!day) return null;
-  if (recent12m === 0 && today && newestFiled.slice(0, 10) < yearBefore(today)) {
+  if (stoppedFilingPerm(recent12m, newestFiled, counts, today)) {
     return ["No PERM filings in the last 12 months.", `The newest was filed on ${day}, and nothing is waiting with DOL.`];
   }
   return [`The newest PERM filing on record was on ${day}, and nothing is waiting with DOL.`];
+}
+
+/**
+ * Whether an employer's record says it has stopped filing PERM: the nightly count of the last 12 months is 0, its newest
+ * filing is older than a year and nothing of its is waiting with DOL. An unknown count, or two sources that disagree,
+ * don't say so.
+ */
+export function stoppedFilingPerm(
+  recent12m: number | null,
+  newestFiled: string | null,
+  counts: PendingCounts | null,
+  today?: string,
+): boolean {
+  if (recent12m !== 0 || !newestFiled || !today || (counts && counts.pending > 0)) return false;
+  return newestFiled.slice(0, 10) < yearBefore(today);
 }
 
 /** The day 365 days before an ISO day, as the nightly 12-month count measures its window. */

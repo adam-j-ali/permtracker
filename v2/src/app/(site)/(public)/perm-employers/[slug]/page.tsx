@@ -26,7 +26,7 @@ import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib
 import { realCities } from "@/lib/facetClean";
 import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
-import { pendingSentence, profileLines, whereTheyStand } from "@/lib/pendingSnippet";
+import { pendingSentence, profileLines, stoppedFilingPerm, whereTheyStand } from "@/lib/pendingSnippet";
 import { formatApprovalRate, formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -77,6 +77,8 @@ import { PwdToPerm } from "@/components/entities/PwdToPerm";
 import { StartYears } from "@/components/entities/StartYears";
 import { getEmployerStarts } from "@/lib/db/employerStarts";
 import { FilingPace } from "@/components/employers/FilingPace";
+import { SkipTheWait } from "@/components/tools/SkipTheWait";
+import { mostlyScheduleA } from "@/lib/employerStarts";
 import { similarSponsors } from "@/lib/db/similarSponsors";
 import { NameSpellings } from "@/components/entities/NameSpellings";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
@@ -1145,6 +1147,10 @@ export default async function EmployerPage({
   // The template's day or the newest day any live case changed, the newer: its sitemap entry reads the same rule.
   const sources = await getDateSources();
   const updated = publishedEmployerDate(await getEmployerLiveChanged(slug), sources);
+  const newestPermFiled = newestOf(newestFiled(recentLive), starts?.newestPerm ?? null);
+  // A nurse employer files no PERM by rule (Schedule A), so no filings there is no pause.
+  const offerSelfPetition =
+    stoppedFilingPerm(row.recent12m, newestPermFiled, pending, today) && !(starts && mostlyScheduleA(starts.years));
   return (
     <>
     <SiteBreadcrumbs date={updated} checkedAt={sources.readAt?.perm} />
@@ -1159,7 +1165,7 @@ export default async function EmployerPage({
       <ProfileHeader
         eyebrow="PERM sponsor"
         name={row.name}
-        answer={profileLines(row.recent12m, newestOf(newestFiled(recentLive), starts?.newestPerm ?? null), pending, easternDay())}
+        answer={profileLines(row.recent12m, newestPermFiled, pending, today)}
         note={<PastFilingsNote />}
         share={<ShareButtons title={`${row.name}: PERM filings`} url={`${BASE}/${canonicalSlug}`} />}
         facts={facts}
@@ -1182,6 +1188,7 @@ export default async function EmployerPage({
             <EnforcementNotice slug={canonicalSlug} className="mb-6" />{" "}
             <DebarmentNotice rows={debarments} pageName={row.name} today={today} className="mb-6" />{" "}
             <NameChanges slug={canonicalSlug} className="mb-6" />{" "}
+            {offerSelfPetition ? <SkipTheWait from="paused-employer" className="mt-0 mb-6" /> : null}{" "}
             <ReliabilityBand
               reliability={reliability}
               baselineDenialPct={baselineDenialPct}

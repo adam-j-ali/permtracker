@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { QuizDoor } from "@convex/lib/quizResults";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
-/** Where the door sits: the page's own wait it offers a way past. One list with the quiz's count of where it was opened. */
+/** Where the door sits: the page's own wait, or dead end, it offers a way past. One list with the quiz's count of where it was opened. */
 export type SkipFrom = QuizDoor;
 
 const COPY: Record<SkipFrom, { title: string; lead: (wait?: string) => string; body: string }> = {
@@ -34,10 +34,15 @@ const COPY: Record<SkipFrom, { title: string; lead: (wait?: string) => string; b
     lead: () => "Each category keeps its own line.",
     body: "EB-1A, for extraordinary ability, has a line of its own, and like the NIW it needs no employer or PERM.",
   },
+  "paused-employer": {
+    title: "A green card without an employer?",
+    lead: () => "This company filed no PERM in the last 12 months.",
+    body: "The NIW and EB-1A need no employer and no PERM: some people can petition for themselves.",
+  },
 };
 
 /**
- * The "skip the wait?" door, where a page shows a wait: into the green card quiz (/tools/which-green-card), whose
+ * The "skip the wait?" door, where a page shows a wait or an employer that stopped filing: into the green card quiz (/tools/which-green-card), whose
  * answers are matched against the regulation's definitions, never a verdict. Each open is counted with the page it
  * came from (`skip_wait_open`), and the quiz counts the answers that point past PERM (`skip_check_result`), so how
  * many it would serve is known before anything more is built.
