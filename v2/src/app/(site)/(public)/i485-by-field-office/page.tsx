@@ -608,7 +608,11 @@ export default async function I485ByFieldOfficePage() {
             administrative closures aren&apos;t in the report, so a pending count can&apos;t
             be computed from earlier periods. The office location is where the case
             sits, not the whole area the office covers. Employment-based
-            applications are received at a service center and routed from there.
+            applications are received at a service center and routed from there.{" "}
+            <Link href="/immigration-by-state" className="link">
+              Which offices serve each state
+            </Link>
+            .
           </p>
         </FinePrint>
       ) : null}{" "}

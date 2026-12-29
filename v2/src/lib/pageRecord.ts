@@ -593,6 +593,21 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
   },
   {
+    path: "/immigration-by-state",
+    sitemap: 147,
+    card: "immigration-by-state",
+    llms: "data",
+    about:
+      "Which USCIS field offices and asylum offices serve each state, the District of Columbia, Puerto Rico, Guam and the U.S. Virgin Islands, by USCIS's own list of ZIP codes, with a page for each.",
+  },
+  {
+    path: "/immigration-by-state/texas",
+    llms: "data",
+    family: "One page per state on its immigration offices and courts",
+    about:
+      "A page for each state at /immigration-by-state/<state> (for example texas, georgia, north-dakota): every USCIS field office that serves it, those outside the state included, with the counties each serves, the posted N-400 and family-based I-485 times and the waiting N-400s, I-130s and I-485s; its immigration courts with their waiting cases; its asylum office; ICE detention in the state; and its PERM certifications, top employers, top jobs and newest month's layoff notices.",
+  },
+  {
     path: "/tools/cspa-age-calculator",
     sitemap: 64,
     card: "cspa-age-calculator",

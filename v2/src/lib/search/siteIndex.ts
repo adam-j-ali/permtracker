@@ -19,6 +19,8 @@ import { FORM_SAID, trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { FIELD_OFFICES, isCenter, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
 import questionMap from "../../../scripts/data/question_map.json";
 
@@ -274,6 +276,14 @@ export function staticIndex(): SiteIndexEntry[] {
     );
   }
   // The places USCIS posts times for outside the quarterly file ("scops processing time", "ipo eb-5").
+  for (const code of IMMIGRATION_STATES) {
+    const name = US_STATE_NAMES[code]!;
+    add(
+      { href: immigrationStatePath(code), name: `${name}: immigration offices and courts` },
+      "USCIS offices",
+      `${code} ${name} uscis field office immigration court asylum office n400 i485 wait serves my state`,
+    );
+  }
   for (const o of POSTED_PLACES) {
     add({ href: `/i485-by-field-office/${o.slug}`, name: `${o.name}: posted times` }, "USCIS offices", `${o.code} uscis processing time posted forms how long`);
   }

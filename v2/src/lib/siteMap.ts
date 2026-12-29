@@ -83,6 +83,7 @@ export type DataSection =
   | "awaiting-visa"
   | "niw-time"
   | "i485-offices"
+  | "state-offices"
   | "uscis-account-reader"
   | "nvc-waiting-list"
   | "nvc-times"
@@ -210,6 +211,7 @@ export const SECTIONS: DataNavSection[] = [
   s("uscis-case-status", "Your case", "USCIS case status", "/uscis-case-status"),
   s("uscis-blocks", "Your case", "USCIS receipt blocks", "/uscis-receipt-blocks"),
   s("timelines", "Your case", "Reported green card timelines", "/green-card-timelines"),
+  { ...s("state-offices", "Your case", "Offices and courts by state", "/immigration-by-state"), menu: false },
 
   s("pwd-cases", "Wage request", "Wage requests", "/pwd-cases"),
   t("pwd-wait", "Wage request", "Wage request wait", "/tools/pwd-calculator", "How many wage requests sit ahead of yours."),

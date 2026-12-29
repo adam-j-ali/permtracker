@@ -71,10 +71,10 @@ function lineName(slug: string): string | null {
 
 /** The page's own name for a detail URL the address names, or null. */
 export function detailName(path: string): string | null {
-  const m = /^\/(h1b-employers|visa-bulletin\/categories|perm-rfi-audit)\/([a-z0-9-]+)$/.exec(path);
+  const m = /^\/(h1b-employers|immigration-by-state|visa-bulletin\/categories|perm-rfi-audit)\/([a-z0-9-]+)$/.exec(path);
   if (!m) return null;
   const [, base, slug] = m;
-  if (base === "h1b-employers") return STATE_BY_SLUG[slug!] ?? null;
+  if (base === "h1b-employers" || base === "immigration-by-state") return STATE_BY_SLUG[slug!] ?? null;
   if (base === "visa-bulletin/categories") return lineName(slug!);
   return STAGE_NAMES[slug!] ?? null;
 }

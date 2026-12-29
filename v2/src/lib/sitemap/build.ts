@@ -50,6 +50,7 @@ import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
+import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
 import { FIELD_OFFICES, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
@@ -410,6 +411,10 @@ export async function pagesEntries(): Promise<Entry[]> {
     "/i485-by-field-office": [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({
       url: `${base}/i485-by-field-office/${o.slug}`,
       lastModified: at("/i485-by-field-office/[office]"),
+    })),
+    "/immigration-by-state": IMMIGRATION_STATES.map((code) => ({
+      url: `${base}${immigrationStatePath(code)}`,
+      lastModified: at("/immigration-by-state/[state]"),
     })),
     "/n400-by-field-office": FIELD_OFFICES.map((o) => ({
       url: `${base}${N400_OFFICES_PATH}/${o.slug}`,

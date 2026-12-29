@@ -210,6 +210,7 @@ export default async function N400ByFieldOfficePage() {
             ["/tools/n400-early-filing", "The first day you can file the N-400"],
             ["/guides/new-n-400-form", "The new N-400 form"],
             ["/i485-by-field-office", "Green cards (I-485) at every field office"],
+            ["/immigration-by-state", "Offices and courts that serve your state"],
           ].map(([href, words]) => (
             <li key={href}>
               <Link href={href!} className="link inline-flex min-h-11 items-center">
