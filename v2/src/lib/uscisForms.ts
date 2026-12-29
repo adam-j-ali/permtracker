@@ -93,6 +93,7 @@ const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which rec
 // People with your priority date, on the timelines page (N27 Q.2): asked about the I-485, the work permit beside it.
 // The road past a green card, and the forms that follow another one.
 const N400_EARLY = { href: "/tools/n400-early-filing", label: "The first day you can file your N-400 for citizenship" };
+const N400_DAYS = { href: "/tools/n400-physical-presence", label: "Count your days outside the US for the N-400" };
 const formLink = (slug: string, label: string) => ({ href: `/uscis-processing-times/${slug}`, label });
 const ADJUST = formLink("i-485", "The I-485, the green card application that can follow");
 const EB5_DATES = { href: "/visa-bulletin", label: "When an EB-5 priority date is current, from the visa bulletin" };
@@ -423,6 +424,7 @@ const PAGES: readonly FormPage[] = [
     ],
     links: [
       { href: "/n400-by-field-office", label: "When yours is likely decided, at your field office" },
+      N400_DAYS,
       { href: "/guides/new-n-400-form", label: "What the new N-400 asks, and what to gather" },
       { href: "/guides/n-400-good-moral-character", label: "Benefits, child support, taxes and arrests: what can hurt an N-400" },
       HUB,

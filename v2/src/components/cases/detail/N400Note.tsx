@@ -31,6 +31,9 @@ export function N400EligibilityNote({ caseData, className }: { caseData: Record<
       <p>
         <Link href="/tools/n400-early-filing" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           How the day is counted <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Link>{" "}
+        <Link href="/tools/n400-physical-presence" className="link inline-flex min-h-11 items-center gap-1 font-semibold sm:ml-4">
+          Count your days outside the US <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
       </p>{" "}
       <SavedFactAsk uses={["n400"]} />
