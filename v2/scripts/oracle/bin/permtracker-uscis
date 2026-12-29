@@ -468,6 +468,7 @@ case "$job" in
     python3 scripts/ingest_uscis_h1b_reports.py || { rc=1; fail ingest_uscis_h1b_reports.py "a report didn't read; the stored copy stands"; }
     python3 scripts/ingest_uscis_siv.py || { rc=1; fail ingest_uscis_siv.py "a report didn't read; the stored copy stands"; }
     python3 scripts/ingest_uscis_annual_report.py || { rc=1; fail ingest_uscis_annual_report.py "a report didn't read; the stored copy stands"; }
+    python3 scripts/ingest_ohss_yearbook.py || { rc=1; fail ingest_ohss_yearbook.py "a file didn't read; the stored copy stands"; }
     # DOL's H-2A wage rates by state: one page read a day, a file only when a new one is listed.
     python3 scripts/ingest_dol_aewr.py || { rc=1; fail ingest_dol_aewr.py "a table didn't read; the stored copy stands"; }
     # Then our figures scored against DOL's (figure_scores, D11): a few reads, a few rows.

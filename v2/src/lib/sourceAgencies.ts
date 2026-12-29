@@ -101,7 +101,7 @@ const RULES: ReadonlyArray<[RegExp, AgencyKey | "reports"]> = [
     /^(perm|pwd?|lca|h2a|h2b|cw1|seasonal|bls|oflc|whd|osha|dol)-|^(daily-decisions|entities|stage-cohorts|live-recent|decisions-observed|review-stages|rfi-funnel|processing-times|debarments|onet|taa-petitions|policy-notices-(oflc|dol|oig|balca))$/,
     "dol",
   ],
-  [/^(policy-notices(-(pi|wh|congress|dockets))?|policy-comments|rule-pipeline(-agenda)?|census-geo|bea-rpp|ppp-loans|sam-exclusions)$/, "federal"],
+  [/^(policy-notices(-(pi|wh|congress|dockets))?|policy-comments|rule-pipeline(-agenda)?|census-geo|bea-rpp|ppp-loans|sam-exclusions|ohss-yearbook)$/, "federal"],
 ];
 
 /** The agency (or "reports") a dataset comes from, or null for one no rule names. */

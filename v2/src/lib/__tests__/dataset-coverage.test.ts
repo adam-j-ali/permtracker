@@ -148,10 +148,11 @@ describe("dataset coverage", () => {
     // 102 with DOL's H-2A wage rates by state (dol-aewr, Dec 29 2026).
     // 103 with USCIS's Afghan and Iraqi special immigrant report (uscis-siv, Dec 29 2026).
     // 104 with USCIS's annual report tables (uscis-annual-report, Dec 29 2026).
+    // 105 with Homeland Security's immigration yearbook (ohss-yearbook, Dec 29 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());
-    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(104);
+    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(105);
     const read = new Set<string>();
     for (const f of ["ingest_warn.py", "warn_states.py"]) {
       const src = readFileSync(join(ROOT, "scripts", f), "utf8");

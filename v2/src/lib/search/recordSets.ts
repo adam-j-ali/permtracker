@@ -31,6 +31,7 @@ import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { AEWR_DOC } from "@/lib/aewr";
+import { OHSS_DOC } from "@/lib/ohssYearbook";
 import { ANNUAL_REPORT_DOC } from "@/lib/uscisAnnualReport";
 import { SIV_DOC } from "@/lib/siv";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
@@ -3027,6 +3028,120 @@ const ONLINE_FILINGS: RecordSet = {
   source: "From USCIS's yearly statistical report. Which forms can be filed online has grown year by year.",
 };
 
+/** Homeland Security's yearbook tables (perm_docs, scripts/ingest_ohss_yearbook.py), rounded to the nearest 10. */
+const OHSS_SOURCE = "From Homeland Security's Yearbook of Immigration Statistics and its state data file, rounded to the nearest 10. A withheld figure is blank.";
+
+/** A row per country and year from one of the yearbook's by-country-of-birth tables. */
+const OHSS_COUNTRY_YEARS = (table: string) =>
+  `(SELECT json_extract(c.value, '$.name') AS country, json_extract(d.json, '$.${table}.years[' || v.key || ']') AS fy, v.value AS people ` +
+  `FROM perm_docs AS d, json_each(d.json, '$.${table}.countries') AS c, json_each(c.value, '$.values') AS v ` +
+  `WHERE d.key = '${OHSS_DOC}') AS ohss_${table}`;
+
+const ohssCountrySet = (table: string, key: string, label: string, people: string): RecordSet => ({
+  key,
+  label,
+  one: "country and year",
+  many: "countries and years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: OHSS_COUNTRY_YEARS(table),
+  fields: [
+    { key: "country", label: "Country of birth", kind: "text", sql: "country", words: true, group: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2015 },
+    count("people", people),
+  ],
+  title: "country",
+  tie: ["country", "fy"],
+  sort: { key: "people", dir: "desc" },
+  lead: ["fy", "people"],
+  source: OHSS_SOURCE,
+});
+
+const GREEN_CARD_COUNTRIES = ohssCountrySet("greenCards", "green-cards-by-country", "Green cards granted by country of birth", "Green cards");
+const CITIZEN_COUNTRIES = ohssCountrySet("citizens", "new-citizens-by-country", "New citizens by country of birth", "People naturalized");
+
+const GREEN_CARD_MIX: RecordSet = {
+  key: "green-cards-by-country-and-kind",
+  label: "Green cards by country of birth and kind, newest year",
+  one: "country",
+  many: "countries",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT c.key AS country, json_extract(d.json, '$.fy') AS fy, ` +
+    ["relatives", "family", "employment", "diversity", "refugees", "other"]
+      .map((as, i) => `json_extract(c.value, '$[${i}]') AS ${as}`)
+      .join(", ") +
+    ` FROM perm_docs AS d, json_each(d.json, '$.classesByCountry.countries') AS c WHERE d.key = '${OHSS_DOC}') AS ohss_mix`,
+  fields: [
+    { key: "country", label: "Country of birth", kind: "text", sql: "country", words: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2024 },
+    count("employment", "Employment preferences"),
+    count("relatives", "Immediate relatives of citizens"),
+    count("family", "Family preferences"),
+    count("diversity", "Diversity visa"),
+    count("refugees", "Refugees and asylees"),
+    count("other", "Other"),
+  ],
+  title: "country",
+  tie: ["country"],
+  sort: { key: "employment", dir: "desc" },
+  lead: ["employment", "relatives", "family"],
+  source: OHSS_SOURCE,
+};
+
+const STATE_IMMIGRATION: RecordSet = {
+  key: "green-cards-by-state",
+  label: "Green cards, new citizens and refugees by state",
+  one: "state and year",
+  many: "states and years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT ` +
+    ["state", "fy", "greenCards", "adjustments", "newArrivals", "naturalizations", "refugees", "asylees"]
+      .map((k) => `json_extract(r.value, '$.${k}') AS ${k}`)
+      .join(", ") +
+    ` FROM perm_docs AS d, json_each(d.json, '$.states') AS r WHERE d.key = '${OHSS_DOC}') AS ohss_states`,
+  fields: [
+    { key: "state", label: "State", kind: "text", sql: "state", words: true, group: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2013 },
+    count("greenCards", "Green cards"),
+    count("adjustments", "Granted inside the US"),
+    count("newArrivals", "New arrivals"),
+    count("naturalizations", "New citizens"),
+    count("refugees", "Refugee arrivals"),
+    count("asylees", "Granted asylum"),
+  ],
+  title: "state",
+  tie: ["state", "fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "greenCards", "naturalizations"],
+  source: OHSS_SOURCE,
+};
+
+const IMMIGRATION_HISTORY: RecordSet = {
+  key: "green-cards-and-citizens-since-1820",
+  label: "Green cards and new citizens every year since 1820",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from:
+    `(SELECT json_extract(r.value, '$.fy') AS fy, json_extract(r.value, '$.greenCards') AS greenCards, json_extract(r.value, '$.citizens') AS citizens ` +
+    `FROM perm_docs AS d, json_each(d.json, '$.history') AS r WHERE d.key = '${OHSS_DOC}') AS ohss_history`,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 1820 },
+    count("greenCards", "Green cards"),
+    count("citizens", "New citizens"),
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["greenCards", "citizens"],
+  source: OHSS_SOURCE,
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3983,6 +4098,11 @@ export const RECORD_SETS: readonly RecordSet[] = [
   SIV,
   FEAR_YEARS,
   ONLINE_FILINGS,
+  GREEN_CARD_COUNTRIES,
+  GREEN_CARD_MIX,
+  CITIZEN_COUNTRIES,
+  STATE_IMMIGRATION,
+  IMMIGRATION_HISTORY,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,
