@@ -90,8 +90,9 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
     }
   }
 
-  const select = (id: string, label: string, value: string, onChange: (v: string) => void, options: React.ReactNode) => (
-    <div>
+  // The visa's names are long, so it takes a row of its own.
+  const select = (id: string, label: string, value: string, onChange: (v: string) => void, options: React.ReactNode, wrap?: string) => (
+    <div className={wrap}>
       <Label htmlFor={id}>{label}</Label>{" "}
       <select id={id} required value={value} onChange={(e) => onChange(e.target.value)} className={`mt-2 w-full ${FIELD_BOX}`}>
         {options}
@@ -113,7 +114,7 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
             The State Department updates its Global Visa Wait Times table about once a month. We&apos;ll email you when it prints a
             different figure for the consulate and visa you pick, until you stop.
           </p>{" "}
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
             {select(
               ids.country,
               "Country",
@@ -155,6 +156,7 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
                   {c.label}
                 </option>
               )),
+              "sm:col-span-2",
             )}
           </div>{" "}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end [&>*]:min-w-0">
