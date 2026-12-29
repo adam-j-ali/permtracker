@@ -1,0 +1,196 @@
+{
+  "asOf": "2026-12-29",
+  "floor": 5,
+  "forms": {
+    "I-485": {
+      "people": 298,
+      "codes": {
+        "FTA0": {
+          "people": 276,
+          "newest": 76,
+          "next": [
+            {
+              "code": "FTA0",
+              "people": 136,
+              "days": 78
+            },
+            {
+              "code": "H008",
+              "people": 104,
+              "days": 2
+            },
+            {
+              "code": "FTA1",
+              "people": 71,
+              "days": 12
+            }
+          ]
+        },
+        "H008": {
+          "people": 154,
+          "newest": 145,
+          "next": [
+            {
+              "code": "LDA",
+              "people": 8,
+              "days": 4
+            },
+            {
+              "code": "H008",
+              "people": 8,
+              "days": 3
+            }
+          ]
+        },
+        "FTA1": {
+          "people": 90,
+          "newest": 47,
+          "next": [
+            {
+              "code": "H008",
+              "people": 33,
+              "days": 6
+            },
+            {
+              "code": "FTA1",
+              "people": 26,
+              "days": 50
+            }
+          ]
+        },
+        "IAF": {
+          "people": 82,
+          "newest": 5,
+          "next": [
+            {
+              "code": "FTA0",
+              "people": 67,
+              "days": 28
+            },
+            {
+              "code": "H008",
+              "people": 6,
+              "days": 2
+            }
+          ]
+        },
+        "FJ": {
+          "people": 15,
+          "newest": 5,
+          "next": []
+        },
+        "HA": {
+          "people": 14,
+          "newest": 7,
+          "next": [
+            {
+              "code": "H008",
+              "people": 7,
+              "days": 18
+            },
+            {
+              "code": "HA",
+              "people": 5,
+              "days": 7
+            }
+          ]
+        },
+        "IKA": {
+          "people": 9,
+          "newest": 1,
+          "next": [
+            {
+              "code": "HA",
+              "people": 7,
+              "days": 9
+            }
+          ]
+        },
+        "LDA": {
+          "people": 9,
+          "newest": 8,
+          "next": []
+        },
+        "IMAG": {
+          "people": 6,
+          "newest": 0,
+          "next": [
+            {
+              "code": "FTA0",
+              "people": 6,
+              "days": 17
+            }
+          ]
+        }
+      }
+    },
+    "I-140": {
+      "people": 16,
+      "codes": {
+        "FTA0": {
+          "people": 15,
+          "newest": 4,
+          "next": [
+            {
+              "code": "FTA0",
+              "people": 7,
+              "days": 108
+            },
+            {
+              "code": "FTA1",
+              "people": 7,
+              "days": 7
+            }
+          ]
+        },
+        "FTA1": {
+          "people": 8,
+          "newest": 3,
+          "next": []
+        },
+        "H008": {
+          "people": 7,
+          "newest": 6,
+          "next": []
+        }
+      }
+    },
+    "I-765": {
+      "people": 16,
+      "codes": {
+        "FTA0": {
+          "people": 9,
+          "newest": 2,
+          "next": []
+        },
+        "SA": {
+          "people": 8,
+          "newest": 4,
+          "next": [
+            {
+              "code": "LDA",
+              "people": 6,
+              "days": 5
+            }
+          ]
+        },
+        "IAF": {
+          "people": 7,
+          "newest": 0,
+          "next": [
+            {
+              "code": "FTA0",
+              "people": 6,
+              "days": 14
+            }
+          ]
+        },
+        "LDA": {
+          "people": 6,
+          "newest": 4,
+          "next": []
+        }
+      }
+    }
+  }
+}

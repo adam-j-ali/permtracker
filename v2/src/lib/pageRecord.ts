@@ -90,7 +90,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-account-reader",
     llms: "data",
     about:
-      "Paste what your own USCIS online account shows (the case data your own browser received from your USCIS account, or the list of updates) and see each update by date with what its code means, or look up any code in a searchable list (FTA0, FTA1, IAF, H008 and hundreds more). Each meaning says where it comes from: USCIS's own code lists, our reading of people's own updates, or that USCIS doesn't say. It runs in the browser and never signs in. Nothing is sent unless you tick a box to save the updates to a green card timeline. That keeps each update's day, form and code, never a name, A-Number, date of birth, address or receipt number, and each timeline is checked before it shows.",
+      "Type a receipt number to open your own case data at USCIS in your own browser (what people call checking the USCIS API), paste what it shows, and see each update by date, silent ones too, with what its code means and what usually came next for other people, by our own count. Or look up any code in a searchable list (FTA0, FTA1, IAF, H008 and hundreds more). Each meaning says where it comes from: USCIS's own code lists, our reading of people's own updates, or that USCIS doesn't say. It runs in the browser and never signs in. Nothing is sent unless you tick a box to save the updates to a green card timeline. That keeps each update's day, form and code, never a name, A-Number, date of birth, address or receipt number, and each timeline is checked before it shows.",
   },
   {
     path: "/uscis-case-statuses",

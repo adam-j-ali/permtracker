@@ -199,6 +199,7 @@ OWN = re.compile(r"\b(my|mine|our|i'm|i am|i got|we got|got my|received my|i rec
                  r"^\W*(?:finally\W*)?(?:perm|(?:i[- ]?)?140|(?:i[- ]?)?485|gc|green\s*card)\s+(?:is\s+)?(?:certified|approved|denied)\b",
                  re.I)
 # What may sit between a label and its date: punctuation and a word or two like "date", "on", "is" or "in".
+_DQ_SINCE = re.compile(r"\b(?:since|from)\b", re.I)
 BETWEEN = re.compile(r"^[\s:;=\-\u2013\u2014\uff1a,.()#*]*(?:(?:date|dt|on|is|was|in|of|at|as|notice|notification|received)\b"
                      r"[\s:;=\-\u2013\u2014\uff1a,.()#*]*){0,2}$",
                      re.I)
@@ -264,13 +265,24 @@ def _h1b_premium(t: str) -> str | None:
     return None
 
 
+_PREMIUM_NO = re.compile(r"\bpremium\b[^:\n]{0,20}:\s*no\b", re.I)
+# A line that dates the premium step itself ("PP: 5/21", "Premium ... received June 13"), never a "PP" in a title.
+_PREMIUM_DAY = re.compile(r"^\W*(?:pp\b|premium\b)|\b(?:pp|premium[^\n:]{0,30})\s*(?::|was received)", re.I)
+_IMMIGRANT = re.compile(r"\b(?:i[- ]?)?140\b|\bniw\b|\beb[- ]?[1-3]", re.I)
+
+
 def _paper_premium(t: str, out: dict) -> tuple[str, str] | None:
-    """(the field, what it says) for the premium of an OPT, a STEM OPT or a student's I-539, as the post says it: only
-    when it's the one petition the post dates that can have premium, so the word can be nobody else's."""
-    dated = {p for p in ("i140", "h1b", "opt", "stem", "i539") if any(k.startswith(f"{p}_") for k in out)}
-    if len(dated) != 1 or not dated <= {"opt", "stem", "i539"}:
+    """(the field, what it says) for the premium of an OPT, a STEM OPT, a student's I-539 or an O-1, as the post says
+    it: only when it's the one petition the post dates that can have premium, so the word can be nobody else's."""
+    dated = {p for p in ("i140", "h1b", "opt", "stem", "i539", "o1") if any(k.startswith(f"{p}_") for k in out)}
+    if len(dated) != 1 or not dated <= {"opt", "stem", "i539", "o1"}:
         return None
-    said = ("after filing" if UPGRADED.search(t) else "none" if NOT_PREMIUM.search(t) else "yes" if PREMIUM.search(t) else None)
+    if "o1" in dated and _IMMIGRANT.search(t):
+        return None  # the premium may be the immigrant petition's
+    filed = next((v for k, v in out.items() if k.endswith("_filed") and k.split("_", 1)[0] in dated), "")
+    later = any(_from_match(m, "mdy") and len(filed) == 10 and _from_match(m, "mdy")[0][-5:] > filed[-5:]
+                for line in t.split("\n") if _PREMIUM_DAY.search(line) for m in DATE_RE.finditer(line))
+    said = ("after filing" if UPGRADED.search(t) or later else "none" if NOT_PREMIUM.search(t) or _PREMIUM_NO.search(t) else "yes" if PREMIUM.search(t) else None)
     return (f"{dated.pop()}_premium", said) if said else None
 
 
@@ -340,8 +352,10 @@ SUPPLEMENT_J = re.compile(r"\b(?:form\s+)?(?:i[- ]?)?485\s*[-–]?\s*(?:j\b|\(\s
                           r"|\bsupp?(?:l(?:ement)?)?\.?\s*[-–]?\s*\(?j\b\)?", re.I)
 
 NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit",
-              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete", "opt_filed", "stem_filed", "i539_filed"}
-AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180, "consular_interview": 180}
+              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete", "opt_filed", "stem_filed", "i539_filed",
+              "n400_filed", "i751_filed", "i129f_filed", "o1_filed", "h4_filed", "h4_ead_filed"}
+AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180, "consular_interview": 180,
+            "n400_biometrics": 180, "n400_interview": 180, "n400_oath": 180, "i751_biometrics": 180, "i751_interview": 180}
 RECENT_DAYS = 120
 ANNOUNCED_WITHIN = 60  # a post giving only a decision day tells news: that day is within two months of the post
 IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_filed", "perm_audit"),
@@ -351,6 +365,13 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("perm_filed", "perm_rfi"), ("perm_rfi", "perm_rfi_answered"), ("perm_rfi", "perm_decided"),
             ("i485j_filed", "i485j_approved"), ("opt_filed", "opt_approved"), ("opt_approved", "opt_card"),
             ("stem_filed", "stem_approved"), ("stem_approved", "stem_card"), ("i539_filed", "i539_approved"),
+            # The forms beside the case (read by `_beside`).
+            ("n400_filed", "n400_biometrics"), ("n400_filed", "n400_interview"), ("n400_interview", "n400_approved"),
+            ("n400_filed", "n400_approved"), ("n400_filed", "n400_denied"), ("n400_filed", "n400_oath"),
+            ("n400_interview", "n400_oath"), ("n400_approved", "n400_oath"), ("i751_filed", "i751_biometrics"),
+            ("i751_filed", "i751_interview"), ("i751_filed", "i751_approved"), ("i751_interview", "i751_approved"),
+            ("i751_filed", "i751_denied"), ("i129f_filed", "i129f_approved"), ("o1_filed", "o1_approved"),
+            ("h4_filed", "h4_approved"), ("h4_ead_filed", "h4_ead_approved"),
             # The H-1B petition, and the family road to a consulate.
             ("h1b_filed", "h1b_rfe_issued"), ("h1b_rfe_issued", "h1b_rfe_answered"), ("h1b_rfe_answered", "h1b_decided"),
             ("h1b_filed", "h1b_decided"), ("i130_receipt", "i130_decided"), ("i130_decided", "nvc_case"),
@@ -660,7 +681,12 @@ def _label_before(t: str, matches: list, i: int, kind: str):
         moved = [lb for lb in LABEL_RE.finditer(line) if lb.lastgroup == "transfer"][-1:]
         if moved and BETWEEN.match(line[moved[0].end():]):
             return _named_step(moved[0], line[:moved[0].start()], t, kind)
-    if not labels or not BETWEEN.match(window[labels[-1].end():]):
+    if not labels:
+        return None
+    gap = window[labels[-1].end():]
+    if labels[-1].lastgroup == "nvc_complete":
+        gap = _DQ_SINCE.sub(" on ", gap)  # "DQ since March 2026": the day it has stood from
+    if not BETWEEN.match(gap):
         return None
     label = labels[-1].lastgroup
     label_at = m.start() - len(window) + labels[-1].start()
@@ -782,7 +808,10 @@ def _one_filing(old: tuple[str, bool], new: tuple[str, bool]) -> tuple[str, bool
 
 
 PAPER_STEPS = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
-               "stem_card", "i539_filed", "i539_approved")
+               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
+               "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied", "n400_filed",
+               "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath", "h4_filed",
+               "h4_approved", "h4_ead_filed", "h4_ead_approved")
 DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided", "priority_date", "i140_receipt",
              "i140_rfe_issued", "i140_rfe_answered", "i140_decided", "i485_receipt", "biometrics", "ead", "ap", "transfer",
              "interview_scheduled", "interview", "i485_decided", "card",
@@ -832,7 +861,7 @@ def _without_bad_spares(out: dict) -> dict:
     """The reading without any spare step that contradicts the order of the steps around it."""
     bad = {f for a, b in IN_ORDER if a in out and b in out and not _earlier(out[a], out[b]) for f in (a, b) if f in SPARE_STEPS}
     return {k: v for k, v in out.items() if k not in bad}
-NEW_DECISIONS = frozenset({"i130_decision", "h1b_decision", "consular_outcome", "h1b_premium"})
+NEW_DECISIONS = frozenset({"i130_decision", "h1b_decision", "consular_outcome", "h1b_premium", "h4_ead_route"})
 # An I-130 and an I-485 named together on one line, other forms of the package between them ("I-485 and I-130 filed
 # concurrently", "130 & 485 submitted", "i765, i485, i130 submitted"): the line's date is both forms' step.
 _PACKAGE = r"(?:[\s,&/+]+(?:and\s+)?(?:i[- ]?)?(?:131|765|864|693)\b)*[\s,&/+]+(?:and\s+)?(?:i[- ]?)?"
@@ -876,14 +905,16 @@ OUTCOME_FIELDS = ("consular_outcome",)
 LONE_DECISION_DAYS = ("visa_issued",)  # a day that is itself a decision, like a "<form>_decided"
 
 
-def sound(out: dict, posted: dt.date, own: bool) -> bool:
+def sound(out: dict, posted: dt.date, own: bool, partial: bool = False) -> bool:
     """The checks every reading of a post must pass, however it was read.
 
     A date, and either a second date or a decision the poster gives as their own; no date before 2000 or after the post
-    (an appointment may be ahead); a lone decision day within two months of the post; the steps in order."""
+    (an appointment may be ahead); a lone decision day within two months of the post; the steps in order. With
+    `partial`, the poster's own single step passes too: it is stored to join their later posts and never listed
+    (build_reported_cases.py)."""
     dates = [f for f in DATE_KEYS if out.get(f)]
     decisions = [f for f in out if f.endswith("_decision") or f in OUTCOME_FIELDS]
-    if not dates or (len(dates) < 2 and not (decisions and own)):
+    if not dates or (len(dates) < 2 and not (own and (decisions or partial))):
         return False
     for f in dates:
         v = out[f]
@@ -983,8 +1014,298 @@ OTHER_MOVED = re.compile(r"\b(?:i[- ]?)?(?:765|131|539|130|140|129)\b|\bead\b|\b
 I485_NAMED = re.compile(r"\b(?:i[- ]?)?485\b|\baos\b", re.I)
 
 
-def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
-    """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'."""
+# The forms beside a green card case, read since Dec 29 2026: the N-400, the I-751, the K-1's I-129F, an O-1 petition, a
+# student's OPT and STEM OPT, an H-4 and any other I-539. Their posts are bare timelines ("Applied 3/4, Biometrics 4/1,
+# Interview 5/3, Oath 6/1"), so whose step a date is comes from the form named nearest it: on its own line, else on the
+# heading or dated line above, else the post's one form. A post giving the old green card's days beside them keeps those
+# days on the green card, and no day of one of these forms is ever read as an I-485's.
+_FORM_NAMES = (
+    ("stem", r"\bstem\s*(?:opt)\b|\bstem\s+(?:extension|ead)\b|\bopt\s+(?:stem\s+)?extension\b"),
+    ("opt", r"\bopt\b"),
+    ("h4ead", r"\bh[- ]?4\s*ead\b|\bh[- ]?4\b[^.\n]{0,12}\b(?:ead|i-?765|work\s*permit)\b|\bi[- ]?765\b[^.\n]{0,20}\bh[- ]?4\b"),
+    ("h4", r"\bh[- ]?4\b"),
+    ("n400", r"\bn[- ]?400\b|\bnaturali[sz]\w*|\bcitizenship\s+(?:application|interview|test)\b|\boath\b"),
+    ("i751", r"\b(?:i[- ]?|1-)?751\b|\bremov\w*\s+(?:of\s+)?(?:the\s+)?conditions\b|\broc\b"),
+    ("i129f", r"\b(?:i[- ]?)?129[- ]?f\b|\bk[- ]?1\b|\bfianc[eé]\w*"),
+    ("o1", r"\bo[- ]?1[ab]?\b(?![- ]?\d)"),
+    ("i539", r"\b(?:i[- ]?)?539\b"),
+    # Another petition's name: its steps stay where the rest of the reader puts them.
+    ("other", r"\b(?:i[- ]?)?(?:485j?|130|140)\b|\baos\b|\badjustment\b|\bperm\b|\bpwd\b|\bh-?1b?\b|\bi[- ]?129\b(?![- ]?f)"
+              r"|\bnvc\b|\bds-?260\b|\bi[- ]?131\b|\b(?:eb[- ]?[1-5]\w*|niw)\b"
+              r"|\bf?[- ]?2[ab]\b|\b(?:ir|cr)[- ]?[1-7]\b|\bupgrad\w*\s+(?:to\s+)?(?:f[- ]?[1-4]|ir|cr|spouse)\b"),
+    # The card itself: in passing ("I'm a green card holder") it names no step.
+    ("gc", r"\bgreen\s*card\b|\bgc\b"),
+)
+_FORM_RE = re.compile("|".join(f"(?P<{n}>{p})" for n, p in _FORM_NAMES), re.I)
+_BESIDE = frozenset({"stem", "opt", "h4ead", "h4", "n400", "i751", "i129f", "o1", "i539"})
+# The forms whose names are a status as often as a filing: read only in a post about nothing of the green card.
+_STATUS_LIKE = frozenset({"stem", "opt", "h4ead", "h4", "o1", "i539"})
+_NAMED_ONLY = _STATUS_LIKE
+# Words an I-485 writes and a status-like form's post doesn't: beside them the form named is only the status held.
+_ADJUSTING = re.compile(r"\b(?:rd|pd|priority\s+date|transferr?\w*|fo|field\s+office|concurrent\w*|adjust\w*)\b", re.I)
+# A K-1 the person came on ("on a K1", "from K-1") is how they entered, never the petition these days are about.
+_ENTRY_BEFORE = re.compile(r"\b(?:on|from|with)\s+(?:a\s+|the\s+|my\s+)?$", re.I)
+# "On STEM OPT", "from OPT", "to STEM OPT": the status a person holds or moved to, no petition of these days.
+_STATUS_BEFORE = re.compile(r"\b(?:on|from|to|under)\s+(?:a\s+|the\s+|my\s+)?$", re.I)
+# A form still ahead of the person ("a 2 year card until the I-751"): its name says nothing about the post's days.
+_STILL_AHEAD = re.compile(r"\b(?:until|till|before|then|later|future|eligible\s+(?:for|to\s+file))\s+(?:the\s+|my\s+|an?\s+|to\s+file\s+)?$", re.I)
+HEADING_CHARS = 60  # a line this short naming a form, with no date, heads the lines under it
+# The steps only these forms' posts name, beside the reader's own labels.
+_SIDE_LABEL = re.compile(
+    r"\b(?P<oath_notice>oath(?:\s*ceremony)?\s*(?:notice|letter|scheduled|schedule)(?:\s*(?:mailed|received|sent|date|on|for))?)\b"
+    r"|\b(?P<oath>oath(?:\s*ceremony)?(?:\s*(?:date|on))?|sworn(?:\s*in)?(?:\s*on)?)\b"
+    r"|\b(?P<noa2>noa\s*-?2(?:\s*(?:received|date))?)\b"
+    r"|\b(?P<card_in_hand>(?:card|ead)\s*(?:was\s*)?(?:received|delivered|arrived|in\s*hand)(?:\s*(?:date|on))?)\b", re.I)
+# What a day still to come or a plan reads like, just before its label.
+_NOT_YET = re.compile(r"\b(?:will|plan\w*|eligib\w*|can|could|going\s+to|hop\w*|expect\w*|want\w*|due|not\s+yet|apply\s+on)\b", re.I)
+# What may sit between these forms' label and its date besides BETWEEN's words: the form's own name and "for my".
+_FILLER = re.compile(r"\b(?:for|my|our|the|a|an|online|application|form|petition)\b", re.I)
+_FIELDS = {
+    "n400": {"filed": "n400_filed", "bio": "n400_biometrics", "interview": "n400_interview", "approved": "n400_approved",
+             "denied": "n400_denied", "oath": "n400_oath"},
+    "i751": {"filed": "i751_filed", "bio": "i751_biometrics", "interview": "i751_interview", "approved": "i751_approved",
+             "denied": "i751_denied"},
+    "i129f": {"filed": "i129f_filed", "approved": "i129f_approved"},
+    "o1": {"filed": "o1_filed", "approved": "o1_approved"},
+    "opt": {"filed": "opt_filed", "approved": "opt_approved", "card": "opt_card"},
+    "stem": {"filed": "stem_filed", "approved": "stem_approved", "card": "stem_card"},
+    "h4": {"filed": "h4_filed", "approved": "h4_approved"},
+    "h4ead": {"filed": "h4_ead_filed", "approved": "h4_ead_approved"},
+    "i539": {"filed": "i539_filed", "approved": "i539_approved"},
+}
+# A reader label as (form it names or None, step). A label that names another petition isn't here, so it stays as read.
+_STEP_OF = {"filed": "filed", "received": "filed", "decided": "approved", "denied": "denied", "biometrics": "bio",
+            "interview": "interview", "interview_notice": "notice", "ead": "approved", "card": "card", "oath": "oath",
+            "oath_notice": "oath_notice", "noa2": "approved", "card_in_hand": "card"}
+_NAMED_STEP = {f"{f}_{s}": (f, s) for f in ("opt", "stem") for s in ("filed", "approved", "card")}
+_NAMED_STEP.update({"i539_filed": ("i539", "filed"), "i539_approved": ("i539", "approved")})
+# A post's own words on how an H-4 work permit went in (convex/lib/communityTimeline.ts h4EadRoute's two answers).
+_WITH_I539 = re.compile(r"\b(?:bundl\w*|concurrent\w*|together\s+with|along\s+with|filed\s+with|with\s+(?:my\s+)?(?:i-?539|h-?4\s+ext\w*))", re.I)
+_ALONE = re.compile(r"\b(?:stand[- ]?alone|ead\s+only|only\s+(?:the\s+)?h-?4\s*ead|separately)\b", re.I)
+
+
+def _forms_in(text: str) -> list[tuple[int, str]]:
+    return [(m.start(), m.lastgroup) for m in _FORM_RE.finditer(text) if not _STILL_AHEAD.search(text[:m.start()])
+            and not (m.lastgroup == "i129f" and _ENTRY_BEFORE.search(text[:m.start()]))
+            and not (m.lastgroup in ("stem", "opt") and _STATUS_BEFORE.search(text[:m.start()]))]
+
+
+def _post_form(t: str) -> str | None:
+    """The one form beside the case the whole post is about, or None: a second one, or another petition, leaves it to
+    each line. A status-like form isn't the post's own beside the green card either."""
+    named = {f for _p, f in _forms_in(t)}
+    mine = named & _BESIDE
+    if "h4ead" in mine:
+        mine -= {"h4"}
+    if len(mine) != 1 or "other" in named:
+        return None
+    form = mine.pop()
+    return None if form in _STATUS_LIKE and ("gc" in named or _ADJUSTING.search(t)) else form
+
+
+def _last_form(words: str) -> str | None:
+    """The form named last in a date's own words, within its sentence."""
+    found = _forms_in(words[words.rfind(". ") + 1:])
+    return found[-1][1] if found else None
+
+
+# What "received" or "submitted" names when it isn't the form: a request, a notice, an answer, an inquiry.
+_NOT_THE_FORM = re.compile(r"\W*(?:an?\s+)?(?:\w+\s+){0,2}(?:rfe|notice|response|inquiry|request|reply|extension\s+letter)\b", re.I)
+_ACCOUNT_SCHEDULED = re.compile(r"\bwe\s+scheduled\b", re.I)
+_PETITION = re.compile(r"129|\bnoa\s*-?\s*2\b|\bpetition\b", re.I)
+_UPGRADE_BEFORE = re.compile(r"\bupgrad\w*[^\n]{0,40}$", re.I)
+# The account history's own receipt sentence: its screenshot's dates are often read apart from their lines.
+_ACCOUNT_RECEIPT = re.compile(r"\bsent\s+you\s+a\s+receipt\s+notice\b", re.I)
+_BIO_NOTICE = re.compile(r"\bnotice\s*(?:date\s*)?[:\-]?\s*(?:on\s+)?$", re.I)
+_PENDING_APPROVAL = re.compile(r"\bpending\s+approval\s*(?:on|as\s+of|since)?\s*[:\-]?\s*$", re.I)
+_EITHER_OUTCOME = re.compile(r"\bapproval\s+or\s+denial\b[^\n\d]{0,10}\n?[^\n\d]{0,10}$", re.I)
+_PREMIUM_NOTICE = re.compile(r"\bfiled\s+under\s+(?:the\s+)?premium\b", re.I)
+_MOVED_APPOINTMENT = re.compile(r"\b(?:resched\w*|cancel\w*|postpon\w*|de-?scheduled)\b", re.I)
+_INTERVIEW_NOTICE = re.compile(r"\bnotice\s+(?:of\s+|for\s+)?(?:\w+\s+)?interview\b"
+                               r"|\breceived\s+(?:an?\s+|my\s+|the\s+)?interview\s+(?:letter|notif\w*|invit\w*|schedul\w*|appointment)\b", re.I)
+# "Naturalization" alone is as often the petitioner becoming a citizen: beside another petition it heads nothing.
+_BARE_CITIZEN = re.compile(r"\bnaturali[sz]\w*", re.I)
+
+
+def _side_labels(text: str) -> list[re.Match]:
+    """The labels a form beside the case can take: a bare "EAD" names the card, never its approval, and "received" before
+    "RFE" is a request's arrival, never a filing."""
+    return [x for x in (*_SIDE_LABEL.finditer(text), *LABEL_RE.finditer(text))
+            if not (x.lastgroup == "ead" and not re.search(r"approv|receiv", x.group(0), re.I))
+            and not (x.lastgroup in ("received", "filed") and not x.group(0).lower().startswith("receipt")
+                     and _NOT_THE_FORM.match(text[x.end():]))]
+
+
+def _side_label(t: str, matches: list, i: int, after: bool):
+    """(label name, the words it sits in) for date i: a label right before it, or right after it on its line."""
+    if after:
+        seg, _ = _after_labels(t, matches, i)
+        found = sorted(_side_labels(seg), key=lambda x: (x.start(), -x.end()))
+        found = [x for x in found if x.start() <= STEP_NEAR]
+        return (found[0].lastgroup, seg) if found else (None, "")
+    window = _window(t, matches, i)
+    found = _side_labels(window)
+    if not found:
+        return None, ""
+    best = max(found, key=lambda x: (x.end(), x.end() - x.start()))
+    gap = _FILLER.sub(" ", _FORM_RE.sub(" ", window[best.end():]))
+    if not BETWEEN.match(gap) or _NOT_YET.search(window[max(0, best.start() - 25):best.start()]):
+        return None, ""
+    return best.lastgroup, window
+
+
+def _date_above(t: str, m: re.Match) -> bool:
+    """True when a date on its own line sits in a history that writes each date over its step, so the step on the line
+    above it is the previous date's: dates and step lines take turns, a date comes first and a step line comes after."""
+    lines = [x.strip() for x in t.split("\n")]
+    i = t.count("\n", 0, m.start())
+
+    def bare(k: int) -> bool:
+        return 0 <= k < len(lines) and len(DATE_RE.sub("", lines[k]).strip(" *-:.,_()|")) == 0 and bool(DATE_RE.search(lines[k]))
+
+    def step(k: int) -> bool:
+        return 0 <= k < len(lines) and not DATE_RE.search(lines[k]) and bool(LABEL_RE.search(lines[k]))
+
+    if not (bare(i) and step(i + 1)):
+        return False
+    while step(i - 1) and bare(i - 2):
+        i -= 2
+    return not step(i - 1)
+
+
+def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int], dict[str, str]]:
+    """(the dates that belong to a form beside the case, its fields read from them). A claimed date is never read as
+    the green card's; a field given two days at the same closeness (_RANKS) is left out."""
+    whole = _post_form(t)
+    if not any(f in _BESIDE for _p, f in _forms_in(t)):
+        return set(), {}
+    claimed: set[int] = set()
+    got: dict[str, dict[str, int]] = {}  # field -> day -> rank
+    context: str | None = None if whole == "i129f" else whole  # a K-1 post's bare days are as often the green card's
+    # A post headed by the I-485 is about it: a form named further down ("RFE (naturalization proof)") heads nothing.
+    carries = not I485_NAMED.search(t.split("\n", 1)[0])
+    pos = 0
+    for line in t.split("\n"):
+        start, pos = pos, pos + len(line) + 1
+        here = [k for k in range(len(matches)) if start <= matches[k].start() < pos]
+        headed = re.sub(r"\([^)]*\)?", " ", line)
+        if "other" in {f for _p, f in _forms_in(t)}:
+            headed = _BARE_CITIZEN.sub(" ", headed)
+        line_forms = [f for _p, f in _forms_in(headed)]
+        for i in here:
+            m = matches[i]
+            after = bool(_starts_line(t, m) and _after_labels(t, matches, i)[1]) or bool(
+                _starts_line(t, m) and _SIDE_LABEL.search(t[m.end():pos - 1][:STEP_NEAR + 20]))
+            label, words = _side_label(t, matches, i, after)
+            if label is None or not after and _date_above(t, m):
+                continue
+            if label in _NAMED_STEP:
+                form, step = _NAMED_STEP[label]
+            elif label in _STEP_OF:
+                step = _STEP_OF[label]
+                near = _forms_in(words[max(words.rfind(". ") + 1, 0):] if not after else words)
+                before = [f for p, f in _forms_in(line[:m.start() - start]) if f != "gc" or not near]
+                if step in ("oath", "oath_notice"):
+                    form = "n400"
+                else:
+                    form = (near[-1][1] if near else before[-1] if before else context)
+            else:
+                continue
+            if form == "opt" and whole == "stem":
+                form = "stem"  # "Stem Opt" cut at the window: the post names no other OPT
+            if form not in _BESIDE:
+                continue
+            if label in _STEP_OF and not near and not before and "other" in line_forms \
+                    and not _BESIDE.intersection(line_forms):
+                continue  # the line's own words name another petition, whatever heads the post
+            if step == "interview" and _INTERVIEW_NOTICE.search(words):
+                step = "notice"
+            if step in ("bio", "interview") and _ACCOUNT_SCHEDULED.search(t[max(0, m.start() - 90):m.start()]):
+                step = "notice"  # "We scheduled an appointment": the account's own line, dated the day it was sent
+            if form == "h4" and ("h4ead" in line_forms or step == "approved" and label == "ead"):
+                form = "h4ead"
+            if form == "i129f" and (step not in ("filed", "approved") or step == "approved" and not _PETITION.search(words)):
+                continue  # its consulate steps are the consulate's, and a bare "K-1 approved" is as often the visa
+            # A notice is its own step's day only while that step is still ahead.
+            if form == "h4" and "h4ead" in {f for _p, f in _forms_in(t)} and not re.search(r"ext|539|status", words, re.I):
+                continue  # beside an H-4 work permit, a bare H-4 step can't say which it is
+            field = _FIELDS[form].get({"notice": "bio" if label == "biometrics" else "interview",
+                                       "oath_notice": "oath"}.get(step, step))
+            # A status-like form in a post about something else claims a date only for a step it names right there.
+            if form in _NAMED_ONLY and whole != form and not (field and (label in _NAMED_STEP or form == _last_form(words))):
+                continue
+            if form in _NAMED_ONLY and form not in {f for _p, f in _forms_in(t[:pos])}:
+                continue  # a status named only after the dates is no heading for them
+            if step == "filed" and form in _STATUS_LIKE and label == "received" and _PREMIUM_NOTICE.search(t):
+                continue  # a premium notice's "received" day may be the upgrade's, not the filing's
+            claimed.add(i)
+            read = _from_match(m, order)
+            if not field or read is None:
+                continue
+            value, has_year = read
+            v = value if has_year else _with_year(value, field, posted)
+            if v is None or v < "2000" or len(v) == 10 and (dt.date.fromisoformat(v) - posted).days > AHEAD_OK.get(field, 1) \
+                    or len(v) == 7 and v > posted.isoformat()[:7] \
+                    or not has_year and dt.date.fromisoformat(v) > posted:
+                continue  # a day with no year is never one still to come
+            if field.endswith("_biometrics") and _BIO_NOTICE.search(t[max(0, m.start() - 60):m.start()]) \
+                    and not (len(v) == 10 and dt.date.fromisoformat(v) > posted):
+                continue  # a past day beside "appointment notice" is the day the letter came
+            if step in ("approved", "denied") and _EITHER_OUTCOME.search(t[max(0, m.start() - 60):m.start()]):
+                continue  # a tracker's "(Approval or Denial)" names a stage, never the outcome
+            if step == "approved" and _PENDING_APPROVAL.search(t[max(0, m.start() - 40):m.start()]):
+                continue
+            if step == "filed" and _ACCOUNT_RECEIPT.search(words) and any(
+                    other and other[1] and other[0] < v for other in (_from_match(x, order) for x in matches)):
+                continue  # a history's filing is its oldest day; with an older one beside it, this is a later line's
+            if step in ("notice", "oath_notice") and not (len(v) == 10 and dt.date.fromisoformat(v) > posted):
+                continue  # the day a notice was sent is no step of these forms
+            rank = next((r for fields, pattern, r in _RANKS if field.split("_", 1)[1] in fields and pattern.search(words)), 1)
+            if step == "filed" and _last_form(words) == form:
+                rank = max(rank, 2)  # a filing named with its form outranks a bare "received" or "submitted"
+            got.setdefault(field, {})[v] = max(rank, got.get(field, {}).get(v, 0))
+        named = {f for f in line_forms if f != "gc" or here}
+        if carries and named and (here or len(line) <= HEADING_CHARS):
+            context = named.pop() if len(named) == 1 else None
+    # The day a petition was moved to premium is the upgrade's, whatever an account's receipt line calls it.
+    upgraded = {read[0][-5:] for m in matches if _UPGRADE_BEFORE.search(t[:m.start()]) and (read := _from_match(m, order))
+                and len(read[0]) >= 5}
+    out: dict[str, str] = {}
+    for field, days in got.items():
+        if field.endswith("_filed"):
+            days = {d: r for d, r in days.items() if len(d) < 10 or d[-5:] not in upgraded}
+            if not days:
+                continue
+        top = max(days.values())
+        best = [d for d, r in days.items() if r == top]
+        best = [d for d in best if not any(o != d and o.startswith(d) for o in best)]  # a month gives way to its day
+        if field.endswith(("_interview", "_biometrics")) and top <= 1 and _MOVED_APPOINTMENT.search(t):
+            continue  # the appointment moved, and this may be the day it left
+        if len(best) == 1:
+            out[field] = best[0]
+    if "h4_ead_filed" in out or "h4_ead_approved" in out:
+        # Only a line about the H-4 says how its permit went in: an I-485 beside it is "filed with" plenty else.
+        said = [x for x in t.split("\n") if {f for _p, f in _forms_in(x)} & {"h4", "h4ead", "i539"} and not I485_NAMED.search(x)]
+        alone, together = any(_ALONE.search(x) for x in said), any(_WITH_I539.search(x) for x in said)
+        if alone != together:
+            out["h4_ead_route"] = "alone" if alone else "with-i539"
+    return claimed, out
+
+
+FIRST_PERSON = re.compile(r"\b(?:i|we|my|mine|our|i'm|i've)\b", re.I)
+# A consulate's own chat shortens its statements to "F2A DQ January 2025": a short one that asks nothing, names nobody else
+# and speaks of no queue is the writer's own.
+SHORT_STATEMENT = 80
+_NOT_OWN_DQ = re.compile(r"\?|\b(?:any(?:one|body)?|some(?:one|body)?|who|he|she|they|you|your|guys|up\s*to|until|before|after|"
+                         r"now|current|cases|cut[- ]?off|schedul\w*)\b", re.I)
+# A step a post tells of a relative's case: a single one can't be told from the poster's own, so it's never kept.
+KIN = re.compile(r"\b(?:wife|husband|spouse|partner|fianc[eé]e?|mom|mum|dad|mother|father|parents?|brother|sister"
+                      r"|son|daughter)(?:'s)?\b", re.I)
+
+
+def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool = False) -> dict | None:
+    """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'.
+    `partial` also returns the poster's own single step (sound)."""
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
     # owns the step after it, never the one on the line above).
     t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
@@ -1015,7 +1336,10 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     # biometrics and took a completed biometrics away).
     voted = lambda ts: ts is not None and not all(f in NO_VOTE for f, _d, _v in ts)  # noqa: E731
     date_first = sum(voted(a) for a in after) >= 2 and sum(voted(a) for a in after) > sum(voted(b) for b in before)
+    claimed, beside = _beside(t, matches, posted, post_order)
     for i, m in enumerate(matches):
+        if i in claimed:
+            continue
         if date_first:
             targets, from_after = after[i], True
             # A date inside a line ("PERM approved Jan 5, 2025") keeps the label before it, as a PD label does.
@@ -1083,7 +1407,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
             if decision_field and not put(decision_field, decision):
                 return None
 
-    out = _after_interview(out, t)
+    out = _after_interview({**out, **beside}, t)
     # The day an interview was scheduled is the interview only while it's still ahead of the post.
     notice = out.pop("interview_notice", None)
     if notice and "interview" not in out and len(notice) == 10 and dt.date.fromisoformat(notice) > posted:
@@ -1139,18 +1463,24 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         if len(filed) == 10 and len(out.get(permit, "")) == 10 and out[permit] < filed:
             del out[permit]
     own = bool(OWN.search(t)) and not ASKING.search(t)
+    # A single step may be asked about ("I filed on 3/2, how long?"), so it needs the poster's own words and no relative.
+    # Only a DQ day: a bare interview day in such a chat is as often one that was called off.
+    said = FIRST_PERSON.search(t) or kind == "consular" and len(t) <= SHORT_STATEMENT and not _NOT_OWN_DQ.search(t) \
+        and {f for f in DATE_KEYS if out.get(f)} == {"nvc_complete"}
+    partial = partial and bool(said) and not KIN.search(t)
+    own = own or partial
     out = _without_bad_spares(out)
-    if not sound(out, posted, own):
+    if not sound(out, posted, own, partial):
         out = _year_slip(out, at, posted)
-        if out is None or not sound(out, posted, own):
+        if out is None or not sound(out, posted, own, partial):
             return None
     # The steps read before Dec 14 2026 count only when they hold up on their own, as they had to then: a post read only
     # thanks to an I-130's, an H-1B's or the consulate's dates keeps just those (a free-form post's half-read I-485
     # steps would otherwise stand in for the model's whole reading).
     old_part = {k: v for k, v in out.items() if k not in NEW_STEP_FIELDS and k not in NEW_DECISIONS}
-    if old_part and len(old_part) < len(out) and not sound(old_part, posted, own):
+    if old_part and len(old_part) < len(out) and not sound(old_part, posted, own, partial):
         out = {k: v for k, v in out.items() if k not in old_part}
-        if not sound(out, posted, own):
+        if not sound(out, posted, own, partial):
             return None
     category = _category(t)
     if category:
@@ -1166,9 +1496,9 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         out[paper[0]] = paper[1]
     if "i539_filed" in out or "i539_approved" in out:
         kind_ = _i539_kind(t)
-        if kind_ == "h4":  # an H-4's I-539 is counted from the timelines saved on the site alone
-            out = {k: v for k, v in out.items() if not k.startswith("i539_")}
-            return out if sound(out, posted, own) else None
+        if kind_ == "h4":  # an H-4's I-539 is the H-4 extension's own step
+            out = {(k.replace("i539_", "h4_", 1) if k.startswith("i539_") else k): v for k, v in out.items()}
+            return out if sound(out, posted, own, partial) else None
         if kind_:
             out["i539_kind"] = kind_
     return out

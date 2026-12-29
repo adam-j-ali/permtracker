@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule for permtracker-uscis@refugees
+# State posts the refugee admissions report once a month, on no fixed day.
+[Timer]
+OnCalendar=*-*-* 10:05:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@refugees.service
+
+[Install]
+WantedBy=timers.target

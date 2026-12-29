@@ -93,7 +93,8 @@ PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "op
                "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered",
                "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
                "perm_audit_answered", "perm_audit_decided", "perm_reconsideration_asked", "perm_reconsideration_answered",
-               "perm_appeal_asked", "perm_appeal_answered", *STATUS_DATES)
+               "perm_appeal_asked", "perm_appeal_answered", "h4_filed", "h4_approved", "h4_ead_filed", "h4_ead_approved",
+               *STATUS_DATES)
 I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
@@ -216,6 +217,19 @@ LIKELY_DATES = 2
 def on_the_road(r: dict) -> bool:
     """Whether a record holds any date or decision of a green card case, rather than only papers beside one."""
     return any(r.get(f) for f in DATE_FIELDS + DECISION_FIELDS if f not in PAPER_DATES)
+
+
+# The sources whose records are read from posts people wrote.
+POSTED_SOURCES = frozenset({"reddit", "facebook", "telegram", "whatsapp", "discord"})
+
+
+def lone_step(case: dict, posted: set[tuple[str, str]]) -> bool:
+    """Whether a merged case is one step read from posts alone: no second date and no decision from any of them.
+    `posted`: the (source, key) of every record read from a post."""
+    if not all((m["source"], m["key"]) in posted for m in case["sources"]):
+        return False
+    values = case["figures"]
+    return sum(1 for f in DATE_FIELDS if values.get(f)) < 2 and not any(values.get(f) for f in DECISION_FIELDS)
 
 
 def rank(source: str) -> int:

@@ -92,7 +92,7 @@ def main() -> int:
     merged = next(c for c in cases if len(c["sources"]) == 2)
     check(merged["i485_decided"] == "2026-11-03" and merged["category"] == "EB-2", "the post's approval joined")
     check(counts == {"records": 4, "left_out": 1, "cases": 3, "people": 3, "merged": 1, "likely": 0,
-                     "possible_dupes": 0}, f"the counts say what happened: {counts}")
+                     "possible_dupes": 0, "lone": 0}, f"the counts say what happened: {counts}")
     check(merged["as_of"] == "2026-11-10", "the case is as of its newest source's day")
     row = b.case_row(merged, 1)
     check(json.loads(row["source_names"]) == ["reddit", "sfv-filers"] and row["shows"] == 1, "the stored row")
@@ -185,6 +185,27 @@ def main() -> int:
               "i485_decided": "2026-11-03", "i485_decision": "approved", "interview_how": "waived"}
     once, _ = b.build_cases({"timelines": [told], "posts": [posted]})
     check(len(once) == 1 and once[0]["figures"]["interview_how"] == "waived", "a post and a timeline that both say so are one case")
+
+    # Single steps read from posts: joined to the same person's later posts, listed and counted only with a second step.
+    def one(source: str, key: str, person: str, as_of: str = "2026-11-04", **f) -> dict:
+        return {"source": source, "key": key, "person": person, "as_of": as_of, **f}
+    alone = one("reddit", "p1", "h1", n400_filed="2026-03-02")
+    for rows, what in (([alone], "a single step"),
+                       ([alone, one("reddit", "p2", "h1", n400_filed="2026-03-02")], "a repost in another room"),
+                       ([alone, one("reddit", "p3", "h1", "2026-11-05", n400_filed="2026-03-03")], "an edited day")):
+        held, n = b.build_cases({"posts": rows})
+        check([(c["shows"], c["adds_nothing"]) for c in held] == [(False, True)] and n["lone"] == 1 and n["people"] == 0,
+              f"{what} is stored, one case, never listed or counted: {n}")
+        check(b.case_row(held[0], 1)["listed"] == 0 and not b.public_cases(held) and not b.quiet_cases(held), f"{what}: in no list or figure")
+    joined, n = b.build_cases({"posts": [alone, one("reddit", "p4", "h1", "2026-11-20", n400_interview="2026-11-18")]})
+    check(len(joined) == 1 and joined[0]["shows"] and n["lone"] == 0 and n["people"] == 1, "the later post completes it")
+    two, n = b.build_cases({"posts": [alone, one("telegram", "c:1", "t1", n400_filed="2026-03-02")]})
+    check(len(two) == 2 and n["lone"] == 2 and n["people"] == 0, "one shared day never proves two sources are one person")
+    years, n = b.build_cases({"posts": [one("reddit", "p5", "h2", "2024-05-01", i485_receipt="2021-03-01"),
+                                        one("reddit", "p6", "h2", n400_filed="2026-03-02")]})
+    check(len(years) == 1 and years[0]["conflicts"] == [] and years[0]["shows"], "a green card years before an N-400 is one person")
+    sheet_one, n = b.build_cases({"sheets": [sheet_row(biometrics_date=None, transfer_date=None, approval_date=None)]})
+    check(n["lone"] == 0, "a sheet's row is what it always was")
     kept, _ = b.build_cases({"timelines": [{**told, "public": False}]})
     check(kept[0]["figures"]["interview_how"] == "waived" and b.case_row(kept[0], 1)["interview_how"] is None, "a private one's answer counts and is stored nowhere")
     quiet = [{"category": "Family", "i130_receipt": "2025-06-01", "i130_interview": "2026-03-01"}] * 4

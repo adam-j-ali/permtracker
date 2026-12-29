@@ -97,6 +97,7 @@ import { formatInt, formatWholeShare } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { PagePicture } from "@/components/ui/page-picture";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 
 export const revalidate = 3600;
 
@@ -497,6 +498,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the
           road half carries none. */}
       {hasCases ? <LookupFollowBox kind="block" className="max-w-4xl sm:mt-12" /> : null}
+      <SilentUpdateLink className="mt-8 max-w-4xl" />
 
       {lead && online ? (
         <section className="mt-10" aria-label="Where this block sits">

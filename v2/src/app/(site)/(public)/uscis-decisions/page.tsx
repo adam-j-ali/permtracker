@@ -29,6 +29,7 @@ import { DecisionLetters } from "@/components/uscis/DecisionLetters";
 import { MovesByDay } from "@/components/uscis/MovesByDay";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/uscis/WeekAgainstLast";
 import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 import { EVERY_FORM, decisionsReach } from "@/lib/decisionsOverTime";
 import { getDayDecisions, getDailyMoves, getDecisionDays, getDecisionForms, getDecisionLetters, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
 import { getSampleRfe } from "@/lib/db/uscisSample";
@@ -448,6 +449,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </>
             )}
           </section>{" "}
+          <SilentUpdateLink className="mt-8 max-w-3xl" />{" "}
           {overTime && decisionsReach(overTime) ? (
             <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
               <h2 id="any-time-title" className={SECTION_TITLE}>
