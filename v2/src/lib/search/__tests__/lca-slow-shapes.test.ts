@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listFor, WORDS_COUNT_MS } from "../engine";
-import { BROAD_ATTRS, BROAD_WORDS, planAttributeCount, planList, planOtherDate, RANGE_FETCH_MAX } from "../plan";
+import { listFor, WORDS_COUNT_MS, type ReadOptions } from "../engine";
+import { BROAD_ATTRS, BROAD_WORDS, countIn, planAttributeCount, planList, planOtherDate, RANGE_FETCH_MAX } from "../plan";
 import { EMPTY_QUERY, type SearchQuery } from "../query";
 import { makeIndex, makeSortIndexes, type Row } from "./fixture";
 
@@ -137,7 +137,7 @@ describe("an occupation or a worksite within a short range of the list's own dat
     expect(planOtherDate(q(over), "lca_search")!.exact).toBe(false);
     const all = idsOf(`SELECT case_number FROM lca_search WHERE ${IN_YEAR} AND state = 'TX' ORDER BY decided_on DESC, case_number DESC`);
     expect(idsOf(plan.sql, plan.args)).toEqual(all.slice(0, 25));
-    expect(n(plan.countSql, plan.countArgs)).toBe(all.length);
+    expect(countIn(plan, q(over), await read(plan.countSql, plan.countArgs))).toBe(all.length);
   });
 });
 
@@ -177,7 +177,7 @@ describe("one occupation's cases with one decision, newest filing first", () => 
 
 describe("the check for a common word", () => {
   const search = q({ text: "software", sort: "filed-desc" });
-  const failing = (message: string) => async (sql: string, args: readonly unknown[], _table: string, withinMs?: number) => {
+  const failing = (message: string) => async (sql: string, args: readonly unknown[], _table: string, { withinMs }: ReadOptions = {}) => {
     if (withinMs) {
       expect(withinMs).toBe(WORDS_COUNT_MS);
       throw new Error(message);

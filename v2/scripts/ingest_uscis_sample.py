@@ -926,8 +926,13 @@ def check_set_aside(by_month: dict) -> None:
                               "aside is dropping most of them")
 
 
-def check_figures(figures: dict, *, last: dict | None, cases_read: int) -> str:
-    """'load' or 'repeat'; raises SampleError for anything the site mustn't show."""
+def is_repeat(figures: dict, last: dict | None) -> bool:
+    """Whether the last load already stored this export: the same day's, made no later than that load."""
+    return bool(last) and figures.get("as_of") == last.get("as_of") and not made_after(figures.get("made_at"), last.get("loaded_at"))
+
+
+def check_figures(figures: dict, *, last: dict | None, cases_read: int) -> None:
+    """Raises SampleError for anything the site mustn't show."""
     as_of = figures.get("as_of")
     if not isinstance(as_of, str) or not DAY.match(as_of):
         raise SampleError("sample-figures.json names no day")
@@ -939,14 +944,11 @@ def check_figures(figures: dict, *, last: dict | None, cases_read: int) -> str:
     check_set_aside(figures["by_month"])
     if ANY_RECEIPT.search(json.dumps(figures)):
         raise SampleError("sample-figures.json holds a receipt number; only a number's own lookup may show one")
-    if last:
-        if as_of == last.get("as_of"):
-            return "load" if made_after(figures.get("made_at"), last.get("loaded_at")) else "repeat"
+    if last and as_of != last.get("as_of"):
         if as_of < str(last.get("as_of")):
             raise SampleError(f"the files are for {as_of}, older than the last load's {last.get('as_of')} (out of order)")
         if cases_read < SHRINK_FLOOR * int(last.get("cases") or 0):
             raise SampleError(f"{cases_read:,} cases against the last load's {last.get('cases'):,}: a shrink past 5%")
-    return "load"
 
 
 BLOCK = re.compile(r"^[A-Z]{3}[0-9]{2}$")
@@ -1500,14 +1502,15 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
     started = time.time()
     db = Database()
     figures = json.load(open(os.path.join(folder, "sample-figures.json"), encoding="utf-8"))
+    last = read_doc(db, "uscis_sample" if figures_only else "uscis_sample_load")
+    # Before the file is read: 37 million cases take one of the server's two cores for five minutes (Dec 27 2026, 7 AM).
+    if is_repeat(figures, last):
+        print(f"already loaded {figures['as_of']}; nothing to do")
+        return 0
     new = CaseFile(cases)
     # Counted in the same read that checks the file, before anything is written.
     made = new.count(BlockMix(), ReachedByMonth(str(figures.get("as_of") or "")), EbSplit())
-    last = read_doc(db, "uscis_sample" if figures_only else "uscis_sample_load")
-    verdict = check_figures(figures, last=last, cases_read=len(new))
-    if verdict == "repeat":
-        print(f"already loaded {figures['as_of']}; nothing to do")
-        return 0
+    check_figures(figures, last=last, cases_read=len(new))
     if figures_only:
         print(f"{figures['as_of']}: the figures for {len(new):,} cases" + (" (dry run)" if dry_run else ""))
         if not dry_run:

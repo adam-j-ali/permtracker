@@ -29,11 +29,11 @@ const main = new DatabaseSync(":memory:");
 const lca = new DatabaseSync(":memory:");
 makeIndex(main, [
   { table: "case_search", rows: [...ROWS, ...rowsOf("case_search")] },
-  { table: "uscis_search", rows: RECEIPT_ROWS },
+  { table: "uscis_receipts", rows: RECEIPT_ROWS },
 ]);
 makeIndex(lca, [{ table: "lca_search", rows: [...LCA_ROWS, ...rowsOf("lca_search")] }]);
 makeSortIndexes(main, "case_search");
-makeSortIndexes(main, "uscis_search");
+makeSortIndexes(main, "uscis_receipts");
 makeSortIndexes(lca, "lca_search");
 // The builder's slug indexes (scripts/build_case_index.py), which the withheld rows are counted through.
 for (const [db, t] of [[main, "case_search"], [lca, "lca_search"]] as const) {

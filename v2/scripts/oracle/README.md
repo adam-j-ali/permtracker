@@ -194,7 +194,7 @@ Every secret's name and place is kept in the owner's private notes, never in thi
 
 ## The case index
 
-The full search reads `case_search` and `lca_search` from their own file, `/srv/permtracker/db-search/search.db`
+The full search reads `case_search`, `lca_search` and `uscis_receipts` from their own file, `/srv/permtracker/db-search/search.db`
 (Dec 2 2026), a SQLite file in WAL mode that no database server holds: the web copies read it directly
 (`DATABASE_SEARCH_LOCAL_PATH`, src/lib/db/localReads.ts) and the builder writes it directly
 (scripts/lib_local_db.open_search_file). On Dec 2 sqld, given the finished file, began copying all of it into its
@@ -214,6 +214,12 @@ file is why there's no sqld here. It's built whole away from the server and put 
 3. Catch up from the dump's time: `permtracker-uscis search-catchup` covers two hours; for a longer gap run
    `python3 scripts/build_case_index.py --changed-since-hours N` with the runner's settings, then let the 5:40 AM
    comparison find what DOL's files changed.
+
+A new layout of a table is written beside the old one, never over it, and stops while under 28 GB of the disk is free:
+the table (`--family uscis` for the receipts, which carries on where it stopped), then `--indexes`, then the release that
+reads it. Once that release has been live a day, `python3 scripts/shrink_search_file.py <the file>` says which replaced
+parts it would drop, and `--apply` drops them and gives their space back. No release from before the layout can search
+the file after that. The file keeps its length: `du` shows what it takes, `ls` doesn't.
 
 The morning report shows the file's size and its write-ahead log's, and warns past 1 GB of log (checkpoints have
 stopped). The ingest health check fails when the index stops catching up.

@@ -37,7 +37,7 @@ One Oracle Arm server. The runbook is [`v2/scripts/oracle/README.md`](../../v2/s
 | Website | Two slots, `blue` (3001 and 3011) and `green` (3002 and 3012). One is live with two copies; the other is the rollback |
 | Main database | `sqld` on 8080 |
 | LCA database | `sqld` on 8082, holding `lca_cases`, `lca_cases_history`, `lca_cases_years` and `lca_cases_profile` |
-| Case index | A SQLite file, `/srv/permtracker/db-search/search.db`, with the `case_search`, `lca_search` and `uscis_search` tables |
+| Case index | A SQLite file, `/srv/permtracker/db-search/search.db`, with the `case_search`, `lca_search` and `uscis_receipts` tables |
 | Jobs | systemd timers: `permtracker-sweep@*` (DOL case checks), `permtracker-uscis@*` (other sources), `permtracker-cron@*` (site routes and workflow starts) |
 | Watching | health every 10 minutes, a watchdog every 2, an alarm every 5 |
 | Backups | a database dump and a sealed copy of the server nightly, plus disk copies |

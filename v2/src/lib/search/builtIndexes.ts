@@ -1,29 +1,25 @@
 import "server-only";
 
 import { tableColumns, tableIndexes } from "@/lib/db/tableColumns";
-import { softFail } from "@/lib/softRead";
 
-import { bySortIndex, groupsHoldDays, mayReadDays, planOtherDate, type IndexTable } from "./plan";
-import type { SearchQuery } from "./query";
+import type { IndexTable } from "./plan";
+import { PACKED_RECEIPTS } from "./receipts";
+import { slimOf } from "./slim";
 import type { IndexNames } from "./sortIndexes";
 
 /**
- * Each table's built index names (PRAGMA index_list, held ten minutes), read only when the search needs an index a
- * later build makes (the receipts' own, or a sort's own), names one (a range on the other date, planOtherDate) or reads
- * its matches' filing days (mayReadDays, whose column is told by its own mark). Every reader of the case index
- * passes it to searchCases, so a sort whose index isn't built keeps the default order instead of sorting every match.
+ * What each table has of the parts a later build makes (scripts/build_case_index.py --indexes), by name: its indexes,
+ * its slim table, and what its two counts tables count by ("case_search_counts.visa_class"). Each PRAGMA is held ten
+ * minutes. Every reader of the case index passes it to the search, so a list or a count whose part isn't built yet is
+ * read another way, never sorted or counted through a part that isn't there.
  */
-export async function builtFor(query: SearchQuery, tables: readonly IndexTable[]): Promise<IndexNames | undefined> {
-  if (!tables.some((t) => bySortIndex(query, t) || planOtherDate(query, t) !== null || mayReadDays(query, t))) return undefined;
-  const names = await Promise.all(
-    tables.map(async (t) => {
-      const [indexes, groups] = await Promise.all([
-        tableIndexes(t),
-        // The walk down the dates answers without the column.
-        mayReadDays(query, t) ? tableColumns(`${t}_groups`).catch(softFail("search.groupDays", null)) : null,
-      ]);
-      return groups?.has("filed") ? new Set([...indexes, groupsHoldDays(t)]) : indexes;
+export async function builtFor(tables: readonly IndexTable[]): Promise<IndexNames> {
+  const parts = await Promise.all(
+    tables.map(async (table) => {
+      const columnsOf = async (name: string) => [...(await tableColumns(name))].map((c) => `${name}.${c}`);
+      const [indexes, slim, ...counted] = await Promise.all([tableIndexes(table === "uscis_receipts" ? PACKED_RECEIPTS : table), tableColumns(slimOf(table)), columnsOf(`${table}_counts`), columnsOf(`${table}_daily`)]);
+      return [table, new Set([...indexes, ...(slim.size ? [slimOf(table)] : []), ...counted.flat()])] as const;
     }),
   );
-  return Object.fromEntries(tables.map((t, i) => [t, names[i]!]));
+  return Object.fromEntries(parts);
 }

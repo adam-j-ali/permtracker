@@ -45,7 +45,9 @@ import { getSocNames } from "@/lib/db/socNames";
 import { MasterSearch } from "@/components/search/MasterSearch";
 import type { SeedAnswer } from "@/components/search/searchParts";
 import { caseOf } from "@/lib/search/caseOf";
+import { builtFor } from "@/lib/search/builtIndexes";
 import { facetsOf, searchCases, type Reader } from "@/lib/search/engine";
+import { tablesFor } from "@/lib/search/plan";
 import { indexUpdatedAt } from "@/lib/search/freshness";
 import { monthCases, presetQuery } from "@/lib/search/presets";
 import { EMPTY_QUERY, PER_DEFAULT, searchToParams, type SearchQuery } from "@/lib/search/query";
@@ -168,10 +170,11 @@ async function monthSeed(month: string): Promise<SeedAnswer | null> {
   const read: Reader = (sql, args) => rows(sql, args);
   try {
     // The list's program and status counts too, so the page's list asks nothing on arrival, as the month's live list did.
+    const built = await builtFor(tablesFor(query));
     const [answer, program, status, updatedAt] = await Promise.all([
-      searchCases(query, read),
-      facetsOf(query, "program", read),
-      facetsOf(query, "status_group", read),
+      searchCases(query, read, built),
+      facetsOf(query, "program", read, built),
+      facetsOf(query, "status_group", read, built),
       indexUpdatedAt(),
     ]);
     return {

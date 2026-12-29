@@ -13,6 +13,8 @@ from __future__ import annotations
 import contextlib
 import datetime as dt
 import io
+import json
+import os
 import time
 import pathlib
 import sys
@@ -21,9 +23,14 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import build_case_index as bci  # noqa: E402
+import lib_packed_receipts as packed  # noqa: E402
 from lib_sqlite_shim import SplitSqlite  # noqa: E402
+from lib_status_groups import GROUPS  # noqa: E402
 
 FAILURES: list[str] = []
+SCHEMA = pathlib.Path(__file__).resolve().parent / "fixtures" / "receipts_schema.json"
+SCHEMA_ABOUT = ("How the USCIS receipts are kept, for the site's search tests (src/lib/search/__tests__/fixture.ts). Made from "
+                "scripts/build_case_index.py receipts_schema; rewrite with WRITE_RECEIPTS_SCHEMA=1 python3 scripts/test_build_case_index.py.")
 ET = ZoneInfo("America/New_York")
 
 
@@ -192,7 +199,7 @@ def check_first_build() -> SplitSqlite:
     plain_written = len(plain) + len(rows(db.search.conn, "lca_search"))
     code_u, _ = run(db, "--family", "uscis")
     main_rows, lca_rows = rows(db.search.conn, "case_search"), rows(db.search.conn, "lca_search")
-    receipts = rows(db.search.conn, "uscis_search")
+    receipts = rows(db.search.conn, "uscis_receipts")
     check("a first build exits clean, the sample built by name", (code, code_u), (0, 0))
     progs = sorted({k[0] for k in main_rows})
     check("the main index holds every DOL program but the LCAs, and no receipt", progs,
@@ -200,7 +207,7 @@ def check_first_build() -> SplitSqlite:
     check("the sample's receipts are in their own table", sorted(receipts),
           [("uscis", "IOE0000000021"), ("uscis", "TST0000000001"), ("uscis", "TST0000000002")])
     check("whose columns are a receipt's, with no place for an employer, a job, a worksite or a wage",
-          sorted(next(iter(receipts.values()))), sorted(bci.RECEIPT_COLUMNS))
+          sorted(next(iter(receipts.values()))), sorted({*bci.RECEIPT_COLUMNS, *packed.PACKED_COLUMNS}))
     check("the LCAs' index is in the LCA database", sorted(lca_rows), [("lca", "I-07135-0000011"),
                                                                        ("lca", "I-200-25100-000010")])
     check("no LCA row in the main index", any(k[0] == "lca" for k in main_rows), False)
@@ -252,15 +259,14 @@ def check_second_build_writes_nothing(db) -> None:
     check("a second run over the same sources writes nothing (integers come back as strings)",
           (code, last_run(db)), (0, ("ok", 0)))
     check("and leaves every row as it was", rows(db.search.conn, "case_search"), before)
-    receipts = rows(db.search.conn, "uscis_search")
+    receipts = rows(db.search.conn, "uscis_receipts")
     code, out = run(db, "--family", "uscis")
-    check("nor does the receipts' second run", (code, last_run(db), rows(db.search.conn, "uscis_search")),
+    check("nor does the receipts' second run", (code, last_run(db), rows(db.search.conn, "uscis_receipts")),
           (0, ("ok", 0), receipts))
 
 
 def check_receipt_days() -> None:
-    """The day USCIS received a case joins the receipts' table only once its column is there, and only from USCIS's own
-    "Case Was Received"."""
+    """The day USCIS received a case is read only from USCIS's own "Case Was Received"."""
     db = seeded()
     m, ix = db.main.conn, db.search.conn
     m.executemany("INSERT INTO uscis_sample_history (receipt, first_seen, status, usc_on) VALUES (?, ?, ?, ?)", [
@@ -271,19 +277,37 @@ def check_receipt_days() -> None:
         ("TST0000000002", "2026-11-02", "Response To USCIS' Request For Evidence Was Received", "2026-10-20")])
     m.commit()
     run(db, "--family", "uscis")
-    check("no column, no received day: the build is as it was", "received_on" in next(iter(rows(ix, "uscis_search").values())), False)
-    run(db, "--receipt-days")
-    names = lambda: {r[1] for r in ix.execute("PRAGMA index_list(uscis_search)")}  # noqa: E731
-    run(db, "--receipt-days")
-    check("the index waits for the days", "uscis_search_received" in names(), False)
-    run(db, "--family", "uscis")
-    got = {k[1]: r["received_on"] for k, r in rows(ix, "uscis_search").items()}
+    got = {k[1]: r["received_on"] for k, r in rows(ix, "uscis_receipts").items()}
     check("only the filing's own words give the day, never a move to an office, an answer received or a day still to come",
           (got["TST0000000001"], got["TST0000000002"]), ("2026-04-09", None))
-    run(db, "--receipt-days")
-    check("then the index is built", "uscis_search_received" in names(), True)
     run(db, "--family", "uscis")
     check("and a second run writes nothing", last_run(db), ("ok", 0))
+
+
+def check_packed_receipts() -> None:
+    """A receipt kept as small numbers reads back as it was written (lib_packed_receipts.py), whatever it holds."""
+    ends = ("AAA0000000000", "NAA0000000000", "IOE0000000021", "WAC5590000001", "ZZZ9999999999")
+    check("a receipt and its number are each other's, in the receipts' own order, in six bytes",
+          ([packed.receipt_text(packed.receipt_number(r)) for r in ends], sorted(ends, key=packed.receipt_number),
+           max(abs(packed.receipt_number(r)) for r in ends) < 2**47), (list(ends), sorted(ends), True))
+    check("the start of one is the first number that starts with it", [packed.receipt_text(packed.receipt_number(s)) for s in ("", "LIN", "LIN359")],
+          ["AAA0000000000", "LIN" + "0" * 10, "LIN3590000000"])
+    words = packed.Words()
+    words.seed("form", ["I-485", "I-130", "N-400"])
+    for word in (f"I-{n}" for n in range(200, 260)):
+        words.add("form", word)
+    for word in ("Zeta", "alpha", "ALPHA", "Beta"):
+        words.add("status", word)
+    for name in ("form", "status"):
+        held = words.ids[name]
+        check(f"a word's number keeps the words' order, however late it came ({name})",
+              (sorted(held, key=held.get), len(set(held.values()))), (sorted(held, key=packed.in_order), len(held)))
+    check("one that finds no whole number left between two takes a half", any(isinstance(n, float) for n in words.ids["form"].values()), True)
+    schema = bci.receipts_schema()
+    if os.environ.get("WRITE_RECEIPTS_SCHEMA"):
+        SCHEMA.write_text(json.dumps({"about": SCHEMA_ABOUT, **schema}, indent=2) + "\n")
+    check("the site's tests make the receipts as this builder does (WRITE_RECEIPTS_SCHEMA=1 rewrites their copy)",
+          {k: v for k, v in json.loads(SCHEMA.read_text()).items() if k != "about"}, schema)
 
 
 def check_report_places() -> None:
@@ -441,12 +465,11 @@ def check_words_and_indexes() -> None:
           {f"case_search_{s['name']}" for s in bci.SORT_INDEXES["dol"]} <= idx, True)
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
-    check("and the same on the LCAs' half", lca_idx, 28)
-    receipt_idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'uscis_search' "
-                                            "AND name NOT LIKE 'sqlite_%'")}
-    check("and the receipts' six on theirs", receipt_idx, {f"uscis_search_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
+    check("and on the LCAs' half all but the eight that start with or stand for a program", lca_idx, 21)
+    receipt_idx = {r[0] for r in ix.execute(f"SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = '{packed.PACKED}'")}
+    check("and the receipts' seven on theirs", receipt_idx, {f"uscis_receipts_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
     check("with their counts and daily counts, and no words table (a receipt has none)",
-          [bci.table_exists(db, t) for t in ("uscis_search_counts", "uscis_search_daily", "uscis_search_text")],
+          [bci.table_exists(db, t) for t in ("uscis_receipts_counts", "uscis_receipts_daily", "uscis_receipts_text")],
           [True, True, False])
     # A sort walks its own index in order: no sort of the matches, the program and status tested from the index alone.
     for sql, index in (
@@ -456,17 +479,16 @@ def check_words_and_indexes() -> None:
          "DESC, case_number DESC LIMIT 25", "case_search_sort_employer"),
         ("SELECT * FROM case_search WHERE +program IN ('perm') AND decided_on IS NOT NULL AND filed_on IS NOT NULL ORDER "
          "BY julianday(decided_on) - julianday(filed_on) ASC, case_number ASC LIMIT 25", "case_search_sort_days"),
-        ("SELECT * FROM uscis_search WHERE +form = 'I-485' AND moved_on IS NOT NULL ORDER BY moved_on DESC, case_number "
-         "DESC LIMIT 25", "uscis_search_moved"),
-        ("SELECT * FROM uscis_search WHERE status IS NOT NULL ORDER BY status COLLATE NOCASE ASC, case_number ASC "
-         "LIMIT 25", "uscis_search_status"),
+        ("SELECT * FROM uscis_receipts WHERE +form_id = 5 AND moved IS NOT NULL ORDER BY moved DESC, number DESC LIMIT 25",
+         "uscis_receipts_moved"),
+        ("SELECT * FROM uscis_receipts WHERE status_id IS NOT NULL ORDER BY status_id ASC, number ASC LIMIT 25",
+         "uscis_receipts_status"),
     ):
         plan = " ".join(str(r[-1]) for r in ix.execute("EXPLAIN QUERY PLAN " + sql))
         check(f"a sort walks {index}, sorting nothing", (index in plan, "TEMP B-TREE" in plan), (True, False))
     plan = " ".join(str(r[-1]) for r in ix.execute(
-        "EXPLAIN QUERY PLAN SELECT * FROM uscis_search WHERE program = 'uscis' AND case_number >= 'EAC' "
-        "AND case_number < 'EAC~' ORDER BY case_number LIMIT 25"))
-    check("a center's receipts are a range of the primary key", "sqlite_autoindex_uscis_search" in plan, True)
+        "EXPLAIN QUERY PLAN SELECT * FROM uscis_receipts WHERE number >= 1 AND number < 2 ORDER BY number LIMIT 25"))
+    check("a center's receipts are a range of the primary key", "USING PRIMARY KEY (number>? AND number<?)" in plan, True)
     hit = ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
                     "WHERE case_search_text MATCH 'zeta' ORDER BY 1").fetchall()
     check("the words table is filled from the rows already there",
@@ -498,7 +520,7 @@ def check_words_and_indexes() -> None:
     m.commit()
     run(db, "--cases", "TST0000000009")
     check("a receipt written after the triggers exist goes to its own table, never the words table",
-          (("uscis", "TST0000000009") in rows(ix, "uscis_search"), ("uscis", "TST0000000009") in rows(ix, "case_search"),
+          (("uscis", "TST0000000009") in rows(ix, "uscis_receipts"), ("uscis", "TST0000000009") in rows(ix, "case_search"),
            ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, False, with_words))
     m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'TST0000000002'")
     m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
@@ -579,37 +601,50 @@ def check_words_and_indexes() -> None:
 
 
 def check_counts_table() -> None:
-    """Dec 2 2026: the opening search counted every one of 13 million rows (8 s on the Mac). Each half of the index keeps
-    its cases counted by program and status group, exact after every write, so the search reads a few rows instead."""
+    """Dec 2 2026: the opening search counted every one of 13 million rows (8 s on the Mac). Each table keeps its cases
+    counted (COUNTED_BY), exact after every write, so the search reads a few rows instead."""
     def counted(ix, table: str) -> dict:
-        return {(r[0], r[1]): r[2] for r in ix.execute(f"SELECT program, status_group, n FROM {table}_counts WHERE n > 0")}
+        key = ", ".join(bci.COUNTED_BY[table])
+        return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, n FROM {table}_counts WHERE n > 0")}
 
     def truth(ix, table: str) -> dict:
-        return {(r[0], r[1]): r[2] for r in ix.execute(f"SELECT program, status_group, COUNT(*) FROM {table} "
-                                                       "GROUP BY program, status_group")}
+        # A receipt's center is its first three letters, no column of its own.
+        key = ", ".join("substr(case_number, 1, 3)" if c == "center" else f"COALESCE({c}, '')" for c in bci.COUNTED_BY[table])
+        return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, COUNT(*) FROM {table} GROUP BY {key}")}
     db = seeded()
     run(db)
     run(db, "--family", "uscis")
-    code, _ = run(db, "--indexes")
     ix = db.search.conn
-    check("--indexes counts each half by program and status", (code, counted(ix, "case_search"),
-                                                                counted(ix, "lca_search")),
+    # A counts table as builds before Dec 27 2026 made it: by program and status group alone, with its triggers' names.
+    with ix:
+        ix.execute("CREATE TABLE case_search_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, "
+                   "PRIMARY KEY (program, status_group))")
+        ix.execute("CREATE TRIGGER case_search_cnt_ad AFTER DELETE ON case_search BEGIN UPDATE case_search_counts SET n = 0; END")
+    code, _ = run(db, "--indexes")
+    check("--indexes counts each half, an older counts table replaced", (code, counted(ix, "case_search"), counted(ix, "lca_search")),
           (0, truth(ix, "case_search"), truth(ix, "lca_search")))
-    check("and the receipts by their status group", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
+    check("and the receipts by status group, form, received month and center", counted(ix, "uscis_receipts"), truth(ix, "uscis_receipts"))
 
-    # Dec 22 2026: each case's program and status by its row id, which a search of words is counted from.
-    def grouped(table: str) -> tuple[list, list]:
-        return (ix.execute(f"SELECT id, program, status_group, filed FROM {table}_groups ORDER BY id").fetchall(),
-                ix.execute("SELECT rowid, program, status_group, CAST(replace(filed_on, '-', '') AS INTEGER) "
-                           f"FROM {table} ORDER BY rowid").fetchall())
-    check("and holds each case's program, status and filing day by its row id", [a == b and len(a) > 0 for a, b in map(grouped, (
-        "case_search", "lca_search"))], [True, True])
+    # Dec 27 2026: each case's own few fields by its row id, which a search of words is counted and ordered from.
+    codes = bci.SEARCH_CODES
+
+    def slim(table: str) -> tuple[list, list]:
+        held = ix.execute(f"SELECT g.id, g.program, g.status_group, g.filed, g.decided, g.state, g.soc, g.visa_class, s.status, g.wage "
+                          f"FROM {table}_slim AS g LEFT JOIN {table}_statuses AS s ON s.id = g.status ORDER BY g.id").fetchall()
+        rows = ix.execute("SELECT rowid, program, status_group, filed_on, decided_on, state, soc_group, visa_class, status, wage_yearly "
+                          f"FROM {table} ORDER BY rowid").fetchall()
+        day = lambda d: None if d is None else (dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days  # noqa: E731
+        return ([tuple(r) for r in held],
+                [(i, codes["program"][p], codes["status_group"][g], day(f), day(d), st, None if soc is None else int(soc.replace("-", "")), v, s, w)
+                 for i, p, g, f, d, st, soc, v, s, w in rows])
+    for table in ("case_search", "lca_search"):
+        held, rows = slim(table)
+        check(f"and holds each case's own few fields by its row id ({table})", (len(held) > 0, held), (True, rows))
     db.main.conn.execute("UPDATE uscis_sample_cases SET grp = 'approved', status = 'Case Was Approved' "
                          "WHERE receipt = 'IOE0000000021'")
     db.main.conn.commit()
     run(db, "--cases", "IOE0000000021")
-    check("a receipt that moved keeps them exact", (counted(ix, "uscis_search"), counted(ix, "uscis_search")[
-        ("uscis", "approved")]), (truth(ix, "uscis_search"), 2))
+    check("a receipt that moved keeps them exact", counted(ix, "uscis_receipts"), truth(ix, "uscis_receipts"))
     m = db.main.conn
     m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
               "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
@@ -619,18 +654,24 @@ def check_counts_table() -> None:
     run(db, "--cases", "G-100-26001-000002,H-400-25300-000007")
     check("a status that moved and a case that went keep the counts exact",
           counted(ix, "case_search"), truth(ix, "case_search"))
-    check("and each case's own program and status", *grouped("case_search"))
+    check("and each case's own few fields", *slim("case_search"))
+    with ix:
+        ix.execute("UPDATE case_search SET visa_class = 'L-1', soc_group = '11-1021', wage_yearly = 91234.56, status = 'A NEW STATUS WORD' "
+                   "WHERE case_number = 'G-100-26001-000004'")
+    check("a visa, an occupation, a wage and a status word no case had before keep both exact",
+          (counted(ix, "case_search"), slim("case_search")[0]), (truth(ix, "case_search"), slim("case_search")[1]))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
-    # A table from before it held the filing day is made again, and its triggers with it.
-    ix.executescript("DROP TRIGGER case_search_grp_ai; DROP TRIGGER case_search_grp_ad; DROP TRIGGER case_search_grp_au; "
-                     "ALTER TABLE case_search_groups DROP COLUMN filed")
-    code, _ = run(db, "--indexes")
-    m.execute("UPDATE perm_case_status SET current_status = 'DENIED', fetched_at = ? WHERE case_number = 'G-100-26001-000002'",
-              [ms("2026-12-01")])
-    m.commit()
-    run(db, "--cases", "G-100-26001-000002")
-    check("an older table gains the filing day and stays in step", (code, *grouped("case_search")[:1]), (0, grouped("case_search")[1]))
+
+
+def check_search_codes() -> None:
+    """Every program and status group a case can have has a number of its own in the slim table: one without would be
+    counted nowhere (scripts/data/search_codes.json)."""
+    codes = bci.SEARCH_CODES
+    programs = {p for fam in bci.families().values() for p in fam.programs if p != "uscis"}
+    check("every program has a code", programs - set(codes["program"]), set())
+    check("every status group has a code", set(GROUPS) - set(codes["status_group"]), set())
+    check("no code is used twice", [len(set(c.values())) == len(c) for c in codes.values()], [True, True])
 
 
 def check_words_hold_the_employer_page() -> None:
@@ -667,21 +708,23 @@ def check_daily_table() -> None:
     """Dec 2 2026: the step pages' charts count cases by day, filed or decided, by program and status. Each half keeps
     those counts in its daily table, exact after every write, so a chart of a program reads a few thousand rows."""
     def daily(ix, table: str) -> dict:
-        return {tuple(r[:4]): r[4] for r in ix.execute(
-            f"SELECT program, lens, day, status_group, n FROM {table}_daily WHERE n > 0")}
+        key = f"lens, day, {', '.join(bci.daily_by(table))}"
+        return {tuple(r[:-1]): r[-1] for r in ix.execute(f"SELECT {key}, n FROM {table}_daily WHERE n > 0")}
 
     def truth(ix, table: str) -> dict:
-        out = {}
-        for lens, col in (("filed", "filed_on"), ("decided", "decided_on")):
-            for p, d, g, n in ix.execute(f"SELECT program, {col}, status_group, COUNT(*) FROM {table} "
-                                         f"WHERE {col} IS NOT NULL GROUP BY 1, 2, 3"):
-                out[(p, lens, d, g)] = n
-        return out
+        by = ", ".join(f"COALESCE({c}, '')" for c in bci.daily_by(table))
+        return {(lens, *r[:-1]): r[-1] for lens, col in bci.DAILY_LENSES for r in ix.execute(
+            f"SELECT {col}, {by}, COUNT(*) FROM {table} WHERE {col} IS NOT NULL GROUP BY {col}, {by}")}
     db = seeded()
     run(db)
-    code, _ = run(db, "--indexes")
     ix = db.search.conn
-    check("--indexes counts each half by program, day and status, filed and decided",
+    # A daily table as builds before Dec 27 2026 made it, without the visa class.
+    with ix:
+        ix.execute("CREATE TABLE case_search_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT "
+                   "NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID")
+        ix.execute("CREATE TRIGGER case_search_day_ad AFTER DELETE ON case_search BEGIN UPDATE case_search_daily SET n = 0; END")
+    code, _ = run(db, "--indexes")
+    check("--indexes counts each half by day, program, status and visa, filed and decided, an older table replaced",
           (code, daily(ix, "case_search"), daily(ix, "lca_search")), (0, truth(ix, "case_search"), truth(ix, "lca_search")))
     check("and the counts aren't empty", len(daily(ix, "case_search")) > 3, True)
     m = db.main.conn
@@ -694,8 +737,8 @@ def check_daily_table() -> None:
     check("a decision, a status that moved and a case that went keep them exact", daily(ix, "case_search"),
           truth(ix, "case_search"))
     with ix:
-        ix.execute("UPDATE case_search SET filed_on = '2026-02-02' WHERE case_number = 'G-100-26001-000004'")
-    check("a filing day corrected keeps them exact", daily(ix, "case_search"), truth(ix, "case_search"))
+        ix.execute("UPDATE case_search SET filed_on = '2026-02-02', visa_class = 'L-1' WHERE case_number = 'G-100-26001-000004'")
+    check("a filing day and a visa corrected keep them exact", daily(ix, "case_search"), truth(ix, "case_search"))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, daily(ix, "case_search")), (0, truth(ix, "case_search")))
 
@@ -793,12 +836,14 @@ def main() -> int:
     check_cases_mode(db)
     check_changed_since()
     check_receipt_days()
+    check_packed_receipts()
     check_report_places()
     check_slices_change_nothing()
     check_dry_run()
     check_shrink_guard()
     check_words_and_indexes()
     check_counts_table()
+    check_search_codes()
     check_moves_table()
     check_daily_table()
     check_words_hold_the_employer_page()

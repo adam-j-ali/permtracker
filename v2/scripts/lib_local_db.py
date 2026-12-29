@@ -15,6 +15,7 @@ with the database's own words, as `Database.pipeline` raises it. A request kind 
 from __future__ import annotations
 
 import pathlib
+import shutil
 import sqlite3
 from typing import Callable
 
@@ -24,6 +25,18 @@ from lib_db import Database, lit, pipeline_home, typed_cell
 CACHE_KIB = 131072
 # Rows ANALYZE samples per index on the case index's file.
 ANALYSIS_LIMIT = 2000
+GIB = 1 << 30
+# The server's own floor is 25 GB free (permtracker-prune); a job that adds a few to a file starts, and goes on, only
+# with room for them and some to spare.
+MIN_FREE_BYTES = 28 * GIB
+
+
+def room(path: pathlib.Path | str) -> str | None:
+    """Why there isn't room to add to the file at `path`, or None."""
+    free = shutil.disk_usage(pathlib.Path(path).parent).free
+    if free >= MIN_FREE_BYTES:
+        return None
+    return f"{free / GIB:.1f} GB free beside {path}, under the {MIN_FREE_BYTES / GIB:.0f} GB always left"
 
 
 class LocalDatabase(Database):

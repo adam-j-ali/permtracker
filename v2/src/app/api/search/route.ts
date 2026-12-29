@@ -4,7 +4,7 @@ import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
 import { MONTH_PRESETS, PRESETS, type Preset } from "@/lib/search/compare";
-import { keptCounts, keptList } from "@/lib/search/answerCache";
+import { keptCounts, keptList, keptRead } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { readLcaPay } from "@/lib/db/lcaCases";
@@ -82,17 +82,22 @@ export const revalidate = 0;
 const bad = (error: string) => NextResponse.json({ error }, { status: 400, headers: { "Cache-Control": "no-store" } });
 
 /** The site's database client: statements naming the case index go to its own database, names withheld are masked. */
-const read: Reader = (sql, args, table, withinMs) =>
-  sourced(SOURCE_NAMES[table], rows(sql, args, withinMs ? { deadlineMs: withinMs } : {}));
-/** The chip counts' reader: a shorter deadline, so a slow count frees its read slot early (chipCountsWithin). */
-const countRead: Reader = (sql, args, table, withinMs = CHIP_COUNT_BUDGET_MS) =>
-  sourced(SOURCE_NAMES[table], rows(sql, args, { deadlineMs: Math.min(withinMs, CHIP_COUNT_BUDGET_MS) }));
+const read: Reader = (sql, args, table, { withinMs, kept } = {}) => {
+  const load = () => sourced(SOURCE_NAMES[table], rows(sql, args, withinMs ? { deadlineMs: withinMs } : {}));
+  return kept ? keptRead(sql, args, load) : load();
+};
+/**
+ * The chip counts' reader: a shorter deadline, so a slow count frees its read slot early (chipCountsWithin). A count the
+ * list needs too (`kept`) is read once for both, with the list's own time.
+ */
+const countRead: Reader = (sql, args, table, options = {}) =>
+  read(sql, args, table, options.kept ? options : { withinMs: Math.min(options.withinMs ?? CHIP_COUNT_BUDGET_MS, CHIP_COUNT_BUDGET_MS) });
 
 /** What each index is called when it can't be read: a person's words, never a table's name. */
 const SOURCE_NAMES: Record<IndexTable, string> = {
   case_search: "DOL's case records",
   lca_search: "LCA records",
-  uscis_search: "USCIS receipt records",
+  uscis_receipts: "USCIS receipt records",
 };
 
 /** A read that fails keeps its own error, marked with the source it was for. */
@@ -109,7 +114,7 @@ const SLOW_READ_S = 10;
 const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
 /** A search that reads the receipts is kept out of search engines; any other answers as before. */
 const robotsFor = (query: Parameters<typeof tablesFor>[0]): Record<string, string> =>
-  tablesFor(query).includes("uscis_search") ? { "X-Robots-Tag": "noindex" } : {};
+  tablesFor(query).includes("uscis_receipts") ? { "X-Robots-Tag": "noindex" } : {};
 
 /** The receipts before their table and its indexes are built: said in words, as a list of records is, never "nothing". */
 const receiptsBeingAdded = () =>
@@ -338,8 +343,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
     // Before any read: a search of the receipts while their indexes aren't built would scan millions of rows.
     const tables = tablesFor(query);
-    const built = await sourced(SOURCE_NAMES[tables[0]!], builtFor(query, tables));
-    if (tables.includes("uscis_search") && !receiptsBuilt(built?.uscis_search)) return receiptsBeingAdded();
+    const built = await sourced(SOURCE_NAMES[tables[0]!], builtFor(tables));
+    if (tables.includes("uscis_receipts") && !receiptsBuilt(built?.uscis_receipts)) return receiptsBeingAdded();
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
@@ -385,7 +390,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (!(FACET_FIELDS as readonly string[]).includes(field)) {
         return bad(`"${field ?? ""}" isn't a filter that has counts: ${FACET_FIELDS.join(", ")}`);
       }
-      const values = await keptCounts(query, field, () => chipCountsWithin(query, field, countRead));
+      const values = await keptCounts(query, field, () => chipCountsWithin(query, field, countRead, built));
       // Uncounted chips may be a busy minute: kept a minute, so the counts come back once the server is quiet.
       return NextResponse.json({ values, refused }, { headers: { ...(values === null ? SHORT_CACHE : CACHE), ...robotsFor(query) } });
     }
@@ -404,7 +409,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (finest === "month" && !MONTH_PRESETS.includes(preset)) return bad("USCIS receipts are dated by month, so they can't be compared over the last 30 days");
       const today = finest === "month" ? shiftPeriod(periodOf(easternDay(), "month"), -1).end : easternDay();
       const [answer, updatedAt] = await Promise.all([
-        compareOf(query, { preset, grain: grainFor(finest, grain), lens, focus }, read, today),
+        compareOf(query, { preset, grain: grainFor(finest, grain), lens, focus }, read, today, built),
         indexUpdatedAt(),
       ]);
       return NextResponse.json(
@@ -439,7 +444,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
     // The receipts' counts arrive with their indexes (build_case_index.py --indexes), a moment after the indexes the
     // check above reads: said the same way.
-    if (err instanceof Error && /no such table: uscis_search(?:_counts|_daily)?\b/.test(err.message)) return receiptsBeingAdded();
+    if (err instanceof Error && /no such table: uscis_receipts(?:_counts|_daily)?\b/.test(err.message)) return receiptsBeingAdded();
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
     const source = (err as { source?: string } | null)?.source;

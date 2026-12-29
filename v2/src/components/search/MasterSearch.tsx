@@ -210,7 +210,7 @@ export function MasterSearch({
   const tables = useMemo(() => tablesFor(query), [query]);
   const finest = finestOfSearch(tables, view.lens);
   const grain = grainFor(finest, view.grain);
-  const receipts = !tables.includes("uscis_search") ? null : tables.length === 1 ? ("only" as const) : ("some" as const);
+  const receipts = !tables.includes("uscis_receipts") ? null : tables.length === 1 ? ("only" as const) : ("some" as const);
   const series = today ? seriesQuery(query, { ...view, grain }, today) : null;
   const bars = usePublicQuery<SeriesAnswer>(
     live && dol && view.mode === "period" && series ? apiUrl("series", series.query, { grain, lens: view.lens }, carried) : "skip",
@@ -310,7 +310,7 @@ export function MasterSearch({
   const merged = tables.length > 1;
   // A search listing the USCIS receipts our sample checked is kept out of search engines (the Privacy Policy's "Our
   // sample of USCIS cases"), here as on the server's answer (next.config.ts and /api/search). So is a list of court cases.
-  const readsReceipts = tables.includes("uscis_search");
+  const readsReceipts = tables.includes("uscis_receipts");
   const pageCount = Math.max(1, Math.min(Math.ceil((answer?.total ?? 0) / per), merged ? MERGED_PAGE_MAX : PAGE_MAX));
   const words = query.text && !target ? query.text : "";
   const suggest = useNameSuggestions("all", words, live && list.data?.total === 0 && words.length >= 2);
