@@ -105,7 +105,7 @@ import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.30.0";
+export const API_VERSION = "1.31.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -804,7 +804,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/receipt-months",
     summary: "Get the sample's approval shares by receipt month",
     description:
-      "For one USCIS form (I-485 unless asked), the sample's cases with IOE numbers by the month USCIS received them, newest first. Each month gives the share approved, the share sent an evidence request and the share still waiting, with a 95% margin. A month's newest cases are the least decided, so its share approved climbs as the month ages. It also says how many open cases have waited over a year.",
+      "For one USCIS form (I-485 unless asked), the sample's cases with IOE numbers by the month USCIS received them, newest first. Each month gives the share approved, the share sent an evidence request and the share still waiting, with a 95% margin. A month's newest cases are the least decided, so its share approved climbs as the month ages. It also says how many open cases have waited over a year, and, for forms where it holds, how many of each filing month are likely decided three, six and twelve months from now (monthsAhead).",
     example: "/uscis/receipt-months?form=I-485",
     params: [FORM],
     counted: true,

@@ -187,7 +187,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_receipt_sample",
     title: "Get approval shares from our USCIS receipt sample",
     description:
-      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. ${W.noWholeReceipt}`,
+      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests, cases still waiting and how many are likely decided in the months ahead. ${W.noWholeReceipt}`,
     ops: { getReceiptBlocks: { by: "block" }, getReceiptBlock: { by: "block" }, getReceiptMonths: { by: "month" } },
     pick: (a) => (a.block ? "getReceiptBlock" : a.by === "month" ? "getReceiptMonths" : "getReceiptBlocks"),
     selector: { name: "by", required: false, description: "block when left out.", enum: ["block", "month"] },

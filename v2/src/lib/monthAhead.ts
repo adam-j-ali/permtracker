@@ -31,7 +31,8 @@ const WAITING_MIN = 100;
 const MONTHS_KEPT = 30;
 /** Past this no pace holds, so "half by" isn't said. */
 const HALF_REACH = 24;
-const HALF_LATER = "later";
+/** What `half` says when the pace is known two years out and half still aren't decided. */
+export const HALF_LATER = "later";
 const MONTH_DAYS = 30.44;
 /** Forms with a sum of their own. */
 const OWN_LINE: readonly string[] = ["N-400"];

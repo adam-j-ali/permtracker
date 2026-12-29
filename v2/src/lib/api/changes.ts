@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.31.0",
+    date: "2026-12-29",
+    changes: [
+      "/uscis/receipt-months has a new field, monthsAhead: for the I-485, I-130, I-140, I-765, I-751 and other forms where the sum holds, how many of everyone who filed in a month are decided now, how many are likely to be three, six and twelve months from now at USCIS's newest pace, and the month half are likely decided. It prints how far off the same sum is against older filing months. Assistants have it in get_receipt_sample, by month.",
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-28",
     changes: [

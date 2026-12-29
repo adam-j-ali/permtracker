@@ -616,6 +616,11 @@ const SAMPLE_STEP_TIMES = {
 
 const SAMPLE_RECEIPT_MONTHS = {
   waitingOverAYear: { cases: 420, open: 1200, share: 0.35, filedThrough: "2025-07" },
+  monthsAhead: {
+    paceDays: 28,
+    checked: [{ monthsAhead: 3, averageMiss: 3 }, { monthsAhead: 6, averageMiss: 4 }],
+    months: [{ month: "2026-02", decidedNow: 40, ahead: [{ by: "2026-10", decided: 52 }, { by: "2027-01", decided: 61 }], halfDecidedBy: "2026-10", halfPastTwoYears: false }],
+  },
   form: "I-485",
   forms: ["I-485", "I-765", "I-131"],
   months: [{ month: "2026-02", counted: 60, walked: false, approved: SAMPLE_GROUPS_I485.approved, rfe: SAMPLE_GROUPS_I485.rfe, waiting: SAMPLE_GROUPS_I485.waiting }],

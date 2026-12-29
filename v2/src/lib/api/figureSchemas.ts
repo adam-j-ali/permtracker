@@ -242,6 +242,26 @@ export const ReceiptMonthsSchema = z
       })
       .nullable()
       .describe("How many of the form's open cases with IOE numbers have waited over a year. Null for a form whose old open cases aren't all still waiting, such as the I-765."),
+    monthsAhead: z
+      .looseObject({
+        paceDays: count("The days USCIS's pace was counted over."),
+        checked: z
+          .array(z.looseObject({ monthsAhead: count("How far ahead."), averageMiss: count("How many of every 100 the same sum is off by there, on average, against where older filing months stand today.") }))
+          .describe("How well the sum holds, for each time ahead."),
+        months: z
+          .array(
+            z.looseObject({
+              month: z.string().describe("The month filed, as YYYY-MM."),
+              decidedNow: count("Decided so far, of every 100."),
+              ahead: z.array(z.looseObject({ by: z.string().describe("The month, as YYYY-MM."), decided: z.number().nullable().describe("Decided by then, of every 100. Null when the pace isn't known that far.") })).describe("Three, six and twelve months from now, each where the sum holds."),
+              halfDecidedBy: z.string().nullable().describe("The month half are likely decided, as YYYY-MM. Null when half already are, or when it can't be said."),
+              halfPastTwoYears: z.boolean().describe("True when half still aren't decided two years from now at this pace."),
+            }),
+          )
+          .describe("Newest filing month first."),
+      })
+      .nullable()
+      .describe("An estimate for everyone who filed in one month, at USCIS's newest pace. Never one case's date. Null for a form the sum doesn't hold for."),
   })
   .describe("The share of one form's cases with IOE numbers approved, sent an evidence request and still waiting, by the month USCIS received them. Estimates with a 95% margin.");
 
