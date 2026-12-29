@@ -720,6 +720,12 @@
    "by": "scripts/ingest_uscis_quarterly.py",
    "fresh": "dataset:uscis-i407-offices"
   },
+  "main:uscis_fear_office_months": {
+   "kind": "record",
+   "rule": "kept: a finished record, one row per asylum office, month and screening (USCIS publishes none after December 2024)",
+   "by": "scripts/ingest_uscis_quarterly.py",
+   "fresh": "dataset:uscis-fear-office-months"
+  },
   "main:uscis_asylum_office_months": {
    "kind": "record",
    "rule": "kept: a finished record, one row per asylum office and month (USCIS publishes none after December 2024)",

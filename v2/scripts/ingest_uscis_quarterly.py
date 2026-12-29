@@ -151,6 +151,7 @@ from lib_gov_data import (  # noqa: E402
 )
 import uscis_asylum  # noqa: E402
 import uscis_i140_places  # noqa: E402
+import uscis_fear  # noqa: E402
 import uscis_i407  # noqa: E402
 import uscis_older  # noqa: E402
 from lib_uscis_sheets import (  # noqa: E402
@@ -2431,11 +2432,18 @@ TABLES: dict[str, tuple[str, list[str]]] = {
 
 # Historical records kept in tables of their own, one module each: read with --local only, replaced by their own key
 # (never by quarter), and stamped with the newest period they hold and no age limit, since USCIS adds nothing to them.
-RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum, uscis_i407, uscis_i140_places)}
+RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum, uscis_fear, uscis_i407, uscis_i140_places)}
 
 
-def records_identify(name: str) -> tuple[str, int, int] | None:
-    return next((got for family in RECORD_FAMILIES.values() if (got := family.identify(name))), None)
+def records_identify(name: str) -> list[tuple[str, int, int]]:
+    """Every record family a file belongs to: a year-to-date workbook carries two families' sheets."""
+    return [got for family in RECORD_FAMILIES.values() if (got := family.identify(name))]
+
+
+def load_key(item: Listed) -> str:
+    """A file's name in the record of what's loaded; a second family read from the same file is kept beside it."""
+    families = records_identify(item.name)
+    return f"{item.name}#{item.kind}" if item.kind in RECORD_FAMILIES and families[0][0] != item.kind else item.name
 
 
 def ensure_tables(db: Database) -> None:
@@ -2828,9 +2836,8 @@ def local_listing(directory: pathlib.Path) -> list[Listed]:
     for path in sorted(directory.iterdir()):
         if path.suffix.lower() == ".pdf" and path.stem.lower() in spreadsheets:
             continue
-        ident = identify(path.name) or uscis_older.identify(path.name) or records_identify(path.name)
-        if ident:
-            kind, fy, q = ident
+        ident = identify(path.name) or uscis_older.identify(path.name)
+        for kind, fy, q in [ident] if ident else records_identify(path.name):
             out.append(Listed(kind, fy, q, path.name, str(path)))
     return sort_listed(out)
 
@@ -2985,18 +2992,18 @@ def main(argv: list[str] | None = None) -> int:
     newest_as_of: dict[str, str] = {}
     forms_cache: dict[tuple[int, int], list[dict]] = {}
     if not args.force:
-        for item in [i for i in listed if i.name not in loads]:
+        for item in [i for i in listed if load_key(i) not in loads]:
             newer = newer_version_held(item.name, loads)
             if newer:
                 log(f"  {item.name}: {newer}, which corrects it, is already loaded; left alone")
                 listed.remove(item)
-    due = [item for item in listed if args.force or item.name not in loads]
+    due = [item for item in listed if args.force or load_key(item) not in loads]
     # The kinds that refuse a lost row are parsed before anything is stored, so each quarter's next one
     # can witness a retirement even in a database that holds no later quarter (drift_witness).
     ahead = read_ahead([item for item in due if item.kind in DRIFT_REFUSES], read)
     for item in listed:
-        if not args.force and item.name in loads:
-            log(f"  {item.name}: already loaded {loads[item.name].get('loadedOn', '')}; skipping")
+        if not args.force and load_key(item) in loads:
+            log(f"  {item.name}: already loaded {loads[load_key(item)].get('loadedOn', '')}; skipping")
             prior = "" if item.kind in RECORD_FAMILIES else quarter_end(item.fy, item.quarter)
             if prior > newest_as_of.get(item.kind, ""):
                 newest_as_of[item.kind] = prior
@@ -3025,7 +3032,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         written += n
         loaded_names.append(item.name)
-        loads[item.name] = {"kind": item.kind, "fy": item.fy, "quarter": item.quarter,
+        loads[load_key(item)] = {"kind": item.kind, "fy": item.fy, "quarter": item.quarter,
                             "rows": n, "asOf": as_of, "loadedOn": et_today()}
         write_doc(db, LOADS_DOC, loads)
         log(f"    stored {n:,} rows")

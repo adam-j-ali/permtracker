@@ -73,6 +73,7 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "uscis-i140-places": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-i407-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-asylum-office-months": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
+  "uscis-fear-office-months": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-i485-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-rfe": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-eb-awaiting-visa": { basedOn: USCIS_DATA_PAGE, agency: USCIS },

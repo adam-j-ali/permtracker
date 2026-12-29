@@ -623,6 +623,12 @@ function makeUscisFigures(db: DatabaseSync): void {
     INSERT INTO uscis_asylum_office_months (month, office, received, completed, approved, pending, source_file) VALUES
       ('2024-11', 'Boston', 1170, 327, 40, 45962, 'a.xlsx'),
       ('2024-12', 'Boston', 1165, 232, NULL, 46895, 'a.xlsx');
+    CREATE TABLE uscis_fear_office_months (month TEXT NOT NULL, screening TEXT NOT NULL, office TEXT NOT NULL,
+      received INTEGER, interviews INTEGER, decisions INTEGER, established INTEGER, not_established INTEGER, closed INTEGER,
+      source_file TEXT NOT NULL, PRIMARY KEY (month, screening, office));
+    INSERT INTO uscis_fear_office_months VALUES
+      ('2019-09', 'credible', 'Houston', 3100, 2400, 2700, 2100, 300, 300, 'f.pdf'),
+      ('2024-12', 'reasonable', 'Boston', 40, 30, NULL, 12, 9, 5, 'f.xlsx');
     CREATE TABLE uscis_i407_offices (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, place TEXT NOT NULL,
       office TEXT NOT NULL, code TEXT NOT NULL, processed INTEGER, source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, code, office));
     INSERT INTO uscis_i407_offices VALUES (2018, 2, '2018-03-31', 'China', 'Beijing', 'BEI', 108, 'i.csv'),

@@ -292,6 +292,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Green cards given up (Form I-407) by the USCIS office that processed the form, each quarter from FY2017, as USCIS publishes them."),
   "uscis-asylum-office-months":
     official("Each asylum office's I-589s month by month, from FY2010 to December 2024, with the years USCIS didn't publish by office (FY2020, FY2021 and FY2024) left out. It's a record that ends there."),
+  "uscis-fear-office-months":
+    official("Credible and reasonable fear screenings by asylum office and month: cases received, interviews held and what was found, from FY2010 to December 2024, with the months USCIS didn't publish by office left out."),
   "uscis-i485-offices":
     official("I-485 applications received, approved, denied and pending at each USCIS field office and service center in the quarter, by category. Cells USCIS withholds as too small are left blank, never zero."),
   "uscis-eb-awaiting-visa":
@@ -565,6 +567,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-n400-offices": "N-400 by field office",
   "uscis-i130-offices": "I-130 by field office",
   "uscis-asylum-office-months": "Asylum office work by month",
+  "uscis-fear-office-months": "Credible and reasonable fear screenings",
   "uscis-i407-offices": "Green cards given up, by office",
   "uscis-i140-places": "I-140s by state and country of birth",
   "uscis-family-awaiting-visa": "Family petitions awaiting a visa",
