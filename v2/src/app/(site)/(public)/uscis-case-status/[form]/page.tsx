@@ -39,7 +39,7 @@ import { formEndingsOf } from "@/lib/uscis/formEndings";
 import { EMPLOYER_FILED, whatToDoFor } from "@/lib/uscis/formNext";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { formView } from "@/lib/uscisBoard";
-import { FORM_FACES, trackerHref, trackerName, trackerTitle, TRACKER_FACES, TRACKER_FORMS } from "@/lib/uscisFormFaces";
+import { FORM_FACES, trackerHref, trackerName, trackerTags, trackerTitle, TRACKER_FACES, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { formPage } from "@/lib/uscisForms";
 import { receiptPath } from "@/lib/uscisNext";
 import { blocksInMonth } from "@/lib/uscisSample";
@@ -197,7 +197,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
         </h2>{" "}
         <FaqList items={faqs} openFirst={false} />
       </section>{" "}
-      <GuidesTagged tag={slug} fallback="/uscis-case-status" />{" "}
+      <GuidesTagged tags={trackerTags(form)} fallback="/uscis-case-status" />{" "}
       <TrackerGrid current={form} className="mt-12" />{" "}
       <DataProvenance datasets={["uscis-sample"]} className="mt-10" />{" "}
       <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />

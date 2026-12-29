@@ -32,6 +32,8 @@ export type Stage =
   | "after"
   /** Any USCIS receipt: the lookup, its block, people's timelines, every form's times. */
   | "uscis"
+  /** One USCIS form no other step owns (an N-600, an I-290B): its times and its tracker lead on from any receipt. */
+  | "form"
   /** A family petition (the I-130, the fiancé petition). */
   | "family"
   /** The family bulletin: the wait after an I-130. */
@@ -105,6 +107,7 @@ const ENTRIES: Record<Stage, Entry> = {
   consular: { name: "Consulate", box: "consulate", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/visa-wait-times", alert: ALERT.bulletin, also: ["/nvc-processing-times", "/consular-posts", "/nvc-waiting-list"] },
   after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/tools/i751-filing-window", "/tools/green-card-renewal"] },
   uscis: { name: "USCIS", box: "receipt", before: null, next: ["/i485-by-field-office"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines"] },
+  form: { name: "USCIS", box: "receipt", before: null, next: ["/uscis-receipt-blocks"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-processing-times", "/uscis-case-statuses"] },
   family: { name: "Family petition", box: "receipt", before: null, next: ["/visa-bulletin/family"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   // A family line waits after its I-130, never an I-140; the page carries its own alert form, so its closing box is the receipt's.
   familyVisa: { name: "Visa availability", box: "receipt", before: "/uscis-processing-times/i-130", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/cspa-age-calculator", alert: ALERT.familyBulletin, also: ["/nvc-waiting-list", "/green-card-timelines"] },
@@ -140,6 +143,7 @@ export const STAGE_LINKS: Readonly<Record<Stage, StageLinks>> = {
   consular: build("consular"),
   after: build("after"),
   uscis: build("uscis"),
+  form: build("form"),
   family: build("family"),
   familyVisa: build("familyVisa"),
   nonimmigrant: build("nonimmigrant"),
@@ -150,27 +154,29 @@ export const STAGE_LINKS: Readonly<Record<Stage, StageLinks>> = {
 };
 
 /** The steps past PERM: nothing on them leads back to it. */
-export const PAST_PERM: ReadonlySet<Stage> = new Set<Stage>(["i140", "visa", "i485", "consular", "after", "uscis", "family", "familyVisa"]);
+export const PAST_PERM: ReadonlySet<Stage> = new Set<Stage>(["i140", "visa", "i485", "consular", "after", "uscis", "form", "family", "familyVisa"]);
 
 /** Pages read by their address before their menu group, first match wins. */
 const BY_ADDRESS: readonly [RegExp, Stage][] = [
-  // Every form's page sits in the I-140's menu group, so each form a step owns is named here and the rest read as USCIS.
-  [/^\/uscis-processing-times\/(i-485|i-765|i-131)$/, "i485"],
-  [/^\/uscis-processing-times\/(n-400|n-336|n-648|i-751|i-829|i-90|i-407)$/, "after"],
-  [/^\/uscis-processing-times\/(i-130|i-129f)$/, "family"],
+  // A form's processing times and its case tracker are about the same step. Every form's page sits in the I-140's menu
+  // group, so each form a step owns is named here, and the rest read as a form of their own.
+  [/^\/uscis-(processing-times|case-status)\/(i-485|i-765|i-131)$/, "i485"],
+  [/^\/uscis-(processing-times|case-status)\/(n-400|n-336|n-648|i-751|i-829|i-90|i-407)$/, "after"],
+  [/^\/uscis-(processing-times|case-status)\/(i-130|i-129f)$/, "family"],
   [/^\/visa-bulletin\/family$/, "familyVisa"],
   // A family line's own page (f1 to f4) waits after an I-130, as the family bulletin's does.
   [/^\/visa-bulletin\/categories\/f(?:1|2a|2b|3|4)-/, "familyVisa"],
-  [/^\/uscis-processing-times\/(i-129|i-129cw|i-539|i-102)$/, "nonimmigrant"],
+  [/^\/uscis-(processing-times|case-status)\/(i-129|i-129cw|i-539|i-102)$/, "nonimmigrant"],
   // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],
   // H-4 is filed at USCIS too, for the same reason.
   [/^\/h-4-visa$/, "nonimmigrant"],
-  [/^\/uscis-processing-times\/i-824$/, "consular"],
-  [/^\/(uscis-processing-times\/(i-589|i-730)|tools\/(asylum-clock|annual-asylum-fee))$/, "asylum"],
+  [/^\/uscis-(processing-times|case-status)\/i-824$/, "consular"],
+  [/^\/(uscis-(processing-times|case-status)\/(i-589|i-730)|tools\/(asylum-clock|annual-asylum-fee))$/, "asylum"],
   // TPS and DACA's form pages are USCIS processing-time pages, read as the protection stage like the pages themselves.
-  [/^\/(tps|daca|uscis-processing-times\/i-821d?)$/, "protected"],
-  [/^\/uscis-processing-times\/(i-140|i-360|i-526e?)$/, "i140"],
+  [/^\/(tps|daca|uscis-(processing-times|case-status)\/i-821d?)$/, "protected"],
+  [/^\/uscis-(processing-times|case-status)\/(i-140|i-360|i-526e?)$/, "i140"],
+  [/^\/uscis-(processing-times|case-status)\/[a-z]+-\d+[a-z]*$/, "form"],
   [/^\/uscis-processing-times(\/|$)/, "uscis"],
   [/^\/(uscis-rfe-rates|uscis-case-status|uscis-receipt-blocks|green-card-timelines|tools\/green-card-fees|tools\/rfe-response-deadline|tools\/which-uscis-form)(\/|$)/, "uscis"],
   [/^\/(visa-refusals|visa-wait-times|221g-administrative-processing|ceac-visa-status|nvc-processing-times)(\/|$)/, "consular"],

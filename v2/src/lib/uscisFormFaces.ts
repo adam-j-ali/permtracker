@@ -154,6 +154,12 @@ export function trackerName(form: string): string {
   return tag ? `${form} (${tag})` : form;
 }
 
+/** The tags its guides carry: the form's number and what people call it, "i-129" and "h-1b". */
+export function trackerTags(form: string): string[] {
+  const tag = TRACKER_FACES[form]?.tag;
+  return [form, ...(tag ? [tag] : [])].map((t) => t.toLowerCase().replaceAll(" ", "-"));
+}
+
 /** The tracker's title: the form, "Tracker" and "Case Status", the words people type, within 60 with the brand. */
 export function trackerTitle(form: string): string {
   const { tag, tail } = TRACKER_FACES[form] ?? {};
