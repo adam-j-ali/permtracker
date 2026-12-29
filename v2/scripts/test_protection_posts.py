@@ -83,7 +83,7 @@ print("totals alone")
 rows = [{"source": "reddit", "key": str(n), "program": "tps", "filed": "2025-01-06", "decided": "2025-03-03",
          "outcome": "approved"} for n in range(25)]
 posted = pp.counted([], rows)
-check(all(set(c["figures"]) == {"i821_filed", "i821_approved"} and not c["shows"] and not c["sources"] for c in posted),
+check(all(set(c["figures"]) == {"i821_filed", "i821_approved", "posted_from"} and not c["shows"] and not c["sources"] for c in posted),
       "a post gives a form's two days and can't be listed")
 check(b.public_cases(posted) == [], "no list takes one")
 side = {f["id"]: f for f in json.loads(b.summary_rows(posted, DAY)["all"])["side"]}
@@ -94,6 +94,20 @@ check("i821" not in {f["id"] for f in json.loads(b.summary_rows(pp.counted([], r
       "and prints nothing under the floor")
 told = [{"figures": {"i821_filed": "2025-01-06", "i821_approved": "2025-03-03"}}]
 check(pp.counted(told, rows[:1]) == [], "a case already shared is that person, counted once")
+twice = [rows[0], {**rows[0], "source": "telegram"}]
+check(len(pp.counted([], twice)) == 1, "one person on two sources is counted once")
+check(len(pp.counted([], rows[:2])) == 2, "two posters of one source stay two")
+
+
+def spread(per_source: dict[str, int]) -> set[str]:
+    """The TPS figures shown for that many posters on each source, no two filed the same day."""
+    many = [{**rows[0], "source": source, "key": f"{source}{n}", "filed": f"2025-01-{n + 1 + 10 * i:02d}"}
+            for i, (source, count) in enumerate(per_source.items()) for n in range(count)]
+    return {f["id"] for f in json.loads(b.summary_rows(pp.counted([], many), DAY)["all"])["side"] if f["median"] is not None}
+
+
+check("i821" not in spread({"reddit": 4, "telegram": 4}), "a sum across sources alone prints nothing")
+check("i821" in spread({"reddit": 5, "telegram": 4}), "one source at the floor prints, and the rest join")
 pp.OPEN = False
 refused("nothing is stored while it's closed", lambda: icp.load_protection(db, [good]))
 sys.exit(f"{failures} failed" if failures else 0)

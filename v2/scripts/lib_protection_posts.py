@@ -15,6 +15,7 @@ import re
 from collections.abc import Iterable
 
 import lib_asylum_posts as asylum
+import lib_reported_summary as summary
 import lib_post_dates as post_dates
 
 OPEN = True
@@ -99,17 +100,19 @@ def records(posts: Iterable[dict], salt: str) -> list[dict[str, str]]:
 
 def counted(cases: list[dict], stored: list[dict]) -> list[dict]:
     """The stored posts as cases for the summaries: the form's filing and decision days under the names a shared TPS or
-    DACA timeline's days have, listed nowhere. A post telling a filing and decision day that a case already holds is that
-    person again and is left out."""
+    DACA timeline's days have, listed nowhere. A post telling a filing and decision day that a case already holds, or that
+    another source's post told, is that person again and is left out; one source's two posters stay two."""
     told = {(form, c["figures"].get(f"{form}_filed"), c["figures"].get(f"{form}_{outcome}"))
             for c in cases for form in FORMS.values() for outcome in OUTCOMES}
-    out = []
-    for r in stored:
+    out, posted = [], {}
+    for r in sorted(stored, key=lambda r: (r["source"], r["key"])):
         form, outcome = FORMS[r["program"]], r.get("outcome")
         filed, decided = r.get("filed"), r.get("decided")
-        if filed and decided and (form, filed, decided) in told:
-            continue
-        figures = {f"{form}_filed": filed}
+        if filed and decided:
+            same = (form, filed, decided)
+            if same in told or posted.setdefault(same, r["source"]) != r["source"]:
+                continue
+        figures = {f"{form}_filed": filed, summary.POSTED_FROM: r["source"]}
         if outcome and decided:
             figures[f"{form}_{outcome}"] = decided
         out.append({"figures": {k: v for k, v in figures.items() if v}, "sources": [], "shows": False, "adds_nothing": False})
