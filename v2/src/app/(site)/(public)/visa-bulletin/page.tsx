@@ -423,7 +423,7 @@ export default async function VisaBulletinPage() {
           {`Half of past bulletins were out by the ${ordinal(release.halfBy)} of the month before${release.ninetyBy ? `, and nine in ten by the ${ordinal(release.ninetyBy)}` : ""}.`}
         </p>
       ) : null}{" "}
-      <UscisChartNote charts={uscisCharts} className="mt-6" />
+      <UscisChartNote charts={uscisCharts} className="mt-6" foldOnPhone />
       <ConsularPauseNote className="mt-6" />{" "}
 
       <SectionFold
