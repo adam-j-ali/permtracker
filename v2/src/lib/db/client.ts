@@ -31,6 +31,7 @@ import { maskRowsIndexed, prepareStatement, type MaskOptions } from "@/lib/priva
 
 import { lcaJoins, searchFallback, statementHome, type DatabaseHome } from "./lcaRoute";
 import { LocalDeadlineError, localPathFor, localRead, objectsOf } from "./localReads";
+import { sameRead } from "./sameReads";
 import { readLimiter, readsAtOnce } from "./buildReadLimit";
 
 let client: Client | null = null;
@@ -298,7 +299,7 @@ async function localRows(home: DatabaseHome, sql: string, args: unknown[], deadl
   const path = localPathFor(home);
   if (!path) return null;
   try {
-    return objectsOf(await localRead(path, sql, args, Math.min(deadlineMs, QUERY_DEADLINE_MS)));
+    return objectsOf(await sameRead(path, sql, args, () => localRead(path, sql, args, Math.min(deadlineMs, QUERY_DEADLINE_MS))));
   } catch (e) {
     if (e instanceof LocalDeadlineError) throw e;
     const why = String((e as Error)?.message ?? e).slice(0, 160);
