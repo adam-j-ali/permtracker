@@ -143,6 +143,7 @@ export const PAGE_CARD_ALT = {
   "opt-tracker": "OPT tracker. USCIS's posted time for OPT and STEM OPT work permits, and how many are filed, approved and waiting each quarter.",
   "opt-employers": "Top OPT and CPT employers. The employers with the most F-1 students on OPT, STEM OPT and CPT, from ICE's own top-200 lists.",
   "app": "The PERM Tracker app. How to add it to the home screen of an iPhone or Android phone, or install it on a computer. Each step is drawn.",
+  "uscis-form-editions": "USCIS form edition dates. Whether USCIS still takes the edition of a form you have, and every form's newest edition.",
 } as const;
 
 export type PageCardSlug = keyof typeof PAGE_CARD_ALT;

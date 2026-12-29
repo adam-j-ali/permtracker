@@ -41,6 +41,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Is there a USCIS API?](https://permtracker.app/guides/uscis-api)
 - [Does the 3 or 10-year bar apply to me?](https://permtracker.app/tools/unlawful-presence)
 - [What is the USCIS filing fee for my form?](https://permtracker.app/uscis-filing-fees)
+- [Is my form edition still accepted?](https://permtracker.app/uscis-form-editions)
 - [How much does an employment green card cost, and who pays?](https://permtracker.app/tools/green-card-fees#who-pays)
 - [USCIS told me two different places for my case. Which is right?](https://permtracker.app/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers)
 - [Where do I send a demand letter to USCIS?](https://permtracker.app/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer)
@@ -402,6 +403,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [I filed my I-130 in a given month. What happened to the others?](https://permtracker.app/uscis-processing-times/i-130#your-month)
 - [Which I-129F filing months is USCIS approving?](https://permtracker.app/uscis-processing-times/i-129f#your-month)
 - [How soon do people get the I-130 approved?](https://permtracker.app/uscis-processing-times/i-130#how-soon)
+- [What is the I-130 edition date?](https://permtracker.app/uscis-form-editions#i-130)
 - [Why was my I-130 transferred to a field office, and how long until the next step?](https://permtracker.app/uscis-processing-times/i-130#moved-to-field-office)
 - [Did family reunification parole end?](https://permtracker.app/uscis-processing-times/i-130#family-reunification-parole)
 - [How many I-130s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-130#over-a-year)
@@ -568,6 +570,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Browse job titles A to Z](https://permtracker.app/soc-codes/browse): Every job title with a page of its own, grouped by first letter. Each title's page shows the SOC codes employers filed it under in DOL's files, and how often.
 - [Green card government fees](https://permtracker.app/tools/green-card-fees): USCIS filing fees for the employment-based green card, from Form G-1055 with its edition date: I-140 and the asylum program fee tier, premium processing, I-485, I-765 and I-131 per person.
 - [USCIS filing fees](https://permtracker.app/uscis-filing-fees): What USCIS charges to file each of its forms, paper beside online, in one table grouped by what the form is for: green card, work permit and travel, work visas, citizenship, asylum and other protection, waivers, adoption and investors. Every figure is from USCIS's fee schedule (Form G-1055), with its edition, a link to the form's own entry and the day it was read. It also has the premium processing fee for each form that has it.
+- [USCIS form edition dates](https://permtracker.app/uscis-form-editions): Whether USCIS still takes the edition of a form somebody holds, and every form's newest edition date with the day it takes only that one, from USCIS's form pages and its list of form updates, read daily. It answers yes or no only where USCIS's words say it, with how to find the date and what a rejection does to a filing date.
 - [I-140 trends](https://permtracker.app/tools/i140-trends): USCIS I-140 receipts, approvals and denials over time by petition subtype, with the quarter each figure was published for.
 - [Your place in the green card line](https://permtracker.app/tools/i485-queue-position): A priority date against both visa bulletin charts and the chart USCIS takes I-485s by this month, with which way each cutoff has moved across every stored bulletin (backwards too); everyone ahead of it in EB-2, EB-3 and EB-3 Other Workers by country (approved I-140s waiting, spread by the measured PERM time, pending I-140s and current I-485s, families counted from DHS, years at State's Table V pace); the I-485s USCIS had pending ahead of it, as a range where USCIS withholds small counts; and when the date should come current at the cutoff's past pace. Every line's newest cutoffs on one board.
 - [EB-2 or EB-3](https://permtracker.app/tools/eb2-vs-eb3): EB-2 and EB-3 side by side for one country and priority date: this month's final action and dates-for-filing cutoffs, and the people ahead in each line as a range. Names one line as shorter only when the ranges don't overlap. It compares the people ahead in each line and makes no claim about waits.

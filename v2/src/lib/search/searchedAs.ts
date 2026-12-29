@@ -58,6 +58,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
     "case status online", "immigration case tracker", "immigration case status",
   ],
   "/uscis-decisions": ["uscis approval rate"],
+  "/uscis-form-editions": ["uscis form edition dates", "is my form edition still accepted", "form edition date"],
   "/uscis-first-in-first-out": ["first in first out uscis"],
   "/visa-bulletin/categories": ["visa bulletin by category"],
   "/visa-bulletin/family": ["f2a priority date"],

@@ -8,6 +8,7 @@ import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { formAnchor } from "@/lib/formEditions";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { FORM_SAID, trackerHref } from "@/lib/uscisFormFaces";
 import { postNameFromSlug } from "@convex/lib/consularReport";
@@ -65,6 +66,7 @@ const TRACKING = [
   "status check", "check status", "case status check", "case status tracker",
 ];
 const TIMING = /^(.+?) processing times?$/;
+const EDITION_ASKED = / (?:form )?(?:edition|edition dates?|version dates?)$/;
 
 /** Everyday names with a processing time page of their own. */
 const OWN_TIMES = new Set(["niw", "o1"]);
@@ -95,6 +97,16 @@ function formNamed(words: string): { form: string; name: string } | null {
     if (rest && FORM_NAMED.get(rest) === f) return { form: f, name: rest };
   }
   return null;
+}
+
+/** The edition dates page with the form picked, for a line that asks a form's edition: "i-485j edition date". */
+function editionAsked(text: string): ShapedPage | null {
+  const end = EDITION_ASKED.exec(text);
+  if (!end) return null;
+  const said = text.slice(0, end.index);
+  const code = /^([ign])(\d{1,4})([a-z]{0,3})$/.exec(squeeze(said.replace(/^(?:(?:my|uscis|check|form) )+/, "")));
+  const form = formNamed(said)?.form ?? (code ? `${code[1]!.toUpperCase()}-${code[2]}${code[2] === "485" && code[3] ? ` Supplement ${code[3].toUpperCase()}` : code[3]!.toUpperCase()}` : null);
+  return form ? { href: `/uscis-form-editions#${formAnchor(form)}`, label: `${form} edition date` } : null;
 }
 
 /** A form's tracker or processing time page, for a line that asks for one. */
@@ -188,7 +200,7 @@ export function shapedPage(
     return { href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" };
   }
 
-  const formPage = NAMED_WHOLE.has(text) ? null : formPageAsked(text);
+  const formPage = NAMED_WHOLE.has(text) ? null : (editionAsked(text) ?? formPageAsked(text));
   if (formPage) return formPage;
 
   if (/\bsoftware perm\b/.test(text)) return { href: "/perm-industries", label: "PERM by industry" };
