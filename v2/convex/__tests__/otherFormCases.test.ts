@@ -10,7 +10,7 @@ import { createAuthenticatedContext, createTestContext } from "../../test-utils/
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { extractCalendarEvents, getDefaultCalendarPreferences } from "../lib/calendarEventExtractor";
-import { outsideNamesOf } from "../lib/calendarNames";
+import { outsideNamesOf, outsideTodoWords } from "../lib/calendarNames";
 import { calendarSyncCase } from "../lib/caseDates";
 import { ownDatesOf } from "../lib/ownDates";
 import { receiptsOfCase } from "../lib/caseReceipts";
@@ -153,6 +153,14 @@ describe("what leaves the app", () => {
     const c = (otherForm: string) => outsideNamesOf({ caseBasis: "other", otherForm, beneficiaryIdentifier: "Mum's papers", roadName: "Mum's papers" } as never);
     expect(c("i90").roadName).toBeDefined();
     for (const form of ["i601", "i601a", "i730"]) expect(c(form).roadName).toBeUndefined();
+  });
+
+  it("drops every typed field of a never-listed form's case, and its to-dos' words", () => {
+    for (const otherForm of ["i601", "i601a", "i730"]) {
+      const c = { caseBasis: "other", otherForm, employerName: "I-601A waiver", beneficiaryIdentifier: "my waiver", internalCaseNumber: "I-730 spouse" };
+      expect(outsideNamesOf(c as never)).toEqual({ employerName: "", beneficiaryIdentifier: "", internalCaseNumber: undefined });
+      expect(outsideTodoWords(c as never, "Send the waiver papers")).toBe("");
+    }
   });
 
   it("names an appointment in the Monday email only while it's ahead, within its month, and undecided", () => {

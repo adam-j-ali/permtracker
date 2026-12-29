@@ -16,9 +16,11 @@ import { otherFormEntry } from "./otherForm";
 
 /** The kinds of case that say something about a person a stranger shouldn't learn from a calendar. */
 const PRIVATE_BASES: ReadonlySet<unknown> = new Set(["asylum", "tps", "daca"]);
-/** Those, and a case on another form whose timelines are never listed (a waiver, an I-730: convex/lib/formTimeline.ts). */
-const isPrivateKind = (c: { caseBasis?: unknown; otherForm?: unknown }): boolean =>
-  PRIVATE_BASES.has(c.caseBasis) || (c.caseBasis === "other" && (otherFormEntry(c.otherForm) as { listed?: boolean } | undefined)?.listed === false);
+/** A case on another form whose timelines are never listed (a waiver, an I-730: convex/lib/formTimeline.ts). */
+const isUnlistedForm = (c: { caseBasis?: unknown; otherForm?: unknown }): boolean =>
+  c.caseBasis === "other" && (otherFormEntry(c.otherForm) as { listed?: boolean } | undefined)?.listed === false;
+/** Those, and the private bases above. */
+const isPrivateKind = (c: { caseBasis?: unknown; otherForm?: unknown }): boolean => PRIVATE_BASES.has(c.caseBasis) || isUnlistedForm(c);
 
 /** Words that give such a case away in a label somebody typed. */
 const TELLING = /asyl|refugee|removal|deport|withholding|\bdaca\b|\btps\b|\beoir\b|immigration (?:court|judge)|\bi-?(?:589|821d?)\b/i;
@@ -36,8 +38,10 @@ interface NamedCase {
  * The names a case takes to a calendar outside the app. An asylum, TPS or DACA case's given name never goes, and nor
  * does any case's that holds a telling word. On those cases, and on one with a court hearing, an employer, a person or
  * an internal number typed with such a word stays behind too; anywhere else "TPS Logistics" is only a company.
+ * On a never-listed form's case nothing typed goes at all: no list of words says every way of writing a waiver.
  */
 export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiaryIdentifier: string; internalCaseNumber?: string; roadName?: string } {
+  if (isUnlistedForm(c)) return { employerName: "", beneficiaryIdentifier: "", internalCaseNumber: undefined };
   const privateBasis = isPrivateKind(c);
   const guarded = privateBasis || (c.courtHearings?.length ?? 0) > 0;
   const kept = (s: string | undefined) => (guarded && s && TELLING.test(s) ? undefined : s);
