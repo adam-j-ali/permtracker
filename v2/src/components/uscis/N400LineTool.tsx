@@ -6,10 +6,11 @@
  * put in the address.
  */
 
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { NextTool } from "@/components/tools/NextTool";
+import { OfficeByZip } from "@/components/uscis/OfficeByZip";
 import { SpeedBars } from "@/components/uscis/SpeedBars";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -42,13 +43,16 @@ export function N400LineTool({ counts, office }: {
   const line = useMemo(() => (given ? estimateN400Line(officeQuarters(counts, picked), country, filed) : null), [given, counts, picked, country, filed]);
   const place = n400Place(picked);
   const tooEarly = given && filed < `${counts.country.first}-01`;
+  // A ZIP code's office with no N-400 counts of its own stays the whole country.
+  const pickByZip = useCallback((code: string) => setPicked(FIELD_OFFICES.some((o) => o.code === code) ? code : WHOLE_COUNTRY), []);
 
   return (
     <div className="object p-5 sm:p-8">
+      {office ? null : <OfficeByZip onOffice={pickByZip} className="mb-6" />}{" "}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         {office ? null : (
           <div>
-            <Label htmlFor={ids.office}>Your field office</Label>{" "}
+            <Label htmlFor={ids.office}>Or pick your field office</Label>{" "}
             <FilterCombobox id={ids.office} noun="field offices" options={OPTIONS} value={picked} onChange={(v) => setPicked(v || WHOLE_COUNTRY)} className={`mt-1.5 w-full ${FIELD_BOX}`} />
           </div>
         )}{" "}
