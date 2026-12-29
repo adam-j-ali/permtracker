@@ -11,7 +11,7 @@ export const APPLIES: readonly { scope: TravelBanScope; title: string; what: str
   {
     scope: "partial",
     title: "Listed in part",
-    what: "Immigrant visas and B, F, M and J visas (visitors, students and exchange visitors) are suspended. For Turkmenistan, only immigrant visas are.",
+    what: "Immigrant visas and B, F, M and J visas (visitors, students and exchange visitors) are suspended.",
     tint: "wait",
   },
 ];
@@ -41,7 +41,7 @@ export function TravelBanList() {
             <section key={scope} className="border-2 border-foreground bg-card">
               <div className={cn("border-b-2 border-foreground p-3 sm:px-4", CASE_STATUS_FILL[tint])}>
                 <h3 className="font-heading text-xl font-bold leading-snug">{`${title}: ${listed.length} countries`}</h3>{" "}
-                <p className="mt-1 text-base leading-snug">{what}</p>
+                <p className="mt-1 text-base leading-snug">{scope === "partial" ? `${what} For Turkmenistan, only immigrant visas are.` : what}</p>
               </div>{" "}
               <ul className="flex flex-wrap gap-1.5 p-3 text-base leading-snug sm:p-4">
                 {listed.map((c) => (

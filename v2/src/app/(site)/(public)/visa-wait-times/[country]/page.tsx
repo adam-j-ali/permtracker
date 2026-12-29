@@ -60,6 +60,9 @@ const TITLE_FRAMES = [(c: string) => `${c} Visa Interview Wait Times`, (c: strin
 
 const ICONS = { work: SuitcaseIcon, student: StudentIcon, visitor: CalendarBlankIcon } as const;
 
+/** The bars' least full length, so a country where every wait is days doesn't draw them long and yellow. */
+const SCALE_FLOOR_DAYS = 90;
+
 const VISA_LABEL = { visitor: "Visitor (B1/B2)", student: "Student (F, M, J)", work: "Work (H, L, O, P, Q)" } as const;
 
 /** The country an address names, with State's readings; a 404 for any other. */
@@ -94,7 +97,7 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
   const kinds = shortestByKind(waits.newest, posts);
   const history = await getPostWaitHistory(posts);
   const day = longDate(reading) ?? reading;
-  const longest = longestWait(kinds.flatMap((k) => k.cells));
+  const longest = Math.max(SCALE_FLOOR_DAYS, longestWait(kinds.flatMap((k) => k.cells)));
   const single = posts.length === 1;
   const names = waits.newest.map((c) => c.post);
   const pages = posts.filter((p) => isPostPage(postSlug(p))).map((post) => ({ post, href: `/consular-posts/${postSlug(post)}` }));
@@ -143,7 +146,7 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
         <p role="note" className="mt-6 flex max-w-3xl items-start gap-2 border-l-4 border-data-warn-ink bg-soft-warn px-4 py-3 text-base leading-relaxed [--primary-text:var(--foreground)]">
           <WarningCircleIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-data-warn-ink" />{" "}
           <span>
-            {`${TRAVEL_BAN.name} lists ${theCountry(country)}: ${bannedScope.what} It reaches ${banned.nationals}, wherever they apply, with exceptions. `}
+            {`${TRAVEL_BAN.name} lists ${theCountry(country)}: ${banned.code === "TM" ? "Immigrant visas are suspended." : bannedScope.what} It reaches ${banned.nationals}, wherever they apply, with exceptions. `}
             <Link href="/guides/immigrant-visa-interview-pause#countries-the-travel-proclamation-lists" className="link">
               The countries and the exceptions
             </Link>
@@ -166,8 +169,8 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
         ) : (
           <ul className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {kinds.map(({ id, cells, shortest }) => {
-              // Where every consulate with a figure ties, none is the shortest one.
-              const marked = shortest && shortest.posts.length < cells.filter((c) => waitBarDays(c) !== null).length ? shortest.days : null;
+              // A shortest wait that over half the consulates share marks none of them.
+              const marked = shortest && shortest.posts.length * 2 <= cells.filter((c) => waitBarDays(c) !== null).length ? shortest.days : null;
               return (
               <Fragment key={id}>
                 <li className="object min-w-0 p-4 sm:p-5">
