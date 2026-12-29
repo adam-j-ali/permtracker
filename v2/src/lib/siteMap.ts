@@ -91,6 +91,7 @@ export type DataSection =
   | "consular-posts"
   | "consulate-interview"
   | "visa-wait-times"
+  | "border-wait-times"
   | "airport-wait-times"
   | "visa-refusals"
   | "ceac-status"
@@ -338,6 +339,8 @@ export const SECTIONS: DataNavSection[] = [
   s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
   s("h4", "Other visas", "H-4 visa and work permit", "/h-4-visa"),
+  // A trip over the land border: the crossing an H-1B or TN worker makes on a visa, so it sits with the other visas.
+  s("border-wait-times", "Other visas", "Border wait times", "/border-wait-times"),
   // Coming back through an airport, the other half of a trip for a stamp.
   s("airport-wait-times", "Other visas", "Airport wait times", "/airport-wait-times"),
   // Protection and the courts in a group of their own (Dec 14 2026): immigration court, asylum, Temporary Protected

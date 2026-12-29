@@ -56,6 +56,7 @@ import {
   RecordSearchSchema,
   TimelinesSchema,
   UscisFilingChartsSchema,
+  BorderWaitsSchema,
   UscisAsylumSchema,
   UscisI130Schema,
   UscisI140Schema,
@@ -606,6 +607,19 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     counted: true,
     response: { schema: VisaBulletinSchema, schemaName: "VisaBulletin", ...sample("/visa-bulletin") },
     tool: { title: "Get a visa bulletin" },
+  },
+  {
+    id: "getBorderWaits",
+    tag: "Consulates",
+    path: "/border-waits",
+    summary: "Get CBP's waits at the land border",
+    description:
+      "US Customs and Border Protection's wait at each land crossing with Canada and Mexico, with CBP's day and hour. Every crossing's car wait by default; with crossing, every lane there, the average wait by hour for today's weekday and the crossings nearby. A lane CBP hasn't updated has no minutes, never zero.",
+    example: "/border-waits?crossing=peace-arch",
+    params: [{ name: "crossing", in: "query", required: false, description: "A crossing's slug or name, like peace-arch or San Ysidro.", example: "peace-arch" }],
+    counted: true,
+    response: { schema: BorderWaitsSchema, schemaName: "BorderWaits", ...sample("/border-waits?crossing=peace-arch") },
+    tool: { title: "Get CBP's waits at the land border" },
   },
   {
     id: "getUscisFilingCharts",

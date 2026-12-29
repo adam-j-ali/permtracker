@@ -20,6 +20,7 @@
  */
 import { postsHref, postsNamed } from "@/lib/consular/postNamed";
 import { countryWaitHref } from "@/lib/visaWaitCountries";
+import { crossingHref, crossingNamed } from "@/lib/borderWaits";
 import { programKey } from "@/lib/entitySlug";
 import { caseSearchHref, CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
 import { looksLikeReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
@@ -225,6 +226,9 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   // green card interview's wait is the consulates' own pages.
   const waitCountry = VISA_WAIT_LINE.test(line) && !IMMIGRANT_LINE.test(line) ? postsNamed(line, { consular: true })?.country : null;
   if (waitCountry) return { href: countryWaitHref(waitCountry), reason: "page" };
+  // A land crossing by its name, or its town or the town across beside a border word ("tijuana border wait").
+  const crossing = crossingNamed(line);
+  if (crossing) return { href: crossingHref(crossing.slug), reason: "page" };
   // The whole line is a consulate's city or a country, before a page or a name that only starts with the word ("India"
   // opened Indianapolis's field office, and "Mumbai" a restaurant).
   const consulates = postsNamed(line);

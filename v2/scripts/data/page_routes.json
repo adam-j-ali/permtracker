@@ -197,6 +197,14 @@
     "/~offline"
   ],
   "added": {
+    "/border-wait-times": {
+      "day": "2026-12-29",
+      "reason": "How long is the wait at the land border right now, and which crossing is shorter? CBP's waits at every crossing with Canada and Mexico. /border-encounters counts people CBP stopped, not waits."
+    },
+    "/border-wait-times/[crossing]": {
+      "day": "2026-12-29",
+      "reason": "How long is the wait at my crossing now, and what's usual at this hour? One crossing's lanes, the ones nearby and its usual wait. The whole list is /border-wait-times."
+    },
     "/airport-wait-times": {
       "day": "2026-12-29",
       "reason": "How long does passport control take at US airports right now? Every airport CBP reports, ranked by the newest four weeks' average wait."

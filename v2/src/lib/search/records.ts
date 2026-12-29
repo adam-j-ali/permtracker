@@ -29,9 +29,10 @@ export type Unit = "count" | "dollars" | "money" | "days" | "rank" | "months" | 
 /**
  * A row's page when the row isn't an entity's, drawn on the server from the row's own values
  * (src/lib/db/records.ts ROW_PAGES): a bulletin's month page, a USCIS form's page, a USCIS office's page, the office or
- * consulate a reported case names.
+ * consulate a reported case names, a land
+ * border crossing's page.
  */
-export type RowPage = "bulletin-month" | "uscis-form" | "uscis-office" | "reported-place";
+export type RowPage = "bulletin-month" | "uscis-form" | "uscis-office" | "reported-place" | "border-crossing";
 
 export interface RecordField {
   /** The field's name in the address and the API: lower case letters, digits and underscores. */

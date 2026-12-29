@@ -2689,5 +2689,10 @@
     "drawing": "signpost",
     "credit": "Drawing: PERM Tracker",
     "alt": "A signpost with three arrows"
+  },
+  "changelog/how-long-the-line-is": {
+    "drawing": "passport",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A passport with a boarding pass tucked inside"
   }
 }

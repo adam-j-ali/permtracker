@@ -36,6 +36,7 @@ import {
   readStepTimes,
   readTimelines,
   readUscisFilingCharts,
+  readBorderWaits,
   readUscisAsylum,
   readUscisI130,
   readUscisI140,
@@ -189,6 +190,7 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getQueue: () => readQueue(),
   getVisaBulletin: (a) => readBulletin(str(a.month)),
   getUscisFilingCharts: () => readUscisFilingCharts(),
+  getBorderWaits: (a) => readBorderWaits(str(a.crossing)),
   searchEmployers: (a) => searchEntities("employer", String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
   getEmployer: (a) => (a.time ? readEntity("employer", String(a.slug ?? ""), str(a.time)) : readEntity("employer", String(a.slug ?? ""))),
   searchLawFirms: (a) => searchEntities("attorney", String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
@@ -280,8 +282,8 @@ function outputSchema(ops: readonly EndpointDoc[]): StandardSchemaWithJSON {
   const json = {
     type: "object",
     properties: {
-      source: { type: "string", description: "Who published the records." },
-      asOf: { type: ["string", "null"], description: "The date the data is true for." },
+      source: { type: "string", description: "Who published it." },
+      asOf: { type: ["string", "null"], description: "The day it's true for." },
       page: { type: "string", description: "The page that shows it. Cite it." },
       data: { type: "object", description: `${shapes} in /v1/openapi.json, or found: false.` },
     },

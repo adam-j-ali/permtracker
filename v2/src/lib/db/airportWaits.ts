@@ -59,13 +59,12 @@ export const getAirportWindow = cache(async (): Promise<Window | null> =>
 export interface AirportRecent {
   airport: string;
   sums: Sums;
-  bands: number[];
 }
 
 /** Every airport's newest RECENT_DAYS days. */
 export const getAirportsRecent = cache(async (from: string): Promise<AirportRecent[]> => {
-  const found = await rows<Row>(`SELECT airport, ${SUMS}, ${BANDS} FROM airport_wait_days WHERE day >= ? GROUP BY airport`, [from]);
-  return found.map((r) => ({ airport: String(r.airport), sums: sumsOf(r), bands: bandsOf(r) }));
+  const found = await rows<Row>(`SELECT airport, ${SUMS} FROM airport_wait_days WHERE day >= ? GROUP BY airport`, [from]);
+  return found.map((r) => ({ airport: String(r.airport), sums: sumsOf(r) }));
 });
 
 export interface TerminalRecent {

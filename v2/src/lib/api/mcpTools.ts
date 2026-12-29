@@ -237,12 +237,11 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   },
   {
     name: "get_consulates",
-    title: "Get the consulates' interview lines",
-    description:
-      W.consulates,
-    ops: { listConsulates: {}, getConsulate: {} },
-    pick: (a) => (a.slug ? "getConsulate" : "listConsulates"),
-    words: { slug: "One consulate, by its slug in the list." },
+    title: "Get consulate lines and border waits",
+    description: `${W.consulates} With crossing: CBP's land border wait.`,
+    ops: { listConsulates: {}, getConsulate: {}, getBorderWaits: {} },
+    pick: (a) => (a.crossing ? "getBorderWaits" : a.slug ? "getConsulate" : "listConsulates"),
+    words: { slug: "One consulate, by its slug in the list.", crossing: "Like peace-arch, or all." },
     example: { slug: "mumbai" },
   },
   {

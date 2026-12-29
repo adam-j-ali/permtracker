@@ -709,6 +709,16 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('ADELANTO ICE PROCESSING CENTER', 'CA', 2026, 'Adelanto', 'LOS', 'CDF', 'Male', 1686.3, 51.9),
       ('ANCHORAGE CORRECTIONAL COMPLEX', 'AK', 2026, 'Anchorage', 'SEA', 'USMS IGA', 'Male', 2.2, 4.8);
 
+    CREATE TABLE border_wait_now (crossing TEXT NOT NULL, lane TEXT NOT NULL, status TEXT NOT NULL, minutes INTEGER,
+      lanes_open INTEGER, read_at TEXT, counted_at TEXT, PRIMARY KEY (crossing, lane));
+    INSERT INTO border_wait_now VALUES
+      ('san-ysidro', 'car', 'open', 45, 8, '2026-11-24T08', '2026-11-24T08'),
+      ('peace-arch', 'car', 'closed', NULL, NULL, '2026-11-24T01', NULL),
+      ('peace-arch', 'walk', 'unlisted', NULL, NULL, NULL, NULL);
+    CREATE TABLE border_wait_hours (crossing TEXT NOT NULL, lane TEXT NOT NULL, weekday INTEGER NOT NULL, hour INTEGER NOT NULL,
+      readings INTEGER NOT NULL, minutes_total INTEGER NOT NULL, first_day TEXT NOT NULL, PRIMARY KEY (crossing, lane, weekday, hour));
+    INSERT INTO border_wait_hours VALUES ('san-ysidro', 'car', 2, 8, 3, 100, '2026-11-01'), ('peace-arch', 'car', 0, 17, 2, 20, '2026-11-01');
+
     CREATE TABLE cbp_encounters (month TEXT NOT NULL, region TEXT NOT NULL, state TEXT NOT NULL, demographic TEXT NOT NULL,
       citizenship TEXT NOT NULL, authority TEXT NOT NULL, fy INTEGER NOT NULL, encounters INTEGER NOT NULL,
       PRIMARY KEY (month, region, state, demographic, citizenship, authority));

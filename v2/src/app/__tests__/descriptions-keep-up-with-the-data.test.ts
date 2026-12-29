@@ -46,6 +46,8 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   // USCIS's own file, searched and downloaded on the site's own search.
   "uscis-i407-offices": "agency",
   "uscis-i140-places": "agency",
+  // CBP's live feed, searched and downloaded on the site's own search.
+  "border-waits": "agency",
   "perm-cases": "compilation",
   "pw-disclosure": "compilation",
   "lca-disclosure": "compilation",

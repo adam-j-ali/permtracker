@@ -44,6 +44,7 @@ export type DateSource =
   | "consular"
   /** State's newest visa wait table's own day. */
   | "visaWaits"
+  | "borderWaits"
   /** The newest arrival day CBP's airport waits cover. */
   | "airportWaits"
   /** The day State's newest NVC Timeframes page is as of. */
@@ -138,6 +139,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   // Dec 29 2026: the country wait pages are new.
   "/visa-wait-times/[country]": "2026-12-29",
   "/airport-wait-times/[airport]": "2026-12-29",
+  // Dec 29 2026: a page for each land crossing is new.
+  "/border-wait-times/[crossing]": "2026-12-29",
   // Dec 22 2026: a page for each tracker compared is new.
   "/compare/[tracker]": "2026-12-24",
   "/compare/uscis-apps": "2026-12-24",
@@ -241,6 +244,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/uscis-receipt-blocks/[block]": "uscisSample",
   "/uscis-receipt-blocks/[block]/numbers": "uscisSample",
   "/consular-posts/[post]": "consular",
+  "/border-wait-times": "borderWaits",
+  "/border-wait-times/[crossing]": "borderWaits",
   "/airport-wait-times": "airportWaits",
   "/airport-wait-times/[airport]": "airportWaits",
   "/visa-wait-times": "visaWaits",

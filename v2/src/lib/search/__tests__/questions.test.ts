@@ -9,6 +9,7 @@ import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 
 import questionMap from "../../../../scripts/data/question_map.json";
 import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
+import { CROSSINGS, crossingHref } from "@/lib/borderWaits";
 import { FEATURED } from "@/lib/visaWaits";
 import { countryWaitHref } from "@/lib/visaWaitCountries";
 
@@ -255,6 +256,7 @@ describe("the pages the questions name", () => {
   for (const form of MONTH_FORMS) known.add(`/uscis-decisions/${form.toLowerCase()}`);
 
   for (const g of FEATURED) known.add(countryWaitHref(g.country));
+  for (const c of CROSSINGS) known.add(crossingHref(c.slug));
 
   // The FAQ, llms.txt and the search box all link these addresses.
   it("all exist, as a page or an article", () => {

@@ -28,6 +28,7 @@ export const TOOL_DISPLAY_NAMES: Record<(typeof CHAT_TOOL_NAMES)[number], string
   uscisProcessingTimes: 'USCIS processing times',
   lcaWages: "H-1B wages",
   uscisFilingCharts: "USCIS's filing chart",
+  borderWaits: 'Border waits',
   consulates: 'Consulates',
   reportedTimelines: 'Reported timelines',
   timesAtPlace: 'Times at one place',

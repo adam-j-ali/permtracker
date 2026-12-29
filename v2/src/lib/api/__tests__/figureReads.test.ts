@@ -86,6 +86,10 @@ vi.mock("@/lib/db/consularPosts", () => ({
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
   getWorkPosts: async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }],
 }));
+vi.mock("@/lib/db/borderWaits", () => ({
+  getBorderNow: async () => ({ lanes: new Map([["peace-arch", [{ lane: "car", status: "open", minutes: 15, lanesOpen: 3, readAt: "2026-12-29T14" }]]]) }),
+  getBorderUsual: async () => ({ sums: [], firstDay: null }),
+}));
 const getVisaHolds = vi.fn();
 vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds: () => getVisaHolds() }));
 vi.mock("@/lib/db/visaWaits", () => ({
@@ -169,6 +173,7 @@ import {
   readJudges,
   readConsulate,
   readConsulates,
+  readBorderWaits,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -1222,6 +1227,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisPetitions", () => readUscisI140()],
     ["getUscisAdjustments", () => readUscisI485()],
     ["listConsulates", () => readConsulates()],
+    ["getBorderWaits", () => readBorderWaits("peace-arch")],
     ["getConsulate", () => readConsulate("mumbai")],
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],
