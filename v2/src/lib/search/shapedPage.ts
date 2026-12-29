@@ -12,6 +12,11 @@ import { socAsked } from "@/lib/search/socAsked";
 import { formAnchor } from "@/lib/formEditions";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { FORM_SAID, trackerHref } from "@/lib/uscisFormFaces";
+import { postsNamed } from "@/lib/consular/postNamed";
+import { crossingHref, crossingNamed } from "@/lib/borderWaits";
+import { countryWaitHref } from "@/lib/consular/countryWaitPage";
+import { immigrationStatePath, IMMIGRATION_STATES } from "@/lib/immigrationStates";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { postNameFromSlug } from "@convex/lib/consularReport";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -39,6 +44,17 @@ const LINE_COUNTRIES: Readonly<Record<string, CountryKey>> = {
   "rest of world": "worldwide",
   row: "worldwide",
 };
+
+/** A line asking how long a visa interview wait is, and the words that say the green card side instead. */
+const VISA_WAIT_LINE = /\b(?:visas?|appointment)\b.*\bwait(?:s|ing)?\b|\bwait(?:s|ing)?\b.*\b(?:visas?|appointment)\b/i;
+const IMMIGRANT_LINE = /\b(?:immigrant|green ?card|nvc|number)\b/i;
+
+/** Every state with an immigration offices page, by its name. */
+const STATE_PAGES: ReadonlyMap<string, string> = new Map(IMMIGRATION_STATES.map((c) => [normalizeText(US_STATE_NAMES[c]!), c]));
+const OFFICES_IN = /^(?:uscis|immigration) offices? in (.+)$/;
+
+/** A family preference category asked by its date ("f4 priority date"). */
+const FAMILY_DATE = /\bf(?:1|2a|2b|3|4)\b.*\b(?:priority date|cutoff|pd)\b/;
 
 const STAGES: readonly [RegExp, string, string][] = [
   [/\brfi issued\b/, "rfi-issued", "PERM RFI issued: how long cases wait"],
@@ -138,9 +154,26 @@ export function shapedPage(
   const status = uscisStatusTitle(line.replace(/\b(uscis|meaning|means)\b/gi, " "));
   if (status) return { href: statusPath(status), label: `${status}: what it means` };
 
+  if (/^(?:form )?eta ?(?:form )?9089$/.test(text)) return { href: "/guides/what-is-form-eta-9089", label: "Form ETA-9089" };
+  if (/^(?:form )?(?:i ?485 ?j|supplement j)$/.test(text)) return { href: "/guides/i485-vs-i485j-supplement-j", label: "I-485 Supplement J" };
+
+  const wait = VISA_WAIT_LINE.test(text) && !IMMIGRANT_LINE.test(text) ? postsNamed(line, { consular: true })?.country : null;
+  if (wait) return { href: countryWaitHref(wait), label: `${wait} visa wait times` };
+
+  // A land crossing by its name, or its town or the town across beside a border word ("tijuana border wait").
+  const crossing = crossingNamed(line);
+  if (crossing) return { href: crossingHref(crossing.slug), label: `${crossing.name} border wait` };
+
+  const officesState = STATE_PAGES.get(OFFICES_IN.exec(text)?.[1] ?? "");
+  if (officesState) {
+    return { href: immigrationStatePath(officesState), label: `${US_STATE_NAMES[officesState]}: immigration offices and courts` };
+  }
+
+  if (FAMILY_DATE.test(text)) return { href: "/visa-bulletin/family", label: "Family visa bulletin" };
+
   if (/\bvisa bulletin\b/.test(text)) {
     const m = monthIn(text);
-    if (!m) return null;
+    if (!m) return /\beb ?[1-5]\b/.test(text) ? { href: "/visa-bulletin/categories", label: "Visa bulletin by category and country" } : null;
     // The next month's bulletin comes out in the middle of this one.
     const next = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
     next.setUTCMonth(next.getUTCMonth() + 1);
@@ -151,7 +184,8 @@ export function shapedPage(
   }
 
   const eb = /\beb ?([1-5])\b/.exec(text);
-  if (eb && /\b(priority date|cutoff|pd)\b/.test(text)) {
+  // Two categories named ("eb2 or eb3") is a choice between them, not one category's date.
+  if (eb && new Set(text.match(/\beb ?[1-5]\b/g)).size === 1 && /\b(priority date|cutoff|pd)\b/.test(text)) {
     const country = Object.keys(LINE_COUNTRIES).find((c) => ` ${text} `.includes(` ${c} `));
     if (!country) return { href: "/visa-bulletin/categories", label: "Visa bulletin by category and country" };
     const key = LINE_COUNTRIES[country]!;
@@ -183,7 +217,8 @@ export function shapedPage(
     const stage = STAGES.find(([re]) => re.test(text));
     if (stage) return { href: `/perm-rfi-audit/${stage[1]}`, label: stage[2] };
 
-    const city = /\bperm (?:employers|jobs|filings|sponsors|cases) in (.+)$/.exec(text)?.[1];
+    const city = /\bperm (?:approvals|employers|jobs|filings|sponsors|cases) in (.+)$/.exec(text)?.[1];
+    if (city && STATE_PAGES.has(city)) return { href: "/perm-by-state", label: "PERM by state" };
     if (city) {
       const hit = cities.find((c) => {
         const name = normalizeText(c.label);
