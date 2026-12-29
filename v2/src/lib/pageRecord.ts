@@ -7,6 +7,7 @@ import { checkedPhrase } from "@/lib/compare/trackers";
 import { SITE_URL } from "@/lib/constants/site";
 import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { BROWSE_BUCKETS } from "@/lib/entityBrowse";
+import { TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { API_PLANS } from "@convex/lib/apiPlans";
@@ -978,6 +979,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     about:
       "How long the I-140, I-485, biometrics, work permit, Supplement J, interview and green card took for the people who report them (family-based cases from the I-130 on, kept apart from every employment-based figure), by step, by USCIS office and service center, with the account updates and codes (FTA0, IAF, FJ and others) people saw: the PERM dates checked against DOL's record, everything after self-reported and labelled as such. People with your priority date: pick a category, a country and a priority date month to see how many who share it reported filing the I-485, a work permit, a travel document, an interview and a green card, with each step's days from five people. Anyone can add their own dates with no account and no case number; each timeline is checked before it counts, and no case number or employer is shown.",
+  },
+  {
+    path: "/uscis-case-status/i-485",
+    llms: "data",
+    family: "One case status tracker per USCIS form",
+    about:
+      `A tracker for each of the ${TRACKER_FORMS.join(", ")} at /uscis-case-status/<form> (I-765 is the work permit or EAD, I-485 the green card application, N-400 citizenship, I-821D DACA): the receipt box, the form's usual road from its receipt as our sample watched it move, with what to do at each step, how the sample's cases of that form have ended as counts, and this week's approvals where counted.`,
   },
   {
     path: "/uscis-processing-times",

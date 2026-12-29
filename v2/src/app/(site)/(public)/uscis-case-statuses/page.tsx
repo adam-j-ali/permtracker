@@ -12,13 +12,14 @@ import { ListPages } from "@/components/ui/list-pages";
 import { NextStatusMethod, StatusKindNext } from "@/components/uscis/NextStatuses";
 import { StatusBranches } from "@/components/uscis/StatusBranches";
 import { StatusPath } from "@/components/uscis/StatusPath";
+import { trackerHref } from "@/lib/uscisFormFaces";
 import { SITE_URL } from "@/lib/constants/site";
 import { getSampleMonths, getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_BAR, CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
-import { mainPath } from "@/lib/uscisNext";
+import { mainPath, ROAD_START } from "@/lib/uscisNext";
 import { statusHref, statusMeans } from "@/lib/uscisStatusPages";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -110,10 +111,10 @@ export default async function UscisCaseStatusesPage() {
     );
   };
   // The I-130's usual road from its receipt, from the moves the sample watched: asked as a picture, step by step.
-  const i130Road = mainPath(nextDoc, "I-130", "Case Was Received and A Receipt Notice Was Sent");
+  const i130Road = mainPath(nextDoc, "I-130", ROAD_START);
 
   // The same road for the other forms people follow here, each drawn only where the sample watched enough of it move.
-  const formRoads = OTHER_ROADS.map((r) => ({ ...r, steps: mainPath(nextDoc, r.form, "Case Was Received and A Receipt Notice Was Sent") }))
+  const formRoads = OTHER_ROADS.map((r) => ({ ...r, steps: mainPath(nextDoc, r.form, ROAD_START) }))
     .filter((r) => r.steps.length > 1);
 
   return (
@@ -264,7 +265,10 @@ export default async function UscisCaseStatusesPage() {
           <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
           <I130CategoryNote className="mt-3" />{" "}
           <p className="mt-3 text-base">
-            <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
+            <Link href={trackerHref("I-130")!} className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"I-130 case status"}</KeepWhole>
+            </Link>{" "}
+            <Link href="/uscis-processing-times/i-130" className="link ml-6 inline-flex min-h-11 items-center">
               <KeepWhole>{"I-130 processing time"}</KeepWhole>
             </Link>
           </p>
@@ -280,7 +284,14 @@ export default async function UscisCaseStatusesPage() {
                   {`What came next for the ${r.form}s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}.`}
                 </KeepWhole>
               </p>{" "}
-              <StatusPath steps={r.steps} label={`${r.title}, step by step`} />
+              <StatusPath steps={r.steps} label={`${r.title}, step by step`} />{" "}
+              {trackerHref(r.form) ? (
+                <p className="mt-3 text-base">
+                  <Link href={trackerHref(r.form)!} className="link inline-flex min-h-11 items-center">
+                    <KeepWhole>{`${r.form} case status`}</KeepWhole>
+                  </Link>
+                </p>
+              ) : null}
               </SectionFold>
             </section>
           ))

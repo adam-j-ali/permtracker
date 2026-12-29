@@ -25,7 +25,18 @@ export function weekAnswer(doc: TwoWeeksDoc | null, form: string | null): string
 const TONE = { up: "good", down: "bad", level: "neutral" } as const;
 
 /** The week in one line for a first screen: the count, which way it moved, and the way to the days. */
-export function WeekLine({ doc, form }: { doc: TwoWeeksDoc | null; form: string | null }) {
+export function WeekLine({
+  doc,
+  form,
+  href = `#${WEEK_AGAINST_LAST_ID}`,
+  more = "See it day by day",
+}: {
+  doc: TwoWeeksDoc | null;
+  form: string | null;
+  /** Where "day by day" is: on this page, or a form's decisions page. */
+  href?: string;
+  more?: string;
+}) {
   const pair = weekPair(doc, form);
   if (!doc || !pair) return null;
   const dir = weekDirection(pair);
@@ -33,8 +44,8 @@ export function WeekLine({ doc, form }: { doc: TwoWeeksDoc | null; form: string 
     <p className="mt-4 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 text-base">
       <span className="font-semibold">{`${formatInt(pair.approved.now)} approved in the 7 days to ${words(doc.to)}`}</span>{" "}
       <TrendChip trend={{ dir, tone: TONE[dir], text: weekChange(pair) }} />{" "}
-      <a href={`#${WEEK_AGAINST_LAST_ID}`} className="link inline-flex min-h-11 items-center">
-        See it day by day
+      <a href={href} className="link inline-flex min-h-11 items-center">
+        {more}
       </a>
     </p>
   );

@@ -16,6 +16,7 @@
  */
 
 import { approvedShareOfDecisions } from "@convex/lib/approval";
+import { trackerHref } from "@/lib/uscisFormFaces";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 
 export interface FormLine {
@@ -91,7 +92,7 @@ const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which rec
 // People with your priority date, on the timelines page (N27 Q.2): asked about the I-485, the work permit beside it.
 const YOUR_DATE = { href: "/green-card-timelines#your-date", label: "How far people with your priority date have got" };
 
-export const FORM_PAGES: readonly FormPage[] = [
+const PAGES: readonly FormPage[] = [
   {
     slug: "i-140",
     form: "I-140",
@@ -692,6 +693,13 @@ export const FORM_PAGES: readonly FormPage[] = [
     terms: "n-600k n600k citizenship child abroad section 322 certificate citizen parent processing time how long",
   },
 ];
+
+/** A form with its own case status tracker sends its lookup link there. */
+export const FORM_PAGES: readonly FormPage[] = PAGES.map((p) => {
+  const tracker = trackerHref(p.form);
+  if (!tracker) return p;
+  return { ...p, links: p.links.map((l) => (l === LOOKUP ? { href: tracker, label: `${p.form} case status, and what each status means` } : l)) };
+});
 
 /**
  * The form page's first figure in words: "USCIS decided half its I-765s filed with a pending I-485 within 6.4 months

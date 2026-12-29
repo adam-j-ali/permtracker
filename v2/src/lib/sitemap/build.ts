@@ -49,6 +49,7 @@ import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audi
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
@@ -373,6 +374,11 @@ export async function pagesEntries(): Promise<Entry[]> {
       ...judgeSlugs.map((j) => ({ url: `${base}/immigration-judges/${j}`, lastModified: at("/immigration-judges/[judge]") })),
       ...sampleBlocks.map((b) => ({ url: `${base}/uscis-receipt-blocks/${b}`, lastModified: at("/uscis-receipt-blocks/[block]") })),
     ],
+    // One case status tracker per form whose road the sample draws, a fixed list (`TRACKER_FORMS`).
+    "/uscis-case-status": TRACKER_FORMS.map((f) => ({
+      url: `${base}${trackerHref(f)}`,
+      lastModified: at("/uscis-case-status/[form]"),
+    })),
     "/uscis-case-statuses": statusSlugs.map((s) => ({
       url: `${base}/uscis-case-statuses/${s}`,
       lastModified: at("/uscis-case-statuses/[status]"),

@@ -50,7 +50,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/tools/compare-my-offer": ["is my salary at prevailing wage"],
   "/tools/i140-trends": ["i140 approval rate"],
   "/tools/i485-queue-position": ["priority date calculator"],
-  "/uscis-case-status": ["uscis case status tracker", "h1b case status"],
+  "/uscis-case-status": ["uscis case status tracker"],
   "/uscis-first-in-first-out": ["first in first out uscis"],
   "/visa-bulletin/categories": ["visa bulletin by category"],
   "/visa-bulletin/family": ["f2a priority date"],

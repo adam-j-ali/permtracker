@@ -108,6 +108,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/soc-codes/browse/[letter]": "2026-11-26",
   // Dec 22 2026: a busy form's month so far is new.
   "/uscis-decisions/[form]": "2026-12-22",
+  // Dec 29 2026: each form's case status tracker is new.
+  "/uscis-case-status/[form]": "2026-12-29",
   // Dec 24 2026: the status pages are new.
   "/uscis-case-statuses/[status]": "2026-12-24",
   // Oct 28 2026: the form pages are new.
@@ -228,6 +230,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
 
   "/uscis-decisions/[form]": "uscisSample",
   "/uscis-first-in-first-out": "uscisSample",
+  "/uscis-case-status/[form]": "uscisSample",
   "/uscis-case-statuses/[status]": "uscisSample",
   "/uscis-processing-times/[form]": "uscisSample",
   "/uscis-processing-times/[form]/[month]": "uscisSample",

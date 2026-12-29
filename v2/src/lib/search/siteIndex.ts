@@ -15,6 +15,7 @@ import {
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { searchRows } from "@/lib/search/rowsHref";
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { trackerHref, TRACKER_FACES, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { POSTED_PLACES, USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
@@ -240,6 +241,11 @@ export function staticIndex(): SiteIndexEntry[] {
   for (const f of FORM_PAGES) {
     const words = offersPremium(f.form) ? `${f.terms} ${PREMIUM_WORDS}` : f.terms;
     add({ href: `/uscis-processing-times/${f.slug}`, name: `${f.form} processing time` }, "USCIS processing times", words);
+  }
+  // Each form's case status tracker, under the words people type ("ead case status", "green card tracker").
+  for (const f of TRACKER_FORMS) {
+    const said = TRACKER_FACES[f]!.said.join(" ");
+    add({ href: trackerHref(f)!, name: `${f} case status` }, "USCIS case status", `${f.toLowerCase()} ${f.replace("-", "").toLowerCase()} ${said} case status tracker receipt tracker status check`);
   }
   // The forms USCIS counts each quarter that have no page of their own: each opens its rows in the one search.
   for (const [form, words] of HUB_ONLY_FORMS) {

@@ -7,6 +7,7 @@ import { normalizeText } from "@/lib/fuzzy";
 import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
+import { trackerHref, TRACKER_FACES, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { postNameFromSlug } from "@convex/lib/consularReport";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -51,6 +52,19 @@ function monthIn(text: string): { month: string; said: string } | null {
   const n = MONTH_NAMES.findIndex((name) => name.toLowerCase().startsWith(m[1]!.slice(0, 3))) + 1;
   if (n === 0) return null;
   return { month: `${m[2]}-${String(n).padStart(2, "0")}`, said: `${MONTH_NAMES[n - 1]} ${m[2]}` };
+}
+
+/** "<form or everyday name> case status | tracker | case tracker | receipt tracker | status check". */
+const TRACKING = /^(.+?) (?:case status|case tracker|receipt tracker|status check|status tracker|tracker)$/;
+
+/** The form a line asks to track, by its number (with or without the hyphen) or an everyday name; null otherwise. */
+function trackerAsked(text: string): string | null {
+  const who = TRACKING.exec(text)?.[1]?.replace(/^(?:my |uscis |form )+/, "");
+  if (!who) return null;
+  const plain = who.replace(/[^a-z0-9]/g, "");
+  return (
+    TRACKER_FORMS.find((f) => f.replace("-", "").toLowerCase() === plain || TRACKER_FACES[f]!.said.some((s) => s.replace(/[^a-z0-9]/g, "") === plain)) ?? null
+  );
 }
 
 export function shapedPage(
@@ -129,6 +143,9 @@ export function shapedPage(
   if (/\b(ioe|eac|wac|lin|src|msc)\b.*\breceipt blocks?\b/.test(text) || /\breceipt numbers near\b/.test(text)) {
     return { href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" };
   }
+
+  const tracked = trackerAsked(text);
+  if (tracked) return { href: trackerHref(tracked)!, label: `${tracked} case status tracker` };
 
   if (/\bsoftware perm\b/.test(text)) return { href: "/perm-industries", label: "PERM by industry" };
 

@@ -17,6 +17,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages, type AfterPermStep } from "@/lib/afterPerm";
+import { trackerHref } from "@/lib/uscisFormFaces";
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -182,6 +183,18 @@ export default async function AfterPermPage() {
   );
 }
 
+/** The form's own case status tracker, under its picture. */
+function TrackerLink({ form }: { form: string }) {
+  const href = trackerHref(form);
+  return href ? (
+    <p className="mt-3">
+      <Link href={href} className="link inline-flex min-h-11 items-center text-base font-bold">
+        <KeepWhole>{`${form} case status`}</KeepWhole>
+      </Link>
+    </p>
+  ) : null;
+}
+
 function StepNumber({ n }: { n: number }) {
   return (
     <span aria-hidden="true" className="inline-grid size-10 shrink-0 place-items-center border-2 border-foreground bg-foreground font-mono text-lg font-bold text-background">
@@ -243,7 +256,8 @@ function StepBand({ step }: { step: AfterPermStep }) {
           <p className="mt-3 max-w-md text-lg leading-relaxed">{keepWhole(step.lede)}</p>{" "}
           {form ? (
             <div className="mt-6">
-              <FormPicture form={form} title={form === "card" ? "The card itself" : `The ${form} form`} />
+              <FormPicture form={form} title={form === "card" ? "The card itself" : `The ${form} form`} />{" "}
+              <TrackerLink form={form} />
             </div>
           ) : null}
         </div>{" "}
@@ -267,7 +281,8 @@ function ForkSide({ step }: { step: AfterPermStep }) {
       <p className="mt-2 text-base leading-relaxed">{keepWhole(step.lede)}</p>{" "}
       {form ? (
         <div className="mt-5">
-          <FormPicture form={form} title={`The ${form} form`} />
+          <FormPicture form={form} title={`The ${form} form`} />{" "}
+          <TrackerLink form={form} />
         </div>
       ) : null}{" "}
       <div className="mt-6">

@@ -27,7 +27,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { statusAnchor, whatToDo, isStatusAnchor } from "@/lib/uscis/statusGroups";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { entriesFor, mainPath, nextSentence, nextShare, type NextEntry } from "@/lib/uscisNext";
+import { entriesFor, mainPath, nextSentence, nextShare, ROAD_START, type NextEntry } from "@/lib/uscisNext";
 import { OWN_MEANING, statusAt, statusDescription, statusMeans, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
 
 /**
@@ -39,8 +39,6 @@ import { OWN_MEANING, statusAt, statusDescription, statusMeans, statusPages, sta
 export const revalidate = 86400;
 
 const INDEX = "/uscis-case-statuses";
-/** The status every form's usual road starts at. */
-const ROAD_START = "Case Was Received and A Receipt Notice Was Sent";
 const SIBLINGS = 4;
 
 const getDoc = cache(() => getSampleNext().catch(softFail("uscis-case-statuses/[status].getSampleNext", null)));

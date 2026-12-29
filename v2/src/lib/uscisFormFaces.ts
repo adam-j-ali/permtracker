@@ -72,3 +72,60 @@ export const FORM_GROUPS: ReadonlyArray<{ name: string; picture: BoldPictureName
   { name: "Waivers and appeals", picture: "scales", forms: ["I-601", "I-601A", "I-212", "I-612", "I-290B"] },
   { name: "Investors (EB-5)", picture: "coins", forms: ["I-526E", "I-526", "I-829", "I-956F", "I-956"] },
 ];
+
+/**
+ * The forms with a case status tracker of their own (/uscis-case-status/<form>): those whose usual road from the
+ * receipt the sample can draw (lib/uscisNext.ts receiptPath; read Dec 29 2026), and what people call each one. `tag`
+ * follows the form number in the title and heading, `tail` ends the title; `about` carries the everyday names in one
+ * sentence, for the page and its description; `said` is what people type instead of the number.
+ */
+export interface TrackerFace {
+  tag?: string;
+  tail?: string;
+  about: string;
+  said: readonly string[];
+}
+
+export const TRACKER_FACES: Readonly<Record<string, TrackerFace>> = {
+  "I-485": { tail: "Green Card", about: "The I-485 is the green card application filed inside the US, also called adjustment of status.", said: ["green card", "adjustment of status", "aos"] },
+  "I-765": { tag: "EAD", about: "The I-765 is the work permit application, also called an EAD or employment authorization.", said: ["ead", "work permit", "employment authorization"] },
+  "I-140": { tail: "Petition", about: "The I-140 is the employer's green card petition, filed after DOL certifies the PERM, or by you for an NIW.", said: ["niw", "eb2", "eb3"] },
+  "I-130": { tail: "Family", about: "The I-130 is the family petition a citizen or green card holder files for a relative.", said: ["family petition", "relative petition"] },
+  "I-131": { tag: "Advance Parole", about: "The I-131 asks for advance parole, a reentry permit or a refugee travel document.", said: ["advance parole", "travel document", "reentry permit"] },
+  "I-129": { tag: "H-1B", about: "The I-129 is the work visa petition an employer files for an H-1B, L-1, O-1 or other temporary worker.", said: ["h1b", "h 1b", "l1", "o1"] },
+  "I-539": { tail: "Change of Status", about: "The I-539 asks to extend or change your status, often for an H-4 or L-2 spouse.", said: ["h4 extension", "change of status", "extend status"] },
+  "I-90": { tail: "Renew Green Card", about: "The I-90 renews or replaces a green card.", said: ["green card renewal", "replace green card"] },
+  "I-751": { tail: "Conditions", about: "The I-751 removes the conditions on a marriage green card that lasts two years.", said: ["remove conditions"] },
+  "N-400": { tail: "Citizenship", about: "The N-400 is the application for naturalization, the way to become a US citizen.", said: ["citizenship", "naturalization"] },
+  "I-821D": { tag: "DACA", about: "The I-821D asks for DACA, Deferred Action for Childhood Arrivals, or renews it.", said: ["daca", "daca renewal"] },
+  "I-129F": { tag: "K-1", about: "The I-129F is the petition for a K-1 visa, for a fiancé or fiancée.", said: ["k1", "k 1 visa", "fiance visa"] },
+  "I-360": { tail: "VAWA and SIJ", about: "The I-360 covers VAWA self-petitions, special immigrant juveniles and religious workers.", said: ["vawa", "sij", "special immigrant"] },
+  "I-824": { about: "The I-824 asks USCIS to act on a petition it approved, such as sending it to a consulate.", said: ["follow to join"] },
+  "I-290B": { tail: "Appeal", about: "The I-290B appeals a USCIS decision or asks to reopen or reconsider it.", said: ["appeal", "motion to reopen"] },
+  "I-601A": { tail: "Waiver", about: "The I-601A is the provisional waiver for unlawful presence, filed before the visa interview.", said: ["provisional waiver", "unlawful presence waiver"] },
+  "I-526E": { tag: "EB-5", about: "The I-526E is an EB-5 investor's petition through a regional center.", said: ["eb5 regional center"] },
+  "I-829": { tag: "EB-5", about: "The I-829 removes the conditions on an EB-5 investor's green card.", said: ["eb5 conditions"] },
+  "I-730": { tail: "Refugee Family", about: "The I-730 is filed by a refugee or asylee to bring a husband, wife or child.", said: ["follow to join asylee", "refugee family"] },
+  "N-600": { tail: "Certificate", about: "The N-600 asks for a certificate of citizenship for someone who got it through a parent.", said: ["certificate of citizenship"] },
+  "N-600K": { tail: "Child Abroad", about: "The N-600K asks for citizenship for a child who lives outside the US.", said: ["child citizenship abroad"] },
+  "N-565": { tail: "Certificate", about: "The N-565 replaces a naturalization or citizenship certificate.", said: ["replace certificate", "lost naturalization certificate"] },
+  "N-336": { tail: "Appeal", about: "The N-336 asks for a hearing after USCIS denies citizenship.", said: ["citizenship denial hearing"] },
+};
+
+/** A form's tracker address, or null when it has no tracker. */
+export const trackerHref = (form: string): string | null => (TRACKER_FACES[form] ? `/uscis-case-status/${form.toLowerCase()}` : null);
+
+/** "I-765 (EAD)", the form as its tracker's heading and title name it. */
+export function trackerName(form: string): string {
+  const tag = TRACKER_FACES[form]?.tag;
+  return tag ? `${form} (${tag})` : form;
+}
+
+/** The tracker's title, the words people type first. */
+export function trackerTitle(form: string): string {
+  const tail = TRACKER_FACES[form]?.tail;
+  return `${trackerName(form)} Case Status Tracker${tail ? `: ${tail}` : ""}`;
+}
+
+/** The tracker forms in the order the list of forms groups them. */
+export const TRACKER_FORMS: readonly string[] = FORM_GROUPS.flatMap((g) => g.forms).filter((f) => TRACKER_FACES[f]);
