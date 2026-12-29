@@ -8,7 +8,11 @@ export interface UscisStatusGroup {
   means: string;
   next: string;
   titles: readonly string[];
+  /** The guide that says what can be done, where one does. */
+  guide?: { href: string; title: string };
 }
+
+const DECISION_GUIDE = { href: "/guides/i-290b-appeal-or-motion", title: "Appeal or motion on Form I-290B" };
 
 export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
   {
@@ -139,6 +143,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
     name: "Denied",
     means: "USCIS denied the case, or terminated it.",
     next: "The decision letter says why, and whether you can appeal or file a motion, and by when. The deadline is short, so read it the day it comes.",
+    guide: DECISION_GUIDE,
     titles: [
       "Case Was Denied",
       "Case Was Denied Because No IMDAC Data",
@@ -179,6 +184,7 @@ export const USCIS_STATUS_GROUPS: readonly UscisStatusGroup[] = [
     name: "Revoked, or a notice of intent to revoke",
     means: "USCIS approved the case and later revoked the approval, or sent a notice saying it intends to revoke it.",
     next: "A notice of intent to revoke gives a deadline to answer. Answer it in time, and ask a lawyer.",
+    guide: DECISION_GUIDE,
     titles: [
       "Case Approval Was Revoked",
       "Case Was Automatically Revoked",
