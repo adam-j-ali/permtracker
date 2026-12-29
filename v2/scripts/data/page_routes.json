@@ -197,6 +197,10 @@
     "/~offline"
   ],
   "added": {
+    "/tools/n400-physical-presence": {
+      "day": "2026-12-29",
+      "reason": "Have I been in the US enough days for the N-400, and did a long trip break my residence? /tools/n400-early-filing answers the first day the residence itself allows."
+    },
     "/border-wait-times": {
       "day": "2026-12-29",
       "reason": "How long is the wait at the land border right now, and which crossing is shorter? CBP's waits at every crossing with Canada and Mexico. /border-encounters counts people CBP stopped, not waits."

@@ -268,6 +268,7 @@ export default async function N400ByFieldOfficePage() {
             ["/uscis-decisions/n-400", "N-400 approvals this month, day by day"],
             ["/uscis-case-status/n-400", "What each N-400 status means, and how to track yours"],
             ["/tools/n400-early-filing", "The first day you can file the N-400"],
+            ["/tools/n400-physical-presence", "Your days outside the US for the N-400"],
             ["/guides/new-n-400-form", "The new N-400 form"],
             ["/guides/n-400-good-moral-character", "What can hurt an N-400: benefits, child support, taxes, arrests"],
             ["/i485-by-field-office", "Green cards (I-485) at every field office"],

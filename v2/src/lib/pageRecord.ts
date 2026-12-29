@@ -581,6 +581,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "The first day a green card holder can apply for citizenship: 90 days before five years as a permanent resident, or three married to a U.S. citizen (INA 334(a), 8 CFR 334.2(b), USCIS Policy Manual Volume 12), and no earlier than three years of marriage on that path.",
   },
   {
+    path: "/tools/n400-physical-presence",
+    sitemap: 150,
+    card: "n400-physical-presence",
+    llms: "data",
+    about:
+      "Days in the US for the N-400 from the trips entered: whether 913 of five years (548 of three, married to a U.S. citizen) are met, what a trip over 180 days or a year or more does to continuous residence, the first day to file again, and the trips laid out as the form asks (8 CFR 316.5, USCIS Policy Manual Volume 12). Runs in the browser.",
+  },
+  {
     path: "/n400-by-field-office",
     sitemap: 146,
     card: "n400-by-field-office",

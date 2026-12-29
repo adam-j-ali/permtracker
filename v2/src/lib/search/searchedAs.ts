@@ -19,6 +19,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/layoffs": ["layoffs"],
   "/lca-cases": ["lca case status"],
   "/methodology": ["how perm tracker calculates"],
+  "/tools/n400-physical-presence": ["n400 physical presence calculator", "n400 travel calculator", "n400 days outside us calculator", "continuous residence calculator", "n400 travel history"],
   "/nvc-processing-times": ["nvc processing time", "nvc"],
   "/nvc-waiting-list": ["nvc waiting list", "immigrant visa waiting list"],
   "/opt-employers": ["opt employers that sponsor green card"],

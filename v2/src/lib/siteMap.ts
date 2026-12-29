@@ -148,6 +148,7 @@ export type DataSection =
   | "cap-gap"
   | "rfe-deadline"
   | "n400-early-filing"
+  | "n400-physical-presence"
   | "n400-offices"
   | "service-centers"
   | "i751-window";
@@ -306,6 +307,7 @@ export const SECTIONS: DataNavSection[] = [
   t("i751-window", "After the green card", "I-751 filing window", "/tools/i751-filing-window", "The 90 days to file to remove conditions."),
   t("green-card-renewal", "After the green card", "Green card renewal window", "/tools/green-card-renewal", "The first day you can file the I-90."),
   t("n400-early-filing", "After the green card", "N-400 early filing date", "/tools/n400-early-filing", "The first day you can apply for citizenship."),
+  t("n400-physical-presence", "After the green card", "N-400 physical presence calculator", "/tools/n400-physical-presence", "Your days in the US against what the N-400 needs."),
   t("n400-offices", "After the green card", "N-400 processing time by field office", "/n400-by-field-office", "When yours is likely decided, at your office."),
 
   s("employers", "Employers and firms", "Employers", "/perm-employers"),

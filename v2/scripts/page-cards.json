@@ -709,6 +709,13 @@
   "picture": "certificate"
  },
  {
+  "slug": "n400-physical-presence",
+  "path": "/tools/n400-physical-presence",
+  "title": "N-400 physical presence calculator",
+  "label": "Your days in the US against the 913 or 548 you need, from your trips.",
+  "picture": "plane"
+ },
+ {
   "slug": "immigration-by-state",
   "path": "/immigration-by-state",
   "title": "Immigration offices and courts by state",
