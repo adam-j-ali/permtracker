@@ -35,6 +35,7 @@ export const USCIS_QUARTERLY_PAGES = [
   // Approved family petitions waiting behind the family cutoffs.
   "/visa-bulletin/family",
   "/i485-by-field-office",
+  "/n400-by-field-office",
   // The line under its title states the I-140 median of the newest quarter.
   "/guides/i140-processing-times-and-premium",
   // Waivers and the U, T and VAWA counts, each said in a guide from the same reports.
@@ -81,6 +82,7 @@ export const USCIS_QUARTERLY_PAGES = [
 export const USCIS_QUARTERLY_PAGE_FAMILIES = [
   "/(site)/(public)/h1b-employers/[state]",
   "/(site)/(public)/i485-by-field-office/[office]",
+  "/(site)/(public)/n400-by-field-office/[office]",
   "/(site)/(public)/uscis-processing-times/[form]",
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
   "/(site)/(public)/visa-bulletin/categories/[line]",

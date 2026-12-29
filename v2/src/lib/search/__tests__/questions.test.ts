@@ -123,7 +123,7 @@ describe("questionFor", () => {
     ["h1b max out but i140 still pending can I work", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
     ["is uscis approving more i-485s this week", "/uscis-decisions/i-485#this-week"],
     ["is uscis approving more cases this week", "/uscis-decisions#this-week"],
-    ["how long does the N-400 take at the Hartford field office", "/i485-by-field-office/hartford-connecticut#n400"],
+    ["how long does the N-400 take at the Hartford field office", "/n400-by-field-office/hartford-connecticut"],
     ["how long after filing i-485 is the interview at the Houston field office", "/i485-by-field-office/houston-texas#reported-figures"],
     ["average time from filing i-485 to interview", "/guides/i485-timeline-each-step#each-step-in-order"],
     ["how long after the i-485 interview did your green card come", "/guides/i485-interview-to-green-card"],

@@ -1,0 +1,52 @@
+import "server-only";
+
+import { cache } from "react";
+
+import type { CountryMonth } from "@/lib/n400Line";
+import { packCountry, type N400Counts, type PackedQuarters } from "@/lib/n400Offices";
+import { everyMonth, leadLine } from "@/lib/uscisMonthly";
+import { monthFigures, progressParts } from "@/lib/uscisSample";
+import { rows } from "./client";
+import { getUscisMonthly } from "./uscisMonthly";
+import { getSampleMonths } from "./uscisSample";
+
+const count = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const both = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a + b);
+
+/**
+ * The country's N-400 months: USCIS's monthly receipts and decisions beside the share of that month's filings our checks
+ * found decided. Only the unbroken run of months up to the newest, because the line is counted month after month.
+ */
+async function countryRun(): Promise<CountryMonth[]> {
+  const [monthly, sample] = await Promise.all([getUscisMonthly(), getSampleMonths()]);
+  const line = leadLine(monthly, "N-400");
+  if (!monthly || !line || !sample) return [];
+  const open = new Map(monthFigures(sample, "N-400").map(({ month, figure }) => [month, progressParts(figure, "share").open]));
+  const run: CountryMonth[] = [];
+  for (const { month, point } of everyMonth(monthly, line).reverse()) {
+    const waiting = open.get(month);
+    const decided = point ? both(point.approved, point.denied) : null;
+    if (!point || point.received === null || decided === null || waiting === undefined) break;
+    run.unshift({ month, received: point.received, decided, done: 1 - waiting });
+  }
+  return run;
+}
+
+/** Every field office's civilian N-400s by quarter with the country's months, about 1,100 rows by the table's key; null without either. */
+export const getN400Counts = cache(async (): Promise<N400Counts | null> => {
+  const [country, list] = await Promise.all([
+    countryRun(),
+    rows<Record<string, unknown>>(
+      `SELECT quarter_end, code, civ_received, civ_approved, civ_denied, civ_pending FROM uscis_n400_offices ORDER BY fy, quarter`,
+    ),
+  ]);
+  if (country.length === 0 || list.length === 0) return null;
+  const ends = [...new Set(list.map((r) => String(r.quarter_end)))];
+  const offices: Record<string, PackedQuarters> = {};
+  for (const r of list) {
+    const at = ends.indexOf(String(r.quarter_end));
+    const mine = (offices[String(r.code)] ??= ends.map(() => [null, null, null]));
+    mine[at] = [count(r.civ_received), both(count(r.civ_approved), count(r.civ_denied)), count(r.civ_pending)];
+  }
+  return { country: packCountry(country), ends, offices };
+});

@@ -51,6 +51,7 @@ import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { N400_FIELD_OFFICES, N400_OFFICES_PATH } from "@/lib/n400Offices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -399,6 +400,10 @@ export async function pagesEntries(): Promise<Entry[]> {
     "/i485-by-field-office": [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({
       url: `${base}/i485-by-field-office/${o.slug}`,
       lastModified: at("/i485-by-field-office/[office]"),
+    })),
+    "/n400-by-field-office": N400_FIELD_OFFICES.map((o) => ({
+      url: `${base}${N400_OFFICES_PATH}/${o.slug}`,
+      lastModified: at("/n400-by-field-office/[office]"),
     })),
     // The month pages share the hub's gate (below): the route noindexes them on the same constant, and a sitemap must
     // never advertise a page that asks not to be indexed.

@@ -687,6 +687,13 @@
   "picture": "certificate"
  },
  {
+  "slug": "n400-by-field-office",
+  "path": "/n400-by-field-office",
+  "title": "N-400 time by field office",
+  "label": "When your citizenship application is likely decided, at your USCIS office.",
+  "picture": "certificate"
+ },
+ {
   "slug": "visa-bulletin-family",
   "path": "/visa-bulletin/family",
   "title": "Family-sponsored cutoffs",

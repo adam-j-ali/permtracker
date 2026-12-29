@@ -145,6 +145,7 @@ export type DataSection =
   | "cap-gap"
   | "rfe-deadline"
   | "n400-early-filing"
+  | "n400-offices"
   | "i751-window";
 
 export interface DataNavSection extends SitePage {
@@ -299,6 +300,7 @@ export const SECTIONS: DataNavSection[] = [
   t("i751-window", "After the green card", "I-751 filing window", "/tools/i751-filing-window", "The 90 days to file to remove conditions."),
   t("green-card-renewal", "After the green card", "Green card renewal window", "/tools/green-card-renewal", "The first day you can file the I-90."),
   t("n400-early-filing", "After the green card", "N-400 early filing date", "/tools/n400-early-filing", "The first day you can apply for citizenship."),
+  t("n400-offices", "After the green card", "N-400 processing time by field office", "/n400-by-field-office", "When yours is likely decided, at your office."),
 
   s("employers", "Employers and firms", "Employers", "/perm-employers"),
   s("attorneys", "Employers and firms", "Find a PERM law firm", "/perm-attorneys"),

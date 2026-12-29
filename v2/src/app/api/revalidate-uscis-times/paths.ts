@@ -13,6 +13,7 @@ export const USCIS_TIMES_PAGES = [
   "/green-card-timelines",
   // The field office index opens on the employment-based I-485 time posted for every field office.
   "/i485-by-field-office",
+  "/n400-by-field-office",
   "/eb-1-green-card",
   "/h-4-visa",
   "/opt-tracker",
@@ -46,6 +47,7 @@ export const USCIS_TIMES_PAGES = [
  */
 export const USCIS_TIMES_PAGE_FAMILIES = [
   "/(site)/(public)/i485-by-field-office/[office]",
+  "/(site)/(public)/n400-by-field-office/[office]",
   "/(site)/(public)/uscis-processing-times/[form]",
   // Each form's month page prints that month's posting beside the reported cases.
   "/(site)/(public)/uscis-processing-times/[form]/[month]",

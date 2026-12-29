@@ -4,21 +4,22 @@ import { FilterableStatTable, type Facet, type StatColumn } from "@/components/t
 import { IntentLink } from "@/components/ui/intent-link";
 import type { I130OfficeRow } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
+import { n400OfficeHref } from "@/lib/n400Offices";
 import { officeHref } from "@/lib/uscisOffices";
 import { SERVICE_CENTER_STATE } from "@/lib/uscisQuarterlyShape";
 
 /** USCIS withholds a small cell; it prints as "withheld", never as 0. */
 const count = (n: number | null) => (n === null ? "withheld" : formatInt(n));
 
-const columnsFor = (group: string): StatColumn<I130OfficeRow>[] => [
+const columnsFor = (pageOf: (code: string) => string | null): StatColumn<I130OfficeRow>[] => [
   {
     key: "office",
     label: "Office",
     sortValue: (r) => r.office,
     render: (r) => {
-      const href = officeHref(r.code);
+      const href = pageOf(r.code);
       return href ? (
-        <IntentLink href={`${href}?group=${group}`} className="link font-semibold max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+        <IntentLink href={href} className="link font-semibold max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
           {r.office}
         </IntentLink>
       ) : (
@@ -42,8 +43,11 @@ const FACETS: Facet<I130OfficeRow>[] = [
 
 /** The I-130's two groups of relatives: the other forms' files don't split them. */
 const RELATIVE_COLUMNS = new Set(["immediate", "other"]);
-const COLUMNS = columnsFor("petition");
-const PLAIN_COLUMNS = columnsFor("citizenship").filter((c) => !RELATIVE_COLUMNS.has(c.key));
+const COLUMNS = columnsFor((code) => {
+  const href = officeHref(code);
+  return href && `${href}?group=petition`;
+});
+const PLAIN_COLUMNS = columnsFor(n400OfficeHref).filter((c) => !RELATIVE_COLUMNS.has(c.key));
 
 /** Every office and service center's cases of one form in one quarter: search, filter, sort on any column, download. */
 export function I130OfficeTable({ rows, form = "I-130" }: { rows: I130OfficeRow[]; form?: "I-130" | "N-400" }) {

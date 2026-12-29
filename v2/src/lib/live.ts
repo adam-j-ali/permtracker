@@ -91,6 +91,8 @@ export const LIVE_SOURCE: Readonly<Record<string, LiveSource>> = {
   "/green-card-timelines": "reported",
   "/eb-1-green-card": "reported",
   "/h-4-visa": "reported",
+  "/n400-by-field-office": "uscis",
+  "/n400-by-field-office/[office]": "uscis",
   "/i485-by-field-office": "reported",
   "/i485-by-field-office/[office]": "reported",
   "/niw-processing-time": "reported",

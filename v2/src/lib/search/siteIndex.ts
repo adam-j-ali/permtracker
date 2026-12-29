@@ -19,6 +19,7 @@ import { FORM_SAID, trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { POSTED_PLACES, USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
+import { N400_FIELD_OFFICES, N400_OFFICES_PATH } from "@/lib/n400Offices";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
 import questionMap from "../../../scripts/data/question_map.json";
 
@@ -263,6 +264,14 @@ export function staticIndex(): SiteIndexEntry[] {
       { href: `/i485-by-field-office/${o.slug}`, name: center ? `${o.name}: I-485 processing time` : `${o.name} field office: I-485 processing time` },
       "USCIS offices",
       `${o.code} ${o.state} uscis ${center ? "service center" : "field office fo"} i-485 i485 pending approved timeline timelines biometrics interview how long`,
+    );
+  }
+  // The N-400 at each field office ("chicago n-400 processing time", "citizenship wait in tampa").
+  for (const o of N400_FIELD_OFFICES) {
+    add(
+      { href: `${N400_OFFICES_PATH}/${o.slug}`, name: `N-400 processing time: ${o.name} field office` },
+      "USCIS offices",
+      `${o.code} ${o.state} uscis field office fo n-400 n400 citizenship naturalization interview oath how long wait when decided estimate`,
     );
   }
   // The places USCIS posts times for outside the quarterly file ("scops processing time", "ipo eb-5").

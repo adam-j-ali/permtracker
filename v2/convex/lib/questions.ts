@@ -69,12 +69,16 @@ function officeIn(text: string): UscisOffice | null {
 }
 
 /** The questions a named field office answers with its own figures: how long its I-485s, their interviews and its N-400s take, and after a move there. */
-const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "interview-wait", "transferred", "i130-moved", "i130-wait", "n400-wait"]);
-/** Those answered in one part of the office's page, with the question as that office's own. */
-const OFFICE_PARTS: Readonly<Record<string, { hash: string; question: (office: string) => string }>> = {
+const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "interview-wait", "transferred", "i130-moved", "i130-wait", "n400-wait", "n400-office"]);
+/** An office's two pages: its green cards, petitions and people's reports on one, its N-400s on the other. */
+const OFFICE_PAGE = "/i485-by-field-office";
+const OFFICE_N400_PAGE = "/n400-by-field-office";
+/** Those answered in one part of the office's page, or on its N-400 page, with the question as that office's own. */
+const OFFICE_PARTS: Readonly<Record<string, { page?: string; hash?: string; question: (office: string) => string }>> = {
   "i130-moved": { hash: "#i130", question: (o) => `My I-130 moved to the ${o} field office. How fast does it decide them?` },
   "i130-wait": { hash: "#i130", question: (o) => `How fast does the ${o} field office decide I-130s?` },
-  "n400-wait": { hash: "#n400", question: (o) => `How long does the N-400 take at the ${o} field office?` },
+  "n400-wait": { page: OFFICE_N400_PAGE, question: (o) => `How long does the N-400 take at the ${o} field office?` },
+  "n400-office": { page: OFFICE_N400_PAGE, question: (o) => `When will my N-400 be decided at the ${o} field office?` },
   "interview-wait": { hash: "#reported-figures", question: (o) => `How long after filing the I-485 is the interview at the ${o} field office?` },
 };
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
@@ -208,7 +212,7 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
   return {
     ...base,
     question: part ? part.question(office.name) : `How long does the I-485 take at the ${office.name} field office?`,
-    page: `/i485-by-field-office/${office.slug}${part?.hash ?? ""}`,
+    page: `${part?.page ?? OFFICE_PAGE}/${office.slug}${part?.hash ?? ""}`,
   };
 }
 

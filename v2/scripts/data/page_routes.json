@@ -77,6 +77,8 @@
     "/i140-awaiting-visa",
     "/i485-by-field-office",
     "/i485-by-field-office/[office]",
+    "/n400-by-field-office",
+    "/n400-by-field-office/[office]",
     "/law-firm-rankings",
     "/law-firm-rankings/[state]",
     "/layoffs",

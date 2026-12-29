@@ -1,0 +1,224 @@
+/**
+ * The N-400 at every USCIS field office: when a case filed on the reader's day at their office is likely decided, the
+ * time USCIS posts for each office and the filing month each is halfway through, and how fast the country is deciding.
+ * One page an office sits under it (./[office]).
+ */
+
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { LineChart } from "@/components/numbers/LineChart";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
+import { PhonePart } from "@/components/ui/phone-part";
+import { N400LineTool } from "@/components/uscis/N400LineTool";
+import { N400Months, openMonths } from "@/components/uscis/N400Months";
+import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
+import { N400Replays } from "@/components/uscis/N400Replays";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
+import { AnswerShare } from "@/components/updates/AnswerShare";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getN400Counts } from "@/lib/db/n400Offices";
+import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { formatInt } from "@/lib/format";
+import { n400Line, replay, type LineReplay } from "@/lib/n400Line";
+import { countryMonths, N400_CIVILIAN, N400_FIELD_OFFICES, N400_OFFICES_PATH, n400Place, officeQuarters, WHOLE_COUNTRY } from "@/lib/n400Offices";
+import { rangeWords } from "@/lib/n400Words";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { getFAQPageSchema } from "@/lib/structuredData";
+import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
+import { longDate, monthYear } from "@convex/lib/months";
+
+const TITLE = "N-400 Processing Time by Field Office";
+const DESCRIPTION =
+  "When your N-400 is likely decided, by the day you filed and your USCIS field office, with the time USCIS posts for every office.";
+const DATASETS = ["uscis-n400-offices", "uscis-posted-times", "uscis-monthly-forms", "uscis-sample"] as const;
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: N400_OFFICES_PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: N400_OFFICES_PATH },
+  },
+  "n400-by-field-office",
+);
+
+export const revalidate = 604800;
+
+const lower = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
+
+export default async function N400ByFieldOfficePage() {
+  const [counts, posted] = await Promise.all([getN400Counts(), getUscisPosted()]);
+  const country = counts ? countryMonths(counts.country) : [];
+  const all = counts ? officeQuarters(counts, WHOLE_COUNTRY) : [];
+  const months = openMonths(all, country);
+  const now = months.at(-1) ?? null;
+  const replays = all.map((q) => replay(all, country, q.end)).filter((r): r is LineReplay => r !== null);
+
+  const postedFor = new Map((posted?.newest ?? []).flatMap((r) => (r.form === "N-400" && r.subtype === N400_CIVILIAN && r.posted !== null ? [[r.office, r.posted] as const] : [])));
+  const times = N400_FIELD_OFFICES.flatMap((o) => postedFor.get(o.code) ?? []).sort((a, b) => a - b);
+  const middle = middleOf(times);
+  const postedDay = posted ? longDate(posted.published) : "";
+  const answer = middle !== null
+    ? `USCIS posts ${times[0]} to ${monthsPhrase(times.at(-1)!)} for an N-400, ${middle} at the middle field office, as of ${postedDay}.`
+    : null;
+
+  const newest = country.at(-1)?.month;
+  const rows: N400OfficeRow[] = N400_FIELD_OFFICES.map((o) => {
+    const line = counts && newest ? n400Line(officeQuarters(counts, o.code), country, `${newest}-15`) : null;
+    const year = line?.speeds.find((s) => s.key === "year");
+    return [o.code, o.name, o.state, postedFor.get(o.code) ?? null, line?.front ?? null, line?.waiting ?? null, year ? Math.round(year.perMonth) : null];
+  });
+
+  const fall = country.slice(-24);
+  const faqs = [
+    {
+      q: "How long does the N-400 take right now?",
+      a: middle !== null
+        ? `It depends on the field office. USCIS posts ${times[0]} to ${monthsPhrase(times.at(-1)!)}, with ${monthsPhrase(middle)} at the middle office, as of ${postedDay}. That's the time within which it finished 8 in 10 of the cases it decided lately.${now ? ` New filers may wait longer, because more people are filing than USCIS is deciding: half of those who filed in ${monthYear(now.month)} are decided ${lower(rangeWords(now.line))}, by the country's own counts.` : ""}`
+        : "It depends on the field office. Pick yours on this page to see what USCIS posts for it.",
+    },
+    {
+      q: "How do I find my field office?",
+      a: "It's the office for the address where you live. Your interview notice names it, and so does the online account USCIS gives you. USCIS also has an office finder by zip code on its site.",
+    },
+    ...(now
+      ? [{
+          q: "How many N-400s are waiting?",
+          a: `About ${formatInt(now.line.waiting)} at the end of ${monthYear(now.line.countedTo)}, not counting members of the military. In ${monthYear(newest!)} USCIS received ${formatInt(country.at(-1)!.received)} and decided ${formatInt(country.at(-1)!.decided)}.`,
+        }]
+      : []),
+    {
+      q: "Does USCIS decide N-400s in the order they were filed?",
+      a: "Close to it. In our checks of N-400 receipts, nearly everyone who filed long ago is decided, almost nobody who filed lately is, and the change from one to the other takes about half a year of filings. So where you are in line says a lot, and an exact day can't be promised.",
+    },
+    {
+      q: "Why is my estimate a range?",
+      a: "Because offices speed up and slow down. The range runs from the fastest speed your office has worked at in the last two years to the slowest. The bar for the last 12 months sits between them.",
+    },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
+      <JsonLdScript
+        schema={datasetSchemaFor(SITE_URL, DATASETS, {
+          name: "N-400 processing time and counts by USCIS field office",
+          description: DESCRIPTION,
+          url: `${SITE_URL}${N400_OFFICES_PATH}`,
+          ...(now ? { dateModified: now.line.quarterEnd } : {}),
+          variableMeasured: ["posted processing time", "pending", "decided a month", "filing month being decided", "field office"],
+        })}
+      />
+      <header>
+        <PagePicture name="certificate" />{" "}
+        <h1 className={PAGE_TITLE}>
+          <KeepWhole>{"N-400 processing time by field office"}</KeepWhole>
+        </h1>{" "}
+        {answer ? (
+          <>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">{keepWhole(answer)}</p>{" "}
+            <AnswerShare line={answer} path={N400_OFFICES_PATH} />
+          </>
+        ) : null}
+      </header>{" "}
+
+      {counts ? (
+        <section id="your-day" className="mt-8 scroll-mt-24">
+          <h2 className={SECTION_TITLE}>When will yours be decided?</h2>{" "}
+          <div className="mt-4">
+            <N400LineTool counts={counts} />
+          </div>
+        </section>
+      ) : null}{" "}
+
+      <section id="every-office" className="mt-12 scroll-mt-24">
+        <h2 className={SECTION_TITLE}>Every field office</h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+          The time USCIS posts, the filing month each office is halfway through, who&apos;s waiting, and how many it decided a
+          month over the last year. Open one for its own estimate and history.
+        </p>{" "}
+        <div className="mt-4">
+          <N400OfficeTable rows={rows} />
+        </div>
+      </section>{" "}
+
+      <PostedFollowForm form="N-400" source="n400-field-office-page" className="mt-8 max-w-3xl border-2 border-border bg-card p-5" />{" "}
+
+      {months.length > 0 ? (
+        <PhonePart row title="Every filing month still open" line={now ? `Halfway through ${monthYear(now.line.front)}.` : undefined}>
+          <section id="by-month" className="mt-12 scroll-mt-24 max-sm:mt-4 max-sm:[&>h2]:sr-only">
+            <h2 className={SECTION_TITLE}>Every filing month still open</h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+              Across the whole country: who&apos;s decided already, the month half of each group is decided by at the speed of the
+              last 12 months, and the span from the fastest recent speed to the slowest.
+            </p>{" "}
+            <N400Months rows={months} place={n400Place(WHOLE_COUNTRY)} />
+          </section>
+        </PhonePart>
+      ) : null}{" "}
+
+      {fall.length > 2 ? (
+        <PhonePart row title="How fast USCIS is deciding them" line={`${formatInt(fall.at(-1)!.decided)} decided in ${monthYear(fall.at(-1)!.month)}.`}>
+          <section id="speed" className="mt-12 scroll-mt-24 max-sm:mt-4 max-sm:[&>h2]:sr-only">
+            <h2 className={SECTION_TITLE}>How fast USCIS is deciding them</h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+              <KeepWhole>{`N-400s approved or denied each month, for the whole country: ${formatInt(fall[0]!.decided)} in ${monthYear(fall[0]!.month)} and ${formatInt(fall.at(-1)!.decided)} in ${monthYear(fall.at(-1)!.month)}.`}</KeepWhole>
+            </p>{" "}
+            <LineChart
+              className="mt-4"
+              points={fall.map((m) => ({ date: `${m.month}-15`, value: m.decided }))}
+              label="N-400s USCIS decided each month"
+              noun="decided"
+              dateLabel={(d) => monthYear(d.slice(0, 7)) ?? d}
+              axisDateLabel={(d) => (monthYear(d.slice(0, 7)) ?? d).replace(" ", "\n")}
+            />
+          </section>
+        </PhonePart>
+      ) : null}{" "}
+
+      {replays.length > 2 ? (
+        <PhonePart row title="How this would have done before">
+          <section id="checked" className="mt-12 scroll-mt-24 max-sm:mt-4 max-sm:[&>h2]:sr-only">
+            <h2 className={SECTION_TITLE}>How this would have done before</h2>{" "}
+            <N400Replays replays={replays} place={n400Place(WHOLE_COUNTRY)} />
+          </section>
+        </PhonePart>
+      ) : null}{" "}
+
+      <section className="mt-12">
+        <h2 className={SECTION_TITLE}>
+          <KeepWhole>{"Questions about N-400 times"}</KeepWhole>
+        </h2>{" "}
+        <FaqList items={faqs} />
+      </section>{" "}
+
+      <section className="mt-12 border-2 border-border bg-card p-6 shadow-hard sm:p-8">
+        <h2 className={SECTION_TITLE}>Read next</h2>{" "}
+        <ul className="mt-4 space-y-2">
+          {[
+            ["/uscis-processing-times/n-400", "Every N-400 time USCIS posts, and its history"],
+            ["/uscis-case-status/n-400", "What each N-400 status means, and how to track yours"],
+            ["/tools/n400-early-filing", "The first day you can file the N-400"],
+            ["/guides/new-n-400-form", "The new N-400 form"],
+            ["/i485-by-field-office", "Green cards (I-485) at every field office"],
+          ].map(([href, words]) => (
+            <li key={href}>
+              <Link href={href!} className="link inline-flex min-h-11 items-center">
+                <KeepWhole>{words!}</KeepWhole>
+              </Link>{" "}
+            </li>
+          ))}
+        </ul>
+      </section>{" "}
+      <DataProvenance datasets={[...DATASETS]} />
+    </div>
+  );
+}

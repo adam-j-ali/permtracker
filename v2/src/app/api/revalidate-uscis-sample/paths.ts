@@ -29,6 +29,7 @@ export const USCIS_SAMPLE_PAGES = [
   "/embed/visa-bulletin",
   "/i140-awaiting-visa",
   "/i485-by-field-office",
+  "/n400-by-field-office",
   "/perm-queue",
   "/press",
   "/tools/eb2-vs-eb3",
@@ -104,4 +105,5 @@ export const USCIS_SAMPLE_PAGE_FAMILIES = [
   "/(site)/(public)/uscis-processing-times/[form]",
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
   "/(site)/(public)/i485-by-field-office/[office]",
+  "/(site)/(public)/n400-by-field-office/[office]",
 ] as const;

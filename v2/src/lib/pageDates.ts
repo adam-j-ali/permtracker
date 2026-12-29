@@ -83,6 +83,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/guides/[slug]": "2026-09-26",
   "/h1b-employers/[state]": "2026-10-17",
   "/i485-by-field-office/[office]": "2026-11-11",
+  "/n400-by-field-office/[office]": "2026-12-29",
   "/law-firm-rankings/[state]": "2026-10-28",
   "/perm-attorneys/[slug]": "2026-10-16",
   "/perm-attorneys/browse/[letter]": "2026-10-15",
@@ -240,6 +241,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/niw-processing-time": "reported",
   "/opt-tracker": "uscisSample",
   "/uscis-account-reader": "reported",
+  "/n400-by-field-office": "uscisSample",
+  "/n400-by-field-office/[office]": "uscisSample",
   "/i485-by-field-office": "reported",
   "/i485-by-field-office/[office]": "reported",
 };

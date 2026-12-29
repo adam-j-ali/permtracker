@@ -1,0 +1,95 @@
+"use client";
+
+/**
+ * When an N-400 is likely decided, from the day it was filed and the field office it's at: the office's own line at
+ * three speeds it has really worked at (src/lib/n400Line.ts). The day stays on this screen: it isn't saved, sent or
+ * put in the address.
+ */
+
+import { useId, useMemo, useState } from "react";
+
+import { DateInput } from "@/components/forms/DateInput";
+import { NextTool } from "@/components/tools/NextTool";
+import { SpeedBars } from "@/components/uscis/SpeedBars";
+import { FilterCombobox } from "@/components/ui/filter-combobox";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { Label } from "@/components/ui/label";
+import { FIELD_BOX } from "@/lib/fieldBox";
+import { n400Line } from "@/lib/n400Line";
+import { countryMonths, N400_FIELD_OFFICES, n400Place, officeQuarters, WHOLE_COUNTRY, type N400Counts } from "@/lib/n400Offices";
+import { aheadWords, answerWords, nearlyAllDecided, rangeWords } from "@/lib/n400Words";
+import { readerToday } from "@/lib/readerToday";
+import { officePlace } from "@/lib/uscisOffices";
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** The naturalization offices to pick from, the whole country first. */
+const OPTIONS = [
+  { value: WHOLE_COUNTRY, label: "The whole country" },
+  ...N400_FIELD_OFFICES.map((o) => ({ value: o.code, label: officePlace(o), keywords: o.code })).sort((a, b) => a.label.localeCompare(b.label)),
+];
+
+export function N400LineTool({ counts, office }: {
+  counts: N400Counts;
+  /** The office a page is about; left out, the reader picks one. */
+  office?: string;
+}) {
+  const ids = { office: useId(), filed: useId(), hint: useId() };
+  const [picked, setPicked] = useState(office ?? WHOLE_COUNTRY);
+  const [filed, setFiled] = useState("");
+  const today = useMemo(() => readerToday(), []);
+  const country = useMemo(() => countryMonths(counts.country), [counts.country]);
+  const given = DATE_RE.test(filed) && filed <= today;
+  const line = useMemo(() => (given ? n400Line(officeQuarters(counts, picked), country, filed) : null), [given, counts, picked, country, filed]);
+  const place = n400Place(picked);
+  const tooEarly = given && filed < `${counts.country.first}-01`;
+
+  return (
+    <div className="object p-5 sm:p-8">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        {office ? null : (
+          <div>
+            <Label htmlFor={ids.office}>Your field office</Label>{" "}
+            <FilterCombobox id={ids.office} noun="field offices" options={OPTIONS} value={picked} onChange={(v) => setPicked(v || WHOLE_COUNTRY)} className={`mt-1.5 w-full ${FIELD_BOX}`} />
+          </div>
+        )}{" "}
+        <div>
+          <Label htmlFor={ids.filed}>
+            <KeepWhole>{"The day you filed your N-400"}</KeepWhole>
+          </Label>{" "}
+          <DateInput id={ids.filed} value={filed} maxDate={today} onChange={(e) => setFiled(e.target.value)} aria-describedby={ids.hint} className="mt-1.5" />{" "}
+          <p id={ids.hint} className="mt-1 text-sm text-muted-foreground">
+            The received date on your receipt notice. It stays on your screen.
+          </p>
+        </div>
+      </div>{" "}
+      <div aria-live="polite">
+        {tooEarly || (line && nearlyAllDecided(line)) ? (
+          <>
+            <p className="mt-6 max-w-3xl text-lg leading-relaxed" data-answer="">
+              Nearly everyone who filed then has a decision. If yours is still open, check when you can ask USCIS about it.
+            </p>{" "}
+            <NextTool href="/tools/uscis-case-inquiry">Check when you can ask USCIS</NextTool>
+          </>
+        ) : line ? (
+          <>
+            <p className="mt-6 font-heading text-2xl font-bold sm:text-3xl" data-answer="">
+              {rangeWords(line)}
+            </p>{" "}
+            <p className="mt-2 max-w-3xl text-lg leading-relaxed">{answerWords(line, place)}</p>{" "}
+            <div className="mt-6 max-w-3xl">
+              <SpeedBars speeds={line.speeds} from={line.countedTo} label={`When N-400s filed that day in ${place} are decided, at three speeds`} />
+            </div>{" "}
+            <p className="mt-4 max-w-3xl text-base leading-relaxed">{aheadWords(line)}</p>{" "}
+            <NextTool href="/uscis-case-status">Check your receipt and get an email when it moves</NextTool>
+          </>
+        ) : given ? (
+          <p className="mt-6 max-w-3xl text-lg leading-relaxed">
+            USCIS holds back some of this office&apos;s counts, so its line can&apos;t be worked out. Pick the whole country to see the usual pace.
+          </p>
+        ) : (
+          <p className="mt-6 text-base text-muted-foreground">Put in your day to see when it&apos;s likely decided.</p>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -105,7 +105,7 @@ const ENTRIES: Record<Stage, Entry> = {
   visa: { name: "Visa availability", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/i485-queue-position", alert: ALERT.bulletin, also: ["/green-card-timelines"] },
   i485: { name: "I-485", box: "receipt", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status", "/i485-by-field-office", "/green-card-timelines"] },
   consular: { name: "Consulate", box: "consulate", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/visa-wait-times", alert: ALERT.bulletin, also: ["/nvc-processing-times", "/consular-posts", "/nvc-waiting-list"] },
-  after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/tools/i751-filing-window", "/tools/green-card-renewal"] },
+  after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/n400-by-field-office", "/tools/i751-filing-window", "/tools/green-card-renewal"] },
   uscis: { name: "USCIS", box: "receipt", before: null, next: ["/i485-by-field-office"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines"] },
   form: { name: "USCIS", box: "receipt", before: null, next: ["/uscis-receipt-blocks"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-processing-times", "/uscis-case-statuses"] },
   family: { name: "Family petition", box: "receipt", before: null, next: ["/visa-bulletin/family"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status"] },
@@ -162,6 +162,7 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   // group, so each form a step owns is named here, and the rest read as a form of their own.
   [/^\/uscis-(processing-times|case-status)\/(i-485|i-765|i-131)$/, "i485"],
   [/^\/uscis-(processing-times|case-status)\/(n-400|n-336|n-648|i-751|i-829|i-90|i-407)$/, "after"],
+  [/^\/n400-by-field-office(\/|$)/, "after"],
   [/^\/uscis-(processing-times|case-status)\/(i-130|i-129f)$/, "family"],
   [/^\/visa-bulletin\/family$/, "familyVisa"],
   // A family line's own page (f1 to f4) waits after an I-130, as the family bulletin's does.
