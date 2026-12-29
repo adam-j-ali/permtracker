@@ -180,8 +180,8 @@ export default async function VisaRefusalsPage() {
         <h1 className={PAGE_TITLE}>Why visas are refused</h1>{" "}
         {totals ? (
           <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-answer="">
-            {`In ${fyLabel(newest)}, officers found ${formatInt(totals.iv_found)} immigrant and ${formatInt(totals.niv_found)} ` +
-              "nonimmigrant visa applications ineligible."}
+            {`In ${fyLabel(newest)}, State counted ${formatInt(totals.iv_found)} immigrant and ${formatInt(totals.niv_found)} ` +
+              "nonimmigrant visa ineligibility findings."}
           </p>
         ) : null}{" "}
         <p className="mt-3 max-w-3xl text-lg leading-relaxed text-muted-foreground">
