@@ -40,7 +40,7 @@ from lib_db import Database, next_month, query_rows, record_run, run_together, s
 from lib_gov_data import fetch, log  # noqa: E402
 
 SCRIPT = "ingest_airport_waits.py"
-DATASET = "airport-waits"
+DATASET = "cbp-airport-waits"
 PAGE = "https://awt.cbp.gov/"
 URL = "https://awt.cbp.gov/api/waitTime"
 PAUSE_S = 5.0
@@ -54,6 +54,9 @@ MAX_AGE_DAYS = 6
 MIN_AIRPORTS = 35
 # No hour has been near this; a larger figure is a fault in the feed and isn't counted.
 MAX_MINUTES = 24 * 60
+
+# The airports the site has a page for: a code CBP adds is read and stored, and warned about.
+REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "airports.json")
 
 # CBP's bands of passengers by minutes waited, in order.
 BANDS = ("0_15", "16_30", "31_45", "46_60", "61_90", "91_120", "121")
@@ -69,6 +72,7 @@ DDL = [
         airport TEXT NOT NULL, terminal TEXT NOT NULL, day TEXT NOT NULL, {_INTS},
         {", ".join(f"{c} INTEGER NOT NULL" for c in BAND_COLS)},
         PRIMARY KEY (airport, terminal, day)) WITHOUT ROWID""",
+    "CREATE INDEX IF NOT EXISTS airport_wait_days_day ON airport_wait_days (day)",
     f"""CREATE TABLE IF NOT EXISTS airport_wait_hours (
         airport TEXT NOT NULL, terminal TEXT NOT NULL, month TEXT NOT NULL, weekday INTEGER NOT NULL,
         hour INTEGER NOT NULL, days INTEGER NOT NULL, {_INTS},
@@ -219,6 +223,10 @@ def airports_and_last_day() -> tuple[list[str], str, str]:
     if len(codes) < MIN_AIRPORTS:
         raise Refusal(f"CBP lists {len(codes)} airports, fewer than {MIN_AIRPORTS}")
     span = listing["FlightDateRange"]
+    with open(REGISTRY, encoding="utf-8") as f:
+        known = {a["code"] for a in json.load(f)["airports"]}
+    if new := sorted(set(codes) - known):
+        log(f"::warning::airports CBP lists that data/airports.json doesn't: {', '.join(new)}")
     return codes, span["MinFlightDate"], span["MaxFlightDate"]
 
 

@@ -126,6 +126,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/consular-posts/[post]": "2026-11-05",
   // Dec 29 2026: the country wait pages are new.
   "/visa-wait-times/[country]": "2026-12-29",
+  "/airport-wait-times/[airport]": "2026-12-29",
   // Dec 22 2026: a page for each tracker compared is new.
   "/compare/[tracker]": "2026-12-24",
   "/compare/uscis-apps": "2026-12-24",

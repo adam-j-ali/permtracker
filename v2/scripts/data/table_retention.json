@@ -950,19 +950,19 @@
    "kind": "record",
    "rule": "kept: one row an airport terminal and day, about 25,000 a year (3 MB)",
    "by": "scripts/ingest_airport_waits.py",
-   "fresh": "dataset:airport-waits"
+   "fresh": "dataset:cbp-airport-waits"
   },
   "main:airport_wait_hours": {
    "kind": "record",
    "rule": "kept: sums by airport terminal, month, weekday and arrival hour, about 60,000 rows a year (5 MB)",
    "by": "scripts/ingest_airport_waits.py",
-   "fresh": "dataset:airport-waits"
+   "fresh": "dataset:cbp-airport-waits"
   },
   "main:airport_wait_terminals": {
    "kind": "mirror",
    "rule": "one row a terminal CBP has listed: its newest name and last day with a flight",
    "by": "scripts/ingest_airport_waits.py",
-   "fresh": "dataset:airport-waits"
+   "fresh": "dataset:cbp-airport-waits"
   },
   "main:cbp_encounters": {
    "kind": "mirror",

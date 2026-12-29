@@ -55,6 +55,7 @@ import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getVisaWaits } from "@/lib/db/visaWaits";
+import { AIRPORTS, airportHref } from "@/lib/airportWaits";
 import { countryWaitHref, hasFigure, waitCountries } from "@/lib/visaWaitCountries";
 import { shownCourts } from "@/lib/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
@@ -376,6 +377,7 @@ export async function pagesEntries(): Promise<Entry[]> {
   // The families of pages read above, each listed right after the fixed page it follows. The fixed pages, their order
   // and their cards are the record's (src/lib/pageRecord.ts).
   const after: Record<string, Entry[]> = {
+    "/airport-wait-times": AIRPORTS.map((a) => ({ url: `${base}${airportHref(a.code)}`, lastModified: at("/airport-wait-times/[airport]") })),
     "/visa-wait-times": waitPaths.map((p) => ({ url: `${base}${p}`, lastModified: at("/visa-wait-times/[country]") })),
     // A page per consulate State's tables name, from the same read the index makes; then each immigration court, each
     // judge and each receipt block, from the reads their pages make.

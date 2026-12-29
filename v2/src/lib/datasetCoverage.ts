@@ -348,7 +348,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "cbp-encounters":
     official("US Customs and Border Protection's encounters at the borders each month since October 2020, by land border region, state, group (single adults, families, unaccompanied children, accompanied minors), citizenship and the law the encounter was processed under, from CBP's own nationwide encounter files. An encounter is an event, so a person met twice counts twice. CBP revises a year until it closes, and each year here comes from the newest file that covers it."),
   // --- CBP airport passport-control waits (added Dec 29 2026) -----------------
-  "airport-waits":
+  "cbp-airport-waits":
     official("How long arriving passengers took to clear passport control at US airports since May 2023, hour by hour and terminal by terminal, US citizens and everyone else apart, from CBP's Airport Wait Times. The time to collect bags and get through the rest of the airport isn't in it. CBP publishes it about two days behind and can revise recent days."),
   // --- ICE detention statistics (added Dec 21 2026) ---------------------------
   "ice-detention":
@@ -586,7 +586,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "eoir-hearing-links": "EOIR hearing rooms",
   "ice-detention": "ICE detention statistics",
   "cbp-encounters": "CBP border encounters",
-  "airport-waits": "CBP airport wait times",
+  "cbp-airport-waits": "CBP airport wait times",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   "uscis-h2a-hub": "USCIS H-2A Employer Data Hub",
   onet: "O*NET occupation data",

@@ -54,7 +54,7 @@ export const SOURCE_AGENCIES: readonly SourceAgency[] = [
     what: "The immigration courts' and appeals board's monthly case files",
     href: "https://www.justice.gov/eoir",
   },
-  { key: "enforcement", name: "ICE and Customs and Border Protection", inline: "ICE and Customs and Border Protection", what: "Detention, border encounters and student visa programs" },
+  { key: "enforcement", name: "ICE and Customs and Border Protection", inline: "ICE and Customs and Border Protection", what: "Detention, border encounters, airport waits and student visa programs" },
   { key: "courts", name: "Federal courts", inline: "the federal courts", what: "Court decisions on immigration filings" },
   { key: "federal", name: "Other federal records", inline: "other federal files", what: "The Federal Register, Congress, the White House, the Census and other federal files" },
   { key: "states", name: "State layoff notices", inline: "state layoff notices", what: "The WARN notices states publish" },

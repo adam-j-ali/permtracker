@@ -141,7 +141,7 @@ describe("dataset coverage", () => {
     // 90 on Dec 23 2026: the chart USCIS accepts each month (uscis-filing-charts).
     // 91 with SEVP's certified school list (sevp-schools), 92 with the immigration appeals (eoir-appeals), Dec 23 2026;
     // 93 with the asylum offices' month by month record (uscis-asylum-office-months, Dec 29 2026); 94 with green cards given up by office (uscis-i407-offices);
-    // 95 with CBP's airport passport-control waits (airport-waits, Dec 29 2026).
+    // 95 with CBP's airport passport-control waits (cbp-airport-waits, Dec 29 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());
