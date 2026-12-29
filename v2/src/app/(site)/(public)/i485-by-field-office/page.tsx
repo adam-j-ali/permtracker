@@ -39,7 +39,9 @@ import { OfficeTable } from "@/components/uscis/OfficeTable";
 import { countVs } from "@/lib/uscisTrends";
 import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
-import { OfficeQuartersPick, type NationalQuarter, type OfficeQuarterCounts } from "@/components/uscis/OfficeQuartersPick";
+import { OfficeQuartersPick, type NationalQuarter } from "@/components/uscis/OfficeQuartersPick";
+import { OfficePairPick } from "@/components/uscis/OfficePairPick";
+import type { OfficeQuarterCounts } from "@/components/uscis/officeQuarterCounts";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ALL_FIELD_OFFICES, officeHref, POSTED_PLACES } from "@/lib/uscisOffices";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
@@ -50,6 +52,7 @@ import { softFail } from "@/lib/softRead";
 import {
   monthsPhrase,
   quarterLabel,
+  quarterMonths,
   quartersOfWork,
   rankOffices,
   splitOffices,
@@ -97,6 +100,10 @@ const FAQS = [
   {
     q: "Which USCIS field office is fastest for an employment-based I-485?",
     a: "USCIS doesn't publish an employment-based wait per office, only a family-based one, so any page that gives an employment-based wait is guessing. It publishes each office's pending pile and its quarter's approvals and denials. This page divides the two into the time the pile would take at that quarter's pace: an office with 5,000 pending that decided 1,000 in the quarter has five quarters, about 1.3 years, of work in front of it. That compares offices. It doesn't predict your interview date.",
+  },
+  {
+    q: "Can I compare my field office with another one for the I-485?",
+    a: "Pick both under Set two offices side by side. It shows each office's employment-based I-485s approved, still waiting, received and denied, quarter by quarter, from USCIS's file. USCIS can move a case to another office before it's decided, so an office's approvals aren't one case's odds or wait.",
   },
   {
     q: "Why does my field office show so few employment-based approvals?",
@@ -200,6 +207,16 @@ export default async function I485ByFieldOfficePage() {
       ]
     : [];
   const ledger = ledgerCandidates.filter((f): f is RecordFigure => f !== null);
+
+  // Each office's employment-based counts by quarter, for the two pickers (one array, sent to the page once).
+  const officeCounts = [...fieldOffices, ...serviceCenters].map((o): OfficeQuarterCounts => [
+    o.office,
+    officeHref(o.code),
+    quarters.flatMap((q) => {
+      const row = q.byCode[o.code];
+      return [row?.empReceived ?? null, row?.empApproved ?? null, row?.empDenied ?? null, row?.empPending ?? null];
+    }),
+  ]);
 
   const busiest = rankOffices(fieldOffices, "empPending", 15);
   const prev = data?.previous ?? null;
@@ -330,15 +347,27 @@ export default async function I485ByFieldOfficePage() {
                     const all = q.byCode.ALL;
                     return [q.quarterEnd.slice(0, 7), all?.empReceived ?? null, all?.empApproved ?? null, all?.empDenied ?? null];
                   })}
-                  offices={[...fieldOffices, ...serviceCenters].map((o): OfficeQuarterCounts => [
-                    o.office,
-                    officeHref(o.code),
-                    quarters.flatMap((q) => [q.byCode[o.code]?.empApproved ?? null, q.byCode[o.code]?.empDenied ?? null]),
-                  ])}
+                  offices={officeCounts}
                 />
               </SearchParamsBoundary>
             ) : null}
           </section>{" "}
+          {quarters.length > 0 ? (
+            <PhonePart row title="Set two offices side by side" line="Approved, waiting, received and denied, quarter by quarter.">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <section id="two-offices" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="two-offices-h">
+                  <h2 id="two-offices-h" className={SECTION_TITLE}>
+                    Set two offices side by side
+                  </h2>{" "}
+                  <div className="mt-4">
+                    <SearchParamsBoundary>
+                      <OfficePairPick quarters={quarters.map((q) => quarterMonths(q.fy, q.quarter))} offices={officeCounts} />
+                    </SearchParamsBoundary>
+                  </div>
+                </section>
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           {/* Their own case, once they've found the office: before the charts, and the page's one box. */}
           <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />{" "}
           {posted && fieldRows.length > 0 ? (

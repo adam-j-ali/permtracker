@@ -19,8 +19,8 @@ describe("adding up quarters of I-485s", () => {
         ["2026-09", 120, 95, 7],
       ]}
       offices={[
-        ["Alpha", null, [1, 1, 10, 2, 20, 3]],
-        ["Beta", null, [1, 1, 500, null, 500, 4]],
+        ["Alpha", null, [0, 1, 1, 0, 0, 10, 2, 0, 0, 20, 3, 0]],
+        ["Beta", null, [0, 1, 1, 0, 0, 500, null, 0, 0, 500, 4, 0]],
       ]}
     />,
   ).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");

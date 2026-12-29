@@ -7,12 +7,10 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { shiftMonth } from "@convex/lib/months";
+import { COUNTS_A_QUARTER, type OfficeQuarterCounts } from "@/components/uscis/officeQuarterCounts";
 
 /** A quarter's employment-based counts: its last month (`YYYY-MM`), received, approved, denied. */
 export type NationalQuarter = [endMonth: string, received: number | null, approved: number | null, denied: number | null];
-/** An office's approvals and denials, two entries a quarter against the national list; null where USCIS withholds one. */
-export type OfficeQuarterCounts = [office: string, href: string | null, counts: (number | null)[]];
-
 const SHOWN = 10;
 
 const sum = (values: (number | null)[]) => (values.some((v) => v === null) ? null : (values as number[]).reduce((a, b) => a + b, 0));
@@ -29,8 +27,8 @@ export function OfficeQuartersPick({ quarters, offices }: { quarters: NationalQu
     .map(([office, href, counts]) => ({
       office,
       href,
-      approved: sum(picked.map(([, i]) => counts[i * 2] ?? null)),
-      denied: sum(picked.map(([, i]) => counts[i * 2 + 1] ?? null)),
+      approved: sum(picked.map(([, i]) => counts[i * COUNTS_A_QUARTER + 1] ?? null)),
+      denied: sum(picked.map(([, i]) => counts[i * COUNTS_A_QUARTER + 2] ?? null)),
     }))
     .filter((o): o is typeof o & { approved: number; denied: number } => o.approved !== null && o.denied !== null);
   const left = offices.length - ranked.length;

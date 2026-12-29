@@ -2,9 +2,10 @@
  * One USCIS office's I-485 numbers: a page for each field office and service center.
  *
  * People waiting on an I-485 ask about one office at a time ("how long at Santa Ana?", "is Hartford slow?"). The
- * first screen answers that: USCIS's posted times (the employment-based one for every field office together, this
- * office's own family-based one) with their postings' dates, and how long people here report the steps took to the
- * interview and the green card. Under the answer: the office's last quarters from USCIS's file, where its pile stands
+ * first screen answers that with this office's own newest quarter from USCIS's file (approved and still waiting, with
+ * the direction), then USCIS's posted times (the employment-based one for every field office together, this office's
+ * own family-based one) with their postings' dates, how long people here report the steps took to the interview and
+ * the green card, and the office beside others. Under the answer: the office's last quarters, where its pile stands
  * among the others, the posted time's history, each step as people report it, and the timelines and cases people
  * shared from here (components/community/OfficeTimelines.tsx, OfficeReportedCases.tsx), self-reported and kept apart
  * from USCIS's counts, and the office's family petitions (I-130) and citizenship applications (N-400) from USCIS's own
@@ -63,6 +64,7 @@ import { cn } from "@/lib/utils";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { OfficeFormSection } from "@/components/uscis/OfficeFormSection";
+import { OfficeBeside } from "@/components/uscis/OfficeBeside";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { I130_MOVED_ID, officePace } from "@/lib/i130Moved";
 import { OfficeGroupPanel, OfficeGroupProvider, OfficeGroupSwitch } from "@/components/uscis/OfficeGroups";
@@ -82,6 +84,7 @@ import { getSampleMonths } from "@/lib/db/uscisSample";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import {
+  countOrSmall,
   monthsPhrase,
   officeYear,
   pendingTrend,
@@ -127,7 +130,7 @@ export function generateStaticParams() {
 function titleOf(o: UscisOffice): string {
   // People search "<office> field office processing time", and a bare "Omaha field office" completes to the FBI, so
   // USCIS sits beside the name (Search Console and search suggestions, Nov 20 2026). The first that fits 45 wins.
-  if (isCenter(o)) return `${o.name} I-485 Numbers`;
+  if (isCenter(o)) return [`${o.name} I-485 Processing Time`, `${o.name} I-485 Times`].find((t) => t.length <= 45) ?? `${o.name} I-485 Times`;
   // Two offices share a city name (Portland, Charleston): each title carries its state, so no two read alike.
   const name = USCIS_OFFICES.some((x) => x !== o && x.name === o.name) ? `${o.name}, ${o.state}` : o.name;
   const fits = [
@@ -143,7 +146,7 @@ function titleOf(o: UscisOffice): string {
 const descriptionOf = (o: UscisOffice) =>
   isCenter(o)
     ? `Employment-based I-485s received, approved, denied and pending at USCIS's ${o.name} each quarter, from USCIS's own data.`
-    : `How long each I-485 step took at USCIS's ${officePlace(o)} field office, from cases people reported, beside USCIS's quarterly counts.`;
+    : `Employment-based I-485s approved and waiting at USCIS's ${officePlace(o)} field office, beside other offices, and how long people's steps took.`;
 
 export async function generateMetadata({ params }: { params: Promise<{ office: string }> }): Promise<Metadata> {
   const slug = (await params).office;
@@ -208,6 +211,12 @@ function trendSentence(t: PendingTrend): string {
   const span = `${t.months} months`;
   if (t.to === t.from) return `${start}, the same number ${span} apart.`;
   return `${start}, ${t.to > t.from ? "up" : "down"} ${formatInt(Math.abs(t.to - t.from))} over ${span}.`;
+}
+
+/** A count's move on the quarter before, in brackets; nothing where either quarter's count is withheld. */
+function sinceBefore(now: number | null, before: number | null | undefined): string {
+  if (now === null || before === null || before === undefined) return "";
+  return now === before ? " (same as before)" : ` (${now > before ? "up" : "down"} from ${formatInt(before)})`;
 }
 
 /** "December 9, 2026", or the ISO day when it can't be read as one. */
@@ -397,16 +406,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   if (current) {
     const r = current.row;
     const prior = before ? slotNamed(before) : "";
-    if (r.empPending !== null && !decidesOnly) {
-      figures.push({
-        href: "#quarters-table",
-        value: r.empPending,
-        label: "employment-based I-485s pending here",
-        asOf: current.quarterEnd,
-        asOfKind: "through",
-        trend: before ? countVs(r.empPending, before.row.empPending, prior, "fewer") : undefined,
-      });
-    }
     if (r.empApproved !== null && r.empApproved > 0) {
       figures.push({
         href: "#quarters-table",
@@ -415,6 +414,16 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         asOf: current.quarterEnd,
         asOfKind: "through",
         trend: before ? countVs(r.empApproved, before.row.empApproved, prior, "more") : undefined,
+      });
+    }
+    if (r.empPending !== null && !decidesOnly) {
+      figures.push({
+        href: "#quarters-table",
+        value: r.empPending,
+        label: "employment-based I-485s pending here",
+        asOf: current.quarterEnd,
+        asOfKind: "through",
+        trend: before ? countVs(r.empPending, before.row.empPending, prior, "fewer") : undefined,
       });
     }
     if (r.empReceived !== null && r.empReceived > 0) {
@@ -504,57 +513,45 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     ? USCIS_OFFICES.filter((o) => isCenter(o) && o.code !== office.code)
     : USCIS_OFFICES.filter((o) => o.state === office.state && o.code !== office.code);
 
-  /**
-   * The line under the heading, 25 words at most, and the page's answer: USCIS's posted time for a field office (and
-   * this office's own family-based one when the same posting carries it); else what people here report; else the
-   * office's own counts. Every figure in it is shown again, with its date, in the cards under it.
-   */
-  let lead: ReactNode = null;
-  if (postedMonths !== null && posted) {
-    const famHere = ownNow && ownNow[0] === posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : "";
-    lead = keepWhole(
-      `USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office${famHere}, as of ${day(posted.published)}.`,
-    );
-  } else if (gcStep && gcStep.median !== null) {
-    lead = keepWhole(
-      `People whose I-485 was here report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`,
-    );
-  } else if (decidesOnly && current && decided) {
-    lead = (
-      <>
-        The {office.name} decided <b className="font-bold text-foreground">{formatInt(decided)}</b>
-        <KeepWhole>{" employment-based I-485s"}</KeepWhole> in the three months to {formatAsOf(current.quarterEnd)}, by USCIS&apos;s own
-        count: {count(current.row.empApproved)} approved, {count(current.row.empDenied)} denied.
-      </>
-    );
-  } else if (current && current.row.empPending !== null) {
-    lead = (
-      <>
-        {/* 25 words at most with the longest place on the list (five words), the page shape's opening line. */}
-        The {center ? office.name : `field office in ${place}`} held{" "}
-        <b className="font-bold text-foreground">{formatInt(current.row.empPending)}</b><KeepWhole>{" employment-based I-485s"}</KeepWhole>
-        {" on "}{formatAsOf(current.quarterEnd)}, by USCIS&apos;s own count
-        {current.row.empApproved !== null ? <>. It approved {formatInt(current.row.empApproved)} in the three months before</> : null}.
-      </>
-    );
-  }
+  const quarterName = current ? quarterWords(current.fy, current.quarter) : null;
 
-  // The page's answer as one line for a group chat, its date and the page's address typed out.
-  const shareFact =
-    postedMonths !== null && posted
-      ? `USCIS posts ${monthsPhrase(postedMonths)} for employment-based ones at every field office${
+  /**
+   * The line under the heading, 25 words at most, and the page's answer: what this office did in USCIS's newest
+   * quarter. An office the newest file doesn't list gets USCIS's posted time, else what people here report.
+   */
+  let lead: string | null = null;
+  if (current) {
+    const r = current.row;
+    const approved = `${countOrSmall(r.empApproved)} employment-based approved${sinceBefore(r.empApproved, before?.row.empApproved)}`;
+    const rest = decidesOnly
+      ? `${countOrSmall(r.empDenied)} denied${sinceBefore(r.empDenied, before?.row.empDenied)}, none waiting`
+      : `${countOrSmall(r.empPending)} waiting${sinceBefore(r.empPending, before?.row.empPending)}`;
+    lead = `I-485 processing time at ${theOffice(office)}, ${quarterName}: ${approved}, ${rest}.`;
+  } else if (postedMonths !== null && posted) {
+    lead = `USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office, as of ${day(posted.published)}.`;
+  } else if (gcStep && gcStep.median !== null) {
+    lead = `People whose I-485 was here report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`;
+  }
+  // USCIS's posted time, under the answer wherever the office's own counts are the answer.
+  const postedLine =
+    current && postedMonths !== null && posted
+      ? `USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office${
           ownNow && ownNow[0] === posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : ""
         }, as of ${day(posted.published)}.`
+      : null;
+
+  // The page's answer as one line for a group chat, its date and the page's address typed out.
+  const shareFact = current
+    ? `USCIS counted ${countOrSmall(current.row.empApproved)} employment-based ones approved and ${
+        decidesOnly ? "none" : countOrSmall(current.row.empPending)
+      } waiting, ${quarterName}.`
+    : postedMonths !== null && posted
+      ? `USCIS posts ${monthsPhrase(postedMonths)} for employment-based ones at every field office, as of ${day(posted.published)}.`
       : gcStep && gcStep.median !== null
         ? `people report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
-        : decidesOnly && current && decided
-          ? `USCIS counted ${formatInt(decided)} employment-based ones decided in the three months to ${day(current.quarterEnd)}.`
-          : current && current.row.empPending !== null
-          ? `USCIS counted ${formatInt(current.row.empPending)} employment-based ones pending on ${day(current.quarterEnd)}.`
-          : null;
+        : null;
   const shareText = shareFact ? `I-485s at ${theOffice(office)}: ${shareFact} ${SITE_URL}${path}` : null;
 
-  const quarterName = current ? quarterWords(current.fy, current.quarter) : null;
   const faqs = [
     {
       q: `How many employment-based I-485s are pending at ${theOffice(office)}?`,
@@ -565,11 +562,11 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         : `USCIS's newest quarterly file doesn't list ${theOffice(office)}, so this page has no current figure for it.`,
     },
     {
-      q: `How long does ${theOffice(office)} take to decide an I-485?`,
+      q: `What is the I-485 processing time at ${theOffice(office)}?`,
       a: center
         ? `USCIS doesn't publish a wait for one office. Its quarterly file gives each office's pending pile and its quarter's decisions, which this page prints. USCIS's own posted processing times are on the I-485 processing times page.`
         : postedMonths !== null && posted
-          ? `USCIS doesn't publish a wait for one field office's employment-based cases. It posts one time for every field office together: ${postedMonths} months, the time within which it decided 8 cases in 10, as of its ${formatAsOf(posted.published)} posting.`
+          ? `USCIS doesn't publish a wait for one field office's employment-based cases. It posts one time for every field office together: ${postedMonths} months, the time within which it decided 8 cases in 10, as of its ${formatAsOf(posted.published)} posting.${current ? ` In ${quarterName}, this office approved ${countOrSmall(current.row.empApproved)} employment-based I-485s and had ${countOrSmall(current.row.empPending)} waiting at the end.` : ""}`
           : `USCIS doesn't publish a wait for one field office's employment-based cases. It posts one time for every field office together, which is on the I-485 processing times page.`,
     },
     {
@@ -613,7 +610,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   // Each group's first-screen figures: USCIS's posted time, then how long people here report the steps took.
   const empAnswer = postedMonths !== null || answerSteps.length > 0;
   const famAnswer = ownNow !== null || famAnswerSteps.length > 0;
-  const answerShown = empAnswer || famAnswer || n400Now !== null;
+  const answerShown = figures.length > 0 || empAnswer || famAnswer || n400Now !== null;
   /** One group's green cards here that came without an interview. */
   const interviewsHere = (group: "employment-based" | "family-based", share: InterviewShare, frames: PlaceSummary["interviewFrames"]): ReactNode => {
     const id = `${group}-interviews`;
@@ -645,22 +642,23 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
       <OfficeGroupProvider groups={groups} defaultGroup={defaultGroup}>
         <JsonLdScript schema={datasetSchema} />
-        <CrumbData path={path} name={`I-485s at ${theOffice(office)}`} />{" "}
+        <CrumbData path={path} name={`I-485 processing time at ${theOffice(office)}`} />{" "}
         <JsonLdScript schema={faqSchema} />
         <header>
           <PagePicture name="map" />{" "}
           <h1 className={PAGE_TITLE}>
-            <KeepWhole>{"I-485s at "}</KeepWhole>{theOffice(office)}
+            <KeepWhole>{"I-485 processing time at "}</KeepWhole>{theOffice(office)}
           </h1>{" "}
           {lead ? (
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-              {lead}
+              {keepWhole(lead)}
             </p>
           ) : (
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.
             </p>
           )}{" "}
+          {postedLine ? <p className="mt-3 max-w-2xl text-base leading-relaxed">{keepWhole(postedLine)}</p> : null}{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>{"Form I-485 is the application for a green card from inside the United States."}</KeepWhole>
           </p>{" "}
@@ -673,6 +671,11 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}
         {answerShown ? (
           <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-4">
+            {figures.length > 0 ? (
+              <OfficeGroupPanel groups={["employment"]}>
+                <RecordStrip record={figures} label={`The quarter at ${theOffice(office)}`} />
+              </OfficeGroupPanel>
+            ) : null}{" "}
             {empAnswer ? (
               <OfficeGroupPanel groups={["employment"]}>
                 <FigureRow>
@@ -721,6 +724,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                     note={`For this office alone, in USCIS's ${day(posted.published)} posting.`}
                   />{" "}
                 </FigureRow>
+              </OfficeGroupPanel>
+            ) : null}{" "}
+            {current && newest ? (
+              <OfficeGroupPanel groups={["employment"]}>
+                <OfficeBeside
+                  offices={sameKind}
+                  code={office.code}
+                  name={office.name}
+                  quarterEnd={newest.quarterEnd}
+                  compareHref={`${INDEX}?office=${office.slug}#two-offices`}
+                />
               </OfficeGroupPanel>
             ) : null}{" "}
             {!center ? (
@@ -900,27 +914,25 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               className="mt-6"
               event="office_line_shared"
               line={shareText}
-              day={posted?.published ?? current?.quarterEnd ?? ""}
+              day={current?.quarterEnd ?? posted?.published ?? ""}
               picture={
                 <LinePicture
                   spec={{
                     kind: "figure",
                     kicker: "USCIS field office",
                     title: `I-485s at ${theOffice(office)}`,
-                    value: postedMonths !== null && posted ? monthsPhrase(postedMonths) : undefined,
-                    under:
-                      postedMonths !== null && posted
-                        ? [
-                            "USCIS's posted time, employment-based, every field office",
-                            ...(ownNow && ownNow[0] === posted.published ? [`Family-based here: ${monthsPhrase(ownNow[1])}`] : []),
-                            `As of ${day(posted.published)}`,
-                          ]
-                        : [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
+                    value: current ? countOrSmall(current.row.empApproved) : undefined,
+                    under: current
+                      ? [
+                          `Employment-based I-485s approved, ${quarterName}`,
+                          `${decidesOnly ? "None" : countOrSmall(current.row.empPending)} waiting on ${day(current.quarterEnd)}`,
+                        ]
+                      : [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
                   }}
                   line={shareText}
                   file={`i485-office-${office.slug}`}
                   event="office_line_shared"
-                  day={posted?.published ?? current?.quarterEnd ?? ""}
+                  day={current?.quarterEnd ?? posted?.published ?? ""}
                 />
               }
             />
@@ -970,7 +982,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <OfficeGroupPanel groups={["employment"]}>
             <section id="quarters" className="mt-12 scroll-mt-24">
               <h2 className={SECTION_TITLE}>The last {year.length === 1 ? "quarter" : `${year.length} quarters`}</h2>{" "}
-              {figures.length > 0 ? <RecordStrip record={figures} label={`The quarter at ${theOffice(office)}`} className="mt-4" /> : null}{" "}
               {work !== null && decided ? (
                 <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
                   {center ? "This center" : "This office"} decided {formatInt(decided)} cases in its latest quarter. At

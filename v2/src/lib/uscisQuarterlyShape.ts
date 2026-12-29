@@ -1,4 +1,5 @@
 import { deniedShareOfDecisions } from "@convex/lib/approval";
+import { formatInt } from "@convex/lib/format";
 import { monthYear } from "@convex/lib/months";
 /**
  * The pure half of the USCIS quarterly data: labels, pivots and rankings
@@ -214,6 +215,28 @@ export function quartersOfWork(r: OfficeRow, basis: "emp" | "fam" = "emp"): numb
   if (approved === null || denied === null || !pending || approved + denied === 0) return null;
   return pending / (approved + denied);
 }
+
+/**
+ * Approvals in a quarter for every 100 still waiting at its end, the one way offices of different sizes are set side
+ * by side. Null when either count is withheld, or nothing is waiting.
+ */
+export function approvedPer100(approved: number | null, pending: number | null): number | null {
+  return approved === null || !pending ? null : (approved / pending) * 100;
+}
+
+/** That figure in words: one decimal under 10, a whole number from there. */
+export const per100Words = (n: number): string => (n < 10 ? n.toFixed(1) : String(Math.round(n)));
+
+/** The middle value, the mean of the two middle ones for an even list; null for an empty one. */
+export function middleOf(values: readonly number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[at]! : (sorted[at - 1]! + sorted[at]!) / 2;
+}
+
+/** A published count in a sentence: USCIS withholds one only when it's 1 to 9 cases. */
+export const countOrSmall = (n: number | null): string => (n === null ? "1 to 9" : formatInt(n));
 
 /** Sum of a measure over rows, counting withheld cells as absent and saying how many were. */
 export function sumMeasure(rowsIn: readonly OfficeRow[], measure: OfficeMeasure): { total: number; withheld: number } {

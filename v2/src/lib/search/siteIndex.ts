@@ -253,7 +253,7 @@ export function staticIndex(): SiteIndexEntry[] {
   for (const o of USCIS_OFFICES) {
     const center = isCenter(o);
     add(
-      { href: `/i485-by-field-office/${o.slug}`, name: center ? `${o.name}: I-485 numbers` : `${o.name} field office: I-485 numbers` },
+      { href: `/i485-by-field-office/${o.slug}`, name: center ? `${o.name}: I-485 processing time` : `${o.name} field office: I-485 processing time` },
       "USCIS offices",
       `${o.code} ${o.state} uscis ${center ? "service center" : "field office fo"} i-485 i485 pending approved timeline timelines biometrics interview how long`,
     );
