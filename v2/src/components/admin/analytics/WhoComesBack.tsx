@@ -79,6 +79,7 @@ export function WhoComesBack({ growth, account }: { growth: Growth | undefined; 
           <GroupedTable
             label="Who came back, by the week they joined"
             first="Week of"
+            noun="weeks"
             groups={GROUPS}
             rows={weeks.map((w) => ({ ...w, key: w.week }))}
             nameOf={(w) => <span className="whitespace-nowrap">{formatMonthDay(w.week)}</span>}

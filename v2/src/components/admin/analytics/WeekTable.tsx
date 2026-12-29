@@ -50,6 +50,7 @@ export function WeekTable({ growth }: { growth: Growth }) {
       <GroupedTable
         label="This week beside last week"
         first="Day"
+        noun="days"
         groups={GROUPS}
         rows={rows}
         nameOf={({ day, today, name }) => (
