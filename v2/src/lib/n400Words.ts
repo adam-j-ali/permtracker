@@ -1,6 +1,6 @@
 /** What the N-400 line's sum says, in sentences the tool, the office pages and the share line all print. Plain module. */
 
-import { yearAhead, yearSpeed, type LineSpeed, type N400Line } from "@/lib/n400Line";
+import { yearAhead, yearSpeed, type N400Line } from "@/lib/n400Line";
 import { formatInt } from "@/lib/format";
 import { andList } from "@/lib/describe";
 import type { OfficeWait } from "@/lib/n400Offices";
