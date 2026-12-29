@@ -2729,5 +2729,10 @@
     "drawing": "scales",
     "credit": "Drawing: PERM Tracker",
     "alt": "A pair of scales"
+  },
+  "changelog/get-an-email-when-your-visa-wait-changes": {
+    "drawing": "belongings",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A box of desk belongings: a plant, a mug and files"
   }
 }

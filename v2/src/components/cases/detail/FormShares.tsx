@@ -30,9 +30,10 @@ export function FormShares({ form }: { form: string }) {
       ? [{ key: "evidence", label: "Asked for evidence", value: evidence.share, text: formatShare(evidence.share / 100), tone: "yellow" as const, sub: `Of the ${formatInt(evidence.cases)} ${form}s we checked` }]
       : []),
   ];
+  const title = rate === null ? `How often USCIS asks for evidence on ${form}s` : `How USCIS decides ${form}s`;
   return (
-    <Fold name="form-shares" summary={`How USCIS decides ${form}s`}>
-      <BarRows label={`How USCIS decides ${form}s`} max={100} className="max-w-xl" rows={rows} />{" "}
+    <Fold name="form-shares" summary={title}>
+      <BarRows label={title} max={100} className="max-w-xl" rows={rows} />{" "}
       <p className="mt-1 mb-2 text-base">
         <Link href={`/uscis-processing-times/${form.toLowerCase()}`} className="link inline-flex min-h-11 items-center">
           <KeepWhole>{`${form} processing time`}</KeepWhole>
