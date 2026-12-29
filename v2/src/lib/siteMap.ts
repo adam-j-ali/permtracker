@@ -22,6 +22,25 @@ export interface SitePage {
 }
 
 /**
+ * The processing time pages by visa (src/lib/visaClasses.ts says what each draws): the list page, and each class's page
+ * with its one name. The O-1's page is in the menu on its own; the others are reached from the list.
+ */
+export const VISA_TIMES_PAGE: SitePage = { href: "/visa-processing-times", name: "Visa processing times" };
+export const VISA_TIME_PAGES = {
+  o1: { href: "/o1-visa-processing-time", name: "O-1 visa processing time" },
+  l1: { href: "/l-1-visa-processing-time", name: "L-1 visa processing time" },
+  e2: { href: "/e-2-visa-processing-time", name: "E-2 visa processing time" },
+  tn: { href: "/tn-visa-processing-time", name: "TN visa processing time" },
+  p1: { href: "/p-1-visa-processing-time", name: "P-1 visa processing time" },
+  r1: { href: "/r-1-visa-processing-time", name: "R-1 visa processing time" },
+  student: { href: "/f-1-change-of-status-processing-time", name: "F-1 change of status processing time" },
+  b2: { href: "/b-2-extension-processing-time", name: "B-2 extension processing time" },
+  reentry: { href: "/reentry-permit-processing-time", name: "Re-entry permit processing time" },
+} as const satisfies Record<string, SitePage>;
+/** The class pages reached from the list page alone. */
+const LISTED_TIME_PAGES: readonly SitePage[] = Object.values(VISA_TIME_PAGES).filter((p) => p !== VISA_TIME_PAGES.o1);
+
+/**
  * The Data menu's groups: the reader's own case, then the steps of the process (named once, in src/lib/road.ts), then
  * the rest.
  */
@@ -141,6 +160,7 @@ export type DataSection =
   | "lottery-calculator"
   | "six-year-limit"
   | "o1-time"
+  | "visa-times"
   | "tps"
   | "daca"
   | "cspa-age"
@@ -341,7 +361,8 @@ export const SECTIONS: DataNavSection[] = [
   s("h1b-lottery", "Other visas", "H-1B lottery odds", "/h1b-lottery-odds"),
   t("six-year-limit", "Other visas", "H-1B six-year limit", "/tools/h1b-six-year-limit", "The end of six years and the 365-day rule."),
   // Addressed as visa classes are on this site (h1b-employers, h1b-lottery-odds): the class without its hyphen.
-  s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
+  { ...s("visa-times", "Other visas", VISA_TIMES_PAGE.name, VISA_TIMES_PAGE.href), paths: LISTED_TIME_PAGES.map((p) => p.href) },
+  s("o1-time", "Other visas", VISA_TIME_PAGES.o1.name, VISA_TIME_PAGES.o1.href),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
   s("h4", "Other visas", "H-4 visa and work permit", "/h-4-visa"),
   // A trip over the land border: the crossing an H-1B or TN worker makes on a visa, so it sits with the other visas.
@@ -481,6 +502,7 @@ export const MENU_EXTRA: readonly SitePage[] = [FOR_PROFESSIONALS, EMAIL_PREFERE
 
 /** Pages named here and nowhere else in the menus. */
 const OTHER_PAGES: readonly SitePage[] = [
+  ...LISTED_TIME_PAGES,
   { href: "/", name: "Home" },
   { href: OVERVIEW.href, name: OVERVIEW.name },
   { href: CALCULATORS.href, name: CALCULATORS.name },

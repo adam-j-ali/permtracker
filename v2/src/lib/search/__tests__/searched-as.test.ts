@@ -57,6 +57,7 @@ const SHAPED: readonly [string, string][] = [
   ["asylum case status", "/uscis-case-status"],
   ["niw processing time", "/niw-processing-time"],
   ["o1 processing time", "/o1-visa-processing-time"],
+  ["visa processing time by visa", "/visa-processing-times"],
   ["opt tracker", "/opt-tracker"],
   ["green card timeline tracker", "/green-card-timelines"],
   ["i-130 edition date", "/uscis-form-editions#i-130"],
@@ -89,7 +90,7 @@ describe("the words people type open their page first", () => {
     }
   });
 
-  it.each(named.filter(([name]) => name !== "niw" && name !== "o1"))("%s, processing time", (name, f) => {
+  it.each(named.filter(([name]) => !["niw", "o1", "l1", "reentry permit"].includes(name)))("%s, processing time", (name, f) => {
     for (const end of ["processing time", "processing times"]) {
       expect(first(`${name} ${end}`), `${name} ${end}`).toBe(`/uscis-processing-times/${f.slug}`);
     }

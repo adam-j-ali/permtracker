@@ -678,6 +678,15 @@
 <url><loc>https://permtracker.app/airport-wait-times/stl</loc><lastmod>at /airport-wait-times/[airport]</lastmod></url>
 <url><loc>https://permtracker.app/airport-wait-times/tpa</loc><lastmod>at /airport-wait-times/[airport]</lastmod></url>
 <url><loc>https://permtracker.app/tools/n400-physical-presence</loc><lastmod>at /tools/n400-physical-presence</lastmod><image:image><image:loc>https://permtracker.app/og/n400-physical-presence.jpg</image:loc></image:image></url>
+<url><loc>https://permtracker.app/visa-processing-times</loc><lastmod>at /visa-processing-times</lastmod></url>
+<url><loc>https://permtracker.app/l-1-visa-processing-time</loc><lastmod>at /l-1-visa-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/e-2-visa-processing-time</loc><lastmod>at /e-2-visa-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/tn-visa-processing-time</loc><lastmod>at /tn-visa-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/p-1-visa-processing-time</loc><lastmod>at /p-1-visa-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/r-1-visa-processing-time</loc><lastmod>at /r-1-visa-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/f-1-change-of-status-processing-time</loc><lastmod>at /f-1-change-of-status-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/b-2-extension-processing-time</loc><lastmod>at /b-2-extension-processing-time</lastmod></url>
+<url><loc>https://permtracker.app/reentry-permit-processing-time</loc><lastmod>at /reentry-permit-processing-time</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/a</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/b</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>
 <url><loc>https://permtracker.app/perm-employers/browse/c</loc><lastmod>at /perm-employers/browse/[letter]</lastmod></url>

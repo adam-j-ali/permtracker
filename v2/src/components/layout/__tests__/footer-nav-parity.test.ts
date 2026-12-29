@@ -11,6 +11,7 @@ import {
   LEARN_PAGES,
   PAGE_NAMES,
   SECTIONS,
+  VISA_TIME_PAGES,
 } from "@/lib/siteMap";
 
 /**
@@ -39,6 +40,11 @@ function staticPages(dir = PUBLIC, out: string[] = []): string[] {
 
 /** Reached from the page they belong to, not from a menu, and why. */
 const REACHED_FROM_PARENT: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.values(VISA_TIME_PAGES)
+      .filter((p) => p !== VISA_TIME_PAGES.o1)
+      .map((p) => [p.href, "the list on /visa-processing-times"]),
+  ),
   "/compare/uscis-apps": "the link under the lead on /compare, and every tracker page in it",
   "/perm-employers/browse": "the A to Z link on the employers list",
   "/perm-attorneys/browse": "the A to Z link on the law firms list",

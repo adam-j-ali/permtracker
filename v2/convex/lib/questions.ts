@@ -39,7 +39,7 @@ const LISTED_IDS: ReadonlySet<string> = new Set(TYPED_QUESTIONS.map((q) => q.id)
 export const listedId = (q: Pick<TypedQuestion, "id">): string | undefined => (LISTED_IDS.has(q.id) ? q.id : undefined);
 
 /** Names a reader types with a hyphen, a space or neither: "I-485", "i 485" and "i485" are one word here, and so is "H-1B1". */
-const JOINED = /\b(i|n|ds|eta|h|eb|f|k|l|o|cr|ir|c|ar) (\d{1,4}[a-z]{0,2}|\d[a-z]\d)\b/g;
+const JOINED = /\b(i|n|ds|eta|h|eb|e|f|k|l|o|p|r|b|j|m|cr|ir|c|ar) (\d{1,4}[a-z]{0,2}|\d[a-z]\d)\b/g;
 
 function wordsOf(line: string): string {
   return ` ${normalizeText(line).replace(JOINED, "$1$2")} `;
