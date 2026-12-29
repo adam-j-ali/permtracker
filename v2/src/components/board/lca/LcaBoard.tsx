@@ -254,17 +254,20 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         </section>
       }
       pick={
-        <SearchParamsBoundary>
-          <StepPickPanel
-            scheme={LCA_STEP}
-            records={records}
-            today={today}
-          />
-        </SearchParamsBoundary>
+        // A phone keeps the date controls and their figures under one handle.
+        <PhonePart title="Choose your own dates" line="Any day, week, month or year, beside the one before." className="mt-12">
+          <SearchParamsBoundary>
+            <StepPickPanel
+              scheme={LCA_STEP}
+              records={records}
+              today={today}
+            />
+          </SearchParamsBoundary>
+        </PhonePart>
       }
       pictures={
         <>
-          <StepPicturesBoundary scheme={LCA_STEP} records={records} today={today} />{" "}
+          <StepPicturesBoundary scheme={LCA_STEP} records={records} today={today} fold="rest" />{" "}
 
           <PhonePart title="Every filing month">
             <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">

@@ -50,6 +50,7 @@ import { FoldCaret } from "@/components/data/Fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
 
 /**
  * The wage request board (U1 stage 4, Dec 2026): one page for where DOL is in the PERM wage request line, what it
@@ -274,7 +275,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       }
       pictures={
         <>
-          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} foldRest />{" "}
+          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} fold="all" />{" "}
 
           {/* A phone's month board above already answers for the reader's month, so the whole record opens from its line. */}
           <PhonePart title="Every filing month" line={line ? `${formatShareOf(line.decidedShare, 1)} of requests filed ${longDate(line.day)} have left DOL's line.` : "Every month decided and still waiting."} className="mt-12 sm:mt-0">
@@ -288,26 +289,29 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                 filesThrough={nowDocs.trend?.filesThrough ?? null}
               />
             </div>
+            {summary && summary.byMonth.length > 0 ? (
+              <details className="group/fold mt-4">
+                <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold gap-1.5">Open a filing month&apos;s own page{" "}<FoldCaret /></summary>
+                <ul className="flex flex-wrap gap-x-5">
+                  {summary.byMonth.map((m) => (
+                    <li key={m.month}>
+                      <Link href={`/pwd-cases/${m.month}`} className="link inline-flex min-h-11 items-center">
+                        {formatMonth(m.month) ?? m.month}
+                      </Link>{" "}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </PhonePart>{" "}
 
-          {summary && summary.byMonth.length > 0 ? (
-            <details className="group/fold mt-4">
-              <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold gap-1.5">Open a filing month&apos;s own page{" "}<FoldCaret /></summary>
-              <ul className="flex flex-wrap gap-x-5">
-                {summary.byMonth.map((m) => (
-                  <li key={m.month}>
-                    <Link href={`/pwd-cases/${m.month}`} className="link inline-flex min-h-11 items-center">
-                      {formatMonth(m.month) ?? m.month}
-                    </Link>{" "}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}{" "}
-
           {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
-          <section id="month-alert" className="mt-8 scroll-mt-24">
-            <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
+          <section id="month-alert" className="mt-8 scroll-mt-24 max-sm:mt-3">
+            <PhonePart title="Email me when DOL reaches my month" line="One email when the queue you pick reaches your month.">
+              <div className="max-sm:pt-3 max-sm:[&_h2]:sr-only">
+                <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
+              </div>
+            </PhonePart>
           </section>{" "}
           <SectionNext
             label="Next steps for a filing month"
@@ -341,8 +345,9 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           />
           </PhonePart>{" "}
 
-          <section className="mt-12 max-w-3xl" aria-labelledby="your-wage-h">
-            <h2 id="your-wage-h" className={CARD_TITLE}>
+          <section className="mt-12 max-w-3xl max-sm:mt-3" aria-labelledby="your-wage-h">
+            <PhonePart title="What wage will your job get?" line="DOL sets one of four levels for the job's occupation and area.">
+            <h2 id="your-wage-h" className={cn(CARD_TITLE, "max-sm:sr-only")}>
               What wage will your job get?
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
@@ -360,6 +365,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
               </Link>{" "}
               once it&apos;s issued.
             </p>
+            </PhonePart>
           </section>{" "}
           <SectionNext
             label="Next steps after the wage request"

@@ -249,6 +249,10 @@ export default async function UscisProcessingTimesPage() {
   const i485ebHistory = i485History.filter((p) => p.title.includes("(Employment)"));
   const quarterKeys = [...new Set([...i140History, ...i485ebHistory].map((p) => `${p.fy}-${p.quarter}`))].sort();
   // What two parts shut on a phone say under their titles: the figure people open them for.
+  const greenLine = [
+    i140?.medianMonths != null ? `I-140 ${monthsPhrase(i140.medianMonths)}` : null,
+    i485eb?.medianMonths != null ? `employment-based I-485 ${monthsPhrase(i485eb.medianMonths)}` : null,
+  ].filter(Boolean).join(", ") || undefined;
   const niw = postedSeries.find((s) => s.code === "NIW") ?? postedSeries[0];
   const niwNow = niw?.points.at(-1)?.[1];
   const postedLine = niw && niwNow !== undefined ? `${niw.name}: ${niwNow} months now, ${niw.points[0]![1]} on ${formatAsOf(niw.points[0]![0])}.` : undefined;
@@ -303,23 +307,25 @@ export default async function UscisProcessingTimesPage() {
             </p>
             </MoreText>
           </section>{" "}
-          <section id="green-card-forms" className="mt-12 scroll-mt-24">
-            <FigurePlate
-              title="Median months to a decision"
-              subject={`The employment green card's forms, ${quarterLabel(quarter.fy, quarter.quarter)}`}
-              caption={
-                <>
-                  <KeepWhole>
-                    {"Each bar is the median USCIS printed for that form line: half the cases decided in the " +
-                      "quarter took less, half took more. The employment-based I-485 and the I-140 are drawn in " +
-                      "the accent."}
-                  </KeepWhole>
-                </>
-              }
-              source={<><UscisQuarterlySource asOf={quarter.quarterEnd} />, received to completion, cases decided in the quarter.</>}
-            >
-              <BarRows label="Median months to a decision, by form" rows={barRows} />
-            </FigurePlate>
+          <section id="green-card-forms" className="mt-12 scroll-mt-24 max-sm:mt-3">
+            <PhonePart title="Median months to a decision" line={greenLine}>
+              <FigurePlate
+                title="Median months to a decision"
+                subject={`The employment green card's forms, ${quarterLabel(quarter.fy, quarter.quarter)}`}
+                caption={
+                  <>
+                    <KeepWhole>
+                      {"Each bar is the median USCIS printed for that form line: half the cases decided in the " +
+                        "quarter took less, half took more. The employment-based I-485 and the I-140 are drawn in " +
+                        "the accent."}
+                    </KeepWhole>
+                  </>
+                }
+                source={<><UscisQuarterlySource asOf={quarter.quarterEnd} />, received to completion, cases decided in the quarter.</>}
+              >
+                <BarRows label="Median months to a decision, by form" rows={barRows} />
+              </FigurePlate>
+            </PhonePart>
           </section>{" "}
           <RecordStrip record={ledger} label="USCIS's medians and backlog" />
 

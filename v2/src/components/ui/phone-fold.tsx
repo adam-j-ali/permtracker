@@ -101,7 +101,15 @@ export function PhoneFold({
     // jump is made again once every fold has settled.
     const linked = document.getElementById(window.location.hash.slice(1));
     const own = ref.current;
-    const again = linked && own && (own.contains(linked) || (anchored && linked.contains(own))) ? requestAnimationFrame(() => linked.scrollIntoView?.()) : null;
+    const holds = linked && own && (own.contains(linked) || (anchored && linked.contains(own)));
+    // A fold drawn late (a part the browser renders) can shut above the linked part after the jump and pull it off the top.
+    const above = linked && own && !own.open && Boolean(own.compareDocumentPosition(linked) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const again =
+      holds || above
+        ? requestAnimationFrame(() => {
+            if (holds || linked.getBoundingClientRect().top < 0) linked.scrollIntoView?.();
+          })
+        : null;
     wide.addEventListener("change", follow);
     window.addEventListener("hashchange", reveal);
     document.addEventListener("click", clicked);

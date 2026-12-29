@@ -291,7 +291,7 @@ export default async function PermCasesPage() {
           </p>
         </div>
       </section>
-      <StepBothSources here="/perm-cases" groups={["perm"]} />{" "}
+      <StepBothSources here="/perm-cases" groups={["perm"]} foldOnPhone />{" "}
       <PageBasics page="perm-cases" />{" "}
       <GuideNext slug="find-your-dol-case-number">{"How to find your DOL case number"}</GuideNext>{" "}
       <DataProvenance datasets={DATASETS} />

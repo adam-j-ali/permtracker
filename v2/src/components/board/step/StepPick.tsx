@@ -63,8 +63,8 @@ export interface StepPickProps {
   records: readonly (SeriesWire | null)[];
   /** DOL's day today, Eastern. */
   today: string;
-  /** On a phone, each picture after the first opens from its title and its total. */
-  foldRest?: boolean;
+  /** On a phone, pictures open from their title and total: each after the first, or every one. */
+  fold?: "rest" | "all";
 }
 
 interface Loaded {
@@ -560,7 +560,7 @@ export function StepPicturesBoundary(props: StepPickProps) {
               <div
                 className={cn(
                   "min-h-[36rem] border-2 border-border bg-card p-4 shadow-hard-sm sm:min-h-[34rem] sm:p-6",
-                  props.foldRest && i > 0 && "max-sm:min-h-24",
+                  folds(props.fold, i) && "max-sm:min-h-24",
                 )}
               >
                 <p className="font-heading text-xl font-bold sm:text-2xl">{s.title.day}</p>
@@ -574,6 +574,8 @@ export function StepPicturesBoundary(props: StepPickProps) {
     </Suspense>
   );
 }
+
+const folds = (fold: StepPickProps["fold"], i: number) => fold === "all" || (fold === "rest" && i > 0);
 
 /** Each record of the pick drawn as bars, with its key, its table and the ways on. */
 export function StepPictures(props: StepPickProps) {
@@ -665,7 +667,7 @@ export function StepPictures(props: StepPickProps) {
             </details>
           </figure>
         );
-        if (!props.foldRest || i === 0) return <Fragment key={scheme.key}>{picture}</Fragment>;
+        if (!folds(props.fold, i)) return <Fragment key={scheme.key}>{picture}</Fragment>;
         const total = b.bars.reduce((sum, bar) => sum + bar.total, 0);
         return (
           <PhonePart

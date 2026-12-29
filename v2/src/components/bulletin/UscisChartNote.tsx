@@ -7,6 +7,7 @@ import { USCIS_CHARTS_URL, type UscisChart, type UscisCharts } from "@/lib/uscis
 import { cn } from "@/lib/utils";
 import { monthYear } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
 
 const MEANS: Record<UscisChart, string> = {
   "Dates for Filing": "A priority date before this chart's cutoff can file now, but approval still waits for the Final Action date.",
@@ -25,6 +26,7 @@ export function UscisChartNote({
   month,
   only,
   className,
+  foldOnPhone = false,
 }: {
   charts: UscisCharts | null;
   /** The bulletin month the page is about, `YYYY-MM`; omit to show USCIS's newest. */
@@ -32,6 +34,8 @@ export function UscisChartNote({
   /** Show one kind of filing alone (the family page shows family). */
   only?: "employment" | "family";
   className?: string;
+  /** On a phone, the note opens from its title and the chart USCIS takes. */
+  foldOnPhone?: boolean;
 }) {
   if (!charts || (month && charts.month !== month)) return null;
   const rows = (
@@ -42,11 +46,12 @@ export function UscisChartNote({
   ).filter(([k, , c]) => c !== null && (!only || only === k)) as [string, string, UscisChart][];
   if (rows.length === 0) return null;
   const label = monthYear(charts.month) ?? charts.month;
-  return (
+  const title = `Filing an I-485 in ${label}`;
+  const note = (
     <section aria-labelledby="uscis-chart-h" className={cn("border-2 border-border bg-card p-5 sm:p-6", className)}>
       <h2 id="uscis-chart-h" className="flex items-center gap-2 font-heading text-lg font-bold">
         <CalendarCheckIcon aria-hidden="true" className="size-6 shrink-0 text-primary-text" weight="bold" />{" "}
-        <KeepWhole>{`Filing an I-485 in ${label}`}</KeepWhole>
+        <KeepWhole>{title}</KeepWhole>
       </h2>{" "}
       <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {rows.map(([k, who, chart]) => (
@@ -74,5 +79,11 @@ export function UscisChartNote({
         ) : null}
       </p>
     </section>
+  );
+  if (!foldOnPhone) return note;
+  return (
+    <PhonePart title={title} line={rows.map(([, who, chart]) => `${who}: the ${chart} chart.`).join(" ")} className="max-sm:mt-6">
+      {note}
+    </PhonePart>
   );
 }

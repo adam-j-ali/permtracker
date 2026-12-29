@@ -438,16 +438,20 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
   /** The pictures for one program: the pick drawn, then the board's own sections. */
   const picturesPanel = (v: ReturnType<typeof viewOf>) => (
     <>
-      <StepPicturesBoundary scheme={seasonalStep(v.program)} records={records[v.program]} today={today} />{" "}
+      <StepPicturesBoundary scheme={seasonalStep(v.program)} records={records[v.program]} today={today} fold="rest" />{" "}
 
-      <SeasonalMonthsSection
-        bars={v.bars}
-        months={v.opened}
-        nouns={`${programWords(v.program)} applications`}
-        filesThrough={v.fileThrough}
-        shortNote={v.shortNote}
-        program={v.program}
-      />{" "}
+      <PhonePart title="Every filing month" line={v.lastMonth ? `${v.lastMonth.label}: ${v.lastMonth.value}.` : "Every month, filed in or decided in."}>
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <SeasonalMonthsSection
+            bars={v.bars}
+            months={v.opened}
+            nouns={`${programWords(v.program)} applications`}
+            filesThrough={v.fileThrough}
+            shortNote={v.shortNote}
+            program={v.program}
+          />
+        </div>
+      </PhonePart>{" "}
       <section id={`email-me-${v.program}`} className="mt-8 scroll-mt-24 border-2 border-border bg-card p-5">
         <TypedCaseAlert title="Email me when my filing is decided" example="H-400-26270-111111" source="seasonal-cases" className="max-w-2xl" />
       </section>{" "}
@@ -604,9 +608,12 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         </>
       }
       pick={
-        <SearchParamsBoundary>
-          <ProgramShown panels={panelsOf(pickPanel)} />
-        </SearchParamsBoundary>
+        // A phone keeps the date controls and their figures under one handle.
+        <PhonePart title="Choose your own dates" line="Any day, week, month or year, beside the one before." className="mt-12">
+          <SearchParamsBoundary>
+            <ProgramShown panels={panelsOf(pickPanel)} />
+          </SearchParamsBoundary>
+        </PhonePart>
       }
       pictures={
         <>
