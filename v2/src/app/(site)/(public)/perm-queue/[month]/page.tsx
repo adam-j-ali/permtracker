@@ -678,20 +678,6 @@ function MonthHeadline({
       <p className="mt-2 text-lg text-soft">
         {`${formatInt(m.certified)} approved so far, of ${formatInt(m.total)} filed in ${label}. ${formatInt(m.decided)} in all are decided or withdrawn.`}
       </p>{" "}
-      {/* Both guards (src/lib/casePosition.ts): the month mostly decided, and DOL's yearly files holding at least 80%
-          of it, or the quartiles describe only the cases that finished first. */}
-      {duration &&
-      duration.medianDays !== null &&
-      cohortMaturity({ month, total: m.total, pending: m.total - m.decided, decided: m.decided, decidedPct: m.total > 0 ? (m.decided / m.total) * 100 : null }) === "mature" &&
-      canQuoteCohortDuration(duration.n, m.total) ? (
-        <p className="mt-2 text-base text-soft">
-          {`Half its decided cases took ${formatInt(duration.medianDays)} days or less from filing${
-            duration.p25Days !== null && duration.p75Days !== null
-              ? `; a quarter took ${formatInt(duration.p25Days)} or less, three quarters ${formatInt(duration.p75Days)} or less`
-              : ""
-          }, from DOL's yearly files.`}
-        </p>
-      ) : null}{" "}
       <RingChart
         label={`Applications filed in ${label}, by where they stand`}
         shares
@@ -737,7 +723,22 @@ function MonthHeadline({
             note="ahead of this month"
           />
         ) : null}
-      </FigureRow>
+      </FigureRow>{" "}
+      {/* Under the figures, so a finished month's first card starts on a phone's first screen. Said only with both
+          guards (src/lib/casePosition.ts): the month mostly decided, and DOL's yearly files holding at least 80% of
+          it, or the quartiles describe only the cases that finished first. */}
+      {duration &&
+      duration.medianDays !== null &&
+      cohortMaturity({ month, total: m.total, pending: m.total - m.decided, decided: m.decided, decidedPct: m.total > 0 ? (m.decided / m.total) * 100 : null }) === "mature" &&
+      canQuoteCohortDuration(duration.n, m.total) ? (
+        <p className="mt-4 text-base text-soft">
+          {`Half its decided cases took ${formatInt(duration.medianDays)} days or less from filing${
+            duration.p25Days !== null && duration.p75Days !== null
+              ? `; a quarter took ${formatInt(duration.p25Days)} or less, three quarters ${formatInt(duration.p75Days)} or less`
+              : ""
+          }, from DOL's yearly files.`}
+        </p>
+      ) : null}
     </div>
   );
 }
