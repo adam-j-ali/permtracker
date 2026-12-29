@@ -1,0 +1,14 @@
+{
+  "about": "The pages where an agency lists its own forms or reports. scripts/watch_agency_lists.py reads each one every day and compares every name on it with what this file (or the file `known` names) says about it, so a form or a report the site has nothing for is noticed the day it's listed. `find` is a pattern whose first group is one name; `strip` turns a dated file name into its report's name, so next quarter's file is the same report; `atLeast` is the fewest names a whole page can hold, and a page with fewer wasn't read.",
+  "lists": [
+    {
+      "id": "uscis-forms",
+      "agency": "USCIS",
+      "what": "form",
+      "page": "https://www.uscis.gov/forms/all-forms",
+      "find": "link--form-title\">\\s*([^<|]+?)\\s*\\|",
+      "atLeast": 95,
+      "known": "form_coverage.json"
+    }
+  ]
+}

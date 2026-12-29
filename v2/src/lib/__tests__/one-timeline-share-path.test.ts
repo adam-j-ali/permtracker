@@ -79,14 +79,19 @@ describe("one way to share a timeline", () => {
   it("every page and part that offers sharing renders the one form", () => {
     const entryPoints = [
       "src/app/(site)/(public)/green-card-timelines/page.tsx",
-      "src/app/(site)/(public)/uscis-processing-times/[form]/page.tsx",
+      "src/components/community/ShareFormDates.tsx",
       "src/app/(site)/(public)/niw-processing-time/page.tsx",
       "src/components/community/OfficeTimelines.tsx",
       "src/components/tools/CaseMilestones.tsx",
       "src/components/tools/UscisAccountReader.tsx",
       "src/components/cases/detail/CaseTimelineShare.tsx",
     ];
-    const forms = matching(/<ShareTimeline\b/);
+    const forms = matching(/<ShareTimeline(?:OnTap)?\b/);
     for (const path of entryPoints) expect(forms, path).toContain(path);
+    // The pages about one USCIS form ask through one part.
+    const aboutAForm = matching(/<ShareFormDates\b/);
+    for (const page of ["uscis-processing-times/[form]", "uscis-case-status/[form]", "uscis-decisions/[form]", "n400-by-field-office", "n400-by-field-office/[office]", "tps", "daca"]) {
+      expect(aboutAForm, page).toContain(`src/app/(site)/(public)/${page}/page.tsx`);
+    }
   });
 });

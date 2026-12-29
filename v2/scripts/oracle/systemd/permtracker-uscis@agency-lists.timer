@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule for permtracker-uscis@agency-lists
+# Each agency's own list of its forms and reports, once a day, before the
+# morning report reads what it found.
+[Timer]
+OnCalendar=*-*-* 05:55:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@agency-lists.service
+
+[Install]
+WantedBy=timers.target

@@ -17,6 +17,7 @@ const MAY = [
   "convex/http.ts",
   "scripts/build_reported_cases.py",
   "src/components/community/FormTimelines.tsx",
+  "src/components/community/ShareTimeline.tsx",
   "src/components/community/TimelineFormFields.tsx",
   "src/components/community/TimelineQuestions.tsx",
 ];
