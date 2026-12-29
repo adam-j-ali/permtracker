@@ -708,11 +708,23 @@
    "by": "src/lib/db/uscisCaseStatus.ts",
    "fresh": "site: USCIS's own answer for one receipt, kept briefly and shown with the time it was asked"
   },
+  "main:uscis_i140_places": {
+   "kind": "record",
+   "rule": "kept: a finished record, one row per place, category and report period",
+   "by": "scripts/ingest_uscis_quarterly.py",
+   "fresh": "dataset:uscis-i140-places"
+  },
   "main:uscis_i407_offices": {
    "kind": "record",
    "rule": "kept: the record, one row per USCIS office and quarter (each quarter rewritten in place); it grows with the source's own activity",
    "by": "scripts/ingest_uscis_quarterly.py",
    "fresh": "dataset:uscis-i407-offices"
+  },
+  "main:uscis_fear_office_months": {
+   "kind": "record",
+   "rule": "kept: a finished record, one row per asylum office, month and screening (USCIS publishes none after December 2024)",
+   "by": "scripts/ingest_uscis_quarterly.py",
+   "fresh": "dataset:uscis-fear-office-months"
   },
   "main:uscis_asylum_office_months": {
    "kind": "record",

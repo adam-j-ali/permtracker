@@ -286,10 +286,14 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- USCIS quarterly performance workbooks --------------------------------
   "uscis-form-quarters":
     official("Every USCIS form's receipts, approvals, denials, pending count and MEDIAN months to a decision, per quarter, as USCIS publishes them. The median isn't the 80th-percentile figure on USCIS's processing-times page."),
+  "uscis-i140-places":
+    official("I-140 petitions by the beneficiary's state or country of birth and preference category, received and approved, FY2022 and FY2023, each file covering a quarter or the year to date."),
   "uscis-i407-offices":
     official("Green cards given up (Form I-407) by the USCIS office that processed the form, each quarter from FY2017, as USCIS publishes them."),
   "uscis-asylum-office-months":
     official("Each asylum office's I-589s month by month, from FY2010 to December 2024, with the years USCIS didn't publish by office (FY2020, FY2021 and FY2024) left out. It's a record that ends there."),
+  "uscis-fear-office-months":
+    official("Credible and reasonable fear screenings by asylum office and month: cases received, interviews held and what was found, from FY2010 to December 2024, with the months USCIS didn't publish by office left out."),
   "uscis-i485-offices":
     official("I-485 applications received, approved, denied and pending at each USCIS field office and service center in the quarter, by category. Cells USCIS withholds as too small are left blank, never zero."),
   "uscis-eb-awaiting-visa":
@@ -563,7 +567,9 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-n400-offices": "N-400 by field office",
   "uscis-i130-offices": "I-130 by field office",
   "uscis-asylum-office-months": "Asylum office work by month",
+  "uscis-fear-office-months": "Credible and reasonable fear screenings",
   "uscis-i407-offices": "Green cards given up, by office",
+  "uscis-i140-places": "I-140s by state and country of birth",
   "uscis-family-awaiting-visa": "Family petitions awaiting a visa",
   "uscis-daca-active": "Active DACA recipients",
   "uscis-daca-requests": "DACA requests",

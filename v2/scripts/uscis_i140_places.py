@@ -28,8 +28,10 @@ PERIOD_RE = re.compile(r"^Fiscal Year (\d{4}) \(Q([1-4])(?:-Q([1-4]))?\)")
 # The preference categories by the code each heading prints, then the row's own total.
 CATEGORIES = ("E11", "E12", "E13", "E21", "NIW", "E31", "E32", "EW3")
 TOTAL = "Total"
-# USCIS's own total row is now and then a few petitions from its places (under 0.1%); the places are what's kept.
-TOTAL_GAP = 0.001
+# USCIS's own totals are now and then a few petitions from what they total (under 0.2% in FY2023 Q2); the places are
+# what's kept, and a moved column can't pass, since each is found by the code its heading prints.
+TOTAL_GAP = 0.002
+ROW_GAP = 3
 
 
 def identify(name: str) -> tuple[str, int, int] | None:
@@ -74,7 +76,7 @@ def parse(listed: Listed, blob: bytes) -> Parsed:
             continue
         figures = {code: 0 if norm(row.get(col)) == "-" else strict_count(norm(row.get(col)), f"{name} {place} {code}")
                    for col, code in columns.items()}
-        room = int(TOTAL_GAP * figures[TOTAL]) if place == TOTAL else 0
+        room = max(ROW_GAP, int(TOTAL_GAP * figures[TOTAL]))
         if abs(sum(figures[c] for c in CATEGORIES) - figures[TOTAL]) > room:
             raise Refusal(f"{name}: {place}'s categories don't add to its total of {figures[TOTAL]:,}")
         if place in places:
@@ -85,7 +87,7 @@ def parse(listed: Listed, blob: bytes) -> Parsed:
         raise Refusal(f"{name}: no total row, or only {len(places)} places")
     for code in (*CATEGORIES, TOTAL):
         held = sum(f[code] for f in places.values())
-        if abs(held - total[code]) > int(TOTAL_GAP * total[code]):
+        if abs(held - total[code]) > max(ROW_GAP, int(TOTAL_GAP * total[code])):
             raise Refusal(f"{name}: {code} adds to {held:,} against a total of {total[code]:,}")
     p = Parsed(KIND, listed.fy, listed.quarter, name)
     p.rows = [{"fy": fy, "first_quarter": first, "last_quarter": last, "period_end": quarter_end(fy, last),
