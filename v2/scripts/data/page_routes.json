@@ -197,6 +197,14 @@
     "/~offline"
   ],
   "added": {
+    "/border-wait-times": {
+      "day": "2026-12-29",
+      "reason": "How long is the wait at the land border right now, and which crossing is shorter? CBP's waits at every crossing with Canada and Mexico. /border-encounters counts people CBP stopped, not waits."
+    },
+    "/border-wait-times/[crossing]": {
+      "day": "2026-12-29",
+      "reason": "How long is the wait at my crossing now, and what's usual at this hour? One crossing's lanes, the ones nearby and its usual wait. The whole list is /border-wait-times."
+    },
     "/visa-wait-times/[country]": {
       "day": "2026-12-29",
       "reason": "How long is the visa interview wait in my country, for a visitor, student or work visa? The whole table is /visa-wait-times; this is one country's consulates side by side."

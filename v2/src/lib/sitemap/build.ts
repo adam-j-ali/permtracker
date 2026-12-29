@@ -53,6 +53,7 @@ import { trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FIELD_OFFICES, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
+import { CROSSINGS, crossingHref } from "@/lib/borderWaits";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { countryWaitHref, hasFigure, waitCountries } from "@/lib/visaWaitCountries";
@@ -376,6 +377,7 @@ export async function pagesEntries(): Promise<Entry[]> {
   // The families of pages read above, each listed right after the fixed page it follows. The fixed pages, their order
   // and their cards are the record's (src/lib/pageRecord.ts).
   const after: Record<string, Entry[]> = {
+    "/border-wait-times": CROSSINGS.map((c) => ({ url: `${base}${crossingHref(c.slug)}`, lastModified: at("/border-wait-times/[crossing]") })),
     "/visa-wait-times": waitPaths.map((p) => ({ url: `${base}${p}`, lastModified: at("/visa-wait-times/[country]") })),
     // A page per consulate State's tables name, from the same read the index makes; then each immigration court, each
     // judge and each receipt block, from the reads their pages make.

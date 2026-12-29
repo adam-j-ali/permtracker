@@ -37,6 +37,7 @@ export const PAGE_CARD_ALT = {
   "eb2-vs-eb3": "EB-2 or EB-3 for one priority date. Both lines side by side: this month's cutoffs and the people ahead in each.",
   "which-uscis-form": "Which USCIS form do I need. Up to four short questions, then the form, who files it and its fee.",
   "which-green-card": "Which employment green card fits. A few questions about the job and you, matched against the regulation's definitions, with what each category needs.",
+  "border-wait-times": "Border wait times. CBP's latest wait at every US land crossing with Canada and Mexico, by lane, with the hour CBP read it.",
   "border-encounters": "Border encounters. CBP's encounters at the US borders each month since October 2020, by border, group and country, from CBP's own files.",
   "ice-detention": "ICE detention. How many people ICE holds on an average day, month by month since 2018, how long a stay lasts, and every detention facility, from ICE's own statistics.",
   "immigration-appeals": "Immigration appeals. How long an appeal to the Board of Immigration Appeals takes, how many are waiting and how they end, from EOIR's case file.",

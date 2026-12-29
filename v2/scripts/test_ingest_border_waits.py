@@ -75,6 +75,11 @@ def main() -> int:
         bw.write(db, gone, details, 4)
         back = bw.write(db, later, details, 5)
         check(back[1] == 0, "a reading seen before the lane closed isn't counted again")
+        rows_before = query_rows(db, "SELECT COUNT(*) FROM border_wait_readings")[0][0]
+        bw.write(db, {k: v for k, v in later.items() if k != ("calexico-west", "car")}, details, 6)
+        kept = query_rows(db, f"SELECT status, minutes FROM border_wait_now WHERE {key}")
+        check([list(r) for r in kept] == [["unlisted", None]], f"a lane CBP stops listing keeps its row: {kept}")
+        check(query_rows(db, "SELECT COUNT(*) FROM border_wait_readings")[0][0] == rows_before, "and no reading is deleted")
         db.close()
 
     try:

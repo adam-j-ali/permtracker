@@ -10,12 +10,13 @@ PST"). The crossings and lanes the site knows are in scripts/data/border_crossin
 WHAT IS STORED, all keyed by crossing and lane:
   border_wait_now       the newest reading of each lane
   border_wait_crossings each crossing's hours, CBP's notice and when we last read it
-  border_wait_readings  a row each time a lane's figure changed, kept READINGS_DAYS days
+  border_wait_readings  a row each time a lane's figure changed, kept for good
   border_wait_hours     for each weekday and hour (the crossing's own clock), how many readings and their minutes
                         added up, kept for good: the usual wait is that sum over that count
 
 A lane CBP calls "Update Pending", closed or N/A has no wait, never a wait of zero, and counts toward no average.
-An hourly reading counts once however often it is read back (`counted_at`). This loader never estimates a wait.
+An hourly reading counts once however often it is read back (`counted_at`). A lane CBP stops listing keeps its row,
+marked "unlisted", which the site leaves out. Nothing here deletes a row. This loader never estimates a wait.
 """
 from __future__ import annotations
 
@@ -28,7 +29,6 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_rows, record_run, run_together, stamp_freshness, stmt  # noqa: E402
 from lib_gov_data import fetch, log  # noqa: E402
 
@@ -39,12 +39,13 @@ REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bor
 # The job runs every 15 minutes under a 3-minute limit: two tries of 30 seconds.
 ATTEMPTS = 2
 TIMEOUT_S = 30
-READINGS_DAYS = 14
 # The feed listed 85 ports on Dec 29 2026; far fewer is a broken answer.
 MIN_PORTS = 60
 # No lane has ever been posted near this; a larger figure is a fault in the feed.
 MAX_MINUTES = 720
 MAX_AGE_DAYS = 2
+# A lane CBP no longer lists: its row stays, and the site leaves it out.
+UNLISTED = "unlisted"
 
 STATUSES = {"no delay": "open", "delay": "open", "lanes closed": "closed", "update pending": "pending", "n/a": None}
 HOUR = re.compile(r"^At\s+(?:(\d{1,2}):\d{2}\s*([ap]m)|(noon|midnight))\b", re.I)
@@ -57,11 +58,11 @@ DDL = [
         crossing TEXT PRIMARY KEY, hours TEXT, notice TEXT, checked_at INTEGER NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS border_wait_readings (
         crossing TEXT NOT NULL, lane TEXT NOT NULL, read_at TEXT NOT NULL, status TEXT NOT NULL,
-        minutes INTEGER, lanes_open INTEGER, PRIMARY KEY (crossing, lane, read_at))""",
+        minutes INTEGER, lanes_open INTEGER, PRIMARY KEY (crossing, lane, read_at, status)) WITHOUT ROWID""",
     """CREATE TABLE IF NOT EXISTS border_wait_hours (
         crossing TEXT NOT NULL, lane TEXT NOT NULL, weekday INTEGER NOT NULL, hour INTEGER NOT NULL,
         readings INTEGER NOT NULL, minutes_total INTEGER NOT NULL, first_day TEXT NOT NULL,
-        PRIMARY KEY (crossing, lane, weekday, hour))""",
+        PRIMARY KEY (crossing, lane, weekday, hour)) WITHOUT ROWID""",
 ]
 
 
@@ -173,6 +174,9 @@ def changes(lanes: dict, held: dict) -> tuple[list, list, list]:
         row = (status, minutes, lanes_open, read_at, counted_at)
         if was != row:
             now_rows.append((crossing, lane, *row))
+    for (crossing, lane), was in held.items():
+        if (crossing, lane) not in lanes and was[0] != UNLISTED:
+            now_rows.append((crossing, lane, UNLISTED, None, None, was[3], was[4]))
     return now_rows, changed, counted
 
 
@@ -190,8 +194,6 @@ def write(db: Database, lanes: dict, details: dict, now_ms: int) -> tuple[int, i
                                     "FROM border_wait_now")}
     now_rows, changed, counted = changes(lanes, held)
     writes = [stmt("INSERT OR REPLACE INTO border_wait_now VALUES (?,?,?,?,?,?,?)", list(r)) for r in now_rows]
-    writes += [stmt("DELETE FROM border_wait_now WHERE crossing = ? AND lane = ?", list(k))
-               for k in held if k not in lanes and k[0] in details]
     writes += [stmt("INSERT OR REPLACE INTO border_wait_readings VALUES (?,?,?,?,?,?)", list(r)) for r in changed]
     for crossing, lane, read_at, minutes in counted:
         weekday, hour, day = weekday_hour(read_at)
@@ -201,8 +203,6 @@ def write(db: Database, lanes: dict, details: dict, now_ms: int) -> tuple[int, i
             [crossing, lane, weekday, hour, minutes, day]))
     writes += [stmt("INSERT OR REPLACE INTO border_wait_crossings VALUES (?,?,?,?)",
                     [slug, d["hours"], d["notice"], now_ms]) for slug, d in details.items()]
-    cutoff = (today_et() - datetime.timedelta(days=READINGS_DAYS)).isoformat()
-    writes.append(stmt("DELETE FROM border_wait_readings WHERE read_at < ?", [cutoff]))
     # One transaction: a reading is never marked counted without being added to its average.
     run_together(db, writes)
     return len(changed), len(counted)

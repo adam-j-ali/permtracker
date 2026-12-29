@@ -325,6 +325,14 @@
   "mask": "figures"
  },
  {
+  "slug": "border-wait-times",
+  "path": "/border-wait-times",
+  "title": "Border wait times",
+  "label": "CBP's latest wait at every US land crossing with Canada and Mexico, by lane.",
+  "shot": "border-wait-times.png",
+  "mask": "figures"
+ },
+ {
   "slug": "border-encounters",
   "path": "/border-encounters",
   "title": "Border encounters",

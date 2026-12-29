@@ -288,6 +288,14 @@ export default async function BorderEncountersPage() {
                 </Link>
               ),
             },
+            {
+              label: "Waits now",
+              body: (
+                <Link href="/border-wait-times" className="link">
+                  How long the wait is at each land crossing
+                </Link>
+              ),
+            },
             { label: "Updates", body: "Each file covers four fiscal years, and CBP revises a year until it closes. Each year here comes from the newest file that covers it." },
             {
               label: "What happens next",

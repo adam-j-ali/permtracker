@@ -90,6 +90,7 @@ export type DataSection =
   | "consular-posts"
   | "consulate-interview"
   | "visa-wait-times"
+  | "border-wait-times"
   | "visa-refusals"
   | "ceac-status"
   | "admin-processing"
@@ -291,6 +292,7 @@ export const SECTIONS: DataNavSection[] = [
   // The interview at a consulate, the step its links already read it as and the consulate step's tool (Dec 14 2026,
   // when TPS and DACA joined Other visas).
   s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),
+  s("border-wait-times", "Consulate", "Border wait times", "/border-wait-times"),
   // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
   // Beside why visas are refused: the 3 and 10-year bars are met at the interview, after a person has left.
   t("unlawful-presence", "Consulate", "Unlawful presence calculator", "/tools/unlawful-presence", "Whether the 3 or 10-year bar applies, and when it ends."),

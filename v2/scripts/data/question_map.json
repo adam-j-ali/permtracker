@@ -471,6 +471,8 @@
     { "id": "bright-outlook", "step": "any", "question": "Which fast-growing jobs get sponsored?", "page": "/bright-outlook-jobs", "asks": ["bright outlook", "fast growing|fastest growing + job|jobs|occupations"] },
     { "id": "i140-trends", "step": "i-140", "question": "Are more I-140s being denied in EB-2 or EB-3?", "page": "/tools/i140-trends", "asks": ["i140|i140s + denial rate|being denied|denied more|trends|trend"] },
     { "id": "eb2-or-eb3", "step": "i-140", "question": "Should I file in EB-2 or EB-3 for my priority date?", "page": "/tools/eb2-vs-eb3", "asks": ["eb2 + or eb3|vs eb3|versus eb3|downgrade", "eb3 + downgrade"] },
+    { "id": "border-wait", "step": "any", "question": "How long is the wait at the border right now?", "page": "/border-wait-times", "asks": ["border + wait|waits|wait time|wait times", "crossing + wait time|wait times"] },
+    { "id": "san-ysidro-wait", "step": "any", "question": "How long is the San Ysidro border wait?", "page": "/border-wait-times/san-ysidro", "asks": ["san ysidro|tijuana + wait|waits|crossing time|border"] },
     { "id": "border", "step": "any", "question": "How many people were encountered at the border?", "page": "/border-encounters", "asks": ["border + encounter|encounters|encountered|crossings|apprehensions"] },
     { "id": "detention", "step": "any", "question": "How many people is ICE holding in detention?", "page": "/ice-detention", "asks": ["ice detention", "ice + holding|detained|detention + how many"] },
     { "id": "cities", "step": "perm", "question": "Which cities file the most PERM cases?", "page": "/perm-cities", "asks": ["city|cities + most|approval rate + perm|sponsor|sponsorship"] },

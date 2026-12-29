@@ -115,12 +115,13 @@ function programsReadAt(json: number | string | null | undefined): Pick<LiveTime
 }
 
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [own, sweep, corpus, consular, visaWaits, nvc, wageCases, checks] = await Promise.all([
+  const [own, sweep, corpus, consular, visaWaits, borderWaits, nvc, wageCases, checks] = await Promise.all([
     ownValues(),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
     safely("consular", async () => (await getFreshness())["iv-scheduling"]?.asOf ?? null),
     safely("visaWaits", async () => (await getFreshness())["visa-wait-times"]?.asOf ?? null),
+    safely("borderWaits", async () => (await getFreshness())["border-waits"]?.asOf ?? null),
     safely("nvc", async () => (await getFreshness())["nvc-timeframes"]?.asOf ?? null),
     safely("wageCases", async () => (await getFreshness())["whd-cases"]?.asOf ?? null),
     safely("checks", getCheckTimes),
@@ -128,7 +129,7 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
   const reported = stamp(own.reported);
   const uscisSample = text(own.sampleDay);
   return {
-    sweep, corpus, consular, visaWaits, nvc, wageCases, uscisSample,
+    sweep, corpus, consular, visaWaits, borderWaits, nvc, wageCases, uscisSample,
     dol: text(own.dol),
     bulletin: dayOf(stamp(own.bulletin)),
     refusals: text(own.refusals),
