@@ -86,6 +86,15 @@ function sampledOneIn(event: SampledEvent): number {
   return SEEN_EVENTS.has(String(event.event)) ? SEEN_ONE_IN : 1;
 }
 
+/** The screen a browser with no window reports. No visitor's screen has it: Dec 2026, 16,000 events in a month and no sign-in. */
+const WINDOWLESS_SCREEN = { width: 800, height: 600 } as const;
+
+/** Whether an event comes from an automated browser, which would be counted as a visitor. */
+export function fromAutomatedBrowser(event: SampledEvent): boolean {
+  const { $screen_width: width, $screen_height: height } = event.properties ?? {};
+  return width === WINDOWLESS_SCREEN.width && height === WINDOWLESS_SCREEN.height;
+}
+
 /** Whether before_send drops this event to stay inside the free allowance. */
 export function droppedForAllowance(event: SampledEvent, draw: number = LOAD_DRAW): boolean {
   if (event.event === "$pageleave") return true;

@@ -5,6 +5,7 @@ import {
   SEEN_ONE_IN,
   VITALS_ONE_IN,
   droppedForAllowance,
+  fromAutomatedBrowser,
   keepsVitals,
   tagSampleRate,
 } from "../analyticsSample";
@@ -124,5 +125,16 @@ describe("page views", () => {
     const view: { event: string; properties?: Record<string, unknown> } = { event: "$pageview" };
     tagSampleRate(view);
     expect(view.properties?.sampled_one_in).toBe(3);
+  });
+});
+
+describe("an automated browser", () => {
+  const on = ($screen_width: unknown, $screen_height: unknown) => fromAutomatedBrowser({ event: "$pageview", properties: { $screen_width, $screen_height } });
+
+  it("is told by the screen a browser with no window reports, and by nothing less", () => {
+    expect(on(800, 600)).toBe(true);
+    expect(on(800, 1280)).toBe(false);
+    expect(on(390, 844)).toBe(false);
+    expect(fromAutomatedBrowser({ event: "$pageview" })).toBe(false);
   });
 });

@@ -42,7 +42,7 @@ import {
   redactEventAddresses,
   scrubClickEvent,
 } from "@/lib/analyticsRedact";
-import { droppedForAllowance, tagSampleRate } from "@/lib/analyticsSample";
+import { droppedForAllowance, fromAutomatedBrowser, tagSampleRate } from "@/lib/analyticsSample";
 import { guardDomAgainstTranslators } from "@/lib/translateSafeDom";
 import { guardStorage } from "@/lib/storageGuard";
 import { isLocalDevHost } from "@/lib/localHost";
@@ -167,6 +167,8 @@ function startPostHog(key: string, country: string | null): void {
         // event still carries the path, so the page is still measurable.
         // A click that only focused a field or opened a dropdown: its change event says what was chosen.
         if (isFieldFocusClick(event)) return null;
+        // An automated browser is no visitor.
+        if (fromAutomatedBrowser(event)) return null;
         // Page leaves (in case the SDK sends one anyway), and the page loads outside each sampled kind's share.
         if (droppedForAllowance(event)) return null;
         // A sampled event says one in how many was sent, so a count multiplies back.
