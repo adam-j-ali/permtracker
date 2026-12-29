@@ -25,6 +25,7 @@ import { PickedLineProvider } from "@/components/bulletin/PickedLine";
 import { cellsOf, LINE_COUNTRIES, lineOf, packLine } from "@/lib/bulletinLineHistory";
 import { TwoCountries } from "@/components/bulletin/TwoCountries";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
 import { SectionFold } from "@/components/ui/section-fold";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
@@ -317,11 +318,15 @@ export default async function VisaBulletinPage() {
         </MoreText>
       ) : null}{" "}
       {pickRows.length > 0 ? (
-        <CutoffsOverTime
-          categories={[...new Set(pickRows.map((r) => r.category))]}
-          served={{ category: SERVED_CATEGORY, lines: servedLines }}
-          newest={last.bulletinMonth}
-        />
+        <PhonePart title="Compare countries over time" line="Each category's cutoff for each country, month by month." className="max-sm:mt-6">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <CutoffsOverTime
+              categories={[...new Set(pickRows.map((r) => r.category))]}
+              served={{ category: SERVED_CATEGORY, lines: servedLines }}
+              newest={last.bulletinMonth}
+            />
+          </div>
+        </PhonePart>
       ) : null}{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
@@ -567,7 +572,11 @@ export default async function VisaBulletinPage() {
       ) : null}
 
 
-      <BulletinMonthStrip months={series.map((b) => b.bulletinMonth)} newest={last.bulletinMonth} />
+      <PhonePart title="Every bulletin held" line={`${series.length} months, from ${monthLabel(series[0]!.bulletinMonth)}.`} className="mt-12 max-sm:mt-6">
+        <div className="max-sm:[&>nav]:mt-4 max-sm:[&>nav>h2]:sr-only">
+          <BulletinMonthStrip months={series.map((b) => b.bulletinMonth)} newest={last.bulletinMonth} />
+        </div>
+      </PhonePart>
 
       {/* `#bulletin-alert` is linked from the certified PERM alert, with the
           reader's priority date as `?pd=` (convex/lib/alertNextSteps.ts). */}
@@ -578,9 +587,10 @@ export default async function VisaBulletinPage() {
       </div>
       </PickedLineProvider>
 
-      <div className="mt-12">
-        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
-        <FaqList items={faqs} />
+      <div className="mt-12 max-sm:mt-3">
+        <PhoneFold anchored row title={<h2 className={SECTION_TITLE}>FAQs</h2>}>
+          <FaqList items={faqs} />
+        </PhoneFold>
       </div>
 
       <div className="mt-8">
