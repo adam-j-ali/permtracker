@@ -150,6 +150,7 @@ from lib_gov_data import (  # noqa: E402
     USCIS_CRAWL_DELAY_S, RobotsDisallowed, fetch, log, quarter_end,
 )
 import uscis_asylum  # noqa: E402
+import uscis_i407  # noqa: E402
 import uscis_older  # noqa: E402
 from lib_uscis_sheets import (  # noqa: E402
     FORM_RE,
@@ -2411,7 +2412,7 @@ TABLES: dict[str, tuple[str, list[str]]] = {
 
 # Historical records kept in tables of their own, one module each: read with --local only, replaced by their own key
 # (never by quarter), and stamped with the newest period they hold and no age limit, since USCIS adds nothing to them.
-RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum,)}
+RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum, uscis_i407)}
 
 
 def records_identify(name: str) -> tuple[str, int, int] | None:

@@ -70,6 +70,7 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "processing-times": { basedOn: DOL_PROCESSING_TIMES, agency: OFLC },
   "uscis-form-quarters": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "policy-notices-uscis-forms": { basedOn: "https://www.uscis.gov/forms/forms-updates", agency: USCIS },
+  "uscis-i407-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-asylum-office-months": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-i485-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
   "uscis-n400-offices": { basedOn: USCIS_DATA_PAGE, agency: USCIS },
