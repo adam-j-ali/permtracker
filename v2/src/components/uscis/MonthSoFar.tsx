@@ -24,7 +24,7 @@ export function MonthAnswer({ pace, official, children }: { pace: MonthPace; off
       ? [{ figure: formatInt(official.approved), words: `USCIS's own count for all of ${monthYear(official.month)}` }]
       : []),
     ...(pace.projected
-      ? [{ figure: `About ${formatInt(pace.projected)}`, words: `our estimate for all of ${monthYear(pace.month)}, if this pace holds` }]
+      ? [{ figure: `About ${formatInt(pace.projected)}`, words: `where our count ends ${monthYear(pace.month)} at this pace. USCIS's own will be higher` }]
       : []),
   ];
   return (

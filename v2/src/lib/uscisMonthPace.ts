@@ -80,7 +80,7 @@ export interface MonthPace {
   workdays: number;
   /** Approvals per working day over the days that have finished filling, or null while there are too few. */
   perWorkday: number | null;
-  /** Where the month ends if every working day left keeps that pace, to the nearest hundred, or null. */
+  /** Where our count, not USCIS's total, ends the month if every working day left keeps that pace, to the nearest hundred, or null. */
   projected: number | null;
   /** This month's finished days beside the same dates of the month before, or null until that month is held. */
   sameDays: SameDays | null;

@@ -496,7 +496,7 @@ export const UscisMonthSoFarSchema = z
     denied: count("Denials in the month so far, among the same cases."),
     workingDaysInMonth: count("Weekdays in the month that aren't federal holidays."),
     approvedPerWorkingDay: z.number().int().nullable().describe("Approvals per working day over the finished days. Null early in a month."),
-    estimatedApprovedInMonth: z.number().int().nullable().describe("An estimate of the whole month if that pace holds, to the nearest hundred. Null early in a month."),
+    estimatedApprovedInMonth: z.number().int().nullable().describe("Where our own count ends the month if that pace holds, to the nearest hundred. It counts the cases in our sample, so USCIS's own total is higher. Null early in a month."),
     uscisOwnCount: z
       .looseObject({ month: z.string().describe("The newest month USCIS has reported, as YYYY-MM."), approved: count("Approvals USCIS reported for it, paper cases included."), workingDays: count("Working days in that month.") })
       .nullable()
