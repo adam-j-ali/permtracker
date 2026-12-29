@@ -1,10 +1,10 @@
 "use client";
 
 import { PagedTable } from "@/components/ui/paged-table";
-import { Fragment, useId, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { CLOCK_WORDS, VENUE_WORDS } from "@/components/forms/AdjournmentCodeSelect";
-import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { ListFilter } from "@/components/search/ListFilter";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { LISTED_CODES, venueAsked } from "@convex/lib/asylumCourt";
 
@@ -29,7 +29,6 @@ const breakable = (name: string) =>
  * name or its effect. Every row stays in the page and the pager hides the rest, so a search engine reads all of them.
  */
 export function AdjournmentCodeFinder() {
-  const id = useId();
   const [query, setQuery] = useState("");
   const q = query.trim();
   const found = useMemo(() => (q ? ROWS.filter((r) => hasEveryWord(q, [`${r.code} ${r.name} ${r.effect}`])) : ROWS), [q]);
@@ -38,24 +37,7 @@ export function AdjournmentCodeFinder() {
   };
   return (
     <div className="max-w-3xl">
-      <RecentSearchesField record="filter" value={query} onRestore={search} className="max-w-xl">
-        <label className="flex min-h-11 w-full items-center gap-2 border-2 border-input bg-card px-3 shadow-hard-sm focus-within:ring-2 focus-within:ring-ring">
-          <span className="shrink-0 text-sm font-bold text-muted-foreground">Find a code</span>{" "}
-          <input
-            type="search"
-            autoComplete="off"
-            value={query}
-            maxLength={80}
-            onChange={(e) => search(e.target.value)}
-            placeholder="9A, interpreter or stops"
-            aria-describedby={`${id}-count`}
-            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-      </RecentSearchesField>{" "}
-      <p id={`${id}-count`} role="status" className="mt-2 text-sm text-muted-foreground">
-        {q ? `${found.length} of ${ROWS.length} codes match` : `All ${ROWS.length} codes`}
-      </p>{" "}
+      <ListFilter label="Find a code" placeholder="9A, interpreter or stops" value={query} onChange={search} found={found.length} total={ROWS.length} noun="codes" />{" "}
       {found.length > 0 ? (
         <PagedTable
           key={q}

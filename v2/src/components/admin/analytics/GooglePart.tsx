@@ -8,7 +8,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import type { Compared } from "@/lib/admin/growth";
 import type { GoogleSearch, SearchDay, SearchMove } from "@/lib/admin/googleSearch";
 import { formatMonthDay } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { Change } from "./Change";
 import { Part } from "./Part";
 import { changeWords } from "./words";
@@ -63,9 +63,13 @@ function Moves({ title, rows, up }: { title: string; rows: readonly SearchMove[]
 function Week({ week }: { week: NonNullable<GoogleSearch["week"]> }) {
   const [count, setCount] = useState<Count>("clicks");
   const noun = count === "clicks" ? "clicks" : "showings";
-  const sides: Array<{ title: string; figures: { clicks: Compared; shown: Compared }; days: SearchDay[] }> = [
+  const { answers } = week;
+  const sides: Array<{ title: string; figures: { clicks: Compared; shown: Compared }; days: SearchDay[]; note?: string }> = [
     { title: "Searches for our name", figures: week.ours, days: week.oursByDay },
     { title: "Every other search", figures: week.rest, days: week.restByDay },
+    ...(answers
+      ? [{ title: "Google's AI answers", figures: answers, days: answers.byDay, note: `${formatShareOf(answers.clicks.now, answers.allClicks)} of all our clicks from Google, for our name or not.` }]
+      : []),
   ];
   return (
     <>
@@ -75,6 +79,7 @@ function Week({ week }: { week: NonNullable<GoogleSearch["week"]> }) {
             {" "}
             <div>
               <h3 className="text-lg font-bold">{s.title}</h3>{" "}
+              {s.note ? <p className="text-sm text-muted-foreground">{s.note}</p> : null}{" "}
               <div className="mt-2 grid grid-cols-2 gap-4">
                 <Figure title="Clicks" figure={s.figures.clicks} />{" "}
                 <Figure title="Showings" figure={s.figures.shown} />
@@ -104,6 +109,28 @@ function Week({ week }: { week: NonNullable<GoogleSearch["week"]> }) {
           </Fragment>
         ))}
       </div>{" "}
+      {answers && answers.pages.length > 0 ? (
+        <PhonePart title="Pages the AI answers send people to" className="mt-5">
+          <ul className="divide-y-2 divide-border max-sm:pb-3">
+            {answers.pages.map((p) => {
+              const change = changeWords(p.clicks, "the 7 days", "before");
+              return (
+                <Fragment key={p.path}>
+                  {" "}
+                  <li className="flex flex-wrap items-center justify-between gap-x-3 py-2 text-base">
+                    <a href={p.path} className="link inline-flex min-h-11 items-center font-semibold [overflow-wrap:anywhere]">
+                      {p.path}
+                    </a>{" "}
+                    <span className="flex flex-wrap items-center gap-x-3 text-sm tabular-nums">
+                      <b>{`${formatInt(p.clicks.now)} clicks`}</b> <Change words={change.words} direction={change.direction} />
+                    </span>
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+        </PhonePart>
+      ) : null}{" "}
       <h3 className="mt-8 text-lg font-bold">Where we rank</h3>{" "}
       <p className="text-sm text-muted-foreground">Searches shown at least 10 times in the week, by our average place in it.</p>{" "}
       <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-5 [&>*]:min-w-0 sm:grid-cols-2">

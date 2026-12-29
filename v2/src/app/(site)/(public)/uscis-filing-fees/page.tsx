@@ -6,6 +6,7 @@ import { Fragment } from "react";
 
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { PageSection } from "@/components/data/PageSection";
+import { RowsFilter } from "@/components/data/RowsFilter";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -79,7 +80,7 @@ function FormRows({ row }: { row: FeeRow }) {
   const named = row.lines.filter((l) => l.what);
   return (
     <Fragment>
-      <tr className="border-t-2 border-border align-top">
+      <tr data-row={row.form} className="border-t-2 border-border align-top">
         <th scope="row" colSpan={general ? 1 : 3} className="pt-2 pr-3 text-left font-normal">
           {row.href ? (
             <Link href={row.href} className="link inline-flex min-h-11 items-center text-lg font-bold">
@@ -92,7 +93,7 @@ function FormRows({ row }: { row: FeeRow }) {
         {general ? <FeeCells line={general} /> : null}
       </tr>
       {/* Its own row the width of the table: beside two price columns a phone squeezed the name and the source. */}
-      <tr>
+      <tr data-row={row.form}>
         <td colSpan={3} className="pb-2">
           <span className="block">{keepWhole(row.name)}</span>{" "}
           {row.plus ? <span className="mt-1 block text-sm text-soft">{keepWhole(row.plus)}</span> : null}{" "}
@@ -105,7 +106,7 @@ function FormRows({ row }: { row: FeeRow }) {
         </td>
       </tr>
       {named.map((l) => (
-        <tr key={l.what} className="align-top">
+        <tr key={l.what} data-row={row.form} className="align-top">
           <th scope="row" className="py-2 pl-4 pr-3 text-left font-normal">
             {keepWhole(l.what!)}{" "}
           </th>
@@ -153,7 +154,19 @@ export default function UscisFilingFeesPage() {
           ))}
         </ul>
       </nav>{" "}
-      <table className="mt-8 w-full max-w-4xl text-base">
+      <RowsFilter
+        listId="fees"
+        label="Find a form"
+        placeholder="N-400 or work permit"
+        noun="forms"
+        className="mt-6"
+        groups={FEE_GROUPS.map((g) => ({
+          id: g.id,
+          title: g.title,
+          rows: g.rows.map((r) => ({ key: r.form, find: [r.form, r.name, ...r.lines.map((l) => l.what ?? "")].join(" ") })),
+        }))}
+      />{" "}
+      <table id="fees" className="mt-6 w-full max-w-4xl text-base">
         <caption className="sr-only">{`Every form's USCIS filing fee, on paper and online, edition ${S.edition}`}{" "}</caption>
         <thead>
           <tr className="border-b-2 border-border">
@@ -163,7 +176,7 @@ export default function UscisFilingFeesPage() {
           </tr>
         </thead>
         {FEE_GROUPS.map((g) => (
-          <tbody key={g.id}>
+          <tbody key={g.id} data-row-group={g.id}>
             <tr>
               <th id={g.id} scope="rowgroup" colSpan={3} className="scroll-mt-24 pb-3 pt-8 text-left">
                 <h2 className={SECTION_TITLE}>{g.title}</h2>{" "}

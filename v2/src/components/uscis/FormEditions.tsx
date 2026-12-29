@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
-import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { ListFilter } from "@/components/search/ListFilter";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -127,30 +127,12 @@ const dayWords = (row: FormEditionRow) =>
   row.changed ? `USCIS posted ${formatAsOf(row.changed)}` : `Read ${formatAsOf(row.read)}`;
 
 export function EditionTable({ rows }: { rows: readonly FormEditionRow[] }) {
-  const id = useId();
   const [query, setQuery] = useState("");
   const q = query.trim();
   const found = useMemo(() => (q ? rows.filter((r) => hasEveryWord(q, [`${r.form} ${r.name} ${r.printed ?? ""}`])) : rows), [q, rows]);
   return (
     <div>
-      <RecentSearchesField record="filter" value={query} onRestore={setQuery} className="max-w-xl">
-        <label className="flex min-h-11 w-full items-center gap-2 border-2 border-input bg-card px-3 shadow-hard-sm focus-within:ring-2 focus-within:ring-ring">
-          <span className="shrink-0 text-sm font-bold text-muted-foreground">Find a form</span>{" "}
-          <input
-            type="search"
-            autoComplete="off"
-            value={query}
-            maxLength={80}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="I-130 or naturalization"
-            aria-describedby={`${id}-count`}
-            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-      </RecentSearchesField>{" "}
-      <p id={`${id}-count`} role="status" className="mt-2 text-sm text-muted-foreground">
-        {q ? `${found.length} of ${rows.length} forms match` : `All ${rows.length} forms`}
-      </p>{" "}
+      <ListFilter label="Find a form" placeholder="I-130 or naturalization" value={query} onChange={setQuery} found={found.length} total={rows.length} noun="forms" />{" "}
       {found.length > 0 ? (
         <PagedTable
           key={q}

@@ -135,6 +135,7 @@ export function MasterSearch({
   paused = false,
   seed,
   inColumn = false,
+  own,
 }: {
   /** Shown right under the box and its filters: how fresh the search is. */
   afterBox?: ReactNode;
@@ -166,8 +167,13 @@ export function MasterSearch({
   seed?: SeedAnswer | null;
   /** A narrow page (a filing month's, in its fold): one column, the filters opened from their buttons at every width. */
   inColumn?: boolean;
+  /**
+   * The page is about something else (RecordsHere): the search this one starts from, as an address ("?programs=..."). It
+   * stays out of the page's address, and is shared as the main search's.
+   */
+  own?: string;
 }) {
-  const address = useSearchAddress();
+  const address = useSearchAddress(own);
   const { view, refused: addressRefused, carried, ready, go, perChosen } = address;
   const bare = addressOf(address.query, DEFAULT_VIEW) === "";
   // Once the reader changes the search here, the address is theirs: the page's scope fills only an arrival's.
@@ -317,7 +323,7 @@ export function MasterSearch({
   const marked = compare.data
     ? { base: compare.data.base.period.start, against: compare.data.against.period.start }
     : null;
-  const shareUrl = ready ? `${window.location.origin}${window.location.pathname}${addressOf(query, view)}` : "";
+  const shareUrl = ready ? `${window.location.origin}${own === undefined ? window.location.pathname : SEARCH_PATH}${addressOf(query, view)}` : "";
   // A page scoped to one program offers the same search across every program (the scope's visa class goes with it).
   const scope = preset?.scope;
   const everyProgram = scope?.programs

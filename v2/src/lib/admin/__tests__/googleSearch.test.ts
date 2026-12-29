@@ -36,6 +36,15 @@ describe("googleSearchOf", () => {
     expect(googleSearchOf({ ai: JSON.stringify({ ...now, weeks: [{ ...old, asked: 9 }, now] }) }).ai?.linked.before).toBeNull();
   });
 
+  it("sets a week of Google's AI answers beside the one before it, once they've been read", () => {
+    expect(googleSearchOf({ search: JSON.stringify(doc) }).week?.answers).toBeNull();
+    const days = Array.from({ length: 14 }, (_, i) => [`2026-01-${String(i + 1).padStart(2, "0")}`, 10, 100, i < 7 ? 1 : 2, 20]);
+    const ai = { days, pages: [{ page: "https://permtracker.app/pwd-cases", clicks: 5, before: 3 }] };
+    const answers = googleSearchOf({ search: JSON.stringify({ ...doc, ai }) }).week?.answers;
+    expect(answers).toMatchObject({ clicks: { now: 14, before: 7 }, shown: { now: 140, before: 140 }, allClicks: 70 });
+    expect(answers?.pages).toEqual([{ path: "/pwd-cases", clicks: { now: 5, before: 3 } }]);
+  });
+
   it("is empty before anything is stored", () => {
     expect(googleSearchOf({})).toEqual({ week: null, ai: null, links: null });
   });

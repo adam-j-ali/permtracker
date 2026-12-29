@@ -23,6 +23,7 @@ import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
+import { RecordsHere } from "@/components/search/RecordsHere";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { NextTool } from "@/components/tools/NextTool";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -32,12 +33,15 @@ import { isPostPage } from "@/lib/consular/postNamed";
 import { queryStatic } from "@/lib/convexStatic";
 import { getPostWaitHistory, getVisaWaits } from "@/lib/db/visaWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { onlyName } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { TRAVEL_BAN, travelBanCountryNamed } from "@/lib/travelBan";
 import { upperFirst } from "@/lib/format";
-import { FEATURED, longestWait, waitBarDays } from "@/lib/visaWaits";
+import { waitColumnChoice } from "@/lib/visaWaitColumns";
+import { FEATURED, cellKey, longestWait, waitBarDays } from "@/lib/visaWaits";
 import {
   countryAnswer,
   countrySlug,
@@ -210,6 +214,17 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
         <PageSection id="moved" title="How the waits moved" foldOnPhone lede={`State's ${readings}. A dashed frame is a month with no figure.`}>
           <CountryWaitMonths kinds={months} />
         </PageSection>
+      ) : null}{" "}
+      {searchOn() && posts.every((p) => onlyName(p, names)) ? (
+        <RecordsHere
+          set="visa-waits"
+          filters={{ post: posts }}
+          label={`Search every wait State posted for ${theCountry(country)}`}
+          note="Every visa, at every reading. Narrow it by visa or month, sort it, or see it as bars."
+          placeholder={posts[0]!}
+          starts={kinds.flatMap(({ id, cells }) => (cells[0] ? [{ label: VISA_LABEL[id], filters: { column: waitColumnChoice(cellKey(cells[0])) } }] : []))}
+          className="mt-10"
+        />
       ) : null}{" "}
       <PageSection id="green-card" title="For a green card interview">
         <p className="max-w-2xl text-base leading-relaxed">

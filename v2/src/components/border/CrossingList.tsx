@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 
-import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { ListFilter } from "@/components/search/ListFilter";
 import { PagedTable } from "@/components/ui/paged-table";
 import { hasEveryWord } from "@/lib/fuzzy";
 
@@ -35,30 +35,12 @@ const inCell = (c: Cell) => (
 
 /** Every land crossing, found by its name, town, state or the town across, with its waits now. */
 export function CrossingList({ rows }: { rows: readonly CrossingRow[] }) {
-  const id = useId();
   const [query, setQuery] = useState("");
   const q = query.trim();
   const found = useMemo(() => (q ? rows.filter((r) => hasEveryWord(q, [r.name, r.place, r.border])) : rows), [q, rows]);
   return (
     <div>
-      <RecentSearchesField record="filter" value={query} onRestore={setQuery} className="max-w-xl">
-        <label className="flex min-h-11 w-full items-center gap-2 border-2 border-input bg-card px-3 shadow-hard-sm focus-within:ring-2 focus-within:ring-ring">
-          <span className="shrink-0 text-sm font-bold text-muted-foreground">Find a crossing</span>{" "}
-          <input
-            type="search"
-            autoComplete="off"
-            value={query}
-            maxLength={80}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Peace Arch or Tijuana"
-            aria-describedby={`${id}-count`}
-            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-      </RecentSearchesField>{" "}
-      <p id={`${id}-count`} role="status" className="mt-2 text-sm text-muted-foreground">
-        {q ? `${found.length} of ${rows.length} crossings match` : `All ${rows.length} crossings`}
-      </p>{" "}
+      <ListFilter label="Find a crossing" placeholder="Peace Arch or Tijuana" value={query} onChange={setQuery} found={found.length} total={rows.length} noun="crossings" />{" "}
       {found.length > 0 ? (
         <PagedTable
           key={q}

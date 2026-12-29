@@ -30,6 +30,15 @@ export interface GoogleSearch {
     down: SearchMove[];
     oursByDay: SearchDay[];
     restByDay: SearchDay[];
+    /** What Google's own AI answers (AI Overviews, AI Mode) showed and sent; null for a week stored before it was read. */
+    answers: {
+      clicks: Compared;
+      shown: Compared;
+      /** Every click from Google in the week, theirs included. */
+      allClicks: number;
+      byDay: SearchDay[];
+      pages: Array<{ path: string; clicks: Compared }>;
+    } | null;
   } | null;
   /** The newest check of the fixed questions; `named` is null for a week checked before names were counted. */
   ai: { day: string; asked: number; linked: Compared; named: { now: number; before: number | null } | null } | null;
@@ -47,6 +56,8 @@ interface SearchDoc {
   up: Array<{ query: string; from: number; to: number; impressions: number }>;
   down: Array<{ query: string; from: number; to: number; impressions: number }>;
   days: Array<[string, number, number, number, number]>;
+  /** Each day's every click and impression, then the AI answers' own. */
+  ai?: { days: Array<[string, number, number, number, number]>; pages: Array<{ page: string; clicks: number; before: number }> };
 }
 interface AiWeek {
   day: string;
@@ -85,6 +96,21 @@ function weekOf(doc: SearchDoc): GoogleSearch["week"] {
     down: moves(doc.down),
     oursByDay: doc.days.map(([day, clicks, shown]) => ({ day, clicks, shown })),
     restByDay: doc.days.map(([day, , , clicks, shown]) => ({ day, clicks, shown })),
+    answers: doc.ai ? answersOf(doc.ai) : null,
+  };
+}
+
+function answersOf({ days, pages }: NonNullable<SearchDoc["ai"]>): NonNullable<GoogleSearch["week"]>["answers"] {
+  const now = days.slice(-7);
+  const before = days.slice(-14, -7);
+  const total = (rows: typeof days, i: 1 | 3 | 4) => rows.reduce((n, d) => n + d[i], 0);
+  const beside = (i: 3 | 4): Compared => ({ now: total(now, i), before: before.length === 7 ? total(before, i) : null });
+  return {
+    clicks: beside(3),
+    shown: beside(4),
+    allClicks: total(now, 1),
+    byDay: days.map(([day, , , clicks, shown]) => ({ day, clicks, shown })),
+    pages: pages.map((p) => ({ path: new URL(p.page).pathname, clicks: { now: p.clicks, before: p.before } })),
   };
 }
 
