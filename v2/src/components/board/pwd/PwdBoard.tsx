@@ -306,12 +306,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           </PhonePart>{" "}
 
           {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
-          <section id="month-alert" className="mt-8 scroll-mt-24 max-sm:mt-3">
-            <PhonePart title="Email me when DOL reaches my month" line="One email when the queue you pick reaches your month.">
-              <div className="max-sm:pt-3 max-sm:[&_h2]:sr-only">
-                <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
-              </div>
-            </PhonePart>
+          <section id="month-alert" className="mt-8 scroll-mt-24">
+            <QueueAlert source="pwd-cases" queue="pwd-oews" allowPwdChoice />
           </section>{" "}
           <SectionNext
             label="Next steps for a filing month"
