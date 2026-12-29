@@ -327,7 +327,7 @@
    "known": {
     "annual report h1b petitions": "ingest_uscis_h1b_reports.py",
     "characteristics of specialty occupation workers h1b": "ingest_uscis_h1b_reports.py",
-    "uscis statistical annual report": "Next: every form's filings, approvals and denials by year. Nothing reads it.",
+    "uscis statistical annual report": "ingest_uscis_annual_report.py",
     "annual report on immigration applications and petitions made by victims of abuse": "Next: U, T and abuse-victim petitions, approved, denied and how long they took. Nothing reads it.",
     "afghan iraqi report": "ingest_uscis_siv.py",
     "h1b employer data": "The same figures as USCIS's H-1B Employer Data Hub, which ingest_uscis_h1b_hub.py reads.",

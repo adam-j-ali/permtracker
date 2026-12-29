@@ -393,6 +393,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- USCIS H-1B Employer Data Hub -------------------------------------------
   "uscis-h1b-annual":
     official("USCIS's yearly reports to Congress on H-1B: petitions filed and approved by fiscal year from 2000, and who the approved petitions were for from 2011 (country of birth, degree, job, age and middle pay). The reports of some years are scanned pictures and aren't read, so those years are left out."),
+  "uscis-annual-report":
+    official("Credible and reasonable fear screenings referred and completed by fiscal year from 2019, and applications filed online from 2018, from the appendix of USCIS's yearly statistical report, rounded to the nearest hundred. The report's other counts are by form, which the quarterly files give."),
   "uscis-siv":
     official("Afghan and Iraqi special immigrant petitions (Form I-360) filed, approved, denied, closed and revoked for principal applicants each fiscal year from 2019, from USCIS's yearly report to Congress, with visas issued or status granted through fiscal year 2023. It doesn't count petitions filed with the State Department."),
   "uscis-h1b-hub":
@@ -615,6 +617,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "border-waits": "CBP border waits",
   "cbp-airport-waits": "CBP airport wait times",
   "uscis-h1b-annual": "USCIS H-1B yearly reports",
+  "uscis-annual-report": "USCIS yearly statistical report",
   "uscis-siv": "Afghan and Iraqi special immigrants",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   "uscis-h2a-hub": "USCIS H-2A Employer Data Hub",

@@ -31,6 +31,7 @@ import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { AEWR_DOC } from "@/lib/aewr";
+import { ANNUAL_REPORT_DOC } from "@/lib/uscisAnnualReport";
 import { SIV_DOC } from "@/lib/siv";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
@@ -2971,6 +2972,61 @@ const SIV: RecordSet = {
     "From USCIS's yearly report to Congress on Afghan and Iraqi special immigrant petitions (Form I-360). Petitions count the principal applicant. Visas are in the reports to fiscal year 2023 only.",
 };
 
+/** Two yearly tables of USCIS's statistical report (perm_docs, scripts/ingest_uscis_annual_report.py). */
+const ANNUAL_REPORT_FROM = (list: string, columns: Record<string, string>) =>
+  `(SELECT ${Object.entries(columns)
+    .map(([as, path]) => `json_extract(y.value, '$.${path}') AS ${as}`)
+    .join(", ")} FROM perm_docs AS d, json_each(d.json, '$.${list}') AS y WHERE d.key = '${ANNUAL_REPORT_DOC}') AS annual_${list}`;
+
+const FEAR_YEARS: RecordSet = {
+  key: "uscis-fear-screenings-by-year",
+  label: "Credible and reasonable fear screenings by year",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: ANNUAL_REPORT_FROM("fear", {
+    fy: "fy",
+    credible_referred: "credibleReferred",
+    credible_completed: "credibleCompleted",
+    reasonable_referred: "reasonableReferred",
+    reasonable_completed: "reasonableCompleted",
+  }),
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2019 },
+    count("credible_referred", "Credible fear referrals"),
+    count("credible_completed", "Credible fear completed"),
+    count("reasonable_referred", "Reasonable fear referrals"),
+    count("reasonable_completed", "Reasonable fear completed"),
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["credible_referred", "credible_completed"],
+  source: "From the appendix of USCIS's yearly statistical report, every asylum office together, rounded to the nearest hundred.",
+};
+
+const ONLINE_FILINGS: RecordSet = {
+  key: "uscis-online-filings",
+  label: "Applications filed online with USCIS each year",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: ANNUAL_REPORT_FROM("online", { fy: "fy", forms: "forms", fees: "fees", total: "total" }),
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2018 },
+    count("forms", "Forms filed online"),
+    count("fees", "Immigrant fees paid online"),
+    count("total", "All filed or paid online"),
+  ],
+  title: "fy",
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["forms", "total"],
+  source: "From USCIS's yearly statistical report. Which forms can be filed online has grown year by year.",
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3925,6 +3981,8 @@ export const RECORD_SETS: readonly RecordSet[] = [
   H1B_YEARS,
   AEWR,
   SIV,
+  FEAR_YEARS,
+  ONLINE_FILINGS,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,

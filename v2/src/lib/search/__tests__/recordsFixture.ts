@@ -659,6 +659,7 @@ function makeUscisFigures(db: DatabaseSync): void {
     INSERT INTO perm_docs VALUES ('nvc_timeframes', '{"readings":[
       {"asOf":"2026-10-26","createdThrough":"2026-10-17","reviewedThrough":"2026-08-18","creationLagDays":9,"reviewLagDays":69},
       {"asOf":"2026-10-19","createdThrough":"2026-10-10","reviewedThrough":"2026-08-11","creationLagDays":9,"reviewLagDays":69}]}', 0);
+    INSERT INTO perm_docs VALUES ('uscis_annual_report', '{"fear":[{"fy":2024,"credibleReferred":182000,"credibleCompleted":202200,"reasonableReferred":15400,"reasonableCompleted":14900}],"online":[{"fy":2024,"forms":6036600,"fees":524600,"total":6561200}]}', 0);
     INSERT INTO perm_docs VALUES ('uscis_siv', '{"years":[{"fy":2023,"afghan":{"filed":1104,"approved":1490,"denied":331,"closed":20,"revoked":26,"visas":6660,"familyVisas":20108},"iraqi":{"filed":49,"approved":22,"denied":66,"closed":2,"revoked":3,"visas":62,"familyVisas":167}}]}', 0);
     INSERT INTO perm_docs VALUES ('dol_aewr', '{"periods":[{"from":"2024-01-01","to":"2024-12-15","kind":"single","rates":{"Alabama":[14.68]}},{"from":"2026-08-03","to":null,"kind":"skill","rates":{"Alabama":[10.61,14.8,11.85,16.04]}}]}', 0);
     INSERT INTO perm_docs VALUES ('uscis_h1b_annual', '{"petitions":[{"fy":2025,"filed":456725,"approved":328185}],"characteristics":[{"fy":2025,"approved":406348,"country":[["India",284106]],"education":[["Bachelor\'\'s",123824]],"occupation":[["Computer-related",252088]],"age":[["25-29",83537]],"pay":{"all":133000}}]}', 0);
