@@ -1,7 +1,10 @@
+/** One list's filters by field; several words of one field are each their own value (a word may hold a comma). */
+export type RowFilters = Readonly<Record<string, string | readonly string[]>>;
+
 /** The master search, filtered to one of its lists: the rows a page's figure is drawn from, to sort, group and download. */
-export function searchRows(set: string, filters: Readonly<Record<string, string>> = {}): string {
+export function searchRows(set: string, filters: RowFilters = {}): string {
   const params = new URLSearchParams({ programs: set });
-  for (const [k, v] of Object.entries(filters)) params.set(`${set}.${k}`, v);
+  for (const [k, v] of Object.entries(filters)) for (const one of [v].flat()) params.append(`${set}.${k}`, one);
   return `/case-search?${params}`;
 }
 

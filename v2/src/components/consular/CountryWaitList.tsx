@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 
-import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { ListFilter } from "@/components/search/ListFilter";
 import { PagedTable } from "@/components/ui/paged-table";
 import { hasEveryWord } from "@/lib/fuzzy";
 
@@ -18,30 +18,12 @@ export interface CountryWaitRow {
 
 /** Every country State's table has a consulate in, searchable, a page at a time, each linking its own page. */
 export function CountryWaitList({ rows }: { rows: readonly CountryWaitRow[] }) {
-  const id = useId();
   const [query, setQuery] = useState("");
   const q = query.trim();
   const found = useMemo(() => (q ? rows.filter((r) => hasEveryWord(q, [r.country])) : rows), [q, rows]);
   return (
     <div>
-      <RecentSearchesField record="filter" value={query} onRestore={setQuery} className="max-w-xl">
-        <label className="flex min-h-11 w-full items-center gap-2 border-2 border-input bg-card px-3 shadow-hard-sm focus-within:ring-2 focus-within:ring-ring">
-          <span className="shrink-0 text-sm font-bold text-muted-foreground">Find a country</span>{" "}
-          <input
-            type="search"
-            autoComplete="off"
-            value={query}
-            maxLength={80}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="India or Mexico"
-            aria-describedby={`${id}-count`}
-            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-      </RecentSearchesField>{" "}
-      <p id={`${id}-count`} role="status" className="mt-2 text-sm text-muted-foreground">
-        {q ? `${found.length} of ${rows.length} countries match` : `All ${rows.length} countries`}
-      </p>{" "}
+      <ListFilter label="Find a country" placeholder="India or Mexico" value={query} onChange={setQuery} found={found.length} total={rows.length} noun="countries" />{" "}
       {found.length > 0 ? (
         <PagedTable
           key={q}

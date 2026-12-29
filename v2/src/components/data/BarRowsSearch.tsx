@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { plainText } from "@/components/data/MoreText";
-import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { ListFilter } from "@/components/search/ListFilter";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { hasEveryWord } from "@/lib/fuzzy";
 
@@ -32,7 +32,6 @@ export function BarRowsSearch({
   listLabel: string;
   children: ReactNode;
 }) {
-  const id = useId();
   const [query, setQuery] = useState("");
   const q = query.trim();
   const found = useMemo(
@@ -48,24 +47,7 @@ export function BarRowsSearch({
 
   return (
     <div>
-      <RecentSearchesField record="filter" value={query} onRestore={search} className="mt-5 max-w-xl">
-        <label className="flex min-h-11 w-full items-center gap-2 border-2 border-input bg-card px-3 shadow-hard-sm focus-within:ring-2 focus-within:ring-ring">
-          <span className="shrink-0 text-sm font-bold text-muted-foreground">{label}</span>{" "}
-          <input
-            type="search"
-            autoComplete="off"
-            value={query}
-            maxLength={80}
-            onChange={(e) => search(e.target.value)}
-            placeholder={placeholder}
-            aria-describedby={`${id}-count`}
-            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-      </RecentSearchesField>{" "}
-      <p id={`${id}-count`} role="status" className="mt-2 text-sm text-muted-foreground">
-        {q ? `${found.length.toLocaleString("en-US")} of ${rows.length.toLocaleString("en-US")} ${noun} match` : `All ${rows.length.toLocaleString("en-US")} ${noun}`}
-      </p>{" "}
+      <ListFilter label={label} placeholder={placeholder} value={query} onChange={search} found={found.length} total={rows.length} noun={noun} className="mt-5 max-w-xl" />{" "}
       <div hidden={q !== ""}>{children}</div>
       {q && found.length > 0 ? (
         <>

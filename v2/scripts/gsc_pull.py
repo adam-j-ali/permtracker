@@ -4,7 +4,8 @@ Each run reads the last few days whose figures Google calls final (they settle a
 impressions and the average position, by page and by query, into `gsc_pages` and `gsc_queries`. Then it compares the
 last seven stored days with the seven before them and writes perm_docs['gsc_weekly']: the pages that lost the most impressions and the ones that gained, the
 queries that lost and gained, the queries grouped by what the person wants, and the pages on Google's first page that
-few people click. The morning report reads that document.
+few people click. The morning report reads that document. What Google's AI answers showed and sent is read whole from
+Google each time (it keeps 16 months itself) and kept with the week's other figures.
 
 Run by permtracker-gsc.timer on the server, the key handed over by systemd (lib_gsc.py). Runs on the Mac too.
 
@@ -73,6 +74,8 @@ PLACE_MIN = 10
 MOVED_MOST = 5
 SPLIT_DAYS = 90
 SEARCH_DOC = "gsc_search"
+#: The pages Google's AI answers sent the most people to, named in the week.
+AI_PAGES = 10
 
 
 def intent_of(query: str) -> str:
@@ -138,6 +141,34 @@ def split_days(db, held: dict | None, read_days: list[str]) -> list[list]:
         if rows:
             out.append([day, *name_split((str(r["query"]), r["clicks"], r["impressions"]) for r in rows)])
     return out
+
+
+def ai_answers(fetch, end: str) -> dict:
+    """What Google's AI answers showed and sent: each of the newest SPLIT_DAYS days to `end` as [day, every click, every
+    impression, the AI answers' clicks, their impressions], and the week's pages they sent the most people to beside the
+    week before. `fetch(start, end, dimensions, scope)` reads Google."""
+    end_day = dt.date.fromisoformat(end)
+    back = lambda n: (end_day - dt.timedelta(days=n)).isoformat()  # noqa: E731
+    by_day = lambda scope: {r["keys"][0]: (int(r["clicks"]), int(r["impressions"])) for r in fetch(back(SPLIT_DAYS - 1), end, ["date"], scope)}  # noqa: E731
+    every, ai = by_day(None), by_day(lib_gsc.AI_ANSWERS)
+    before = {r["keys"][0]: int(r["clicks"]) for r in fetch(back(2 * WEEK - 1), back(WEEK), ["page"], lib_gsc.AI_ANSWERS)}
+    now = fetch(back(WEEK - 1), end, ["page"], lib_gsc.AI_ANSWERS)
+    top = sorted(now, key=lambda r: (-int(r["clicks"]), -int(r["impressions"]), r["keys"][0]))[:AI_PAGES]
+    return {
+        # A day Google counts with none from its AI answers is a zero; one it doesn't count at all is left out.
+        "days": [[day, *every[day], *ai.get(day, (0, 0))] for day in sorted(every)],
+        "pages": [{"page": r["keys"][0], "clicks": int(r["clicks"]), "impressions": int(r["impressions"]), "before": before.get(r["keys"][0], 0)}
+                  for r in top],
+    }
+
+
+def ai_week(days: list[list], end: str) -> dict:
+    """The AI answers' share of the week to `end` and the one before: [before, now] of their clicks, impressions and every click."""
+    end_day = dt.date.fromisoformat(end)
+    starts = [(end_day - dt.timedelta(days=n * WEEK - 1)).isoformat() for n in (2, 1)]
+    weeks = [[d for d in days if starts[0] <= d[0] < starts[1]], [d for d in days if starts[1] <= d[0] <= end]]
+    total = lambda i: [sum(d[i] for d in w) for w in weeks]  # noqa: E731
+    return {"clicks": total(3), "impressions": total(4), "allClicks": total(1)}
 
 
 def intent_groups(before: dict, now: dict) -> list[dict]:
@@ -298,12 +329,15 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
     days = settled_days(dt.date.fromisoformat(et_today()), args.days)
     if fetch is None:
         token = lib_gsc.access_token()
-        fetch = lambda day, dims: lib_gsc.all_rows(token, day, day, dims)  # noqa: E731
+        fetch = lambda start, end, dims, scope=None: lib_gsc.all_rows(token, start, end, dims, scope)  # noqa: E731
     read = {}
     for day in days:
-        read[day] = (as_rows(day, fetch(day, ["page"])), as_rows(day, fetch(day, ["query"])))
+        read[day] = (as_rows(day, fetch(day, day, ["page"])), as_rows(day, fetch(day, day, ["query"])))
     for day, (p, q) in read.items():
         print(f"{day}: {len(p):,} pages, {len(q):,} queries, {sum(r[2] for r in p):,} clicks")
+    ai = ai_answers(fetch, days[-1])
+    ai_now = ai_week(ai["days"], days[-1])
+    print(f"Google's AI answers, the week to {days[-1]}: {ai_now['clicks'][1]:,} of {ai_now['allClicks'][1]:,} clicks")
     if args.dry_run:
         return 0
     # These days are settled, so one with no page at all is an answer that failed. Written, it would empty that day.
@@ -330,10 +364,10 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
                         [since, end])
     queries = query_dicts(db, "SELECT day, query, clicks, impressions, position FROM gsc_queries WHERE day >= ? AND day <= ?",
                           [since, end])
-    doc = {**weekly(pages, end, queries), "computedAt": int(time.time() * 1000)}
+    doc = {**weekly(pages, end, queries), "ai": {**ai_now, "pages": ai["pages"]}, "computedAt": int(time.time() * 1000)}
     write_doc(db, "gsc_weekly", doc)
     write_doc(db, SEARCH_DOC, {**search_week(queries, end), "rule": OUR_NAME,
-                               "days": split_days(db, read_doc(db, SEARCH_DOC), list(read)), "computedAt": doc["computedAt"]})
+                               "days": split_days(db, read_doc(db, SEARCH_DOC), list(read)), "ai": ai, "computedAt": doc["computedAt"]})
     note = (f"{days[0]} to {end}; week {doc['week'][0]} to {end}: {doc['impressions'][1]:,} impressions "
             f"({doc['impressions'][1] - doc['impressions'][0]:+,}), {len(doc['lost'])} pages lost, {len(doc['gained'])} gained")
     if doc["queriesLost"]:

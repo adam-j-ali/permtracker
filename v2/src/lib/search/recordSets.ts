@@ -23,7 +23,7 @@ import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { ALL_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { DEPARTMENT_KEY } from "@/lib/consular/waitPosts";
-import { WAIT_COLUMNS } from "@/lib/visaWaits";
+import { WAIT_COLUMNS, waitColumnChoice } from "@/lib/visaWaitColumns";
 import { H1B_KINDS } from "@/lib/uscisH1b";
 import { H2A_FIRST_FY } from "@/lib/uscisH2a";
 import { RFE_VISAS } from "@/lib/uscisRfe";
@@ -1830,9 +1830,8 @@ const NVC_TIMEFRAMES: RecordSet = {
 };
 
 /** A wait column's key in an address: State's class and measure, letters and digits only ("h-l-o-p-q-next"). */
-const waitKey = (k: string) => k.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
 const WAIT_COLUMN =
-  `(CASE visa_class || '|' || measure ${WAIT_COLUMNS.map((c) => `WHEN '${c.key}' THEN '${waitKey(c.key)}'`).join(" ")} ` +
+  `(CASE visa_class || '|' || measure ${WAIT_COLUMNS.map((c) => `WHEN '${c.key}' THEN '${waitColumnChoice(c.key)}'`).join(" ")} ` +
   "ELSE visa_class || '|' || measure END)";
 
 /** State's Global Visa Wait Times, every monthly reading (scripts/ingest_visa_wait_times.py writes `visa_wait_times`). */
@@ -1847,7 +1846,7 @@ const VISA_WAITS: RecordSet = {
   fields: [
     { key: "reading", label: "State's update", kind: "date", sql: "reading" },
     { key: "post", label: GREEN_CARD_FIELD_LABELS.consularPost, kind: "text", sql: "post", words: true, group: true },
-    { key: "column", label: "Visa and wait", kind: "choice", sql: WAIT_COLUMN, choices: Object.fromEntries(WAIT_COLUMNS.map((c) => [waitKey(c.key), c.label])) },
+    { key: "column", label: "Visa and wait", kind: "choice", sql: WAIT_COLUMN, choices: Object.fromEntries(WAIT_COLUMNS.map((c) => [waitColumnChoice(c.key), c.label])) },
     { key: "interview", label: "Interview", kind: "choice", sql: "interview", choices: { required: "Interview required", waiver: "Interview waived" } },
     { key: "wait_text", label: "As State printed it", kind: "text", sql: "wait_text" },
     {
@@ -1864,7 +1863,7 @@ const VISA_WAITS: RecordSet = {
   tie: ["reading", "post_key", "interview", "visa_class", "measure"],
   sort: { key: "days", dir: "desc" },
   lead: ["column", "wait_text", "days"],
-  start: { filters: { column: [waitKey(WAIT_COLUMNS[0].key)] } },
+  start: { filters: { column: [waitColumnChoice(WAIT_COLUMNS[0].key)] } },
   bound: { field: "reading", max: 1, unless: ["post"] },
   source:
     "From the State Department's Global Visa Wait Times, each monthly update since November 2025: for each consulate, the wait for the next interview by kind of visa, and the visitor visa's average wait last month, as State printed them. State counts a month as 30 days; it never defines \"NA\", so that reads as no figure, never as zero.",
