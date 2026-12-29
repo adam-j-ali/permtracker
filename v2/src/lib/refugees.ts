@@ -4,6 +4,9 @@
  * years' arrivals by nationality.
  */
 
+import { formatInt } from "@/lib/format";
+import { longDate } from "@convex/lib/months";
+
 export interface RefugeeYear {
   fy: number;
   ceiling: number | null;
@@ -50,3 +53,38 @@ export function nationalityRows(doc: RefugeeDoc): { name: string; total: number;
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 }
+
+/** The President's determination for FY2027 (91 FR 63119, October 2, 2026). */
+export const REFUGEE_CEILING = 17_500;
+export const REFUGEE_DETERMINATION = "https://www.federalregister.gov/documents/2026/10/02/2026-20318/presidential-determination-on-refugee-admissions-for-fiscal-year-2027";
+export const REFUGEE_PAGE = "https://www.uscis.gov/humanitarian/refugees-and-asylum/refugees";
+/** Where admissions stand, in the page's first sentence, with the newest year's arrivals once the report has a month of it. */
+export function refugeeAnswer(doc: RefugeeDoc | null): string {
+  const year = doc?.years[0];
+  const sofar = doc && year && monthsReached(year, doc.asOf).length ? ` ${formatInt(year.total)} arrived in FY${year.fy} by ${longDate(doc.asOf)}.` : "";
+  return `Refugee entry is suspended, with exceptions. The FY2027 ceiling is ${formatInt(REFUGEE_CEILING)}.${sofar}`;
+}
+
+/** The page's questions. */
+export const REFUGEE_FAQS = [
+  {
+    q: "Are refugees being admitted to the United States?",
+    a: "Only as exceptions. Executive Order 14163 suspended refugee entry from January 27, 2025, unless an exception applies (USCIS's refugees page, updated July 6, 2026).",
+  },
+  {
+    q: "What is the refugee ceiling for FY2027?",
+    a: `Up to ${formatInt(REFUGEE_CEILING)}, set on September 25, 2026. The determination says admissions go primarily to Afrikaners from South Africa.`,
+  },
+  {
+    q: "Can I ask USCIS to review a denied I-590?",
+    a: "No. USCIS stopped accepting or considering Requests for Review for Form I-590 on April 23, 2026.",
+  },
+  {
+    q: "How can a refugee bring a husband, wife or child?",
+    a: "With Form I-730, for a spouse or unmarried child under 21, within two years of the refugee's admission. USCIS can extend that for humanitarian reasons.",
+  },
+  {
+    q: "When does a refugee apply for a green card?",
+    a: "USCIS says a refugee must apply one year after arriving in the United States, on Form I-485.",
+  },
+];

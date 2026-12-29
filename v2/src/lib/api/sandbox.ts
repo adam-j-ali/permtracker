@@ -406,6 +406,8 @@ const SAMPLE_RECEIPT_BLOCK = {
 };
 
 const SAMPLE_PROCESSING_TIMES = {
+  visa: null,
+  decisions: { quarter: { fiscalYear: 2026, quarter: 3, approved: 9_000, denied: 1_000, approvedShare: 0.9 }, askedForEvidence: { percent: 10, cases: 1_000 } },
   form: "I-485",
   office: "NBC",
   postedOn: "2026-09-25",
@@ -609,6 +611,57 @@ const SAMPLE_N400 = {
     speeds: [{ from: "2025-09", to: "2026-08", decidedAMonth: 500, quarterBy: "2027-10", halfBy: "2028-01", fourInFiveBy: "2028-06" }],
   },
   unreadable: [],
+};
+
+const SAMPLE_AIRPORT_WAITS = {
+  from: "2026-09-01",
+  to: "2026-09-28",
+  airport: { code: "JFK", name: "John F. Kennedy International Airport", city: "New York", state: "NY" },
+  answer: "Sample: passport control at JFK took non-US passengers 30 minutes on average. Best hour to land: 5 a.m., worst: 4 p.m.",
+  nonUsMinutes: 30,
+  usMinutes: 10,
+  nonUsPassengers: 100_000,
+  halfWaited: "half waited 30 minutes or less",
+  weekday: null,
+  hoursSince: "2026-07-01",
+  byHour: [{ hour: 5, nonUsMinutes: 10, usMinutes: 5 }, { hour: 16, nonUsMinutes: 45, usMinutes: 15 }],
+  bestHour: 5,
+  worstHour: 16,
+  terminals: [{ terminal: "Terminal 4", nonUsMinutes: 30, usMinutes: 10, nonUsPassengers: 60_000 }],
+  nearby: ["EWR"],
+};
+
+const SAMPLE_PROGRAMS = {
+  programs: [
+    {
+      program: "refugee-admissions",
+      name: "Refugee admissions",
+      url: `${SITE}/refugee-admissions`,
+      answer: "Sample: the sandbox's program never changes.",
+      asOf: "2026-09-30",
+      ceiling: 10_000,
+      years: [{ fiscalYear: 2026, ceiling: 10_000, admitted: 100, months: [{ month: "2025-10", admitted: 100 }] }],
+      questions: [{ q: "Sample question?", a: "Sample answer." }],
+      sources: [{ label: "Sample source", href: `${SITE}/refugee-admissions` }],
+    },
+  ],
+};
+
+const SAMPLE_NEXT_CODES = {
+  form: "I-485",
+  code: null,
+  codes: [
+    {
+      form: "I-485",
+      code: "FTA0",
+      meaning: "Database checks received",
+      people: 100,
+      stillNewest: 20,
+      answer: "Sample: usually H008, typically 30 days later",
+      after: [{ code: "H008", meaning: "Approved", people: 60, typicalDays: 30 }],
+      approvalOvercounted: true,
+    },
+  ],
 };
 
 const SAMPLE_FILING_CHARTS = {
@@ -991,6 +1044,9 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   }
   if (head === "cases") return { ok: true, data: SAMPLE_FOUND, meta: meta("/perm-queue/2026-02/10") };
   if (head === "queue") return { ok: true, data: SAMPLE_QUEUE, meta: meta("/perm-queue") };
+  if (head === "airport-waits") return { ok: true, data: SAMPLE_AIRPORT_WAITS, meta: meta("/airport-wait-times/jfk", "2026-09-28") };
+  if (head === "programs") return { ok: true, data: SAMPLE_PROGRAMS, meta: meta("/refugee-admissions", "2026-09-30") };
+  if (head === "uscis" && second === "next-codes") return { ok: true, data: SAMPLE_NEXT_CODES, meta: meta("/uscis-account-reader", "2026-09-30") };
   if (head === "border-waits") return { ok: true, data: SAMPLE_BORDER_WAITS, meta: meta("/border-wait-times/peace-arch", "2026-12-29") };
   if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };

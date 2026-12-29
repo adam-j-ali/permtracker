@@ -19,7 +19,7 @@
  */
 
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
-export const VERSION = "0.9.0";
+export const VERSION = "0.10.0";
 
 /** What `health()` answers. */
 export interface Health {
@@ -600,6 +600,21 @@ export class PermTracker {
     return this.get("/border-waits", { crossing });
   }
 
+  /** CBP's passport control waits: every airport, or one with its usual wait by arrival hour, on one weekday if asked. */
+  airportWaits(by: { airport?: string; weekday?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/airport-waits", { airport: by.airport, weekday: by.weekday });
+  }
+
+  /** Where the diversity visa, refugee admissions and humanitarian parole programs stand, or one in full. */
+  programs(program?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/programs", { program });
+  }
+
+  /** What usually came next in other people's USCIS accounts after a code, on a form. */
+  accountNextCodes(by: { form?: string; code?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/next-codes", { form: by.form, code: by.code });
+  }
+
   /** Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice states. */
   uscisCharts(): Promise<Answer<Record<string, unknown>>> {
     return this.get("/visa-bulletin/uscis-charts");
@@ -695,8 +710,8 @@ export class PermTracker {
   }
 
   /** USCIS's posted processing times: every form unless `form`, every office unless `office` (with one, each time's history). */
-  processingTimes(by: { form?: string; office?: string } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/uscis/processing-times", { form: by.form, office: by.office });
+  processingTimes(by: { form?: string; office?: string; visa?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/processing-times", { form: by.form, office: by.office, visa: by.visa });
   }
 
   /** The N-400 at each field office, or one; with a filing month (YYYY-MM), when everyone who filed then is likely decided. */

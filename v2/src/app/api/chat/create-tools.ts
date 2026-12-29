@@ -97,6 +97,9 @@ import {
   LcaWagesInputSchema,
   UscisFilingChartsInputSchema,
   BorderWaitsInputSchema,
+  AirportWaitsInputSchema,
+  ImmigrationProgramsInputSchema,
+  AccountNextCodesInputSchema,
   N400OfficesInputSchema,
   EstimateAccuracyInputSchema,
   MyRoadInputSchema,
@@ -120,6 +123,9 @@ import {
   readTimelines,
   readUscisFilingCharts,
   readBorderWaits,
+  readAirportWaits,
+  readImmigrationPrograms,
+  readNextCodes,
   readN400Offices,
   readUscisAsylum,
   readUscisI130,
@@ -257,6 +263,9 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_processing_times: 'uscisProcessingTimes',
   get_uscis_filing_charts: 'uscisFilingCharts',
   get_border_waits: 'borderWaits',
+  get_airport_waits: 'airportWaits',
+  get_immigration_programs: 'immigrationPrograms',
+  get_account_next_codes: 'accountNextCodes',
   get_citizenship_waits: 'n400Offices',
   get_lca_wages: 'lcaWages',
   get_wage_levels: 'lcaWages',
@@ -910,8 +919,8 @@ AUTONOMOUS: No confirmation needed.`,
     uscisProcessingTimes: {
       description: chatRecordWords.uscisProcessingTimes,
       inputSchema: UscisProcessingTimesInputSchema,
-      execute: async ({ form, office }: { form?: string; office?: string }) =>
-        publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null })),
+      execute: async ({ form, office, visa }: { form?: string; office?: string; visa?: string }) =>
+        publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null, visa: visa ?? null })),
     },
 
     lcaWages: {
@@ -937,6 +946,24 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.borderWaits,
       inputSchema: BorderWaitsInputSchema,
       execute: async ({ crossing }: { crossing?: string }) => publicRecord(() => readBorderWaits(crossing)),
+    },
+
+    airportWaits: {
+      description: chatRecordWords.airportWaits,
+      inputSchema: AirportWaitsInputSchema,
+      execute: async ({ airport, weekday }: { airport?: string; weekday?: string }) => publicRecord(() => readAirportWaits(airport, weekday)),
+    },
+
+    immigrationPrograms: {
+      description: chatRecordWords.immigrationPrograms,
+      inputSchema: ImmigrationProgramsInputSchema,
+      execute: async ({ program }: { program?: string }) => publicRecord(() => readImmigrationPrograms(program)),
+    },
+
+    accountNextCodes: {
+      description: chatRecordWords.accountNextCodes,
+      inputSchema: AccountNextCodesInputSchema,
+      execute: async ({ form, code }: { form?: string; code?: string }) => publicRecord(() => readNextCodes(form, code)),
     },
 
     consulates: {

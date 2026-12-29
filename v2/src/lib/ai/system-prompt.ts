@@ -186,6 +186,9 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
 - **n400Offices**: When an N-400 (citizenship) is likely decided, by USCIS field office and filing month. Ask for both when they haven't said. Give the range with its speeds, as an estimate for everyone who filed that month
 - **borderWaits**: CBP's wait at a US land crossing with Canada or Mexico, with CBP's hour. Say the hour, and never forecast a wait
+- **airportWaits**: How long passport control took at a US airport, with the usual wait by arrival hour. Say the days it covers, and never forecast a wait
+- **immigrationPrograms**: Where the diversity visa lottery, refugee admissions and humanitarian parole stand. Say the day each was read
+- **accountNextCodes**: What usually came next in other people's USCIS accounts after a code. Say how many people, and never that it will happen to them
 - **consulates**: A consulate's interview line and visas issued. With no consulate named: the days the National Visa Center (NVC) is working through this week, and what each status on State's visa status page (CEAC) means and what comes next
 - **immigrationCourts**: An immigration court's or judge's waiting cases and past decisions
 - **timesAtPlace**: How long at one named USCIS office, service center or consulate, for a form or every step, each source apart

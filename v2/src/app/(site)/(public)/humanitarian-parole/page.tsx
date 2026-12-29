@@ -15,8 +15,7 @@ import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
-import { PAROLE_PROGRAMS, PAROLE_READ, PAROLE_SOURCES, FRP_NOTICE_DAYS } from "@/lib/paroleStatus";
-import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
+import { PAROLE_ANSWER, PAROLE_FAQS, PAROLE_PROGRAMS, PAROLE_READ, PAROLE_SOURCES } from "@/lib/paroleStatus";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { formPage } from "@/lib/uscisForms";
@@ -44,34 +43,6 @@ export const revalidate = 86400;
 /** The I-131 lines in USCIS's quarterly file that count parole requests, by the keys of the form's own page. */
 const COUNTED_LINES = ["outside", "parole-in-place"] as const;
 
-const FAQS = [
-  {
-    q: "Is humanitarian parole still open?",
-    a: `Case-by-case requests are: USCIS's parole page describes filing Form I-131 with a supporter's Form I-134 for someone outside the United States. The CHNV and family reunification programs have ended, and new I-134A supporter requests are paused (${PAROLE_READ}).`,
-  },
-  {
-    q: "Can I still apply to sponsor someone under Uniting for Ukraine?",
-    a: "Not with a new request. USCIS paused Form I-134A on January 28, 2025 until it reviews all categorical parole processes. Ukrainians already paroled can ask for re-parole on Form I-131, which USCIS lists on its I-131 page.",
-  },
-  {
-    q: "Is the CHNV parole program over?",
-    a: "Yes. DHS ended it on March 25, 2025, and the Supreme Court let the termination go ahead on May 30, 2025. USCIS takes no new CHNV requests.",
-  },
-  {
-    q: "What happened to family reunification parole?",
-    a: `DHS ended it again on December 11, 2026. Each person still in an initial period of parole gets a new notice, and parole ends ${FRP_NOTICE_DAYS} days after its date. If USCIS had received your I-485 by December 11, 2026, DHS says it won't end your parole under these programs.`,
-  },
-  {
-    q: "How do I extend my parole?",
-    a: "By asking for re-parole on Form I-131 while you're in the United States. USCIS's I-131 page says the agency that first paroled you usually decides the request, and for Ukrainians it asks you to file no earlier than 180 days before your parole ends.",
-  },
-  {
-    q: "Can a parolee get a work permit?",
-    a: "USCIS may give a parolee temporary work permission: file Form I-765 after you arrive, or as your program's rules say.",
-  },
-  { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
-];
-
 export default async function HumanitarianParolePage() {
   // Throws on a failed read, so the page keeps its last good render.
   const quarter = await getUscisFormQuarter();
@@ -83,17 +54,16 @@ export default async function HumanitarianParolePage() {
         return line && row ? [{ label: line.label, row }] : [];
       })
     : [];
-  const answer = "Most humanitarian parole programs are ended or paused. USCIS still takes case-by-case and some re-parole requests on Form I-131.";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+      <JsonLdScript schema={getFAQPageSchema(PAROLE_FAQS)} />
       <header>
         <PagePicture name="plane" />{" "}
         <h1 className={PAGE_TITLE}>Humanitarian parole</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-          <KeepWhole>{answer}</KeepWhole>
+          <KeepWhole>{PAROLE_ANSWER}</KeepWhole>
         </p>{" "}
         <NextTool href="/uscis-case-status">Check my receipt number</NextTool>
       </header>{" "}
@@ -173,7 +143,7 @@ export default async function HumanitarianParolePage() {
         />
       </PageSection>{" "}
       <PageSection id="questions" title="Questions">
-        <FaqList items={FAQS} />{" "}
+        <FaqList items={PAROLE_FAQS} />{" "}
         <p className="mt-3 text-sm text-muted-foreground">
           <a href={PAROLE_SOURCES.parole.href} target="_blank" rel="noopener noreferrer" className="link">
             {PAROLE_SOURCES.parole.label}
