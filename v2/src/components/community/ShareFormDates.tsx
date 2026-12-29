@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { openForms } from "@convex/lib/formTimeline";
-import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
+import { shareTimelineHref, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { ShareTimelineOnTap } from "@/components/community/ShareTimelineOnTap";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -22,11 +22,12 @@ const PAPERS: ReadonlyMap<string, TimelineRoad | null> = new Map([
 
 const TAKES = "It takes a minute, with no account and no case number, and we check each timeline before it counts.";
 
-type Ask = { road: TimelineRoad | null; words: string };
+/** `greenCard`: the form is a step of a green card timeline too, so that way in is offered beside its own. */
+type Ask = { road: TimelineRoad | null; words: string; greenCard?: boolean };
 
 function askOf(form: string): Ask | null {
   const own = openForms().find((f) => f.form === form);
-  if (own) return { road: { route: null, basis: own.id }, words: `Filed ${own.one}? Add its days. ${TAKES}` };
+  if (own) return { road: { route: null, basis: own.id }, words: `Filed ${own.one}? Add its days. ${TAKES}`, greenCard: STEPS.has(form) };
   if (STEPS.has(form)) return { road: null, words: `Waiting on your ${form}, or decided? Add your dates. ${TAKES}` };
   const paper = PAPERS.get(form);
   if (paper === undefined) return null;
@@ -49,7 +50,7 @@ export function ShareFormDates({
 }) {
   const box = cn("max-w-3xl text-base leading-relaxed text-soft", className);
   // A fiancé(e)'s dates go with the consulate's report, which asks for the I-129F's days too.
-  if (form === "I-129F") {
+  if (form === "I-129F" && !openForms().some((f) => f.form === form)) {
     return (
       <p className={box}>
         <KeepWhole>{"Had your K-1 interview? "}</KeepWhole>
@@ -66,6 +67,14 @@ export function ShareFormDates({
     <div className={box}>
       <p>
         <KeepWhole>{ask.words}</KeepWhole>
+        {ask.greenCard ? (
+          <>
+            {" On a green card case? "}
+            <Link href={shareTimelineHref()} className="link">
+              Add it to that timeline
+            </Link>
+          </>
+        ) : null}
       </p>{" "}
       <ShareTimelineOnTap sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ask.road} office={office} className="mt-2" />
     </div>

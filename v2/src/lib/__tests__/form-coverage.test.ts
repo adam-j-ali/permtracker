@@ -4,7 +4,7 @@
  * behind after the thing was built fails too, so the list is never better or worse than the site.
  */
 import { describe, expect, it } from "vitest";
-import { FORM_TIMELINES } from "@convex/lib/formTimeline";
+import { FORM_TIMELINES, openForms } from "@convex/lib/formTimeline";
 import { CASE_BASES } from "@convex/lib/perm/greenCard";
 import { CASE_TYPES } from "@convex/lib/perm/workVisa";
 import { FORM_PAGES } from "@/lib/uscisForms";
@@ -26,7 +26,7 @@ const HAVE: Readonly<Record<Exclude<Need, "account">, ReadonlySet<string>>> = {
   page: new Set(FORM_PAGES.map((p) => p.form)),
   tracker: new Set(TRACKER_FORMS),
   month: new Set(monthForms.forms.map((f) => f.form)),
-  shared: new Set([...reported.steps.map((s) => named(s.form)), ...FORM_TIMELINES.map((f) => f.form), "I-589"]),
+  shared: new Set([...reported.steps.map((s) => named(s.form)), ...openForms().map((f) => f.form), "I-589"]),
 };
 
 /** What's wrong with one form's row, one line each. */
@@ -50,7 +50,8 @@ describe("every form USCIS lists", () => {
 
   it("includes every form the site itself has", () => {
     // The fee schedule and State's and DOL's forms have pages of their own kind; these lists hold USCIS's forms alone.
-    const ours = new Set([...Object.values(HAVE)].flatMap((s) => [...s]).filter((f) => /^[IGN]-/.test(f)));
+    // Every form with a timeline of its own, switched on or not: its row is held, and its "shared" gap closes with its switch.
+    const ours = new Set([...[...Object.values(HAVE)].flatMap((s) => [...s]), ...FORM_TIMELINES.map((f) => f.form)].filter((f) => /^[IGN]-/.test(f)));
     expect([...ours].filter((f) => !FORMS[f])).toEqual([]);
   });
 

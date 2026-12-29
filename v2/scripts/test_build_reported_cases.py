@@ -623,7 +623,9 @@ def main() -> int:
           "an I-751 gives its own days, no oath, and no basis")
     check(b.form_record(after("n400", 0, approvedOn=None, oathOn=None, deniedOn="2026-09-09"))["n400_denied"] == "2026-09-09",
           "a denial is a day of its own, never an approval's")
-    check(b.form_record({**after("i751", 0), "form": "i90"}) is None, "a form this build doesn't know is left out")
+    check(b.form_record({**after("i751", 0), "form": "i999"}) is None, "a form this build doesn't know is left out")
+    other = [b.form_record({**after(form, i), "form": form}) for form in ("i601", "i601a", "i730") for i in range(1)]
+    check(all(r["shows"] is False for r in other), "a waiver or an I-730 is never listed")
     status = lambda form, i, **over: {"id": f"{form}{i}", "form": form, "updatedAt": 1766700000000, "filedOn": f"2026-01-{i + 1:02d}",  # noqa: E731
                                       "biometricsOn": f"2026-02-{i + 1:02d}", "rfeOn": f"2026-03-{i + 1:02d}", "permitApprovedOn": f"2026-05-{i + 1:02d}",
                                       "approvedOn": f"2026-09-{i + 1:02d}", "round": "renewal",

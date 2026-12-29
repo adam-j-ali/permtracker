@@ -64,7 +64,7 @@ import { postNameFromSlug } from "@/lib/consular/postName";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { FORM_ASKS, FORM_DATES, FORM_TIMELINES, formDaysProblem, formFields, formTimeline, openForms, ROUND_WORDS, ROW_NAMES_AT, type FormDateId, type FormTimelineId } from "@convex/lib/formTimeline";
+import { FORM_ASKS, FORM_DATES, FORM_TIMELINES, formDaysProblem, formFields, formTimeline, isListable, openForms, ROUND_WORDS, ROW_NAMES_AT, type FormDateId, type FormTimelineId } from "@convex/lib/formTimeline";
 import { AFTER_CARD_OFFICE_OPEN } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, asylumOrderProblem } from "@convex/lib/asylumTimeline";
 
@@ -175,8 +175,11 @@ const BASES: readonly { id: Basis; label: string; note: string; picture: BoldPic
 /** The third group, where the form offers it. A case before an immigration judge has no asylum office steps to give. */
 const ASYLUM_BASIS = { id: "asylum", label: "Asylum", note: "Form I-589, with a USCIS asylum office", picture: "shield" } as const satisfies (typeof BASES)[number];
 /** The forms shared on their own, each a road of its own. */
-const FORM_PICTURE: Record<FormTimelineId, BoldPictureName> = { i751: "rings", n400: "certificate", tps: "globe", daca: "cap" };
-const formBases = (forms: ReturnType<typeof openForms>): typeof BASES => forms.map((f) => ({ id: f.id, label: f.label, note: `To ${f.what}`, picture: FORM_PICTURE[f.id] }));
+const FORM_PICTURE: Partial<Record<FormTimelineId, BoldPictureName>> = { i751: "rings", n400: "certificate", tps: "globe", daca: "cap" };
+/** The forms with a card of their own; the others are picked from one menu, so the first screen stays short. */
+const formBases = (forms: ReturnType<typeof openForms>): typeof BASES =>
+  forms.flatMap((f) => (FORM_PICTURE[f.id] ? [{ id: f.id, label: f.label, note: `To ${f.what}`, picture: FORM_PICTURE[f.id]! }] : []));
+const otherBases = (forms: ReturnType<typeof openForms>) => forms.filter((f) => !FORM_PICTURE[f.id]);
 const NO_FORMS: ReturnType<typeof openForms> = [];
 /** Such a form's days that share a screen, where it has them both: the decision, and a TPS work permit filed on its own. */
 const FORM_SCREENS: readonly { key: string; dates: readonly FormDateId[] }[] = [
@@ -184,6 +187,7 @@ const FORM_SCREENS: readonly { key: string; dates: readonly FormDateId[] }[] = [
   { key: "afterPermit", dates: ["afterPermitFiledOn", "afterPermitApprovedOn"] },
 ];
 const ROUTE_PICTURE: Record<string, BoldPictureName> = { adjustment: "card", consular: "globe" };
+const CLASS_HELP = `If your timeline is in the public lists, its row names the visa class only once at least ${ROW_NAMES_AT} listed timelines name it.`;
 /** Under each of an NIW or EB-1 timeline's three details: what the Privacy Policy promises about them. */
 const DETAIL_HELP = "Optional. It's shown only in totals, never with your dates.";
 const APPROVAL_WORDS = ["filing day", "approval day"] as const;
@@ -378,6 +382,7 @@ export function TimelineQuestions({
   const route = form.route === "consular" ? "consular" : "adjustment";
   const offeredBases = [...BASES, ...(asylum ? [ASYLUM_BASIS] : []), ...formBases(forms)];
   const [basisPick, setBasisPick] = useState<Basis | null>(null);
+  const [menuPick, setMenuPick] = useState("");
   const basis: Basis = road?.basis ?? basisPick ?? basisOf(form.category);
   const family = basis === "family";
   const sharedForm = formTimeline(basis);
@@ -498,6 +503,11 @@ export function TimelineQuestions({
       setOrderNote(problem);
       return;
     }
+    // A form picked from the menu is taken on Next, as a card's is on its click.
+    if (item.key === "basis" && menuPick) {
+      pickBasis(menuPick as Basis);
+      return;
+    }
     next();
   };
 
@@ -553,6 +563,7 @@ export function TimelineQuestions({
 
   const pickBasis = (b: Basis) => {
     setBasisPick(b);
+    setMenuPick("");
     // A category from the other road would be sent under this one's steps.
     const toForm = formTimeline(b) !== undefined;
     if (toForm && form.category !== b) for (const f of formFields()) if (has(form, f)) set(f, null);
@@ -747,15 +758,36 @@ export function TimelineQuestions({
 
   function screen(i: Item): ReactNode {
     switch (i.key) {
-      case "basis":
-        return choices(
-          "basis",
-          forms.length > 0 ? "Which case are you sharing?" : asylum ? "What is your case based on?" : "What is your green card based on?",
-          offeredBases,
-          basisPick ?? (form.category ? basisOf(form.category) : null),
-          (b) => pickBasis(b as Basis),
-          skipChip("Not sure", () => next()),
+      case "basis": {
+        const others = otherBases(forms);
+        const picked = basisPick ?? (form.category ? basisOf(form.category) : null);
+        const chosen = menuPick || (others.some((f) => f.id === picked) ? picked! : "");
+        return (
+          <>
+            {choices(
+              "basis",
+              forms.length > 0 ? "Which case are you sharing?" : asylum ? "What is your case based on?" : "What is your green card based on?",
+              offeredBases,
+              picked,
+              (b) => pickBasis(b as Basis),
+              skipChip("Not sure", () => next()),
+            )}{" "}
+            {others.length > 0 ? (
+              <div className="mt-6">
+                <label htmlFor={`${uid}-other-form`} className="block text-base font-semibold">
+                  Another USCIS form
+                </label>{" "}
+                <select id={`${uid}-other-form`} className={cn(selectCls, "mt-2 w-full min-w-0 max-w-xl")} value={chosen} onChange={(e) => setMenuPick(e.target.value)}>
+                  <option value="">Pick a form</option>
+                  {others.map((f) => (
+                    <option key={f.id} value={f.id}>{`${f.form}, to ${f.what}`}</option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </>
         );
+      }
       case "asylumBiometricsOn":
       case "asylumInterviewOn":
       case "asylumDecision":
@@ -790,8 +822,13 @@ export function TimelineQuestions({
         );
       case "afterCountry":
         return menu("afterCountry", "Which country is your TPS for?", FORM_ASKS.afterCountry.choices, "Not saying", "We use it only to say how many months a country's cases take, once enough people have shared. The public list never shows it.");
+      case "afterPetition":
+      case "afterStatus":
+        return menu(i.key, `Which visa is the ${formName} for?`, FORM_ASKS[i.key].choices, "Not saying", CLASS_HELP);
+      case "afterPremium":
+        return choices("afterPremium", "Did you pay for premium processing?", FORM_ASKS.afterPremium.choices, form.afterPremium, (v) => choose("afterPremium", v), skipChip("Not saying", () => skipChoice("afterPremium")));
       case "afterOffice":
-        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", `Your interview notice or a transfer notice names it. ${AFTER_CARD_OFFICE_OPEN ? `If your timeline is in the public lists, its row names the office only once at least ${ROW_NAMES_AT} listed timelines name it.` : "The public list doesn't show it."}`);
+        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", `${sharedForm?.dates.some((d) => d === "afterInterviewOn") ? "Your interview notice or a transfer notice names it." : "Your notices from USCIS name it."} ${AFTER_CARD_OFFICE_OPEN ? `If your timeline is in the public lists, its row names the office only once at least ${ROW_NAMES_AT} listed timelines name it.` : "The public list doesn't show it."}`);
       case "asylumOffice":
         return menu("asylumOffice", "Which asylum office has the case?", ASYLUM_OFFICE_CHOICES, "Not sure", "The office's letters to you name it.");
       case "category":
@@ -1118,6 +1155,10 @@ export function TimelineQuestions({
                       `long each step took, and how many cases ended each way. ${KEPT}`}
                   </KeepWhole>
                 </p>
+              ) : sharedForm && !isListable(sharedForm.id) ? (
+                <p className="border-2 border-border bg-background p-4 text-base">
+                  <KeepWhole>{`Your ${formName} timeline is never listed. It counts only in totals. ${KEPT}`}</KeepWhole>
+                </p>
               ) : formName ? (
                 <ShowOnBoard form={form} set={set} kept={KEPT} formName={formName} />
               ) : (
@@ -1152,6 +1193,12 @@ export function TimelineQuestions({
         return row("Kind of filing", label(rounds, form.afterRound));
       case "afterCountry":
         return row("Country your TPS is for", label(FORM_ASKS.afterCountry.choices, form.afterCountry), `${uid}-afterCountry`);
+      case "afterPetition":
+        return row("Visa class", label(FORM_ASKS.afterPetition.choices, form.afterPetition), `${uid}-afterPetition`);
+      case "afterStatus":
+        return row("Visa class", label(FORM_ASKS.afterStatus.choices, form.afterStatus), `${uid}-afterStatus`);
+      case "afterPremium":
+        return row("Premium processing", label(FORM_ASKS.afterPremium.choices, form.afterPremium));
       case "afterOffice":
         return row("USCIS office", OFFICES.find((o) => o.code === form.afterOffice)?.label, `${uid}-afterOffice`);
       case "asylumOffice":

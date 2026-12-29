@@ -25,7 +25,7 @@ import {
 import { SITE_URL } from "@/lib/constants/site";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
-import { formTimeline, openForms } from "@convex/lib/formTimeline";
+import { FORM_TIMELINES, formTimeline, openForms, type FormTimelineId } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { roadFromParam, type TimelineRoad } from "@convex/lib/timelineShareRoads";
 
@@ -91,8 +91,14 @@ const copy = async (text: string): Promise<boolean> => {
 };
 
 /** Each kind as a refusal names it, after its article. */
-const KIND_WORDS: Readonly<Record<TimelineKind, readonly [article: "a" | "an", name: string]>> = {
-  "green-card": ["a", "green card"], asylum: ["an", "asylum"], i751: ["an", "I-751"], n400: ["an", "N-400"], tps: ["a", "TPS"], daca: ["a", "DACA"],
+type KindWords = readonly [article: string, name: string];
+const KIND_WORDS: Readonly<Record<TimelineKind, KindWords>> = {
+  "green-card": ["a", "green card"],
+  asylum: ["an", "asylum"],
+  // A form goes by its number, TPS and DACA by their names, each after the article its own entry gives it.
+  ...(Object.fromEntries(
+    FORM_TIMELINES.map((f): [string, KindWords] => [f.id, [f.one.startsWith("an ") ? "an" : "a", f.label.startsWith("Form ") ? f.form : f.label.split(" ")[0]!]]),
+  ) as Record<FormTimelineId, KindWords>),
 };
 
 /** One list for every form that offers none. */

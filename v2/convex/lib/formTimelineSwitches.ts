@@ -10,7 +10,7 @@
 export const AFTER_CARD_TIMELINES_OPEN = true as boolean;
 
 /**
- * Whether a listed I-751's or N-400's row may name its USCIS office, once ROW_NAMES_AT people's listed timelines of that form
+ * Whether a listed form timeline's row may name its USCIS office, once ROW_NAMES_AT people's listed timelines of that form
  * name it. The form told anyone who saved before that the list doesn't show the office, so the switch isn't enough: the
  * timeline needs `officeOnRow` too, which only a save from a form that says the new words writes, and any later save without
  * it takes away.
@@ -22,6 +22,12 @@ export const AFTER_CARD_OFFICE_OPEN = true as boolean;
  * nowhere, as AFTER_CARD_TIMELINES_OPEN says above.
  */
 export const STATUS_TIMELINES_OPEN = true as boolean;
+
+/**
+ * Whether every other USCIS form (scripts/data/other_forms.json: an I-90, an I-129, an N-600 and the rest) can be shared on
+ * its own, as the Privacy Policy says. While off, each is refused and shown nowhere, as AFTER_CARD_TIMELINES_OPEN says above.
+ */
+export const OTHER_FORM_TIMELINES_OPEN = false as boolean;
 
 /** How many people must give a country before its TPS wait shows (TPS_COUNTRY_FLOOR in scripts/lib_reported_summary.py). */
 export const TPS_COUNTRY_FLOOR = 20;

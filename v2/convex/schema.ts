@@ -51,6 +51,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { errorSourceValidator } from "./lib/errorRecording";
+import { FORM_TIMELINES } from "./lib/formTimeline";
 import { growthDays, growthWeeks } from "./lib/growthTables";
 import { alertKindValidator } from "./lib/alertKinds";
 import { telegramKind, telegramTarget } from "./lib/telegramKinds";
@@ -59,6 +60,9 @@ import { casesTable, caseStatusValidator, progressStatusValidator } from "./lib/
 import { estimateTotalsValidator } from "./lib/estimateTotals";
 import { reviewViaValidator } from "./lib/reviewSources";
 import { timeRangeValidator } from "./lib/timelineRange";
+
+/** Each USCIS form shared on its own, a category of its own (lib/formTimeline.ts). */
+const formCategories = FORM_TIMELINES.map((f) => v.literal(f.id));
 
 export default defineSchema({
   // Spread authTables (includes users, authSessions, authAccounts, etc.)
@@ -2022,10 +2026,7 @@ export default defineSchema({
         // ASYLUM_TIMELINES_OPEN is off.
         v.literal("asylum"),
         // A form shared on its own (lib/formTimeline.ts): each its own group, refused while that form isn't open.
-        v.literal("i751"),
-        v.literal("n400"),
-        v.literal("tps"),
-        v.literal("daca"),
+        ...formCategories,
       ),
     ),
     country: v.optional(
@@ -2182,6 +2183,10 @@ export default defineSchema({
     /** The country a TPS case is for (lib/tps.ts), read only by the totals. */
     afterCountry: v.optional(v.string()),
     afterOffice: v.optional(v.string()),
+    /** An I-129's or an I-539's visa class (scripts/data/other_forms.json), and whether premium processing was paid for. */
+    afterPetition: v.optional(v.string()),
+    afterStatus: v.optional(v.string()),
+    afterPremium: v.optional(v.union(v.literal("yes"), v.literal("no"))),
     /** The author's last save was told a listed row can name that office (lib AFTER_CARD_OFFICE_OPEN). Absent on one saved before: its row never does. */
     officeOnRow: v.optional(v.boolean()),
     /** Papers beside the case (lib PAPER_KINDS), one of each. Every save refuses them while PAPERS_OPEN is off. */

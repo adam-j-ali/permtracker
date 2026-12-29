@@ -3,7 +3,8 @@
  * read this one list, so "how long at this office for the I-485" is the same steps everywhere.
  */
 
-import { STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
+import otherForms from "../../scripts/data/other_forms.json";
+import { OTHER_FORM_TIMELINES_OPEN, STATUS_TIMELINES_OPEN } from "@convex/lib/formTimelineSwitches";
 
 /** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
 export const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
@@ -16,8 +17,27 @@ export const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-130": ["i130", "i130-nvc"],
 };
 
+/** A day another form asks, as its figure's step is named (scripts/lib_reported_summary.py `_other_form_steps` names them the same). */
+const DAY_FIGURES: Readonly<Record<string, { id: string }>> = otherForms.dayFigures;
+
+/** One other form's figures: its approval (apart by visa class for an I-129 and an I-539), then each day it asks. */
+function otherSteps(form: (typeof otherForms.forms)[number]): string[] {
+  const own = `own-${form.id}`;
+  const classes = "classes" in form ? otherForms.classes[form.classes as keyof typeof otherForms.classes] : null;
+  const approved = classes
+    ? classes.filter((c) => !("as" in c)).flatMap((c) => ("premiumApart" in form ? [`${own}-${c.id}-premium`, `${own}-${c.id}-regular`] : [`${own}-${c.id}`]))
+    : "approvedStep" in form ? [] : [own];
+  return [...approved, ...form.dates.flatMap((d) => (d in DAY_FIGURES ? [`${own}-${DAY_FIGURES[d]!.id}`] : []))];
+}
+
+/** Each form's figures beside those listed by hand: the other forms', while they can be shared. */
+const withOtherForms = (side: Readonly<Record<string, readonly string[]>>): Readonly<Partial<Record<string, readonly string[]>>> => ({
+  ...side,
+  ...Object.fromEntries((OTHER_FORM_TIMELINES_OPEN ? otherForms.forms : []).map((f) => [f.form, [...(side[f.form] ?? []), ...otherSteps(f)]])),
+});
+
 /** Figures beside the case (the summary's `side`) a form's page draws after its steps, once each has enough cases. */
-export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
+export const FORM_SIDE = withOtherForms({
   // The filing window by category, then how long a denial took: every step above counts approvals alone.
   "I-140": ["cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw"],
   "I-485": ["i485j", "i485-denied"],
@@ -33,7 +53,7 @@ export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone",
     ...["asylum", "tps", "parole"].flatMap((k) => ["first", "renewal", "card"].map((t) => `ead-${k}-${t}`))],
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
-};
+});
 
 /** How much notice a consulate gives of its interview, and the figures after it, drawn apart from the ones beside the case (lib_reported_summary.py CONSULATE_STEPS). */
 export const CONSULATE_SIDE: ReadonlySet<string> = new Set(["consular-notice", "hold-visa", "hold-documents-visa", "visa-passport"]);

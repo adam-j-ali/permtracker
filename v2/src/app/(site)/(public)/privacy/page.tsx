@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, OTHER_FORM_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
@@ -1325,6 +1325,20 @@ export default function PrivacyPage() {
                       "If you tick \"Show my timeline in the public lists\", the list shows days from filing, never the " +
                       "dates, and says whether it's a first request or a renewal only once at least five listed timelines " +
                       "say the same."}
+                  </KeepWhole>
+                </li>
+              ) : null}{" "}
+              {OTHER_FORM_TIMELINES_OPEN ? (
+                <li>
+                  <KeepWhole>
+                    {"You can also share another USCIS form on its own: an I-90, I-129, I-129F, I-131, I-290B, I-526E, I-539, I-601, I-601A, " +
+                      "I-730, I-824, I-829, N-336, N-565, N-600 or N-600K. We ask for the days it was filed, your biometrics were taken, USCIS " +
+                      "asked for more evidence, your interview was held and it was approved or denied, the visa class for an I-129 or an I-539, " +
+                      "whether you paid for premium processing, and the USCIS office or service center that has it. Each is optional. We never " +
+                      "ask for your name, your A-number or a receipt number. They count in totals from at least five people. If you tick \"Show " +
+                      "my timeline in the public lists\", the list shows days from filing, never the dates, and names the visa class or the " +
+                      "office only once at least five listed timelines name it. An I-601, an I-601A or an I-730 counts only in totals and is " +
+                      "never listed."}
                   </KeepWhole>
                 </li>
               ) : null}{" "}
