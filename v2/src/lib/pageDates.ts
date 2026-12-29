@@ -45,6 +45,8 @@ export type DateSource =
   /** State's newest visa wait table's own day. */
   | "visaWaits"
   | "borderWaits"
+  /** The newest arrival day CBP's airport waits cover. */
+  | "airportWaits"
   /** The day State's newest NVC Timeframes page is as of. */
   | "nvc"
   /** The Eastern day State's refusals-by-ground table last changed here (a new year, or a corrected one). */
@@ -58,7 +60,11 @@ export type DateSource =
   /** The day DOL's two debarment lists were last read (daily). */
   | "debarments"
   /** The newest day any of the policy feed's sources was read. */
-  | "policy";
+  | "policy"
+  /** The day EOIR's court file is as of. */
+  | "courts"
+  /** The newest day among every dataset a state's page prints (STATE_PAGE_DATASETS). */
+  | "statePage";
 
 export type DateSources = { readonly [K in DateSource]?: string | null } & {
   /** When each self-refreshing source was last read, for the "Live" tag beside the day (src/lib/live.ts). */
@@ -92,6 +98,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/i485-by-field-office/[office]": "2026-11-11",
   "/n400-by-field-office/[office]": "2026-12-29",
   "/law-firm-rankings/[state]": "2026-10-28",
+  "/immigration-by-state/[state]": "2026-12-29",
   "/perm-attorneys/[slug]": "2026-10-16",
   "/perm-attorneys/browse/[letter]": "2026-10-15",
   "/perm-cities/[slug]": "2026-10-16",
@@ -131,6 +138,9 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/consular-posts/[post]": "2026-11-05",
   // Dec 29 2026: the country wait pages are new.
   "/visa-wait-times/[country]": "2026-12-29",
+  "/airport-wait-times/[airport]": "2026-12-29",
+  // Dec 29 2026: a page for each land crossing is new.
+  "/border-wait-times/[crossing]": "2026-12-29",
   // Dec 22 2026: a page for each tracker compared is new.
   "/compare/[tracker]": "2026-12-24",
   "/compare/uscis-apps": "2026-12-24",
@@ -236,6 +246,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/consular-posts/[post]": "consular",
   "/border-wait-times": "borderWaits",
   "/border-wait-times/[crossing]": "borderWaits",
+  "/airport-wait-times": "airportWaits",
+  "/airport-wait-times/[airport]": "airportWaits",
   "/visa-wait-times": "visaWaits",
   "/visa-wait-times/[country]": "visaWaits",
 
@@ -264,6 +276,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/self-petition": "reported",
   "/opt-tracker": "uscisSample",
   "/uscis-account-reader": "reported",
+  "/immigration-by-state": "courts",
+  "/immigration-by-state/[state]": "statePage",
   "/n400-by-field-office": "uscisSample",
   "/n400-by-field-office/[office]": "uscisSample",
   "/i485-by-field-office": "reported",

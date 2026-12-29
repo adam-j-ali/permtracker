@@ -83,6 +83,7 @@ export const USCIS_QUARTERLY_PAGE_FAMILIES = [
   "/(site)/(public)/h1b-employers/[state]",
   "/(site)/(public)/i485-by-field-office/[office]",
   "/(site)/(public)/n400-by-field-office/[office]",
+  "/(site)/(public)/immigration-by-state/[state]",
   "/(site)/(public)/uscis-processing-times/[form]",
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
   "/(site)/(public)/visa-bulletin/categories/[line]",

@@ -19,6 +19,7 @@ empty cells in a way that silently shifts columns.
 from __future__ import annotations
 
 import http.client
+import json
 import re
 import time
 import urllib.error
@@ -201,8 +202,8 @@ def robots_allowed(url: str) -> bool:
 
 
 def fetch(url: str, referer: str | None = None, attempts: int = FETCH_ATTEMPTS,
-          timeout: float = FETCH_TIMEOUT_S) -> bytes:
-    """GET with the browser header set, backing off on a throttle.
+          timeout: float = FETCH_TIMEOUT_S, body: dict | None = None) -> bytes:
+    """GET with the browser header set, backing off on a throttle. With `body`, POST it as JSON.
 
     Raises after the final attempt rather than returning empty. A run that could
     not read the agency is not a run that found no data, and the two must never
@@ -215,11 +216,15 @@ def fetch(url: str, referer: str | None = None, attempts: int = FETCH_ATTEMPTS,
     headers = headers_for(url)
     if referer:
         headers["Referer"] = referer
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
 
     delay = BACKOFF_FIRST_S
     for attempt in range(1, attempts + 1):
         try:
-            request = urllib.request.Request(url, headers=headers)
+            request = urllib.request.Request(url, data=data, headers=headers)
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read()
         except urllib.error.HTTPError as exc:

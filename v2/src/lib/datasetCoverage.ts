@@ -356,6 +356,9 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- CBP's land border waits (added Dec 29 2026) ----------------------------
   "border-waits":
     official("US Customs and Border Protection's wait at each land crossing on the Canadian and Mexican borders, by lane, as CBP's border wait times feed last posted it, with the hour CBP gives. The usual wait for a weekday and hour is the average of the hourly figures read since December 2026, with how many there were. A lane CBP hasn't updated or has closed has no figure here."),
+  // --- CBP airport passport-control waits (added Dec 29 2026) -----------------
+  "cbp-airport-waits":
+    official("How long arriving passengers took to clear passport control at US airports since May 2023, hour by hour and terminal by terminal, US citizens and everyone else apart, from CBP's Airport Wait Times. The time to collect bags and get through the rest of the airport isn't in it. CBP publishes it about two days behind and can revise recent days."),
   // --- ICE detention statistics (added Dec 21 2026) ---------------------------
   "ice-detention":
     official("People held in ICE detention on an average day and the average length of a stay, each month since October 2018, by the agency that made the arrest and by criminal history, and each detention facility's figures for the newest fiscal year, from ICE's own detention statistics workbooks. Totals only, as ICE publishes them; ICE posts them every few months, so the newest month can trail by several."),
@@ -596,6 +599,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "ice-detention": "ICE detention statistics",
   "cbp-encounters": "CBP border encounters",
   "border-waits": "CBP border waits",
+  "cbp-airport-waits": "CBP airport wait times",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   "uscis-h2a-hub": "USCIS H-2A Employer Data Hub",
   onet: "O*NET occupation data",

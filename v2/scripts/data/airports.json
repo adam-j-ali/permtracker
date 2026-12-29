@@ -1,0 +1,327 @@
+{
+ "_about": "The US airports CBP publishes passport-control waits for (its list on Dec 29 2026), with the names people use. `words` are other ways people type one. Read by the site; scripts/ingest_airport_waits.py warns about a code this list doesn't have.",
+ "airports": [
+  {
+   "code": "ATL",
+   "name": "Atlanta Hartsfield-Jackson",
+   "city": "Atlanta",
+   "state": "Georgia",
+   "words": "hartsfield"
+  },
+  {
+   "code": "AUS",
+   "name": "Austin-Bergstrom",
+   "city": "Austin",
+   "state": "Texas",
+   "words": ""
+  },
+  {
+   "code": "BNA",
+   "name": "Nashville",
+   "city": "Nashville",
+   "state": "Tennessee",
+   "words": ""
+  },
+  {
+   "code": "BOS",
+   "name": "Boston Logan",
+   "city": "Boston",
+   "state": "Massachusetts",
+   "words": "logan"
+  },
+  {
+   "code": "BWI",
+   "name": "Baltimore/Washington",
+   "city": "Baltimore",
+   "state": "Maryland",
+   "words": "thurgood marshall"
+  },
+  {
+   "code": "CLT",
+   "name": "Charlotte Douglas",
+   "city": "Charlotte",
+   "state": "North Carolina",
+   "words": ""
+  },
+  {
+   "code": "CVG",
+   "name": "Cincinnati/Northern Kentucky",
+   "city": "Cincinnati",
+   "state": "Kentucky",
+   "words": ""
+  },
+  {
+   "code": "DEN",
+   "name": "Denver",
+   "city": "Denver",
+   "state": "Colorado",
+   "words": ""
+  },
+  {
+   "code": "DFW",
+   "name": "Dallas/Fort Worth",
+   "city": "Dallas",
+   "state": "Texas",
+   "words": "fort worth"
+  },
+  {
+   "code": "DTW",
+   "name": "Detroit Metro",
+   "city": "Detroit",
+   "state": "Michigan",
+   "words": "wayne county"
+  },
+  {
+   "code": "EWR",
+   "name": "Newark Liberty",
+   "city": "Newark",
+   "state": "New Jersey",
+   "words": "new york"
+  },
+  {
+   "code": "FAT",
+   "name": "Fresno Yosemite",
+   "city": "Fresno",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "FLL",
+   "name": "Fort Lauderdale-Hollywood",
+   "city": "Fort Lauderdale",
+   "state": "Florida",
+   "words": "hollywood"
+  },
+  {
+   "code": "GUM",
+   "name": "Guam (Won Pat)",
+   "city": "Hagatna",
+   "state": "Guam",
+   "words": "guam"
+  },
+  {
+   "code": "HNL",
+   "name": "Honolulu (Inouye)",
+   "city": "Honolulu",
+   "state": "Hawaii",
+   "words": ""
+  },
+  {
+   "code": "IAD",
+   "name": "Washington Dulles",
+   "city": "Washington",
+   "state": "Virginia",
+   "words": "dulles dc"
+  },
+  {
+   "code": "IAH",
+   "name": "Houston George Bush",
+   "city": "Houston",
+   "state": "Texas",
+   "words": "intercontinental"
+  },
+  {
+   "code": "JFK",
+   "name": "New York JFK",
+   "city": "New York",
+   "state": "New York",
+   "words": "kennedy nyc"
+  },
+  {
+   "code": "LAS",
+   "name": "Las Vegas (Harry Reid)",
+   "city": "Las Vegas",
+   "state": "Nevada",
+   "words": "mccarran"
+  },
+  {
+   "code": "LAX",
+   "name": "Los Angeles",
+   "city": "Los Angeles",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "MCO",
+   "name": "Orlando",
+   "city": "Orlando",
+   "state": "Florida",
+   "words": ""
+  },
+  {
+   "code": "MDW",
+   "name": "Chicago Midway",
+   "city": "Chicago",
+   "state": "Illinois",
+   "words": ""
+  },
+  {
+   "code": "MIA",
+   "name": "Miami",
+   "city": "Miami",
+   "state": "Florida",
+   "words": ""
+  },
+  {
+   "code": "MSP",
+   "name": "Minneapolis-Saint Paul",
+   "city": "Minneapolis",
+   "state": "Minnesota",
+   "words": "saint paul st paul"
+  },
+  {
+   "code": "OAK",
+   "name": "Oakland",
+   "city": "Oakland",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "ONT",
+   "name": "Ontario (California)",
+   "city": "Ontario",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "ORD",
+   "name": "Chicago O'Hare",
+   "city": "Chicago",
+   "state": "Illinois",
+   "words": "ohare o hare"
+  },
+  {
+   "code": "PBI",
+   "name": "Palm Beach",
+   "city": "West Palm Beach",
+   "state": "Florida",
+   "words": ""
+  },
+  {
+   "code": "PDX",
+   "name": "Portland",
+   "city": "Portland",
+   "state": "Oregon",
+   "words": ""
+  },
+  {
+   "code": "PHL",
+   "name": "Philadelphia",
+   "city": "Philadelphia",
+   "state": "Pennsylvania",
+   "words": "philly"
+  },
+  {
+   "code": "PHX",
+   "name": "Phoenix Sky Harbor",
+   "city": "Phoenix",
+   "state": "Arizona",
+   "words": ""
+  },
+  {
+   "code": "PVD",
+   "name": "Providence (T. F. Green)",
+   "city": "Providence",
+   "state": "Rhode Island",
+   "words": "warwick"
+  },
+  {
+   "code": "RDU",
+   "name": "Raleigh-Durham",
+   "city": "Raleigh",
+   "state": "North Carolina",
+   "words": ""
+  },
+  {
+   "code": "SAN",
+   "name": "San Diego",
+   "city": "San Diego",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "SAT",
+   "name": "San Antonio",
+   "city": "San Antonio",
+   "state": "Texas",
+   "words": ""
+  },
+  {
+   "code": "SEA",
+   "name": "Seattle-Tacoma",
+   "city": "Seattle",
+   "state": "Washington",
+   "words": "sea-tac seatac"
+  },
+  {
+   "code": "SFB",
+   "name": "Orlando Sanford",
+   "city": "Sanford",
+   "state": "Florida",
+   "words": ""
+  },
+  {
+   "code": "SFO",
+   "name": "San Francisco",
+   "city": "San Francisco",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "SJC",
+   "name": "San Jose (Mineta)",
+   "city": "San Jose",
+   "state": "California",
+   "words": "mineta"
+  },
+  {
+   "code": "SJU",
+   "name": "San Juan (Luis Munoz Marin)",
+   "city": "San Juan",
+   "state": "Puerto Rico",
+   "words": ""
+  },
+  {
+   "code": "SLC",
+   "name": "Salt Lake City",
+   "city": "Salt Lake City",
+   "state": "Utah",
+   "words": ""
+  },
+  {
+   "code": "SMF",
+   "name": "Sacramento",
+   "city": "Sacramento",
+   "state": "California",
+   "words": ""
+  },
+  {
+   "code": "SNA",
+   "name": "Orange County (John Wayne)",
+   "city": "Santa Ana",
+   "state": "California",
+   "words": "john wayne orange county"
+  },
+  {
+   "code": "SPN",
+   "name": "Saipan",
+   "city": "Saipan",
+   "state": "Northern Mariana Islands",
+   "words": ""
+  },
+  {
+   "code": "STL",
+   "name": "St. Louis Lambert",
+   "city": "St. Louis",
+   "state": "Missouri",
+   "words": "saint louis lambert"
+  },
+  {
+   "code": "TPA",
+   "name": "Tampa",
+   "city": "Tampa",
+   "state": "Florida",
+   "words": ""
+  }
+ ]
+}

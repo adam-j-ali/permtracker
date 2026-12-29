@@ -19,6 +19,8 @@ import { FORM_SAID, trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { FIELD_OFFICES, isCenter, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
 import questionMap from "../../../scripts/data/question_map.json";
 
@@ -112,6 +114,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/immigration-appeals": "bia appeal appeals board of immigration appeals eoir how long wait time pending backlog appeal immigration judge decision remand remanded dismissed affirmed bond appeal motion to reopen reconsider i-130 denied denial eoir-26 eoir-29 detained removal order",
   "/border-wait-times": "border wait times crossing crossings port of entry how long lanes open now usual cars pedestrian walking trucks sentri nexus ready lane fast cbp canada mexico bridge tunnel thousand islands alexandria bay lansdowne pacific highway blaine surrey peace arch point roberts delta lewiston queenston buffalo fort erie rainbow niagara falls whirlpool calais ferry st stephen international avenue milltown champlain lacolle derby line 91 stanstead ambassador detroit windsor gordie howe tunnel highgate springs saint armand houlton woodstock frances jackman armstrong lynden aldergrove madawaska edmundston massena cornwall norton stanhope ogdensburg prescott pembina emerson blue water port huron sarnia sault ste marie sumas abbotsford sweetgrass coutts andrade algodones brownsville b m matamoros gateway indios lucio blanco veterans americas el paso ciudad juarez del norte stanton street ysleta hancock porvenir calexico east mexicali west columbus puerto palomas rio acuna douglas agua prieta eagle pass piedras negras ii anzalduas mission reynosa hidalgo pharr laredo nuevo colombia solidarity world trade lukeville sonoyta tornillo guadalupe naco nogales deconcini mariposa morley gate otay mesa san diego tijuana donna bravo progreso grande city camargo roma miguel aleman luis colorado ysidro cross border xpress pedwest presidio ojinaga santa teresa jeronimo tecate",
   "/border-encounters": "border encounters cbp border patrol apprehensions crossings migrants southwest border northern border mexico canada families unaccompanied children by country by state monthly statistics",
+  "/airport-wait-times": "airport immigration customs passport control wait times queue line how long at the airport cbp arrivals jfk sfo lax ord ewr iad sea dfw atl bos mia iah new york san francisco los angeles chicago newark dulles seattle dallas atlanta boston miami houston",
   "/ice-detention": "ice detention detained detainees immigration jail detention center facility facilities how many people held average daily population adp length of stay cbp border patrol arrests criminal history",
   "/immigration-courts/explore": "immigration court decisions eoir data explore explorer raw data download csv by court by judge by year by nationality country detained custody released lawyer attorney representation represented in absentia removal relief voluntary departure terminated case type credible fear outcome outcomes compare judges courts every case list of cases one by one pending waiting cases next hearing date hearing dates",
   "/perm-layoff-disclosures": "layoff layoffs laid off reduction rif disclosed reported question g12 item 12 656.17(k) six months notify consider employers microsoft perm application",
@@ -275,6 +278,14 @@ export function staticIndex(): SiteIndexEntry[] {
     );
   }
   // The places USCIS posts times for outside the quarterly file ("scops processing time", "ipo eb-5").
+  for (const code of IMMIGRATION_STATES) {
+    const name = US_STATE_NAMES[code]!;
+    add(
+      { href: immigrationStatePath(code), name: `${name}: immigration offices and courts` },
+      "USCIS offices",
+      `${code} ${name} uscis field office immigration court asylum office n400 i485 wait serves my state`,
+    );
+  }
   for (const o of POSTED_PLACES) {
     add({ href: `/i485-by-field-office/${o.slug}`, name: `${o.name}: posted times` }, "USCIS offices", `${o.code} uscis processing time posted forms how long`);
   }

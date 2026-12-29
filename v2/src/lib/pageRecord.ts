@@ -593,6 +593,21 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
   },
   {
+    path: "/immigration-by-state",
+    sitemap: 147,
+    card: "immigration-by-state",
+    llms: "data",
+    about:
+      "Which USCIS field offices and asylum offices serve each state, the District of Columbia, Puerto Rico, Guam and the U.S. Virgin Islands, by USCIS's own list of ZIP codes, with a page for each.",
+  },
+  {
+    path: "/immigration-by-state/texas",
+    llms: "data",
+    family: "One page per state on its immigration offices and courts",
+    about:
+      "A page for each state at /immigration-by-state/<state> (for example texas, georgia, north-dakota): every USCIS field office that serves it, those outside the state included, with the counties each serves, the posted N-400 and family-based I-485 times and the waiting N-400s, I-130s and I-485s; its immigration courts with their waiting cases; its asylum office; ICE detention in the state; and its PERM certifications, top employers, top jobs and newest month's layoff notices.",
+  },
+  {
     path: "/tools/cspa-age-calculator",
     sitemap: 64,
     card: "cspa-age-calculator",
@@ -802,7 +817,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/border-wait-times",
-    sitemap: 147,
+    sitemap: 148,
     card: "border-wait-times",
     llms: "data",
     about:
@@ -822,6 +837,21 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     about:
       "US Customs and Border Protection's encounters at the borders each month since October 2020: the southwest border, the northern border and airports and seaports, by group (single adults, families, unaccompanied children, accompanied minors), with each citizenship's and each state's encounters over the last 12 months, from CBP's own nationwide encounter files. An encounter is an event, so a person met twice counts twice. Counts only; no person is named.",
+  },
+  {
+    path: "/airport-wait-times",
+    sitemap: 149,
+    card: "airport-wait-times",
+    llms: "data",
+    about:
+      "How long arriving passengers took to clear passport control at 46 US airports, from US Customs and Border Protection's Airport Wait Times: each airport's average wait for non-US passengers and for US citizens over the newest four weeks, the longest first. It counts passport control only, not bags or the walk through the airport, and runs about two days behind.",
+  },
+  {
+    path: "/airport-wait-times/jfk",
+    llms: "data",
+    family: "One page per US airport's passport control waits",
+    about:
+      "A page for each US airport CBP publishes waits for, at /airport-wait-times/<code> (jfk, sfo, lax, ord, ewr and the rest): the usual wait of non-US passengers and of US citizens, the best and worst hours to land, by hour, weekday, month since May 2023 and terminal, and the longest wait of the last four weeks, from CBP's own figures.",
   },
   {
     path: "/ice-detention",

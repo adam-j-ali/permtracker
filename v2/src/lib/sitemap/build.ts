@@ -50,12 +50,14 @@ import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
+import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
 import { FIELD_OFFICES, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { CROSSINGS, crossingHref } from "@/lib/borderWaits";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getVisaWaits } from "@/lib/db/visaWaits";
+import { AIRPORTS, airportHref } from "@/lib/airportWaits";
 import { countryWaitHref, hasFigure, waitCountries } from "@/lib/visaWaitCountries";
 import { shownCourts } from "@/lib/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
@@ -378,6 +380,7 @@ export async function pagesEntries(): Promise<Entry[]> {
   // and their cards are the record's (src/lib/pageRecord.ts).
   const after: Record<string, Entry[]> = {
     "/border-wait-times": CROSSINGS.map((c) => ({ url: `${base}${crossingHref(c.slug)}`, lastModified: at("/border-wait-times/[crossing]") })),
+    "/airport-wait-times": AIRPORTS.map((a) => ({ url: `${base}${airportHref(a.code)}`, lastModified: at("/airport-wait-times/[airport]") })),
     "/visa-wait-times": waitPaths.map((p) => ({ url: `${base}${p}`, lastModified: at("/visa-wait-times/[country]") })),
     // A page per consulate State's tables name, from the same read the index makes; then each immigration court, each
     // judge and each receipt block, from the reads their pages make.
@@ -412,6 +415,10 @@ export async function pagesEntries(): Promise<Entry[]> {
     "/i485-by-field-office": [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({
       url: `${base}/i485-by-field-office/${o.slug}`,
       lastModified: at("/i485-by-field-office/[office]"),
+    })),
+    "/immigration-by-state": IMMIGRATION_STATES.map((code) => ({
+      url: `${base}${immigrationStatePath(code)}`,
+      lastModified: at("/immigration-by-state/[state]"),
     })),
     "/n400-by-field-office": FIELD_OFFICES.map((o) => ({
       url: `${base}${N400_OFFICES_PATH}/${o.slug}`,

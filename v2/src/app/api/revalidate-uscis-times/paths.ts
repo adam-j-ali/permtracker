@@ -48,6 +48,7 @@ export const USCIS_TIMES_PAGES = [
 export const USCIS_TIMES_PAGE_FAMILIES = [
   "/(site)/(public)/i485-by-field-office/[office]",
   "/(site)/(public)/n400-by-field-office/[office]",
+  "/(site)/(public)/immigration-by-state/[state]",
   "/(site)/(public)/uscis-processing-times/[form]",
   // Each form's month page prints that month's posting beside the reported cases.
   "/(site)/(public)/uscis-processing-times/[form]/[month]",

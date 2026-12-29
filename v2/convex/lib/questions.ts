@@ -216,14 +216,17 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
   };
 }
 
-function listedQuestion(text: string): TypedQuestion | null {
+/** The question whose wording fits with the most parts, the list's first on a tie, and how many parts that was. */
+function closestWording(text: string): { q: TypedQuestion; parts: number } | null {
   let best: { q: TypedQuestion; parts: number } | null = null;
   for (const { q, parts } of WORDINGS) {
     if (best && parts.length <= best.parts) continue;
     if (parts.every((part) => part.some((w) => text.includes(w)))) best = { q, parts: parts.length };
   }
-  return best?.q ?? null;
+  return best;
 }
+
+const listedQuestion = (text: string): TypedQuestion | null => closestWording(text)?.q ?? null;
 
 const ASKING = /^(how|when|what|whats|why|can|could|does|do|did|is|are|am|will|would|should|has|have|which|who|where|if|my|any|anyone)\b/;
 
@@ -233,6 +236,12 @@ export function readsAsQuestion(line: string): boolean {
   const text = normalizeText(line);
   return ASKING.test(text) && text.split(" ").length >= 4;
 }
+
+/** A wording this long fits a line by its subject and what's asked of it, so no "how" or "can" is needed. */
+const CLOSE_PARTS = 3;
+
+/** Whether a line asks a listed question without reading as one ("travel h-1b without advance parole"). */
+export const fitsAQuestionClosely = (line: string): boolean => (closestWording(wordsOf(line))?.parts ?? 0) >= CLOSE_PARTS;
 
 /** The steps in the road's order, each with its heading and the keys the list files its questions under. */
 const STEPS: readonly { name: string; keys: readonly string[] }[] = [

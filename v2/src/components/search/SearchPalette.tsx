@@ -41,7 +41,7 @@ import { useCourtPages } from "@/lib/search/courtPageList";
 import { courtPageNote } from "@/lib/search/courtPages";
 import { shapedPage } from "@/lib/search/shapedPage";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
-import { listedId, questionFor, readsAsQuestion, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
+import { listedId, questionComesFirst, questionFor, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
 import { socTitleLabel, useSocTitles } from "@/lib/search/socTitleList";
 import { GROUPS } from "@/lib/siteMap";
 import { useNameSuggestions } from "@/components/search/DidYouMean";
@@ -507,7 +507,7 @@ export function SearchPalette({
         { heading: "Articles", rows: articleRows },
       ].filter((g) => g.rows.length > 0);
     }
-    // The question the line asks, however it's worded: first when the line reads as one, else among the rest.
+    // The question the line asks, however it's worded: first when the line reads as one or fits one closely, else last.
     const asked = questionFor(ranked);
     // Its row is the answer's own: a question about one office, or one filing month, carries that page and that name,
     // and the month's is in no list.
@@ -547,7 +547,7 @@ export function SearchPalette({
         .filter((g) => g.rows.length > 0);
       return [...here([{ kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label }]), ...others];
     }
-    if (readsAsQuestion(ranked)) return [...here([...question, ...namedRows]), ...matched];
+    if (questionComesFirst(ranked)) return [...here([...question, ...namedRows]), ...matched];
     return namedRows.length > 0 ? [...here([...namedRows, ...question]), ...matched] : [...matched, ...here(question)];
   }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, socTitles, cityRows, courtRows]);
 

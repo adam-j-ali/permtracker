@@ -7,7 +7,7 @@ import { normalizeText } from "@/lib/fuzzy";
 import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
-import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { NAMED_WHOLE } from "@/lib/search/searchedAs";
 import { socAsked } from "@/lib/search/socAsked";
 import { formAnchor } from "@/lib/formEditions";
 import { FORM_PAGES } from "@/lib/uscisForms";
@@ -57,9 +57,6 @@ function monthIn(text: string): { month: string; said: string } | null {
   if (n === 0) return null;
   return { month: `${m[2]}-${String(n).padStart(2, "0")}`, said: `${MONTH_NAMES[n - 1]} ${m[2]}` };
 }
-
-/** A line a page names whole (searchedAs.ts) is that page's. */
-const NAMED_WHOLE = new Set(Object.values(SEARCHED_AS).flat());
 
 /** The ways people end "<form or everyday name> tracker", shortest first: a name can end in "status" itself. */
 const TRACKING = [

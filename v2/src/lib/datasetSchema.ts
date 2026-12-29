@@ -64,6 +64,7 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "cbp-encounters": { basedOn: CBP_NATIONWIDE_ENCOUNTERS },
   // CBP's own wait feed, averaged by hour here.
   "border-waits": { basedOn: "https://bwt.cbp.gov/" },
+  "cbp-airport-waits": { basedOn: "https://awt.cbp.gov/" },
   // O*NET's occupations, joined to DOL's files here.
   onet: { basedOn: "https://www.onetonline.org/" },
   // USCIS's Case Status page, checked for a spread of receipt numbers every day.

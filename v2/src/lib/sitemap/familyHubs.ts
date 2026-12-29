@@ -76,6 +76,10 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
     hub: "/border-wait-times",
     owed: `The list of crossings renders every row, with a pager and a search box (CrossingList). ${UNTESTED}`,
   },
+  "/airport-wait-times/[airport]": {
+    hub: "/airport-wait-times",
+    owed: `The list renders every airport's row, with a pager and a search box. ${UNTESTED}`,
+  },
   "/visa-wait-times/[country]": {
     hub: "/visa-wait-times",
     owed: `The list of countries renders every row, with a pager and a search box (CountryWaitList). ${UNTESTED}`,
@@ -93,6 +97,7 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
   },
   "/i485-by-field-office/[office]": { hub: "/i485-by-field-office", owed: UNTESTED },
   "/n400-by-field-office/[office]": { hub: "/n400-by-field-office", owed: UNTESTED },
+  "/immigration-by-state/[state]": { hub: "/immigration-by-state", owed: UNTESTED },
   "/immigration-courts/[court]": {
     hub: "/immigration-courts",
     owed: `The index lists every court, every link kept in the HTML (ListPages). ${UNTESTED}`,

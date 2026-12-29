@@ -8,7 +8,7 @@ vi.mock("server-only", () => ({}));
 
 import { postsHref, postsNamed } from "@/lib/consular/postNamed";
 import { rankGroups } from "@/lib/search/paletteRank";
-import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "@/lib/search/questions";
+import { questionComesFirst, questionFor, TYPED_QUESTIONS } from "@/lib/search/questions";
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
 import { shapedPage } from "@/lib/search/shapedPage";
 import { staticIndex } from "@/lib/search/siteIndex";
@@ -25,7 +25,7 @@ function first(line: string): string | undefined {
   const shaped = shapedPage(line, NOW, CITIES);
   if (shaped) return shaped.href;
   const asked = questionFor(line, NOW);
-  if (asked && readsAsQuestion(line)) return asked.page;
+  if (asked && questionComesFirst(line)) return asked.page;
   const consulates = postsNamed(line);
   if (consulates) return postsHref(consulates);
   return rankGroups<{ href: string; name: string }>(line, [
@@ -64,6 +64,7 @@ const SHAPED: readonly [string, string][] = [
   ["uscis i-864a form edition", "/uscis-form-editions#i-864a"],
   ["naturalization edition date", "/uscis-form-editions#n-400"],
   ["n400 version date", "/uscis-form-editions#n-400"],
+  ["travel h-1b without advance parole", "/guides/travel-while-i-485-is-pending#can-i-travel-on-h-1b-or-l-1-without-advance-parole"],
 ];
 
 describe("the words people type open their page first", () => {

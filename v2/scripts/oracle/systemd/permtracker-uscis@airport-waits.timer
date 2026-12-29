@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule for permtracker-uscis@airport-waits
+# CBP's airport passport-control waits, once a day: CBP publishes them about two
+# days behind. Persistent: a missed morning is read at the next boot.
+[Timer]
+OnCalendar=*-*-* 06:40:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@airport-waits.service
+
+[Install]
+WantedBy=timers.target

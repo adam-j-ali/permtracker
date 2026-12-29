@@ -83,6 +83,7 @@ export type DataSection =
   | "awaiting-visa"
   | "niw-time"
   | "i485-offices"
+  | "state-offices"
   | "uscis-account-reader"
   | "nvc-waiting-list"
   | "nvc-times"
@@ -91,6 +92,7 @@ export type DataSection =
   | "consulate-interview"
   | "visa-wait-times"
   | "border-wait-times"
+  | "airport-wait-times"
   | "visa-refusals"
   | "ceac-status"
   | "admin-processing"
@@ -316,6 +318,7 @@ export const SECTIONS: DataNavSection[] = [
 
   s("by-state", "Breakdowns", "By state", "/perm-by-state"),
   s("by-city", "Breakdowns", "By city", "/perm-cities"),
+  s("state-offices", "Breakdowns", "Offices and courts by state", "/immigration-by-state"),
   s("by-industry", "Breakdowns", "By industry", "/perm-industries"),
   s("by-country", "Breakdowns", "By citizenship", "/perm-countries"),
 
@@ -338,6 +341,8 @@ export const SECTIONS: DataNavSection[] = [
   s("h4", "Other visas", "H-4 visa and work permit", "/h-4-visa"),
   // A trip over the land border: the crossing an H-1B or TN worker makes on a visa, so it sits with the other visas.
   s("border-wait-times", "Other visas", "Border wait times", "/border-wait-times"),
+  // Coming back through an airport, the other half of a trip for a stamp.
+  s("airport-wait-times", "Other visas", "Airport wait times", "/airport-wait-times"),
   // Protection and the courts in a group of their own (Dec 14 2026): immigration court, asylum, Temporary Protected
   // Status and DACA, the roads that don't start with an employer or a relative.
   s("immigration-courts", "Asylum, TPS and DACA", "Immigration court backlog", "/immigration-courts"),

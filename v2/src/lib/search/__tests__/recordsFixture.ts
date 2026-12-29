@@ -6,7 +6,7 @@
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
  * scripts/ingest_sevp_top_employers.py; sevp_schools: scripts/ingest_sevp_schools.py; visa_bulletins: scripts/ingest_visa_bulletin.py; uscis_chart_months: scripts/ingest_uscis_charts.py; ice_detention_months and
  * ice_facilities: scripts/ingest_ice_detention.py; cbp_encounters: scripts/ingest_cbp_encounters.py; reported_cases and
- * reported_steps: scripts/build_reported_cases.py), from a few rows
+ * reported_steps: scripts/build_reported_cases.py; airport_wait_days: scripts/ingest_airport_waits.py), from a few rows
  * worked out by hand below.
  */
 
@@ -726,6 +726,15 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('2026-11', 'Southwest Land Border', 'TX', 'Single Adults', 'MEXICO', 'Title 8', 2027, 4200),
       ('2026-11', 'Northern Land Border', 'WA', 'FMUA', 'CANADA', 'Title 8', 2027, 35),
       ('2026-10', 'Other', 'FL', 'UAC', 'GUATEMALA', 'Title 8', 2027, 12);
+
+    CREATE TABLE airport_wait_days (airport TEXT NOT NULL, terminal TEXT NOT NULL, day TEXT NOT NULL,
+      terminal_name TEXT NOT NULL, flights INTEGER NOT NULL, passengers INTEGER NOT NULL, non_pax INTEGER NOT NULL,
+      non_sum INTEGER NOT NULL, non_max INTEGER NOT NULL, us_pax INTEGER NOT NULL, us_sum INTEGER NOT NULL,
+      PRIMARY KEY (airport, terminal, day));
+    INSERT INTO airport_wait_days VALUES
+      ('JFK', 'A471', '2026-12-27', 'Terminal 4 (IAT)', 30, 900, 600, 19800, 61, 300, 3000),
+      ('JFK', 'A477', '2026-12-26', 'Terminal 1', 12, 300, 200, 4000, 40, 100, 600),
+      ('SFO', 'A281', '2026-12-27', 'Terminal G', 8, 150, 0, 0, 0, 150, 900);
 
     CREATE TABLE eoir_appeal_counts (fy_filed INTEGER, fy_decided INTEGER, kind TEXT NOT NULL, filed_by TEXT NOT NULL,
       custody TEXT NOT NULL, outcome TEXT NOT NULL, decision TEXT, nationality TEXT, appeals INTEGER NOT NULL);
