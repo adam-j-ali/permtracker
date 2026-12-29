@@ -24,6 +24,8 @@ const WIDTH = 1600;
 const HEIGHT = 1200;
 /** Inside the 1600x900 and 1200x1200 crops, with room around it. */
 const DRAWN = 1120;
+/** A picture's own frame leaves out part of its shadow: this much more on each side holds it whole. */
+const ROOM = 0.1;
 export const CREDIT = "Drawing: PERM Tracker";
 
 /** What each picture shows, for someone who can't see it. */
@@ -85,8 +87,11 @@ for (const file of readdirSync(POSTS).filter((f) => f.endsWith(".mdx"))) {
   const { picture } = matter(text).data;
   if (!picture || (only.length && !only.includes(slug))) continue;
   if (!grounds[picture] || !SHOWS[picture]) throw new Error(`${slug}: no picture called "${picture}"`);
-  const svg = readFileSync(join(ROOT, "public/images/bold", `${picture}.svg`));
-  const art = await sharp(svg, { density: 420 }).resize({ width: DRAWN }).png().toBuffer({ resolveWithObject: true });
+  const svg = readFileSync(join(ROOT, "public/images/bold", `${picture}.svg`), "utf8").replace(/viewBox="([^"]+)"/, (_, box) => {
+    const [x, y, w, h] = box.split(" ").map(Number);
+    return `viewBox="${[x - w * ROOM, y - h * ROOM, w * (1 + 2 * ROOM), h * (1 + 2 * ROOM)].join(" ")}"`;
+  });
+  const art = await sharp(Buffer.from(svg), { density: 420 }).resize({ width: Math.round(DRAWN * (1 + 2 * ROOM)) }).png().toBuffer({ resolveWithObject: true });
   const src = `/images/content/heroes/changelog/${slug}.webp`;
   await sharp({ create: { width: WIDTH, height: HEIGHT, channels: 3, background: grounds[picture] } })
     .composite([{ input: art.data, left: (WIDTH - art.info.width) / 2, top: Math.round((HEIGHT - art.info.height) / 2) }])

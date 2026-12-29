@@ -2667,5 +2667,10 @@
     "drawing": "plane",
     "credit": "Drawing: PERM Tracker",
     "alt": "An airplane"
+  },
+  "changelog/when-your-n-400-is-likely-decided": {
+    "drawing": "map",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded map with a pin and a route"
   }
 }

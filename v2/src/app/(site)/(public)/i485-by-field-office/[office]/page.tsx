@@ -750,6 +750,11 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   <Link href="/uscis-processing-times/i-485" className="link font-bold">
                     <KeepWhole>{"Every I-485 time USCIS posts"}</KeepWhole>
                   </Link>
+                </p>{" "}
+                <p className="text-base">
+                  <Link href="/uscis-processing-times/i-485#still-waiting" className="link inline-flex min-h-11 items-center font-bold">
+                    <KeepWhole>{"When will the I-485s filed the month you did be decided?"}</KeepWhole>
+                  </Link>
                 </p>
               </OfficeGroupPanel>
             ) : null}{" "}
