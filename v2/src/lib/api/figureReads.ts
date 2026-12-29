@@ -1511,7 +1511,7 @@ export async function readBorderWaits(crossingInput?: string | null): Promise<Re
 /* The N-400 at each field office                                      */
 /* ------------------------------------------------------------------ */
 
-const N400_SOURCE = `${USCIS}'s quarterly N-400 counts by field office, its monthly report and its posted times; the months ahead are PERM Tracker's estimate.`;
+const N400_SOURCE = `${USCIS}: quarterly N-400 counts by field office, the monthly report and the posted times. The months ahead are PERM Tracker's estimate.`;
 const FILED_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
 
 /**
