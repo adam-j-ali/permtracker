@@ -27,7 +27,7 @@ describe("the shortest wait in a country", () => {
   it("says each visa's shortest wait and where, and says no figure where State printed none", () => {
     const newest = [cell("Hyderabad", "B1/B2", 40), cell("Kolkata", "B1/B2", 90), cell("Kolkata", "H,L,O,P,Q", null)];
     expect(countryAnswer("India", ["Hyderabad", "Kolkata"], newest, "2026-12-18")).toBe(
-      "Shortest waits in India on December 18, 2026: visitor 40 days at Hyderabad, student no figure, work no figure.",
+      "Shortest waits in India, December 18, 2026: visitor 40 days at Hyderabad, student and work no figure.",
     );
   });
 

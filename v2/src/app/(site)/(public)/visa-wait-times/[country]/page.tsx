@@ -165,7 +165,10 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
           />
         ) : (
           <ul className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {kinds.map(({ id, cells, shortest }) => (
+            {kinds.map(({ id, cells, shortest }) => {
+              // Where every consulate with a figure ties, none is the shortest one.
+              const marked = shortest && shortest.posts.length < cells.filter((c) => waitBarDays(c) !== null).length ? shortest.days : null;
+              return (
               <Fragment key={id}>
                 <li className="object min-w-0 p-4 sm:p-5">
                   <h3 className="font-heading text-lg font-bold">{keepWhole(VISA_LABEL[id])}</h3>{" "}
@@ -174,12 +177,13 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
                     className="mt-3"
                     max={longest}
                     rows={cells.map((c) =>
-                      waitRow(c, longest, reading, names, { href: pageOf.get(c.post), shortest: waitBarDays(c) !== null && waitBarDays(c) === shortest?.days }),
+                      waitRow(c, longest, reading, names, { href: pageOf.get(c.post), shortest: marked !== null && waitBarDays(c) === marked }),
                     )}
                   />{" "}
                 </li>
               </Fragment>
-            ))}
+              );
+            })}
           </ul>
         )}{" "}
         <p className="mt-3 text-sm text-soft">State counts a month as 30 days and half a month as 15, weekends and holidays included.</p>

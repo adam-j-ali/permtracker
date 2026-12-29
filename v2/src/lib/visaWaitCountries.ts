@@ -105,20 +105,28 @@ export function postsWords(posts: readonly string[]): string {
   return `${posts[0]} and ${posts.length - 1} more`;
 }
 
-/** The page's first sentence: each kind's shortest wait, where, and State's date. */
+/**
+ * The page's first sentence: each kind's shortest wait and State's date, naming the consulate where one alone has it.
+ * Kinds with the same wait at the same place are said together, so it stays short.
+ */
 export function countryAnswer(country: string, posts: readonly string[], newest: readonly WaitCell[], reading: string): string {
   const day = longDate(reading) ?? reading;
   const kinds = shortestByKind(newest, posts);
   if (!kinds.some((k) => k.shortest)) return `State printed no visitor, student or work visa wait for ${theCountry(country)} on ${day}.`;
   const single = posts.length === 1;
-  const parts = kinds.map((k) => {
-    const wait = k.shortest ? k.shortest.words.toLowerCase() : "no figure";
-    const at = !single && k.shortest ? ` at ${postsWords(k.shortest.posts)}` : "";
-    return `${k.id} ${wait}${at}`;
-  });
-  const opening = single ? `Waits at ${posts[0]} on ${day}` : `Shortest waits in ${theCountry(country)} on ${day}`;
-  return `${opening}: ${parts.join(", ")}.`;
+  const said = new Map<string, string[]>();
+  for (const { id, shortest } of kinds) {
+    const at = !single && shortest?.posts.length === 1 ? ` at ${shortest.posts[0]}` : "";
+    const phrase = `${shortest ? shortest.words.toLowerCase() : "no figure"}${at}`;
+    said.set(phrase, [...(said.get(phrase) ?? []), id]);
+  }
+  const parts = [...said].map(([phrase, ids]) => `${listWords(ids)}${said.size === 1 ? " visas" : ""} ${phrase}`);
+  const opening = single ? `Waits at ${posts[0]}` : `Shortest waits in ${theCountry(country)}`;
+  return `${opening}, ${day}: ${parts.join(", ")}.`;
 }
+
+/** "visitor", "visitor and student", "visitor, student and work". */
+const listWords = (words: readonly string[]): string => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 
 export interface PostMonths {
   post: string;
