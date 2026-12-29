@@ -1017,6 +1017,8 @@ def record_run(
         )
         # "When did this script last finish cleanly" is asked by every freshness check, over a table that only grows.
         db.execute("CREATE INDEX IF NOT EXISTS ingest_runs_script ON ingest_runs (script, status, finished_at)")
+        # "Has anything loaded since then?" (lib_kept_reads.loaded_since, the morning check) walks the newest runs alone.
+        db.execute("CREATE INDEX IF NOT EXISTS ingest_runs_finished ON ingest_runs (finished_at)")
         now = int(time.time() * 1000)
         # Both columns are milliseconds. A caller may pass `time.time()` seconds:
         # anything below 1e11 has to be seconds (as milliseconds it would be 1973),
