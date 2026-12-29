@@ -41,7 +41,7 @@ export function StatusPath({
             </span>{" "}
             <div className={i < steps.length - 1 ? "pb-6" : ""}>
               {share ? (
-                <p className="text-sm text-soft">{`${share} of cases went on to`}</p>
+                <p className="text-sm text-soft">{`Next for ${share} of cases that moved`}</p>
               ) : (
                 <p className="text-sm text-soft">It starts with</p>
               )}{" "}

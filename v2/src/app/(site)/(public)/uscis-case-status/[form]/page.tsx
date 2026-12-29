@@ -36,7 +36,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { formEndingsOf } from "@/lib/uscis/formEndings";
-import { whatToDo } from "@/lib/uscis/statusGroups";
+import { EMPLOYER_FILED, whatToDoFor } from "@/lib/uscis/formNext";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { formView } from "@/lib/uscisBoard";
 import { FORM_FACES, trackerHref, trackerName, trackerTitle, TRACKER_FACES, TRACKER_FORMS } from "@/lib/uscisFormFaces";
@@ -99,7 +99,9 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
     },
     {
       q: `Where is my ${form} receipt number?`,
-      a: "At the top of the I-797 notice USCIS mailed after it accepted the filing, and in your USCIS online account if you filed online.",
+      a: EMPLOYER_FILED.has(form)
+        ? `On the I-797 notice USCIS sends after it accepts the filing. It goes to the employer or its lawyer${form === "I-140" ? ", or to you if you filed for yourself" : ""}, so ask them for the number.`
+        : "At the top of the I-797 notice USCIS mailed after it accepted the filing, and in your USCIS online account if you filed online.",
     },
   ];
   const nextSteps: LinkRow[] = [
@@ -157,7 +159,7 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
             steps={road}
             label={`The usual road for the ${form}, step by step`}
             hrefOf={(s) => statusHref(nextDoc, s)}
-            belowStep={whatToDo}
+            belowStep={(status) => whatToDoFor(form, status)}
           />{" "}
           {form === "I-130" ? <I130CategoryNote className="mt-3" /> : null}{" "}
           <NextStatusMethod doc={nextDoc} className="mt-3" />

@@ -114,12 +114,31 @@ export interface PathStep {
   others: NextStatus[];
 }
 
-/** A status no road continues past on its own page: the road stops there (a decision handed on, a card made). */
-const ROAD_ENDS = new Set(["Case Was Denied", "Case Was Rejected", "Withdrawal Acknowledgement Notice Was Sent"]);
+/** The kinds that end a case without giving it: a road goes into one only when most cases did. */
+const UNFAVORABLE = new Set(["denied", "withdrawn", "closed", "revoked", "rejected"]);
+/** What can follow an approval: the card, the document, the certificate or the ceremony, and the State Department. */
+const AFTER_APPROVAL =
+  /^(New )?Card |^Document |^Travel Document |^Oath Ceremony |Was Produced$|^(Replacement )?Certificate |Department of State$/;
+
+/**
+ * A later step is drawn only when at least one in LATER_STEP_ONE_IN of the cases that left the step before took it.
+ */
+const LATER_STEP_ONE_IN = 4;
+
+/**
+ * Whether the usual road can go from `from` to `to`. Past a decision it follows only what an approval leads to: a
+ * reopening or a revocation is some other case's road, whatever its share of the few that moved again.
+ */
+function onRoad(from: string, to: NextStatus, moves: number): boolean {
+  const before = groupOf(from) ?? "";
+  if (UNFAVORABLE.has(before)) return false;
+  if (before === "approved") return AFTER_APPROVAL.test(to.status);
+  return !UNFAVORABLE.has(groupOf(to.status) ?? "") || to.n * 2 > moves;
+}
 
 /**
  * A form's usual road from `start`: at each step the commonest next status (never "any other"), from the form's own
- * moves only, until a status has no moves of its own, ends a case, or comes round again. At most `steps` moves.
+ * moves only, until a status has no moves of its own, decides the case, or comes round again. At most `steps` moves.
  */
 export function mainPath(doc: NextStatusesDoc | null, form: string, start: string, steps = 4): PathStep[] {
   if (!doc) return [];
@@ -131,7 +150,11 @@ export function mainPath(doc: NextStatusesDoc | null, form: string, start: strin
   let entry: NextEntry | null = first;
   while (entry && out.length <= steps) {
     const here: NextEntry = entry;
-    const best: NextStatus | undefined = here.next.find((s) => s.status !== "" && !seen.has(s.status));
+    const from = out[out.length - 1]!.status;
+    const open = here.next.filter((s) => s.status !== "" && !seen.has(s.status));
+    // The first step is never an unlikely bad ending: a form that mixes many benefits (the I-131) would draw one.
+    const best: NextStatus | undefined =
+      out.length === 1 ? open.find((s) => onRoad(from, s, here.moves)) : open.slice(0, 1).find((s) => s.n * LATER_STEP_ONE_IN >= here.moves && onRoad(from, s, here.moves));
     if (!best) break;
     out.push({
       status: best.status,
@@ -141,7 +164,7 @@ export function mainPath(doc: NextStatusesDoc | null, form: string, start: strin
       others: here.next.filter((s) => s !== best).slice(0, 3),
     });
     seen.add(best.status);
-    entry = ROAD_ENDS.has(best.status) ? null : own(best.status);
+    entry = own(best.status);
   }
   return out.length > 1 ? out : [];
 }

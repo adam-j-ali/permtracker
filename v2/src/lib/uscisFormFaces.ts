@@ -88,7 +88,7 @@ export interface TrackerFace {
 export const TRACKER_FACES: Readonly<Record<string, TrackerFace>> = {
   "I-485": { tail: "Green Card", about: "The I-485 is the green card application filed inside the US, also called adjustment of status." },
   "I-765": { tag: "EAD", tail: "Work Permit", about: "The I-765 is the work permit application, also called an EAD or employment authorization." },
-  "I-140": { tail: "Petition", about: "The I-140 is the employer's green card petition, filed after DOL certifies the PERM, or by you for an NIW." },
+  "I-140": { tail: "Petition", about: "The I-140 is the employer's green card petition, often filed after DOL certifies a PERM, and without one for an NIW or EB-1." },
   "I-130": { tail: "Family Petition", about: "The I-130 is the family petition a citizen or green card holder files for a relative." },
   "I-131": { tag: "Advance Parole", about: "The I-131 asks for advance parole, a reentry permit or a refugee travel document." },
   "I-129": { tag: "H-1B", about: "The I-129 is the work visa petition an employer files for an H-1B, L-1, O-1 or other temporary worker." },

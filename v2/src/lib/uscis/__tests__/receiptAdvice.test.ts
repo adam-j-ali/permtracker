@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { receiptAdvice } from "../receiptAdvice";
+import { whatToDoFor } from "../formNext";
 import { whatToDo } from "../statusGroups";
 
 const DENIED = { form: "I-140", status: "Case Was Denied", usc_on: "2026-12-10" };
@@ -24,9 +25,9 @@ describe("the last day after a denial, on a typed receipt", () => {
   it("keeps the status's own line without USCIS's date, for a form with nothing to file, or under another wording", () => {
     const plain = whatToDo("Case Was Denied");
     expect(plain).not.toContain("last day");
-    expect(receiptAdvice({ ...DENIED, usc_on: null }, "2026-12-28")).toBe(plain);
-    expect(receiptAdvice({ ...DENIED, form: "I-821D" }, "2026-12-28")).toBe(plain);
-    expect(receiptAdvice({ ...DENIED, form: "I-589" }, "2026-12-28")).toBe(plain);
+    expect(receiptAdvice({ ...DENIED, usc_on: null }, "2026-12-28")).toBe(whatToDoFor(DENIED.form, "Case Was Denied"));
+    expect(receiptAdvice({ ...DENIED, form: "I-821D" }, "2026-12-28")).toBe(whatToDoFor("I-821D", "Case Was Denied"));
+    expect(receiptAdvice({ ...DENIED, form: "I-589" }, "2026-12-28")).toBe(whatToDoFor("I-589", "Case Was Denied"));
     expect(receiptAdvice({ ...DENIED, form: null }, "2026-12-28")).toBe(plain);
     expect(receiptAdvice({ ...DENIED, status: "Case Was Terminated" }, "2026-12-28")).toBe(whatToDo("Case Was Terminated"));
   });

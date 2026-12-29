@@ -8,20 +8,23 @@ import { CARD_TITLE } from "@/lib/pageTitle";
  * and scripts/audit_articles.py holds both directions). `skip` names a guide the page already links higher up.
  */
 export function GuidesFor({ page, skip = [] }: { page: string; skip?: readonly string[] }) {
-  const guides = Object.entries(data.pages as Record<string, string>)
-    .filter(([slug, explains]) => explains === page && !skip.includes(slug))
+  return <GuideRows guides={guidesOf(page).filter((g) => !skip.includes(g.slug))} />;
+}
+
+function guidesOf(page: string): { slug: string; title: string }[] {
+  return Object.entries(data.pages as Record<string, string>)
+    .filter(([, explains]) => explains === page)
     .flatMap(([slug]) => {
       const title = getPostBySlug("guides", slug)?.meta.title;
       return title ? [{ slug, title }] : [];
     });
-  return <GuideRows guides={guides} />;
 }
 
 const TAGGED_SHOWN = 6;
 
 /**
  * The guides about one form: those tagged with it, its main subject first (the first tag is what a guide is about). `fallback` names the
- * page whose guides fill in for a form that has fewer than two.
+ * page whose guides follow them for a form that has fewer than two.
  */
 export function GuidesTagged({ tag, fallback }: { tag: string; fallback: string }) {
   const own = getAllPosts("guides")
@@ -29,7 +32,8 @@ export function GuidesTagged({ tag, fallback }: { tag: string; fallback: string 
     .sort((a, b) => a.meta.tags.indexOf(tag) - b.meta.tags.indexOf(tag) || a.meta.title.localeCompare(b.meta.title))
     .slice(0, TAGGED_SHOWN)
     .map((p) => ({ slug: p.slug, title: p.meta.title }));
-  return own.length < 2 ? <GuidesFor page={fallback} /> : <GuideRows guides={own} />;
+  const more = own.length < 2 ? guidesOf(fallback).filter((g) => own.every((o) => o.slug !== g.slug)) : [];
+  return <GuideRows guides={[...own, ...more]} />;
 }
 
 function GuideRows({ guides }: { guides: readonly { slug: string; title: string }[] }) {

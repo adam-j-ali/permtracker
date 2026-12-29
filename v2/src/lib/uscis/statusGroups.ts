@@ -259,6 +259,7 @@ const UPDATED = "Nothing, unless you didn't ask for the change. Then contact the
 // The asylum lines were read against USCIS's asylum interview and process pages and ASAP's list on Dec 27 2026.
 // 8 CFR 208.10 excuses a missed appointment whose notice never went to the address USCIS had on file.
 const OLD_ADDRESS = "If the notice went to an old address though you'd told USCIS the new one, say so and show proof.";
+const CARD_COMING = "Watch the mail for the card. If it doesn't come within a few weeks, look for its tracking number in your USCIS online account.";
 const DECISION_LETTER = "Read the decision letter. It says whether USCIS granted asylum, denied it or sent the case to immigration court.";
 
 /**
@@ -283,6 +284,13 @@ const STATUS_NEXT: Readonly<Record<string, string>> = {
   "Withdrawal Request Received": "Nothing, unless you didn't ask to withdraw. Then contact the USCIS Contact Center.",
   "Withdrawal Acknowledgement Notice Was Sent": "Nothing, unless you didn't ask to withdraw. Then contact the USCIS Contact Center.",
   "Oath Ceremony Was Scheduled": "Go on the day and time the notice gives, with the notice (Form N-445) filled in and your green card, which you hand in there.",
+  "Oath Ceremony Will Be Scheduled": "Watch the mail and your USCIS online account for the ceremony notice. It gives the day and place.",
+  "Oath Ceremony Notice Was Mailed": "Read the notice for the day and place, and take it with you.",
+  "Certificate Of Naturalization Was Issued": "Check the name and dates on the certificate. If anything is wrong, contact USCIS.",
+  "Replacement Certificate Was Issued": "Check the name and dates on the certificate. If anything is wrong, contact USCIS.",
+  "Card Is Being Produced": CARD_COMING,
+  "New Card Is Being Produced": CARD_COMING,
+  "Card Was Produced": CARD_COMING,
   "Reminder Notice To Submit I-751": "File Form I-751 in the 90 days before the two-year green card expires.",
   "Case Was Sent To The Department of State": "The case goes to the State Department's National Visa Center. Watch your email and mail for its welcome letter.",
   "Case Was Approved And USCIS Notified The U.S. Consulate or Port of Entry": "The consulate takes it from here. For a green card, wait for the National Visa Center's letter. For a work or fiancé(e) visa, follow the consulate's own steps.",
