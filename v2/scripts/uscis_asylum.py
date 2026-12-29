@@ -43,8 +43,9 @@ PDF_TABLES = (
       "closed_no_show", "revoked")),
     ("APPLICATIONS PENDING", ("Pending",), ("pending", "local_office", "circuit_ride")),
 )
-# From 2018 the completed table can run over a page: the last two columns follow, the offices unnamed and in order.
-OVERFLOW = ("closed_no_show", "revoked")
+# From 2018 the completed table can run over a page: its last columns (two or three of them) follow, the offices
+# unnamed and in order.
+OVERFLOW_WIDTHS = (2, 3)
 MONTH_RE = re.compile(rf"\b({'|'.join(MONTHS)})\s+(20\d\d)\b", re.I)
 NUMBER_RE = re.compile(r"^-?[\d,]+$")
 NOT_GIVEN = frozenset({"na", "NA", "N/A"})
@@ -105,14 +106,14 @@ def store_table(name: str, month: str, columns: tuple, rows: dict, cells: dict) 
                 add(cells, name, month, office, measure, value)
 
 
-def parse_overflow(name: str, page: str, wide: tuple[str, list[str]], cells: dict) -> None:
-    month, offices = wide
+def parse_overflow(name: str, page: str, wide: tuple[str, list[str], tuple], cells: dict) -> None:
+    month, offices, columns = wide
     lines = [line.split() for line in page.splitlines()]
-    lines = [t for t in lines if len(t) == len(OVERFLOW) and all(NUMBER_RE.match(x) for x in t)]
+    lines = [t for t in lines if len(t) == len(columns) and all(NUMBER_RE.match(x) for x in t)]
     if len(lines) != len(offices):
         raise Refusal(f"{name}: {month} runs over with {len(lines)} rows for {len(offices)} offices")
     rows = {o: [number(x, f"{name} {month} {o}") for x in t] for o, t in zip(offices, lines)}
-    store_table(name, month, OVERFLOW, rows, cells)
+    store_table(name, month, columns, rows, cells)
 
 
 def place(name: str, month: str, table: str, columns: tuple, found: dict) -> dict[str, list[int | None]]:
@@ -123,7 +124,7 @@ def place(name: str, month: str, table: str, columns: tuple, found: dict) -> dic
     anchors = [end for end, _ in found[TOTAL]]
     widths = {len(columns)}
     if columns[0] == "completed":
-        widths.add(len(columns) - len(OVERFLOW))
+        widths.update(len(columns) - n for n in OVERFLOW_WIDTHS)
     # An office with no circuit rides leaves that column empty; the pending count leads either way.
     if table == "APPLICATIONS PENDING":
         return {o: [v[0][1]] if v else [None] for o, v in found.items()}
@@ -143,7 +144,7 @@ def place(name: str, month: str, table: str, columns: tuple, found: dict) -> dic
     return rows
 
 
-def parse_page(name: str, page: str, cells: dict) -> tuple[str, list[str]] | bool:
+def parse_page(name: str, page: str, cells: dict) -> tuple[str, list[str], tuple] | bool:
     """False for a page with no office table; the month and office order where the table runs over to the next."""
     heading = " ".join(page.split())
     table = next((t for t in PDF_TABLES if t[0] in heading.upper()), None)
@@ -169,8 +170,8 @@ def parse_page(name: str, page: str, cells: dict) -> tuple[str, list[str]] | boo
     if TOTAL not in rows or len(rows) < 8:
         raise Refusal(f"{name}: {key} {table[0]} has {len(rows)} rows")
     store_table(name, key, columns, rows, cells)
-    wide = columns[0] == "completed" and len(rows[TOTAL]) < len(columns)
-    return (key, list(rows)) if wide else True
+    rest = columns[len(rows[TOTAL]):] if columns[0] == "completed" else ()
+    return (key, list(rows), rest) if rest else True
 
 
 def parse_pdf(name: str, text: str) -> dict:
