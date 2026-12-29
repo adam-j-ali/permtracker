@@ -2749,7 +2749,7 @@ def parse_older(listed: Listed, blob: bytes) -> Parsed:
 
 
 def parse_blob(listed: Listed, blob: bytes) -> Parsed:
-    if uscis_older.identify(listed.name):
+    if uscis_older.identify(listed.name) and listed.kind not in uscis_older.SAME_LAYOUT:
         return parse_older(listed, blob)
     sheets = sheets_of(listed, blob)
     if not sheets:

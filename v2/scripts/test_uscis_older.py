@@ -198,6 +198,11 @@ def main() -> int:
     refuses("awaiting: another quarter's snapshot is refused",
             lambda: o.tidy_awaiting(old, Listed("eb_awaiting", 2022, 1, "x.csv", "")), "As of December 2021")
 
+    check("older names for current layouts: TPS by country, and a December snapshot",
+          [o.identify(n) for n in ("I821_Counts_by_Quarter_FY22_Q4.csv", "i821_radp_fy23_q4.csv",
+                                   "Form_I130_Awaiting_a_Visa_Availability_As_of_Dec_2022.csv")]
+          == [("tps", 2022, 4), ("tps", 2023, 4), ("family_awaiting", 2023, 1)])
+
     print("all probes passed" if not FAILURES else f"FAILED: {FAILURES}")
     return 1 if FAILURES else 0
 
