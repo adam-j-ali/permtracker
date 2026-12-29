@@ -49,7 +49,7 @@ describe("stepEstimates", () => {
     expect(official!.note).toMatch(/Counted from your filing on Jul 15, 2026/);
     // The sample's month is the one USCIS received the case: July for a July filing.
     expect(measured!.value).toBe("40%");
-    expect(measured!.note).toMatch(/received in July 2026, the month yours was/);
+    expect(measured!.note).toMatch(/received in July 2026, your month/);
     expect(measured!.note).toMatch(/Margin 35% to 45%, from 110 cases checked/);
     expect(community!.value).toBe("410 days");
     expect(community!.note).toMatch(/middle half 360 to 470 days\. From 37 cases finished in the last 12 months/);
@@ -59,8 +59,8 @@ describe("stepEstimates", () => {
   it("uses the newest month the sample holds when the case's month isn't there, and says nothing about yours", () => {
     const [, measured] = stepEstimates("i485", FIGURES, { i485FilingDate: "2025-01-02" });
     expect(measured!.value).toBe("31%");
-    expect(measured!.note).toMatch(/received in August 2026, approved so far/);
-    expect(measured!.note).not.toMatch(/yours/);
+    expect(measured!.note).toMatch(/received in August 2026\. /);
+    expect(measured!.note).not.toMatch(/your month/);
   });
 
   it("drops the case's own dates once the step is decided", () => {
@@ -90,7 +90,7 @@ describe("stepEstimates", () => {
     expect(official!.note).toMatch(/National Benefits Center/);
     expect(official!.note).toMatch(/that's Aug 3, 2027/);
     expect(measured!.note).toMatch(/I-765, every category/);
-    expect(measured!.note).toMatch(/the month yours was/);
+    expect(measured!.note).toMatch(/your month/);
   });
 });
 

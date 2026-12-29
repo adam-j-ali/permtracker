@@ -1213,7 +1213,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "measured",
       label: KIND_LABELS.measured,
       value: formatWholeShare(row.share),
-      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? `, the month ${theirs ? "theirs" : "yours"} was` : ""}, approved so far. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${aheadWords(step, figures, c)}`,
+      note: `Approved so far, of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? `, ${theirs ? "their" : "your"} month` : ""}. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${aheadWords(step, figures, c)}`,
     });
   }
 

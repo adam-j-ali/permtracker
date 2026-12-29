@@ -135,7 +135,7 @@ describe("GreenCardTab", () => {
       const kinds = [...card.querySelectorAll("[data-source-kind]")].map((el) => el.getAttribute("data-source-kind"));
       expect(kinds).toEqual(["official", "measured", "community", "official", "measured", "community"]);
       expect(within(card).getByText("9.5 to 24 months")).toBeInTheDocument();
-      expect(within(card).getByText(/the month yours was/)).toBeInTheDocument();
+      expect(within(card).getByText(/your month/)).toBeInTheDocument();
       expect(fetch).toHaveBeenCalledWith("/api/step-estimates");
     });
 
