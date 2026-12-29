@@ -80,6 +80,9 @@ most = p.peers_of([visa(i, "manila" if i < 40 else "london") for i in range(60)]
 check("post:manila" in most and "" not in most, f"40 of 60 at one consulate: {list(most)}")
 even = p.peers_of([visa(i, f"post{i % 4}") for i in range(60)], "nvc-interview", TODAY)
 check("" in even, "spread over four consulates, everyone's group is kept")
+# Posts often name no consulate: with none named, everyone's days still count together.
+unnamed = p.peers_of([visa(i, "") for i in range(60)], "nvc-interview", TODAY)
+check(list(unnamed) == [""], f"nobody names a consulate: {list(unnamed)}")
 
 # Family and employment are never one group.
 family = [{**i485(i, 200, 10), "category": "Family"} for i in range(25)]

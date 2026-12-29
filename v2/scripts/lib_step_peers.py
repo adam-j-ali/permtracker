@@ -110,7 +110,7 @@ def peers_of(cases: list[dict], step_id: str, today: dt.date) -> dict[str, dict]
         if len(took) < PEER_FLOOR:
             continue
         # Every consulate together says little when one of them holds most of the cases (most_at in the summaries).
-        if not group and "post" in by and max(n for p, n in posts[window].items() if p) * 2 > len(took):
+        if not group and "post" in by and max((n for p, n in posts[window].items() if p), default=0) * 2 > len(took):
             continue
         cell = [len(took), marks(took)]
         if window in dict(RECENT):
