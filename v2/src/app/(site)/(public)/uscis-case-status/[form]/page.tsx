@@ -181,11 +181,17 @@ export default async function FormTrackerPage({ params }: { params: Params }) {
             <Figure label="Approved" kind="measured" value={formatInt(endings.approved)} />
             {endings.denied === null ? null : <Figure label="Denied" kind="measured" value={formatInt(endings.denied)} />}
             <Figure label="Withdrawn or closed" kind="measured" value={formatInt(endings.other)} />
+            {endings.revoked ? <Figure label="Revoked or ended" kind="measured" value={formatInt(endings.revoked)} /> : null}
             <Figure label="Still open" kind="measured" value={formatInt(endings.open)} />
           </FigureRow>{" "}
           {endings.denied === null ? (
             <p className="mt-3 max-w-2xl text-base leading-relaxed">
               <KeepWhole>{`Denials aren't counted here: USCIS's online status hardly ever names one for the ${form}. USCIS mails its decision, so read the letter.`}</KeepWhole>
+            </p>
+          ) : null}{" "}
+          {TRACKER_FACES[form]!.endingsNote ? (
+            <p className="mt-3 max-w-2xl text-base leading-relaxed">
+              <KeepWhole>{TRACKER_FACES[form]!.endingsNote}</KeepWhole>
             </p>
           ) : null}{" "}
           <p className="mt-2 max-w-2xl text-sm text-soft">These are counts, not approval rates: we check some filing months far more fully than others.</p>

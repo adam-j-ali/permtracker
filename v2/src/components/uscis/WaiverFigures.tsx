@@ -10,7 +10,7 @@ import { FORM_FACES } from "@/lib/uscisFormFaces";
 import type { UscisFigure } from "@/lib/uscisFigures";
 
 /**
- * USCIS's quarterly waiver report on the I-601, I-212 and I-612 pages: how many of that form's decisions were
+ * USCIS's quarterly waiver report on the I-192, I-212, I-601 and I-612 pages: how many of that form's decisions were
  * approvals, quarter by quarter, and the newest quarter for every waiver form side by side. These pages have no
  * quarterly count of their own.
  */
@@ -23,10 +23,21 @@ const SERIES = [
   { key: "pending", label: "Waiting at the quarter's end" },
 ] as const;
 
+/** The forms this report is drawn for. */
+export type WaiverForm = "I-192" | "I-212" | "I-601" | "I-612";
+const WAIVER_FORMS: ReadonlySet<string> = new Set<WaiverForm>(["I-192", "I-212", "I-601", "I-612"]);
+export const isWaiverForm = (form: string): form is WaiverForm => WAIVER_FORMS.has(form);
+
+/** The newest quarter's count of one form's applications waiting at its end; null where the report withholds it. */
+export function waiverWaiting(data: WaiverApplications | null, form: WaiverForm): { quarter: string; waiting: number } | null {
+  const newest = quartersOf((data?.forms ?? []).filter((f) => f.item === form)).at(-1);
+  const waiting = newest?.cells.pending?.value;
+  return newest && waiting != null ? { quarter: newest.label, waiting } : null;
+}
+
 /** The report's waiver forms that have no page here, in plain words from the report's own titles. */
 const OTHER_FORMS: Readonly<Record<string, string>> = {
   "I-191": "Relief under the old section 212(c)",
-  "I-192": "Entering on a temporary visa while inadmissible",
   "I-193": "Waiver of a passport or visa",
   "I-602": "Refugee's waiver of inadmissibility",
 };
@@ -50,7 +61,7 @@ function quartersOf(figures: readonly UscisFigure[]): FigurePoint[] {
 /** The same quarter of the year before: "2026Q4" to "2025Q4". */
 const yearBefore = (quarter: string) => `${Number(quarter.slice(0, 4)) - 1}${quarter.slice(4)}`;
 
-export function WaiverFigures({ form, data }: { form: "I-601" | "I-212" | "I-612"; data: WaiverApplications | null }) {
+export function WaiverFigures({ form, data }: { form: WaiverForm; data: WaiverApplications | null }) {
   if (!data) return null;
   const figures = data.forms.filter((f) => f.item === form);
   const points = quartersOf(figures);

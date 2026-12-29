@@ -40,12 +40,15 @@ export function SampleStepTimes({
   reported = [],
   forms = STEP_FORMS,
   headingId = "sample-steps-h",
+  premium = false,
 }: {
   doc: StepTimesDoc | null;
   /** People's reported step figures (src/lib/db/reportedSummary.ts), matched by each measure's `reported` id. */
   reported?: readonly StepFigure[];
   forms?: readonly string[];
   headingId?: string;
+  /** The form's receipts include premium cases, which are decided in weeks. */
+  premium?: boolean;
 }) {
   const shown = measured(doc, forms);
   if (!doc || shown.length === 0) return null;
@@ -60,6 +63,9 @@ export function SampleStepTimes({
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {`We began on ${formatAsOf(doc.since)}, so this is measured over ${formatDays(doc.days)} so far: a long step shows once enough weeks pass.`}
         </p>
+      ) : null}{" "}
+      {premium ? (
+        <p className="mt-2 max-w-2xl text-base leading-relaxed">Premium cases count too, and they&apos;re decided far sooner than regular ones.</p>
       ) : null}{" "}
       <div className="mt-5 grid grid-cols-1 gap-6">
         {shown.map(({ form, figs }) => (

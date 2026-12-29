@@ -58,7 +58,7 @@ export const FEE_GROUPS: readonly FeeGroup[] = [
   { id: "visas", title: "Work visas and status", rows: [...["I-129", "I-539", "I-129F", "I-129CW"].map(rowOf), PREMIUM] },
   { id: "citizenship", title: "Citizenship", rows: ["N-400", "N-336", "N-648", "N-600", "N-600K", "N-565"].map(rowOf) },
   { id: "protection", title: "Asylum, TPS and other protection", rows: ["I-589", "I-730", "I-821", "I-821D", "G-325A", "I-914", "I-918", "I-929", "I-817"].map(rowOf) },
-  { id: "waivers", title: "Waivers and appeals", rows: ["I-290B", "I-601", "I-601A", "I-212", "I-612"].map(rowOf) },
+  { id: "waivers", title: "Waivers and appeals", rows: ["I-290B", "I-601", "I-601A", "I-192", "I-212", "I-612"].map(rowOf) },
   { id: "adoption", title: "Adoption", rows: ["I-600", "I-600A", "I-800", "I-800A"].map(rowOf) },
   { id: "investors", title: "Investors", rows: ["I-526", "I-526E", "I-829", "I-956", "I-956F"].map(rowOf) },
 ];

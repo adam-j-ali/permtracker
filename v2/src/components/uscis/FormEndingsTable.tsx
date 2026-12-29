@@ -11,15 +11,15 @@ import { formEndings, OTHER_FORMS } from "@/lib/uscis/formEndings";
 import type { SampleMonthsDoc } from "@/lib/uscisSample";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 
-const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Still open", "Cases checked"] as const;
+const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Revoked or ended", "Still open", "Cases checked"] as const;
 // A phone keeps approved and still open as columns; the rest print under the form's name.
-const PHONE_FOLDED = new Set<string>(["Denied", "Withdrawn or closed", "Cases checked"]);
+const PHONE_FOLDED = new Set<string>(["Denied", "Withdrawn or closed", "Revoked or ended", "Cases checked"]);
 
 /** A form whose denials the status words don't name has no count to print. */
 const countOf = (n: number | null) => (n === null ? "Not shown" : formatInt(n));
 
 /** A form's counts, in HEADS' order. */
-const endings = (r: ReturnType<typeof formEndings>["rows"][number]) => [r.approved, r.denied, r.other, r.open, r.counted];
+const endings = (r: ReturnType<typeof formEndings>["rows"][number]) => [r.approved, r.denied, r.other, r.revoked, r.open, r.counted];
 
 /** How the cases our sample holds have ended, form by form, as counts with the day they're from. */
 export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
@@ -58,6 +58,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
                     items={[
                       { key: "denied", label: "Denied", value: countOf(r.denied) },
                       { key: "other", label: "Withdrawn or closed", value: formatInt(r.other) },
+                      { key: "revoked", label: "Revoked or ended", value: formatInt(r.revoked) },
                       { key: "counted", label: "Cases checked", value: formatInt(r.counted) },
                     ]}
                   />

@@ -607,6 +607,7 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "I-600A",
   "I-601",
   "I-612",
+  "I-192",
   "I-765V",
   "I-800A",
   "N-600K",
@@ -698,7 +699,7 @@ function waitStep(form: string | null): NextStep {
     return { title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
   }
   // USCIS posts no processing time for these: their pages have what's waiting and completed instead.
-  if (form === "I-589" || form === "N-648") {
+  if (form === "I-589" || form === "N-648" || form === "I-192") {
     return {
       title: `How many ${form}s are waiting`,
       body: "USCIS posts no processing time for this form. It does publish how many are waiting and how many it completes.",
