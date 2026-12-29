@@ -3130,6 +3130,13 @@ a:focus-visible .u-title,
   :has(> [data-page-picture]), :has(> [data-card-picture]) { display: flow-root; }
 }
 [data-page-picture] ~ :not(h1, p, span, [data-answer]) { clear: right; }
+/* A phone on its side is too short for a data page's full opening: the padding over it (a spacer before the header,
+   or the header's or page's own) shrinks, so the page's box reaches the first screen. */
+@variant short {
+  [data-shell-column] :is(.pt-8, .pt-10, .py-12):is(:has([data-page-picture]), :has(~ * > [data-page-picture])) {
+    padding-top: 1rem;
+  }
+}
 /* A title word too long to fit beside the picture moves under it, never breaks inside itself (the body's
    break-word would split it first). */
 [data-page-picture] ~ h1 { overflow-wrap: normal; }
