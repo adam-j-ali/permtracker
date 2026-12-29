@@ -46,7 +46,7 @@ const getDecisionLetters = vi.fn(async () => null as unknown);
 const getSampleRfe = vi.fn(async () => null as unknown);
 const getDailyMoves = vi.fn(async () => null as unknown);
 const getFiledMonths = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace(), getFiledMonths: () => getFiledMonths(), getDailyMoves: () => getDailyMoves(), getDecisionLetters: () => getDecisionLetters() }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getOpenOdds: async () => null, getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace(), getFiledMonths: () => getFiledMonths(), getDailyMoves: () => getDailyMoves(), getDecisionLetters: () => getDecisionLetters() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/visaIssuances", () => ({ issuedByPauseGroup: async () => [{ month: "2026-02", eb75: 3, all75: 20, ebOther: 90, allOther: 400 }] }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
