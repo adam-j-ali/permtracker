@@ -35,7 +35,7 @@ export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: W
       <Screen src={`${SITE_URL}/images/email/whats-new-${start.screen}.jpg`} alt={start.alt} href={href} />
       <MainButton href={href}>{start.button}</MainButton>
       <PartTitle>{WHATS_NEW_MORE}</PartTitle>
-      <ItemList items={items.map((i, n) => ({ picture: `${SITE_URL}/images/email/${i.drawing}.png`, side: n % 2 ? "right" : "left", title: i.name, body: i.words, href: `${baseUrl}${i.path}` }))} />
+      <ItemList items={items.map((i) => ({ picture: `${SITE_URL}/images/email/${i.drawing}.png`, title: i.name, body: i.words, href: `${baseUrl}${i.path}` }))} />
       <Para>{WHATS_NEW_QUESTION[side]}</Para>
       <SignOff>
         Best regards,
