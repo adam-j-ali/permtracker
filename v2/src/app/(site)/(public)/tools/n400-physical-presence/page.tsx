@@ -83,8 +83,7 @@ export default function N400PhysicalPresencePage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>
-            {"For the N-400 you need 913 days in the US out of the last five years, or 548 out of three if married to " +
-              "a U.S. citizen. Add your trips to count yours."}
+            {"The N-400 takes 913 days in the US in five years, or 548 in three if married to a citizen. Add your trips."}
           </KeepWhole>
         </p>
       </header>
