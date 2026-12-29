@@ -10,10 +10,8 @@ import { estimateN400Line, type N400Line } from "@/lib/n400Line";
 import { countryMonths, officeQuarters, type N400Counts } from "@/lib/n400Offices";
 import { nearlyAllDecided } from "@/lib/n400Words";
 
-export const N400_OFFICE_ROUTE = "/api/uscis-n400-office";
-
 /** The request for one office's counts: its code and nothing about the reader. */
-export const officeCountsHref = (office: string): string => `${N400_OFFICE_ROUTE}?${new URLSearchParams({ office }).toString()}`;
+export const officeCountsHref = (office: string): string => `/api/step-estimates?${new URLSearchParams({ view: "n400", office }).toString()}`;
 
 export type CaseLead =
   | { kind: "office"; line: N400Line }

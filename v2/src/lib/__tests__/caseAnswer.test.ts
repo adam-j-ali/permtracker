@@ -43,6 +43,6 @@ describe("caseLead", () => {
 
 describe("officeCountsHref", () => {
   it("asks for an office and nothing else", () => {
-    expect(officeCountsHref("SNJ")).toBe("/api/uscis-n400-office?office=SNJ");
+    expect(officeCountsHref("SNJ")).toBe("/api/step-estimates?view=n400&office=SNJ");
   });
 });

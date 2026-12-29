@@ -5,7 +5,7 @@ import { MonthOutlook } from "@/components/uscis/MonthOutlook";
 import { SpeedBars } from "@/components/uscis/SpeedBars";
 import type { CaseLead } from "@/lib/caseAnswer";
 import { n400Place } from "@/lib/n400Offices";
-import { officeAnswer } from "@/lib/n400Words";
+import { answerWords, rangeWords } from "@/lib/n400Words";
 import { n400OfficeHref } from "@/lib/uscisOffices";
 import { monthYear } from "@convex/lib/months";
 
@@ -36,13 +36,12 @@ export function CaseAnswerLead({ lead, form, filed, office, officeHref }: {
     );
   }
   const place = n400Place(office);
-  const { headline, words } = officeAnswer(lead.line, place);
   const href = n400OfficeHref(office);
   return (
     <div className="mt-6" data-answer="">
       <h2 className="font-heading text-lg font-bold">{keepWhole(`When will N-400s filed that day in ${place} be decided?`)}</h2>{" "}
-      <p className="mt-1 font-heading text-2xl font-bold sm:text-3xl">{headline}</p>{" "}
-      <p className="mt-2 max-w-3xl text-base leading-relaxed">{keepWhole(words)}</p>{" "}
+      <p className="mt-1 font-heading text-2xl font-bold sm:text-3xl">{rangeWords(lead.line)}</p>{" "}
+      <p className="mt-2 max-w-3xl text-base leading-relaxed">{keepWhole(answerWords(lead.line, place))}</p>{" "}
       <div className="mt-4 max-w-3xl">
         <SpeedBars speeds={lead.line.speeds} from={lead.line.countedTo} label={`When N-400s filed that day in ${place} are decided, at three speeds`} />
       </div>{" "}

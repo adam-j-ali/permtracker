@@ -217,6 +217,6 @@ describe("an N-400's office counts", () => {
     render(<UscisCaseTimeline rows={[row({ form: "N-400", subtype: "160A", label: "Application for Naturalization", office: "SNJ", officeLabel: "San Jose CA", median: null })]} published="2026-10-19" formNames={{}} />);
     expect(asked).not.toHaveBeenCalled();
     receipt("2026-03-12");
-    expect(asked.mock.calls.map(([url]) => url)).toEqual(["/api/uscis-n400-office?office=SNJ"]);
+    expect(asked.mock.calls.map(([url]) => url)).toEqual(["/api/step-estimates?view=n400&office=SNJ"]);
   });
 });

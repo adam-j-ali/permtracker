@@ -21,8 +21,8 @@ export function useN400OfficeCounts(office: string | null): { counts: N400Counts
     };
     dataFetch(officeCountsHref(office), { timeoutMs: TIMEOUT_MS })
       .then(async (res) => {
-        const body = res.ok ? ((await res.json()) as { counts?: N400Counts }) : null;
-        keep(body?.counts ?? "failed");
+        const body = res.ok ? ((await res.json()) as { n400Line?: { counts: N400Counts } }) : null;
+        keep(body?.n400Line?.counts ?? "failed");
       })
       .catch(() => keep("failed"));
     return () => {

@@ -50,10 +50,10 @@ describe("an N-400's months", () => {
     const onPage = read(page.container.textContent!);
     page.unmount();
 
-    asked.mockResolvedValue(Response.json({ ok: true, counts: countsFor(counts, "SNJ") }));
+    asked.mockResolvedValue(Response.json({ ok: true, n400Line: { office: "SNJ", name: "San Jose", counts: countsFor(counts, "SNJ") } }));
     const tool = render(<UscisCaseTimeline rows={[row]} published="2026-12-15" formNames={{}} />);
     fireEvent.change(screen.getByLabelText("Receipt date"), { target: { value: DAY } });
-    await waitFor(() => expect(tool.container.textContent).toContain("Half are decided by about"));
+    await waitFor(() => expect(tool.container.textContent).toContain("half of the people still waiting from your day"));
 
     expect(onPage.half).toBeTruthy();
     expect(onPage.range).toHaveLength(2);
