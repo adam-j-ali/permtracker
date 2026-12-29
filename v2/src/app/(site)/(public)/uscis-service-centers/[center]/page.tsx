@@ -71,7 +71,7 @@ export function generateStaticParams() {
 
 const titleOf = (o: UscisOffice) => `${o.name} Processing Times`;
 const descriptionOf = (o: UscisOffice) =>
-  `USCIS's posted processing times at the ${o.name} for every form, beside the other centers, with the receipt letters and what the center does.`;
+  `Processing times USCIS posts at the ${o.name} for every form, beside the other centers, with its receipt letters and what it does.`;
 
 export async function generateMetadata({ params }: { params: Promise<{ center: string }> }): Promise<Metadata> {
   const center = centerBySlug((await params).center);
