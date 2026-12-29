@@ -5,7 +5,9 @@
  * form joins the list there and here alone.
  *
  * Kept only as its Privacy Policy line says, and only while OTHER_ROAD is on (./roadSwitches.ts). No field holds an
- * A-number, and no deadline is worked out: the case holds the day USCIS asked for more evidence, and no due date.
+ * A-number, and no deadline is worked out: the case holds the day USCIS asked for more evidence, and no due date. Its
+ * days are on the app's own calendar (./ownDates.ts) and in the Monday email, never on a calendar outside the app (no
+ * Google Calendar event, no feed row): the line for them names neither.
  */
 import otherForms from "../../scripts/data/other_forms.json";
 import { isValidISODate } from "./dateValidation";

@@ -9,7 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { extractCalendarEvents, getDefaultCalendarPreferences } from "../lib/calendarEventExtractor";
 import { outsideNamesOf } from "../lib/calendarNames";
+import { calendarSyncCase } from "../lib/caseDates";
+import { ownDatesOf } from "../lib/ownDates";
 import { receiptsOfCase } from "../lib/caseReceipts";
 import { COUNTED_FIELDS, countedFacts } from "../lib/countedFacts";
 import { otherDaysOf, otherProblems, otherWeekLines, OTHER_FORMS } from "../lib/otherForm";
@@ -139,6 +142,12 @@ describe("who sees it", () => {
 });
 
 describe("what leaves the app", () => {
+  it("puts none of its days on a calendar outside the app, and all of them on the app's own", () => {
+    const doc = { _id: "c1", caseStatus: "i485", progressStatus: "filed", calendarSyncEnabled: true, employerName: "", ...SAVED, otherBiometricsDate: "2027-01-05" } as never;
+    expect(extractCalendarEvents(calendarSyncCase(doc), { ...getDefaultCalendarPreferences(), uscisAppointments: true }).events).toEqual([]);
+    expect(ownDatesOf(doc, TODAY)?.map((d) => d.field)).toEqual(["otherFilingDate", "otherBiometricsDate"]);
+  });
+
   it("never carries a given name for a form whose timelines aren't listed", () => {
     vi.stubEnv("CALENDAR_CASE_NAMES_OPEN", "on");
     const c = (otherForm: string) => outsideNamesOf({ caseBasis: "other", otherForm, beneficiaryIdentifier: "Mum's papers", roadName: "Mum's papers" } as never);

@@ -243,10 +243,6 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...caseI539Dates(caseDoc),
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),
-    // Another form's appointment and the decision that ends it (lib/calendarEventExtractor.ts)
-    ...(caseDoc.caseBasis === "other"
-      ? { otherBiometricsDate: caseDoc.otherBiometricsDate, otherApprovalDate: caseDoc.otherApprovalDate, otherDenialDate: caseDoc.otherDenialDate }
-      : {}),
     // A K-1 case's day of entry and wedding, on the app's own calendar alone (perm/deadlines/k1Deadlines.ts)
     ...k1FieldsOf(caseDoc),
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
@@ -303,10 +299,6 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     usEntryDate: caseDoc.usEntryDate,
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),
-    // Another form's appointment and the decision that ends it (lib/calendarEventExtractor.ts)
-    ...(caseDoc.caseBasis === "other"
-      ? { otherBiometricsDate: caseDoc.otherBiometricsDate, otherApprovalDate: caseDoc.otherApprovalDate, otherDenialDate: caseDoc.otherDenialDate }
-      : {}),
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     ...caseN400Dates(caseDoc),
     // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
