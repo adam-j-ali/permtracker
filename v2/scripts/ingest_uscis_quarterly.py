@@ -2777,7 +2777,9 @@ def parse_older(listed: Listed, blob: bytes) -> Parsed:
     """A file in an older layout (uscis_older). FY2022 and FY2023's all-forms csv is the current layout."""
     path = pathlib.Path(listed.url)
     if listed.kind == "daca_active":
-        return parse_older_daca(listed, csv_rows(blob))
+        rows = (uscis_older.daca_pdf_rows(uscis_older.pdf_text(path)) if path.suffix.lower() == ".pdf"
+                else csv_rows(blob))
+        return parse_older_daca(listed, rows)
     if listed.kind == "eb_awaiting":
         if path.suffix.lower() == ".pdf":
             raise Refusal(f"{listed.name}: the awaiting-a-visa table is read from its csv only")

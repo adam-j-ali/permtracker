@@ -220,6 +220,16 @@ def main() -> int:
     check("and gives the one table it holds", {r["breakdown"] for r in p.rows} == {"sex"})
     check("an expiry month written out is read", q.expiry_month("24-Mar", "x") == q.expiry_month("Mar-24", "x") == "2024-03")
 
+    pdf = ("Count of Active DACA Recipients\nBy Country of Birth\nAs of Dec. 31, 2020\n"
+           "                                     Count                                        Count\n"
+           "Grand Total                         100 Paraguay                                   40\n"
+           "Mexico                              60 Thailand                                     D\n"
+           "Note(s):\n1) Counts may differ   10\n")
+    p = q.parse_older_daca(Listed("daca_active", 2023, 1, "Active_DACA_Recipients_x.pdf", ""), o.daca_pdf_rows(pdf))
+    got = {r["item"]: r["value"] for r in p.rows}
+    check("a two-column pdf table reads both names on a line, and notes are left out",
+          (p.fy, p.quarter) == (2021, 1) and got == {"Total": 100, "Paraguay": 40, "Mexico": 60, "Thailand": None}, str(got))
+
     print("all probes passed" if not FAILURES else f"FAILED: {FAILURES}")
     return 1 if FAILURES else 0
 

@@ -2992,7 +2992,7 @@ const DACA_ACTIVE: RecordSet = {
   lead: ["counted", "quarter_end", "active"],
   bound: newestQuarter(["who"]),
   start: { filters: { counted: ["country"] } },
-  source: `From USCIS's quarterly reports on active DACA recipients, from December 2021 (September 2021 isn't read, and June 2022 has metro areas alone): the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
+  source: `From USCIS's quarterly reports on active DACA recipients, from March 2020 (June and September 2020 aren't held, and a few quarters lack marital status or age): the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
 };
 
 /** DACA requests over time, and since 2012 by country of birth and state. */

@@ -97,8 +97,60 @@ def named(name: str) -> tuple[str, int, int] | None:
 LAST_OLDER_FY = 2023
 
 
-# DACA's FY2022 and FY2023 tables, a csv each; the loader takes the quarter from the day each prints.
-DACA_ACTIVE_RE = re.compile(r"^(?:demographics|demos|current_daca|active_daca)_.*\.csv$", re.I)
+# DACA's FY2022 and FY2023 tables, a csv each, and the reports from 2019 on that came as pdf; the loader takes the
+# quarter from the day each prints.
+DACA_ACTIVE_RE = re.compile(r"^(?:(?:demographics|demos|current_daca|active_daca)_.*\.csv|"
+                            r"(?:approximate[ _])?active[ _]daca[ _](?:recipients|receipts).*\.pdf)$", re.I)
+# A pdf page's table, by the words that head it, and the title the csv of the same table prints.
+DACA_PDF_TITLES = (
+    (r"Current DACA|Month/Year", "By Month of Current DACA Expiration"),
+    (r"Country of Birth", "By Country of Birth"),
+    (r"State or Territory", "By State or Territory"),
+    (r"Core.Based", "By Core Based Statistical Area"),
+    (r"^\s*(?:By )?(?:Gender|Sex)\s*$", "By Gender"),
+    (r"Marital Status", "By Marital Status"),
+    (r"^\s*(?:By )?Age\b", "By Age"),
+)
+# A page of another report closes the table before it.
+DACA_PDF_OTHER_RE = re.compile(r"Renewals? Pending with|DACA Receipts|Receipts Since|DACA Pending", re.I)
+DACA_PAIR_RE = re.compile(r"(\S.*?)\s{2,}(\d{1,3}(?:,\d{3})*|D)(?=\s|$)")
+
+
+def daca_pdf_rows(text: str) -> list[dict[int, str]]:
+    """The pdf's tables in the csv's row shape. A page without a heading carries its table on; a name and a count
+    make a row, two to a line in the long tables, and an expiry month's first count is the people with DACA."""
+    day = re.search(r"\bAs of ([A-Z][a-z]+)\.? (\d{1,2}), (\d{4})", text)
+    tables: dict[str, list[dict[int, str]]] = {}
+    title = None
+    for page in text.split("\f"):
+        head = [line for line in page.splitlines() if line.strip()][:8]
+        if any(DACA_PDF_OTHER_RE.search(line) for line in head[:3]):
+            title = None
+            continue
+        title = next((t for pattern, t in DACA_PDF_TITLES if any(re.search(pattern, line, re.I) for line in head[:5])),
+                     title)
+        if title is None:
+            continue
+        rows = tables.setdefault(title, [])
+        for line in page.splitlines():
+            if re.match(r"\s*(?:Notes?\b|Source|Reference|Table Key|\d\))", line, re.I):
+                break
+            if re.match(r"\s*(?:As of|By Age on|Count of)\b", line):
+                continue
+            pairs = DACA_PAIR_RE.findall(re.sub(r"(?i)\b(?:grand )?total(?: 1\b)?", "Total", line))
+            pairs = [(label, figure) for label, figure in pairs if re.search(r"[A-Za-z]|\d\s*-\s*\d", label)
+                     # The average, median and quartiles are printed as ranges or decimals here; left out.
+                     and not re.search(r"Average|Median|Interquartile|Rounded|Country of Birth|State or Territory|Core.Based|Month of", label, re.I)]
+            if title == "By Month of Current DACA Expiration":
+                pairs = pairs[:1]
+            rows.extend({0: label, 1: figure} for label, figure in pairs)
+    # "Dec. 31" for December: the month's whole name is what the loader reads.
+    month = day and next((name for name in MONTHS if name.startswith(day[1])), None)
+    if not month or not tables:
+        return []
+    # A note can name a table the text doesn't hold (a heading with nothing under it): no rows, no table.
+    return [row for title, rows in tables.items() if rows for row in
+            ({0: "Count of Active DACA Recipients"}, {0: title}, {0: f"As of {month} {day[2]}, {day[3]}"}, {1: "Count (Rounded)"}, *rows)]
 
 
 def identify(name: str) -> tuple[str, int, int] | None:
