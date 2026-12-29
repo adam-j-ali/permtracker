@@ -10,8 +10,10 @@
 /** Reads of one statement since the last line. */
 interface Tally {
   n: number;
+  /** The readers' own time on them. */
   heldMs: number;
   worstMs: number;
+  /** The rest of the time from asking to having the answer: the queue, and this thread's turn to take it. */
   waitedMs: number;
 }
 

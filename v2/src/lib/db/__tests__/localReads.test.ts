@@ -116,6 +116,30 @@ describe("localRead", () => {
     expect(await Promise.all(slow)).toEqual([6_000_001, 6_000_002, 6_000_003]);
   }, 30_000);
 
+  // Dec 28 2026: quick reads are handed over several at a time, so one that turns out slow can have others behind it.
+  it("moves the quick reads behind one that turned out slow to another reader, each answered once", async () => {
+    const { localRead, objectsOf } = await import("../localReads");
+    const upTo = "WITH RECURSIVE upto(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM upto WHERE i < ?) SELECT COUNT(*) AS n FROM upto";
+    await localRead(file, upTo, [10], 5000);
+    await localRead(file, "SELECT b FROM t WHERE a = ?", [1], 5000);
+    const ended: unknown[] = [];
+    const slow = localRead(file, upTo, [6_000_000], 20_000).then((r) => ended.push(objectsOf(r)[0]!.n));
+    const quick = Array.from({ length: 12 }, (_, i) => localRead(file, "SELECT b FROM t WHERE a = ?", [(i % 2) + 1], 20_000).then((r) => (ended.push("quick"), objectsOf(r)[0]!.b)));
+    expect(await Promise.all(quick)).toEqual(Array.from({ length: 12 }, (_, i) => (i % 2 ? "two" : "one")));
+    await slow;
+    expect(ended).toEqual([...Array.from({ length: 12 }, () => "quick"), 6_000_000]);
+  }, 30_000);
+
+  it("loses only the read past its deadline: the ones handed over behind it are read again", async () => {
+    const { localRead, objectsOf } = await import("../localReads");
+    const upTo = "WITH RECURSIVE upto(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM upto WHERE i < ?) SELECT COUNT(*) AS n FROM upto";
+    await localRead(file, upTo, [10], 5000);
+    const stopped = [1, 2].map(() => localRead(file, upTo, [400_000_000], 100));
+    const behind = [20, 30, 40, 50].map((n) => localRead(file, upTo, [n], 10_000));
+    expect((await Promise.allSettled(stopped)).every((r) => r.status === "rejected")).toBe(true);
+    expect((await Promise.all(behind)).map((r) => objectsOf(r)[0]!.n)).toEqual([20, 30, 40, 50]);
+  }, 30_000);
+
   it("reads a database put in place of the old one, as a restore does, without a restart", async () => {
     const { localRead, objectsOf } = await import("../localReads");
     const live = join(dir, "restore-target.db");

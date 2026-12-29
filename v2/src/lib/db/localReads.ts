@@ -24,6 +24,10 @@ import { READS_LINE, ReadTally, shapeOf } from "./readTally";
  * was asked, as it did on the HTTP path, so a read waiting behind slow ones is bounded too. Any other failure here is
  * the caller's cue to read through sqld instead, so a problem with the file costs speed, never a page.
  *
+ * Quick reads are handed over several at a time (READ_AHEAD). One at a time, each waited for this thread to take the
+ * answer before it: a look-up of 0.01 ms held its reader 10 to 14 ms while a page was being drawn (Dec 28 2026), and a
+ * page asks for about 40.
+ *
  * Each process keeps its connection open, and checks the file's inode on every read: a restore or a rollback puts a
  * new file in place by rename, and a kept-open handle would otherwise go on reading the old one until a restart.
  */
@@ -76,6 +80,7 @@ function conn(path) {
 }
 process.on("disconnect", () => process.exit(0));
 process.on("message", ({ id, path, sql, args }) => {
+  const began = performance.now();
   try {
     const c = conn(path);
     let st = c.stmts.get(sql);
@@ -86,9 +91,9 @@ process.on("message", ({ id, path, sql, args }) => {
       c.stmts.set(sql, st);
     }
     const rows = st.all(...args);
-    process.send({ id, columns: st.columns().map((col) => col.name), rows });
+    process.send({ id, ms: performance.now() - began, columns: st.columns().map((col) => col.name), rows });
   } catch (e) {
-    process.send({ id, error: String((e && e.message) || e) });
+    process.send({ id, ms: performance.now() - began, error: String((e && e.message) || e) });
   }
 });
 `;
@@ -103,7 +108,7 @@ interface Job {
   deadlineMs: number;
   /** When the read was asked: its deadline counts from here, the wait for a free process included. */
   askedAt: number;
-  /** When a process took it; unset while it waits. */
+  /** When a process came to it, as far as this side can tell; unset while it waits. */
   startedAt?: number;
   resolve: (r: LocalResult) => void;
   reject: (e: Error) => void;
@@ -111,7 +116,8 @@ interface Job {
 
 interface Slot {
   worker: ChildProcess;
-  job: Job | null;
+  /** What the reader was handed, in the order it reads them: the first is running. */
+  jobs: Job[];
   timer: ReturnType<typeof setTimeout> | null;
   /** Started beside the pool's own readers for the quick reads alone (startSpare). */
   spare: boolean;
@@ -160,18 +166,20 @@ function spawn(pool: Pool, spare = false): Slot {
   });
   worker.unref();
   worker.channel?.unref();
-  const slot: Slot = { worker, job: null, timer: null, spare };
-  worker.on("message", (m: { id: number; columns?: string[]; rows?: unknown[][]; error?: string }) => {
-    const job = slot.job;
+  const slot: Slot = { worker, jobs: [], timer: null, spare };
+  worker.on("message", (m: { id: number; ms: number; columns?: string[]; rows?: unknown[][]; error?: string }) => {
+    const job = slot.jobs[0];
+    // One taken back from behind a slow read (takeBack) is answered here too, and read again by another.
     if (!job || job.id !== m.id) return;
-    finish(pool, slot);
+    finish(pool, slot, m.ms);
     if (m.error !== undefined) job.reject(new Error(`local read failed: ${m.error}`));
     else job.resolve({ columns: m.columns ?? [], rows: m.rows ?? [] });
     pump(pool);
   });
   // A worker that dies takes only its own read with it; the read goes through sqld and a new worker takes the slot.
   const lost = (why: string) => {
-    const job = slot.job;
+    const job = slot.jobs[0];
+    takeBack(pool, slot);
     finish(pool, slot);
     replace(pool, slot);
     job?.reject(new Error(`local read worker stopped: ${why}`));
@@ -184,22 +192,29 @@ function spawn(pool: Pool, spare = false): Slot {
   return slot;
 }
 
-function finish(pool: Pool, slot: Slot): void {
+/** Ends the reader's running read. `ranMs` is the reader's own time for it; a stopped one's is counted from here. */
+function finish(pool: Pool, slot: Slot, ranMs?: number): void {
   const now = Date.now();
-  const { job } = slot;
-  if (job?.startedAt !== undefined) {
-    const ranMs = now - job.startedAt;
-    if (ranMs >= HELD_MS) {
-      pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
-      pool.held.push({ sql: job.sql, ranMs, endedAt: now });
-    }
-    pool.costs.note(job.shape, ranMs);
-    const line = pool.tally.add(job.shape, ranMs, job.startedAt - job.askedAt, now);
-    if (line) console.warn(READS_LINE + JSON.stringify(line));
-  }
   if (slot.timer) clearTimeout(slot.timer);
   slot.timer = null;
-  slot.job = null;
+  const job = slot.jobs.shift();
+  if (job?.startedAt !== undefined) {
+    const held = ranMs ?? now - job.startedAt;
+    if (held >= HELD_MS) {
+      pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
+      pool.held.push({ sql: job.sql, ranMs: held, endedAt: now });
+    }
+    pool.costs.note(job.shape, held);
+    const line = pool.tally.add(job.shape, held, now - job.askedAt - held, now);
+    if (line) console.warn(READS_LINE + JSON.stringify(line));
+  }
+  const next = slot.jobs[0];
+  if (next) run(pool, slot, next);
+}
+
+/** Puts the reads a reader hasn't come to back at the front of the queue, for another to take. */
+function takeBack(pool: Pool, slot: Slot): void {
+  pool.queue.unshift(...slot.jobs.splice(1));
 }
 
 /** Takes a stopped reader out of the pool, a fresh one in its place unless it was the spare. */
@@ -245,7 +260,7 @@ function logRefusal(pool: Pool): void {
   const now = Date.now();
   if (now - refusalLoggedAt < REFUSAL_LOG_MS) return;
   refusalLoggedAt = now;
-  const running = pool.slots.flatMap(({ job }) =>
+  const running = pool.slots.flatMap(({ jobs: [job] }) =>
     job?.startedAt === undefined ? [] : [`running ${seconds(now - job.startedAt)} s: ${named(job.sql)}`],
   );
   const ended = pool.held
@@ -272,25 +287,45 @@ function expireWaiting(pool: Pool, now: number): void {
 /** A spare reader with nothing left to read stops after this long, so one busy spell starts it once. */
 const SPARE_IDLE_MS = 60_000;
 
+/** How long a reader has been on its running read. */
+const ranFor = ({ jobs: [job] }: Slot, now: number): number => (job?.startedAt === undefined ? 0 : now - job.startedAt);
+
 /** Whether a read is a slow one: its statement usually is, or one of it has been running that long now. */
 function isSlow(pool: Pool, { shape }: Job): boolean {
   const now = Date.now();
-  return pool.costs.slow(shape) || pool.slots.some(({ job }) => job?.shape === shape && job.startedAt !== undefined && now - job.startedAt >= SLOW_READ_MS);
+  return pool.costs.slow(shape) || pool.slots.some((slot) => slot.jobs[0]?.shape === shape && ranFor(slot, now) >= SLOW_READ_MS);
 }
 
-/** Gives a free reader its next read: the one asked first, or for the spare one the first that's usually quick. */
-function start(pool: Pool, slot: Slot): void {
-  const i = slot.spare ? pool.queue.findIndex((job) => !isSlow(pool, job)) : 0;
-  const job = i < 0 ? undefined : pool.queue.splice(i, 1)[0];
-  if (!job) return;
+/** Quick reads handed to one reader at a time, so it goes from one to the next without waiting for this thread. */
+const READ_AHEAD = 8;
+
+/** Whether a reader can be handed `job` behind what it has: quick reads alone, and only ones read before. */
+const readsAhead = (pool: Pool, job: Job | undefined): boolean => job !== undefined && pool.costs.quick(job.shape) && !isSlow(pool, job);
+
+/** Hands a reader its next read, if it can take one: the one asked first, or for the spare one the first that's usually quick. */
+function start(pool: Pool, slot: Slot): boolean {
+  const { queue } = pool;
+  if (slot.jobs.length >= READ_AHEAD) return false;
+  const i = slot.spare ? queue.findIndex((job) => !isSlow(pool, job)) : 0;
+  if (!queue[i]) return false;
+  if (slot.jobs.length > 0 && !(readsAhead(pool, slot.jobs[0]) && readsAhead(pool, queue[i]))) return false;
+  const [job] = queue.splice(i, 1) as [Job];
+  slot.jobs.push(job);
+  if (slot.jobs.length === 1) run(pool, slot, job);
+  slot.worker.send({ id: job.id, path: job.path, sql: job.sql, args: job.args });
+  return true;
+}
+
+/** Marks a reader's first read as running, stopped at its deadline. */
+function run(pool: Pool, slot: Slot, job: Job): void {
   if (slot.timer) clearTimeout(slot.timer);
-  slot.job = job;
   job.startedAt = Date.now();
   // One taken just before its deadline still gets a quick read's time: stopping it at once would cost its reader a restart
   // while the reads behind it wait.
   const left = Math.max(SLOW_READ_MS, job.deadlineMs - (job.startedAt - job.askedAt));
   slot.timer = setTimeout(() => {
-    if (slot.job !== job) return;
+    if (slot.jobs[0] !== job) return;
+    takeBack(pool, slot);
     finish(pool, slot);
     replace(pool, slot);
     slot.worker.kill("SIGKILL");
@@ -298,7 +333,6 @@ function start(pool: Pool, slot: Slot): void {
     pump(pool);
   }, left);
   slot.timer.unref?.();
-  slot.worker.send({ id: job.id, path: job.path, sql: job.sql, args: job.args });
 }
 
 /**
@@ -306,7 +340,7 @@ function start(pool: Pool, slot: Slot): void {
  * of the case index, and every quick read of it, a page's own among them, waited them out or was refused at 20 s.
  */
 function needsSpare(pool: Pool): boolean {
-  return pool.slots.every(({ job, spare }) => !spare && job !== null && isSlow(pool, job)) && pool.queue.some((job) => !isSlow(pool, job));
+  return pool.slots.every(({ jobs: [job], spare }) => !spare && job !== undefined && isSlow(pool, job)) && pool.queue.some((job) => !isSlow(pool, job));
 }
 
 /** Adds a reader for the quick reads alone, about 50 MB while it lives: it stops once it has had nothing to read for a while. */
@@ -317,10 +351,14 @@ function startSpare(pool: Pool): void {
 }
 
 function pump(pool: Pool): void {
-  expireWaiting(pool, Date.now());
+  const now = Date.now();
+  // A read that turned out slow holds up the ones handed over behind it: another reader takes them.
+  for (const slot of pool.slots) if (slot.jobs.length > 1 && ranFor(slot, now) >= SLOW_READ_MS) takeBack(pool, slot);
+  expireWaiting(pool, now);
+  // One to each reader in turn, so the readers share a page's reads evenly.
+  while (pool.slots.filter((slot) => start(pool, slot)).length > 0);
   for (const slot of pool.slots) {
-    if (!slot.job) start(pool, slot);
-    if (slot.spare && !slot.job && !slot.timer) {
+    if (slot.spare && !slot.jobs.length && !slot.timer) {
       slot.timer = setTimeout(() => {
         replace(pool, slot);
         slot.worker.kill("SIGKILL");
@@ -330,7 +368,7 @@ function pump(pool: Pool): void {
   }
   if (pool.queue.length && needsSpare(pool)) startSpare(pool);
   // A read that turns out slow says so only by still running, so the ones waiting behind it are looked at again.
-  if (pool.queue.length && !pool.look) {
+  if ((pool.queue.length || pool.slots.some(({ jobs }) => jobs.length > 1)) && !pool.look) {
     pool.look = setTimeout(() => {
       pool.look = null;
       pump(pool);

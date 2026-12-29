@@ -18,6 +18,11 @@ export class ReadCosts {
     return (this.usual.get(shape) ?? 0) >= SLOW_READ_MS;
   }
 
+  /** Whether a statement was read before and is usually quick. */
+  quick(shape: string): boolean {
+    return (this.usual.get(shape) ?? SLOW_READ_MS) < SLOW_READ_MS;
+  }
+
   /** One finished read of a statement. */
   note(shape: string, heldMs: number): void {
     const before = this.usual.get(shape);
