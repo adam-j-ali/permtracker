@@ -64,6 +64,7 @@
 import { followScope } from "../src/lib/employerCaseMoves";
 import { groupWords } from "./lib/policyAlerts";
 import { followWords } from "./lib/postedAlerts";
+import { isWaitTarget } from "./lib/visaWaitFollows";
 import type { ReactElement } from "react";
 
 import { v } from "convex/values";
@@ -452,6 +453,7 @@ export const stateValidator = v.object({
       office: v.optional(v.string()),
       /** What it's about, in words: "the I-485". */
       what: v.string(),
+      label: v.string(),
       confirmed: v.boolean(),
       active: v.boolean(),
     }),
@@ -600,6 +602,7 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
       form: r.form,
       ...(r.office !== undefined ? { office: r.office } : {}),
       what: followWords(r),
+      label: isWaitTarget(r) ? `Visa wait: ${followWords(r)}` : `Posted time for ${followWords(r)}`,
       confirmed: r.confirmedAt !== undefined,
       active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
     })),

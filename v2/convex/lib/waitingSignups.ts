@@ -22,6 +22,7 @@ import { longDate, monthYear } from "./months";
 import { consulateOfKey, formMonthWords } from "./monthAlerts";
 import { groupWords } from "./policyAlerts";
 import { followWords } from "./postedAlerts";
+import { isWaitTarget } from "./visaWaitFollows";
 import { makeUnsubscribeToken, type TokenPurpose } from "./unsubscribeToken";
 import { deleteWatch, watchesFor } from "./uscisWatchStore";
 
@@ -66,7 +67,7 @@ export const SIGNUP_WORDS = {
     return `Moves in ${blockFollowName(r.pendingBlock ?? r.block)}${form ? `, ${form} cases` : ""}`;
   },
   month: (r: Doc<"monthAlerts">) => `When ${consulateOfKey(r.form) ? "NVC" : "USCIS"} reaches ${formMonthWords(r.form, r.pendingMonth ?? r.month)}`,
-  posted: (r: Doc<"postedAlerts">) => `New USCIS times for ${followWords(r)}`,
+  posted: (r: Doc<"postedAlerts">) => (isWaitTarget(r) ? `A new figure for ${followWords(r)}` : `New USCIS times for ${followWords(r)}`),
   policy: (r: Doc<"policyAlerts">) => `New ${groupWords(r.pendingGroups ?? r.groups)}`,
   newsletter: "The weekly digest",
 } as const;

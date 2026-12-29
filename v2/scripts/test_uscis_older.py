@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ingest_uscis_quarterly as q  # noqa: E402
 import uscis_older as o  # noqa: E402
 from lib_uscis_sheets import N400_COLUMNS, Listed, Parsed, Refusal, csv_rows, reconcile_offices  # noqa: E402
 
@@ -210,6 +211,24 @@ def main() -> int:
         (pathlib.Path(folder) / "N400_performancedata_fy2015_qtr2.csv").write_text(CODED)
         check("the code map reads the office files only, whatever else is in the folder",
               o.code_map(pathlib.Path(folder))[("Alaska", "anchorage")] == "ANC")
+
+    daca = csv_rows("\n".join([
+        '"Count of Active DACA Recipients",', "By Gender,", '"As of March 31, 2022",', "Gender,Count (Rounded)1",
+        'TOTAL,"100"', "Female,60", "Male,40"]).encode())
+    p = q.parse_older_daca(Listed("daca_active", 2023, 1, "Demos_Gender_FY22.csv", ""), daca)
+    check("an older DACA table takes its quarter from the day it prints", (p.fy, p.quarter) == (2022, 2))
+    check("and gives the one table it holds", {r["breakdown"] for r in p.rows} == {"sex"})
+    check("an expiry month written out is read", q.expiry_month("24-Mar", "x") == q.expiry_month("Mar-24", "x") == "2024-03")
+
+    pdf = ("Count of Active DACA Recipients\nBy Country of Birth\nAs of Dec. 31, 2020\n"
+           "                                     Count                                        Count\n"
+           "Grand Total                         100 Paraguay                                   40\n"
+           "Mexico                              60 Thailand                                     D\n"
+           "Note(s):\n1) Counts may differ   10\n")
+    p = q.parse_older_daca(Listed("daca_active", 2023, 1, "Active_DACA_Recipients_x.pdf", ""), o.daca_pdf_rows(pdf))
+    got = {r["item"]: r["value"] for r in p.rows}
+    check("a two-column pdf table reads both names on a line, and notes are left out",
+          (p.fy, p.quarter) == (2021, 1) and got == {"Total": 100, "Paraguay": 40, "Mexico": 60, "Thailand": None}, str(got))
 
     print("all probes passed" if not FAILURES else f"FAILED: {FAILURES}")
     return 1 if FAILURES else 0

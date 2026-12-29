@@ -1191,6 +1191,34 @@ const ASYLUM_OFFICE_MONTHS: RecordSet = {
     "From USCIS's Asylum Division monthly reports (FY2010 to FY2019) and its workbooks for FY2022, FY2023 and October to December 2024, by asylum office. It's a record that stops in December 2024: USCIS has published nothing later by office, and published none for FY2020, FY2021 or FY2024. From FY2022 the workbooks give denials and referrals as one figure, and closures as one.",
 };
 
+/** Credible and reasonable fear screenings, by asylum office and month. */
+const FEAR_OFFICE_MONTHS: RecordSet = {
+  key: "uscis-fear-office-months",
+  label: "Credible and reasonable fear screenings",
+  one: "office, month and screening",
+  many: "offices, months and screenings",
+  shelf: USCIS,
+  table: "uscis_fear_office_months",
+  fields: [
+    { key: "office", label: "Asylum office", kind: "text", sql: "office", words: true, group: true },
+    { key: "screening", label: "Screening", kind: "text", sql: "screening", words: true, group: true },
+    { key: "month", label: "Month ending", kind: "date", sql: "date(month || '-01', '+1 month', '-1 day')" },
+    count("received", "Cases received"),
+    count("interviews", "Interviews held"),
+    count("decisions", "Decisions (to FY2019)"),
+    count("established", "Fear found"),
+    count("not_established", "Fear not found"),
+    count("closed", "Closed without a decision"),
+  ],
+  title: "office",
+  rowLink: { path: "/uscis-processing-times/i-589" },
+  tie: ["month", "screening", "office"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "screening", "established", "not_established"],
+  source:
+    "From USCIS's Asylum Division workload reports (FY2010 to FY2019) and its workbooks for FY2022, FY2023 and October to December 2024, by asylum office. Credible fear is screened at the border or a port of entry; reasonable fear after a removal order is reinstated. Months USCIS didn't publish by office, including all of FY2020, FY2021 and FY2024, are left out, and it stops in December 2024. A cell USCIS withheld is blank.",
+};
+
 /** Green cards given up, by the office that processed each form. */
 const I407_OFFICES: RecordSet = {
   key: "uscis-i407-offices",
@@ -1213,6 +1241,48 @@ const I407_OFFICES: RecordSet = {
   lead: ["quarter_end", "place", "processed"],
   source:
     "From USCIS's performance data on Form I-407, the record of a permanent resident giving up that status (FY2017 on), by the office that processed it. A count USCIS left blank is shown blank.",
+};
+
+const I140_CATEGORIES: Record<string, string> = {
+  E11: "Extraordinary ability (E11)",
+  E12: "Outstanding professors and researchers (E12)",
+  E13: "Multinational executives and managers (E13)",
+  E21: "Advanced degree (E21)",
+  NIW: "National interest waiver (NIW)",
+  E31: "Skilled workers (E31)",
+  E32: "Professionals with a bachelor's degree (E32)",
+  EW3: "Other workers (EW3)",
+};
+
+/** A report's period: the year and the quarters it covers, so two periods of one year are never added together. */
+const I140_PERIOD = "fy || '-' || first_quarter || last_quarter";
+
+/** I-140s by the beneficiary's state or country of birth and preference category. */
+const I140_PLACES: RecordSet = {
+  key: "uscis-i140-places",
+  label: "I-140s by state and country of birth",
+  one: "place, category and report",
+  many: "places, categories and reports",
+  shelf: USCIS,
+  table: "uscis_i140_places",
+  fields: [
+    { key: "place", label: "State or country", kind: "text", sql: "place", words: true, group: true },
+    { key: "place_kind", label: "Place is", kind: "choice", sql: "place_kind", choices: { state: "State", country: "Country of birth" } },
+    { key: "measure", label: "Count of", kind: "choice", sql: "measure", choices: { received: "Received", approved: "Approved" } },
+    { key: "category", label: "Preference category", kind: "choice", sql: "category", choices: I140_CATEGORIES },
+    { key: "report", label: "Report covers", kind: "text", sql: `'FY' || fy || ' Q' || first_quarter || CASE WHEN last_quarter > first_quarter THEN ' to Q' || last_quarter ELSE '' END`, group: true },
+    { key: "period_end", label: "Period ending", kind: "date", sql: "period_end" },
+    fiscalYear(2022),
+    count("count", "Petitions", { stock: `${I140_PERIOD} || measure || place_kind` }),
+  ],
+  title: "place",
+  rowLink: { path: "/uscis-processing-times/i-140" },
+  tie: ["period_end", "place_kind", "place", "category", "measure", "fy"],
+  sort: { key: "count", dir: "desc" },
+  lead: ["report", "place", "category", "count"],
+  start: { filters: { place_kind: ["country"], measure: ["received"] } },
+  source:
+    "From USCIS's quarterly I-140 files by beneficiary state and country of birth, FY2022 and FY2023. A report covers one quarter or the year to date, as named, so two reports can count the same petitions. Approved petitions count the person the petition is for, not dependents. USCIS's printed totals are now and then a few petitions apart from their parts.",
 };
 
 /** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
@@ -2401,6 +2471,7 @@ const POLICY_NOTICES: RecordSet = {
         oflc: "DOL's foreign labor office",
         "uscis-news": "USCIS news",
         "uscis-policy-manual": "USCIS Policy Manual",
+        "uscis-policy-memoranda": "USCIS policy memos",
         "uscis-form-updates": "USCIS form updates",
         "dol-news": "DOL news",
         "dol-oig": "DOL's Inspector General",
@@ -2950,7 +3021,7 @@ const DACA_ACTIVE: RecordSet = {
   lead: ["counted", "quarter_end", "active"],
   bound: newestQuarter(["who"]),
   start: { filters: { counted: ["country"] } },
-  source: `From USCIS's quarterly report on active DACA recipients, from December 2023: the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
+  source: `From USCIS's quarterly reports on active DACA recipients, from March 2020 (June and September 2020 aren't held, and a few quarters lack marital status or age): the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
 };
 
 /** DACA requests over time, and since 2012 by country of birth and state. */
@@ -3530,7 +3601,9 @@ export const RECORD_SETS: readonly RecordSet[] = [
   I130_OFFICES,
   ASYLUM_OFFICES_SET,
   ASYLUM_OFFICE_MONTHS,
+  FEAR_OFFICE_MONTHS,
   I407_OFFICES,
+  I140_PLACES,
   I140_CLASS_COUNTRY,
   I485_INVENTORY,
   EB_AWAITING,

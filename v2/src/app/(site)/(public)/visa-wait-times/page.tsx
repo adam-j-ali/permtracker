@@ -22,18 +22,23 @@ import { SplitBar } from "@/components/data/FigureVisual";
 import { PageSection } from "@/components/data/PageSection";
 import { VisaWaitTable } from "@/components/consular/VisaWaitTable";
 import { STATE_WAIT_PAGE, WaitTableNotes } from "@/components/consular/WaitTableNotes";
+import { VisaWaitFollow, type WaitCountry } from "@/components/consular/VisaWaitFollow";
 import { waitRow } from "@/components/consular/waitRow";
 import { CountryWaitList, type CountryWaitRow } from "@/components/consular/CountryWaitList";
 import { ConsulateWaitMonths } from "@/components/consular/ConsulateWaitMonths";
 import { countryWaitHref, postMonths, shortestByKind, waitCountries } from "@/lib/visaWaitCountries";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate, monthYear } from "@convex/lib/months";
+import { postSlug } from "@convex/lib/consularReport";
+import { api } from "@convex/_generated/api";
+import { queryStatic } from "@/lib/convexStatic";
+import { softFail } from "@/lib/softRead";
 import { searchOn } from "@/lib/search/switch";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { FEATURED, WAIT_COLUMNS, cellKey, countryWaits, longestWait, monthSlots, waitBarDays, waitWords, workWaits, type WaitCell } from "@/lib/visaWaits";
+import { FEATURED, WAIT_COLUMNS, cellKey, countryWaits, longestWait, monthSlots, waitBarDays, waitPostCountry, waitWords, workWaits, type WaitCell } from "@/lib/visaWaits";
 import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -57,8 +62,22 @@ export const metadata: Metadata = withSocialCard(
 // State updates the table about once a month; the daily read picks a new one up the same day.
 export const revalidate = 86400;
 
+/** State's consulates under their countries, both by name, for the follow form's pickers. */
+function byCountry(posts: readonly string[]): WaitCountry[] {
+  const map = new Map<string, Array<{ slug: string; name: string }>>();
+  for (const p of posts) {
+    const country = waitPostCountry(p) ?? "Other";
+    map.set(country, [...(map.get(country) ?? []), { slug: postSlug(p), name: p }]);
+  }
+  return [...map].sort(([a], [b]) => a.localeCompare(b)).map(([country, list]) => ({ country, posts: list }));
+}
+
 export default async function VisaWaitTimesPage() {
-  const data = await getVisaWaits();
+  const [data, followOpen] = await Promise.all([
+    getVisaWaits(),
+    // Whether a consulate's wait can be followed by email (VISA_WAIT_FOLLOW_OPEN): closed when it can't be read.
+    queryStatic(api.postedAlerts.visaWaitOpen, {}, revalidate).catch(softFail("visa-wait-times.followOpen", false)),
+  ]);
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
@@ -202,6 +221,7 @@ export default async function VisaWaitTimesPage() {
           State&apos;s &ldquo;&lt; 0.5 Month&rdquo;.
         </p>
       </PageSection>{" "}
+      {followOpen ? <VisaWaitFollow countries={byCountry(posts)} source="visa-wait-times" className="mt-6 max-w-3xl border-2 border-border bg-card p-5" /> : null}{" "}
       {india.length > 0 && slots.length > 1 ? (
         <PageSection
           id="india"
@@ -223,6 +243,7 @@ export default async function VisaWaitTimesPage() {
       ) : null}{" "}
       <PageSection id="every" foldOnPhone title={`Every consulate, every visa (${posts.length})`} lede={`State's table as it stood on ${readingDate}.`}>
         <VisaWaitTable
+          followable={followOpen}
           posts={posts.map((p) => ({ post: p, cells: Object.fromEntries(byPost.get(p) ?? []) }))}
         />{" "}
         <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-sm text-soft sm:grid-cols-2">

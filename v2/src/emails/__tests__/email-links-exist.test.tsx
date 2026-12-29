@@ -42,6 +42,7 @@ import { BulletinAlertConfirm } from "../BulletinAlertConfirm";
 import { blockMail, blockNews, dayMovesMail } from "@convex/blockAlerts";
 import { pauseMail } from "@convex/webhookDelivery";
 import { monthMail, monthTarget } from "@convex/lib/monthAlerts";
+import { postedNews } from "@convex/lib/postedAlerts";
 import { policyNews } from "@convex/lib/policyAlerts";
 import { tpsFollow } from "@convex/lib/policyGroups";
 import { TPS_COUNTRY_CHOICES } from "@convex/lib/tps";
@@ -256,6 +257,18 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ["FollowConfirm.tsx", "preview", () => preview(FollowConfirm)],
   ["FollowNews.tsx", "preview", () => preview(FollowNews)],
   ["FollowNews.tsx", "a filing month reached", () => FollowNews(monthMail(monthTarget("I-765")!, "2026-10", "2026-10", "2026-12-21", PREFS))],
+  [
+    "FollowNews.tsx",
+    "a consulate's new visa wait",
+    () =>
+      FollowNews(
+        postedNews(
+          [{ target: { form: "wait:H,L,O,P,Q|next", office: "hyderabad" }, changes: [], wait: { words: "2 months", days: 60, wasWords: "No figure", reading: "2026-11-20", wasReading: "2026-10-21" }, stop: actionUrl("/prefs/unsubscribe", TOKEN) }],
+          PREFS,
+          "",
+        ).mail,
+      ),
+  ],
   [
     "FollowNews.tsx",
     "policy changes, a TPS country among them",

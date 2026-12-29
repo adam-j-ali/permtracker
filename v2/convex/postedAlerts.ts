@@ -1,5 +1,6 @@
 /**
- * Following USCIS's posted processing time by email (Dec 21 2026): a form's, from its page
+ * Following USCIS's posted processing time by email (Dec 21 2026), and one consulate's visa interview wait (Dec 29
+ * 2026, the rules in convex/lib/visaWaitFollows.ts): a form's, from its page
  * (/uscis-processing-times/<form>), or a field office's own family-based I-485 or N-400 time, from the office's
  * page (/i485-by-field-office/<office>). An email when USCIS posts a figure for it that differs from the one it posted
  * before, until the follow is stopped. The rules both sides read are in convex/lib/postedAlerts.ts.
@@ -12,10 +13,14 @@
  * keeps each figure, notes the ones that changed and starts the sends. An address gets one email naming every follow
  * of it whose figure changed, at most one a day: claimed first, charged to postedAlert before it goes, and sent
  * through `deliverAlert`. A refusal leaves the follows owed for the server's next run, with no trace of a send.
+ *
+ * A consulate wait follow is the same row (form `wait:<column>`, office the consulate's slug) read against State's
+ * figures, which the server sends to POST /visa-wait-update (`recordVisaWaits`). Its `toldThrough` is when this
+ * backend recorded the change, so a figure State corrects under the same date is told too.
  */
 import { v, type Infer } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
@@ -47,11 +52,52 @@ import {
   type PostedChange,
   type PostedTarget,
 } from "./lib/postedAlerts";
+import {
+  isWaitTarget,
+  VISA_WAIT_FOLLOW_CLOSED,
+  visaWaitFollowOpen,
+  waitParts,
+  waitPicks,
+  waitTargetOf,
+  waitVisas,
+  type WaitChange,
+} from "./lib/visaWaitFollows";
 import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("PostedAlerts");
 
-/** Follows one address may hold: a few forms and a few offices, with room. */
+/** Whether a wait follow can be taken now: the switch's answer for the page that draws the form. */
+export const visaWaitOpen = query({ args: {}, returns: v.boolean(), handler: async () => visaWaitFollowOpen() });
+
+/** A consulate wait follow's target checked against State's figures held, or null. */
+async function waitFollowTarget(ctx: Pick<QueryCtx, "db">, form: string, office: string | undefined): Promise<PostedTarget | null> {
+  if (!isWaitTarget({ form }) || office === undefined) return null;
+  const target = waitTargetOf(waitParts({ form }).column, office);
+  if (!target) return null;
+  return (await waitReading(ctx, target)) ? target : null;
+}
+
+/** The figure a wait follow sees now, as its row keeps it. */
+async function figureNow(ctx: Pick<QueryCtx, "db">, t: PostedTarget) {
+  const r = await waitReading(ctx, t);
+  return r ? seen(r) : undefined;
+}
+
+const seen = (r: { words: string; days?: number; reading: string }) => ({
+  words: r.words,
+  ...(r.days !== undefined ? { days: r.days } : {}),
+  reading: r.reading,
+});
+
+const waitReading = (ctx: Pick<QueryCtx, "db">, t: PostedTarget) => {
+  const { column, post } = waitParts(t);
+  return ctx.db
+    .query("visaWaitReadings")
+    .withIndex("by_column_post", (q) => q.eq("column", column).eq("post", post))
+    .first();
+};
+
+/** Follows one address may hold: a few forms, offices and consulates, with room. */
 export const MAX_FOLLOWS_PER_ADDRESS = 25;
 /** Addresses one send run reads; a longer list sends the rest in the next run, scheduled once this one made progress. */
 const EMAILS_PER_RUN = 200;
@@ -92,8 +138,9 @@ export const subscribe = internalMutation({
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
-    const target = followTarget(args.form, args.office);
-    if (!target) return { ok: false, message: "Pick a form, or a field office." };
+    if (isWaitTarget({ form: args.form }) && !visaWaitFollowOpen()) return { ok: false, message: VISA_WAIT_FOLLOW_CLOSED };
+    const target = followTarget(args.form, args.office) ?? (await waitFollowTarget(ctx, args.form, args.office));
+    if (!target) return { ok: false, message: isWaitTarget({ form: args.form }) ? "Pick a consulate and a visa." : "Pick a form, or a field office." };
 
     const ip = args.ip?.trim();
     if (ip && ip !== "unknown" && !args.fromQueue) {
@@ -195,19 +242,37 @@ export const sendConfirmation = internalAction({
     const also = args.also ?? [];
     const target = targetOf(args);
     const what = followWords(target);
+    const wait = isWaitTarget(target);
     try {
       const confirmUrl = actionUrl("/posted-alert/confirm", await makeUnsubscribeToken(args.email, unsubscribeSecret(), "posted-confirm"));
-      const asked = `You asked PERM Tracker to email you when USCIS posts a new processing time for ${what}.`;
-      const promise =
-        "USCIS posts its processing times about once a month. We'll write when it posts a figure that differs from the one before, until you stop following. Every email has a link to stop it.";
+      const asked = wait
+        ? `You asked PERM Tracker to email you when the State Department prints a new figure for ${what}.`
+        : `You asked PERM Tracker to email you when USCIS posts a new processing time for ${what}.`;
+      const promise = wait
+        ? "The State Department updates its Global Visa Wait Times about once a month. We'll write when it prints a figure that differs from the one before, at most once a day, until you stop following. Every email has a link to stop it."
+        : "USCIS posts its processing times about once a month. We'll write when it posts a figure that differs from the one before, until you stop following. Every email has a link to stop it.";
       const html = await renderOrTextOnly(ctx, "postedAlerts.sendConfirmation.render", async () => {
         const { FollowConfirm } = await import("../src/emails/FollowConfirm");
-        return FollowConfirm({ kind: "posted", asked, picks: followPicks(target), promise, also, confirmUrl });
+        return FollowConfirm({
+          kind: "posted",
+          asked,
+          picks: followPicks(target),
+          promise,
+          also,
+          confirmUrl,
+          ...(wait
+            ? {
+                title: "Confirm your visa wait alert",
+                line: "An email when the State Department prints a new wait.",
+                preview: "Confirm and we'll email you when the State Department prints a new visa interview wait.",
+              }
+            : {}),
+        });
       });
       const result = await sendOrQueue(ctx, "posted-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
-        subject: `Confirm: an email when USCIS posts a new time for ${what}`,
+        subject: wait ? `Confirm: an email when the wait changes for ${waitVisas(target)} in ${waitPicks(target)[1]}` : `Confirm: an email when USCIS posts a new time for ${what}`,
         html,
         text: [
           asked,
@@ -247,7 +312,7 @@ export const sendConfirmation = internalAction({
  */
 export const confirmByToken = internalMutation({
   args: { token: v.string() },
-  returns: v.union(v.object({ email: v.string(), follows: v.array(v.string()), already: v.optional(v.boolean()) }), v.null()),
+  returns: v.union(v.object({ email: v.string(), follows: v.array(v.string()), wait: v.boolean(), already: v.optional(v.boolean()) }), v.null()),
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "posted-confirm");
     if (!email) return null;
@@ -256,7 +321,9 @@ export const confirmByToken = internalMutation({
     const now = Date.now();
     const confirmed: string[] = [];
     const active: string[] = [];
+    let wait = false;
     for (const row of all) {
+      if (isLive(row) || row.pending === true) wait ||= isWaitTarget(row);
       if (row.pending !== true) {
         if (isLive(row)) active.push(followWords(row));
         continue;
@@ -267,25 +334,27 @@ export const confirmByToken = internalMutation({
         confirmationOwed: undefined,
         unsubscribedAt: undefined,
         sendingAt: undefined,
-        toldThrough: newest,
+        toldThrough: isWaitTarget(row) ? new Date(now).toISOString() : newest,
+        told: isWaitTarget(row) ? await figureNow(ctx, targetOf(row)) : undefined,
       });
       await recordConsentAtConfirm(ctx, row.email);
       confirmed.push(followWords(row));
     }
-    if (confirmed.length === 0) return active.length > 0 ? { email, follows: active, already: true } : null;
-    return { email, follows: confirmed };
+    if (confirmed.length === 0) return active.length > 0 ? { email, follows: active, wait, already: true } : null;
+    return { email, follows: confirmed, wait };
   },
 });
 
 /** What a confirm link would make live, in words, for the page that asks before it acts. Reads only. */
 export const pendingForToken = internalQuery({
   args: { token: v.string() },
-  returns: v.array(v.string()),
+  returns: v.object({ what: v.array(v.string()), wait: v.boolean() }),
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "posted-confirm");
-    if (!email) return [];
+    if (!email) return { what: [], wait: false };
     const rows = await ctx.db.query("postedAlerts").withIndex("by_email", (q) => q.eq("email", email)).take(MAX_FOLLOWS_PER_ADDRESS);
-    return rows.flatMap((r) => (r.pending === true ? [followWords(r)] : []));
+    const staged = rows.filter((r) => r.pending === true);
+    return { what: staged.map(followWords), wait: staged.some(isWaitTarget) };
   },
 });
 
@@ -362,6 +431,46 @@ export const recordPosting = internalMutation({
 });
 
 /**
+ * State's newest table after a load (POST /visa-wait-update): each consulate's figure kept, and one that prints
+ * something else than the one held marked as news. The first sight of a figure is never news, and an older table (a
+ * stale server's) changes nothing. Then the sends run, for this table's news and for anything held back.
+ */
+export const recordVisaWaits = internalMutation({
+  args: {
+    reading: v.string(),
+    cells: v.array(v.object({ post: v.string(), column: v.string(), days: v.optional(v.number()), words: v.string() })),
+  },
+  returns: v.object({ stored: v.number(), changed: v.number() }),
+  handler: async (ctx, args) => {
+    const at = new Date(Date.now()).toISOString();
+    const held = new Map((await ctx.db.query("visaWaitReadings").collect()).map((r) => [`${r.column}|${r.post}`, r]));
+    let stored = 0;
+    let changed = 0;
+    for (const c of args.cells) {
+      const old = held.get(`${c.column}|${c.post}`);
+      const figure = { days: c.days, words: c.words, reading: args.reading };
+      if (!old) {
+        await ctx.db.insert("visaWaitReadings", { column: c.column, post: c.post, ...figure });
+        stored++;
+        continue;
+      }
+      if (args.reading < old.reading) continue;
+      if (c.words !== old.words) {
+        await ctx.db.patch(old._id, { ...figure, changedAt: at });
+        changed++;
+      } else if (args.reading > old.reading) {
+        await ctx.db.patch(old._id, figure);
+      } else {
+        continue;
+      }
+      stored++;
+    }
+    await ctx.scheduler.runAfter(0, internal.postedAlerts.sendOwed, {});
+    return { stored, changed };
+  },
+});
+
+/**
  * The addresses with a live follow owed an email: a follow told through an earlier posting than one that changed a
  * figure it covers. Read from the figures that ever changed, each through the follows index of its target, so a
  * follow already told is never read. `full` when there may be more.
@@ -371,17 +480,28 @@ export const owedEmails = internalQuery({
   returns: v.object({ emails: v.array(v.string()), full: v.boolean() }),
   handler: async (ctx) => {
     const emails = new Set<string>();
+    const owedOf = async (t: PostedTarget, changedOn: string, words?: string): Promise<boolean> => {
+      for await (const f of ctx.db
+        .query("postedAlerts")
+        .withIndex("by_target_told", (q) =>
+          q.eq("form", t.form).eq("office", t.office).eq("unsubscribedAt", undefined).gte("toldThrough", "").lt("toldThrough", changedOn),
+        )) {
+        // A figure back to what the person last saw is no news (a change and back before the send).
+        if (isLive(f) && !(words !== undefined && f.told?.words === words)) emails.add(f.email);
+        if (emails.size >= EMAILS_PER_RUN) return true;
+      }
+      return false;
+    };
+    if (visaWaitFollowOpen()) {
+      for await (const r of ctx.db.query("visaWaitReadings").withIndex("by_changed", (q) => q.gte("changedAt", ""))) {
+        const target = waitTargetOf(r.column as never, r.post);
+        if (target && (await owedOf(target, r.changedAt as string, r.words))) return { emails: [...emails], full: true };
+      }
+    }
     for await (const r of ctx.db.query("postedReadings").withIndex("by_changed", (q) => q.gte("changedOn", ""))) {
       const changedOn = r.changedOn as string;
       for (const t of targetsOf(r)) {
-        for await (const f of ctx.db
-          .query("postedAlerts")
-          .withIndex("by_target_told", (q) =>
-            q.eq("form", t.form).eq("office", t.office).eq("unsubscribedAt", undefined).gte("toldThrough", "").lt("toldThrough", changedOn),
-          )) {
-          if (isLive(f)) emails.add(f.email);
-          if (emails.size >= EMAILS_PER_RUN) return { emails: [...emails], full: true };
-        }
+        if (await owedOf(t, changedOn)) return { emails: [...emails], full: true };
       }
     }
     return { emails: [...emails], full: false };
@@ -410,7 +530,34 @@ const owedFollowValidator = v.object({
   /** The newest posting among its changes: what it has been told through once its email goes. */
   through: v.string(),
   changes: v.array(changeValidator),
+  /** A consulate wait follow's change, in place of `changes`. */
+  wait: v.optional(
+    v.object({
+      words: v.string(),
+      days: v.optional(v.number()),
+      wasWords: v.string(),
+      wasDays: v.optional(v.number()),
+      reading: v.string(),
+      wasReading: v.string(),
+    }),
+  ),
 });
+
+/**
+ * A consulate's figure against the one a wait follow last saw, or null when it's the same (never changed, or changed
+ * and changed back) or the follow has seen none.
+ */
+async function waitChangeSince(
+  ctx: Pick<QueryCtx, "db">,
+  f: Doc<"postedAlerts">,
+): Promise<{ through: string; wait: WaitChange } | null> {
+  const r = await waitReading(ctx, targetOf(f));
+  if (!r || r.changedAt === undefined || r.changedAt <= (f.toldThrough ?? "") || !f.told || f.told.words === r.words) return null;
+  return {
+    through: r.changedAt,
+    wait: { ...seen(r), wasWords: f.told.words, ...(f.told.days !== undefined ? { wasDays: f.told.days } : {}), wasReading: f.told.reading },
+  };
+}
 
 /** A figure's change since a follow last heard, or null when it hasn't changed since. */
 function changeSince(r: Doc<"postedReadings">, toldThrough: string): PostedChange | null {
@@ -473,6 +620,11 @@ export const owedFor = internalQuery({
     for (const f of rows) {
       if (!isLive(f) || f.toldThrough === undefined) continue;
       const told = f.toldThrough;
+      if (isWaitTarget(f)) {
+        const got = visaWaitFollowOpen() ? await waitChangeSince(ctx, f) : null;
+        if (got) follows.push({ id: f._id, form: f.form, office: f.office, through: got.through, changes: [], wait: got.wait });
+        continue;
+      }
       const changes = await changesSince(ctx, targetOf(f), told);
       if (changes.length === 0) continue;
       const through = changes.reduce((a, c) => (c.changedOn > a ? c.changedOn : a), told);
@@ -482,7 +634,14 @@ export const owedFor = internalQuery({
   },
 });
 
-const toldValidator = v.array(v.object({ id: v.id("postedAlerts"), through: v.string() }));
+/** `seen`: a wait follow's figure as the email says it, kept as what the person last saw. */
+const toldValidator = v.array(
+  v.object({
+    id: v.id("postedAlerts"),
+    through: v.string(),
+    seen: v.optional(v.object({ words: v.string(), days: v.optional(v.number()), reading: v.string() })),
+  }),
+);
 
 /**
  * Claim an address's email before anything is rendered: two runs close together read the same follows, and without a
@@ -495,16 +654,17 @@ export const claimPostedSend = internalMutation({
   returns: v.array(v.id("postedAlerts")),
   handler: async (ctx, args) => {
     const now = Date.now();
-    const rows: { row: Doc<"postedAlerts">; through: string }[] = [];
+    const rows: { row: Doc<"postedAlerts">; through: string; seen?: Doc<"postedAlerts">["told"] }[] = [];
     for (const f of args.follows) {
       const row = await ctx.db.get(f.id);
-      if (row && isLive(row)) rows.push({ row, through: f.through });
+      if (row && isLive(row)) rows.push({ row, through: f.through, seen: f.seen });
     }
     for (const { row } of rows) {
       if (row.sendingAt === undefined) continue;
       if (claimHolds(row.sendingAt, now)) return [];
       if (await deliveredSince(ctx, args.ref, row.sendingAt)) {
-        for (const x of rows) await ctx.db.patch(x.row._id, { sendingAt: undefined, toldThrough: x.through, lastSentDay: args.day });
+        for (const x of rows)
+          await ctx.db.patch(x.row._id, { sendingAt: undefined, toldThrough: x.through, lastSentDay: args.day, ...(x.seen ? { told: x.seen } : {}) });
         return [];
       }
     }
@@ -535,7 +695,7 @@ export const recordTold = internalMutation({
       const row = await ctx.db.get(f.id);
       if (!row) continue;
       const through = row.toldThrough !== undefined && row.toldThrough > f.through ? row.toldThrough : f.through;
-      await ctx.db.patch(row._id, { toldThrough: through, sendingAt: undefined, lastSentDay: args.day });
+      await ctx.db.patch(row._id, { toldThrough: through, sendingAt: undefined, lastSentDay: args.day, ...(f.seen ? { told: f.seen } : {}) });
     }
     return null;
   },
@@ -561,9 +721,10 @@ function sendRef(id: Id<"postedAlerts">): `posted:${string}` {
   return `posted:${id}`;
 }
 
-/** Forms first, then offices, each in order: the order an email names them in. */
+/** Forms first, then offices, then consulates, each in order: the order an email names them in. */
+const rank = (t: { form: string; office?: string }) => (isWaitTarget(t) ? 2 : t.office === undefined ? 0 : 1);
 const byTarget = (a: { form: string; office?: string }, b: { form: string; office?: string }) =>
-  (a.office === undefined ? 0 : 1) - (b.office === undefined ? 0 : 1) || a.form.localeCompare(b.form) || (a.office ?? "").localeCompare(b.office ?? "");
+  rank(a) - rank(b) || a.form.localeCompare(b.form) || (a.office ?? "").localeCompare(b.office ?? "");
 
 type SendOutcome = "sent" | "skipped" | "spent" | "failed";
 
@@ -575,8 +736,13 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
   if (follows.length === 0 || mailedToday) return "skipped";
   const ordered = [...follows].sort(byTarget);
   const ref = sendRef(ordered[0]!.id);
+  const record = (f: (typeof ordered)[number]) => ({
+    id: f.id,
+    through: f.through,
+    ...(f.wait ? { seen: seen(f.wait) } : {}),
+  });
   const claimed = await ctx.runMutation(internal.postedAlerts.claimPostedSend, {
-    follows: ordered.map((f) => ({ id: f.id, through: f.through })),
+    follows: ordered.map(record),
     ref,
     day,
   });
@@ -591,7 +757,12 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
   try {
     const secret = unsubscribeSecret();
     const stopToken = await makeUnsubscribeToken(email, secret, "prefs");
-    const parts = mine.map((f) => ({ target: targetOf(f), changes: f.changes, stop: oneClickUnsubscribeUrl(stopToken, "posted", f.id) }));
+    const parts = mine.map((f) => ({
+      target: targetOf(f),
+      changes: f.changes,
+      ...(f.wait ? { wait: f.wait } : {}),
+      stop: oneClickUnsubscribeUrl(stopToken, "posted", f.id),
+    }));
     const news = postedNews(parts, await prefsLink(email, secret, `posted:${mine[0]!.id}`), TEXT_LEGAL_LINE);
     const first = parts[0]!;
     const html = await renderOrTextOnly(ctx, "postedAlerts.sendOwed.render", async () => {
@@ -607,7 +778,14 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
       text: news.text,
       listUnsubscribe: first.stop,
       summary: {
-        title: parts.length === 1 ? `Posted time for ${followWords(first.target)}` : "Posted times you follow",
+        title:
+          parts.length === 1
+            ? isWaitTarget(first.target)
+              ? `Visa wait: ${followWords(first.target)}`
+              : `Posted time for ${followWords(first.target)}`
+            : parts.every((p) => !isWaitTarget(p.target))
+              ? "Posted times you follow"
+              : "Figures you follow",
         line: news.subject,
         url: followUrl(first.target),
         tone: "neutral",
@@ -621,7 +799,7 @@ async function sendTo(ctx: ActionCtx, email: string): Promise<SendOutcome> {
     // Set before the record: if it throws, the claim stays, and once it lapses claimPostedSend finds this email in
     // the outbox and records it, instead of a later run sending it again.
     delivered = true;
-    await ctx.runMutation(internal.postedAlerts.recordTold, { follows: mine.map((f) => ({ id: f.id, through: f.through })), day });
+    await ctx.runMutation(internal.postedAlerts.recordTold, { follows: mine.map(record), day });
     return "sent";
   } catch (error) {
     await recordError(ctx, "action", "postedAlerts.sendOwed", error);

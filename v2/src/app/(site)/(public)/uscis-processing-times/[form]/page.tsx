@@ -1474,14 +1474,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <p>
                   <KeepWhole>{[markedLine, markedAhead?.headline].filter(Boolean).join(" ")}</KeepWhole>
                 </p>{" "}
-                <a href={`#${markedListed ? monthRowId(marked) : "sample"}`} className="link inline-flex min-h-11 items-center font-bold">
-                  {markedListed ? "See the row" : "See the newer months"}
-                </a>{" "}
-                {markedAhead ? (
-                  <a href={empties && !yourMonth ? "#still-waiting" : "#sample"} className="link ml-4 inline-flex min-h-11 items-center font-bold">
-                    When the rest are decided
-                  </a>
-                ) : null}
+                <p className="flex flex-wrap gap-x-4">
+                  <a href={`#${markedListed ? monthRowId(marked) : "sample"}`} className="link inline-flex min-h-11 items-center font-bold">
+                    {markedListed ? "See the row" : "See the newer months"}
+                  </a>{" "}
+                  {markedAhead ? (
+                    <a href={empties && !yourMonth ? "#still-waiting" : "#sample"} className="link inline-flex min-h-11 items-center font-bold">
+                      When the rest are decided
+                    </a>
+                  ) : null}
+                </p>
               </div>
             ) : null}{" "}
             {RECEIPT_JUMP.has(page.form) ? (

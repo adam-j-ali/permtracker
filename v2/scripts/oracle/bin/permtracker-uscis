@@ -267,6 +267,13 @@ case "$job" in
     site_refresh_env
     if ! timeout 10m python3 "scripts/$s" "$@"; then
       rc=1; fail "$s" "the $kind copy from a browser ($f) was refused"
+    elif [ "$kind" = wait-times ]; then
+      # The people following a consulate's wait hear when the new table prints a different figure (convex/postedAlerts.ts).
+      if ( convex_export_env && timeout 3m python3 scripts/visa_wait_update.py ); then
+        ok visa_wait_update.py "State's wait table to Convex"
+      else
+        rc=1; fail visa_wait_update.py "State's wait table didn't reach Convex; visa wait alerts wait for the next run"
+      fi
     fi ;;
   # The U.S. embassies' Visas feeds copied out of a person's browser (Nov 4 2026): every usembassy.gov site
   # answers scripts with CloudFront's 403, so a browser reads the 20 feeds in scripts/data/embassy_feeds.json
@@ -361,6 +368,12 @@ case "$job" in
         ok consulate_update.py "State's scheduling table to Convex"
       else
         rc=1; fail consulate_update.py "State's scheduling table didn't reach Convex; consulate month alerts wait for the next run"
+      fi
+      # And State's newest visa wait table, which GitHub's daily read loads, for the consulate wait follows.
+      if ( convex_export_env && timeout 3m python3 scripts/visa_wait_update.py ); then
+        ok visa_wait_update.py "State's wait table to Convex"
+      else
+        rc=1; fail visa_wait_update.py "State's wait table didn't reach Convex; visa wait alerts wait for the next run"
       fi
     else
       rc=1; fail ingest_uscis_posted_times.py "exited non-zero or ran past 20m"

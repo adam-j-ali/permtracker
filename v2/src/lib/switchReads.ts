@@ -16,4 +16,5 @@ export const SWITCH_READS = [
   "myRoad:ownRecruitmentRemindersOpen",
   "policyAlerts:i485Open",
   "policyAlerts:tpsOpen",
+  "postedAlerts:visaWaitOpen",
 ] as const;

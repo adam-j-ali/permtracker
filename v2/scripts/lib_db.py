@@ -865,6 +865,17 @@ class Database:
 QUARTERLY_FILE_MAX_AGE_DAYS = 220
 
 
+def held_as_of(db: "Database", dataset: str) -> str | None:
+    """The as-of day the health check holds for a dataset, or None when it holds none yet."""
+    try:
+        got = rows_of(db.execute("SELECT as_of FROM data_freshness WHERE dataset = ?", [dataset]))
+    except Exception as exc:  # noqa: BLE001 - only "no such table" is an honest empty
+        if "no such table" in str(exc).lower():
+            return None
+        raise
+    return str(got[0][0]) if got and got[0][0] else None
+
+
 def stamp_freshness(
     db: "Database",
     dataset: str,

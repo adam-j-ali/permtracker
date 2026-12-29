@@ -78,6 +78,13 @@ const RECEIPT_STATUS: AssistantTool = {
   example: { receipt: EXAMPLE_RECEIPT },
 };
 
+/** Every record list's key, USCIS's written once: the tool list has a size limit and this grows with each dataset. */
+function listKeys(): string {
+  const prefix = "uscis-";
+  const keys = RECORD_SETS.map((s) => s.key);
+  return [...keys.filter((k) => !k.startsWith(prefix)), `${prefix}(${keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)).join(", ")})`].join(", ");
+}
+
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "get_case",
@@ -163,7 +170,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     selector: PERM_KIND,
     words: {
       slug: "From search_perm_records.",
-      time: "Employers only, counted by whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.",
+      time: "Employers only, counted by whole months: 1, 2, 3, 6 or 12 (months back), 2026-11, 2026-07-01..2026-09-30 or all.",
     },
     example: { kind: "employer", slug: "google-llc" },
   },
@@ -187,7 +194,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_receipt_sample",
     title: "Get approval shares from our USCIS receipt sample",
     description:
-      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests, cases still waiting and how many are likely decided in the months ahead. ${W.noWholeReceipt}`,
+      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by month received, with evidence requests, cases waiting and the share likely decided 3 to 12 months on. ${W.noWholeReceipt}`,
     ops: { getReceiptBlocks: { by: "block" }, getReceiptBlock: { by: "block" }, getReceiptMonths: { by: "month" } },
     pick: (a) => (a.block ? "getReceiptBlock" : a.by === "month" ? "getReceiptMonths" : "getReceiptBlocks"),
     selector: { name: "by", required: false, description: "block when left out.", enum: ["block", "month"] },
@@ -252,7 +259,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "search_records",
     title: "Search the records",
-    description: `Rows or counts from any list here, to filter, rank and compare many. For one current answer, use the tool for it. Without list, the lists and their fields: read that first. Lists: ${RECORD_SETS.map((s) => s.key).join(", ")}.`,
+    description: `Rows or counts from any list here, to filter, rank and compare many. For one current answer, use the tool for it. Without list, the lists and their fields: read that first. Lists, uscis-(a, b) meaning uscis-a and uscis-b: ${listKeys()}.`,
     ops: { listRecordLists: {}, searchRecords: {} },
     pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
     words: {
@@ -276,7 +283,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       consulate: "A consulate's slug, from get_consulates.",
       basis: "employment when left out. Not with consulate.",
       step: "One step's id, from steps or beside, for its figure over any time frame.",
-      time: "With step: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.",
+      time: "With step: 1, 2, 3, 6 or 12 (months back), 2026-11, 2026-07-01..2026-09-30 or all.",
       countedBy: "With step: count cases by the day it finished or started.",
       view: "places: each place's count, middle wait and 9 in 10. Send step, office, center or consulate with it.",
       center: "With view places: a service center, NSC or TSC (Texas).",

@@ -1,6 +1,10 @@
 "use client";
 
+import { BellIcon } from "@phosphor-icons/react";
+
+import { pickWaitFollow } from "@/components/consular/VisaWaitFollow";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
+import { postSlug } from "@convex/lib/consularReport";
 import { WAIT_COLUMNS, waitBarDays, waitPostCountry, waitWords, type WaitCell } from "@/lib/visaWaits";
 
 /** One consulate's row: its wait for each kind of visa, keyed as `WAIT_COLUMNS` keys them. */
@@ -21,13 +25,23 @@ export interface PostWaits {
  * the other waits named under the consulate's name (`fold`). The visitor wait is the figure most people open this
  * page for, so nothing here is drawn for wide screens alone.
  */
-export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
+export function VisaWaitTable({ posts, followable = false }: { posts: PostWaits[]; followable?: boolean }) {
   const columns: StatColumn<PostWaits>[] = [
     {
       key: "post",
       label: "Post (US embassy or consulate)",
       sortValue: (p) => p.post,
-      render: (p) => <span className="font-semibold">{p.post}</span>,
+      render: (p) => (
+        <>
+          <span className="font-semibold">{p.post}</span>{" "}
+          {followable ? (
+            <button type="button" onClick={() => pickWaitFollow(postSlug(p.post))} className="link inline-flex min-h-11 min-w-11 items-center gap-1 text-sm">
+              <BellIcon aria-hidden weight="bold" />
+              Email me <span className="sr-only">when {p.post} changes</span>
+            </button>
+          ) : null}
+        </>
+      ),
     },
     ...WAIT_COLUMNS.map((col, i): StatColumn<PostWaits> => ({
       key: col.key,

@@ -143,17 +143,18 @@ export const BUDGETS = {
    */
   consulateAlert: { key: "consulate_alert_global", limit: 60, label: "Consulate month alerts" },
   /**
-   * Confirmations for following USCIS's posted processing time for a form or a field office (convex/postedAlerts.ts),
+   * Confirmations for following USCIS's posted processing time for a form or a field office, or a consulate's visa
+   * interview wait (convex/postedAlerts.ts),
    * a form anyone can post to with any address: the bound the address cooldown and the connection's hourly share
    * can't give.
    */
-  postedConfirm: { key: "posted_subscribe_global", limit: 30, label: "Posted time confirmations" },
+  postedConfirm: { key: "posted_subscribe_global", limit: 30, label: "Posted time and visa wait confirmations" },
   /**
-   * The email a posted time follow gets when USCIS posts a different figure for it (convex/postedAlerts.ts): one per
+   * The email a posted time or visa wait follow gets when its figure changes (convex/postedAlerts.ts): one per
    * address per posting, naming every follow of the address that changed. USCIS posts about once a month, so one
    * posting answers every follow at once; a spent pool leaves the rest owed, and the next run sends them.
    */
-  postedAlert: { key: "posted_alert_global", limit: 60, label: "Posted time alerts" },
+  postedAlert: { key: "posted_alert_global", limit: 60, label: "Posted time and visa wait alerts" },
   /** Confirmations for following policy changes (convex/policyAlerts.ts), a form anyone can post to with any address. */
   policyConfirm: { key: "policy_subscribe_global", limit: 30, label: "Policy alert confirmations" },
   /**

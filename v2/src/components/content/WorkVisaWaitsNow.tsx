@@ -5,6 +5,8 @@ import { ArticleFigure } from "@/components/content/ArticleFigure";
 import { BarRows } from "@/components/data/BarRows";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { softFail } from "@/lib/softRead";
+import { api } from "@convex/_generated/api";
+import { queryStatic } from "@/lib/convexStatic";
 import { countryWaits, longestWait, workWaits } from "@/lib/visaWaits";
 import { longDate } from "@convex/lib/months";
 
@@ -13,7 +15,10 @@ import { longDate } from "@convex/lib/months";
  * so an article never types a wait that changes monthly. Without the table it points at the page that keeps it.
  */
 export async function WorkVisaWaitsNow({ country }: { country: string }) {
-  const data = await getVisaWaits().catch(softFail("WorkVisaWaitsNow.getVisaWaits", null));
+  const [data, followOpen] = await Promise.all([
+    getVisaWaits().catch(softFail("WorkVisaWaitsNow.getVisaWaits", null)),
+    queryStatic(api.postedAlerts.visaWaitOpen, {}, 86400).catch(softFail("WorkVisaWaitsNow.followOpen", false)),
+  ]);
   const reading = data?.readings.at(-1);
   const work = workWaits(data?.newest ?? []);
   const cells = countryWaits(work, country);
@@ -34,6 +39,14 @@ export async function WorkVisaWaitsNow({ country }: { country: string }) {
         <>
           {`The State Department's table, as it updated it on ${longDate(reading)}. A month is 30 days. `}
           {all}
+          {followOpen ? (
+            <>
+              {" "}
+              <Link href="/visa-wait-times#follow" className="link">
+                Email me when one changes
+              </Link>
+            </>
+          ) : null}
         </>
       }
     >
