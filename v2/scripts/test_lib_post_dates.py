@@ -645,6 +645,11 @@ def main() -> int:
     chart = "I filed my I-751 on 10/02/2026.\n(Approval or Denial)\n10/02/2026"
     check("i751_denied" not in (lone(chart) or {}), "a stage that names both outcomes is neither")
     mine = lambda text: pd.own_form(text, dt.date(2026, 6, 1), "mdy")  # noqa: E731
+    hist = "I-90 renewal\nReceipt # July 25, 2026 We have approved your Form I-90, Application to Replace Card"
+    check("form_filed" not in (mine(hist) or {}), "a day before 'We have approved' is never the filing")
+    newest = "I filed my I-90. We scheduled you for a biometrics appointment receipt notice. August 5, 2026\nJune 7, 2026\nMay 3, 2025"
+    check((mine(newest) or {}).get("form_filed") != "2026-08-05", "a history's newest day is never the filing")
+    check(mine("My I-601A was filed on 5/30/2023; this is for the I-601, not the I-601A.") is None, "another waiver's post is not read")
     other = json.loads((Path(__file__).parent / "data" / "other_forms.json").read_text())
     known = {(f["id"], None) for f in other["forms"]} | {(form, c["id"]) for form, list_ in other["classes"].items() for c in list_}
     check(set(pd._OWN_WORDS) <= known, "every form and class read is one that can be shared")

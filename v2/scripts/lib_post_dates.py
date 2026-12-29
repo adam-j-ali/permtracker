@@ -1117,7 +1117,9 @@ _ACCOUNT_SCHEDULED = re.compile(r"\bwe\s+scheduled\b", re.I)
 _PETITION = re.compile(r"129|\bnoa\s*-?\s*2\b|\bpetition\b", re.I)
 _UPGRADE_BEFORE = re.compile(r"\bupgrad\w*[^\n]{0,40}$", re.I)
 # The account history's own receipt sentence: its screenshot's dates are often read apart from their lines.
-_ACCOUNT_RECEIPT = re.compile(r"\bsent\s+you\s+a\s+receipt\s+notice\b", re.I)
+_ACCOUNT_RECEIPT = re.compile(r"\b(?:sent\s+you\s+a|appointment)\s+receipt\s+notice\b", re.I)
+# A history entry's date before "We have approved" is that entry's day, whatever "Receipt" line sits above it.
+_ACCOUNT_OUTCOME = re.compile(r"\W{0,4}we\s+(?:have\s+)?(?:approved|ordered|produced)\b", re.I)
 _BIO_NOTICE = re.compile(r"\bnotice\s*(?:date\s*)?[:\-]?\s*(?:on\s+)?$", re.I)
 _PENDING_APPROVAL = re.compile(r"\bpending\s+approval\s*(?:on|as\s+of|since)?\s*[:\-]?\s*$", re.I)
 _EITHER_OUTCOME = re.compile(r"\bapproval\s+or\s+denial\b[^\n\d]{0,10}\n?[^\n\d]{0,10}$", re.I)
@@ -1256,6 +1258,8 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
             if step in ("approved", "denied") and _EITHER_OUTCOME.search(t[max(0, m.start() - 60):m.start()]):
                 continue  # a tracker's "(Approval or Denial)" names a stage, never the outcome
             if step == "approved" and _PENDING_APPROVAL.search(t[max(0, m.start() - 40):m.start()]):
+                continue
+            if step == "filed" and _ACCOUNT_OUTCOME.match(t, m.end()):
                 continue
             if step == "filed" and _ACCOUNT_RECEIPT.search(words) and any(
                     other and other[1] and other[0] < v for other in (_from_match(x, order) for x in matches)):
@@ -1529,7 +1533,7 @@ with open(Path(__file__).resolve().parent / "data" / "other_forms.json") as _f:
     _OWN_DAYS = {f["id"]: {"form_" + d.removeprefix("after").removesuffix("On").lower() for d in f["dates"]}
                  for f in json.load(_f)["forms"]}
 _OWN_ELSEWHERE = re.compile(r"\b(?:i\W?(?:130|140|485|129f|751|539|765|589|730|821d?)|n\W?400|aos|adjust\w*|perm|pwd|opt|stem|h\W?1b?|"
-                            r"h\W?4|k\W?1|o\W?1[ab]?|daca|tps|asylum|niw|eb\W?[1-5]\w*|advance\s+parole|naturali[sz]\w*|485|ead|eta|rd|pd|fo|ap)\b", re.I)
+                            r"h\W?4|k\W?1|i\W?(?:601(?![- ]?a)|824|829|290b)|n\W?(?:336|565|600k)|o\W?1[ab]?|daca|tps|asylum|niw|eb\W?[1-5]\w*|advance\s+parole|naturali[sz]\w*|485|ead|eta|rd|pd|fo|ap)\b", re.I)
 # An I-131 is as often advance parole beside an I-485: its own form only when the post names a re-entry permit or a refugee
 # travel document. A petition's I-129 takes no fingerprints or interview, so a post with them tells of something else.
 _OWN_NEEDS = {"i131": re.compile(r"\bre-?entry\b|\brefugee\s+travel\b|\btravel\s+document\b", re.I)}
