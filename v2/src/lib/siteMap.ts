@@ -386,7 +386,6 @@ export const SECTIONS: DataNavSection[] = [
   t("annual-asylum-fee", "Asylum, TPS and DACA", "Annual asylum fee", "/tools/annual-asylum-fee", "The day your fee falls due, and where to pay it."),
   s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),
   s("daca", "Asylum, TPS and DACA", "DACA renewal", "/daca"),
-  s("parole", "Asylum, TPS and DACA", "Humanitarian parole", "/humanitarian-parole"),
 
   s("opt-tracker", "Students and OPT", "OPT tracker", "/opt-tracker"),
   s("opt-employers", "Students and OPT", "OPT and CPT employers", "/opt-employers"),

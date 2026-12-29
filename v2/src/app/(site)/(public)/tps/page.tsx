@@ -527,6 +527,7 @@ export default async function TpsPage() {
         reading={[
           { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's median and backlog, quarter by quarter" },
           { href: "/daca", label: "DACA renewal", note: "when to file a DACA renewal, and how long it takes" },
+          { href: "/humanitarian-parole", label: "Humanitarian parole", note: "which programs ended, paused or still take requests" },
           { href: "/tools/asylum-clock", label: "Asylum work permit clock", note: "when an asylum applicant can file for a work permit" },
         ]}
       />

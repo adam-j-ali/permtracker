@@ -6,7 +6,6 @@ import { SideBySide } from "@/components/content/SideBySide";
 import { LinkRows } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -24,9 +23,9 @@ import { formPage } from "@/lib/uscisForms";
 /** "Is humanitarian parole still open?" Each program's standing in the agencies' own words, then USCIS's counts. */
 
 const PATH = "/humanitarian-parole";
-const TITLE = "Humanitarian Parole: What's Open and What Ended";
+const TITLE = "Humanitarian Parole: What's Open, What Ended";
 const DESCRIPTION =
-  "Which humanitarian parole programs have ended or paused, which USCIS still takes, what re-parole is listed, and the counts USCIS publishes for parole requests.";
+  "Which humanitarian parole programs have ended or paused, which USCIS still takes, the re-parole it lists and its counts of parole requests.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -96,7 +95,6 @@ export default async function HumanitarianParolePage() {
           <KeepWhole>{answer}</KeepWhole>
         </p>
       </header>{" "}
-      <StageClosingBox stage="protected" source="humanitarian-parole" className="mt-8 max-w-5xl" />{" "}
       <PageSection id="programs" title="Program by program" lede={`What the official pages say, read ${PAROLE_READ}.`}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {PAROLE_PROGRAMS.map((p) => (
