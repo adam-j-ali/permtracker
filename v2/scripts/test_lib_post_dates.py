@@ -559,7 +559,7 @@ def main() -> int:
     r = read("L-2 extension: I-539 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
     check(r is not None and r.get("i539_kind") == "l2", f"an L-2 spouse's: {r}")
     r = read("H-4 extension: I-539 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
-    check(r is None, f"an H-4's I-539 is counted from the timelines saved here, never from a post: {r}")
+    check(r == {"h4_filed": "2026-03-02", "h4_approved": "2026-06-20"}, f"an H-4's I-539 is the H-4 extension's own: {r}")
     r = read("I-539 filed 03/02/2026, I-539 approved 06/20/2026", "mixed", oct20)
     check(r is not None and "i539_kind" not in r, f"one that doesn't say which kind says so: {r}")
     r = read("I-485 filed 02/03/2026\n485J filed 08/01/2026\n485J approved 09/01/2026", "i485", oct20)
@@ -592,6 +592,34 @@ def main() -> int:
                        ("Biometrics done 03/02, interview 07/14", {}),
                        ("Biometrics waived.\nThen my biometrics were reused", {})):
         check(pd.step_notes(line) == said, f"{line!r} read as {pd.step_notes(line)}")
+
+    # The forms beside a green card case (Dec 29 2026): whose step a bare date is comes from the form named nearest it.
+    later = dt.date(2026, 12, 20)
+    r = read("My N-400 timeline\nApplied: 03/02/2026\nBiometrics: 04/01/2026\nInterview: 06/15/2026\nOath ceremony: 07/20/2026",
+             "mixed", later)
+    check(r == {"n400_filed": "2026-03-02", "n400_biometrics": "2026-04-01", "n400_interview": "2026-06-15",
+                "n400_oath": "2026-07-20"}, f"an N-400's bare steps are its own, never the I-485's: {r}")
+    r = read("May 2020: applied for green card\nSept 2025: N-400 submitted\nApril 2026: interview", "mixed", later)
+    check(r == {"n400_filed": "2025-09", "n400_interview": "2026-04"}, f"the old green card days are never the N-400's: {r}")
+    r = read("I-751\n02/02/2025 filed\n03/10/2025 biometrics\n05/05/2026 approved\nN-400\n06/01/2026 filed", "mixed", later)
+    check(r == {"i751_filed": "2025-02-02", "i751_biometrics": "2025-03-10", "i751_approved": "2026-05-05",
+                "n400_filed": "2026-06-01"}, f"two forms, each its own heading: {r}")
+    r = read("N-400 filed 03/02/2026, oath ceremony notice mailed 07/01/2026, biometrics 04/01/2026", "mixed", later)
+    check(r is not None and "n400_oath" not in r, f"the day an oath notice was sent is no oath: {r}")
+    r = read("K-1 timeline: I-129F filed 01/10/2026, NOA2 approved 06/03/2026", "mixed", later)
+    check(r == {"i129f_filed": "2026-01-10", "i129f_approved": "2026-06-03"}, f"a fiance petition: {r}")
+    r = read("My O-1 petition filed 03/01/2026 with premium, approved 03/12/2026", "mixed", later)
+    check(r == {"o1_filed": "2026-03-01", "o1_approved": "2026-03-12", "o1_premium": "yes"}, f"an O-1: {r}")
+    r = read("OPT applied: 02/03/2026, approved: 04/01/2026, card received 04/10/2026", "mixed", later)
+    check(r == {"opt_filed": "2026-02-03", "opt_approved": "2026-04-01", "opt_card": "2026-04-10"}, f"a student's OPT: {r}")
+    r = read("On STEM OPT, I-485 filed 03/01/2026, biometrics 04/01/2026", "i485", later)
+    check(r == {"i485_receipt": "2026-03-01", "biometrics": "2026-04-01"}, f"a status named in passing claims nothing: {r}")
+    r = read("H4 EAD filed 03/01/2026 standalone, H4 EAD approved 08/01/2026", "mixed", later)
+    check(r == {"h4_ead_filed": "2026-03-01", "h4_ead_approved": "2026-08-01", "h4_ead_route": "alone"}, f"an H-4 permit: {r}")
+    r = read("I-539 filed 03/01/2026, approved 08/01/2026", "mixed", later)
+    check(r == {"i539_filed": "2026-03-01", "i539_approved": "2026-08-01"}, f"an I-539's bare approval: {r}")
+    r = read("I can apply N-400 from 03/01/2026 and I will file 05/01/2026", "mixed", later)
+    check(r is None, f"a day still to come is no filing: {r}")
 
     print(f"{failures} failed")
     return 1 if failures else 0

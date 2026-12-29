@@ -93,7 +93,8 @@ PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "op
                "i730_filed", "i730_approved", "wage_redetermination_asked", "wage_redetermination_answered",
                "wage_director_asked", "wage_director_answered", "wage_balca_asked", "wage_balca_answered",
                "perm_audit_answered", "perm_audit_decided", "perm_reconsideration_asked", "perm_reconsideration_answered",
-               "perm_appeal_asked", "perm_appeal_answered", *STATUS_DATES)
+               "perm_appeal_asked", "perm_appeal_answered", "h4_filed", "h4_approved", "h4_ead_filed", "h4_ead_approved",
+               *STATUS_DATES)
 I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
