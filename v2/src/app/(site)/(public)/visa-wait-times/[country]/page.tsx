@@ -188,6 +188,7 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
         )}{" "}
         <p className="mt-3 text-sm text-soft">State counts a month as 30 days and half a month as 15, weekends and holidays included.</p>
       </PageSection>{" "}
+      {/* The follow-by-email form for a consulate's wait goes here. */}
       {months.length > 0 && waits.readings.length > 1 ? (
         <PageSection id="moved" title="How the waits moved" foldOnPhone lede={`State's ${readings}. A dashed frame is a month with no figure.`}>
           <CountryWaitMonths kinds={months} />

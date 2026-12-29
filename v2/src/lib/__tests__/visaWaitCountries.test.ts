@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { countryAnswer, countrySlug, hasFigure, postMonths, shortestWait, waitCountries } from "../visaWaitCountries";
+import { countryWaitPageOfPost } from "@/lib/consular/countryWaitPage";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import type { WaitCell } from "../visaWaits";
@@ -44,5 +45,11 @@ describe("the countries with a page", () => {
     expect(countries.map(countrySlug).filter((s) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s))).toEqual([]);
     expect(countrySlug("Côte d'Ivoire")).toBe("cote-d-ivoire");
     expect(waitCountries([cell("Atlantis", "B1/B2", 1)])).toEqual([]);
+  });
+
+  it("gives an email the page of a consulate's country, and nothing for a consulate it doesn't know", () => {
+    expect(countryWaitPageOfPost("hyderabad")).toBe("/visa-wait-times/india");
+    expect(countryWaitPageOfPost("manila")).toBe("/visa-wait-times/philippines");
+    expect(countryWaitPageOfPost("atlantis")).toBeNull();
   });
 });

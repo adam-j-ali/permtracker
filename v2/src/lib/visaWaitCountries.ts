@@ -7,13 +7,10 @@
  */
 
 import { longDate } from "@convex/lib/months";
-import { slugify } from "@/lib/entitySlug";
+import { countrySlug, countryWaitHref } from "@/lib/consular/countryWaitPage";
 import { NEXT_INTERVIEWS, monthSlots, waitBarDays, waitPostCountry, waitWords, type WaitCell } from "@/lib/visaWaits";
 
-/** A country's page address segment: its name without accents. */
-export const countrySlug = (country: string): string => slugify(country.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
-
-export const countryWaitHref = (country: string): string => `/visa-wait-times/${countrySlug(country)}`;
+export { countrySlug, countryWaitHref };
 
 /** The countries whose names take "the" in a sentence. */
 const WITH_THE = new Set([
