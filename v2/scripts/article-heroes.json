@@ -2706,8 +2706,8 @@
     "alt": "A stopwatch"
   },
   "changelog/how-long-each-visa-takes": {
-    "drawing": "bars",
+    "drawing": "globe",
     "credit": "Drawing: PERM Tracker",
-    "alt": "Five columns of a chart, the last one green"
+    "alt": "A globe with a map pin"
   }
 }
