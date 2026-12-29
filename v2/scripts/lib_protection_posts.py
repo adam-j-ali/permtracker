@@ -26,8 +26,8 @@ COLUMNS = ("source", "key", "program", *FACTS)
 PROGRAMS = {"tps": re.compile(r"\btps\b|\btemporary\s+protected\s+status\b|\bi[- ]?821\b(?![- ]?d\b)", re.I),
             "daca": re.compile(r"\bdaca\b|\bi[- ]?821[- ]?d\b|\bdeferred\s+action\s+for\s+childhood\b", re.I)}
 # Another process, somebody else's case, or a post about the card rather than the status: nothing sure of an I-821.
-ANOTHER_PROCESS = re.compile(r"\basylum\b|\bi?[- ]?589\b|\bi[- ]?130\b|\bi[- ]?485\b|\badjust\w*\s+of\s+status\b|\bgreen\s*card\b|"
-                             r"\bn[- ]?400\b|\bclients?\b|\bcourt\b|\bjudge\b", re.I)
+ANOTHER_PROCESS = re.compile(r"\basylum\b|\bi?\W{0,2}(?:589|130|140|485|131|129f?)\b|\baos\b|\badjust\w*\s+of\s+status\b|"
+                             r"\bgreen\s*card\b|\bperm\b|\beb\W?[1-5]\b|\bh\W?1b?\b|\bn\W?400\b|\bclients?\b|\bcourt\b|\bjudge\b", re.I)
 # A clause about the work permit or the fingerprint appointment gives no day of the status.
 NOT_THE_STATUS = re.compile(r"\b(?:ead|work\s+permit|i[- ]?765|765|card|bio\w*|finger\w*|advance\s+parole|i[- ]?131)\b|"
                             r"\bcancel\w*|\breschedul\w*", re.I)

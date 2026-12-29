@@ -52,6 +52,7 @@ reads("I filed I-821D on 01/06/2025", program="daca", filed="2025-01-06")
 print("what it doesn't say for sure, or says of something else")
 for text in ("My DACA and TPS were filed 02/02/2024", "DACA approved? My EAD was approved 03/03/2025",
              "I filed TPS 02/02/2023 and asylum 03/03/2023", "My DACA was filed 02/02/2024 and my I-485 approved 03/03/2025",
+             "TPS holder here. AOS filed 02/02/2024, RD 02/06/2024", "DACA. My I 485 receipt date is 02/02/2024",
              "My client's TPS was filed 02/02/2024", "I filed for a work permit under TPS, card received 03/03/2025"):
     reads(text)
 
