@@ -17,7 +17,7 @@
 import { CATEGORY_CODES, type CategoryCode } from "../../src/lib/visaChooser";
 
 /** The pages whose "skip the wait" door opens the quiz (src/components/tools/SkipTheWait.tsx), as `?from=` names them. */
-export const QUIZ_DOORS = ["perm", "pwd", "timeline", "bulletin"] as const;
+export const QUIZ_DOORS = ["perm", "pwd", "timeline", "bulletin", "paused-employer"] as const;
 export type QuizDoor = (typeof QUIZ_DOORS)[number];
 /** A door, or "direct" for any other way in. */
 export type QuizFrom = QuizDoor | "direct";

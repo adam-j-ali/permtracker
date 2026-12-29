@@ -37,6 +37,7 @@ const FROM_LABEL: Record<QuizFrom, string> = {
   pwd: "Wage request wait",
   timeline: "Timeline calculator",
   bulletin: "Visa bulletin",
+  "paused-employer": "Employer that stopped filing",
   direct: "Direct",
 };
 
@@ -55,7 +56,7 @@ const resultLabel = (fits: string) =>
 
 type Line = { fits: string; byFrom: Record<QuizFrom, number>; total: number };
 
-const zeros = (): Record<QuizFrom, number> => ({ perm: 0, pwd: 0, timeline: 0, bulletin: 0, direct: 0 });
+const zeros = () => Object.fromEntries(QUIZ_FROMS.map((f) => [f, 0])) as Record<QuizFrom, number>;
 
 /** One line per result, its count from each page, the most common first. */
 export function quizLines(rows: QuizResults["rows"]): { lines: Line[]; byFrom: Record<QuizFrom, number>; total: number } {
