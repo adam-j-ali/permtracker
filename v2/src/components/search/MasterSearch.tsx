@@ -80,6 +80,9 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  * the route switched off: the box still opens a case number, and the list's place says so.
  */
 
+/** An answer starting lower than this share of the screen after a search is brought up to its top. */
+const LOW_ON_SCREEN = 0.7;
+
 /** The bars a day or week view draws when the search names no range for its date: a screen's worth, never 1,000. */
 
 /** The search the bars read: a day or week view without its own range gets the last few months or two years. */
@@ -363,8 +366,11 @@ export function MasterSearch({
         // The press is drawn first: the search redraws the filters, the counts and the list.
         afterPaint(() => {
           show(withTyped(query, w));
-          // With the page's own figures between, the answer is further down: the list comes into view.
-          if (between) listTop.current?.scrollIntoView?.({ block: "start" });
+          // The answer comes into view when it's further down: past the page's own figures, or under a phone's filter buttons.
+          afterPaint(() => {
+            const list = listTop.current;
+            if (list && (between || list.getBoundingClientRect().top > window.innerHeight * LOW_ON_SCREEN)) list.scrollIntoView?.({ block: "start" });
+          });
         })
       }
       className="mt-6 sm:mt-8"

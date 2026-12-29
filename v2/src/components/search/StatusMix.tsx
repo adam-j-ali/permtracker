@@ -4,6 +4,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 
 import { LiveTag } from "@/components/data/LiveTag";
 import { choiceVariants } from "@/components/ui/choice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { checkedLabel } from "@/lib/time";
 import { GROUP_FILL } from "./searchParts";
@@ -12,6 +13,9 @@ import type { StatusGroup } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
 import type { Program } from "@/lib/search/query";
 import { groupLabel } from "@/lib/search/words";
+
+/** The statuses nearly every search holds: their room is kept while the counts load, so the cases under them don't jump. */
+const USUAL: readonly StatusGroup[] = ["approved", "denied", "withdrawn", "waiting"];
 
 /**
  * The answer first: how many cases match, and where they stand, as one bar.
@@ -44,6 +48,7 @@ export function StatusMix({
   const shown = GROUP_ORDER.filter((g) => (counts?.[g] ?? 0) > 0 || picked.includes(g));
   const whole = shown.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
   const on = (g: StatusGroup) => picked.length === 0 || picked.includes(g);
+  const loading = busy && counts === null;
   const pickedTotal = picked.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
   return (
     <section aria-label="How many cases match, by status" aria-busy={busy || undefined}>
@@ -51,7 +56,15 @@ export function StatusMix({
         <span className="font-mono text-4xl font-bold tabular-nums sm:text-5xl">{total === null ? "…" : formatInt(total)}</span>{" "}
         <span className="text-lg text-soft">{total === 1 ? "case matches" : "cases match"}</span>
       </p>{" "}
-      {updatedAt ? <p className="mt-1 text-sm text-soft"><LiveTag at={updatedAt} className="mr-2" />Statuses as of {checkedLabel(updatedAt)}</p> : null}{" "}
+      {updatedAt ? (
+        <p className="mt-1 text-sm text-soft">
+          <LiveTag at={updatedAt} className="mr-2" />
+          Statuses as of {checkedLabel(updatedAt)}
+        </p>
+      ) : busy || total === null ? (
+        <Skeleton variant="line" className="mt-1 h-5 w-56" />
+      ) : null}{" "}
+      {loading ? <Skeleton className="mt-4 h-7 w-full" /> : null}{" "}
       {whole > 0 ? (
         <div aria-hidden="true" className="mt-4 flex h-7 w-full overflow-hidden border-2 border-input bg-muted">
           {shown.map((g) => {
@@ -70,6 +83,15 @@ export function StatusMix({
         <p className="mt-2 text-sm text-soft">
           {`${formatShareOf(pickedTotal, whole)} of the ${formatInt(whole)} cases the other filters match.`}
         </p>
+      ) : null}{" "}
+      {loading && shown.length === 0 ? (
+        <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
+          {USUAL.map((g) => (
+            <Skeleton key={g} className="choice h-auto w-auto border-border/25 px-3 text-transparent">
+              <span className="size-3.5 shrink-0" /> <span>{groupLabel(g, programs)}</span> <span className="font-mono">00,000</span>
+            </Skeleton>
+          ))}
+        </div>
       ) : null}{" "}
       {shown.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pick or drop a status">
