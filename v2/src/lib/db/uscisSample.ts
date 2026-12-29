@@ -14,6 +14,8 @@ import type { PremiumSpeedDoc } from "@/lib/premiumSpeed";
 import type { SampleRfeDoc } from "@/lib/rfeSample";
 import { OPEN_GROUPS, type BlockFigures, type SampleBlocksDoc, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
+import { ListCache } from "@/lib/lists/listCache";
+import { MS_PER_MINUTE } from "@/lib/time";
 import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseRow, type SliceFigures } from "@/lib/receiptSliceFigures";
 
 import { one, rows } from "./client";
@@ -58,6 +60,20 @@ export const getSampleBlocks = cache(async (): Promise<SampleBlocksDoc | null> =
     return { as_of: String(d.as_of), groups: d.groups ?? [], by_block };
   }
   return d.by_block ? { as_of: String(d.as_of), groups: d.groups ?? [], by_block: d.by_block } : null;
+});
+
+/** How long this copy of the site holds every block's figures: a block walked between two loads joins them within it. */
+const BLOCKS_KEPT_MS = 15 * MS_PER_MINUTE;
+const heldBlocks = new ListCache<SampleBlocksDoc | null>(BLOCKS_KEPT_MS, 1);
+
+/**
+ * getSampleBlocks held in this copy of the site until the sample's next load, for a block page's chart and the blocks
+ * beside it: about 2,500 pages are redrawn after a load, and each read and parsed the 7 MB of all 821 blocks (Dec 28
+ * 2026). A block's own figures are read by themselves (getOnlineBlock), so its page is never behind.
+ */
+export const getHeldSampleBlocks = cache(async (): Promise<SampleBlocksDoc | null> => {
+  const load = await one<{ computed_at: number }>("SELECT computed_at FROM perm_docs WHERE key = ?", ["uscis_sample_blocks"]);
+  return load ? heldBlocks.get(String(load.computed_at), getSampleBlocks) : null;
 });
 
 export const getSampleMonths = cache(async (): Promise<SampleMonthsDoc | null> => doc<SampleMonthsDoc>("uscis_sample_months"));
@@ -562,6 +578,9 @@ export const getBlockFiguresFor = cache(async (blocks: readonly string[]): Promi
   );
   return Object.fromEntries(got.map((r) => [String(r.block), JSON.parse(String(r.figures)) as BlockFigures]));
 });
+
+/** One online block's own figures, read by its key. */
+export const getOnlineBlock = cache(async (block: string): Promise<BlockFigures | undefined> => (await getBlockFiguresFor([block]))[block]);
 
 /**
  * Every block's received days and nothing else, for `blocksInMonth` (the blocks a receipt month's cases fell in),

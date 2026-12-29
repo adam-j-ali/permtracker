@@ -42,12 +42,15 @@ import { sliceMetadata, slicePage } from "./SlicePage";
 import { blockDaysView, datedApprovals, formDays, NO_BLOCK_DAYS, weekAnswer } from "@/lib/blockDays";
 import { readBlockDays } from "@/lib/db/blockDays";
 import {
+  getBlockFiguresFor,
   getBlockMix,
   getBlockWholeDays,
   getBlockMixes,
   getBlockMoves,
   getEbSplit,
+  getHeldSampleBlocks,
   getMixBlockTotals,
+  getOnlineBlock,
   getPaperBlockFigures,
   getPetitionDays,
   getSampleBlocks,
@@ -119,10 +122,7 @@ export async function generateStaticParams(): Promise<{ block: string }[]> {
 async function heldForSearch(block: string): Promise<boolean> {
   const parsed = parseBlock(block);
   if (!parsed) return false;
-  if (parsed.series === "online") {
-    const doc = await getSampleBlocks();
-    return doc ? blockForms(doc.by_block[block] ?? {}).length > 0 : false;
-  }
+  if (parsed.series === "online") return blockForms((await getOnlineBlock(block)) ?? {}).length > 0;
   const mix = await getBlockMix(block);
   const total = mix ? Object.values(mix.byForm).reduce((n, rows) => n + rows.reduce((k, r) => k + r.n, 0), 0) : 0;
   return total >= PAPER_BLOCK_INDEX_MIN;
@@ -130,8 +130,8 @@ async function heldForSearch(block: string): Promise<boolean> {
 
 /** Whether a block's page counts its approvals by day: every number checked, and a week of whole days. */
 async function countsByDay(block: string): Promise<boolean> {
-  const [doc, whole] = await Promise.all([getSampleBlocks(), getBlockWholeDays(block)]);
-  return Boolean(whole && blockCoverage(doc?.by_block[block], block).every && daysBetween(whole.from, whole.to) >= APPROVAL_DAYS - 1);
+  const [figs, whole] = await Promise.all([getOnlineBlock(block), getBlockWholeDays(block)]);
+  return Boolean(whole && blockCoverage(figs, block).every && daysBetween(whole.from, whole.to) >= APPROVAL_DAYS - 1);
 }
 
 /** What the block's page holds, for its search snippet and its Dataset node alike. */
@@ -186,9 +186,10 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const orderNote = numberOrderNote(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvals, reported, petitions, nextDoc] = await Promise.all([
+  const [meta, doc, aroundFigs, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvals, reported, petitions, nextDoc] = await Promise.all([
     getSampleMeta(),
-    getSampleBlocks(),
+    getHeldSampleBlocks(),
+    getBlockFiguresFor(around),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
     getBlockMix(block).catch(softFail("getBlockMix", null)),
     getBlockMixes(around).catch(softFail("getBlockMixes", {} as Awaited<ReturnType<typeof getBlockMixes>>)),
@@ -212,7 +213,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   );
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
-  const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
+  const figs = online ? aroundFigs[block] : (paperFigs ?? undefined);
   const coverage = blockCoverage(figs, block);
   const daysView = coverage.every ? blockDaysView(approvals, choices.map((c) => c.key)) : NO_BLOCK_DAYS;
   const answer = weekAnswer(daysView.days, block);
@@ -229,7 +230,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   // This block and the two either side, each as its status bar (the blocks the sample holds cases in).
   const besideRows = around
     .filter((b) => aroundMixes[b])
-    .map((b) => ({ block: b, every: blockCoverage(doc?.by_block[b], b).every, choices: blockFormChoices(aroundMixes[b] ?? {}) }))
+    .map((b) => ({ block: b, every: blockCoverage(aroundFigs[b], b).every, choices: blockFormChoices(aroundMixes[b] ?? {}) }))
     .filter((r) => r.choices.length > 0);
   const lead = forms.find((f) => f.form === "I-485") ?? forms[0];
   const total = forms.reduce((n, f) => n + f.counted, 0);

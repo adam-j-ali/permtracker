@@ -54,6 +54,22 @@ describe("every online block's figures", () => {
   });
 });
 
+describe("every online block's figures, held between loads", () => {
+  it("are read once per load, and again when a load writes", async () => {
+    let load = 1;
+    one.mockImplementation(async (sql: string) =>
+      sql.includes("computed_at") ? { computed_at: load } : { json: JSON.stringify({ as_of: "2026-12-28", groups: [] }) },
+    );
+    rows.mockImplementation(async () => [{ block: "IOE09366", as_of: "2026-12-28", json: `{"_draws":${load}}` }]);
+    const { getHeldSampleBlocks } = await import("../uscisSample");
+    expect((await getHeldSampleBlocks())?.by_block).toEqual({ IOE09366: { _draws: 1 } });
+    await getHeldSampleBlocks();
+    expect(rows).toHaveBeenCalledTimes(1);
+    load = 2;
+    expect((await getHeldSampleBlocks())?.by_block).toEqual({ IOE09366: { _draws: 2 } });
+  });
+});
+
 describe("every block's received days", () => {
   it("come from each block's row, and from the document only before the rows exist", async () => {
     rows.mockImplementation(async (sql: string) =>

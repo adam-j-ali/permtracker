@@ -21,11 +21,13 @@ type MixRows = Record<string, { grp: string; status: string; n: number }[]>;
 const getBlockMix = vi.fn(async (): Promise<{ as_of: string; byForm: MixRows } | null> => null);
 const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
 const getPaperBlockFigures = vi.fn(async (): Promise<Record<string, unknown> | null> => null);
-const getSampleBlocks = vi.fn(async () => ({ as_of: "2026-11-29", groups: [] as string[], by_block: {} as Record<string, unknown> }));
+const getHeldSampleBlocks = vi.fn(async () => ({ as_of: "2026-11-29", groups: [] as string[], by_block: {} as Record<string, unknown> }));
 vi.mock("@/lib/db/uscisDecisions", () => ({ getTwoWeeks: async () => null }));
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
-  getSampleBlocks,
+  getHeldSampleBlocks,
+  getBlockFiguresFor: async () => ({}),
+  getOnlineBlock: async () => undefined,
   getBlockMoves: async () => [],
   getSampleNext: async () => null,
   getBlockApprovalDays: async () => [],
