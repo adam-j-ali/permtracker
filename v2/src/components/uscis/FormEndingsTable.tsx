@@ -15,6 +15,9 @@ const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Still open", "Cases
 // A phone keeps approved and still open as columns; the rest print under the form's name.
 const PHONE_FOLDED = new Set<string>(["Denied", "Withdrawn or closed", "Cases checked"]);
 
+/** A form whose denials the status words don't name has no count to print. */
+const countOf = (n: number | null) => (n === null ? "Not shown" : formatInt(n));
+
 /** A form's counts, in HEADS' order. */
 const endings = (r: ReturnType<typeof formEndings>["rows"][number]) => [r.approved, r.denied, r.other, r.open, r.counted];
 
@@ -41,7 +44,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
           ...HEADS.map((h, i) => ({
             label: h,
             className: "p-2 text-right font-bold",
-            keys: rows.map((r) => endings(r)[i]!),
+            keys: rows.map((r) => endings(r)[i] ?? -1),
             descending: true,
             fold: PHONE_FOLDED.has(h),
           })),
@@ -53,18 +56,23 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
                   <FoldedFigures across
                     wrap
                     items={[
-                      { key: "denied", label: "Denied", value: formatInt(r.denied) },
+                      { key: "denied", label: "Denied", value: countOf(r.denied) },
                       { key: "other", label: "Withdrawn or closed", value: formatInt(r.other) },
                       { key: "counted", label: "Cases checked", value: formatInt(r.counted) },
                     ]}
                   />
                 </th>
                 {endings(r).map((n, i) => (
-                  <td key={HEADS[i]} className={`p-2 text-right tabular-nums ${PHONE_FOLDED.has(HEADS[i]!) ? "max-sm:hidden" : ""}`}>{formatInt(n)}{" "}</td>
+                  <td key={HEADS[i]} className={`p-2 text-right tabular-nums ${PHONE_FOLDED.has(HEADS[i]!) ? "max-sm:hidden" : ""}`}>{countOf(n)}{" "}</td>
                 ))}
               </tr>
             ))}
       />{" "}
+      {rows.some((r) => r.denied === null) ? (
+        <p className="mt-2 max-w-2xl text-base leading-relaxed">
+          <KeepWhole>{`"Not shown": USCIS's online status hardly ever names a denial for the ${rows.filter((r) => r.denied === null).map((r) => r.form).join(" or ")}. USCIS mails its decision.`}</KeepWhole>
+        </p>
+      ) : null}{" "}
       {rows.some((r) => r.form === "I-130") ? <I130CategoryNote className="mt-2" /> : null}{" "}
       {without.length ? (
         <p className="mt-2 max-w-2xl text-base leading-relaxed">
