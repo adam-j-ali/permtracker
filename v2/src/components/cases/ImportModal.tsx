@@ -31,7 +31,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { IMPORT_DATE_LABELS, parseCaseImportFile, type ImportResult as ParseResult, BENEFICIARY_PLACEHOLDER } from "@/lib/import";
+import { FileDrop } from "@/components/ui/file-drop";
+import { IMPORT_ACCEPT, IMPORT_DATE_LABELS, isImportFile, parseCaseImportFile, type ImportResult as ParseResult, BENEFICIARY_PLACEHOLDER } from "@/lib/import";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { cn } from "@/lib/utils";
@@ -107,7 +108,6 @@ export function ImportModal({
   checkDuplicates,
 }: ImportModalProps) {
   // File upload state
-  const [isDragging, setIsDragging] = useState(false);
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
   const [isParsing, setIsParsing] = useState(false);
 
@@ -149,7 +149,7 @@ export function ImportModal({
   // ============================================================================
 
   const handleFileSelect = useCallback(async (file: File) => {
-    if (!/\.(json|csv|xlsx?)$/i.test(file.name)) {
+    if (!isImportFile(file.name)) {
       // Said out loud: a dropped file that does nothing reads as a broken import.
       toast.error("That file can't be imported. Choose an Excel (.xlsx), CSV or JSON file.");
       return;
@@ -175,28 +175,6 @@ export function ImportModal({
     } finally {
       setIsParsing(false);
     }
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      setIsDragging(false);
-
-      const file = e.dataTransfer.files[0];
-      if (file) {
-        handleFileSelect(file);
-      }
-    },
-    [handleFileSelect]
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback(() => {
-    setIsDragging(false);
   }, []);
 
   // ============================================================================
@@ -459,33 +437,7 @@ export function ImportModal({
           {/* STEP 1: File Upload & Preview */}
           {!showDuplicateStep && !showSuccessStep && (
             <>
-              {/* File Dropzone */}
-              <div
-                className={cn(
-                  "relative border-2 border-dashed p-8 text-center transition-colors duration-150",
-                  isDragging
-                    ? "border-primary bg-tint"
-                    : "border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/30",
-                  isParsing && "opacity-70 pointer-events-none"
-                )}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-              >
-                <input
-                  type="file"
-                  accept=".json,.csv,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFileSelect(file);
-                    // Reset input so same file can be re-selected
-                    e.target.value = "";
-                  }}
-                  className="absolute inset-0 w-full min-w-0 h-full opacity-0 cursor-pointer"
-                  aria-label="Select file"
-                  disabled={isParsing}
-                />
-
+              <FileDrop accept={IMPORT_ACCEPT} label="Select file" disabled={isParsing} onFile={handleFileSelect}>
                 {isParsing ? (
                   <div className="py-4">
                     <CircleNotchIcon className="mx-auto h-12 w-12 mb-4 text-primary animate-spin" />
@@ -500,7 +452,7 @@ export function ImportModal({
                     <p className="text-sm text-muted-foreground mt-2">From Google Sheets or Numbers, download the sheet as Excel or CSV.</p>
                   </>
                 )}
-              </div>{" "}
+              </FileDrop>{" "}
               <p className="text-sm text-muted-foreground">
                 Starting a sheet?{" "}
                 <a href="/templates/perm-case-import-template.csv" download className="link">

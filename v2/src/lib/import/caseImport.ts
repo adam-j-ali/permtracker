@@ -792,13 +792,13 @@ export async function parseCaseImportFile(file: File, readWorkbook?: (bytes: Arr
     let parsed: unknown;
     try {
       parsed = csvCases ?? JSON.parse(text);
-    } catch (parseError) {
+    } catch {
+      // Never reported: the browser's message quotes the file, and the file names people.
       result.errors.push({
         row: 0,
         field: "file",
         message: "This file isn't readable as JSON. Export it again, or use a CSV with the column names in its first row.",
       });
-      captureError(parseError);
       return result;
     }
 

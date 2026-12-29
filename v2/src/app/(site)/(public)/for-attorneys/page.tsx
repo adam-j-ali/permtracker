@@ -6,6 +6,7 @@ import { StakesSection, SecuritySection, CTASection } from "@/components/home";
 import { AttorneyFilmBand } from "@/components/home/AttorneyFilmBand";
 import { AttorneyHero } from "@/components/home/AttorneyHero";
 import { AttorneyTour } from "@/components/home/AttorneyTour";
+import { CaseListCheckBand } from "@/components/home/CaseListCheckBand";
 import { FirmSiteSection } from "@/components/home/FirmSiteSection";
 import { JobLookupBand } from "@/components/home/JobLookupBand";
 import { SectionDivider } from "@/components/home/SectionDivider";
@@ -43,6 +44,7 @@ export default function ForAttorneysPage() {
   return (
     <>
       <AttorneyHero />
+      <CaseListCheckBand />
       <AttorneyFilmBand />
       <AttorneyTour />
       {/* What DOL calls a job, for the person preparing the case: moved here from the homepage (Dec 2 2026), which
