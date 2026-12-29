@@ -515,7 +515,7 @@ export function SearchPalette({
     const question = answered ? [answered] : [];
     // A line that names a page by its shape (a month's bulletin, one category's cutoff) opens with that page, and one
     // that names a consulate, or a country, with every consulate there (a question about it before them).
-    const shaped = shapedPage(ranked, new Date(), cityRows);
+    const shaped = shapedPage(ranked, new Date(), cityRows, socTitles);
     const named = shaped ? null : postsNamed(ranked);
     const namedRows = (named?.posts ?? []).map((post): PaletteRow => {
       const id = `consulate ${postHref(post)}`;
@@ -549,7 +549,7 @@ export function SearchPalette({
     }
     if (readsAsQuestion(ranked)) return [...here([...question, ...namedRows]), ...matched];
     return namedRows.length > 0 ? [...here([...namedRows, ...question]), ...matched] : [...matched, ...here(question)];
-  }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, cityRows, courtRows]);
+  }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, socTitles, cityRows, courtRows]);
 
   // The row the keys are on follows the best match: when an answer arriving later (the name lookup, a list) puts a
   // new row first, Enter opens that one, not whatever was first a moment before.

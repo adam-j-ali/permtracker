@@ -8,6 +8,7 @@ import { lineName, lineSlug } from "@/lib/bulletinLines";
 import { statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
 import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { socAsked } from "@/lib/search/socAsked";
 import { formAnchor } from "@/lib/formEditions";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { FORM_SAID, trackerHref } from "@/lib/uscisFormFaces";
@@ -127,10 +128,14 @@ export function shapedPage(
   line: string,
   now: Date = new Date(),
   cities: readonly { label: string; href: string }[] = [],
+  titles: readonly { title: string; href: string }[] = [],
 ): ShapedPage | null {
   const text = normalizeText(line);
   if (!text) return null;
   const today = easternDay(now);
+
+  const soc = socAsked(line, titles);
+  if (soc) return soc;
 
   // A status typed in USCIS's own words, with or without "uscis" or "meaning" around it.
   const status = uscisStatusTitle(line.replace(/\b(uscis|meaning|means)\b/gi, " "));

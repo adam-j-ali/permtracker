@@ -21,6 +21,7 @@ export interface SocPredecessor {
 }
 
 const CODES = (crosswalk as { codes: Record<string, SocPredecessor[]> }).codes;
+const RETIRED: ReadonlySet<string> = new Set((crosswalk as { retired: string[] }).retired);
 
 /** The 2010 codes BLS maps to a 2018 job; empty when the job kept its code. */
 export function predecessorsOf(code: string): SocPredecessor[] {
@@ -44,6 +45,12 @@ export function successorsOf(code: string): string[] {
     }
   }
   return [...(successors.get(soc) ?? [])].sort();
+}
+
+/** Today's codes for a 2010 code BLS's 2018 list dropped; empty for a code still on the list, or one it never held. */
+export function replacementsOf(code: string): string[] {
+  const soc = socGroup(code);
+  return soc && RETIRED.has(soc) ? successorsOf(soc) : [];
 }
 
 const joinAnd = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

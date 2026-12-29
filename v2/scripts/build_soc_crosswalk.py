@@ -8,7 +8,8 @@ developers (15-1252) came from 15-1132 and 15-1133, and each of those also fed 1
 page shows each earlier code as its own row, never one blended figure.
 
 WHAT'S KEPT. For each 2018 code whose 2010 predecessors aren't exactly itself: each predecessor's code and title, and
-the other 2018 codes that predecessor also became. The file is BLS's from November 2017 and doesn't change; run this
+the other 2018 codes that predecessor also became. Also every 2010 code the 2018 list dropped (`retired`), so a
+reader of an old code is sent to today's job. The file is BLS's from November 2017 and doesn't change; run this
 again only if BLS revises it. The link is read from BLS's own crosswalks page, never built.
 
 Usage:
@@ -43,7 +44,7 @@ def is_code(v: str) -> bool:
     return len(v) == 7 and v[2] == "-" and v.replace("-", "").isdigit()
 
 
-def build(book: bytes) -> dict[str, list[dict]]:
+def build(book: bytes) -> dict:
     sheets = list(sheet_paths(zipfile.ZipFile(io.BytesIO(book))))
     rows = list(sheet_rows(book, sheets[0]))
     start = next((i for i, r in enumerate(rows) if [c.strip() for c in r[:4]] == HEADER), None)
@@ -69,7 +70,7 @@ def build(book: bytes) -> dict[str, list[dict]]:
              "alsoTo": [{"code": c, "title": title18[c]} for c in sorted(to18[a] - {b})]}
             for a in sorted(to10[b])
         ]
-    return out
+    return {"codes": out, "retired": sorted(set(to18) - set(to10))}
 
 
 def main() -> int:
@@ -77,12 +78,11 @@ def main() -> int:
     if not links:
         raise SystemExit("BLS's crosswalks page links no soc_2010_to_2018_crosswalk.xlsx")
     url = next(iter(links.values()))
-    codes = build(fetch(url, referer=PAGE))
-    doc = {"source": "BLS, SOC 2010 to 2018 crosswalk (November 2017)", "url": url, "codes": codes}
+    doc = {"source": "BLS, SOC 2010 to 2018 crosswalk (November 2017)", "url": url, **build(fetch(url, referer=PAGE))}
     with open(OUT, "w") as f:
         json.dump(doc, f, indent=1, sort_keys=True)
         f.write("\n")
-    log(f"wrote {OUT}: {len(codes)} 2018 codes with other 2010 predecessors")
+    log(f"wrote {OUT}: {len(doc['codes'])} 2018 codes with other 2010 predecessors, {len(doc['retired'])} retired")
     return 0
 
 

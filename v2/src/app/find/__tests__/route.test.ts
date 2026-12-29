@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const names = vi.fn();
 const jobFilings = vi.fn();
 vi.mock("@/lib/db/findNames", () => ({
-  FIND_READS: { names: (t: string) => names(t), jobFilings: (t: string) => jobFilings(t) },
+  FIND_READS: { names: (t: string) => names(t), jobFilings: (t: string) => jobFilings(t), titlePage: async () => null },
 }));
 
 import { GET } from "../route";

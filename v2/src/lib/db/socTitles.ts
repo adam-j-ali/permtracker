@@ -1,9 +1,13 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { FuzzyIndex } from "@/lib/fuzzy";
 import {
   answerForCode,
   answerForTitle,
+  neighboursOf,
+  type NeighbourCode,
   parseCodes,
   parseSocQuery,
   type CodeAnswer,
@@ -225,8 +229,8 @@ export interface CodeTitles {
   onet: string[];
 }
 
-/** The titles a code is filed under, and the ones O*NET gives it. */
-export async function titlesForCode(soc: string, limit = 15): Promise<CodeTitles> {
+/** The titles a code is filed under, and the ones O*NET gives it. Read once per render. */
+export const titlesForCode = cache(async (soc: string, limit: number = 15): Promise<CodeTitles> => {
   // A deployment without the table yet holds no titles; any other failure is the caller's to report.
   const none = (e: unknown): [] => {
     if (String(e).includes("no such table")) return [];
@@ -253,6 +257,12 @@ export async function titlesForCode(soc: string, limit = 15): Promise<CodeTitles
     })),
     onet: [...new Set(onet.map((r) => r.title))],
   };
+});
+
+/** The codes `soc`'s busiest job titles are also filed under (point reads on the titles' keys). */
+export async function codeNeighbours(soc: string, filed: CodeTitles["filed"]): Promise<NeighbourCode[]> {
+  const [codes, byKey] = await Promise.all([getSocCodes(), rowsForKeys(filed.map((t) => t.key))]);
+  return codes ? neighboursOf(soc, [...byKey.values()].flat(), codes.codes) : [];
 }
 
 let codeIndexCache: { codes: Map<string, SocCode>; index: FuzzyIndex<SocCode> } | null = null;
