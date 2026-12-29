@@ -1108,7 +1108,7 @@ const I130_OFFICES: RecordSet = {
   lead: ["quarter_end", "all_received", "all_approved", "all_pending"],
   bound: newestQuarter(["office", "state", "code"]),
   source:
-    "From USCIS's quarterly I-130 data by field office and service center (FY2014 on): petitions for a relative received, approved and denied in the quarter and pending at its end, with immediate relatives of US citizens and the family preference categories apart. In some quarters USCIS holds back a count under 10 to protect privacy, and those cells are blank.",
+    "From USCIS's quarterly I-130 data by field office and service center (FY2014 on): petitions for a relative received, approved and denied in the quarter and pending at its end, with immediate relatives of US citizens and the family preference categories apart. In some quarters USCIS holds back a count under 10 to protect privacy, and those cells are blank. From FY2021 to FY2023 the total USCIS printed is up to 0.1% higher than its offices add up to.",
 };
 
 /** One row an office and day, from the file the I-589's page reads: what an office did fills the last day's row alone. */

@@ -38,6 +38,10 @@ LAYOUTS = {
 # The label the current files give the service centers, which the pages split on.
 CENTER_STATE = {"i485_offices": "Service Center", "n400_offices": "Service Center",
                 "i130_offices": "Service Center by State"}
+# From FY2021 Q2 to FY2023 Q2 USCIS's I-130 Total is a little above its offices (2 to 214 petitions, under 0.1%) and the
+# file prints no row for the difference: the offices are loaded and the Total kept as printed.
+I130_OVER_YEARS = range(2021, 2024)
+I130_TOTAL_OVER = 0.001
 # How far the forms may add from USCIS's Total: some rows (immigrant visas State decides, court adjustments, fear
 # screenings) sit outside it, and withheld cells are blank.
 ALL_FORMS_SLACK = 0.01
@@ -309,7 +313,8 @@ def parse_offices_file(listed: Listed, path: pathlib.Path) -> Parsed:
         p.quarter_start = f"{year}-{month - 2:02d}-01"
     parts = {"n400_offices": ("civ", "mil"), "i130_offices": ("imm", "oth")}.get(listed.kind)
     # USCIS's own Total is now and then one off its offices (the current files too: ingest_uscis_quarterly.py).
-    reconcile_offices(p, columns, slack=1, unbounded=unbounded)
+    over = I130_TOTAL_OVER if listed.kind == "i130_offices" and listed.fy in I130_OVER_YEARS else 0.0
+    reconcile_offices(p, columns, slack=1, unbounded=unbounded, over=over)
     if parts:
         reconcile_parts(p, parts, f"{parts[0]} and {parts[1]}")
     if unbounded:
