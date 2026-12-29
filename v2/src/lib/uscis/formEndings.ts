@@ -42,10 +42,14 @@ function tally(doc: SampleMonthsDoc, form: string): FormEndings {
 /** Enough cases to show a form's own row. */
 const listed = (r: FormEndings) => r.counted >= FORM_ENDINGS_FLOOR || (r.counted > 0 && (FORM_ENDINGS_ALWAYS as readonly string[]).includes(r.form));
 
-/** One form's own row, or null when the sample holds too few of its cases for one. */
+/**
+ * One form's own row for its tracker, or null when the sample holds too few of its cases for one. Also null when not
+ * one is approved: some forms' approvals never reach the month figures (I-290B, I-360, N-336), and "0 are approved"
+ * would sit under a road that shows approvals.
+ */
 export function formEndingsOf(doc: SampleMonthsDoc, form: string): FormEndings | null {
   const row = tally(doc, form);
-  return listed(row) ? row : null;
+  return listed(row) && row.approved > 0 ? row : null;
 }
 
 export function formEndings(doc: SampleMonthsDoc): { rows: FormEndings[]; without: string[] } {
