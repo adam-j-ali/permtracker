@@ -195,6 +195,9 @@ def main() -> int:
     check(split == [{"month": "2026-05", "people": 8, "approved": 5, "halfDays": 46},
                     {"month": "2026-06", "people": 11, "approved": 5, "halfDays": None}],
           f"half by day 46 or none; under five people, an old month and a denial are out: {split}")
+    asked = [{"id": f"f{i}", "i129f_filed": f"2026-01-{i + 1:02d}", "i129f_rfe": f"2026-03-{i + 1:02d}"} for i in range(5)]
+    check(next(f for f in rs.summarize(asked, TODAY)["side"] if f["id"] == "own-i129f-rfe")["median"] == 59,
+          "an I-129F's request reads the petition's own days, a post's or a shared timeline's")
     check("i130Months" in rs.summarize(fam, TODAY, basis="family") and "i130Months" not in rs.summarize(fam, TODAY),
           "the split is the family summary's alone")
     check(next(s for s in rs.summarize(fam, TODAY, basis="family")["steps"] if s["id"] == "i130")["median"] == 360,
