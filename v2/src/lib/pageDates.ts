@@ -141,8 +141,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/airport-wait-times/[airport]": "2026-12-29",
   // Dec 29 2026: a page for each land crossing is new.
   "/border-wait-times/[crossing]": "2026-12-29",
-  // Dec 22 2026: a page for each tracker compared is new.
-  "/compare/[tracker]": "2026-12-24",
+  // Dec 29 2026: two sites joined, and a page may link to pages of ours.
+  "/compare/[tracker]": "2026-12-29",
   "/compare/uscis-apps": "2026-12-24",
   "/uscis-receipt-blocks/[block]": "2026-11-25",
   "/uscis-receipt-blocks/[block]/numbers": "2026-11-26",
