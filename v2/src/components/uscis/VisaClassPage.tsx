@@ -63,7 +63,7 @@ export async function VisaClassPage({ def }: { def: VisaClassPageDef }) {
             <>
               {" "}
               <a href={def.after.source.href} target="_blank" rel="noopener noreferrer" className="link">
-                {def.after.source.label}
+                {keepWhole(def.after.source.label)}
               </a>
               .
             </>
