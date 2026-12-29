@@ -431,7 +431,7 @@ case "$job" in
   cbp-encounters) timeout 20m python3 scripts/ingest_cbp_encounters.py || { rc=1; fail ingest_cbp_encounters.py "exited non-zero or ran past 20m"; } ;;
   # State's monthly refugee admissions report (Dec 29 2026): its page once a day and the newest workbook, for
   # /refugee-admissions. A file whose nationalities don't add up, or an older one, is refused.
-  refugees) timeout 5m python3 scripts/ingest_refugee_admissions.py || { rc=1; fail ingest_refugee_admissions.py "exited non-zero or ran past 5m"; } ;;
+  refugees) site_refresh_env; timeout 5m python3 scripts/ingest_refugee_admissions.py || { rc=1; fail ingest_refugee_admissions.py "exited non-zero or ran past 5m"; } ;;
   # Each agency's own list of its forms and reports, against ours, once a day.
   agency-lists) timeout 15m python3 scripts/watch_agency_lists.py || { rc=1; fail watch_agency_lists.py "exited non-zero or ran past 15m"; } ;;
   # CBP's passport-control waits, the recent weeks of all its airports: 46 reads, five seconds apart.
