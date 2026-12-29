@@ -42,11 +42,48 @@ with open(os.path.join(FIX, "uscis_office_closings.html"), encoding="utf-8") as 
 ALL_OPEN = "<p>We last updated this page on December 1, 2026.</p>" + "".join(
     f'<h4 class="accordion__header">{h}</h4><table><tr><td>All open</td><td>&nbsp;</td></tr></table>'
     for h in ("Field Offices", "Application Support Centers", "Asylum Offices", "International Offices"))
+MEMOS_ONE = f"{u.MEMOS_URL}?items_per_page={u.MEMOS_A_PAGE}&page=0"
 EMPTY_PAGE = "<html><body><p>Page not found</p></body></html>"
 
 
 def http(code: int) -> urllib.error.HTTPError:
     return urllib.error.HTTPError("https://www.uscis.gov/x", code, "x", {}, None)
+
+
+def check_policy_memos() -> None:
+    """USCIS's memos to its officers: each PDF once, under the number its file carries, on the day USCIS prints."""
+    page = read("uscis_policy_memos.html")
+    last = page.replace('rel="next"', "")
+    items, more = u.parse_memos(page)
+    check("a page with a next page says so", more and not u.parse_memos(last)[1])
+    rows = {r["document_number"]: r for r in u.memo_rows(items)}
+    check("a number is written one way, however the file spells it",
+          list(rows) == ["uscis-memo-pm-602-0201", "uscis-memo-h1b-proc-memo-final", "uscis-memo-pm-602-0142.1"], str(list(rows)))
+    gmc = rows["uscis-memo-pm-602-0201"]
+    check("the title without the file's size", gmc["title"].startswith("Good Moral Character") and "PDF" not in gmc["title"], gmc["title"])
+    check("the day USCIS prints, its own summary and the PDF", gmc["publication_date"] == "2026-11-04"
+          and gmc["abstract"].startswith("This memo provides guidance") and gmc["html_url"].endswith("20261104.pdf"), str(gmc))
+
+    asked: list[str] = []
+    pages = [page, last]
+    got = u.read_memos(lambda url: asked.append(url) or pages[len(asked) - 1], lambda _s: None)
+    check("every page is read, to the last", got.status == "ok" and len(asked) == 2 and "page=1" in asked[1], str(asked))
+
+    def second_refused(url: str) -> str:
+        if "page=1" in url:
+            raise http(403)
+        return page
+    got = u.read_memos(second_refused, lambda _s: None)
+    check("one page unread leaves the list for the next run", got.status == "refused" and not got.items and not got.rows, got.note)
+    check("a list that lost its shape writes nothing", u.read_memos(lambda _u: EMPTY_PAGE, lambda _s: None).status == "broken")
+
+    db = SqliteTurso()
+    check("not read yet", u.held_as_of(db, u.MEMOS_DATASET) is None)
+    u.store_memos(db, u.read_memos(lambda _u: last, lambda _s: None))
+    held = query_dicts(db, "SELECT document_number, source, type FROM policy_notices")
+    check("stored under its own source and kind", len(held) == 3 and {(r["source"], r["type"]) for r in held}
+          == {("uscis-policy-memoranda", u.MEMO_TYPE)}, str(held))
+    check("stamped with the day it was read, so it's read once a day", u.held_as_of(db, u.MEMOS_DATASET) == u.et_today())
 
 
 def check_watched_sentences() -> None:
@@ -97,8 +134,8 @@ def check_alerts() -> None:
 
 
 def fetcher(answers: dict):
-    """A stand-in fetch: a URL's answer is text, or an exception to raise. The closings page reads all open unless given."""
-    answers = {u.CLOSINGS_URL: ALL_OPEN, **{w["url"]: alert_page(w["title"], w["text"]) for w in u.watched_alerts()}, **answers}
+    """A stand-in fetch: a URL's answer is text, or an exception to raise. The closings page reads all open, and the memos one short page, unless given."""
+    answers = {u.CLOSINGS_URL: ALL_OPEN, MEMOS_ONE: read("uscis_policy_memos.html").replace('rel="next"', ""), **{w["url"]: alert_page(w["title"], w["text"]) for w in u.watched_alerts()}, **answers}
     calls: list[str] = []
 
     def fetch(url: str) -> str:
@@ -138,10 +175,11 @@ def fresh(db, dataset: str) -> dict | None:
 
 
 def read_today():
-    """A database whose form editions and watched alerts were read today: the other lists are what's tested."""
+    """A database whose form editions, memos and watched alerts were read today: the other lists are what's tested."""
     db = empty_db()
     u.write_doc(db, u.FORMS_KEY, {"read_on": u.et_today(), "forms": {}})
     u.write_doc(db, u.ALERTS_KEY, {"read_on": u.et_today(), "alerts": {}})
+    u.stamp_freshness(db, u.MEMOS_DATASET, as_of=u.et_today(), source="", cadence="", note="", max_age_days=4)
     return db
 
 
@@ -535,6 +573,7 @@ def main() -> int:
     check_form_updates()
     check_alerts()
     check_watched_sentences()
+    check_policy_memos()
 
     # --- a defect here crashes ----------------------------------------------
     try:

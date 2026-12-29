@@ -173,6 +173,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Every Policy Manual alert and technical update on the work-based parts of the manual since 2013, with the sections each one changed."),
   "policy-notices-uscis-closings":
     official("USCIS's own office closings page: a day all its field offices, application support centers, asylum offices or international offices are closed. One office's closing for weather isn't listed here."),
+  "policy-notices-uscis-memos":
+    official("Every memo on USCIS's own policy memoranda page: guidance it sends its officers, with the memo's day and USCIS's summary. The page goes back to 1996, and USCIS's Policy Manual has replaced many of the older ones. One USCIS takes off the page stays here."),
   "policy-notices-uscis-forms":
     official("Each new edition of a USCIS form since January 2025, from USCIS's form updates page: the edition, and from what day USCIS takes only that one. The policy list shows the forms with a page here, Form G-28 and the fee schedule."),
   "rule-pipeline-agenda":
@@ -477,6 +479,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "policy-notices-uscis": "USCIS news and alerts",
   "policy-notices-uscis-pm": "USCIS Policy Manual updates",
   "policy-notices-uscis-closings": "USCIS office closings",
+  "policy-notices-uscis-memos": "USCIS policy memoranda",
   "policy-notices-uscis-forms": "USCIS form updates",
   "policy-notices-state": "State Department visa news",
   "policy-notices-doj": "Justice Department actions",
