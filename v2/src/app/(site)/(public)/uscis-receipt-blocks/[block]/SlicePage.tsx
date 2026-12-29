@@ -164,7 +164,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
             <li key={p} className="flex items-baseline gap-x-2">
               {" "}
               <span aria-hidden="true">/</span>{" "}
-              <Link href={`/uscis-receipt-blocks/${p}`} className="link font-mono">
+              <Link href={`/uscis-receipt-blocks/${p}`} className="link inline-flex min-h-11 items-center font-mono">
                 {p}
               </Link>
             </li>
