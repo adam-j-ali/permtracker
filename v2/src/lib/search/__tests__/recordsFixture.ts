@@ -617,6 +617,12 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('2026-11-09', 'India', 'EB2', 'available', 'prior', 11, 13, 0),
       ('2026-11-09', 'Rest of the World', 'EW3', 'available', '2021', 12, 0, 1),
       ('2026-10-05', 'India', 'EB2', 'awaiting', '2014', 2, 950, 0);
+    CREATE TABLE uscis_asylum_office_months (month TEXT NOT NULL, office TEXT NOT NULL,
+      received INTEGER, reopened INTEGER, interviews_scheduled INTEGER, interviews_conducted INTEGER, no_shows INTEGER, rescheduled_by_applicant INTEGER, rescheduled_by_uscis INTEGER, completed INTEGER, approved INTEGER, denied INTEGER, referred INTEGER, referred_late INTEGER, referred_uninterviewed INTEGER, dismissed INTEGER, closed_no_show INTEGER, revoked INTEGER, denied_or_referred INTEGER, closed_or_dismissed INTEGER, pending INTEGER,
+      source_file TEXT NOT NULL, PRIMARY KEY (month, office));
+    INSERT INTO uscis_asylum_office_months (month, office, received, completed, approved, pending, source_file) VALUES
+      ('2024-11', 'Boston', 1170, 327, 40, 45962, 'a.xlsx'),
+      ('2024-12', 'Boston', 1165, 232, NULL, 46895, 'a.xlsx');
     CREATE TABLE uscis_eb_awaiting_visa (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL, count INTEGER NOT NULL,
       source_file TEXT NOT NULL, PRIMARY KEY (as_of, country, category));
     INSERT INTO uscis_eb_awaiting_visa VALUES

@@ -1151,6 +1151,46 @@ const ASYLUM_OFFICES_SET: RecordSet = {
     "From USCIS's Asylum Division workbooks: the I-589s waiting at each asylum office on the last day of FY2022, of FY2023 and of December 2024, the last day USCIS has published by office, and what each office did in the quarter ending that December. It's history: an office's count today may be very different. Since January 1, 2024, USCIS counts a case as waiting until its decision is served.",
 };
 
+/** Each asylum office's I-589 work, month by month, as far as USCIS published it: it ends in December 2024. */
+const ASYLUM_OFFICE_MONTHS: RecordSet = {
+  key: "uscis-asylum-office-months",
+  label: "Asylum office work by month",
+  one: "office and month",
+  many: "offices and months",
+  shelf: USCIS,
+  table: "uscis_asylum_office_months",
+  fields: [
+    { key: "office", label: "Asylum office", kind: "text", sql: "office", words: true, group: true },
+    { key: "month", label: "Month ending", kind: "date", sql: "date(month || '-01', '+1 month', '-1 day')" },
+    count("received", "I-589s received"),
+    count("completed", "Cases completed"),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    count("referred", "Referred to a judge after an interview"),
+    count("denied_or_referred", "Denied or referred (from FY2022)"),
+    count("pending", "I-589s waiting at the month's end", { stock: "month", bands: PENDING_BANDS }),
+    count("referred_late", "Referred as filed too late"),
+    count("referred_uninterviewed", "Referred without an interview"),
+    count("closed_no_show", "Closed or denied for not appearing"),
+    count("closed_or_dismissed", "Closed or dismissed (from FY2022)"),
+    count("dismissed", "Dismissed, no fingerprints"),
+    count("revoked", "Approvals revoked"),
+    count("reopened", "Reopened"),
+    count("interviews_scheduled", "Interviews scheduled"),
+    count("interviews_conducted", "Interviews held"),
+    count("no_shows", "Did not appear for the interview"),
+    count("rescheduled_by_applicant", "Interviews moved by the applicant"),
+    count("rescheduled_by_uscis", "Interviews moved by USCIS"),
+  ],
+  title: "office",
+  rowLink: { path: "/uscis-processing-times/i-589" },
+  tie: ["month", "office"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["month", "received", "completed", "pending"],
+  source:
+    "From USCIS's Asylum Division monthly reports (FY2010 to FY2019) and its workbooks for FY2022, FY2023 and October to December 2024, by asylum office. It's a record that stops in December 2024: USCIS has published nothing later by office, and published none for FY2020, FY2021 or FY2024. From FY2022 the workbooks give denials and referrals as one figure, and closures as one.",
+};
+
 /** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
 const REPORT_DAY =
   "(CASE substr(as_of, 7, 1) WHEN '1' THEN (CAST(substr(as_of, 1, 4) AS INTEGER) - 1) || '-12-31' " +
@@ -3465,6 +3505,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   N400_OFFICES,
   I130_OFFICES,
   ASYLUM_OFFICES_SET,
+  ASYLUM_OFFICE_MONTHS,
   I140_CLASS_COUNTRY,
   I485_INVENTORY,
   EB_AWAITING,

@@ -149,6 +149,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_gov_data import (  # noqa: E402
     USCIS_CRAWL_DELAY_S, RobotsDisallowed, fetch, log, quarter_end,
 )
+import uscis_asylum  # noqa: E402
 import uscis_older  # noqa: E402
 from lib_uscis_sheets import (  # noqa: E402
     FORM_RE,
@@ -2408,8 +2409,17 @@ TABLES: dict[str, tuple[str, list[str]]] = {
 }
 
 
+# Historical records kept in tables of their own, one module each: read with --local only, replaced by their own key
+# (never by quarter), and stamped with the newest period they hold and no age limit, since USCIS adds nothing to them.
+RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum,)}
+
+
+def records_identify(name: str) -> tuple[str, int, int] | None:
+    return next((got for family in RECORD_FAMILIES.values() if (got := family.identify(name))), None)
+
+
 def ensure_tables(db: Database) -> None:
-    for ddl in DDL:
+    for ddl in [*DDL, *(ddl for family in RECORD_FAMILIES.values() for ddl in family.DDL)]:
         db.execute(ddl)
 
 
@@ -2496,6 +2506,14 @@ def store(db: Database, p: Parsed) -> int:
         db.execute(f"DELETE FROM {table} WHERE {where}", args)
         insert_rows(db, table, named, filled)
         n = count_where(db, table, where, args)
+    elif p.kind in RECORD_FAMILIES:
+        family = RECORD_FAMILIES[p.kind]
+        where = " AND ".join(f"{c} = ?" for c in family.REPLACE_BY)
+        for key in sorted({tuple(r[c] for c in family.REPLACE_BY) for r in p.rows}):
+            db.execute(f"DELETE FROM {family.TABLE} WHERE {where}", list(key))
+        insert_rows(db, family.TABLE, [*family.COLUMNS, "source_file"],
+                    [[*[r[c] for c in family.COLUMNS], p.name] for r in p.rows])
+        n = count_where(db, family.TABLE, "source_file = ?", [p.name])
     else:
         raise Refusal(f"unknown kind {p.kind}")
     if n != len(p.rows):
@@ -2749,6 +2767,8 @@ def parse_older(listed: Listed, blob: bytes) -> Parsed:
 
 
 def parse_blob(listed: Listed, blob: bytes) -> Parsed:
+    if listed.kind in RECORD_FAMILIES:
+        return RECORD_FAMILIES[listed.kind].parse(listed, blob)
     if uscis_older.identify(listed.name) and listed.kind not in uscis_older.SAME_LAYOUT:
         return parse_older(listed, blob)
     sheets = sheets_of(listed, blob)
@@ -2779,7 +2799,7 @@ def local_listing(directory: pathlib.Path) -> list[Listed]:
     for path in sorted(directory.iterdir()):
         if path.suffix.lower() == ".pdf" and path.stem.lower() in spreadsheets:
             continue
-        ident = identify(path.name) or uscis_older.identify(path.name)
+        ident = identify(path.name) or uscis_older.identify(path.name) or records_identify(path.name)
         if ident:
             kind, fy, q = ident
             out.append(Listed(kind, fy, q, path.name, str(path)))
@@ -2813,6 +2833,9 @@ def figure(v: int | float | None) -> str:
 
 def describe(p: Parsed) -> str:
     """One line on what a parse holds, for the log. Every figure goes through `figure`: any of them may be None."""
+    if p.kind in RECORD_FAMILIES:
+        key = RECORD_FAMILIES[p.kind].LATEST
+        return f"{len(p.rows)} rows, {min(r[key] for r in p.rows)} to {max(r[key] for r in p.rows)}"
     if p.kind == "all_forms":
         i140 = next((r for r in p.rows if r["form"] == "I-140"), None)
         return (f"{len(p.rows)} forms, {p.quarter_start}..{p.quarter_end}; "
@@ -2945,7 +2968,7 @@ def main(argv: list[str] | None = None) -> int:
     for item in listed:
         if not args.force and item.name in loads:
             log(f"  {item.name}: already loaded {loads[item.name].get('loadedOn', '')}; skipping")
-            prior = quarter_end(item.fy, item.quarter)
+            prior = "" if item.kind in RECORD_FAMILIES else quarter_end(item.fy, item.quarter)
             if prior > newest_as_of.get(item.kind, ""):
                 newest_as_of[item.kind] = prior
             continue
@@ -2966,7 +2989,7 @@ def main(argv: list[str] | None = None) -> int:
         # The freshness stamp is the quarter's last day for every kind. The
         # awaiting-visa sheet says "As of June 2026" and the class sheet names
         # a quarter, and neither is a date the health check can age.
-        as_of = quarter_end(item.fy, item.quarter)
+        as_of = "" if item.kind in RECORD_FAMILIES else quarter_end(item.fy, item.quarter)
         if as_of > newest_as_of.get(item.kind, ""):
             newest_as_of[item.kind] = as_of
         if db is None:
@@ -3024,6 +3047,11 @@ def main(argv: list[str] | None = None) -> int:
                         note=f"{len(by_kind.get(kind, []))} quarter(s) listed by USCIS; "
                              f"newest as of {as_of}",
                         max_age_days=MAX_AGE_DAYS)
+    for kind, family in RECORD_FAMILIES.items():
+        if kind in by_kind and (latest := db.scalar(f"SELECT MAX({family.LATEST}) FROM {family.TABLE}")):
+            stamp_freshness(db, family.DATASET, as_of=family.last_day(str(latest)), source=family.SOURCE,
+                            cadence="A record that ends here: USCIS publishes nothing later",
+                            note=f"held to {latest}", max_age_days=None)
     note = (f"loaded {', '.join(loaded_names)}" if loaded_names
             else f"nothing new among {len(listed)} listed file(s)") + factsheet_note
     if unread:
@@ -3101,6 +3129,8 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
         remarks.append(f"{item.name}: {checked}")
     if db is None:
         return len(p.rows)
+    if p.kind in RECORD_FAMILIES:
+        return store(db, p)
     older = uscis_older.identify(item.name) is not None
     if older and (newer := newer_printing_held(db, p)):
         log(f"    FY{p.fy} Q{p.quarter} is held from {newer}, a newer printing; left alone")

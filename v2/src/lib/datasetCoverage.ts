@@ -286,6 +286,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- USCIS quarterly performance workbooks --------------------------------
   "uscis-form-quarters":
     official("Every USCIS form's receipts, approvals, denials, pending count and MEDIAN months to a decision, per quarter, as USCIS publishes them. The median isn't the 80th-percentile figure on USCIS's processing-times page."),
+  "uscis-asylum-office-months":
+    official("Each asylum office's I-589s month by month, from FY2010 to December 2024, with the years USCIS didn't publish by office (FY2020, FY2021 and FY2024) left out. It's a record that ends there."),
   "uscis-i485-offices":
     official("I-485 applications received, approved, denied and pending at each USCIS field office and service center in the quarter, by category. Cells USCIS withholds as too small are left blank, never zero."),
   "uscis-eb-awaiting-visa":
@@ -558,6 +560,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-i907-premium": "Premium processing requests",
   "uscis-n400-offices": "N-400 by field office",
   "uscis-i130-offices": "I-130 by field office",
+  "uscis-asylum-office-months": "Asylum office work by month",
   "uscis-family-awaiting-visa": "Family petitions awaiting a visa",
   "uscis-daca-active": "Active DACA recipients",
   "uscis-daca-requests": "DACA requests",
