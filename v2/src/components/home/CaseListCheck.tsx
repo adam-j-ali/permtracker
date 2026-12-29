@@ -10,9 +10,9 @@ import { FileDrop } from "@/components/ui/file-drop";
 import { PagedTable } from "@/components/ui/paged-table";
 import { analytics } from "@/lib/analytics";
 import type { ImportResult } from "@/lib/import";
-import type { CheckedCase, ListCheck } from "@/lib/listCheck";
+import type { CheckedCase, DateStanding, ListCheck } from "@/lib/listCheck";
 import { cn } from "@/lib/utils";
-import { longDate } from "@convex/lib/months";
+import { shortDate } from "@convex/lib/months";
 import { easternDay, formatRelativeDays } from "@convex/lib/time";
 
 /** Signs up, then opens the import on the cases page, where the same file is chosen again: no copy of it is kept here. */
@@ -26,6 +26,26 @@ interface Result {
   sample: boolean;
   /** Rows left out, each with the importer's reason. */
   leftOut: string[];
+}
+
+/** Red once the day has passed, amber while it's soon, blue after. */
+const STANDING: Record<DateStanding, { page: string; words: string }> = {
+  passed: { page: "bg-destructive", words: "font-bold text-destructive-text" },
+  soon: { page: "bg-data-warn", words: "font-bold text-data-warn-ink" },
+  later: { page: "bg-chart-blue", words: "text-muted-foreground" },
+};
+
+/** The day as a calendar page. */
+function DayPage({ date, standing }: { date: string; standing: DateStanding }) {
+  const [day, year] = (shortDate(date) ?? date).split(", ");
+  const [month, number] = day!.split(" ");
+  return (
+    <time dateTime={date} className="block w-14 shrink-0 border-2 border-foreground bg-background text-center text-sm leading-none">
+      <span className={cn("block border-b-2 border-foreground py-1 font-bold text-black", STANDING[standing].page)}>{month}</span>{" "}
+      <span className="block pt-1.5 text-xl font-bold leading-none tabular-nums">{number}</span>{" "}
+      <span className="block pb-1.5 pt-1 tabular-nums">{year}</span>
+    </time>
+  );
 }
 
 function CaseRow({ c }: { c: CheckedCase }) {
@@ -43,13 +63,15 @@ function CaseRow({ c }: { c: CheckedCase }) {
       </td>
       <td className="py-3">
         {c.next ? (
-          <>
-            <span className="font-bold">{c.next.label}</span>{" "}
-            <span className="block text-sm">{longDate(c.next.date)}</span>{" "}
-            <span className={cn("block text-sm", c.next.days < 0 ? "font-bold text-destructive-text" : c.next.days <= 7 ? "font-bold text-data-warn-ink" : "text-muted-foreground")}>
-              {formatRelativeDays(c.next.days)}
+          <span className="flex items-start gap-3">
+            <DayPage date={c.next.date} standing={c.next.standing} />{" "}
+            <span className="min-w-0">
+              <span className="block font-bold leading-snug">{c.next.label}</span>{" "}
+              <span className={cn("mt-0.5 block text-sm", STANDING[c.next.standing].words)}>
+                {formatRelativeDays(c.next.days)}
+              </span>
             </span>
-          </>
+          </span>
         ) : (
           <span className="text-sm text-muted-foreground">No date yet</span>
         )}{" "}
@@ -139,7 +161,7 @@ export function CaseListCheck() {
               headClassName="border-b-2 border-border"
               columns={[
                 { label: "Case", className: "py-2 pr-4 font-bold", keys: result.check.cases.map((c) => c.employer) },
-                { label: "Next date", className: "py-2 font-bold", keys: result.check.cases.map((c) => c.next?.date ?? null) },
+                { label: "Next date", className: "w-1/2 py-2 font-bold sm:w-2/5", keys: result.check.cases.map((c) => c.next?.date ?? null) },
               ]}
               rows={result.check.cases.map((c) => (
                 <CaseRow key={c.row} c={c} />
