@@ -17,12 +17,13 @@ const month = (m: string) => monthYear(m) ?? m;
 
 export const nearlyAllDecided = (line: N400Line): boolean => line.done >= NEARLY_ALL;
 
-/** The soonest and latest month half of them are decided by, over the speeds; `to` is null past the sum's reach. */
-export function halfRange(line: N400Line): { from: string; to: string | null } | null {
+/** The soonest and latest month half of them are decided by, over the speeds; `to` is null past the sum's reach, and `latest` is the last month a speed names. */
+export function halfRange(line: N400Line): { from: string; to: string | null; latest: string } | null {
   const halves = line.speeds.map((s) => s.half);
   const months = halves.filter((h): h is string => h !== null).sort();
   if (months.length === 0) return null;
-  return { from: months[0]!, to: halves.includes(null) ? null : months.at(-1)! };
+  const latest = months[months.length - 1]!;
+  return { from: months[0]!, to: halves.includes(null) ? null : latest, latest };
 }
 
 /** "Between May 2027 and October 2030", the answer in one line. */
@@ -44,6 +45,22 @@ export function answerWords(line: N400Line, place: string): string {
   return year.half
     ? `At the speed of the last 12 months, ${at}, half of the people still waiting from your day are decided by ${month(year.half)}.`
     : `At the speed of the last 12 months, ${at}, that's more than ten years away.`;
+}
+
+/** What USCIS posts for one office, with the day it posted it. */
+export const postedN400Words = (months: number, officeName: string, postedDay: string): string =>
+  `USCIS posts ${monthsPhrase(months)} for an N-400 in ${officeName}, as of ${postedDay}.`;
+
+/**
+ * A saved case's answer: whose estimate it is, the office's line for the month it was filed in (the likely month and
+ * the range), then USCIS's own posted time where it posts one.
+ */
+export function savedCaseWords(line: N400Line, filed: string, officeName: string, posted: { months: number; day: string } | null): string {
+  return [
+    "Our estimate from USCIS's own counts, never a promise.",
+    filedMonthWords(line, filed.slice(0, 7), `the ${officeName} office's`),
+    posted ? postedN400Words(posted.months, officeName, posted.day) : null,
+  ].filter(Boolean).join(" ");
 }
 
 /** The answer for everyone who filed in one month, by the last year's speed first and then the span. `whose` is the line's: an office's or the country's. */
@@ -80,7 +97,7 @@ const shortPlace = (code: string): string => {
 
 /** The offices where someone filing now waits the least and the most; offices level at an end are all named, or counted. */
 export function waitsWords(waits: readonly OfficeWait[], filed: string): string | null {
-  const [shortest, longest] = [waits[0], waits.at(-1)];
+  const [shortest, longest] = [waits[0], waits[waits.length - 1]];
   if (!shortest || !longest || shortest.months === longest.months) return null;
   const at = (months: number) => {
     const level = waits.filter((w) => w.months === months);

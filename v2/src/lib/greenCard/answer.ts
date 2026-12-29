@@ -12,6 +12,7 @@ import { postedTimeWords } from "@/lib/caseStepEstimates";
 import { NVC_REACHES } from "@/lib/nvcOwnDay";
 import { daysBetween } from "@convex/lib/time";
 import { monthWindow, type GreenCardHomeData } from "./home";
+import { whenWords } from "./whenWords";
 import { windowDays, type StepWindow } from "./window";
 
 export interface StepAnswer {
@@ -73,14 +74,16 @@ export function stepAnswer(
   if (!w) return { label: null, figure: line, note: null, asks: /^(Add|Say) /.test(line), stage: null };
   const { today } = w;
   const what = data.nvc ? NVC_REACHES : step ? stepEnd(step.id, step.name) : "Next";
-  const day = (iso: string) => shortDate(iso) ?? iso;
+  const day = (iso: string) => whenWords(w, iso);
   const stage = expectedStage(w, today);
   // The figure is the day the sentence would say again: what's left to say is whose time it was.
   if (w.to < today) return { label: `${what}, was likely by`, figure: day(w.to), note: w.datedBy ?? line, asks: false, stage };
   if (w.likely && w.likely > today) {
     // The estimate's line says these same days, so the range is all that's left to print.
     const note = w.from === w.to ? null : w.from > today ? `Between ${windowDays(w).join(" and ")}` : `By ${day(w.to)} at the latest`;
-    return { label: `${what}, ${lowerFirst(likelyLead(w))} around`, figure: day(w.likely), note: data.nvc ? line : note, asks: false, stage };
+    // A window by month keeps its own sentence, which says whose estimate it is and what USCIS posts.
+    const said = data.nvc || (w.byMonth && line.trim()) ? line : note;
+    return { label: `${what}, ${lowerFirst(likelyLead(w))} around`, figure: day(w.likely), note: said, asks: false, stage };
   }
   const figure = w.from <= today ? `By ${day(w.to)}` : monthWindow(w.from, w.to);
   // A planner's sentence, and an estimate's once its likeliest day has come, say only what the figure does.
@@ -116,6 +119,8 @@ export const stepWindow = (w: RoadWindow, started: string | null): StepWindow =>
   from: w.from,
   to: w.to,
   likely: w.likely ?? null,
+  byMonth: w.byMonth,
+  openEnd: w.openEnd,
   opens: w.opens,
   passed: w.passed,
   datedBy: postedBy(w),

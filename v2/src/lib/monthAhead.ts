@@ -140,7 +140,7 @@ export function outlookView(outlook: FormOutlook, month: string): OutlookView | 
     const share = row.by[i];
     return share == null ? [] : [{ months, missed, share, when: name(shiftMonth(outlook.asOf, months)) }];
   });
-  const [first, last] = [ahead[0]!, ahead.at(-1)!];
+  const [first, last] = [ahead[0]!, ahead[ahead.length - 1]!];
   const headline = row.half === null
     ? `${of100(last.share)} are decided by ${last.when}, at this pace.`
     : row.half === HALF_LATER

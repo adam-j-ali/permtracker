@@ -104,7 +104,7 @@ function solve(f: (x: number) => number, want: number, lo: number, hi: number): 
 function officeMonths(quarters: readonly N400Quarter[], country: readonly CountryMonth[]): OfficeMonths | null {
   const months = [...country].sort((a, b) => a.month.localeCompare(b.month));
   const ordered = [...quarters].sort((a, b) => a.end.localeCompare(b.end));
-  const newest = ordered.at(-1);
+  const newest = ordered[ordered.length - 1];
   if (!newest || newest.pending === null || months.length < YEAR || !months.every((m) => ISO_MONTH_RE.test(m.month))) return null;
   const first = monthIndex(months[0]!.month);
   if (months.some((m, i) => monthIndex(m.month) !== first + i)) return null;
@@ -122,7 +122,7 @@ function officeMonths(quarters: readonly N400Quarter[], country: readonly Countr
   const lastFour = Array.from({ length: YEAR / QUARTER_MONTHS }, (_, i) => at(newest.end) - i * QUARTER_MONTHS);
   if (!lastFour.every((last) => shares.some((s) => s.last === last))) return null;
 
-  const shareAt = (i: number) => shares.find((s) => s.last >= i) ?? shares.at(-1)!;
+  const shareAt = (i: number) => shares.find((s) => s.last >= i) ?? shares[shares.length - 1]!;
   const received = months.map((m, i) => m.received * shareAt(i).received);
   const decided = months.map((m, i) => m.decided * shareAt(i).decided);
   const since = at(newest.end) + 1;
