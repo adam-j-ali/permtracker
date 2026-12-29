@@ -12,15 +12,9 @@
  *
  *   npx convex run filingWindowRecompute:recompute '{"dryRun":true}' --prod
  *   npx convex run filingWindowRecompute:recompute '{}' --prod
- *
- * And, read-only: cases the old rule closed for an expired PWD although
- * recruitment had begun inside its validity. Reopening one is the owner's call.
- *
- *   npx convex run filingWindowRecompute:closedUnderOldRule '{}' --prod
  */
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
-import { getFirstRecruitmentStepForPwd, pwdBearingFromCase } from "./lib/perm/dates/pwdValidity";
+import { internalMutation } from "./_generated/server";
 import { calculateDerivedDates } from "./lib/derivedCalculations";
 import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
 import { recordError } from "./lib/errorRecording";
@@ -108,56 +102,5 @@ export const recompute = internalMutation({
     }
 
     return { dryRun, scanned, changed: changed.length, cases: changed };
-  },
-});
-
-export const closedUnderOldRule = internalQuery({
-  args: {},
-  returns: v.array(
-    v.object({
-      caseId: v.string(),
-      closedAt: v.union(v.number(), v.null()),
-      deleted: v.boolean(),
-      isSample: v.boolean(),
-      pwdDeterminationDate: v.union(v.string(), v.null()),
-      pwdExpirationDate: v.union(v.string(), v.null()),
-      firstRecruitmentStep: v.union(v.string(), v.null()),
-      filingWindowCloses: v.union(v.string(), v.null()),
-    }),
-  ),
-  handler: async (ctx) => {
-    const out = [];
-    for await (const c of ctx.db.query("cases")) {
-      if (c.closureReason !== "pwd_expired") continue;
-      if (pwdBearingFromCase(c) !== "began-inside") continue;
-      const first = getFirstRecruitmentStepForPwd(c);
-      const derived = calculateDerivedDates({
-        sundayAdFirstDate: c.sundayAdFirstDate,
-        sundayAdSecondDate: c.sundayAdSecondDate,
-        sundayAdSecondInJournal: c.sundayAdSecondInJournal,
-        noSundayPaper: c.noSundayPaper,
-        jobOrderStartDate: c.jobOrderStartDate,
-        jobOrderEndDate: c.jobOrderEndDate,
-        noticeOfFilingStartDate: c.noticeOfFilingStartDate,
-        noticeOfFilingEndDate: c.noticeOfFilingEndDate,
-        additionalRecruitmentStartDate: c.additionalRecruitmentStartDate,
-        additionalRecruitmentEndDate: c.additionalRecruitmentEndDate,
-        additionalRecruitmentMethods: c.additionalRecruitmentMethods,
-        pwdExpirationDate: c.pwdExpirationDate,
-        pwdDeterminationDate: c.pwdDeterminationDate,
-        isProfessionalOccupation: c.isProfessionalOccupation ?? false,
-      });
-      out.push({
-        caseId: c._id as string,
-        closedAt: c.closedAt ?? null,
-        deleted: c.deletedAt !== undefined,
-        isSample: c.isSample === true,
-        pwdDeterminationDate: c.pwdDeterminationDate ?? null,
-        pwdExpirationDate: c.pwdExpirationDate ?? null,
-        firstRecruitmentStep: first ?? null,
-        filingWindowCloses: derived.filingWindowCloses ?? null,
-      });
-    }
-    return out;
   },
 });

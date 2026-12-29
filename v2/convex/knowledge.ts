@@ -8,13 +8,12 @@
  * @module knowledge
  */
 
-import { action, internalAction, internalQuery } from "./_generated/server";
+import { action, internalAction } from "./_generated/server";
 import { openIdentity } from "./lib/accountLock";
 import { v } from "convex/values";
 import { rag } from "./lib/rag";
 import { internal } from "./_generated/api";
 import { PERM_KNOWLEDGE_SECTIONS } from "./lib/rag/permKnowledge";
-import { APP_GUIDE_SECTIONS } from "./lib/rag/appGuideKnowledge";
 import { recordError } from "./lib/errorRecording";
 import { extractUserIdFromAction } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
@@ -137,28 +136,5 @@ export const triggerIngestion = internalAction({
       await ctx.runAction(internal.lib.rag.ingest.ingestPERMKnowledge, {});
       return { ingested: true, sections: PERM_KNOWLEDGE_SECTIONS.length };
     }
-  },
-});
-
-/**
- * Query to check ingestion status and available sections.
- *
- * Returns the count of knowledge sections available for ingestion,
- * including both PERM regulations and app guide sections.
- * This is useful for monitoring and debugging the knowledge base.
- *
- * Note: This query cannot check actual ingested entries count
- * (would need an action for that), but returns the static section counts.
- *
- * @returns Object with section counts (total, PERM, and app guide)
- */
-export const getIngestionStatus = internalQuery({
-  args: {},
-  handler: async () => {
-    return {
-      sectionsAvailable: PERM_KNOWLEDGE_SECTIONS.length + APP_GUIDE_SECTIONS.length,
-      permSections: PERM_KNOWLEDGE_SECTIONS.length,
-      appGuideSections: APP_GUIDE_SECTIONS.length,
-    };
   },
 });

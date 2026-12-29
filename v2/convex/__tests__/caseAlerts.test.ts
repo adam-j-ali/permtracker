@@ -993,22 +993,6 @@ describe("failure handling", () => {
     expect((await t.run(async (ctx) => ctx.db.get(id)))!.lastSeenStatus).toBe("CERTIFIED - EXPIRED");
   });
 
-  it("puts subscriptions retired on their decision back on watch, once", async () => {
-    const t = createTestContext();
-    stubMirrorAndResend({ cases: {} });
-    const id = await seededSubscription(t, "person@example.com", "DENIED");
-    const closedAt = Date.now() - 10 * 24 * 3600 * 1000;
-    await t.run(async (ctx) => ctx.db.patch(id, { caseClosedAt: closedAt }));
-
-    expect(await t.mutation(internal.caseAlerts.reopenRetired, { dryRun: true })).toEqual({ reopened: 1 });
-    expect((await t.run(async (ctx) => ctx.db.get(id)))!.caseClosedAt).toBe(closedAt);
-    expect(await t.mutation(internal.caseAlerts.reopenRetired, { dryRun: false })).toEqual({ reopened: 1 });
-    const row = await t.run(async (ctx) => ctx.db.get(id));
-    expect(row!.caseClosedAt).toBeUndefined();
-    expect(row!.decidedAt).toBe(closedAt);
-    expect(await t.mutation(internal.caseAlerts.reopenRetired, { dryRun: false })).toEqual({ reopened: 0 });
-  });
-
   it("leaves the rating row out of the last alert until the owner switches it on", async () => {
     const t = createTestContext();
     const { alerts } = stubMirrorAndResend({

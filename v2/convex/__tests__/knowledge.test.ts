@@ -1,51 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { createTestContext, createAuthenticatedContext } from "../../test-utils/convex";
-import { api, internal } from "../_generated/api";
+import { api } from "../_generated/api";
 import { PERM_KNOWLEDGE_SECTIONS } from "../lib/rag/permKnowledge";
 import { APP_GUIDE_SECTIONS } from "../lib/rag/appGuideKnowledge";
 
 // KNOWLEDGE TESTS
 
 describe("knowledge", () => {
-  // ============================================================================
-  // getIngestionStatus TESTS
-  // ============================================================================
-
-  describe("getIngestionStatus", () => {
-    it("returns correct total sections count from static data", async () => {
-      const t = createTestContext();
-
-      const status = await t.query(internal.knowledge.getIngestionStatus, {});
-
-      expect(status).toHaveProperty("sectionsAvailable");
-      expect(status.sectionsAvailable).toBe(
-        PERM_KNOWLEDGE_SECTIONS.length + APP_GUIDE_SECTIONS.length
-      );
-      expect(status.sectionsAvailable).toBeGreaterThan(0);
-    });
-
-    it("returns 48 total sections (18 PERM + 30 app guide)", async () => {
-      const t = createTestContext();
-
-      const status = await t.query(internal.knowledge.getIngestionStatus, {});
-
-      // This validates the exact count matches our knowledge base
-      expect(status.sectionsAvailable).toBe(48);
-      expect(status.permSections).toBe(18);
-      expect(status.appGuideSections).toBe(30);
-    });
-
-    it("returns breakdown of PERM and app guide sections", async () => {
-      const t = createTestContext();
-
-      const status = await t.query(internal.knowledge.getIngestionStatus, {});
-
-      expect(status).toHaveProperty("permSections");
-      expect(status).toHaveProperty("appGuideSections");
-      expect(status.permSections).toBe(PERM_KNOWLEDGE_SECTIONS.length);
-      expect(status.appGuideSections).toBe(APP_GUIDE_SECTIONS.length);
-    });
-  });
 
   // ============================================================================
   // searchKnowledge TESTS

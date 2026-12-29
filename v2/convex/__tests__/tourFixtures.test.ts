@@ -454,7 +454,6 @@ describe.skipIf(!process.env.UPDATE_TOUR_FIXTURES)("tour fixtures", () => {
       await record(api.deadlineEnforcement.getAutoClosureAlerts);
       await record(api.dolProcessingTimes.getLatest);
       await record(api.conversations.list);
-      await record(api.conversationMessages.getMostRecent);
       await record(api.conversationMessages.list, { conversationId });
       out["tour:caseIds"] = caseIds;
 

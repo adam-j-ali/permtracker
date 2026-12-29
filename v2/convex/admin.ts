@@ -27,7 +27,6 @@ import { buildDefaultProfile } from "./lib/userDefaults";
 import { render } from "react-email";
 import { AdminEmail } from "../src/emails/AdminEmail";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
-import { isUserSuspended } from "./lib/suspension";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { firstNameOf } from "./lib/replyName";
 import { ADMIN_SUBJECT_MAX, ADMIN_BODY_MAX, INPUT_LIMITS, validateStringLength } from "./lib/validation";
@@ -513,23 +512,6 @@ export const createTestUserAndCopyData = internalAction({
   },
 });
 
-
-/**
- * Comprehensive admin summary joining users + authAccounts + authSessions + userProfiles + cases.
- *
- * Bulk-loads all 5 tables, builds lookup maps, assembles per-user summary in one pass.
- * Sorted by lastActivity descending (most recently active first).
- *
- * Run via: npx convex run admin:getUserSummary '{}'
- */
-export const getUserSummary = internalQuery({
-  args: {},
-  handler: async (ctx) => {
-    // Use shared helper from lib/admin.ts
-    return await getAdminDashboardDataHelper(ctx);
-  },
-});
-
 // ============================================================================
 // PUBLIC ADMIN QUERIES/MUTATIONS/ACTIONS
 // ============================================================================
@@ -863,66 +845,3 @@ export const sendAdminEmail = action({
 /** A letter's plain text: the greeting and the sign-off the template puts around the body (src/emails/AdminEmail.tsx). */
 const letterText = (name: string, body: string): string =>
   `Hi ${name},\n\n${body}\n\nBest regards,\nThe PERM Tracker team\npermtracker.app\n\n${TEXT_LEGAL_LINE}`;
-
-/**
- * Every live password account's address and name, for a one-time service notice (sendPasswordNotice). Deleted
- * accounts and ones locked now are left out, and each address appears once.
- */
-export const passwordAccountRecipients = internalQuery({
-  args: {},
-  returns: v.array(v.object({ email: v.string(), name: v.optional(v.string()) })),
-  handler: async (ctx) => {
-    const out: { email: string; name?: string }[] = [];
-    const seen = new Set<string>();
-    for await (const account of ctx.db.query("authAccounts")) {
-      if (account.provider !== "password") continue;
-      const user = await ctx.db.get(account.userId);
-      const email = user?.email?.trim().toLowerCase();
-      if (!user || user.deletedAt || !email || seen.has(email)) continue;
-      const profile = await ctx.db
-        .query("userProfiles")
-        .withIndex("by_user_id", (q) => q.eq("userId", user._id))
-        .first();
-      if (isUserSuspended(profile)) continue;
-      seen.add(email);
-      out.push({ email, ...(user.name ? { name: user.name } : {}) });
-    }
-    return out;
-  },
-});
-
-/**
- * A one-time service notice to every password account (Dec 19 2026: password sign-in had been timing out), through the
- * admin email's template and sendOrQueue (the day's count, the blocklist, the ledger). Run by hand:
- * npx convex run admin:sendPasswordNotice '{"subject":"...","body":"...","dryRun":true}' --prod
- */
-export const sendPasswordNotice = internalAction({
-  args: { subject: v.string(), body: v.string(), skip: v.optional(v.array(v.string())), dryRun: v.optional(v.boolean()) },
-  returns: v.object({ recipients: v.number(), sent: v.number(), queued: v.number(), failed: v.number() }),
-  handler: async (ctx, args): Promise<{ recipients: number; sent: number; queued: number; failed: number }> => {
-    const skip = new Set((args.skip ?? []).map((e) => e.trim().toLowerCase()));
-    const all: { email: string; name?: string }[] = await ctx.runQuery(internal.admin.passwordAccountRecipients, {});
-    const recipients = all.filter((r) => !skip.has(r.email));
-    if (args.dryRun) return { recipients: recipients.length, sent: 0, queued: 0, failed: 0 };
-    const { getResend, FROM_EMAIL, sendOrQueue } = await import("./lib/email");
-    const resend = getResend();
-    let sent = 0;
-    let queued = 0;
-    let failed = 0;
-    for (const r of recipients) {
-      const html = await render(AdminEmail({ recipientName: firstNameOf(r.name) ?? "there", subject: args.subject, body: args.body }));
-      const result = await sendOrQueue(ctx, "admin-email", resend, {
-        from: FROM_EMAIL,
-        to: [r.email],
-        subject: args.subject,
-        html,
-        text: letterText(firstNameOf(r.name) ?? "there", args.body),
-      });
-      if (result.error) failed++;
-      else if ("queued" in result && result.queued === true) queued++;
-      else sent++;
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    return { recipients: recipients.length, sent, queued, failed };
-  },
-});

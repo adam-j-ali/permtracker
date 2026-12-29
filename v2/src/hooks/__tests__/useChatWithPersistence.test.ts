@@ -80,7 +80,6 @@ vi.mock('@convex/_generated/api', () => ({
       createUserMessage: 'createUserMessage',
       createAssistantMessage: 'createAssistantMessage',
       list: 'list',
-      getMostRecent: 'getMostRecent',
     },
   },
 }));

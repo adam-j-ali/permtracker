@@ -59,11 +59,4 @@ describe("filingWindowRecompute", () => {
     expect(again.changed).toBe(0);
   });
 
-  it("reports a case the old rule closed for an expired PWD although recruitment began in time", async () => {
-    const { t, id } = await seed();
-    await t.run((ctx) => ctx.db.patch(id, { caseStatus: "closed", closureReason: "pwd_expired", closedAt: 5 }));
-    const rows = await t.query(internal.filingWindowRecompute.closedUnderOldRule, {});
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ firstRecruitmentStep: "2026-02-01", filingWindowCloses: "2026-07-31" });
-  });
 });

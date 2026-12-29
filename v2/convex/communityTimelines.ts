@@ -57,7 +57,6 @@ import {
   PAPERS_OPEN,
   paperSlot,
   BIOMETRICS_OUTCOMES,
-  interviewShare,
   rfesOf,
   isListedCode,
   isGreenCardTimeline,
@@ -336,9 +335,6 @@ const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN
  */
 const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN, CONSULATE_OPEN, HELD_STATUS_OPEN, PRIORITY_DATE_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
-/** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
-const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
-
 /** The row an edit key opens. One key, one row. */
 async function rowForKey(ctx: QueryCtx, editKeyHash: string): Promise<Doc<"communityTimelines"> | null> {
   return await ctx.db
@@ -445,7 +441,7 @@ export const save = internalMutation({
     }
 
     if (existing) {
-      const was = statusOf(existing);
+      const was = existing.status;
       if (existing.caseNumber !== caseNumber) {
         // DOL's dates belong to the case they were read for.
         Object.assign(patch, {
@@ -557,7 +553,7 @@ export const mine = internalQuery({
     return {
       input: input as Infer<typeof timelineInput>,
       caseNumber: row.caseNumber ?? null,
-      status: statusOf(row),
+      status: row.status,
       permFiledOn: row.permFiledOn ?? null,
       permCertifiedOn: row.permCertifiedOn ?? null,
     };
@@ -643,7 +639,7 @@ function byPlace<T>(rows: readonly T[], placeOf: (row: T) => string | undefined)
 }
 
 /** Approved and not hidden, a legacy row counting as approved. The one gate on every public read. */
-const shows = (r: Doc<"communityTimelines">) => isShown({ status: statusOf(r), hiddenAt: r.hiddenAt });
+const shows = (r: Doc<"communityTimelines">) => isShown({ status: r.status, hiddenAt: r.hiddenAt });
 
 /** A shown green card timeline: what the public lists, their counts and the merged export hold. Asylum is in none. */
 const showsGreenCard = (r: Doc<"communityTimelines">) => shows(r) && isGreenCardTimeline(r);
@@ -786,8 +782,6 @@ export const board = query({
     contacts: v.array(
       v.object({ kind: v.string(), label: v.string(), reported: v.number(), withCard: v.number(), medianToCard: v.union(v.number(), v.null()), waiting: v.number() }),
     ),
-    /** Kept for pages served before Dec 27 2026: the summary now counts it over every source (scripts/lib_reported_summary.py interview_share). */
-    interviews: v.union(v.null(), v.object({ answered: v.number(), waived: v.number() })),
     /** Of the held interviews that say who they were for, how many saw a whole family (lib `familyInterviewShare`). */
     familyInterviews: v.optional(v.object({ answered: v.number(), family: v.number() })),
     /** Timelines that say one interview covered the I-130 and the I-485 (lib `coveredInterviews`). */
@@ -841,8 +835,7 @@ export const board = query({
       codes: tallyCodes(said, rest),
       thirdFta0: thirdFta0(said, undefined, rest),
       contacts: contactOutcomes(said, undefined, rest),
-      // Like every figure on the page, the interview share leaves the query only past the median's floor.
-      interviews: ((x) => (x.answered >= METRIC_MIN_N ? x : null))(countApart(interviewShare, said, rest)),
+      // Like every figure on the page, each interview share leaves the query only past the median's floor.
       ...((x) => (INTERVIEW_FOR_OPEN && x.answered >= METRIC_MIN_N ? { familyInterviews: x } : {}))(countApart(familyInterviewShare, said, rest)),
       ...((n) => (INTERVIEW_COVERED_OPEN && n >= METRIC_MIN_N ? { coveredInterviews: n } : {}))(countApart((x) => ({ n: coveredInterviews(x) }), said, rest).n),
       ...((x) => (BIOMETRICS_OUTCOME_OPEN && x.answered >= METRIC_MIN_N ? { biometrics: x } : {}))(countApart(biometricsShare, said, rest)),
@@ -1489,7 +1482,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
   return {
     _id: r._id,
     caseNumber: r.caseNumber ?? null,
-    status: statusOf(r),
+    status: r.status,
     shared: r.public,
     hidden: r.hiddenAt !== undefined,
     edited: r.editedAt !== undefined,
@@ -1622,7 +1615,7 @@ async function setHidden(ctx: MutationCtx, id: Doc<"communityTimelines">["_id"],
   const row = await ctx.db.get(id);
   if (!row) throw new Error("That timeline no longer exists.");
   await ctx.db.patch(id, { hiddenAt: hidden ? Date.now() : undefined });
-  if (statusOf(row) === "approved") await refreshFor(ctx, row);
+  if (row.status === "approved") await refreshFor(ctx, row);
 }
 
 /** SECURITY: requireAdmin. */
@@ -1761,26 +1754,5 @@ export const refreshPages = internalAction({
       new Error(`The timelines pages weren't refreshed after ${attempt + 1} tries (${failure}); they show the change when they next regenerate.`),
     );
     return null;
-  },
-});
-
-/**
- * One-time, after the deploy that added reviews: mark every timeline saved
- * before then as approved, because each was already public. Safe to run twice.
- * `npx convex run communityTimelines:backfillStatus --prod`.
- */
-export const backfillStatus = internalMutation({
-  args: {},
-  returns: v.number(),
-  handler: async (ctx) => {
-    const rows = await ctx.db.query("communityTimelines").take(SCAN_CAP);
-    const now = Date.now();
-    let marked = 0;
-    for (const r of rows) {
-      if (r.status !== undefined) continue;
-      await ctx.db.patch(r._id, { status: "approved", reviewedAt: now });
-      marked += 1;
-    }
-    return marked;
   },
 });

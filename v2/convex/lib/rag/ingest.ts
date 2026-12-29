@@ -92,47 +92,6 @@ export const ingestPERMKnowledge = internalAction({
 });
 
 /**
- * Get information about the PERM knowledge namespace.
- *
- * Returns namespace details if it exists.
- */
-export const getPERMKnowledgeStatus = internalAction({
-  args: {},
-  handler: async (ctx) => {
-    console.log("Checking PERM knowledge namespace status...");
-
-    try {
-      const namespace = await rag.getNamespace(ctx, {
-        namespace: "perm_knowledge",
-      });
-
-      if (namespace) {
-        console.log(`PERM knowledge namespace found: ${namespace.status}`);
-        return {
-          exists: true,
-          namespace,
-        };
-      } else {
-        console.log("PERM knowledge namespace not found");
-        return {
-          exists: false,
-          namespace: null,
-        };
-      }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
-      console.error(`Failed to get namespace status: ${errorMessage}`);
-      return {
-        exists: false,
-        namespace: null,
-        error: errorMessage,
-      };
-    }
-  },
-});
-
-/**
  * Ingest all App Guide knowledge sections into the RAG system.
  *
  * Usage:

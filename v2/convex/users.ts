@@ -1274,28 +1274,6 @@ export const immediateAccountDeletion = action({
   },
 });
 
-/**
- * Delete profiles whose user record no longer exists.
- *
- * "Delete now" could leave one behind: the account was purged while the
- * browser was still signed in, and `ensureUserProfile` built a fresh profile
- * for it. That path is closed; this removes any that remain. Dry run by
- * default: `npx convex run users:purgeOrphanProfiles '{"apply": true}' --prod`.
- */
-export const purgeOrphanProfiles = internalMutation({
-  args: { apply: v.optional(v.boolean()) },
-  handler: async (ctx, args) => {
-    const orphans: string[] = [];
-    for await (const profile of ctx.db.query("userProfiles")) {
-      if ((await ctx.db.get(profile.userId)) === null) {
-        orphans.push(profile._id);
-        if (args.apply) await ctx.db.delete(profile._id);
-      }
-    }
-    return { applied: args.apply === true, orphans };
-  },
-});
-
 /** Convex Auth's own sign-in limit (its default: 10 failed attempts an hour per account, refilling steadily). */
 const SIGN_IN_ATTEMPTS_PER_HOUR = 10;
 

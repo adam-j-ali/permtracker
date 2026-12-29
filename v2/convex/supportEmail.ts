@@ -13,10 +13,9 @@
 
 import { quoteAsText, replyQuoteOf, replySubject } from "./lib/replyQuote";
 import { v } from "convex/values";
-import { internalMutation, internalAction, internalQuery, query, type MutationCtx } from "./_generated/server";
+import { internalMutation, internalAction, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
-import { requireAdmin } from "./lib/admin";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
 import { shouldForwardInbound } from "./lib/supportEmailForward";
@@ -291,8 +290,7 @@ export const processInboundEmail = internalAction({
  * Usage via CLI:
  *   npx convex run supportEmail:replyToEmail '{"supportEmailId":"<id>","replyBody":"Your reply text"}' --prod
  *
- * To find the ID, check the supportEmails table in the Convex dashboard,
- * or run: npx convex run supportEmail:listSupportEmails '{}' --prod
+ * To find the ID, check the supportEmails table in the Convex dashboard.
  */
 export const replyToEmail = internalAction({
   args: {
@@ -457,37 +455,3 @@ export const markSpamOrMarketing = internalMutation({
 // ============================================================================
 // ADMIN QUERIES
 // ============================================================================
-
-/**
- * List support emails (admin only, for future admin UI).
- */
-export const listSupportEmails = query({
-  args: {
-    status: v.optional(
-      v.union(
-        v.literal("received"),
-        v.literal("replied"),
-        v.literal("forwarded"),
-        v.literal("archived"),
-        v.literal("held")
-      )
-    ),
-    limit: v.optional(v.number()),
-  },
-  handler: async (ctx, args) => {
-    // Admin only
-    await requireAdmin(ctx);
-
-    let q = ctx.db.query("supportEmails").order("desc");
-
-    if (args.status) {
-      q = ctx.db
-        .query("supportEmails")
-        .withIndex("by_status", (q) => q.eq("status", args.status!))
-        .order("desc");
-    }
-
-    const emails = await q.take(args.limit || 50);
-    return emails;
-  },
-});

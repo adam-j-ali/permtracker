@@ -13,7 +13,6 @@ import {
   biometricsShare,
   contactOutcomes,
   familyInterviewShare,
-  interviewShare,
   timelineTextFields,
   toBoardRow,
   toOfficeRow,
@@ -197,15 +196,7 @@ describe("what people did to move a case", () => {
 describe("the figures the details feed", () => {
   // The step medians (premium from the day it was asked for, the move to a field office, the card in the mail, each
   // RFE's own times) are the server's summary since Nov 25 2026 (D7): scripts/test_lib_reported_summary.py.
-  it("say how many green cards came without an interview, once enough say either way", () => {
-    const rows = [
-      ...Array.from({ length: 3 }, () => rec({ greenCardOn: "2026-08-01", interview: "waived" })),
-      ...Array.from({ length: 2 }, () => rec({ greenCardOn: "2026-08-01", interview: "held" })),
-      rec({ greenCardOn: "2026-08-01", interviewOn: "2026-07-01" }),
-      rec({ greenCardOn: "2026-08-01" }),
-    ];
-    expect(interviewShare(rows)).toEqual({ answered: 6, waived: 3 });
-  });
+
 });
 
 describe("more than one RFE", () => {

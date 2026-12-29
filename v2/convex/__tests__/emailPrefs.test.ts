@@ -15,6 +15,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { internal } from "../_generated/api";
+import { stageNewsFor } from "../lib/newsConsent";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
 
 const SECRET = "test-unsubscribe-secret";
@@ -128,7 +129,7 @@ describe("product-news consent", () => {
     );
     expect(row).toBeNull();
 
-    await t.mutation(internal.emailPrefs.stageNews, { email: EMAIL, source: "test" });
+    await t.run((ctx) => stageNewsFor(ctx, EMAIL, "test"));
     row = await t.run(async (ctx) =>
       ctx.db
         .query("newsSubscribers")
@@ -150,7 +151,7 @@ describe("product-news consent", () => {
 
   it("does not resurrect an opt-out from a replayed confirm; a fresh stage re-arms it", async () => {
     const t = createTestContext();
-    await t.mutation(internal.emailPrefs.stageNews, { email: EMAIL });
+    await t.run((ctx) => stageNewsFor(ctx, EMAIL));
     await t.mutation(internal.emailPrefs.confirmNewsForEmail, { email: EMAIL });
 
     // Opt out.
@@ -171,7 +172,7 @@ describe("product-news consent", () => {
     // opt-out (createdAt > unsubscribedAt), and on a fast machine both can land in the same millisecond, which failed
     // about one shuffled run in three. A person can't tick the box in the millisecond they opted out.
     await new Promise((r) => setTimeout(r, 2));
-    await t.mutation(internal.emailPrefs.stageNews, { email: EMAIL });
+    await t.run((ctx) => stageNewsFor(ctx, EMAIL));
     await t.mutation(internal.emailPrefs.confirmNewsForEmail, { email: EMAIL });
     row = await t.run(async (ctx) =>
       ctx.db
@@ -294,7 +295,7 @@ describe("the preference center", () => {
       country: "india",
       ip: "unknown",
     });
-    await t.mutation(internal.emailPrefs.stageNews, { email: EMAIL });
+    await t.run((ctx) => stageNewsFor(ctx, EMAIL));
     await t.mutation(internal.emailPrefs.confirmNewsForEmail, { email: EMAIL });
 
     const token = await makeUnsubscribeToken(EMAIL, SECRET, "prefs");
@@ -339,7 +340,7 @@ describe("the preference center", () => {
 
   it("product news turned off alone takes effect at the mail provider at once", async () => {
     const t = createTestContext();
-    await t.mutation(internal.emailPrefs.stageNews, { email: EMAIL });
+    await t.run((ctx) => stageNewsFor(ctx, EMAIL));
     await t.mutation(internal.emailPrefs.confirmNewsForEmail, { email: EMAIL });
     const token = await makeUnsubscribeToken(EMAIL, SECRET, "prefs");
     await t.mutation(internal.emailPrefs.disableByToken, { token, kind: "news" });

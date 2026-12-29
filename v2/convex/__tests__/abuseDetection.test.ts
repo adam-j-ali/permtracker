@@ -158,17 +158,3 @@ describe("recordAuthFailure: the warning to the admin", () => {
   });
 });
 
-describe("the service notice's list", () => {
-  it("leaves out an account that's locked now, and keeps one whose lock has run out", async () => {
-    const t = createTestContext();
-    for (const [email, until] of [["locked@example.com", Date.now() + 60_000], ["over@example.com", Date.now() - 60_000]] as const) {
-      const userId = await seedUserWithProfile(t, email);
-      await t.run(async (ctx) => {
-        await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email });
-        const p = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
-        await ctx.db.patch(p!._id, { suspendedAt: Date.now() - 120_000, suspendedReason: "spam", suspendedUntil: until });
-      });
-    }
-    expect((await t.query(internal.admin.passwordAccountRecipients, {})).map((r) => r.email)).toEqual(["over@example.com"]);
-  });
-});

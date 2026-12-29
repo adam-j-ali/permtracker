@@ -8,10 +8,6 @@
  * - trackUsage: Increment usage counter for provider+date (upsert)
  * - getUsageInternal: Get today's count for internal rate limit checks
  *
- * PUBLIC QUERIES (for UI display):
- * - getUsage: Get today's count for a provider
- * - getDailyLimits: Get configured limits for all providers
- *
  * @module apiUsage
  */
 
@@ -113,51 +109,5 @@ export const getUsageInternal = internalQuery({
       .unique();
 
     return record?.count ?? 0;
-  },
-});
-
-// ============================================================================
-// PUBLIC QUERIES (exposed to client for UI display)
-// ============================================================================
-
-/**
- * Get today's usage count for a provider.
- *
- * Used by the UI to display current usage levels.
- * No authentication required as this is aggregate data.
- *
- * @param provider - The API provider name ("tavily" | "brave")
- * @returns Today's usage count for the provider
- */
-export const getUsage = internalQuery({
-  args: {
-    provider: v.string(),
-  },
-  handler: async (ctx, { provider }): Promise<number> => {
-    const date = getTodayUTC();
-
-    const record = await ctx.db
-      .query("apiUsage")
-      .withIndex("by_provider_date", (q) =>
-        q.eq("provider", provider).eq("date", date)
-      )
-      .unique();
-
-    return record?.count ?? 0;
-  },
-});
-
-/**
- * Get configured daily limits for all providers.
- *
- * Returns the safe limits configured for each provider.
- * Used by the UI to display usage vs limits.
- *
- * @returns Object mapping provider names to their daily limits
- */
-export const getDailyLimits = internalQuery({
-  args: {},
-  handler: async (): Promise<Record<string, number>> => {
-    return { ...DAILY_LIMITS };
   },
 });

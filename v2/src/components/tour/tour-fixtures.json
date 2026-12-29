@@ -2087,20 +2087,6 @@
       "userId": "000000000000000000000010000users"
     }
   ],
-  "conversationMessages:getMostRecent {}": {
-    "_creationTime": 1790859600000.0312,
-    "_id": "0000000000000010032conversations",
-    "createdAt": 1790859600000,
-    "isArchived": false,
-    "metadata": {
-      "conversationType": "general",
-      "lastActiveAt": 1790859600000,
-      "tags": []
-    },
-    "title": "Deadlines in the next two weeks",
-    "updatedAt": 1790859600000,
-    "userId": "000000000000000000000010000users"
-  },
   "conversationMessages:list {\"conversationId\":\"0000000000000010032conversations\"}": [
     {
       "_creationTime": 1790859600000.0322,

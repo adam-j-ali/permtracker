@@ -186,29 +186,6 @@ describe("User Profile", () => {
       expect(profileId).toBeNull();
     });
 
-    it("purges profiles whose user is gone, dry run first", async () => {
-      const t = createTestContext();
-      const kept = await createAuthenticatedContext(t, "Kept User");
-      const gone = await createAuthenticatedContext(t, "Gone User");
-      await kept.mutation(api.users.ensureUserProfile, {});
-      await gone.mutation(api.users.ensureUserProfile, {});
-      await finishScheduledFunctions(t);
-      await t.run(async (ctx) => {
-        await ctx.db.delete(gone.userId);
-      });
-
-      const dry = await t.mutation(internal.users.purgeOrphanProfiles, {});
-      expect(dry.applied).toBe(false);
-      expect(dry.orphans).toHaveLength(1);
-      const profiles = async () => t.run(async (ctx) => (await ctx.db.query("userProfiles").collect()).length);
-      expect(await profiles()).toBe(2);
-
-      const done = await t.mutation(internal.users.purgeOrphanProfiles, { apply: true });
-      expect(done.orphans).toEqual(dry.orphans);
-      expect(await profiles()).toBe(1);
-      expect(await kept.query(api.users.currentUserProfile, {})).not.toBeNull();
-    });
-
     it("does not onboard an account scheduled for deletion", async () => {
       const t = createTestContext();
       const authT = await createAuthenticatedContext(t, "Leaving User");

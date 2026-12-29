@@ -32,8 +32,8 @@ describe("apiUsage", () => {
 
       expect(count).toBe(1);
 
-      // Verify via public query
-      const usage = await t.query(internal.apiUsage.getUsage, {
+      // Verify what the limit check reads
+      const usage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "tavily",
       });
       expect(usage).toBe(1);
@@ -61,7 +61,7 @@ describe("apiUsage", () => {
       expect(count3).toBe(3);
 
       // Verify final count
-      const usage = await t.query(internal.apiUsage.getUsage, {
+      const usage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "tavily",
       });
       expect(usage).toBe(3);
@@ -78,10 +78,10 @@ describe("apiUsage", () => {
       await t.mutation(internal.apiUsage.trackUsage, { provider: "brave" });
 
       // Verify independent counts
-      const tavilyUsage = await t.query(internal.apiUsage.getUsage, {
+      const tavilyUsage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "tavily",
       });
-      const braveUsage = await t.query(internal.apiUsage.getUsage, {
+      const braveUsage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "brave",
       });
 
@@ -96,7 +96,7 @@ describe("apiUsage", () => {
       await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
       await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
 
-      const day1Usage = await t.query(internal.apiUsage.getUsage, {
+      const day1Usage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "tavily",
       });
       expect(day1Usage).toBe(2);
@@ -108,7 +108,7 @@ describe("apiUsage", () => {
       await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
 
       // New day should have fresh count
-      const day2Usage = await t.query(internal.apiUsage.getUsage, {
+      const day2Usage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "tavily",
       });
       expect(day2Usage).toBe(1);
@@ -164,99 +164,6 @@ describe("apiUsage", () => {
   });
 
   // ============================================================================
-  // getUsage TESTS (public query)
-  // ============================================================================
-
-  describe("getUsage", () => {
-    it("returns 0 for new provider with no usage", async () => {
-      const t = createTestContext();
-
-      const usage = await t.query(internal.apiUsage.getUsage, {
-        provider: "tavily",
-      });
-
-      expect(usage).toBe(0);
-    });
-
-    it("returns correct count for existing usage", async () => {
-      const t = createTestContext();
-
-      // Track usage
-      await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
-      await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
-
-      const usage = await t.query(internal.apiUsage.getUsage, {
-        provider: "tavily",
-      });
-
-      expect(usage).toBe(2);
-    });
-
-    it("returns count for specific provider only", async () => {
-      const t = createTestContext();
-
-      // Track different amounts for different providers
-      await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
-      await t.mutation(internal.apiUsage.trackUsage, { provider: "brave" });
-      await t.mutation(internal.apiUsage.trackUsage, { provider: "brave" });
-      await t.mutation(internal.apiUsage.trackUsage, { provider: "brave" });
-
-      // Each provider should return its own count
-      const tavilyUsage = await t.query(internal.apiUsage.getUsage, {
-        provider: "tavily",
-      });
-      const braveUsage = await t.query(internal.apiUsage.getUsage, {
-        provider: "brave",
-      });
-
-      expect(tavilyUsage).toBe(1);
-      expect(braveUsage).toBe(3);
-    });
-  });
-
-  // ============================================================================
-  // getDailyLimits TESTS
-  // ============================================================================
-
-  describe("getDailyLimits", () => {
-    it("returns configured limits for all providers", async () => {
-      const t = createTestContext();
-
-      const limits = await t.query(internal.apiUsage.getDailyLimits, {});
-
-      expect(limits).toHaveProperty("tavily");
-      expect(limits).toHaveProperty("brave");
-    });
-
-    it("returns correct limit values", async () => {
-      const t = createTestContext();
-
-      const limits = await t.query(internal.apiUsage.getDailyLimits, {});
-
-      // Verify limits match the constant
-      expect(limits.tavily).toBe(DAILY_LIMITS.tavily);
-      expect(limits.brave).toBe(DAILY_LIMITS.brave);
-
-      // Verify specific values (as documented in apiUsage.ts)
-      expect(limits.tavily).toBe(30);
-      expect(limits.brave).toBe(60);
-    });
-
-    it("returns a copy (not the original object)", async () => {
-      const t = createTestContext();
-
-      const limits1 = await t.query(internal.apiUsage.getDailyLimits, {});
-      const limits2 = await t.query(internal.apiUsage.getDailyLimits, {});
-
-      // Should be equal but not the same object
-      expect(limits1).toEqual(limits2);
-      // Modifying one shouldn't affect the other (defensive copy)
-      limits1.tavily = 999;
-      expect(limits2.tavily).toBe(30);
-    });
-  });
-
-  // ============================================================================
   // RATE LIMIT INTEGRATION TESTS
   // ============================================================================
 
@@ -269,12 +176,11 @@ describe("apiUsage", () => {
         await t.mutation(internal.apiUsage.trackUsage, { provider: "tavily" });
       }
 
-      const usage = await t.query(internal.apiUsage.getUsage, { provider: "tavily" });
-      const limits = await t.query(internal.apiUsage.getDailyLimits, {});
+      const usage = await t.query(internal.apiUsage.getUsageInternal, { provider: "tavily" });
 
       // Usage should equal limit
-      expect(usage).toBe(limits.tavily);
-      expect(usage >= limits.tavily).toBe(true);
+      expect(usage).toBe(DAILY_LIMITS.tavily);
+      expect(usage >= DAILY_LIMITS.tavily).toBe(true);
     });
 
     it("can determine when provider is under limit", async () => {
@@ -287,12 +193,11 @@ describe("apiUsage", () => {
       const usage = await t.query(internal.apiUsage.getUsageInternal, {
         provider: "brave",
       });
-      const limits = await t.query(internal.apiUsage.getDailyLimits, {});
 
       // Should be well under the limit
-      expect(usage < limits.brave).toBe(true);
+      expect(usage < DAILY_LIMITS.brave).toBe(true);
       expect(usage).toBe(2);
-      expect(limits.brave - usage).toBe(58); // Remaining quota
+      expect(DAILY_LIMITS.brave - usage).toBe(58); // Remaining quota
     });
   });
 });

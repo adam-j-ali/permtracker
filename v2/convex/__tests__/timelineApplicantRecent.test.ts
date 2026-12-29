@@ -124,7 +124,6 @@ describe("the details and what people did", () => {
     const mine = await t.query(internal.communityTimelines.mine, { editKeyHash: key(0) });
     expect(mine?.input.contacts).toEqual([{ on: "2026-07-01", kind: "congressional" }]);
     const board = await t.query(api.communityTimelines.board, {});
-    expect(board.interviews).toEqual({ answered: BOARD_OPENS_AT, waived: 6 });
     const exported = await t.query(internal.communityTimelines.exportForMerge, {});
     expect(exported.filter((r) => r.interview === "waived")).toHaveLength(6);
     expect(board.contacts.find((c) => c.kind === "congressional")).toMatchObject({ reported: BOARD_OPENS_AT, withCard: BOARD_OPENS_AT, medianToCard: 62 });

@@ -64,8 +64,8 @@ import { RETRY_DELAY_MS, runSendLoop } from "./lib/newsletterSend";
 import { parseCutoff } from "./lib/perm/calculators/priorityDate";
 import { one, rows } from "./lib/publicMirror";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
-import { newsletterDailyCap as dailyCap, newsletterSendingEnabled as sendingEnabled, summarizeNewsletter } from "./lib/newsletterSummary";
-import { adminSummaryValidator, foldValidator, issueStatusValidator } from "./lib/newsletterValidators";
+import { newsletterDailyCap as dailyCap, newsletterSendingEnabled as sendingEnabled } from "./lib/newsletterSummary";
+import { foldValidator, issueStatusValidator } from "./lib/newsletterValidators";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
 import { employerMoves, parseEmployerStagesDoc } from "../src/lib/employerStages";
@@ -863,11 +863,4 @@ export const sendBatch = internalAction({
       throw error;
     }
   },
-});
-
-/** Everything the admin panel shows: list size and the latest issue. */
-export const adminSummary = internalQuery({
-  args: {},
-  returns: adminSummaryValidator,
-  handler: async (ctx) => await summarizeNewsletter(ctx),
 });

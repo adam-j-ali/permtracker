@@ -12,7 +12,6 @@
  *   - `convex/ResendPasswordReset.ts` — direct resend.emails.send (bypasses helper)
  *   - `convex/marketingEmail.ts:syncContacts` — removes from Resend contacts
  *     if somehow present, prevents re-adding
- *   - `convex/marketingEmail.ts:backfillMarketingEvents` — skips audit rows
  *
  * Lookup compares the inbox each address reaches (canonicalAddress, the rule
  * the reminder refusal list uses), on both sides: case and spaces don't

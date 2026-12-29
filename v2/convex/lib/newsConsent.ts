@@ -7,9 +7,9 @@
  * time that email is composed. See the module docstring in
  * convex/emailPrefs.ts for the race that shape closes.
  *
- * ## Why this is in lib/ and not next to `stageNews`
+ * ## Why this is in lib/ and not in convex/emailPrefs.ts
  *
- * The obvious home is convex/emailPrefs.ts. It can't be: that module imports
+ * It can't be there: that module imports
  * `./lib/auth`, which pulls `@convex-dev/auth/server`, and Convex loads a
  * whole module for any function in it. Importing `emailPrefs` from
  * queueAlerts / caseAlerts / bulletinAlerts would make every cold subscribe on
@@ -25,15 +25,6 @@
 import type { MutationCtx } from "../_generated/server";
 import { isPlausibleEmail } from "./emailShape";
 
-/**
- * Record a product-news opt-in for an address, UNCONFIRMED.
- *
- * Inert until an alert confirm click lands on the same address, which is what
- * `emailPrefs.confirmNewsForEmail` acts on. Nothing here sends mail or grants
- * consent; it records that the box was ticked. Callers reach it through
- * `emailPrefs.stageNews` (the internalMutation wrapper) or directly from a
- * mutation that is already in a transaction.
- */
 /** The digest list, staged the same way: inert until the alert's confirm click. */
 export async function stageNewsletterFor(
   ctx: MutationCtx,
@@ -59,6 +50,14 @@ export async function stageNewsletterFor(
   });
 }
 
+/**
+ * Record a product-news opt-in for an address, UNCONFIRMED.
+ *
+ * Inert until an alert confirm click lands on the same address, which is what
+ * `emailPrefs.confirmNewsForEmail` acts on. Nothing here sends mail or grants
+ * consent; it records that the box was ticked. Called from a mutation that is
+ * already in a transaction.
+ */
 export async function stageNewsFor(
   ctx: MutationCtx,
   rawEmail: string,

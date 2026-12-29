@@ -38,7 +38,7 @@ import { v } from "convex/values";
 
 import { internalAction, internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Doc } from "./_generated/dataModel";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
@@ -390,18 +390,6 @@ export async function ratingsSince(ctx: QueryCtx, since: number): Promise<Rating
   };
 }
 
-/** The last week's ratings, for a look by hand: counts and notes, no addresses. */
-export const lastWeek = internalQuery({
-  args: {},
-  returns: v.object({
-    count: v.number(),
-    average: v.union(v.number(), v.null()),
-    byScore: v.array(v.number()),
-    notes: v.array(v.object({ score: v.number(), note: v.string(), updatedAt: v.number() })),
-  }),
-  handler: async (ctx) => ratingsSince(ctx, Date.now() - 7 * MS_PER_DAY),
-});
-
 /** How many ratings the admin page lists, newest first. */
 export const ADMIN_LIST = 500;
 
@@ -527,30 +515,6 @@ export const forAdmin = query({
         };
       }),
     );
-  },
-});
-
-/**
- * One time (Oct 31 2026): queue chosen ratings left before ratings became reviews. Run with `dryRun: true` first.
- * A rating whose address was dropped (anonymous) can't be matched to a person, so it is left out.
- */
-export const queueExistingAsReviews = internalMutation({
-  args: { ids: v.array(v.id("alertRatings")), dryRun: v.boolean() },
-  returns: v.array(v.object({ id: v.id("alertRatings"), result: v.string() })),
-  handler: async (ctx, { ids, dryRun }) => {
-    const out: { id: Id<"alertRatings">; result: string }[] = [];
-    for (const id of ids) {
-      const row = await ctx.db.get(id);
-      if (!row) out.push({ id, result: "missing" });
-      else if (row.score === undefined) out.push({ id, result: "no score: only a scanner opened it" });
-      else if (!row.email) out.push({ id, result: "anonymous: no address to count it once" });
-      else if (dryRun) out.push({ id, result: `would queue ${row.score} of 5` });
-      else {
-        await queueAlertRating(ctx, { email: row.email, score: row.score, at: row.createdAt, ratingId: row._id });
-        out.push({ id, result: `queued ${row.score} of 5` });
-      }
-    }
-    return out;
   },
 });
 

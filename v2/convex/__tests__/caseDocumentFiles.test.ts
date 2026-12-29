@@ -5,7 +5,7 @@
  * every file its list names. Each test below fails on the code before that review.
  */
 import { describe, expect, it, vi } from "vitest";
-import { api, internal } from "../_generated/api";
+import { api } from "../_generated/api";
 import { calculateChanges } from "../lib/audit";
 import type { Id } from "../_generated/dataModel";
 import {
@@ -158,16 +158,6 @@ describe("opening a saved document", () => {
     }
   });
 
-  it("moving a file to a new copy deletes the one an old address opens, and the owner still opens it", async () => {
-    const { t, owner, caseId, id, storageId } = await saved();
-    expect(await t.action(internal.documents.renewCaseFiles, { dryRun: true })).toEqual({ found: 1, moved: 0, unreadable: 0 });
-    expect(await t.run((ctx) => ctx.storage.getUrl(storageId))).not.toBeNull();
-    expect(await t.action(internal.documents.renewCaseFiles, { dryRun: false })).toEqual({ found: 1, moved: 1, unreadable: 0 });
-    expect(await t.run((ctx) => ctx.storage.getUrl(storageId))).toBeNull();
-    expect((await caseDocs(t, caseId))[0]).not.toHaveProperty("url");
-    expect((await open(owner, caseId, id)).status).toBe(200);
-    expect(await t.action(internal.documents.renewCaseFiles, { dryRun: false })).toEqual({ found: 0, moved: 0, unreadable: 0 });
-  });
 });
 
 describe("a case's own document list", () => {

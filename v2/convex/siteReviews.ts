@@ -923,23 +923,6 @@ export const decline = mutation({
   },
 });
 
-/**
- * Change a declined review's reason from the command line (`npx convex run siteReviews:relabelDeclined --prod`), for a
- * fix while the admin page that can do it waits for the night deploy. Changes nothing else.
- */
-export const relabelDeclined = internalMutation({
-  args: { id: v.id("siteReviews"), reason: declineReason, note: v.optional(v.string()) },
-  returns: v.null(),
-  handler: async (ctx, { id, reason, note }) => {
-    const row = await ctx.db.get(id);
-    if (!row || row.status !== "declined") throw new Error("Only a declined review's reason can be changed here.");
-    const words = note?.trim().slice(0, DECLINE_NOTE_MAX) || undefined;
-    if (reason === "other" && !words) throw new Error("Say why in a few words.");
-    await ctx.db.patch(id, { declineReason: reason, declineNote: words });
-    return null;
-  },
-});
-
 /** Delete a review for good, and take it out of the count if it was shown. The one shared step of the two below. */
 export async function removeReview(ctx: MutationCtx, id: Id<"siteReviews">): Promise<boolean> {
   const row = await ctx.db.get(id);

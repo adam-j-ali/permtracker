@@ -5,18 +5,13 @@
  * append-only audit trail. Resend remains the source of truth for current
  * subscription status. Supported event types:
  *   - contact.created / contact.updated / contact.deleted (live webhook)
- *   - contact.backfill (synthetic — see marketingEmail.backfillMarketingEvents)
+ *   - contact.backfill (synthetic: the state each contact had before the webhook, written once)
  *
- * Two callers:
- *   1. `convex/http.ts` — live webhook, after svix signature verification.
- *      svixId is the real `svix-id` request header.
- *   2. `convex/marketingEmail.ts` — one-off backfill of historical Resend
- *      state. NOT svix-verified (it reads directly from the Resend API), and
- *      uses a synthetic svixId of `backfill_<contactId>`.
+ * Its caller is the live webhook in `convex/http.ts`, after svix signature
+ * verification; svixId is the real `svix-id` request header.
  *
  * Idempotent: deduped on `svixId`. Resend retries on non-2xx and redelivers
- * the same `svix-id`, so retry is safe (no duplicate rows). The backfill's
- * `backfill_<contactId>` svixId is stable per contact, making reruns a no-op.
+ * the same `svix-id`, so retry is safe (no duplicate rows).
  *
  * @module convex/marketingWebhook
  */
@@ -30,8 +25,7 @@ import type { Id } from "./_generated/dataModel";
  * Single source of truth for the `marketingEvents.eventType` closed set.
  *
  * `LIVE_CONTACT_EVENT_TYPES` are the three event types Resend delivers over the
- * webhook; `contact.backfill` is synthetic (added by
- * `marketingEmail.backfillMarketingEvents`). The validator below is reused by
+ * webhook; `contact.backfill` is synthetic, on stored rows only. The validator below is reused by
  * `convex/schema.ts` (table validator) and this mutation's args, and the
  * `http.ts` webhook narrows untrusted `body.type` against
  * `LIVE_CONTACT_EVENT_TYPES` via `isLiveContactEventType` — all derived from
