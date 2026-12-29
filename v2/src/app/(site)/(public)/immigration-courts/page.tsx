@@ -296,6 +296,10 @@ export default async function ImmigrationCourtsPage() {
                   ,{" "}
                   <Link href={ICE_DETENTION_PATH} className="link">
                     people held by ICE
+                  </Link>
+                  ,{" "}
+                  <Link href="/immigration-by-state" className="link">
+                    the offices and courts in each state
                   </Link>{" "}
                   and{" "}
                   <Link href="/guides/check-an-immigration-court-case" className="link">

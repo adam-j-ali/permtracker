@@ -163,6 +163,7 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-(processing-times|case-status)\/(i-485|i-765|i-131)$/, "i485"],
   [/^\/uscis-(processing-times|case-status)\/(n-400|n-336|n-648|i-751|i-829|i-90|i-407)$/, "after"],
   [/^\/n400-by-field-office(\/|$)/, "after"],
+  [/^\/immigration-by-state(\/|$)/, "uscis"],
   [/^\/uscis-(processing-times|case-status)\/(i-130|i-129f)$/, "family"],
   [/^\/visa-bulletin\/family$/, "familyVisa"],
   // A family line's own page (f1 to f4) waits after an I-130, as the family bulletin's does.
@@ -323,6 +324,7 @@ const OWN_LOOKUP: readonly RegExp[] = [
   // These draw their step's box beside their answer, where the reader is, and end without a second one.
   /^\/uscis-decisions$/,
   /^\/i485-by-field-office$/,
+  /^\/immigration-by-state\//,
   /^\/perm-rfi-audit(\/|$)/,
   /^\/consular-posts$/,
   /^\/(self-petition|nvc-processing-times|nvc-waiting-list|visa-refusals|uscis-first-in-first-out)$/,

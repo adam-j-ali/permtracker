@@ -9,8 +9,9 @@ export function waitWords(minutes: number): string {
   return [part(h, "hour"), part(m, "minute")].filter(Boolean).join(" ");
 }
 
+/** "midnight", "noon", "3 PM", kept on one line. */
 export const hourWords = (hour: number): string =>
-  hour === 0 ? "midnight" : hour === 12 ? "noon" : `${hour % 12} ${hour < 12 ? "a.m." : "p.m."}`;
+  hour === 0 ? "midnight" : hour === 12 ? "noon" : `${hour % 12}\u00a0${hour < 12 ? "AM" : "PM"}`;
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 /** The days of a weekday, Sunday being 0. */

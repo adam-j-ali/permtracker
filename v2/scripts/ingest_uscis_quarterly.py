@@ -149,6 +149,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_gov_data import (  # noqa: E402
     USCIS_CRAWL_DELAY_S, RobotsDisallowed, fetch, log, quarter_end,
 )
+import build_uscis_service_areas  # noqa: E402
 import uscis_asylum  # noqa: E402
 import uscis_i140_places  # noqa: E402
 import uscis_fear  # noqa: E402
@@ -3101,6 +3102,16 @@ def main(argv: list[str] | None = None) -> int:
     if unpaged_i130:
         note += f"; NO PAGE on the site for {len(unpaged_i130)} I-130 office(s): {', '.join(unpaged_i130)}"
     unpaged += unpaged_i130
+    # The state pages read USCIS's list of offices by ZIP code, committed as a file: a newer list turns the run red.
+    areas = ""
+    if not args.local:
+        try:
+            if build_uscis_service_areas.main(["--check"]):
+                areas = "USCIS's list of offices by ZIP code is newer than the state pages' copy"
+        except (OSError, RuntimeError) as exc:
+            areas = f"USCIS's list of offices by ZIP code could not be checked ({exc})"
+        if areas:
+            note += f"; {areas}"
     # The pages that print these figures are rebuilt only after a run that changed them (permtracker-uscis quarterly).
     if loaded_names or factsheet_moved:
         note_pages_changed(f"uscis quarterly: {', '.join(loaded_names) or 'the historical times factsheet'}")
@@ -3112,7 +3123,9 @@ def main(argv: list[str] | None = None) -> int:
         log("FAILED: add each office above to src/lib/uscisOffices.json (code, name, state, slug), then rerun")
     if trouble:
         log("FAILED: the files named above were not loaded; the next run tries them again")
-    return 1 if unpaged or trouble else 0
+    if areas:
+        log(f"FAILED: {areas}; see scripts/build_uscis_service_areas.py")
+    return 1 if unpaged or trouble or areas else 0
 
 
 def newer_printing_held(db: Database, p: Parsed) -> str | None:

@@ -83,6 +83,7 @@ export type DataSection =
   | "awaiting-visa"
   | "niw-time"
   | "i485-offices"
+  | "state-offices"
   | "uscis-account-reader"
   | "nvc-waiting-list"
   | "nvc-times"
@@ -316,6 +317,7 @@ export const SECTIONS: DataNavSection[] = [
 
   s("by-state", "Breakdowns", "By state", "/perm-by-state"),
   s("by-city", "Breakdowns", "By city", "/perm-cities"),
+  s("state-offices", "Breakdowns", "Offices and courts by state", "/immigration-by-state"),
   s("by-industry", "Breakdowns", "By industry", "/perm-industries"),
   s("by-country", "Breakdowns", "By citizenship", "/perm-countries"),
 

@@ -289,7 +289,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
                 tone={who === "non" ? "yellow" : "blue"}
                 label={`${who === "non" ? "Non-US passengers'" : "US citizens'"} usual wait at ${a.code} by arrival hour`}
                 first="Midnight"
-                last="11 p.m."
+                last="11 PM"
                 unit="minutes"
                 scaleMax={hourTop}
                 format={waitWords}

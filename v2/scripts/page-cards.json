@@ -687,6 +687,13 @@
   "picture": "certificate"
  },
  {
+  "slug": "immigration-by-state",
+  "path": "/immigration-by-state",
+  "title": "Immigration offices and courts by state",
+  "label": "The USCIS offices and immigration courts that serve your state.",
+  "picture": "map"
+ },
+ {
   "slug": "n400-by-field-office",
   "path": "/n400-by-field-office",
   "title": "N-400 time by field office",

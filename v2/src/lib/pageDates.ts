@@ -59,7 +59,11 @@ export type DateSource =
   /** The day DOL's two debarment lists were last read (daily). */
   | "debarments"
   /** The newest day any of the policy feed's sources was read. */
-  | "policy";
+  | "policy"
+  /** The day EOIR's court file is as of. */
+  | "courts"
+  /** The newest day among every dataset a state's page prints (STATE_PAGE_DATASETS). */
+  | "statePage";
 
 export type DateSources = { readonly [K in DateSource]?: string | null } & {
   /** When each self-refreshing source was last read, for the "Live" tag beside the day (src/lib/live.ts). */
@@ -93,6 +97,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/i485-by-field-office/[office]": "2026-11-11",
   "/n400-by-field-office/[office]": "2026-12-29",
   "/law-firm-rankings/[state]": "2026-10-28",
+  "/immigration-by-state/[state]": "2026-12-29",
   "/perm-attorneys/[slug]": "2026-10-16",
   "/perm-attorneys/browse/[letter]": "2026-10-15",
   "/perm-cities/[slug]": "2026-10-16",
@@ -266,6 +271,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/self-petition": "reported",
   "/opt-tracker": "uscisSample",
   "/uscis-account-reader": "reported",
+  "/immigration-by-state": "courts",
+  "/immigration-by-state/[state]": "statePage",
   "/n400-by-field-office": "uscisSample",
   "/n400-by-field-office/[office]": "uscisSample",
   "/i485-by-field-office": "reported",
