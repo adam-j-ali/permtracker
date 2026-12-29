@@ -306,15 +306,18 @@ export function ColumnChart({
               );
             }
             const h = c.value > 0 ? Math.max(2, (c.value / top) * 100) : 0;
+            // A zero has no bar to point at, so its whole slot takes the readout.
+            const zero = c.value === 0;
+            const tip = { "data-tip": c.tip, "data-href": c.href, "data-open": c.href ? c.label : undefined };
+            const onSlot = zero ? tip : {};
+            const onBar = zero ? {} : tip;
             if (c.parts?.length) {
               // A stacked column's label sits at the top of its whole slot, in
               // the padding above the tallest bar, so it can't run into a
               // taller neighbour the way a label on the bar's own top did.
               const bar = (
                 <div
-                  data-tip={c.tip}
-                  data-href={c.href}
-                  data-open={c.href ? c.label : undefined}
+                  {...onBar}
                   className={cn(
                     "col-stack",
                     c.now && "outline outline-2 outline-offset-1 outline-foreground",
@@ -329,14 +332,14 @@ export function ColumnChart({
               );
               if (!labelled || !c.top) {
                 return (
-                  <div key={c.key} className="col-slot">
+                  <div key={c.key} {...onSlot} className="col-slot">
                     {bar}
                     {markOf(c)}
                   </div>
                 );
               }
               return (
-                <div key={c.key} className="col-slot">
+                <div key={c.key} {...onSlot} className="col-slot">
                   <span
                     className={cn("absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground", topShown(at))}
                     aria-hidden="true"
@@ -351,9 +354,7 @@ export function ColumnChart({
             const plain = (
               <div
                 key={c.key}
-                data-tip={c.tip}
-                data-href={c.href}
-                  data-open={c.href ? c.label : undefined}
+                {...onBar}
                 className={cn(
                   c.mark === undefined ? "col-part" : "relative border-t-2 w-full",
                   c.now ? "border-foreground bg-primary" : FILL[c.tone ?? tone],
@@ -372,9 +373,9 @@ export function ColumnChart({
                 ) : null}
               </div>
             );
-            if (c.mark === undefined) return plain;
+            if (c.mark === undefined && !zero) return plain;
             return (
-              <div key={c.key} className="col-slot">
+              <div key={c.key} {...onSlot} className="col-slot">
                 {plain}
                 {markOf(c)}
               </div>
