@@ -107,6 +107,8 @@ export interface Tracker {
    */
   newestData: { day: string | null; evidence?: Evidence; note?: string };
   cells: Record<RowKey, Cell>;
+  /** Our own pages that answer what people go to it for, where no row of the grid does: linked from its page. */
+  here?: readonly { href: string; label: string }[];
   /** What it does well, honestly; a reader picking a tracker should know. */
   strengths: string[];
   /** Who it suits best, in one line, from its strengths and marks. Never an overall winner. */
@@ -159,7 +161,7 @@ export const PERM_TRACKER: Tracker = {
   operator: `${SABRINA.name}, an immigration attorney admitted in D.C.; the company is in Florida`,
   price: "Free",
   group: "perm",
-  checkedOn: "2026-12-14",
+  checkedOn: "2026-12-29",
   newestData: { day: null, note: "Pending and decided cases from DOL's case status. A watched case's change shows usually within minutes on weekdays" },
   cells: {
     lookup: { mark: "yes", note: "Any PERM, wage request, LCA, H-2A, H-2B or CW-1 number", evidence: { url: `${OURS}/perm-case-status` } },
@@ -167,7 +169,7 @@ export const PERM_TRACKER: Tracker = {
     source: { mark: "yes", note: "DOL's case-status service and its quarterly disclosure files", evidence: { url: `${OURS}/methodology` } },
     uscis: {
       mark: "yes",
-      note: `Free, no account: an email when USCIS changes a receipt's status (read within hours, not instantly), and the last status our sample saw for the number, with the decisions our sample saw each day${
+      note: `Free, no account: an email when USCIS changes a receipt's status (read within hours, not instantly), and the last status our sample saw for the number, with the decisions our sample saw each day, and under a waiting receipt how many filed the same month were decided${
         USCIS_READING_ENABLED ? ". Our Chrome extension, not on the Chrome Web Store yet, reads your own USCIS account, updates USCIS makes without a notice included" : ""
       }`,
       evidence: { url: `${OURS}/uscis-case-status` },
@@ -209,7 +211,7 @@ export const PERM_TRACKER: Tracker = {
     bulletin: { mark: "yes", note: "Every bulletin since October 2014, most back to June 2005", evidence: { url: `${OURS}/visa-bulletin` } },
     forms: {
       mark: "yes",
-      note: `A page for each of ${formsWithFacts} USCIS forms with its fee from USCIS's fee schedule, its edition date and where to file, beside USCIS's own processing times quarter by quarter`,
+      note: `A page for each of ${formsWithFacts} USCIS forms with its fee from USCIS's fee schedule, its edition date and where to file, beside USCIS's own processing times quarter by quarter. For an N-400, each field office's page says when yours is likely decided at three speeds that office has worked at, beside what the same sum said before`,
       evidence: { url: `${OURS}/uscis-processing-times` },
     },
     community: { mark: "yes", note: "Applicants' green card timelines, their PERM dates checked against DOL, and consular interview reports with 221(g) requests. No forum", evidence: { url: `${OURS}/green-card-timelines` } },
@@ -238,7 +240,7 @@ export const PERM_TRACKER: Tracker = {
   },
   strengths: [],
   bestFor: "Following a case from PERM to the green card, with a free email at each DOL or USCIS change",
-  dataFrom: "DOL's case-status service and files, USCIS's data, and our own sample of USCIS receipts",
+  dataFrom: "DOL, USCIS, State and CBP figures, and our own sample of USCIS receipts",
   beatsUs: [],
 };
 

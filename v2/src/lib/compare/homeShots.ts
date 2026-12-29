@@ -257,6 +257,13 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
     height: 540,
     alt: "American Solutions Center's homepage: Apps built to make life simpler, with its Case Tracker for USCIS and EOIR listed first.",
   },
+  immiqueue: {
+    src: "/images/compare/immiqueue.webp",
+    captured: "2026-12-29",
+    width: 960,
+    height: 540,
+    alt: "ImmiQueue's homepage: USCIS N-400 Queue Estimator, boxes for a field office, filing date and category, then a queue position of 27,173 of 37,544 pending beside a window from October 2028 to June 2031.",
+  },
 };
 
 /** A tracker with no picture, and why: it has a store page and no website of its own to open. */
@@ -265,5 +272,6 @@ export const NO_HOME_PAGE: Record<string, string> = {
   "optpulse": "We haven't taken a picture of its homepage yet.",
   "visalytics": "We haven't taken a picture of its homepage yet.",
   "mandamus": "We haven't taken a picture of its homepage yet.",
+  "immigrationqueue": "We haven't taken a picture of its homepage yet.",
   "uscis-status-tracker": "Its App Store listing names no website of its own.",
 };
