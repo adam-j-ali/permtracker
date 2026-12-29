@@ -13,6 +13,7 @@ import { NOTES_PER_CASE_MAX, liveNotes, notesLimitMessage } from "@/components/f
 import { Button } from "@/components/ui/button";
 import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PagedList } from "@/components/ui/paged-list";
 import { generateNoteId, type NoteEntry } from "@/lib/forms/case-form-schema";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -130,8 +131,12 @@ export function CaseTodos({
 
 function Rows({ caseId, todos, today, team }: { caseId: string; todos: readonly Todo[]; today: string; team?: TeamPeople | null }): ReactNode {
   return (
-    <ul className="divide-y divide-border">
-      {todos.map((t) => {
+    <PagedList
+      listClassName="divide-y divide-border"
+      items={todos}
+      noun="to-dos"
+      label={todos[0]?.done ? "Done to-dos" : "To-dos"}
+      render={(t) => {
         const late = !t.done && t.day < today;
         const days = daysBetween(t.day, today);
         return (
@@ -154,7 +159,7 @@ function Rows({ caseId, todos, today, team }: { caseId: string; todos: readonly 
             ) : null}
           </li>
         );
-      })}
-    </ul>
+      }}
+    />
   );
 }
