@@ -413,6 +413,14 @@
       "day": "2026-12-22",
       "reason": "How long does a 221(g) take, and what do I do meanwhile? State's own words on administrative processing, its yearly 221(g) count, the H-1B and H-4 social media review, how long people waited by visa, consulate and reason, and a form to add yours. /visa-refusals counts refusals by ground each year and gives no wait or steps; a consulate's page holds that consulate alone."
     },
+    "/uscis-service-centers": {
+      "day": "2026-12-29",
+      "reason": "Which USCIS service center has my case? By the receipt's letters or the form, and every center side by side. The form pages give one form's time everywhere; this starts from the center."
+    },
+    "/uscis-service-centers/[center]": {
+      "day": "2026-12-29",
+      "reason": "How long is the Nebraska Service Center (or another center) taking? Every form USCIS posts there, how it moved and what the center does. /i485-by-field-office/<center> counts its I-485s only."
+    },
     "/immigration-by-state": {
       "day": "2026-12-29",
       "reason": "Which state is yours, to see the offices and courts that serve it?"

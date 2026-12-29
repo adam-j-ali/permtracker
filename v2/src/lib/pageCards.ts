@@ -62,6 +62,7 @@ export const PAGE_CARD_ALT = {
   "uscis-rfe-rates": "USCIS RFE rates for work visa petitions. The share of H-1B petitions USCIS decided each month that had a request for evidence, since October 2014, from USCIS's quarterly files.",
   "immigration-by-state": "Immigration offices and courts by state. The USCIS field offices, immigration courts and asylum office that serve each state.",
   "n400-by-field-office": "N-400 processing time by field office. When a citizenship application is likely decided, by the day it was filed and the USCIS office it's at.",
+  "uscis-service-centers": "USCIS service centers. Which center has your case, and each center's posted processing times.",
   "i485-by-field-office": "The I-485 by field office. What each USCIS office received, approved, denied and still holds, employment-based first, from USCIS's quarterly count.",
   "i140-awaiting-visa": "Approved and waiting for a visa number. USCIS's count of approved I-140, I-360 and I-526 petitions by category and country of birth, with the change since the last count.",
   "layoffs": "Layoff notices against PERM sponsors. WARN Act filings as the state printed them, matched to the employers in DOL's PERM files.",

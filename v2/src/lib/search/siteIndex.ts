@@ -20,6 +20,7 @@ import { FORM_SAID, trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { FIELD_OFFICES, isCenter, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { CENTERS, centerLetters, SERVICE_CENTERS_PATH } from "@/lib/serviceCenters";
 import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
@@ -290,6 +291,15 @@ export function staticIndex(): SiteIndexEntry[] {
       { href: immigrationStatePath(code), name: `${name}: immigration offices and courts` },
       "USCIS offices",
       `${code} ${name} uscis field office immigration court asylum office n400 i485 wait serves my state`,
+    );
+  }
+  // One page a center ("nebraska service center processing time", "which service center has my case").
+  add({ href: SERVICE_CENTERS_PATH, name: "USCIS service centers: which one has my case?" }, "USCIS offices", "service center receipt number lin src wac eac ysc msc nbc ioe processing time which has my case");
+  for (const c of CENTERS) {
+    add(
+      { href: `${SERVICE_CENTERS_PATH}/${c.slug}`, name: `${c.name} processing times` },
+      "USCIS offices",
+      `${c.code} ${centerLetters(c).join(" ")} uscis processing time i-140 i-129 i-765 i-130 how long receipt`,
     );
   }
   for (const o of POSTED_PLACES) {

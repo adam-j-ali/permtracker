@@ -5,7 +5,9 @@ import { PagedTable } from "@/components/ui/paged-table";
 import { SectionFold } from "@/components/ui/section-fold";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { PostedAtOffice } from "@/lib/postedOffices";
+import { centerHref, SERVICE_CENTERS_PATH } from "@/lib/serviceCenters";
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { officeCodeFor } from "@/lib/uscisOffices";
 
 const SLUG_OF = new Map(FORM_PAGES.map((p) => [p.form, p.slug]));
 
@@ -21,6 +23,11 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         {`The time within which USCIS decided 8 cases in 10, as posted ${formatAsOf(published)}. SCOPS is USCIS's Service Center Operations.`}
         {offices.size === 1 ? ` This posting gives every time here under one office: ${[...offices][0]}.` : ""}
+      </p>{" "}
+      <p className="mt-1">
+        <Link href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+          Which service center has your case
+        </Link>
       </p>{" "}
       <PagedTable
         label="Posted times at SCOPS and the service centers"
@@ -51,7 +58,17 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
                 )}{" "}
               </th>
               <td className="p-2.5">{keepWhole(r.label)}{" "}</td>
-              {byOffice ? <td className="p-2.5">{r.office}{" "}</td> : null}
+              {byOffice ? (
+                <td className="p-2.5">
+                  {centerHref(officeCodeFor(r.office)) ? (
+                    <Link href={centerHref(officeCodeFor(r.office))!} className="link inline-flex min-h-11 items-center">
+                      {r.office}
+                    </Link>
+                  ) : (
+                    r.office
+                  )}{" "}
+                </td>
+              ) : null}
               <td className="whitespace-nowrap p-2.5 text-right font-mono font-bold tabular-nums">{r.text ?? "No figure"}{" "}</td>
             </tr>
           );

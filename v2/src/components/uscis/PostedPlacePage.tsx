@@ -12,6 +12,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { SERVICE_CENTERS_PATH } from "@/lib/serviceCenters";
 import { officeKey, POSTED_PLACES, type UscisOffice } from "@/lib/uscisOffices";
 import { followChoices } from "@convex/lib/postedAlerts";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -111,9 +112,14 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
             </Link>{" "}
           </Fragment>
         ))}
-        <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
+        <Link href={INDEX} className="link mr-4 inline-flex min-h-11 items-center font-bold">
           Every office
-        </Link>
+        </Link>{" "}
+        {place.code === "SCD" ? (
+          <Link href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+            Which service center has your case
+          </Link>
+        ) : null}
       </p>{" "}
       <DataProvenance datasets={["uscis-posted-times"]} />
     </div>

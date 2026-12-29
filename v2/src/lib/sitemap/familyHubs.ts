@@ -96,6 +96,10 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
     proof: { test: "src/app/__tests__/uscisStatusLinks.test.tsx", mark: "links every status page the rule makes" },
   },
   "/i485-by-field-office/[office]": { hub: "/i485-by-field-office", owed: UNTESTED },
+  "/uscis-service-centers/[center]": {
+    hub: "/uscis-service-centers",
+    owed: `The hub's table has one row and one link for each of CENTERS. ${UNTESTED}`,
+  },
   "/n400-by-field-office/[office]": { hub: "/n400-by-field-office", owed: UNTESTED },
   "/immigration-by-state/[state]": { hub: "/immigration-by-state", owed: UNTESTED },
   "/immigration-courts/[court]": {

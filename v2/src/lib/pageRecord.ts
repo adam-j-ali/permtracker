@@ -12,6 +12,7 @@ import { BROWSE_BUCKETS } from "@/lib/entityBrowse";
 import { TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { FIELD_OFFICES, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { CENTERS, SERVICE_CENTERS_PATH } from "./serviceCenters";
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { PREMIUM_FORMS } from "@convex/lib/perm";
 
@@ -1092,7 +1093,22 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS field office and service center",
     about:
-      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there in recent quarters, each kind with its own pace and table. Each page opens with what the office approved and still held in USCIS's newest quarter, sets its approvals for every 100 waiting beside the middle and busiest offices, and shows where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at every field office together. A field office's page also gives the family-based time USCIS posts for that office, with every posting since March 2022. These are USCIS's own counts. No employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared. Four places USCIS posts times for outside that file have a page too, listing every form and its posted time: ${POSTED_PLACES.map((o) => `${o.name} at /i485-by-field-office/${o.slug}`).join(", ")}. A service center page also gives the last times USCIS posted for it, dated, and, for Nebraska and Texas, I-140 times people reported and our own receipt checks.`,
+      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there in recent quarters, each kind with its own pace and table. Each page opens with what the office approved and still held in USCIS's newest quarter, sets its approvals for every 100 waiting beside the middle and busiest offices, and shows where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at every field office together. A field office's page also gives the family-based time USCIS posts for that office, with every posting since March 2022. These are USCIS's own counts. No employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared. Four places USCIS posts times for outside that file have a page too, listing every form and its posted time: ${POSTED_PLACES.map((o) => `${o.name} at /i485-by-field-office/${o.slug}`).join(", ")}. A service center page links its own page under /uscis-service-centers, which holds every form USCIS times there.`,
+  },
+  {
+    path: "/uscis-service-centers",
+    sitemap: 66,
+    card: "uscis-service-centers",
+    llms: "data",
+    about:
+      "Which USCIS service center has a case, by the three letters a receipt number starts with (LIN, SRC, WAC, EAC, YSC, MSC, NBC; an IOE number names none) or by form, and every center in one table with the forms USCIS times there, its I-140 and I-485 posted times and our receipt checks of its I-140s.",
+  },
+  {
+    path: "/uscis-service-centers/nebraska-service-center",
+    llms: "data",
+    family: "One page per USCIS service center and the National Benefits Center",
+    about:
+      `A page for each of ${CENTERS.map((c) => `${c.name} at ${SERVICE_CENTERS_PATH}/${c.slug}`).join(", ")}: USCIS's posted processing time for every form and category there, beside the other centers, with every posting since March 2022, the receipt letters, what USCIS says the center does, its I-485 counts and, for Nebraska and Texas, I-140 times people reported and our own receipt checks.`,
   },
   {
     path: "/i140-awaiting-visa",

@@ -42,10 +42,10 @@ export function ServiceCenters({ reports, checks, only, premium = null }: { repo
       title={only ? "I-140s at this center" : "By service center"}
       // On a center's own page it's the answer, so it stands open there.
       foldOnPhone={!only}
-      foldLine="USCIS posts no time for either center on its own."
+      foldLine="USCIS posts no I-140 time for either center on its own."
     >
       <p className="max-w-3xl text-base leading-relaxed">
-        {keepWhole(`USCIS no longer posts a time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
+        {keepWhole(`USCIS no longer posts an I-140 time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
       </p>{" "}
       {/* The 15-day kind's answer: the reports below time national interest waivers, whose premium clock is 45 days. */}
       <PremiumSpeedLine doc={premium} bothCenters className="mt-3 max-w-3xl border-l-4 border-primary bg-tint px-4 py-3 text-base leading-relaxed" />{" "}
