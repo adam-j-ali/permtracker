@@ -15,6 +15,7 @@ import { CalendarBlankIcon, StudentIcon, SuitcaseIcon, WarningCircleIcon } from 
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { CountryWaitMonths } from "@/components/consular/CountryWaitMonths";
+import { VisaWaitFollow } from "@/components/consular/VisaWaitFollow";
 import { waitRow } from "@/components/consular/waitRow";
 import { WaitTableNotes } from "@/components/consular/WaitTableNotes";
 import { APPLIES } from "@/components/content/TravelBanList";
@@ -28,10 +29,12 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { isPostPage } from "@/lib/consular/postNamed";
+import { queryStatic } from "@/lib/convexStatic";
 import { getPostWaitHistory, getVisaWaits } from "@/lib/db/visaWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
 import { TRAVEL_BAN, travelBanCountryNamed } from "@/lib/travelBan";
 import { upperFirst } from "@/lib/format";
 import { FEATURED, longestWait, waitBarDays } from "@/lib/visaWaits";
@@ -46,6 +49,7 @@ import {
   theCountry,
   waitCountries,
 } from "@/lib/visaWaitCountries";
+import { api } from "@convex/_generated/api";
 import { postSlug } from "@convex/lib/consularReport";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -95,7 +99,11 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
   const { waits, entry, reading } = await countryOf(params);
   const { country, posts } = entry;
   const kinds = shortestByKind(waits.newest, posts);
-  const history = await getPostWaitHistory(posts);
+  const [history, followOpen] = await Promise.all([
+    getPostWaitHistory(posts),
+    // Whether a consulate's wait can be followed by email (VISA_WAIT_FOLLOW_OPEN): closed when it can't be read.
+    queryStatic(api.postedAlerts.visaWaitOpen, {}, revalidate).catch(softFail("visa-wait-country.followOpen", false)),
+  ]);
   const day = longDate(reading) ?? reading;
   const longest = Math.max(SCALE_FLOOR_DAYS, longestWait(kinds.flatMap((k) => k.cells)));
   const single = posts.length === 1;
@@ -191,7 +199,13 @@ export default async function CountryWaitPage({ params }: { params: Promise<{ co
         )}{" "}
         <p className="mt-3 text-sm text-soft">State counts a month as 30 days and half a month as 15, weekends and holidays included.</p>
       </PageSection>{" "}
-      {/* The follow-by-email form for a consulate's wait goes here. */}
+      {followOpen ? (
+        <VisaWaitFollow
+          countries={[{ country, posts: posts.map((name) => ({ slug: postSlug(name), name })) }]}
+          source="visa-wait-country"
+          className="mt-8 max-w-3xl border-2 border-border bg-card p-5"
+        />
+      ) : null}{" "}
       {months.length > 0 && waits.readings.length > 1 ? (
         <PageSection id="moved" title="How the waits moved" foldOnPhone lede={`State's ${readings}. A dashed frame is a month with no figure.`}>
           <CountryWaitMonths kinds={months} />

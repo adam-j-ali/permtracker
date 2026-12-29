@@ -526,7 +526,7 @@ export interface HomeFollowState {
   employerAlerts: readonly { slug?: string; employerName: string; scope?: "group" | "each"; jobTitle?: string; jobState?: string; confirmed: boolean; active: boolean }[];
   blockAlerts: readonly { block: string; confirmed: boolean; active: boolean }[];
   monthAlerts?: readonly { form: string; month: string; confirmed: boolean; active: boolean }[];
-  postedAlerts?: readonly { what: string; confirmed: boolean; active: boolean }[];
+  postedAlerts?: readonly { what: string; label?: string; confirmed: boolean; active: boolean }[];
   policyAlerts?: readonly { what: string; confirmed: boolean; active: boolean }[];
 }
 
@@ -563,7 +563,7 @@ export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeA
     ...state.employerAlerts.filter((a) => a.active).map((a) => one(namedFollow(a.slug ?? "", a.employerName, a) ?? a.employerName, a.confirmed)),
     ...state.blockAlerts.filter((a) => a.active).map((a) => one(a.block === DAILY_MOVES ? "Receipt blocks that moved, daily" : `Receipt block ${a.block}`, a.confirmed)),
     ...(state.monthAlerts ?? []).filter((a) => a.active).map((a) => one(formMonthWords(a.form, a.month), a.confirmed)),
-    ...(state.postedAlerts ?? []).filter((a) => a.active).map((a) => one(`USCIS's posted time for ${a.what}`, a.confirmed)),
+    ...(state.postedAlerts ?? []).filter((a) => a.active).map((a) => one(a.label ?? `USCIS's posted time for ${a.what}`, a.confirmed)),
     ...(state.policyAlerts ?? []).filter((a) => a.active).map((a) => one(a.what.charAt(0).toUpperCase() + a.what.slice(1), a.confirmed)),
   ];
 }
