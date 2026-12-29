@@ -55,7 +55,7 @@ export const READ_WORDS = {
     "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed.",
   selfReported: "The figures are self-reported.",
   getAccuracy:
-    "How close PERM Tracker's estimates land: each one's check, the PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
+    "How close PERM Tracker's estimates land: each one's check, the PERM backtest on real decisions and the daily graded sample. Each figure comes with its basis.",
 } as const;
 
 const W = READ_WORDS;

@@ -261,7 +261,7 @@ describe("the assistants' tool", () => {
     expect(tools.length).toBeLessThanOrEqual(18);
     const listed = tools.find((t: { name: string }) => t.name === "get_receipt_status");
     expect(listed).toMatchObject({ annotations: { readOnlyHint: true }, inputSchema: { required: ["receipt"] } });
-    expect(tools.find((t: { name: string }) => t.name === "get_case").description).toContain("get_receipt_status");
+    expect(tools.find((t: { name: string }) => t.name === "get_case").description).toContain("USCIS receipt numbers");
     const got = await tool({ receipt: NUMBER });
     expect(got.structuredContent.data).toEqual((await (await ask({ receipt: NUMBER })).json()).data);
     expect(got.structuredContent.page).toBe("https://permtracker.app/uscis-case-status");

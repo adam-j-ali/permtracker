@@ -342,6 +342,25 @@ describe("the tools are the API's read operations", () => {
     expect(body.result.tools.length).toBeLessThanOrEqual(18);
   });
 
+  it("says what each tool returns: no other tool's name and no order to the model", async () => {
+    // Directory review: a description may not steer the model toward or away from another tool, or tell it how to behave.
+    const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+    const { body } = await rpc("tools/list");
+    const tools = body.result.tools as Listed[];
+    const names = [...tools.map((t) => t.name), ...Object.keys(RETIRED_TOOLS), "get_receipt_status", "look_up"];
+    const texts = (node: unknown): string[] =>
+      node && typeof node === "object"
+        ? Object.entries(node).flatMap(([k, v]) => (k === "description" && typeof v === "string" ? [v] : texts(v)))
+        : [];
+    const said: [string, string][] = [
+      ["instructions", init.body.result.instructions as string],
+      ...tools.flatMap((t) => texts(t).map((d): [string, string] => [t.name, d])),
+    ];
+    const order = /(^|[.;:!?]\s+)(Use|Call|Always|Never|Cite|Read|Send|Pass|Say|Ask|Quote|Show|Tell|Prefer|Avoid|Check|Give|Leave|Find)\b/;
+    const steering = said.filter(([tool, text]) => order.test(text) || names.some((n) => n !== tool && new RegExp(`\\b${n}\\b`).test(text)));
+    expect(steering).toEqual([]);
+  });
+
   it("titles every tool, says each safety hint outright and keeps names within the directories' 64 characters", async () => {
     const { body } = await rpc("tools/list");
     for (const t of body.result.tools as { name: string; title?: string; annotations?: Record<string, unknown> }[]) {
