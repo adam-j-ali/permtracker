@@ -2604,5 +2604,10 @@
     "drawing": "shield",
     "credit": "Drawing: PERM Tracker",
     "alt": "A shield with a green tick"
+  },
+  "changelog/new-n-400-form-and-two-field-offices": {
+    "drawing": "card",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A green card standing in a holder"
   }
 }
