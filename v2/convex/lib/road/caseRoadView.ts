@@ -983,11 +983,14 @@ export function i751StepStates(c: RoadCase): Record<I751StepId, RoadStepState> {
   return factStepStates(I751_ROAD.map((s) => s.id), closed, open, deniedStands ? "i751Decision" : null);
 }
 
-/** The steps an "other" case's own form has: the biometrics and the interview only where the form asks their day. */
+/**
+ * The steps an "other" case's own form has: the biometrics and the interview only where the form asks their day. The
+ * filing step is called by the form, as an N-400's and a petition's are, so a case says "Now: I-90" before it's filed.
+ */
 export function otherRoadOf(c: object): readonly { id: OtherStepId; name: string }[] {
   const days: readonly string[] = otherForms.forms.find((f) => f.id === (c as { otherForm?: unknown }).otherForm)?.dates ?? [];
   const has: Partial<Record<OtherStepId, boolean>> = { otherBiometrics: days.includes("afterBiometricsOn"), otherInterview: days.includes("afterInterviewOn") };
-  return OTHER_ROAD.filter((s) => has[s.id] ?? true);
+  return OTHER_ROAD.filter((s) => has[s.id] ?? true).map((s) => (s.id === "otherFiled" ? { id: s.id, name: otherCaseForm(c) } : s));
 }
 
 /**

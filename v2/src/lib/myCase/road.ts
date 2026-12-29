@@ -611,7 +611,7 @@ function otherSpec(c: CaseLike): OwnCaseRoad {
   const has = new Set<string>(otherDaysOf(c.otherForm).map((d) => d.field));
   const classes = otherClassesOf(c.otherForm);
   return {
-    road: otherRoadOf(c).map((s) => (s.id === "otherFiled" ? { id: s.id, name: form } : s)),
+    road: otherRoadOf(c),
     about: () => [["otherForm", "choice", "Form"], ...(classes ? [["otherClass", "choice", "Visa class"] as [string, MyCaseFieldKind, string]] : [])],
     fields: {
       otherFiled: { numbers: [["otherReceiptNumber", "number", `${form} receipt number`]], dates: [["otherFilingDate", "Filed"]] },
