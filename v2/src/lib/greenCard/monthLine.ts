@@ -1,0 +1,27 @@
+/**
+ * Where a receipt stands among the cases USCIS received the same month, in a sentence (ReceiptFigures.cohort): said on
+ * the home's peer line and on a case's own receipt, so the two never differ.
+ */
+import type { ReceiptFigures, ShownStatus } from "@/lib/myReceipts";
+import { progressShare } from "@/lib/uscisSample";
+import { monthYear } from "@convex/lib/months";
+import { withIoeNumbers } from "@convex/lib/receiptWords";
+import { isFinalStatus } from "@convex/lib/uscisWatch";
+import type { PeerStanding } from "./home";
+
+/** ", yours among them": where the person stands in the group the line is about. */
+export function yoursClause(standing: PeerStanding | null, waiting: number, counted: number): string {
+  if (standing === null) return "";
+  if (standing === "waiting") return waiting > 0 ? ` Yours is among the ${progressShare(waiting, counted)} still waiting.` : " Yours is still waiting.";
+  if (standing === "ahead" && waiting > 0) return ` Yours is among them, ahead of the ${progressShare(waiting, counted)} still waiting.`;
+  return " Yours is among them.";
+}
+
+export const standingOf = (shown: Pick<ShownStatus, "grp" | "status">): PeerStanding =>
+  shown.grp === "approved" ? "ahead" : isFinalStatus(shown.grp, shown.status) ? "decided" : "waiting";
+
+/** The month's line for a receipt; null without a month on record. `form` names the month's cases. */
+export function receiptMonthLine(cohort: NonNullable<ReceiptFigures["cohort"]>, form: string, standing: PeerStanding | null): string {
+  const month = monthYear(cohort.month) ?? cohort.month;
+  return `${progressShare(cohort.decided, cohort.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - cohort.decided, cohort.counted)}`;
+}

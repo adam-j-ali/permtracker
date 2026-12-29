@@ -13,7 +13,6 @@ import { namedFollow } from "@convex/lib/followKinds";
 import { formMonthWords } from "@convex/lib/monthAlerts";
 import { longDate, monthYear } from "@convex/lib/months";
 import { isFinalStatus } from "@convex/lib/uscisWatch";
-import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import { formatMonthRange } from "@/lib/processing-times/i140ProcessingTimes";
@@ -30,6 +29,7 @@ import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { caseNumberAlert, type CaseMail } from "./caseMail";
+import { receiptMonthLine, standingOf, yoursClause } from "./monthLine";
 import { caseCompare, dateIn, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
 import type { FinalActionReading } from "./pictures";
@@ -237,20 +237,6 @@ function receiptNumber(
 /** Which receipt "People like you" speaks for: the I-485 first, then its work permit and travel document, then the I-140. */
 const PEER_RANK: Record<string, number> = { "I-485": 4, "I-765": 3, "I-131": 3, "I-140": 2, "I-360": 2, "I-526": 2, "I-130": 1 };
 
-/**
- * Where the person's own case stands in its group, after the group's decided share: still waiting, or decided. Only an
- * approval is "ahead of" the ones still waiting; a denial or a withdrawal is among the decided and nothing more. A
- * waiting case in a group the count has wholly decided is "still waiting" (the count can lag the person's own record).
- */
-function yoursClause(standing: PeerStanding | null, waiting: number, counted: number): string {
-  if (standing === null) return "";
-  if (standing === "waiting") return waiting > 0 ? ` Yours is among the ${progressShare(waiting, counted)} still waiting.` : " Yours is still waiting.";
-  if (standing === "ahead" && waiting > 0) return ` Yours is among them, ahead of the ${progressShare(waiting, counted)} still waiting.`;
-  return " Yours is among them.";
-}
-
-const standingOf = (shown: { grp: string; status: string }): PeerStanding => (shown.grp === "approved" ? "ahead" : isFinalStatus(shown.grp, shown.status) ? "decided" : "waiting");
-
 /** The same for DOL's status, by the site's one reading of it. */
 const STANDING_OF_TINT: Record<CaseStatusTint, PeerStanding> = { good: "ahead", bad: "decided", withdrawn: "decided", flat: "decided", wait: "waiting", aside: "waiting" };
 
@@ -281,11 +267,10 @@ function peersFrom(
   const c = pick.f.cohort;
   // The month is counted for the form USCIS's record names (an I-526E on an EB-5 case), so the line says that one.
   const form = pick.f.form && pick.f.form !== "USCIS" ? pick.f.form : pick.r.form;
-  const month = monthYear(c.month) ?? c.month;
   const shown = shownStatus(pick.r.watch, pick.f.seen);
   const standing = shown ? standingOf(shown) : null;
   return {
-    line: `${progressShare(c.decided, c.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
+    line: receiptMonthLine(c, form, standing),
     share: c.decided,
     standing,
     rows: [

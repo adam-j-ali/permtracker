@@ -30,6 +30,8 @@ import { formatInt, formatShareOf } from "@/lib/format";
 import { receiptDayCount } from "@/lib/receiptDays";
 import { easternDay } from "@/lib/time";
 import { rememberReceipt } from "@/lib/yourReceipt";
+import { receiptMonthLine, standingOf } from "@/lib/greenCard/monthLine";
+import { cn } from "@/lib/utils";
 import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { numberOrderNote, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
@@ -206,6 +208,14 @@ export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockVie
   );
 }
 
+/** Where the receipt stands among the cases USCIS received its month; nothing without a month on record. */
+export function ReceiptMonthLine({ form, watch, figures, className }: { form: string; watch: ReceiptWatchReading | null; figures: ReceiptFigures | undefined; className?: string }) {
+  if (!figures?.cohort) return null;
+  const shown = shownStatus(watch, figures.seen);
+  const its = figures.form && figures.form !== "USCIS" ? figures.form : form;
+  return <p className={cn("text-base", className)}>{keepWhole(receiptMonthLine(figures.cohort, its, shown ? standingOf(shown) : null))}</p>;
+}
+
 /** The receipt month USCIS has reached for the receipt's form. */
 export function ReceiptReached({ reached }: { reached: NonNullable<ReceiptFigures["reached"]> }) {
   return (
@@ -261,6 +271,7 @@ export function ReceiptPanel({
       <div className="space-y-5 p-4">
         <ReceiptDays item={item} figures={figures} state={state} />{" "}
         <ReceiptStatusLine item={item} figures={figures} state={state} sampleUnreadable={sampleUnreadable} />{" "}
+        <ReceiptMonthLine form={item.form} watch={item.watch.state === "on" ? item.watch : null} figures={figures} />{" "}
         <ReceiptAlertControl item={item} canWatch={canWatch} />{" "}
         {beside}{" "}
         {road ? (
