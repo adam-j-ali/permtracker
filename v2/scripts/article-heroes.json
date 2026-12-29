@@ -2724,5 +2724,10 @@
     "drawing": "interview",
     "credit": "Drawing: PERM Tracker",
     "alt": "Two people talking across a desk"
+  },
+  "changelog/how-long-each-uscis-step-takes": {
+    "drawing": "fingerprint",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A fingerprint scanner"
   }
 }
