@@ -9,7 +9,8 @@ export interface FormEndings {
   form: string;
   counted: number;
   approved: number;
-  denied: number;
+  /** Null where the status words don't show a denial (`denialsUnseen`): a handful would read as "almost never denied". */
+  denied: number | null;
   /** Withdrawn, closed or revoked. */
   other: number;
   /** Still waiting, or waiting on an evidence request. */
@@ -24,7 +25,16 @@ export const FORM_ENDINGS_ALWAYS = ["I-821", "I-589"] as const;
 
 export const OTHER_FORMS = "Other forms";
 
-function tally(doc: SampleMonthsDoc, form: string): FormEndings {
+/** Decided cases a form needs before an all but empty denied count says something about the status words. */
+const DECIDED_TO_JUDGE = 1000;
+/** Below one denial in a thousand decided cases, the words aren't naming them: USCIS's lowest yearly share is near one in a hundred. */
+const DENIED_SEEN_SHARE = 0.001;
+
+/** Whether USCIS's Case Status leaves a form's denials unnamed, as it does the N-600's: thousands approved and next to none denied. */
+const denialsUnseen = (approved: number, denied: number) =>
+  approved + denied >= DECIDED_TO_JUDGE && denied / (approved + denied) < DENIED_SEEN_SHARE;
+
+function tally(doc: SampleMonthsDoc, form: string): FormEndings & { denied: number } {
   const row = { form, counted: 0, approved: 0, denied: 0, other: 0, open: 0 };
   for (const month of Object.values(doc.by_month)) {
     const f = formFigure(month, form);
@@ -39,6 +49,8 @@ function tally(doc: SampleMonthsDoc, form: string): FormEndings {
   return row;
 }
 
+const shown = (row: FormEndings & { denied: number }): FormEndings => ({ ...row, denied: denialsUnseen(row.approved, row.denied) ? null : row.denied });
+
 /** Enough cases to show a form's own row. */
 const listed = (r: FormEndings) => r.counted >= FORM_ENDINGS_FLOOR || (r.counted > 0 && (FORM_ENDINGS_ALWAYS as readonly string[]).includes(r.form));
 
@@ -49,13 +61,13 @@ const listed = (r: FormEndings) => r.counted >= FORM_ENDINGS_FLOOR || (r.counted
  */
 export function formEndingsOf(doc: SampleMonthsDoc, form: string): FormEndings | null {
   const row = tally(doc, form);
-  return listed(row) && row.approved > 0 ? row : null;
+  return listed(row) && row.approved > 0 ? shown(row) : null;
 }
 
 export function formEndings(doc: SampleMonthsDoc): { rows: FormEndings[]; without: string[] } {
   const forms = new Set(Object.values(doc.by_month).flatMap((m) => Object.keys(m).filter((k) => !k.startsWith("_"))));
   const all = [...forms].map((form) => tally(doc, form));
-  const rows = all.filter(listed).sort((a, b) => b.counted - a.counted || a.form.localeCompare(b.form));
+  const rows = all.filter(listed).sort((a, b) => b.counted - a.counted || a.form.localeCompare(b.form)).map(shown);
   const rest = all.filter((r) => !listed(r) && r.counted > 0);
   if (rest.length) {
     rows.push(
