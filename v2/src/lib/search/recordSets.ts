@@ -1643,6 +1643,7 @@ const I765_CATEGORIES: RecordSet = {
 };
 
 const CONSULAR = "Consulates and visas";
+const TRAVEL = "Travel";
 
 /**
  * The most months a monthly issuance table reads at once. Dec 14 2026 on the live database: a word in the place across
@@ -3321,7 +3322,6 @@ const CBP_ENCOUNTERS: RecordSet = {
 
 // ── What people report ──────────────────────────────────────────────────────
 
-const TRAVEL = "Travel";
 const minutesOf = (sum: string, pax: string) => `ROUND(1.0 * ${sum} / NULLIF(${pax}, 0))`;
 const MINUTE_BANDS = [0, 15, 30, 45, 60, 90, 120] as const;
 

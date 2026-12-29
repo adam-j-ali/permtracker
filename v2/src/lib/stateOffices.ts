@@ -25,6 +25,12 @@ export interface ServingOffice {
   parts: readonly string[];
 }
 
+/** An office the site has no page for, as USCIS names it: "Casper, WY". */
+export function officeHeld(code: string): string {
+  const held = OFFICES[code]!;
+  return `${held.name}, ${held.state}`;
+}
+
 export function servingOffices(state: string): ServingOffice[] {
   return (STATES[state]?.offices ?? []).map(({ code, counties, parts }) => {
     const held = OFFICES[code]!;

@@ -19,6 +19,7 @@ import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
 import { N400Replays } from "@/components/uscis/N400Replays";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
+import { ZipSection } from "@/components/uscis/ZipSection";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -88,7 +89,7 @@ export default async function N400ByFieldOfficePage() {
     },
     {
       q: "How do I find my field office?",
-      a: "It's the office for the address where you live. Your interview notice names it, and so does the online account USCIS gives you. USCIS also has an office finder by zip code on its site.",
+      a: "It's the office for the address where you live. Type your ZIP code in the box on this page to see it, from USCIS's own list. Your interview notice names it, and so does the online account USCIS gives you.",
     },
     ...(now
       ? [{
@@ -135,11 +136,13 @@ export default async function N400ByFieldOfficePage() {
       {counts ? (
         <section id="your-day" className="mt-8 scroll-mt-24">
           <h2 className={SECTION_TITLE}>When will yours be decided?</h2>{" "}
-          <div className="mt-4">
+          <div className="mt-4" id="by-zip">
             <N400LineTool counts={counts} />
           </div>
         </section>
-      ) : null}{" "}
+      ) : (
+        <ZipSection />
+      )}{" "}
 
       <section id="every-office" className="mt-12 scroll-mt-24">
         <h2 className={SECTION_TITLE}>Every field office</h2>{" "}

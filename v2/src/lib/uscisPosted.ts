@@ -48,6 +48,9 @@ export interface UscisPosted {
   project: string;
 }
 
+/** The posted category of a family-based I-485 (a relative's petition). */
+export const FAMILY_I485 = "131A-FAM";
+
 /** The office USCIS posts every I-140 subtype under since Sep 5 2025 (the Nebraska and Texas centers before). */
 export const I140_OFFICE = "SCD";
 /** USCIS posts about monthly; past this many days without a posting, the typed figures stand in. */

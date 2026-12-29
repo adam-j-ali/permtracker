@@ -76,7 +76,7 @@ import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import { getCenterSummaries } from "@/lib/db/reportedSummary";
 import { getSampleCenters } from "@/lib/db/uscisSample";
 import { getLastPosted, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
-import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
+import { changeWords, FAMILY_I485, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
@@ -298,7 +298,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       softFail<OfficeTimelineView | null>("i485-by-field-office/[office].timelines", null),
     ),
     // This office's own family-based posted time: the one per-office pace USCIS publishes. A failed read loses only it.
-    getPostedHistory("I-485", "131A-FAM", office.code).catch(softFail<[string, number][]>("i485-by-field-office/[office].ownPosted", [])),
+    getPostedHistory("I-485", FAMILY_I485, office.code).catch(softFail<[string, number][]>("i485-by-field-office/[office].ownPosted", [])),
     // The cases a community sheet keeps for this office. A failed read is named on the page (null), never "none".
     getOfficeReportedCases(office.code).catch(softFail<ReportedCase[] | null>("i485-by-field-office/[office].reported", null)),
     getReportedCasesBuiltAt().catch(softFail<number | null>("i485-by-field-office/[office].reportedAt", null)),
@@ -470,10 +470,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const n400Now = n400PostedHere.find((r) => r.label === "Application for Naturalization") ?? n400PostedHere[0] ?? null;
   // A few offices (three of 93 on Dec 23 2026) are missing from USCIS's family-based times: their page says so.
   // Read from the posting itself, never from an empty history, which can also be a failed read.
-  const famPosted = posted?.newest.filter((r) => r.form === "I-485" && r.subtype === "131A-FAM" && r.posted !== null) ?? [];
+  const famPosted = posted?.newest.filter((r) => r.form === "I-485" && r.subtype === FAMILY_I485 && r.posted !== null) ?? [];
   const noOwnPosted = !center && famPosted.length > 0 && !famPosted.some((r) => r.office === office.code);
   const ownYear = yearChange(ownPosted);
-  const ownPlace = officeStanding(posted, "I-485", "131A-FAM", office.code);
+  const ownPlace = officeStanding(posted, "I-485", FAMILY_I485, office.code);
   const ownPlaceText = ownPlace
     ? ` Of the ${ownPlace.of} offices it posts that time for, ${
         ownPlace.shorter === 0 ? "none posts" : ownPlace.shorter === 1 ? "one posts" : `${ownPlace.shorter} post`
@@ -1152,7 +1152,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                       series={[
                         {
                           form: "I-485",
-                          subtype: "131A-FAM",
+                          subtype: FAMILY_I485,
                           office: office.code,
                           label: null,
                           officeLabel: office.name,

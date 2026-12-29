@@ -15,6 +15,7 @@
  */
 
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
+import { ZipSection } from "@/components/uscis/ZipSection";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -303,7 +304,8 @@ export default async function I485ByFieldOfficePage() {
             Find your office
           </a>
         ) : null}
-      </header>
+      </header>{" "}
+      <ZipSection />
 
       {!data || !total ? (
         <>

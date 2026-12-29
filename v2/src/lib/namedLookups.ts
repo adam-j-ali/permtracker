@@ -20,6 +20,7 @@ import { getTpsApplications } from "@/lib/db/uscisFigures";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getOpenOdds, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getPostedHistory, getPostedPair, getUscisPosted } from "@/lib/db/uscisPosted";
+import { FAMILY_I485 } from "@/lib/uscisPosted";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
 import { getVisaHolds } from "@/lib/db/visaHolds";
@@ -47,7 +48,7 @@ import { nextInterviews } from "@/lib/visaWaits";
 async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
   const [posted, ownPosted, summary, quarters] = await Promise.all([
     getUscisPosted(),
-    getPostedHistory("I-485", "131A-FAM", o.code).catch(softFail<[string, number][]>("telegram-lookup.ownPosted", [])),
+    getPostedHistory("I-485", FAMILY_I485, o.code).catch(softFail<[string, number][]>("telegram-lookup.ownPosted", [])),
     getOfficeSummary(o.code).catch(softFail<PlaceSummary | null>("telegram-lookup.summary", null)),
     getI485OfficeQuarters(),
   ]);
