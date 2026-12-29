@@ -434,6 +434,9 @@ def identify(name: str) -> tuple[str, int, int] | None:
 
 
 FILE_LINK_RE = re.compile(r'href="([^"]+\.(?:xlsx|csv))"', re.I)
+# Every document the listing links, PDFs included: what the daily check of the agencies' own lists compares.
+DOCUMENT_RE = re.compile(r'href="[^"]*/sites/default/files/document/[^"]*?([^"/]+\.(?:xlsx|csv|pdf|pptx|zip))"', re.I)
+NAMES_DOC = "uscis_data_files"
 
 
 def on_uscis(url: str) -> bool:
@@ -540,6 +543,7 @@ class Listing:
     stopped: str = ""      # why the walk stopped before the last page, when it did
     failed: str = ""       # a page that couldn't be read, which the run must end red on
     names: list[str] = field(default_factory=list)  # every spreadsheet linked, read by us or not
+    documents: list[str] = field(default_factory=list)  # every document linked, for NAMES_DOC
 
 
 def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing:
@@ -556,10 +560,11 @@ def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing
     cap = LISTING_PAGE_CAP if cap is None else cap
     seen: dict[str, Listed] = {}
     names: set[str] = set()
+    documents: set[str] = set()
     url, pages, had_links = first, 0, False
 
     def end(**why: str) -> Listing:
-        return Listing(sort_listed(seen.values()), pages, names=sorted(names), **why)
+        return Listing(sort_listed(seen.values()), pages, names=sorted(names), documents=sorted(documents), **why)
 
     while True:
         try:
@@ -570,6 +575,7 @@ def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing
             return end(failed=f"listing page {page_number(url)} not read ({exc})")
         on_page = {href.rsplit("/", 1)[-1] for href in FILE_LINK_RE.findall(html)}
         names |= on_page
+        documents |= set(DOCUMENT_RE.findall(html))
         links = bool(on_page)
         if pages and had_links and not links:
             return end(failed=f"listing page {page_number(url)} ({url}) holds no file links, "
@@ -2959,7 +2965,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     started = time.time()
 
-    listing_note, listing_failed, unread = "", "", []
+    listing_note, listing_failed, unread, documents = "", "", [], []
     if args.local:
         listed = local_listing(pathlib.Path(args.local))
         read = lambda item: pathlib.Path(item.url).read_bytes()  # noqa: E731
@@ -2967,6 +2973,8 @@ def main(argv: list[str] | None = None) -> int:
         log(f"Discovering the quarterly files from {DATA_PAGE} and the pages after it")
         listing = read_listing(fetch_uscis)
         listed = listing.files
+        # A walk that stopped short would make every report past the stop read as gone.
+        documents = [] if listing.stopped or listing.failed else listing.documents
         listing_note, listing_failed = listing.stopped, listing.failed
         log(f"  {listing.pages} listing page(s) read")
         for line in (listing_note, listing_failed):
@@ -2991,6 +2999,8 @@ def main(argv: list[str] | None = None) -> int:
     if db is not None:
         ensure_tables(db)
     loads = {} if db is None else read_loads(db)
+    if db is not None and documents:
+        write_doc(db, NAMES_DOC, {"readOn": et_today(), "names": documents})
 
     written = 0
     loaded_names: list[str] = []
