@@ -22,6 +22,7 @@ import type { CountryKey } from "@/lib/perm";
 import type { BulletinMoveRow, LineFlow, Shift, StatusMove, StepStatus } from "@/lib/board";
 import { CATEGORY_LABEL } from "@/lib/bulletinNext";
 import { StepMark } from "@/components/status/StepMark";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { cn } from "@/lib/utils";
 import { monthDay } from "@convex/lib/months";
 
@@ -108,13 +109,16 @@ export function Station({
   /** The step's line in and out, under its picture. */
   detail?: ReactNode;
 }) {
-  return (
-    <li className="object flex flex-col p-5">
-      <p className="flex items-center gap-2 font-heading text-lg font-bold">
-        {/* The rail above carries the marks on a wide screen. */}
-        <StepMark step={step} className="size-8 @[56rem]:hidden" />{" "}
-        {name}
-      </p>{" "}
+  const heading = (
+    <>
+      {/* The rail above carries the marks on a wide screen. */}
+      <StepMark step={step} className="size-8 @[56rem]:hidden" />{" "}
+      {name}
+    </>
+  );
+  const body = (
+    <>
+      <p className="flex items-center gap-2 font-heading text-lg font-bold max-sm:hidden">{heading}</p>{" "}
       <p className="mt-3 text-sm text-soft">{lead}</p>{" "}
       <p className="font-heading text-[1.75rem] font-bold leading-tight tabular-nums">{big}</p>{" "}
       <div className="mt-5 h-24">{picture}</div>{" "}
@@ -127,6 +131,29 @@ export function Station({
           {linkLabel} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
         </Link>
       </div>
+    </>
+  );
+  const word = status?.word ?? shift?.text;
+  const tone = status?.tone ?? shift?.tone ?? "flat";
+  return (
+    <li className="object flex flex-col p-5 max-sm:py-2">
+      <PhoneFold
+        phoneOnly
+        plain
+        // The card's foot still lines up with its neighbours': the fold passes the column's height on.
+        className="flex flex-1 flex-col [&::details-content]:flex [&::details-content]:flex-1 [&::details-content]:flex-col"
+        title={
+          <span className="min-w-0 flex-1 py-1">
+            <span className="flex items-center gap-2 font-heading text-lg font-bold">{heading}</span>{" "}
+            <span className="block text-base leading-snug">
+              {lead} <b className="font-semibold">{big}</b>
+            </span>{" "}
+            {word ? <span className={cn("block text-base font-semibold", STATE_TEXT[tone])}>{word}</span> : null}
+          </span>
+        }
+      >
+        {body}
+      </PhoneFold>
     </li>
   );
 }

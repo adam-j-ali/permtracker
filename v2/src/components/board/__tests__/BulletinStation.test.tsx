@@ -18,6 +18,7 @@ const LINES: BulletinLine[] = [
   line("EB3", "worldwide", "Jun 15, 2024", null),
   line("EB3", "india", "Jan 22, 2014", "Feb 1, 2015"),
 ];
+// A figure shows twice: on the closed row a phone reads, and in the card.
 const renderStation = () => render(<ul><BulletinStation step={4} lines={LINES} bulletinMonth="2026-11" monthLabel="November 2026" /></ul>);
 
 describe("BulletinStation", () => {
@@ -25,7 +26,7 @@ describe("BulletinStation", () => {
     // Act
     renderStation();
     // Assert
-    expect(screen.getByText("Apr 1, 2025")).toBeInTheDocument();
+    expect(screen.getAllByText("Apr 1, 2025")[0]).toBeInTheDocument();
     expect(screen.getByText("Mar 15, 2026")).toBeInTheDocument();
   });
 
@@ -36,8 +37,8 @@ describe("BulletinStation", () => {
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "EB3" } });
     fireEvent.change(screen.getByLabelText("Country of birth"), { target: { value: "india" } });
     // Assert
-    expect(screen.getByText("Jan 22, 2014")).toBeInTheDocument();
-    expect(screen.getByText(/EB-3, India: current if filed before/)).toBeInTheDocument();
+    expect(screen.getAllByText("Jan 22, 2014")[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/EB-3, India: current if filed before/)[0]).toBeInTheDocument();
   });
 
   it("says a line the filing chart leaves out isn't listed", () => {

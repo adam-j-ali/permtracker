@@ -24,6 +24,7 @@ import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PhonePart } from "@/components/ui/phone-part";
+import { SectionFold } from "@/components/ui/section-fold";
 import { DataTour } from "@/components/tools/DataTour";
 import { loadTourReadings } from "@/components/tools/tourReadings";
 import { QueueTape } from "@/components/tools/QueueTape";
@@ -127,6 +128,9 @@ const DECIDED = ["CERTIFIED", "DENIED", "WITHDRAWN"];
 const BULLETIN_CATEGORIES = ["EB1", "EB2", "EB3", "EW3"];
 const BULLETIN_COUNTRIES: CountryKey[] = ["worldwide", "china", "india", "mexico", "philippines"];
 
+/** A fold that stands open from a tablet up as a card of a row, as tall as the one beside it. */
+const CARD_FOLD = "sm:flex sm:flex-col sm:[&::details-content]:flex sm:[&::details-content]:flex-1 sm:[&::details-content]:flex-col";
+
 export default async function TodayPage() {
   const [perm, pwd, census, series, checks, i140, bulletins, i485, i485History, bulletinBoard] = await Promise.all([
     getPermBoard().catch(softFail("today/page.getPermBoard", null)),
@@ -183,6 +187,8 @@ export default async function TodayPage() {
     day: moveOf(perm?.movesDay, s),
     week: moveOf(perm?.movesWeek, s),
   }));
+
+  const analystNow = census ? (nowByStatus.get("ANALYST REVIEW") ?? 0) : null;
 
   // The I-140's quarterly medians, newest last.
   const i140Points = i140
@@ -381,6 +387,9 @@ export default async function TodayPage() {
     },
   ];
 
+  // What "Pick a step" holds, said on its closed row.
+  const stepsLine = `${permRuler ? `PERM takes ${aboutMonths(permRuler.waitedDays)} now. ` : ""}Who files each step, and where.`;
+
   return (
     <>
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
@@ -417,6 +426,9 @@ export default async function TodayPage() {
           flatFinder
         />{" "}
         <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
+          <Link href="/perm-queue#wait" className="link inline-flex min-h-11 items-center font-semibold">
+            Get notified when DOL reaches your month
+          </Link>{" "}
           <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
             Every receipt block
           </Link>{" "}
@@ -509,9 +521,7 @@ export default async function TodayPage() {
         </Track>
       </div>{" "}
       <section aria-labelledby="steps" className="mt-16">
-        <h2 id="steps" className={SECTION_TITLE}>
-          Pick a step
-        </h2>{" "}
+        <SectionFold headingId="steps" headingClass="" title="Pick a step" line={stepsLine}>
         <p className="mt-2 text-base text-soft">Who files it, where, and how long it takes right now.</p>{" "}
         <div className="mt-6">
           <StagePicker stages={stages} />
@@ -519,14 +529,13 @@ export default async function TodayPage() {
         <Link href="/tools/green-card-timeline" className={cn(buttonVariants({ size: "lg" }), "mt-6 h-auto min-h-11 max-w-full whitespace-normal py-2 text-left")}>
           Date every step for your case <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
         </Link>
+        </SectionFold>
       </section>{" "}
       {/* The PERM line as a tape, every filing month in order with the month DOL is deciding flagged: the one drawing
           that carries how the queue works. */}
       {where.month ? (
         <section aria-labelledby="queue-tape" className="mt-16 border-2 border-border bg-tint p-5 sm:p-8">
-          <h2 id="queue-tape" className={SECTION_TITLE}>
-            The queue, oldest first
-          </h2>{" "}
+          <SectionFold headingId="queue-tape" headingClass="" title="The queue, oldest first" line={`DOL is deciding ${monthYear(where.month) ?? where.month}.`}>
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Every PERM waits in filing-month order.{" "}
             <Link href="/tools/perm-timeline-calculator" className="link">
@@ -535,6 +544,7 @@ export default async function TodayPage() {
             .
           </p>{" "}
           <QueueTape frontierMonth={where.month} className="mt-6" />
+          </SectionFold>
         </section>
       ) : null}{" "}
       <section aria-labelledby="day" className="mt-16">
@@ -546,6 +556,11 @@ export default async function TodayPage() {
             <DecidedBar parts={decidedParts} dayLabel={dayLabel} />
           </div>
         ) : null}{" "}
+        <PhonePart
+          className="mt-6"
+          title="Every status, and decisions over time"
+          line={analystNow === null ? "Waiting and decided, by status." : `${formatInt(analystNow)} waiting for analyst review.`}
+        >
         <h3 className="mt-10 font-heading text-lg font-bold">Still waiting</h3>{" "}
         <div className="mt-4">
           <StatusTiles rows={waitingRows} dayLabel={dayLabel} />
@@ -558,6 +573,7 @@ export default async function TodayPage() {
         <div className="mt-4">
           <DecisionPeriods views={packViews(views)} />
         </div>
+        </PhonePart>
       </section>{" "}
       <NewestDays days={newestDays} className="mt-16" />{" "}
       {moves.length && bulletinLabel ? (
@@ -578,9 +594,14 @@ export default async function TodayPage() {
           </div>
         </PhonePart>
       ) : null}{" "}
+      <PhonePart
+        className="mt-16 max-sm:mt-6"
+        title={`All ${CALCULATOR_PAGES.length} calculators`}
+        line="Decision times, queues, priority dates and deadlines."
+      >
       <section
         aria-labelledby="all-calculators"
-        className="mt-16 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-primary p-6 text-black shadow-hard sm:p-8"
+        className="flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-primary p-6 text-black shadow-hard sm:p-8"
       >
         <div>
           <h2 id="all-calculators" className={SECTION_TITLE}>
@@ -602,7 +623,8 @@ export default async function TodayPage() {
             Open the calculators
           </Link>
         </div>
-      </section>{" "}
+      </section>
+      </PhonePart>{" "}
     </div>{" "}
     {/* Every data page, group by group from the site map, each band beside a preview drawn from its page's own figures.
         A phone opens it from its handle; the link above lands on it and opens it. */}
@@ -618,7 +640,8 @@ export default async function TodayPage() {
     </div>{" "}
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
       <section aria-label="Alerts and tracking" className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">
-        <div className="border-2 border-border bg-sage p-6 shadow-hard sm:p-8">
+        <PhonePart className={CARD_FOLD} title="Get notified when DOL reaches your month" line="For your own case, by email.">
+        <div className="flex-1 border-2 border-border bg-sage p-6 shadow-hard sm:p-8">
           <p className="text-sm font-bold">For your own case</p>{" "}
           <h2 className={`mt-2 ${CARD_TITLE}`}>Get notified when DOL reaches your month</h2>{" "}
           <p className="mt-3 text-base leading-relaxed text-foreground">
@@ -633,8 +656,10 @@ export default async function TodayPage() {
             .
           </p>
           <NextTool href="/perm-case-alerts">Follow your case by email</NextTool>
-        </div>{" "}
-        <div className="dark border-2 border-black bg-[#141414] p-6 text-foreground shadow-hard sm:p-8">
+        </div>
+        </PhonePart>{" "}
+        <PhonePart className={CARD_FOLD} title="Track every deadline in every case" line="For a caseload. Free.">
+        <div className="dark flex-1 border-2 border-black bg-[#141414] p-6 text-foreground shadow-hard sm:p-8">
           <p className="text-sm text-muted-foreground">For a caseload</p>{" "}
           <h2 className={`mt-2 ${CARD_TITLE}`}>Track every deadline in every case</h2>{" "}
           <p className="mt-3 text-base leading-relaxed text-soft">
@@ -649,6 +674,7 @@ export default async function TodayPage() {
             </Link>
           </div>
         </div>
+        </PhonePart>
       </section>{" "}
       <p className="mt-6 text-base">
         <Link href="/perm-by-the-numbers" className="link inline-flex min-h-11 items-center">
