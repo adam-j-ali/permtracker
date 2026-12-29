@@ -199,6 +199,7 @@ OWN = re.compile(r"\b(my|mine|our|i'm|i am|i got|we got|got my|received my|i rec
                  r"^\W*(?:finally\W*)?(?:perm|(?:i[- ]?)?140|(?:i[- ]?)?485|gc|green\s*card)\s+(?:is\s+)?(?:certified|approved|denied)\b",
                  re.I)
 # What may sit between a label and its date: punctuation and a word or two like "date", "on", "is" or "in".
+_DQ_SINCE = re.compile(r"\b(?:since|from)\b", re.I)
 BETWEEN = re.compile(r"^[\s:;=\-\u2013\u2014\uff1a,.()#*]*(?:(?:date|dt|on|is|was|in|of|at|as|notice|notification|received)\b"
                      r"[\s:;=\-\u2013\u2014\uff1a,.()#*]*){0,2}$",
                      re.I)
@@ -680,7 +681,12 @@ def _label_before(t: str, matches: list, i: int, kind: str):
         moved = [lb for lb in LABEL_RE.finditer(line) if lb.lastgroup == "transfer"][-1:]
         if moved and BETWEEN.match(line[moved[0].end():]):
             return _named_step(moved[0], line[:moved[0].start()], t, kind)
-    if not labels or not BETWEEN.match(window[labels[-1].end():]):
+    if not labels:
+        return None
+    gap = window[labels[-1].end():]
+    if labels[-1].lastgroup == "nvc_complete":
+        gap = _DQ_SINCE.sub(" on ", gap)  # "DQ since March 2026": the day it has stood from
+    if not BETWEEN.match(gap):
         return None
     label = labels[-1].lastgroup
     label_at = m.start() - len(window) + labels[-1].start()
@@ -1284,6 +1290,11 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
 
 
 FIRST_PERSON = re.compile(r"\b(?:i|we|my|mine|our|i'm|i've)\b", re.I)
+# A consulate's own chat shortens its statements to "F2A DQ January 2025": a short one that asks nothing, names nobody else
+# and speaks of no queue is the writer's own.
+SHORT_STATEMENT = 80
+_NOT_OWN_DQ = re.compile(r"\?|\b(?:any(?:one|body)?|some(?:one|body)?|who|he|she|they|you|your|guys|up\s*to|until|before|after|"
+                         r"now|current|cases|cut[- ]?off|schedul\w*)\b", re.I)
 # A step a post tells of a relative's case: a single one can't be told from the poster's own, so it's never kept.
 KIN = re.compile(r"\b(?:wife|husband|spouse|partner|fianc[eé]e?|mom|mum|dad|mother|father|parents?|brother|sister"
                       r"|son|daughter)(?:'s)?\b", re.I)
@@ -1450,7 +1461,10 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
             del out[permit]
     own = bool(OWN.search(t)) and not ASKING.search(t)
     # A single step may be asked about ("I filed on 3/2, how long?"), so it needs the poster's own words and no relative.
-    partial = partial and bool(FIRST_PERSON.search(t)) and not KIN.search(t)
+    # Only a DQ day: a bare interview day in such a chat is as often one that was called off.
+    said = FIRST_PERSON.search(t) or kind == "consular" and len(t) <= SHORT_STATEMENT and not _NOT_OWN_DQ.search(t) \
+        and {f for f in DATE_KEYS if out.get(f)} == {"nvc_complete"}
+    partial = partial and bool(said) and not KIN.search(t)
     own = own or partial
     out = _without_bad_spares(out)
     if not sound(out, posted, own, partial):

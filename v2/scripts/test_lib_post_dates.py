@@ -633,6 +633,13 @@ def main() -> int:
     check("i751_biometrics" not in (lone("I filed my I-751. Biometrics Appointment Notice: March 1, 2026") or {}),
           "a letter's day is no appointment")
     check("opt_approved" not in (lone("I applied for OPT. Pending approval on May 4, 2026") or {}), "pending isn't approved")
+    day = dt.date(2026, 12, 20)
+    dq = lambda text: (pd.read_post(text, day, "consular", "mdy", partial=True) or {}).get("nvc_complete")  # noqa: E731
+    check(dq("F2A DQ January 2025") == "2025-01", "a consulate chat's shorthand is the writer's own")
+    check(dq("With my DQ since March 2026") == "2026-03", "a DQ said as the day it has stood from")
+    check(dq("DQ January 2025, has anyone had the letter?") is None, "a question after others is nobody's date")
+    check(dq("Interviews are up to DQ January 2025") is None, "a queue's cutoff is nobody's own date")
+    check(dq("My DQ date is May 15") is None, "a DQ day with no year is never given one")
     for told in ("My wife filed her I-751 on 3/2/2026.", "My husband's I-485 was filed 3/2/2026",
                  "N-400 filed 3/2/2026", "I filed N-400 on 3/2/2024 and my friend says it's slow"):
         check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")
