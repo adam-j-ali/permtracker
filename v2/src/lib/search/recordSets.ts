@@ -30,6 +30,7 @@ import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
+import { AEWR_DOC } from "@/lib/aewr";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
@@ -2890,6 +2891,45 @@ const H1B_YEARS: RecordSet = {
     "From USCIS's yearly reports to Congress on H-1B petitions. A year no report here gives is left out, and so is the pay where its report wasn't read.",
 };
 
+/** DOL's H-2A wage rates, a row per state and period (perm_docs, scripts/ingest_dol_aewr.py). */
+const AEWR_FROM =
+  `(SELECT s.key AS state, json_extract(p.value, '$.from') AS starts, json_extract(p.value, '$.to') AS ends, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'single' THEN json_extract(s.value, '$[0]') END AS one_rate, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[0]') END AS h2a_1, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[1]') END AS h2a_2, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[2]') END AS us_1, ` +
+  `CASE json_extract(p.value, '$.kind') WHEN 'skill' THEN json_extract(s.value, '$[3]') END AS us_2 ` +
+  `FROM perm_docs AS d, json_each(d.json, '$.periods') AS p, json_each(p.value, '$.rates') AS s ` +
+  `WHERE d.key = '${AEWR_DOC}') AS aewr`;
+
+const AEWR_RATE = (key: string, label: string): RecordField => ({ key, label, kind: "number", sql: key, unit: "dollars" });
+
+const AEWR: RecordSet = {
+  key: "h2a-wage-rates",
+  label: "H-2A wage rates by state",
+  one: "rate",
+  many: "rates",
+  shelf: DOL_FIGURES,
+  table: "perm_docs",
+  from: AEWR_FROM,
+  fields: [
+    { key: "state", label: "State", kind: "text", sql: "state" },
+    { key: "starts", label: "From", kind: "date", sql: "starts" },
+    { key: "ends", label: "To", kind: "date", sql: "ends" },
+    AEWR_RATE("h2a_1", "H-2A worker, level I"),
+    AEWR_RATE("h2a_2", "H-2A worker, level II"),
+    AEWR_RATE("us_1", "U.S. worker, level I"),
+    AEWR_RATE("us_2", "U.S. worker, level II"),
+    AEWR_RATE("one_rate", "One rate (before October 2025)"),
+  ],
+  title: "state",
+  tie: ["state", "starts"],
+  sort: { key: "starts", dir: "desc" },
+  lead: ["starts", "h2a_1", "h2a_2", "one_rate"],
+  source:
+    "From DOL's H-2A adverse effect wage rates page: the lowest hourly pay for field and livestock work, by state and the days it applied. Before October 2025 there was one rate a state; since then there are two skill levels, for H-2A and U.S. workers.",
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3842,6 +3882,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   DOL_YEARLY,
   H1B_WHO,
   H1B_YEARS,
+  AEWR,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,

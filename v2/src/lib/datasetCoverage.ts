@@ -67,6 +67,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     measured("Decided prevailing wage requests only, with the wage DOL determined. Pending requests are absent."),
   "dol-selected-statistics":
     official("DOL's own yearly count of its LCA, H-2A, H-2B and CW-1 programs: applications received, certified, denied and withdrawn, the positions certified and, except for CW-1, the share processed on time, as DOL rounds them."),
+  "dol-aewr":
+    official("DOL's H-2A wage rates (the adverse effect wage rate) by state: the lowest hourly pay for field and livestock work in each period DOL lists, from March 2023, one rate a state until October 2025 and two skill levels for H-2A and U.S. workers since. It also gives the monthly rate for range herding. Rates for other jobs aren't included."),
   "lca-disclosure":
     measured("Certified and denied H-1B labor condition applications only, with the wage offered."),
   "h2a-disclosure":
@@ -454,6 +456,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   ...SHEET_LABELS,
   "perm-cases": "Case data",
   "pw-disclosure": "Wage determinations",
+  "dol-aewr": "H-2A wage rates",
   "lca-disclosure": "LCA disclosures",
   "dol-selected-statistics": "DOL yearly totals",
   "h2a-disclosure": "H-2A disclosures",

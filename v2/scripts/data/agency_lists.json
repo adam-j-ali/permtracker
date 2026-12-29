@@ -500,7 +500,7 @@
     "H-2B assignment group list": "ingest_h2b_groups.py",
     "disclosure data extracts": "Nothing reads it: DOL's one-off extracts from before the quarterly files.",
     "wage year job zone and education tables": "ingest_oflc_wages.py reads the same tables from the wage data downloads.",
-    "H-2A wage rate tables": "Next: the lowest hourly pay a farm employer must offer, state by state. Nothing reads it.",
+    "H-2A wage rate tables": "ingest_dol_aewr.py",
     "foreign labor recruiter list": "Nothing reads it: DOL's list of foreign recruiters, people's names among them.",
     "BLS occupation tables": "Nothing reads it: a Bureau of Labor Statistics table DOL links."
    }
