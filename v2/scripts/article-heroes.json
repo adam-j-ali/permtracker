@@ -2699,5 +2699,10 @@
     "drawing": "month",
     "credit": "Drawing: PERM Tracker",
     "alt": "A wall calendar with one day raised in green"
+  },
+  "changelog/count-your-days-outside-the-us": {
+    "drawing": "globe",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A globe with a map pin"
   }
 }

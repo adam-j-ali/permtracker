@@ -594,7 +594,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "n400-by-field-office",
     llms: "data",
     about:
-      "When an N-400 (citizenship application) is likely decided, by the day it was filed and the USCIS field office it's at: the months a quarter, half and four in five of the people still waiting from that day are decided by, at three speeds the office has really worked at. With every office's posted time, the filing month it's halfway through, how many are waiting and decided a month, which offices are fastest and slowest for someone filing now, where the line is growing, the N-400s of members of the military, the country's decisions by month, and what the same sum would have said on past quarter ends beside what happened. Built from USCIS's quarterly counts by office, its monthly report and our own checks of N-400 receipts.",
+      "When an N-400 (citizenship application) is likely decided, by the day it was filed and the USCIS field office it's at: the months a quarter, half and four in five of the people still waiting from that day are decided by, at three speeds the office has really worked at. With every office's posted time, the filing month it's halfway through, how many are waiting and decided a month, which offices are fastest and slowest for someone filing now, where the line is growing, the N-400s of members of the military, the country's decisions by month, and what the same sum would have said on past quarter ends beside what happened. It also sets the time USCIS posted when each recent month's applicants filed beside how many of them have a decision now. Built from USCIS's quarterly counts by office, its monthly report and our own checks of N-400 receipts.",
   },
   {
     path: "/n400-by-field-office/chicago-illinois",
@@ -893,7 +893,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      `Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andList(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.`,
+      `Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andList(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed. Where a posted processing time has run out, the page also answers whether USCIS processing times are accurate: the time posted when each month was filed beside how many of that month have a decision now.`,
   },
   {
     path: "/uscis-first-in-first-out",

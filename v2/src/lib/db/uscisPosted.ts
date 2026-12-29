@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import type { PostedPoint } from "@/lib/postedDecided";
 import type { PostedPair } from "@/lib/postedMoves";
 import type { PostedReading } from "@/lib/postedOffices";
 import type { PostedFormRow } from "@/components/uscis/PostedFormsTable";
@@ -36,6 +37,23 @@ export const getPostedHistory = cache(async (form: string, subtype: string, offi
       [form, subtype, office],
     );
     return got.map((r) => [String(r.published), Number(r.posted)]);
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return [];
+    throw e;
+  }
+});
+
+/**
+ * Every posting of one form since `from`, each category at each office: what was posted while a month's cases were
+ * being filed (src/lib/postedDecided.ts). One seek on the table's key. A failed read throws.
+ */
+export const getPostedFormHistory = cache(async (form: string, from: string): Promise<PostedPoint[]> => {
+  try {
+    const got = await rows<{ subtype: string; office: string; published: string; posted: number | string }>(
+      "SELECT subtype, office, published, posted FROM uscis_posted_times WHERE form = ? AND published >= ? AND posted IS NOT NULL",
+      [form, from],
+    );
+    return got.map((r) => ({ subtype: String(r.subtype), office: String(r.office), published: String(r.published), months: Number(r.posted) }));
   } catch (e) {
     if (/no such table/i.test(String(e))) return [];
     throw e;

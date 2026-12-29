@@ -51,6 +51,8 @@ export const USCIS_TIMES_PAGE_FAMILIES = [
   "/(site)/(public)/n400-by-field-office/[office]",
   "/(site)/(public)/immigration-by-state/[state]",
   "/(site)/(public)/uscis-service-centers/[center]",
+  // Each form's decisions page sets the time posted when a month was filed beside what became of it.
+  "/(site)/(public)/uscis-decisions/[form]",
   "/(site)/(public)/uscis-processing-times/[form]",
   // Each form's month page prints that month's posting beside the reported cases.
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
