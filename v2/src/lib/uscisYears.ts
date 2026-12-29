@@ -123,6 +123,10 @@ export const wholeYears = (y: CaseYears): CaseYear[] => y.years.filter((r) => r.
 
 export const hasLongView = (y: CaseYears): boolean => wholeYears(y).length >= MIN_WHOLE_YEARS;
 
+/** A count, or that there is none to give; a year's short name. */
+export const yearCount = (n: number | null): string => (n === null ? "not counted" : formatInt(n));
+export const yearName = (y: { fy: number }): string => `FY${y.fy}`;
+
 /** "FY2015: USCIS's files for October to December, ..." in words a reader can follow. */
 export function missingWords(y: CaseYear): string {
   const months = ["October to December", "January to March", "April to June", "July to September"];
