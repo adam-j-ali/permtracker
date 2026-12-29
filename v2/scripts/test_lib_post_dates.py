@@ -650,6 +650,38 @@ def main() -> int:
     newest = "I filed my I-90. We scheduled you for a biometrics appointment receipt notice. August 5, 2026\nJune 7, 2026\nMay 3, 2025"
     check((mine(newest) or {}).get("form_filed") != "2026-08-05", "a history's newest day is never the filing")
     check(mine("My I-601A was filed on 5/30/2023; this is for the I-601, not the I-601A.") is None, "another waiver's post is not read")
+    both = dt.date(2026, 6, 1)
+    full = lambda text: pd.read_post(text, both, "mixed", "mdy", partial=True) or {}  # noqa: E731
+    got = full("I filed my I-485 on 1/5/2026. RFE received on 3/2/2026, RFE response sent 3/20/2026.")
+    check((got.get("i485_rfe_issued"), got.get("i485_rfe_answered"), got.get("i140_rfe_issued")) == ("2026-03-02", "2026-03-20", None),
+          f"an evidence request is the one form's the post names: {got}")
+    got = full("My I-140 and I-485 are pending. RFE received on 3/2/2026.")
+    check(not any("rfe_issued" in k for k in got), f"two forms and no word which: {got}")
+    got = full("I filed my N-400 on 1/5/2026. RFE received on 3/2/2026.")
+    check(not any("rfe_issued" in k for k in got), f"a form with no place for it: {got}")
+    got = full("PERM filed 1/5/2025, audit received 9/2/2025, audit response sent 9/20/2025.")
+    check((got.get("perm_audit"), got.get("perm_audit_answered")) == ("2025-09-02", "2025-09-20"), f"the audit and its answer: {got}")
+    got = full("I-130 approved, NVC welcome letter 2/3/2026, fees paid 2/10/2026, DS-260 submitted 3/1/2026.")
+    check((got.get("nvc_case"), got.get("nvc_fees_paid"), got.get("ds260_submitted")) == ("2026-02-03", "2026-02-10", "2026-03-01"),
+          f"the visa center's days: {got}")
+    check((mine("I filed my I-90 on 1/5/2026 and got an RFE on 3/2/2026.") or {}).get("form_rfe") == "2026-03-02",
+          "a shared form's evidence request")
+    got = full("I filed my I-485 and got an RFE. 5/11/2026 update: still waiting.")
+    check("i485_rfe_issued" not in got, f"the next sentence's day is not the request's: {got}")
+    got = full("I-485 pending. The RFE was on the I-485J, RFE received 3/14/2026.")
+    check("i485_rfe_issued" not in got, f"a Supplement J request is not the I-485's: {got}")
+    got = full("My I-140 was approved without RFE on 2/5/2026, I filed it 1/5/2026.")
+    check(not any("rfe" in k for k in got), f"no request: {got}")
+    got = full("I-485 filed 1/5/2026, medical RFE answered 3/20/2026.")
+    check(got.get("i485_rfe_answered") == "2026-03-20", f"a medical's request is the I-485's: {got}")
+    got = full("I filed my I-485 on 1/5/2026. 3/2/2026: RFE issued for I-130 and I-485.")
+    check(not any("rfe" in k for k in got), f"a request on two forms is nobody's: {got}")
+    got = full("I filed my I-485 on 1/5/2026. I have responded to medical RFE on 5/29/2026.")
+    check((got.get("i485_rfe_answered"), got.get("i485_rfe_issued")) == ("2026-05-29", None), f"a response is never the request: {got}")
+    got = full("I-485 filed 1/5/2026, approved 3/2/2026. Card was produced on 3/9/2026.")
+    check(got.get("card") == "2026-03-09", f"the card's day in a green card post: {got}")
+    check("card" not in full("I-485 and EAD filed 1/5/2026. Card was produced on 3/9/2026."), "a work permit's card is not the green card")
+    check(full("My PWD was filed on 11/15/2023.").get("pwd_filed") == "2023-11-15", "a wage request was filed")
     other = json.loads((Path(__file__).parent / "data" / "other_forms.json").read_text())
     known = {(f["id"], None) for f in other["forms"]} | {(form, c["id"]) for form, list_ in other["classes"].items() for c in list_}
     check(set(pd._OWN_WORDS) <= known, "every form and class read is one that can be shared")
