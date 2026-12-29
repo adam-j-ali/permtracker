@@ -11,7 +11,7 @@ import { ReceiptPasteBox } from "@/components/receipts/ReceiptPasteBox";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { FIELD_BOX } from "@/lib/fieldBox";
-import { useOpenRoads } from "@/hooks/useOpenRoads";
+import { useOpenRoads, withoutOwnKinds } from "@/hooks/useOpenRoads";
 import { MY_CASE_CHOICES } from "@/lib/myCase/choices";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { cn } from "@/lib/utils";
@@ -77,14 +77,14 @@ export function AddToMyRoad({
 /** A case on any other USCIS form, kept on its own (convex/lib/otherForm.ts): the form is picked here, and its page asks
  * for the receipt number and the days. Offered only while its road is open. */
 function OtherForm(): ReactNode {
-  const open = useOpenRoads().other;
+  const openRoads = useOpenRoads();
   const start = useMutation(api.myRoad.start);
   const router = useRouter();
   const id = useId();
   const [form, setForm] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!open) return null;
+  if (!openRoads.other) return null;
   const add = async () => {
     setBusy(true);
     setFailed(false);
@@ -103,7 +103,7 @@ function OtherForm(): ReactNode {
       </label>{" "}
       <select id={id} value={form} onChange={(e) => setForm(e.target.value)} className={cn("w-full", FIELD_BOX)}>
         <option value="">Choose one</option>
-        {MY_CASE_CHOICES.otherForm!.map((c) => (
+        {withoutOwnKinds(MY_CASE_CHOICES.otherForm!, openRoads).map((c) => (
           <option key={c.value} value={c.value}>
             {c.label}
           </option>

@@ -55,6 +55,14 @@ export function otherClassesOf(id: unknown): readonly { id: string; label: strin
 /** A visa class as a person reads it, on the form that names it. */
 export const otherClassLabel = (form: unknown, id: unknown): string | null => otherClassesOf(form)?.find((c) => c.id === id)?.label ?? null;
 
+/** The forms and classes that are a kind of case of their own (other_forms.json `kind`), by the id a choice sends. */
+const OWN_KINDS = new Map<string, string>(
+  [...otherForms.forms, ...Object.values(otherForms.classes).flat()].flatMap((e) => ("kind" in e && e.kind ? [[e.id, e.kind]] : [])),
+);
+
+/** The kind of case a picked form or class is offered as instead, while that kind's road is open. */
+export const ownKindOf = (id: string): string | undefined => OWN_KINDS.get(id);
+
 export const OTHER_PICK_FORM = "Pick the form this case is on.";
 const NOT_OTHER = "Only a case on another USCIS form holds these.";
 const NO_REQUEST_LIST = "A request for evidence on this case is kept as the day USCIS asked, not as a request with a due date.";
