@@ -3,6 +3,7 @@
  * receipt month of the stored month figures (`uscis_sample_months`). Counts, never a rate: some months are checked far
  * more fully than others, so a share of the pooled counts would lean toward them.
  */
+import { deniedShareOfDecisions } from "@convex/lib/approval";
 import { formFigure, type SampleGroup, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
 
 export interface FormEndings {
@@ -32,7 +33,7 @@ const DENIED_SEEN_SHARE = 0.001;
 
 /** Whether USCIS's Case Status leaves a form's denials unnamed, as it does the N-600's: thousands approved and next to none denied. */
 const denialsUnseen = (approved: number, denied: number) =>
-  approved + denied >= DECIDED_TO_JUDGE && denied / (approved + denied) < DENIED_SEEN_SHARE;
+  approved + denied >= DECIDED_TO_JUDGE && (deniedShareOfDecisions(approved, denied) ?? 0) < DENIED_SEEN_SHARE;
 
 function tally(doc: SampleMonthsDoc, form: string): FormEndings & { denied: number } {
   const row = { form, counted: 0, approved: 0, denied: 0, other: 0, open: 0 };
