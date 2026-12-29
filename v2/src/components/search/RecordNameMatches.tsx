@@ -9,6 +9,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
+import { hasEveryWord } from "@/lib/fuzzy";
 import { recordSet } from "@/lib/search/records";
 import type { NameSuggestion } from "@/lib/search/suggestTypes";
 
@@ -43,9 +44,9 @@ export function RecordNameMatches({
   const on = asked.length >= 2;
   const employers = useNameSuggestions("employer", asked, on);
   const firms = useNameSuggestions("attorney", asked, on);
-  const groups: { title: string; kind: Kind; names: NameSuggestion[] }[] = [
-    { title: `Employers named "${asked}"`, kind: "employer", names: employers.suggestions.slice(0, SHOWN) },
-    { title: `Law firms named "${asked}"`, kind: "attorney", names: firms.suggestions.slice(0, SHOWN) },
+  const groups = [
+    { ...namesFor(asked, employers.suggestions), noun: "Employers", kind: "employer" as const },
+    { ...namesFor(asked, firms.suggestions), noun: "Law firms", kind: "attorney" as const },
   ];
   const shown = groups.filter((g) => g.names.length);
   if (!shown.length) return null;
@@ -53,7 +54,7 @@ export function RecordNameMatches({
     <div className="@container mt-4 space-y-4">
       {shown.map((g) => (
         <div key={g.kind}>
-          <p className="text-sm font-semibold">{`${g.title}: their pages, cases and records`}</p>{" "}
+          <p className="text-sm font-semibold">{`${g.noun} ${g.how} "${asked}": their pages, cases and records`}</p>{" "}
           <ul className="mt-2 space-y-2">
             {g.names.map((n) => (
               <NameRow key={n.slug} kind={g.kind} name={n} casesOn={casesOn} onCases={onCases} onRows={onRows} />
@@ -63,6 +64,12 @@ export function RecordNameMatches({
       ))}
     </div>
   );
+}
+
+/** The names that hold the words typed, or, when none does, the closest ones, said as that ("patni" isn't "Patrick"). */
+function namesFor(asked: string, found: readonly NameSuggestion[]): { how: "named" | "closest to"; names: NameSuggestion[] } {
+  const holding = found.filter((n) => hasEveryWord(asked, [n.name]));
+  return holding.length ? { how: "named", names: holding.slice(0, SHOWN) } : { how: "closest to", names: found.slice(0, SHOWN) };
 }
 
 function NameRow({ kind, name: n, casesOn, onCases, onRows }: { kind: Kind; name: NameSuggestion; casesOn: boolean; onCases: (kind: Kind, slug: string) => void; onRows: OnRows }) {
