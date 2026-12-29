@@ -1860,7 +1860,7 @@ export const DateAnswerSchema = z
 const airportMinutes = {
   nonUsMinutes: z.number().nullable().describe("Non-US passengers' average wait in minutes. Null when too few passengers, never zero."),
   usMinutes: z.number().nullable().describe("US citizens' average wait in minutes."),
-  nonUsPassengers: count("Non-US passengers behind the average."),
+  nonUsPassengers: count("Non-US passengers behind the average.").nullable(),
 };
 
 export const AirportWaitsSchema = z
