@@ -139,7 +139,7 @@ function DatedAnswer({ code, date, hour, who, usual, usualSpan }: { code: string
             <p className="font-heading text-2xl font-bold">
               {answer.days >= DAYS_FOR_USUAL
                 ? `About ${waitWords(answer.average)}, usually up to ${waitWords(answer.upTo)}`
-                : `About ${waitWords(answer.average)}, at most ${waitWords(answer.upTo)}`}
+                : `About ${waitWords(answer.average)}, ${waitWords(answer.upTo)} on the slowest day`}
             </p>{" "}
             <p className="mt-2 text-base leading-relaxed">
               <KeepWhole>{`${landing}, ${WHO[who]}. From ${answer.days} past ${answer.days === 1 ? "day" : "days"}: ${like}.`}</KeepWhole>{" "}
