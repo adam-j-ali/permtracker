@@ -11,19 +11,19 @@ import { FileDrop } from "@/components/ui/file-drop";
 import { PagedTable } from "@/components/ui/paged-table";
 import { analytics } from "@/lib/analytics";
 import type { ImportResult } from "@/lib/import";
+import { CARRIED_LIST_PATH, carriedList } from "@/lib/import/carriedList";
 import type { CheckedCase, ListCheck } from "@/lib/listCheck";
 import { cn } from "@/lib/utils";
 import { easternDay } from "@convex/lib/time";
 
-/** Signs up, then opens the import on the cases page, where the same file is chosen again: no copy of it is kept here. */
-const SAVE_HREF = "/signup?side=managing&next=%2Fcases%3Fopen%3Dimport";
 const ACCEPT = ".xlsx,.csv,.json";
 
 interface Result {
   /** The answer in words (listCheckWords). */
   words: string;
   check: ListCheck;
-  sample: boolean;
+  /** What was read from the reader's own file, for the import in their new account; null for the sample. */
+  read: ImportResult | null;
   /** Rows left out, each with the importer's reason. */
   leftOut: string[];
 }
@@ -51,8 +51,9 @@ function CaseRow({ c }: { c: CheckedCase }) {
 /**
  * A firm's own spreadsheet, read and checked in the browser (src/lib/listCheck.ts). The page's promise is that the list
  * stays on the reader's computer: nothing here sends, stores or reports a row, analytics hears only that a check ran,
- * and the reader's code loads when a file is chosen. The words beside the box come in as children, so the answer can
- * take the whole width under both.
+ * and the reader's code loads when a file is chosen. A reader who goes on to open an account finds the list waiting in
+ * its import window, carried in this tab (src/lib/import/carriedList.ts) and saved only when they press Import there.
+ * The words beside the box come in as children, so the answer can take the whole width under both.
  */
 export function CaseListCheck({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
@@ -60,17 +61,17 @@ export function CaseListCheck({ children }: { children: ReactNode }) {
   const [problem, setProblem] = useState<string | null>(null);
   const answer = useRef<HTMLDivElement>(null);
 
-  const run = async (read: () => Promise<{ valid: ImportResult["valid"]; errors: string[] }>, sample: boolean) => {
+  const run = async (load: () => Promise<{ valid: ImportResult["valid"]; leftOut: string[]; read: ImportResult | null }>, sample: boolean) => {
     setBusy(true);
     setProblem(null);
     setResult(null);
     try {
-      const [{ checkCaseList, listCheckWords }, { valid, errors }] = await Promise.all([import("@/lib/listCheck"), read()]);
+      const [{ checkCaseList, listCheckWords }, { valid, leftOut, read }] = await Promise.all([import("@/lib/listCheck"), load()]);
       if (valid.length === 0) {
-        setProblem(errors[0] ?? "No cases were found in this file.");
+        setProblem(leftOut[0] ?? "No cases were found in this file.");
       } else {
         const check = checkCaseList(valid, easternDay());
-        setResult({ words: listCheckWords(check), check, sample, leftOut: errors });
+        setResult({ words: listCheckWords(check), check, read, leftOut });
       }
       analytics.capture("case_list_checked", { sample, read: valid.length > 0 });
     } catch {
@@ -86,12 +87,12 @@ export function CaseListCheck({ children }: { children: ReactNode }) {
   const checkFile = (file: File) =>
     run(async () => {
       const { isImportFile, parseCaseImportFile } = await import("@/lib/import");
-      if (!isImportFile(file.name)) return { valid: [], errors: ["Choose an Excel (.xlsx) or CSV file."] };
-      const { valid, errors } = await parseCaseImportFile(file);
-      return { valid, errors: errors.map((e) => (e.field === "file" ? e.message : `Row ${e.row + 1}: ${e.message}`)) };
+      if (!isImportFile(file.name)) return { valid: [], leftOut: ["Choose an Excel (.xlsx) or CSV file."], read: null };
+      const read = await parseCaseImportFile(file);
+      return { valid: read.valid, leftOut: read.errors.map((e) => (e.field === "file" ? e.message : `Row ${e.row + 1}: ${e.message}`)), read };
     }, false);
 
-  const checkSample = () => run(async () => ({ valid: (await import("@/lib/listCheckSample")).sampleCaseList(easternDay()), errors: [] }), true);
+  const checkSample = () => run(async () => ({ valid: (await import("@/lib/listCheckSample")).sampleCaseList(easternDay()), leftOut: [], read: null }), true);
 
   return (
     <>
@@ -115,7 +116,7 @@ export function CaseListCheck({ children }: { children: ReactNode }) {
           </Button>
         </div>
       </div>{" "}
-      <div ref={answer} tabIndex={-1} aria-live="polite" className={cn("outline-none", OWN_CLICK_UNREAD)} data-private={result && !result.sample ? "" : undefined}>
+      <div ref={answer} tabIndex={-1} aria-live="polite" className={cn("outline-none", OWN_CLICK_UNREAD)} data-private={result?.read ? "" : undefined}>
         {problem ? <p className="mt-6 border-2 border-data-warn bg-card p-4 text-base">{problem}</p> : null}
         {result ? (
           <div className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
@@ -141,9 +142,15 @@ export function CaseListCheck({ children }: { children: ReactNode }) {
                 <CaseRow key={c.row} c={c} />
               ))}
             />{" "}
-            <NextTool href={SAVE_HREF}>{result.sample ? "Track your own cases free" : "Get an email before each date, free"}</NextTool>{" "}
-            {result.sample ? null : (
-              <p className="mt-2 text-sm text-muted-foreground">Once your account is made, choose the same file and every case is added.</p>
+            {result.read ? (
+              <>
+                <NextTool href={CARRIED_LIST_PATH} onClick={() => carriedList.put(result.read!)}>
+                  Get an email before each date, free
+                </NextTool>{" "}
+                <p className="mt-2 text-sm text-muted-foreground">Your list comes with you, ready to add.</p>
+              </>
+            ) : (
+              <NextTool href={CARRIED_LIST_PATH}>Track your own cases free</NextTool>
             )}
           </div>
         ) : null}

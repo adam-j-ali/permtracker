@@ -35,6 +35,8 @@ import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { duplicateParts } from "@convex/lib/caseLabel";
+import { carriedList } from "@/lib/import/carriedList";
 import { toImportCaseArgs } from "@/lib/import/importArgs";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { Button } from "@/components/ui/button";
@@ -82,6 +84,7 @@ import {
   type FullCaseData,
 } from "@/lib/export";
 import type {
+  CaseCardData,
   CaseListFilters,
   CaseListSort,
 } from "@convex/lib/caseListTypes";
@@ -172,7 +175,8 @@ function WaitingCases({ onShowAll }: { onShowAll: () => void }) {
 function CaseManagerCases() {
   const router = useRouter();
   // The waiting side reaches this list too (every case, or no road yet): the firm's offers are for case managers.
-  const managing = useOnboardingOptional()?.side !== "waiting";
+  const onboarding = useOnboardingOptional();
+  const managing = onboarding?.side !== "waiting";
   // On a firm's cases, deleting, bulk changes, import and a USCIS account's paste stay with the account holder.
   const colleague = useWorksAsColleague();
   const team = useTeamPeople();
@@ -231,20 +235,26 @@ function CaseManagerCases() {
   // ============================================================================
 
   const [importModalOpen, setImportModalOpen] = useState(false);
+  // Setup asks for the cases itself, so the import window stays shut under it and the tour. After them it opens by
+  // itself only for a list checked on the attorney page that wasn't added there (src/lib/import/carriedList.ts).
+  const setupOpen = Boolean(onboarding?.showWizard || onboarding?.showTour);
+  useEffect(() => {
+    setImportModalOpen(!setupOpen && managing && !colleague && carriedList.read() !== null);
+  }, [setupOpen, managing, colleague]);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   // ?open=import or ?open=export, how the assistant brings someone here. Taken out of the address once it's open, so a
   // reload or Back doesn't open it again. The person still picks the file, or presses the download.
   const panel = searchParams.get(OPEN_PARAM);
   useEffect(() => {
     if (panel !== "import" && panel !== "export") return;
-    if (panel === "import") setImportModalOpen(true);
+    if (panel === "import") setImportModalOpen(!setupOpen);
     else setExportMenuOpen(true);
     const rest = new URLSearchParams(window.location.search);
     rest.delete(OPEN_PARAM);
     // The waiting side's own cases have no such panel: it stays on the full list it was brought to.
     if (!managing) rest.set(ALL_CASES_PARAM, "1");
     window.history.replaceState(null, "", `/cases${rest.size > 0 ? `?${rest}` : ""}`);
-  }, [panel, managing]);
+  }, [panel, managing, setupOpen]);
   // A client's USCIS account, pasted or dropped, saved on the cases picked for it. Offered once a client's case may take it.
   const cw1Open = useCw1CasesOpen();
   const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true && !colleague;
@@ -934,10 +944,9 @@ function CaseManagerCases() {
 
   // Check for duplicates before import
   const handleCheckDuplicates = useCallback(
-    async (cases: Array<{ employerName: string; beneficiaryIdentifier: string }>) => {
-      const result = await convex.query(api.cases.checkDuplicates, { cases });
-      return result;
-    },
+    // Asked with what the import itself sends, so both find the same cases.
+    (cases: Partial<CaseCardData>[]) =>
+      convex.query(api.cases.checkDuplicates, { cases: cases.map((c) => duplicateParts(toImportCaseArgs(c as Record<string, unknown>))) }),
     [convex]
   );
 

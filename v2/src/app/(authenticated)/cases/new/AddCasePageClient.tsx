@@ -1,7 +1,7 @@
 
 "use client";
 
-import { shownWorker } from "@convex/lib/caseLabel";
+import { duplicateParts, shownWorker } from "@convex/lib/caseLabel";
 import { ClipboardTextIcon } from "@phosphor-icons/react";
 
 import { useRouter } from "next/navigation";
@@ -159,15 +159,10 @@ function ManagingAddCase() {
       // In add mode, we receive CaseFormData (not Id<"cases">)
       // The CaseForm component passes formData for add mode, caseId for edit mode
       const formData = formDataOrId as CaseFormData;
-      // Check for duplicate (same employer + beneficiary)
+      // Check whether the case is already here
       try {
         const result = await convex.query(api.cases.checkDuplicates, {
-          cases: [
-            {
-              employerName: formData.employerName,
-              beneficiaryIdentifier: formData.beneficiaryIdentifier,
-            },
-          ],
+          cases: [duplicateParts(formData)],
         });
 
         if (result.duplicates.length > 0) {

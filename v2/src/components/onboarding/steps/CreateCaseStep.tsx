@@ -16,6 +16,10 @@ import { forgetCarried } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
 import { plainError } from "@/lib/caseWriteErrors";
+import type { ImportResult } from "@/lib/import";
+import { carriedList } from "@/lib/import/carriedList";
+import { toImportCaseArgs } from "@/lib/import/importArgs";
+import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { INPUT_LIMITS } from "@convex/lib/validation";
@@ -24,13 +28,85 @@ interface CreateCaseStepProps {
   onNext: () => void;
 }
 
+const QUIET_BUTTON = "inline-flex min-h-11 w-fit items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground";
+
+/**
+ * The case manager's cases: the list they checked on the attorney page before signing up when there is one
+ * (src/lib/import/carriedList.ts), else by number.
+ */
+export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
+  // A list with rows to fix waits for the import window, where they can be fixed.
+  const [list] = useState(() => carriedList.read());
+  const [byNumber, setByNumber] = useState(false);
+  if (list && list.errors.length === 0 && !byNumber) return <AddListStep list={list} onNext={onNext} onOther={() => setByNumber(true)} />;
+  return <CasesByNumber onNext={onNext} />;
+}
+
+/** The first step for someone whose list was read on the attorney page before they signed up: one press adds it. */
+function AddListStep({ list, onNext, onOther }: CreateCaseStepProps & { list: ImportResult; onOther: () => void }) {
+  const { setOnboardingCaseInfo, completeChecklistItem } = useOnboarding();
+  const importCases = useMutation(api.cases.importCases);
+  const [adding, setAdding] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const count = list.valid.length;
+  const cases = `${count} ${count === 1 ? "case" : "cases"}`;
+
+  const add = async () => {
+    setAdding(true);
+    setProblem(null);
+    try {
+      const { importedCount } = await importCases({ cases: list.valid.map((c) => toImportCaseArgs(c as Record<string, unknown>)) });
+      carriedList.drop();
+      analytics.capture("cases_imported", { imported_count: importedCount, where: "onboarding" });
+      setOnboardingCaseInfo({
+        employerName: list.valid[0]?.employerName ?? "",
+        positionTitle: list.valid[0]?.positionTitle ?? "",
+        count: importedCount,
+        ownList: true,
+      });
+      await completeChecklistItem("create_case");
+      onNext();
+    } catch (error) {
+      captureError(error, { operation: "addCarriedList" });
+      setProblem(plainError(error, "The list couldn't be added, and it's still here. Try again in a minute."));
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col">
+      <h2 className={SECTION_TITLE}>Add your cases</h2>{" "}
+      <p className="mt-2 max-w-lg text-base text-muted-foreground">
+        {`The list you checked has ${cases}. Add ${count === 1 ? "it" : "them"}, and you get an email before each date.`}
+      </p>{" "}
+      {problem ? (
+        <p role="alert" className="mt-4 text-sm text-destructive-text">
+          {problem}
+        </p>
+      ) : null}{" "}
+      <Button onClick={() => void add()} loading={adding} loadingText="Adding..." size="lg" className="mt-6 w-full sm:w-fit">
+        {`Add ${cases}`}
+      </Button>{" "}
+      <div className="mt-4 flex flex-wrap gap-x-6">
+        <button type="button" onClick={onOther} disabled={adding} className={QUIET_BUTTON}>
+          Paste case numbers instead
+        </button>{" "}
+        <button type="button" onClick={onNext} disabled={adding} className={QUIET_BUTTON}>
+          Skip for now
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The case manager's cases, by number: paste PERM case or wage request numbers (or read them from a file), see what
  * DOL's record holds for each, and add them, so the dashboard opens full of their own cases (useAddByNumber, the case
  * list's "Add cases by number"). A case with no number yet is started by hand, folded under the paste; dates brought
  * from the public deadline calculator open that fold, since they belong to a case typed by hand.
  */
-export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
+function CasesByNumber({ onNext }: CreateCaseStepProps) {
   const { setOnboardingCaseId, setOnboardingCaseInfo, completeChecklistItem } =
     useOnboarding();
   const byNumber = useAddByNumber(true, "setup");
@@ -251,7 +327,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
         type="button"
         onClick={onNext}
         disabled={busy}
-        className="mt-4 inline-flex min-h-11 w-fit items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        className={cn("mt-4", QUIET_BUTTON)}
       >
         Skip for now
       </button>

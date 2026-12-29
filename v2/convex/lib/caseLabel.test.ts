@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseGonePhrase, caseGoneWords, caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, givenNameOf, personKey, whoseCaseTitle, shownWorker } from "./caseLabel";
+import { caseGonePhrase, caseGoneWords, caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, duplicateParts, givenNameOf, personKey, whoseCaseTitle, shownWorker } from "./caseLabel";
 
 const full = { employerName: "Acme Corp", positionTitle: "Engineer", beneficiaryIdentifier: "J.D." };
 
@@ -97,6 +97,15 @@ describe("duplicateKey", () => {
   it("has no key without an employer: two unnamed cases aren't the same case", () => {
     expect(duplicateKey({ employerName: "", beneficiaryIdentifier: "" })).toBeNull();
     expect(duplicateKey({ employerName: "  " })).toBeNull();
+  });
+
+  it("tells cases at one employer apart by job, number and day when no worker is named, and finds the same one again", () => {
+    const row = { employerName: "Acme", beneficiaryIdentifier: "[NEEDS ENTRY]", positionTitle: "Engineer", eta9089CaseNumber: "G-100-26001-000001" };
+    expect(duplicateKey({ ...row, eta9089CaseNumber: "G-100-26001-000002" })).not.toBe(duplicateKey(row));
+    expect(duplicateKey({ ...row, positionTitle: "Analyst" })).not.toBe(duplicateKey(row));
+    expect(duplicateKey({ ...row, eta9089FilingDate: "2026-01-02" })).not.toBe(duplicateKey(row));
+    expect(duplicateKey({ ...row, employerName: "ACME ", beneficiaryIdentifier: "" })).toBe(duplicateKey(row));
+    expect(duplicateKey(duplicateParts(row))).toBe(duplicateKey(row));
   });
 });
 

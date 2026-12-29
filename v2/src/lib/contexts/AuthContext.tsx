@@ -27,6 +27,7 @@ import { forgetCarried, forgetCarriedNumber } from "@/lib/carriedCase";
 import { clearRecentSearches } from "@/lib/search/recentSearches";
 import { clearSeen, deviceStore } from "@/lib/uscis/updatesSeen";
 import { forgetSignedIn } from "@/lib/search/ownNumbers";
+import { carriedList } from "@/lib/import/carriedList";
 import { dropPasted } from "@/lib/uscis/pastedCarry";
 import type { SignOutWhy } from "@/lib/auth/signedOut";
 
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Every sign-out passes here. The next person at this browser starts with no recent searches: they can hold
     // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     dropPasted();
+    carriedList.drop();
     if (why !== "idle") {
       dropAllDrafts();
       // A case number or dates carried here from a public page (src/lib/carriedCase.ts) would otherwise wait up to 14

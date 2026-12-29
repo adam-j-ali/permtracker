@@ -83,6 +83,8 @@ export interface OnboardingCaseInfo {
   employerName: string;
   positionTitle: string;
   count?: number;
+  /** The cases came from the person's own list, never from DOL's records. */
+  ownList?: boolean;
 }
 
 /** Onboarding context value */

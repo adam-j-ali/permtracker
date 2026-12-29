@@ -39,7 +39,7 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
         <div className="mb-4 inline-flex items-center gap-2 bg-tint px-4 py-2 border-2 shadow-hard-sm border-border">
           <span className="text-sm">
             <span className="font-heading font-semibold">{`${count} cases,`}</span>{" "}
-            <span className="text-muted-foreground">{"filled in from DOL's records"}</span>
+            <span className="text-muted-foreground">{onboardingCaseInfo?.ownList ? "added from your list" : "filled in from DOL's records"}</span>
           </span>
         </div>
       ) : null}

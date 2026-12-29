@@ -21,7 +21,7 @@
  * and the wage went in as cents. Each is fixed below, with a test.
  */
 
-import { shownWorker, WORKER_PLACEHOLDER } from '@convex/lib/caseLabel';
+import { duplicateParts, shownWorker, WORKER_PLACEHOLDER } from '@convex/lib/caseLabel';
 import { BULK_CHANGE_BATCH, BULK_DELETE_BATCH, inBatches } from '@/lib/cases/bulkBatches';
 import { createHash } from 'node:crypto';
 import {
@@ -940,7 +940,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
   try {
     const dup = await fetchQuery(
       api.cases.checkDuplicates,
-      { cases: [{ employerName: params.employerName ?? '', beneficiaryIdentifier: params.foreignWorkerId }] },
+      { cases: [duplicateParts({ ...args, employerName: params.employerName, beneficiaryIdentifier: params.foreignWorkerId })] },
       { token },
     );
     const first = dup.duplicates[0];

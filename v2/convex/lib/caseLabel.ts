@@ -142,14 +142,33 @@ export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; 
   return null;
 }
 
+/** What tells two cases at one employer apart when neither names its worker. */
+export const UNNAMED_CASE_FIELDS = ["positionTitle", "pwdCaseNumber", "eta9089CaseNumber", "pwdFilingDate", "eta9089FilingDate"] as const;
+
+/** The parts of a case `duplicateKey` reads. */
+export type DuplicateParts = { employerName: string; beneficiaryIdentifier?: string } & { [K in (typeof UNNAMED_CASE_FIELDS)[number]]?: string };
+
+/** Those parts of a case, for asking whether it's already held (cases.checkDuplicates). */
+export function duplicateParts(c: { [K in keyof DuplicateParts]?: string }): DuplicateParts {
+  return {
+    employerName: c.employerName ?? "",
+    beneficiaryIdentifier: c.beneficiaryIdentifier,
+    ...Object.fromEntries(UNNAMED_CASE_FIELDS.flatMap((f) => (c[f] ? [[f, c[f]]] : []))),
+  };
+}
+
 /**
  * The key two cases share when they look like the same case: the employer and the person, compared without case
- * or spaces. A case without an employer has none, since two cases nobody named can't be told apart that way.
+ * or spaces. A list that names no workers holds many cases at one employer, so there the job, DOL's numbers and the
+ * filing days have to agree too. A case without an employer has no key, since two cases nobody named can't be told
+ * apart that way.
  */
-export function duplicateKey(c: { employerName?: string | null; beneficiaryIdentifier?: string | null }): string | null {
+export function duplicateKey(c: { [K in keyof DuplicateParts]?: string | null }): string | null {
   const employer = part(c.employerName).toLowerCase();
   if (!employer) return null;
-  return `${employer}|${part(c.beneficiaryIdentifier).toLowerCase()}`;
+  const person = part(c.beneficiaryIdentifier);
+  if (person && person !== WORKER_PLACEHOLDER) return `${employer}|${person.toLowerCase()}`;
+  return [employer, "", ...UNNAMED_CASE_FIELDS.map((f) => part(c[f]).toLowerCase())].join("|");
 }
 
 /**

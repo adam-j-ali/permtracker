@@ -2935,6 +2935,12 @@ export const checkDuplicates = query({
       v.object({
         employerName: v.string(),
         beneficiaryIdentifier: v.optional(v.string()),
+        // UNNAMED_CASE_FIELDS (convex/lib/caseLabel.ts)
+        positionTitle: v.optional(v.string()),
+        pwdCaseNumber: v.optional(v.string()),
+        eta9089CaseNumber: v.optional(v.string()),
+        pwdFilingDate: v.optional(v.string()),
+        eta9089FilingDate: v.optional(v.string()),
       })
     ),
     // Optional: exclude this case ID from duplicate check (used when editing)
@@ -2964,7 +2970,7 @@ export const checkDuplicates = query({
       .collect()
       .then((rows) => rows.filter((c) => shows(account, c)));
 
-    // Create a Map of existing employer+beneficiary combinations
+    // The cases already here, by duplicateKey
     // Exclude the case being edited (if provided)
     const existingKeyMap = new Map<string, { id: Id<"cases">; positionTitle: string; caseStatus: string }>();
     for (const c of existingCases) {
@@ -3286,7 +3292,7 @@ export const importCases = mutation({
       )
       .collect();
 
-    // Create a Map of existing employer+beneficiary combinations with their case IDs
+    // The cases already here, by duplicateKey
     const existingKeyMap = new Map<string, Id<"cases">>();
     for (const c of existingCases) {
       const key = duplicateKey(c);
@@ -3313,7 +3319,7 @@ export const importCases = mutation({
       const caseData = args.cases[i]!;
       // The same caps as create, so an imported file can't store more than the form can.
       validateCaseText(caseData);
-      // Check for duplicate (same employer + beneficiary); a case without an employer is never one (duplicateKey)
+      // Is it already here (duplicateKey)? A case without an employer never is.
       const key = duplicateKey(caseData);
       const existingCaseId = key === null ? undefined : existingKeyMap.get(key);
       let was: Id<"cases"> | null = null;

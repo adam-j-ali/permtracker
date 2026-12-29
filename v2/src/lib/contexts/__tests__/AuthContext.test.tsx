@@ -5,6 +5,7 @@ import { renderHook } from "@testing-library/react";
 import { AuthProvider, useAuthContext } from "../AuthContext";
 import { readCarried, readCarriedNumber, rememberCarried, rememberCarriedNumber } from "@/lib/carriedCase";
 import { RECENT_SEARCHES_KEY } from "@/lib/search/recentSearches";
+import { carriedList } from "@/lib/import/carriedList";
 import { carryPasted, PASTED_KEY } from "@/lib/uscis/pastedCarry";
 
 // ============================================================================
@@ -122,11 +123,14 @@ describe("useAuthContext", () => {
       expect(result.current.authState).toBe("signingOut");
     });
 
-    it("beginSignOut drops a pasted USCIS account waiting to be saved, so the next account here never sees it", () => {
+    it("beginSignOut drops a pasted USCIS account and a checked case list waiting to be saved, so the next account here never sees them", () => {
       carryPasted([{ receipt: "IOE0000000000", form: "I-485", status: null, receivedOn: null, updates: [] } as never]);
+      carriedList.put({ valid: [{ employerName: "Example" }], duplicates: [], errors: [], warnings: [], filledExpirations: [] } as never);
+      expect(carriedList.read()).not.toBeNull();
       const { result } = renderHook(() => useAuthContext(), { wrapper });
       act(() => result.current.beginSignOut("chosen"));
       expect(window.sessionStorage.getItem(PASTED_KEY)).toBeNull();
+      expect(carriedList.read()).toBeNull();
     });
 
     it("beginSignOut takes a half-entered case away, and only the inactivity sign-out leaves it in the tab", () => {

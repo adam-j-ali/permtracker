@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { carriedList } from "@/lib/import/carriedList";
 import { calculatePWDExpiration } from "@/lib/perm";
 
 /**
@@ -109,6 +110,21 @@ describe("CreateCaseStep", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("offers the list checked on the attorney page, sends nothing until Add is pressed, and drops it once added", async () => {
+    calls.create.mockResolvedValue({ importedCount: 2 });
+    const row = (n: number) => ({ employerName: "Acme", beneficiaryIdentifier: "[NEEDS ENTRY]", positionTitle: `Engineer ${n}` });
+    carriedList.put({ valid: [row(1), row(2)], duplicates: [], errors: [], warnings: [], filledExpirations: [] } as never);
+    const onNext = vi.fn();
+    render(<CreateCaseStep onNext={onNext} />);
+    expect(screen.queryByRole("button", { name: "Read DOL's records" })).toBeNull();
+    expect(calls.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 cases" }));
+    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    expect(calls.create.mock.calls[0]![0].cases.map((c: { positionTitle: string }) => c.positionTitle)).toEqual(["Engineer 1", "Engineer 2"]);
+    expect(calls.info).toHaveBeenCalledWith(expect.objectContaining({ count: 2, ownList: true }));
+    expect(carriedList.read()).toBeNull();
   });
 
   it("goes on with nothing added when skipped", () => {

@@ -10,6 +10,7 @@ import {
   setupSchedulerTests,
 } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { duplicateParts } from "../lib/caseLabel";
 
 setupSchedulerTests();
 
@@ -64,6 +65,19 @@ describe("a case without an employer or a job title", () => {
     await finishScheduledFunctions(t);
     const { duplicates } = await me.query(api.cases.checkDuplicates, { cases: [{ employerName: "" }] });
     expect(duplicates).toHaveLength(0);
+  });
+
+  it("imports every case at one employer when none names its worker, and the same file again adds none", async () => {
+    const { t, me } = await owner();
+    const row = (n: number) => ({ employerName: "Acme", beneficiaryIdentifier: "[NEEDS ENTRY]", positionTitle: "Engineer", eta9089CaseNumber: `G-100-26001-00000${n}` });
+    const first = await me.mutation(api.cases.importCases, { cases: [row(1), row(2)] });
+    await finishScheduledFunctions(t);
+    expect(first).toMatchObject({ importedCount: 2, skippedCount: 0 });
+    const { duplicates } = await me.query(api.cases.checkDuplicates, { cases: [row(1), row(3)].map(duplicateParts) });
+    expect(duplicates.map((d) => d.index)).toEqual([0]);
+    const again = await me.mutation(api.cases.importCases, { cases: [row(1), row(2)] });
+    await finishScheduledFunctions(t);
+    expect(again).toMatchObject({ importedCount: 0, skippedCount: 2 });
   });
 
   it("imports, and two imported cases without an employer both land", async () => {

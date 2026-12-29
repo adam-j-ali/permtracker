@@ -18,7 +18,7 @@
 "use client";
 
 import { shownWorker } from "@convex/lib/caseLabel";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { CaretDownIcon, CheckIcon, CircleNotchIcon, InfoIcon, PencilIcon, UserMinusIcon as UserX, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle, XIcon } from "@phosphor-icons/react/ssr";
 import {
   Dialog,
@@ -48,6 +48,7 @@ import { INPUT_LIMITS } from "@convex/lib/validation";
 import { CASE_STATUS_LABELS, formatProgressStatus } from "@convex/lib/notificationHelpers";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "@/lib/perm";
 import { DateInput, isValidDateString } from "@/components/forms/DateInput";
+import { carriedList } from "@/lib/import/carriedList";
 import { editableRow, otherDates, rowDateFields, saveRowEdit } from "@/lib/import/rowEdit";
 import { FoldCaret } from "@/components/data/Fold";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -88,9 +89,7 @@ interface ImportModalProps {
     cases: Partial<CaseCardData>[],
     resolutions?: Record<string, Resolution>
   ) => Promise<ImportResult>;
-  checkDuplicates?: (
-    cases: Array<{ employerName: string; beneficiaryIdentifier: string }>
-  ) => Promise<{ duplicates: Duplicate[] }>;
+  checkDuplicates?: (cases: Partial<CaseCardData>[]) => Promise<{ duplicates: Duplicate[] }>;
 }
 
 // Every stage and progress status a case can hold, so a row opens on its own.
@@ -176,6 +175,13 @@ export function ImportModal({
       setIsParsing(false);
     }
   }, []);
+
+  // A list checked on the attorney page before this account was made opens here, ready to add.
+  useEffect(() => {
+    if (!open) return;
+    const carried = carriedList.read();
+    if (carried) setParseResult((chosen) => chosen ?? carried);
+  }, [open]);
 
   // ============================================================================
   // INLINE EDITING HANDLERS
@@ -263,11 +269,7 @@ export function ImportModal({
     if (checkDuplicates) {
       setIsCheckingDuplicates(true);
       try {
-        const casesToCheck = parseResult.valid.map((c) => ({
-          employerName: c.employerName!,
-          beneficiaryIdentifier: c.beneficiaryIdentifier!,
-        }));
-        const result = await checkDuplicates(casesToCheck);
+        const result = await checkDuplicates(parseResult.valid);
 
         if (result.duplicates.length > 0) {
           setDuplicates(result.duplicates);
@@ -295,6 +297,7 @@ export function ImportModal({
     setIsImporting(true);
     try {
       const result = await onImport(parseResult.valid, resolutions);
+      carriedList.drop();
 
       // If there are validation warnings, show success step to display them
       if (result.validationWarnings && result.validationWarnings.length > 0) {
@@ -322,6 +325,7 @@ export function ImportModal({
   }, []);
 
   const resetState = useCallback(() => {
+    carriedList.drop();
     setParseResult(null);
     setDuplicates([]);
     setResolutions({});
