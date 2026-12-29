@@ -60,12 +60,13 @@ export default async function BorderWaitTimesPage() {
       walk: cell("walk"),
       truck: cell("truck"),
     };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  }).sort((a, b) => (b.car.minutes ?? -1) - (a.car.minutes ?? -1) || a.name.localeCompare(b.name));
+  const newest = [...lanes.values()].flat().map((l) => l.readAt ?? "").sort().pop();
   const dataset = datasetSchemaFor(SITE_URL, ["border-waits"], {
     name: "US land border wait times",
     description: DESCRIPTION,
     url: `${SITE_URL}${BORDER_WAITS_PATH}`,
-    dateModified: now.toISOString().slice(0, 10),
+    ...(newest ? { dateModified: newest.slice(0, 10) } : {}),
     variableMeasured: ["Wait in minutes by lane", "Lanes open", "Usual wait by weekday and hour"],
   });
   return (
@@ -91,6 +92,7 @@ export default async function BorderWaitTimesPage() {
       <ToolPageFooter
         currentHref={BORDER_WAITS_PATH}
         reading={[
+          { href: "/airport-wait-times", label: "Flying in", note: "passport control waits at US airports" },
           { href: "/border-encounters", label: "Border encounters", note: "CBP's counts of encounters by month" },
           { href: "/guides/automatic-visa-revalidation", label: "Automatic visa revalidation", note: "a short trip on an expired visa" },
           { href: "/guides/travel-while-i-485-is-pending", label: "Travel with an I-485 pending", note: "advance parole and its exceptions" },

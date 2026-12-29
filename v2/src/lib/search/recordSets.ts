@@ -1882,7 +1882,7 @@ const BORDER_WAITS_NOW: RecordSet = {
   label: "Land border waits now",
   one: "lane",
   many: "lanes",
-  shelf: CONSULAR,
+  shelf: TRAVEL,
   table: "border_wait_now",
   base: "status <> 'unlisted'",
   fields: [
@@ -1908,7 +1908,7 @@ const BORDER_WAIT_HOURS: RecordSet = {
   label: "Usual land border waits",
   one: "hour",
   many: "hours",
-  shelf: CONSULAR,
+  shelf: TRAVEL,
   table: "border_wait_hours",
   fields: [
     ...BORDER_WHO,

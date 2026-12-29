@@ -5,6 +5,7 @@
  */
 import registry from "../../scripts/data/border_crossings.json";
 import { MONTH_ABBR } from "@convex/lib/months";
+import { hourWords, waitWords } from "@/lib/clockWords";
 import { upperFirst } from "@/lib/format";
 
 export const BORDER_WAITS_PATH = "/border-wait-times";
@@ -60,18 +61,6 @@ export function headlineLane(lanes: readonly LaneNow[]): LaneNow | undefined {
   return of.find((l) => l.status === "open") ?? of[0];
 }
 
-/** "no wait", "5 minutes", "1 hour 10 minutes". */
-export function waitWords(minutes: number): string {
-  if (minutes === 0) return "no wait";
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const part = (n: number, one: string) => (n === 0 ? "" : `${n} ${one}${n === 1 ? "" : "s"}`);
-  return [part(h, "hour"), part(m, "minute")].filter(Boolean).join(" ");
-}
-
-export const hourWords = (hour: number): string =>
-  hour === 0 ? "midnight" : hour === 12 ? "noon" : `${hour % 12} ${hour < 12 ? "a.m." : "p.m."}`;
-
 /** The day and hour it is at a crossing, with Sunday as weekday 0 (as the stored averages count them). */
 export function portNow(tz: string, now: Date): { day: string; hour: number; weekday: number } {
   const p = Object.fromEntries(
@@ -90,7 +79,7 @@ const zoneName = (tz: string, day: string): string =>
 
 const dayWords = (day: string): string => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
 
-/** "2 a.m. PST on Dec 29", for a stored "YYYY-MM-DDTHH". */
+/** "2 AM PST on Dec 29", for a stored "YYYY-MM-DDTHH". */
 export function readWords(readAt: string, tz: string): string {
   const [day, hour] = readAt.split("T") as [string, string];
   return `${hourWords(Number(hour))} ${zoneName(tz, day)} on ${dayWords(day)}`;
@@ -178,9 +167,6 @@ export function chartStart(firstDay: string): string {
 }
 
 export const chartStartWords = dayWords;
-
-const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
-export const weekdayWords = (weekday: number): string => WEEKDAYS[weekday]!;
 
 /** The busiest or quietest hour in words, with how many hours tie it. */
 export function extremeWords(hours: readonly UsualHour[], which: "busiest" | "quietest"): string {

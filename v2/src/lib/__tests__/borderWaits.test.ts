@@ -10,7 +10,7 @@ describe("border waits: the crossing's own day and hour", () => {
   it("reads the clock at the crossing, Sunday as 0", () => {
     expect(portNow("America/Los_Angeles", now)).toEqual({ day: "2026-12-29", hour: 1, weekday: 2 });
     expect(portNow("America/Los_Angeles", new Date("2026-12-29T07:00:00Z"))).toEqual({ day: "2026-12-28", hour: 23, weekday: 1 });
-    expect(readWords("2026-12-29T01", "America/Los_Angeles")).toBe("1 a.m. PST on Dec 29");
+    expect(readWords("2026-12-29T01", "America/Los_Angeles")).toBe("1\u00a0AM PST on Dec 29");
     expect(readWords("2027-07-01T12", "America/Phoenix")).toBe("noon MST on Jul 1");
   });
 
@@ -21,7 +21,7 @@ describe("border waits: the crossing's own day and hour", () => {
 
   it("never says an old or missing wait as the wait now", () => {
     const lane = (over: Partial<LaneNow>): LaneNow => ({ lane: "car", status: "open", minutes: 30, lanesOpen: 2, readAt: "2026-12-29T01", ...over });
-    expect(crossingAnswer(sanYsidro, [lane({})], now)).toBe("At San Ysidro, cars wait 30 minutes with 2 lanes open, CBP said at 1 a.m. PST on Dec 29.");
+    expect(crossingAnswer(sanYsidro, [lane({})], now)).toBe("At San Ysidro, cars wait 30 minutes with 2 lanes open, CBP said at 1\u00a0AM PST on Dec 29.");
     expect(crossingAnswer(sanYsidro, [lane({ readAt: "2026-12-28T20" })], now)).toMatch(/^CBP's last car wait at San Ysidro was 30 minutes/);
     expect(crossingAnswer(sanYsidro, [lane({ status: "pending", minutes: null })], now)).toBe("CBP has no current car wait posted for San Ysidro.");
     expect(crossingAnswer(sanYsidro, [], now)).toBe("CBP's wait at San Ysidro isn't in yet.");
@@ -29,7 +29,7 @@ describe("border waits: the crossing's own day and hour", () => {
 
   it("calls an old figure old, gives its hour and keeps it out of any ranking", () => {
     const old: LaneNow = { lane: "car", status: "open", minutes: 30, lanesOpen: 1, readAt: "2026-12-28T20" };
-    expect(laneSays(old, "America/Los_Angeles", now)).toEqual({ words: "Old: 30 minutes", minutes: null, at: "last read 8 p.m. PST on Dec 28" });
+    expect(laneSays(old, "America/Los_Angeles", now)).toEqual({ words: "Old: 30 minutes", minutes: null, at: "last read 8\u00a0PM PST on Dec 28" });
   });
 
   it("averages the readings at each hour and waits two weeks before drawing them", () => {

@@ -29,16 +29,14 @@ import {
   crossingHref,
   extremeWords,
   headlineLane,
-  hourWords,
   laneSays,
   nearby,
   portNow,
   usualByHour,
-  waitWords,
-  weekdayWords,
   type Crossing,
 } from "@/lib/borderWaits";
 import { getBorderNow, getBorderUsual } from "@/lib/db/borderWaits";
+import { hourWords, waitWords, weekdayWords } from "@/lib/clockWords";
 import { upperFirst } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
