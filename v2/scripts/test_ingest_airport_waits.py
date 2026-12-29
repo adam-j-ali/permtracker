@@ -40,14 +40,14 @@ def main() -> int:
     check(aw.figures(row(non=(10, 5000, 6000), average=5000, longest=6000))["non_pax"] == 0, "an absurd wait isn't counted")
 
     items = [row(non=(10, 60, 90), average=60, longest=90), row(day="2026-12-20", non=(30, 20, 25), average=20, longest=25)]
-    days, hours, _ = aw.summarize(items)
+    days, hours = aw.summarize(items)
     bucket = hours[("A473", "2026-12", 0, 7)]
     check(bucket["non_sum"] / bucket["non_pax"] == 30, "an hour's average is weighted by passengers, not by days")
     check(bucket["days"] == 2 and bucket["non_max"] == 90, "two Sundays, and the longer wait is kept")
 
     # Nov 2 2025 the clocks went back: CBP can print the 1 AM hour twice, and March skips the 2 AM hour.
     fall = [row(day="2025-11-02", hour=1, us=(5, 4, 4), average=4, longest=4)] * 2
-    days, hours, _ = aw.summarize(fall)
+    days, hours = aw.summarize(fall)
     check(days[("A473", "2025-11-02")]["passengers"] == 10, "a repeated hour adds up in its day")
     check(list(hours) == [("A473", "2025-11", 0, 1)] and hours[("A473", "2025-11", 0, 1)]["days"] == 1,
           "Nov 2 2025 is one Sunday, at the hour CBP prints")
@@ -57,8 +57,8 @@ def main() -> int:
     db.script(aw.DDL)
     aw.store(db, "JFK", [row(name="Delta", us=(5, 4, 4), average=4, longest=4)], ["2026-12"])
     aw.store(db, "JFK", [row(day="2026-11-03", name="Old Name", us=(5, 4, 4), average=4, longest=4)], ["2026-11"])
-    check(query_rows(db, "SELECT name, last_day FROM airport_wait_terminals") == [["Delta", "2026-12-27"]],
-          "a terminal keeps its newest name, whatever order the months are loaded in")
+    check(query_rows(db, "SELECT terminal, terminal_name FROM airport_wait_days ORDER BY day") == [["A473", "Old Name"], ["A473", "Delta"]],
+          "a renamed terminal is one terminal, each day under the name CBP gave it then")
     aw.store(db, "JFK", [], ["2026-12"])
     check(query_rows(db, "SELECT COUNT(*) FROM airport_wait_days")[0][0] == "2", "an empty answer erases nothing")
     aw.store(db, "JFK", [row(us=(9, 4, 4), average=4, longest=4)], ["2026-12"])

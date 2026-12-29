@@ -89,11 +89,14 @@ export interface AirportDetail {
 }
 
 export const getAirportDetail = cache(async (airport: string, window: Window): Promise<AirportDetail> => {
-  const [terminals, earlier, months, hours, longest] = await Promise.all([
+  const [terminals, named, earlier, months, hours, longest] = await Promise.all([
     rows<Row>(
-      `SELECT d.terminal, t.name, ${SUMS}, ${BANDS}
-         FROM airport_wait_days d LEFT JOIN airport_wait_terminals t ON t.airport = d.airport AND t.terminal = d.terminal
-        WHERE d.airport = ? AND d.day >= ? GROUP BY d.terminal ORDER BY t.name`,
+      `SELECT terminal, ${SUMS}, ${BANDS} FROM airport_wait_days WHERE airport = ? AND day >= ? GROUP BY terminal`,
+      [airport, window.from],
+    ),
+    // Oldest first, so the last name read for a terminal is the one CBP gives it now.
+    rows<Row>(
+      `SELECT terminal, terminal_name FROM airport_wait_days WHERE airport = ? AND day >= ? ORDER BY day`,
       [airport, window.from],
     ),
     rows<Row>(
@@ -110,13 +113,13 @@ export const getAirportDetail = cache(async (airport: string, window: Window): P
       [airport, window.hourMonth],
     ),
     rows<Row>(
-      `SELECT d.day, t.name, d.non_max FROM airport_wait_days d
-         LEFT JOIN airport_wait_terminals t ON t.airport = d.airport AND t.terminal = d.terminal
-        WHERE d.airport = ? AND d.day >= ? AND d.non_pax > 0 ORDER BY d.non_max DESC, d.day DESC LIMIT 1`,
+      `SELECT day, terminal_name, non_max FROM airport_wait_days
+        WHERE airport = ? AND day >= ? AND non_pax > 0 ORDER BY non_max DESC, day DESC LIMIT 1`,
       [airport, window.from],
     ),
   ]);
-  const parts = terminals.map((r) => ({ terminal: String(r.terminal), name: String(r.name ?? r.terminal), sums: sumsOf(r), bands: bandsOf(r) }));
+  const names = new Map(named.map((r) => [String(r.terminal), String(r.terminal_name)]));
+  const parts = terminals.map((r) => ({ terminal: String(r.terminal), name: names.get(String(r.terminal)) ?? String(r.terminal), sums: sumsOf(r), bands: bandsOf(r) }));
   const total = parts.length
     ? parts.reduce<Sums>(
         (a, p) => Object.fromEntries(SUM_KEYS.map((k) => [k, k.endsWith("Max") || k === "maxWait" ? Math.max(a[k], p.sums[k]) : a[k] + p.sums[k]])) as unknown as Sums,
@@ -131,7 +134,7 @@ export const getAirportDetail = cache(async (airport: string, window: Window): P
     months: months.map((r) => ({ month: String(r.month), sums: sumsOf(r) })),
     hours: hours.map((r) => ({ ...numbers(r, ["weekday", "hour", "nonPax", "nonSum", "usPax", "usSum"] as const) })),
     longest: longest[0]
-      ? { day: String(longest[0].day), terminal: String(longest[0].name ?? ""), minutes: Number(longest[0].non_max) }
+      ? { day: String(longest[0].day), terminal: String(longest[0].terminal_name), minutes: Number(longest[0].non_max) }
       : null,
   };
 });

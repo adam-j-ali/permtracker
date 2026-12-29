@@ -12,9 +12,8 @@ calls a flight processing time: how long arriving passengers took to clear passp
 rest of the airport. CBP publishes them about two days behind and revises them.
 
 WHAT IS STORED (never the raw hours; the server's disk is short):
-  airport_wait_days      one row an airport, terminal and day
-  airport_wait_hours     one row an airport, terminal, month, weekday and arrival hour
-  airport_wait_terminals each terminal's newest name and the last day it had a flight
+  airport_wait_days   one row an airport, terminal and day, with the name CBP gave the terminal that day
+  airport_wait_hours  one row an airport, terminal, month, weekday and arrival hour
 
 Every average is weighted by passengers: a row's `*_sum` is each hour's average wait times the passengers it covers,
 added up, and the average over any set of rows is that sum over those passengers. An hour with no passengers of a
@@ -69,7 +68,7 @@ BAND_COLS = tuple(f"band_{i}" for i in range(len(BANDS)))
 _INTS = ", ".join(f"{c} INTEGER NOT NULL" for c in SUMS)
 DDL = [
     f"""CREATE TABLE IF NOT EXISTS airport_wait_days (
-        airport TEXT NOT NULL, terminal TEXT NOT NULL, day TEXT NOT NULL, {_INTS},
+        airport TEXT NOT NULL, terminal TEXT NOT NULL, day TEXT NOT NULL, terminal_name TEXT NOT NULL, {_INTS},
         {", ".join(f"{c} INTEGER NOT NULL" for c in BAND_COLS)},
         PRIMARY KEY (airport, terminal, day)) WITHOUT ROWID""",
     "CREATE INDEX IF NOT EXISTS airport_wait_days_day ON airport_wait_days (day)",
@@ -77,9 +76,6 @@ DDL = [
         airport TEXT NOT NULL, terminal TEXT NOT NULL, month TEXT NOT NULL, weekday INTEGER NOT NULL,
         hour INTEGER NOT NULL, days INTEGER NOT NULL, {_INTS},
         PRIMARY KEY (airport, terminal, month, weekday, hour)) WITHOUT ROWID""",
-    """CREATE TABLE IF NOT EXISTS airport_wait_terminals (
-        airport TEXT NOT NULL, terminal TEXT NOT NULL, name TEXT NOT NULL, last_day TEXT NOT NULL,
-        PRIMARY KEY (airport, terminal)) WITHOUT ROWID""",
 ]
 
 
@@ -121,8 +117,8 @@ def add(into: dict, more: dict) -> None:
     into["bands"] = [a + b for a, b in zip(into.get("bands", [0] * len(BANDS)), more["bands"])]
 
 
-def summarize(items: list[dict]) -> tuple[dict, dict, dict]:
-    """({(terminal, day): sums}, {(terminal, month, weekday, hour): sums with days}, {terminal: (name, last day)}).
+def summarize(items: list[dict]) -> tuple[dict, dict]:
+    """({(terminal, day): sums with the terminal's name}, {(terminal, month, weekday, hour): sums with days}).
 
     Days and hours are the ones CBP prints, on the airport's clock, so a night the clocks change has one hour
     fewer or two rows for one hour; both add up without any conversion. Weekday 0 is Sunday, as the site counts.
@@ -130,44 +126,38 @@ def summarize(items: list[dict]) -> tuple[dict, dict, dict]:
     days: dict[tuple, dict] = {}
     hours: dict[tuple, dict] = {}
     seen: dict[tuple, set] = {}
-    names: dict[str, tuple[str, str]] = {}
     for item in items:
         terminal, day = str(item["SiteId"]), str(item["FlightDate"])
         hour = int(str(item["HourRange"])[:2])
         weekday = datetime.date.fromisoformat(day).isoweekday() % 7
         got = figures(item)
-        add(days.setdefault((terminal, day), {}), got)
+        of_day = days.setdefault((terminal, day), {})
+        add(of_day, got)
+        of_day["name"] = " ".join(str(item.get("TerminalName") or terminal).split())
         key = (terminal, day[:7], weekday, hour)
         add(hours.setdefault(key, {}), got)
         seen.setdefault(key, set()).add(day)
-        if day >= names.get(terminal, ("", ""))[1]:
-            names[terminal] = (" ".join(str(item.get("TerminalName") or "").split()), day)
     for key, sums in hours.items():
         sums["days"] = len(seen[key])
-    return days, hours, names
+    return days, hours
 
 
 def statements(airport: str, month: str, items: list[dict]) -> list[dict]:
     """The writes that replace one airport's month."""
-    days, hours, names = summarize([i for i in items if str(i.get("FlightDate", "")).startswith(month)])
+    days, hours = summarize([i for i in items if str(i.get("FlightDate", "")).startswith(month)])
     if not days:
         return []
     out = [stmt("DELETE FROM airport_wait_days WHERE airport = ? AND day >= ? AND day < ?",
                 [airport, month, next_month(month)]),
            stmt("DELETE FROM airport_wait_hours WHERE airport = ? AND month = ?", [airport, month])]
-    day_cols = ("airport", "terminal", "day", *SUMS, *BAND_COLS)
+    day_cols = ("airport", "terminal", "day", "terminal_name", *SUMS, *BAND_COLS)
     hour_cols = ("airport", "terminal", "month", "weekday", "hour", "days", *SUMS)
     for (terminal, day), s in days.items():
         out.append(_insert("airport_wait_days", day_cols,
-                           [airport, terminal, day, *(s[c] for c in SUMS), *s["bands"]]))
+                           [airport, terminal, day, s["name"], *(s[c] for c in SUMS), *s["bands"]]))
     for (terminal, _, weekday, hour), s in hours.items():
         out.append(_insert("airport_wait_hours", hour_cols,
                            [airport, terminal, month, weekday, hour, s["days"], *(s[c] for c in SUMS)]))
-    for terminal, (name, last) in names.items():
-        out.append(stmt(
-            "INSERT INTO airport_wait_terminals VALUES (?,?,?,?) ON CONFLICT (airport, terminal) DO UPDATE SET "
-            "name = excluded.name, last_day = excluded.last_day WHERE excluded.last_day >= last_day",
-            [airport, terminal, name, last]))
     return out
 
 
@@ -290,7 +280,7 @@ def load(db: Database, cache: str) -> int:
                 items = json.load(f)
             written += store(db, airport, items, [name[:7]])
         log(f"{airport} stored; {written} day rows so far")
-    newest = query_rows(db, "SELECT MAX(last_day) FROM airport_wait_terminals")[0][0]
+    newest = query_rows(db, "SELECT MAX(day) FROM airport_wait_days")[0][0]
     stamp(db, newest, f"loaded from saved months, {written} day rows")
     record_run(db, SCRIPT, status="ok", rows_written=written, note="history load", started_at=started)
     return 0

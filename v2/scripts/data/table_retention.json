@@ -958,12 +958,6 @@
    "by": "scripts/ingest_airport_waits.py",
    "fresh": "dataset:cbp-airport-waits"
   },
-  "main:airport_wait_terminals": {
-   "kind": "mirror",
-   "rule": "one row a terminal CBP has listed: its newest name and last day with a flight",
-   "by": "scripts/ingest_airport_waits.py",
-   "fresh": "dataset:cbp-airport-waits"
-  },
   "main:cbp_encounters": {
    "kind": "mirror",
    "rule": "CBP's published encounter counts, one row per month, region, state, group, citizenship and law, made to match each load",
