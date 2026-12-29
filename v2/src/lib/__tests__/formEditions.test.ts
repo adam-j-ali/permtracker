@@ -68,7 +68,7 @@ describe("whether USCIS takes the edition somebody holds", () => {
 
   it("says yes to the newest edition, and yes for now to a listed older one up to the day before", () => {
     expect(say("01/30/26", "2026-12-25")).toBe("Yes. USCIS takes the 01/30/26 edition.");
-    expect(say("01/20/25", "2027-01-18")).toBe("Yes, for now. USCIS takes the 01/20/25 edition until January 18, 2027. From January 19, 2027 it takes only 01/30/26.");
+    expect(say("01/20/25", "2027-01-18")).toBe("Yes, for now. USCIS takes the 01/20/25 edition until January 18, 2027. From January 19, 2027 it takes only 01/30/26. If you're mailing it, look on the form's page at USCIS for whether it goes by the postmark or the day it arrives.");
     expect(say("01/20/25", "2027-01-19")).toBe("No. USCIS takes only the 01/30/26 edition from January 19, 2027.");
     expect(say("01/20/25", "2027-01-20")).toBe("No. USCIS takes only the 01/30/26 edition from January 19, 2027.");
     // The line on a form's page stops after 60 days; the answer doesn't, while that edition is the newest.

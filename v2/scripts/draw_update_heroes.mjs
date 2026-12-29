@@ -63,7 +63,7 @@ export const SHOWS = {
   gavel: "A judge's gavel",
   court: "A courthouse with four columns, one of them green",
   cap: "A graduation cap",
-  plane: "An aeroplane",
+  plane: "An airplane",
   belongings: "A box of desk belongings: a plant, a mug and files",
   rings: "Two wedding rings on a cushion",
   fingerprint: "A fingerprint scanner",

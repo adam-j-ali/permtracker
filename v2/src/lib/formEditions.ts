@@ -149,7 +149,7 @@ export function editionVerdict(held: string, state: Pick<EditionState, "printed"
   const onlyFrom = formatAsOf(only.from);
   if (today >= only.from) return { tone: "no", head: "No.", body: `USCIS takes only the ${printed} edition from ${onlyFrom}.` };
   if (only.until.includes(held) || only.until_prior) {
-    return { tone: "yes", head: "Yes, for now.", body: `USCIS takes the ${held} edition until ${formatAsOf(dayFromNumber(dayNumber(only.from) - 1))}. From ${onlyFrom} it takes only ${printed}.` };
+    return { tone: "yes", head: "Yes, for now.", body: `USCIS takes the ${held} edition until ${formatAsOf(dayFromNumber(dayNumber(only.from) - 1))}. From ${onlyFrom} it takes only ${printed}. If you're mailing it, look on the form's page at USCIS for whether it goes by the postmark or the day it arrives.` };
   }
   return cantTell(
     only.until.length > 0

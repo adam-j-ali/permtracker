@@ -1761,7 +1761,7 @@
   "changelog/every-program-at-a-glance-and-the-money-checks": {
     "drawing": "plane",
     "credit": "Drawing: PERM Tracker",
-    "alt": "An aeroplane"
+    "alt": "An airplane"
   },
   "changelog/is-my-employer-suspended-and-a-privacy-mask": {
     "drawing": "shield",
@@ -2662,5 +2662,10 @@
     "credit": "Photo: MNXANL / Wikimedia Commons, CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:201907_US_Visa_Waiting_Area_on_Fengxian_Road.jpg",
     "alt": "A sign at the US visa waiting area in Shanghai asking people to show their DS-160 confirmation page and appointment letter"
+  },
+  "changelog/before-you-travel-for-a-visa-stamp": {
+    "drawing": "plane",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An airplane"
   }
 }
