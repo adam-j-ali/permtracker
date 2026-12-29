@@ -424,8 +424,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     const stay = await page("i-539");
     expect(stay).toContain("Visitor I-539, filed to approved");
     expect(stay).toContain("From what people posted publicly");
-    // The share form takes no visitor or student I-539 yet, so the page doesn't ask for one.
-    expect(stay).not.toContain("Add your dates");
+    expect(stay).toContain("Filed an I-539? Add its days.");
   });
 
   it("gives OPT its own section on the I-765 page alone, from USCIS's counts by quarter", async () => {
@@ -450,12 +449,11 @@ describe("what people reported, on the pages of the forms they report", () => {
   it("offers a way to add an I-751, an N-400 or an I-129F where nobody has reported one", async () => {
     const none = (id: string, label: string) => ({ ...step(id, label, "side", 5), median: null });
     getReportedSummary.mockResolvedValue({ ...SUMMARY, side: [none("i751", "I-751, filed to approved"), none("n400", "N-400, filed to the oath"), none("i129f", "I-129F, filed to approved")] });
-    for (const slug of ["i-751", "n-400"]) expect(await page(slug), slug).toContain("Add its days");
-    expect(await page("i-129f")).toContain("Pick your consulate and add your I-129F's days with your report.");
+    for (const slug of ["i-751", "n-400", "i-129f"]) expect(await page(slug), slug).toContain("Add its days");
   });
 
   it("reads nothing on the page of a form nobody reports", async () => {
-    await page("i-90");
+    await page("i-360");
     expect(getReportedSummary).not.toHaveBeenCalled();
   });
 
