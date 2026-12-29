@@ -21,7 +21,7 @@ An H-1B visa stamp only gets you back into the US. If yours has expired you can 
 <Fork
   ask="Do you need a new stamp?"
   ways={[
-    { when: "You aren't travelling", then: "No", note: "Your I-94 says how long you can stay, even after the stamp expires", tint: "good", picture: "employer" },
+    { when: "You aren't traveling", then: "No", note: "Your I-94 says how long you can stay, even after the stamp expires", tint: "good", picture: "employer" },
     { when: "Your stamp will still be valid the day you come back", then: "No", note: "Check that it has an entry left on it", tint: "good", picture: "passport" },
     { when: "It expires before then", then: "Yes, before you come back", note: "Plan the trip around the interview", tint: "wait", picture: "stamp" }
   ]}

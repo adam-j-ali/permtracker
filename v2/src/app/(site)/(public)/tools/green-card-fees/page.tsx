@@ -62,11 +62,11 @@ const FAQS = [
   },
   {
     q: "What does it cost to get the green card at a consulate instead?",
-    a: `No I-485, work permit or travel document. Each person immigrating pays the State Department's employment-based visa fee, ${usd(STATE_FEES.ivEmployment)} (${STATE_FEES.citation}), at the National Visa Center, and USCIS's immigrant fee, ${usd(FEE_SCHEDULE.immigrantFee)}, once the visa is issued and before travelling. The I-140 and its asylum program fee are the same either way.`,
+    a: `No I-485, work permit or travel document. Each person immigrating pays the State Department's employment-based visa fee, ${usd(STATE_FEES.ivEmployment)} (${STATE_FEES.citation}), at the National Visa Center, and USCIS's immigrant fee, ${usd(FEE_SCHEDULE.immigrantFee)}, once the visa is issued and before traveling. The I-140 and its asylum program fee are the same either way.`,
   },
   {
     q: "What does a green card through a relative cost at a consulate?",
-    a: `The I-130 is ${usd(FEE_SCHEDULE.i130Paper)} on paper or ${usd(FEE_SCHEDULE.i130Online)} online. Each person immigrating then pays the State Department ${usd(STATE_FEES.ivFamily)} for the visa and USCIS ${usd(FEE_SCHEDULE.immigrantFee)} before travelling, and State charges ${usd(STATE_FEES.affidavitReview)} to review the affidavit of support in the US (${STATE_FEES.familyCitation}). For one person that's ${usd(calculateGreenCardFees({ basis: "family", petitioner: "regular", route: "cp", adults: 1 }).total)} on paper.`,
+    a: `The I-130 is ${usd(FEE_SCHEDULE.i130Paper)} on paper or ${usd(FEE_SCHEDULE.i130Online)} online. Each person immigrating then pays the State Department ${usd(STATE_FEES.ivFamily)} for the visa and USCIS ${usd(FEE_SCHEDULE.immigrantFee)} before traveling, and State charges ${usd(STATE_FEES.affidavitReview)} to review the affidavit of support in the US (${STATE_FEES.familyCitation}). For one person that's ${usd(calculateGreenCardFees({ basis: "family", petitioner: "regular", route: "cp", adults: 1 }).total)} on paper.`,
   },
   {
     q: "Is it cheaper to file online?",
