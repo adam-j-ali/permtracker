@@ -131,6 +131,13 @@ import type { Tracker } from "./trackers";
  *
  * December 23 also: PERM Timeline (its ten sitemap pages, privacy and contact, and its bulletin API) and Immigration
  * Road were read again whole, robots.txt first, and dated that day. H1BGrader refused the reader and keeps its day.
+ *
+ * December 29: two wait-time sites join the green card list, ImmiQueue (an N-400 place-in-line calculator) and
+ * ImmigrationQueue (waits at borders, airports, Global Entry centers, visa posts and USCIS offices). Read by plain GET
+ * requests, robots.txt first, nothing submitted or signed up for: ImmiQueue's calculator, About, privacy and terms (also
+ * in a headless browser, its folded panels opened), and ImmigrationQueue's sitemap, llms.txt and one or two pages of each
+ * kind. ImmigrationQueue shows a headless browser a bot check, where the reading stopped, so nothing rests on what its
+ * pages draw in a browser and it has no homepage picture. Each quote was matched word for word against the saved page.
  */
 
 const PU ="https://permupdate.com";
@@ -169,6 +176,8 @@ const IGA = "https://inmigracionapps.com";
 const CTP = "https://casetracker.1p3a.com";
 const MCA = "https://www.micasoapp.com";
 const MUS = "https://www.americansolutionscenter.com";
+const IQ = "https://immiqueue.com";
+const IMM = "https://immigrationqueue.com";
 /** App store listings, kept in one object so the stores' own hosts never read as a tracker's address. */
 const STORE = {
   tmvIos: "https://apps.apple.com/us/app/track-my-visa/id6802897282",
@@ -192,6 +201,7 @@ const STORE = {
 const D14 = "2026-12-14";
 const D22 = "2026-12-22";
 const D23 = "2026-12-23";
+const D29 = "2026-12-29";
 
 export const RIVALS: readonly Tracker[] = [
   {
@@ -2339,6 +2349,123 @@ export const RIVALS: readonly Tracker[] = [
     strengths: [
       "Every posted time compared with the revision before, with the case inquiry date",
       "An email when your form and office moves, with no account",
+    ],
+  },
+  {
+    slug: "immiqueue",
+    name: "ImmiQueue",
+    url: IQ,
+    operator: null,
+    price: "Free, with Amazon affiliate links",
+    group: "greenCard",
+    checkedOn: D29,
+    newestData: {
+      day: "2026-11-30",
+      note: "Office counts through September 30, 2026, then national months through November 30",
+      evidence: { url: IQ, quote: "data through 2026-11-30" },
+    },
+    cells: {
+      lookup: { mark: "no", note: "No case or receipt lookup, by its own terms", evidence: { url: `${IQ}/terms`, quote: "This tool cannot track, retrieve, or confirm the status of your specific individual application." } },
+      pending: { mark: "partial", note: "N-400s waiting at each office, as a count. No case is listed", evidence: { url: `${IQ}/about`, quote: "we determine the number of applications pending ahead of your filing window" } },
+      source: { mark: "no", note: "USCIS's published counts only. Nothing from DOL", evidence: { url: `${IQ}/about`, quote: "official publications by the U.S. Citizenship and Immigration Services (USCIS) Office of Performance and Quality (OPQ)" } },
+      uscis: { mark: "no", note: "No receipt status. It asks for no receipt number", evidence: { url: `${IQ}/about`, quote: "No receipt numbers (e.g., IOE, LIN, MSC) or Alien Registration Numbers (A-Numbers) are ever requested or stored." } },
+      blocks: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      accountCodes: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      roads: { mark: "partial", note: "The N-400 only: five stages from filing to the oath", evidence: { url: IQ, quote: "The 5 Stages of Form N-400 Processing" } },
+      nvc: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      court: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      wage: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      lca: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      seasonal: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      alerts: { mark: "no", note: "No sign-up or alert on the pages read", evidence: { url: IQ } },
+      push: { mark: "no", note: "No sign-up or notification on the pages read", evidence: { url: IQ } },
+      bulletinAlerts: { mark: "no", note: "No visa bulletin on the pages read", evidence: { url: IQ } },
+      employers: { mark: "no", note: "Nothing on it on its calculator, About, privacy or terms pages", evidence: { url: IQ } },
+      bulletin: { mark: "no", note: "No visa bulletin on the pages read", evidence: { url: IQ } },
+      forms: { mark: "partial", note: "The N-400's wait at each field office. No fee or edition named", evidence: { url: IQ, quote: "Field Office Speed & National Benchmark" } },
+      community: { mark: "no", note: "No timelines, reports or forum on the pages read", evidence: { url: IQ } },
+      attorney: { mark: "no", note: "No case or deadline tool on the pages read", evidence: { url: IQ } },
+      firmLink: { mark: "no", note: "No way to link a case to an attorney or firm on the pages read", evidence: { url: IQ } },
+      app: { mark: "no", note: "No app or install link on the pages read", evidence: { url: IQ } },
+      languages: { mark: "no", note: "English only, on the pages read", evidence: { url: IQ } },
+      noAccount: { mark: "yes", evidence: { url: `${IQ}/about`, quote: "No user accounts or logins required." } },
+      free: { mark: "yes", note: "Free", evidence: { url: IQ, quote: "100% Private and Free" } },
+      noAds: { mark: "no", note: "Amazon affiliate product cards beside the calculator", evidence: { url: `${IQ}/privacy`, quote: "an affiliate advertising program designed to provide a means for sites to earn advertising fees" } },
+      openData: { mark: "no", note: "No download or API, and its terms bar bulk extraction", evidence: { url: `${IQ}/terms`, quote: "Use any automated scraping tool, bot, or spider to extract underlying datasets in bulk without prior permission." } },
+    },
+    bestFor: "A place in line and a likely window for one N-400, with no account",
+    here: [{ href: "/n400-by-field-office", label: "Your N-400 at your field office" }],
+    dataFrom: "USCIS's quarterly N-400 counts by field office and monthly national totals",
+    beatsUs: [
+      "The offices with the shortest wait if you file today, ranked. Ours compares offices by USCIS's posted time",
+      "Military N-400s as a choice of their own. Ours leaves members of the military out",
+      "A month-by-month projection of an office's backlog. Ours shows the counts that have happened",
+    ],
+    strengths: [
+      "A place in line for an N-400 and a window of likely months, on one screen",
+      "The sum is written out step by step, with the data date",
+      "The filing date is worked out in your browser, with no account",
+    ],
+  },
+  {
+    slug: "immigrationqueue",
+    name: "ImmigrationQueue",
+    url: IMM,
+    operator: null,
+    price: "Free, with ads. A Global Entry slot alert is $19 for 30 days; monthly plans of $19 to $39 are listed too",
+    group: "greenCard",
+    checkedOn: D29,
+    newestData: {
+      day: "2026-12-29",
+      note: "A snapshot of that day. The USCIS times on its case timeline are dated April 29, 2026",
+      evidence: { url: `${IMM}/uscis/chicago`, quote: "Snapshot · Dec 29, 2026" },
+    },
+    cells: {
+      lookup: { mark: "no", note: "No case or receipt lookup on the pages read", evidence: { url: IMM } },
+      pending: { mark: "no", note: "Wait times, not counts of cases", evidence: { url: IMM } },
+      source: { mark: "no", note: "CBP, State, USCIS and other countries' agencies. Nothing from DOL", evidence: { url: `${IMM}/llms.txt`, quote: "Data refreshes from official sources (CBP, State Department, USCIS, IRCC, UKVI and others)" } },
+      uscis: { mark: "no", note: "Its case timeline takes a date and an office, not a receipt number", evidence: { url: `${IMM}/uscis-case-timeline`, quote: "Enter your receipt date, form and field office." } },
+      blocks: { mark: "no", note: "No page on it among the site's pages read", evidence: { url: IMM } },
+      accountCodes: { mark: "no", note: "No page on it among the site's pages read", evidence: { url: IMM } },
+      roads: { mark: "partial", note: "USCIS times by form and office. It follows no case's steps", evidence: { url: `${IMM}/llms.txt`, quote: "processing times at 91 field offices" } },
+      nvc: { mark: "no", note: "No NVC or DS-260 step on the pages read. It lists visa interview waits by post", evidence: { url: `${IMM}/us-visa-appointments` } },
+      court: { mark: "no", note: "No page on it among the site's pages read", evidence: { url: IMM } },
+      wage: { mark: "no", note: "No page on it among the site's pages read", evidence: { url: IMM } },
+      lca: { mark: "no", note: "No page on it among the site's pages read", evidence: { url: IMM } },
+      seasonal: { mark: "no", note: "No page on it among the site's pages read", evidence: { url: IMM } },
+      alerts: { mark: "partial", note: "An email when the posted time for your form and office moves, not your case", evidence: { url: `${IMM}/uscis-case-timeline`, quote: "we will tell you when the range for your form and office moves." } },
+      push: { mark: "no", note: "Email only, with text alerts listed as coming soon", evidence: { url: IMM, quote: "SMS alerts (coming soon)" } },
+      bulletinAlerts: { mark: "no", note: "No visa bulletin page in its sitemap", evidence: { url: `${IMM}/sitemap.xml` } },
+      employers: { mark: "no", note: "No employer page in its sitemap", evidence: { url: `${IMM}/sitemap.xml` } },
+      bulletin: { mark: "no", note: "No visa bulletin page in its sitemap", evidence: { url: `${IMM}/sitemap.xml` } },
+      forms: { mark: "partial", note: "USCIS times for four forms by office. No fee or edition named", evidence: { url: `${IMM}/uscis/chicago`, quote: "Forms reporting" } },
+      community: { mark: "no", note: "No timelines, reports or forum on the pages read", evidence: { url: IMM } },
+      attorney: { mark: "no", note: "No case or deadline tool on the pages read", evidence: { url: IMM } },
+      firmLink: { mark: "no", note: "No way to link a case to an attorney or firm on the pages read", evidence: { url: IMM } },
+      app: { mark: "partial", note: "Its pages carry a web app manifest, for a home screen. No store app linked", evidence: { url: `${IMM}/manifest.webmanifest`, quote: "\"display\": \"standalone\"" } },
+      languages: { mark: "no", note: "English only, on the pages read", evidence: { url: IMM } },
+      noAccount: { mark: "yes", note: "No account to read its pages or use its calculators", evidence: { url: `${IMM}/tools`, quote: "free, no signup, nothing leaves your browser" } },
+      free: { mark: "partial", note: "Waits and calculators are free; the Global Entry slot alert is paid", evidence: { url: `${IMM}/visa-appointment-alerts/pricing`, quote: "$19 one-time for 30 days at one enrollment center." } },
+      noAds: { mark: "no", note: "Google AdSense on its pages, and a referral fee on its embassy pages", evidence: { url: `${IMM}/us-visa-appointments`, quote: "ImmigrationQueue earns a referral fee" } },
+      openData: { mark: "no", note: "No download or API offered, and its robots.txt closes /api/", evidence: { url: `${IMM}/robots.txt`, quote: "Disallow: /api/" } },
+    },
+    bestFor: "Waits at borders, airports, Global Entry centers and visa posts, with slot alerts",
+    here: [
+      { href: "/airport-wait-times", label: "Airport passport control waits" },
+      { href: "/border-wait-times", label: "Land border waits" },
+      { href: "/visa-wait-times", label: "Visa interview waits" },
+      { href: "/n400-by-field-office", label: "N-400 by field office" },
+    ],
+    dataFrom: "CBP, State and other agencies' figures, and a hand-kept copy of USCIS's times",
+    beatsUs: [
+      "Global Entry interview slots at 130 centers, with a $19 alert for an earlier one. Ours has none",
+      "Waits for Canada, the UK, Australia and Europe too. Ours covers US airports, land crossings and consulates",
+      "Schengen 90/180 and UK absence calculators. Ours has neither",
+    ],
+    strengths: [
+      "A page for each US land crossing, airport, Global Entry center, visa post and USCIS field office",
+      "Passport control waits by terminal and border waits by lane, with each source named",
+      "Calculators that run in your browser, with no sign-up",
     ],
   },
 ];

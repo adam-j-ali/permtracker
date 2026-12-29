@@ -145,6 +145,17 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
             <PagePicture name={t.apps ? "phones" : "scales"} />{" "}
             <h1 className={PAGE_TITLE}>{t.name} alternative</h1>{" "}
             <p className="mt-4 text-lg leading-relaxed">{keepWhole(alternativeAnswer(t))}</p>
+            {t.here ? (
+              <ul className="mt-2 flex flex-wrap gap-x-5 text-base">
+                {t.here.map((p) => (
+                  <li key={p.href}>
+                    <Link href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
+                      {keepWhole(p.label)}
+                    </Link>{" "}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>{" "}
           <div className="object p-5 sm:p-6">
             <p className="font-heading text-lg font-bold">Check your case here</p>{" "}
@@ -168,7 +179,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
                 <SiteFace src={face?.src} eager sizes="(min-width: 1152px) 540px, 50vw" />
               </div>{" "}
               <div className="flex grow flex-col p-3 sm:p-6">
-                <h3 className="font-heading text-lg font-bold leading-tight sm:text-xl">{name}</h3>{" "}
+                <h3 className="font-heading text-base font-bold leading-tight sm:text-xl">{name}</h3>{" "}
                 <ul aria-label={`${name} works on`} className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold sm:text-base">
                   {(mine || !stores ? BROWSER : stores.android ? [IPHONE, ANDROID] : [IPHONE]).map(({ word, Glyph }) => (
                     <li key={word} className="inline-flex items-center gap-1.5">
