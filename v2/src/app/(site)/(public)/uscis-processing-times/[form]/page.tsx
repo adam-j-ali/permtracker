@@ -81,12 +81,13 @@ import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { CsvLink } from "@/components/ui/csv-link";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
+import { WorkPermitCategories } from "@/components/uscis/WorkPermitCategories";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES, shortDate } from "@convex/lib/months";
 import { YEARS_ID, YearsOfCases } from "@/components/uscis/YearsOfCases";
 import { hasLongView, yearsAnswer, yearsTitle } from "@/lib/uscisYears";
-import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, getUscisFormYears, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI765Categories, getI130Where, getOfficesByPending, getUscisFormRows, getUscisFormYears, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
@@ -121,7 +122,7 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { packQuarters } from "@/lib/quarterPick";
 import { PendingWorkPermits } from "@/components/uscis/PendingWorkPermits";
 import { OptWorkPermits } from "@/components/uscis/OptWorkPermits";
-import { LONG_WAIT_DAYS, OPT_SUBTYPE, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
+import { LONG_WAIT_DAYS, OPT_SUBTYPE, i765CategoryCode, i765CategoryName, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
 import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel, quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { FORM_FACES } from "@/lib/uscisFormFaces";
@@ -563,7 +564,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const path = `/uscis-processing-times/${page.slug}`;
   const waiverForm = page.form === "I-601" || page.form === "I-212" || page.form === "I-612" ? page.form : null;
   const eb5Form = page.form === "I-526" || page.form === "I-526E" ? page.form : null;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps, formYears] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, categoryRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps, formYears] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -609,6 +610,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     // USCIS's own count of cases past its target time, and the I-765's pending files by days waited. A failed read loses only its line or section.
     page.postedOnly ? Promise.resolve([]) : getNetBacklog().catch(softFail("uscis-processing-times/[form]/page.getNetBacklog", [])),
     page.form === "I-765" ? getPendingWorkPermitDays().catch(softFail("uscis-processing-times/[form]/page.getPendingWorkPermitDays", [])) : Promise.resolve([]),
+    page.form === "I-765" ? getI765Categories().catch(softFail("uscis-processing-times/[form]/page.getI765Categories", [])) : Promise.resolve([]),
     // USCIS's own reports on U, T, VAWA and juvenile petitions. A failed read loses only its part.
     page.form === "I-918" ? getHumanitarianPetitions("u_visa").catch(softFail("uscis-processing-times/[form]/page.uVisa", null)) : null,
     page.form === "I-914" ? getHumanitarianPetitions("t_visa").catch(softFail("uscis-processing-times/[form]/page.tVisa", null)) : null,
@@ -637,6 +639,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const pendingNow = pending.at(-1);
   const optQuarters = packOpt(optRows);
   const optNow = optQuarters.at(-1);
+  // The category with the most waiting answers for the closed section.
+  const topCategory = categoryRows[0];
+  const categoryLine = topCategory && topCategory.pending !== null ? `${formatInt(topCategory.pending)} work permit applications were waiting under ${i765CategoryCode(topCategory.code) ?? topCategory.code}: ${i765CategoryName(topCategory.code, topCategory.description)}.` : "USCIS's counts for each eligibility category.";
   const optLine = optTimes ? optPostedLine(optTimes.readings) : null;
   const firstCards = pendingNow ? pendingTotals(pendingNow.series["initial-all"]!) : null;
   // This week's approvals against last week's, from the same sample. A failed read loses only that part.
@@ -1741,7 +1746,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {hasStepTimes(sampleSteps, [page.form]) ? (
             <PhonePart row shutOn="both" title="How long each step takes" line={stepLine}>
               <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
-                <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} note={page.sampleMix?.premium} />
+                <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} premium={Boolean(page.sampleMix?.premium)} />
               </div>
             </PhonePart>
           ) : null}{" "}
@@ -2015,6 +2020,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </PhonePart>
             </div>
           </PageSection>{" "}
+          {categoryRows.length > 0 ? (
+            <PageSection foldOnPhone
+              id="categories"
+              title="Work permits by eligibility category"
+              foldLine={categoryLine}
+              lede={`${categoryLine} Counts for the quarter ended ${longDate(categoryRows[0]!.quarterEnd)}, from USCIS. A category can approve more than it received, from cases filed earlier.`}
+            >
+              <WorkPermitCategories rows={categoryRows} />
+            </PageSection>
+          ) : null}{" "}
           {optNow ? (
             <PageSection foldOnPhone
               id="opt"

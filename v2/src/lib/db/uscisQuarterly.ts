@@ -833,6 +833,33 @@ export const getOptQuarters = cache(async (): Promise<OptQuarterRow[]> => {
   }));
 });
 
+export interface I765CategoryRow extends OptQuarterRow {
+  /** USCIS's own words for the category. */
+  description: string;
+}
+
+/** Every eligibility category's I-765s in the newest quarter loaded, most waiting first. A withheld count is null. */
+export const getI765Categories = cache(async (): Promise<I765CategoryRow[]> => {
+  const list = await rows<Record<string, unknown>>(
+    `SELECT c.fy, c.quarter, c.quarter_end, c.code, c.description, c.all_received, c.all_approved, c.all_denied, c.all_pending
+       FROM uscis_i765_categories c
+       JOIN (SELECT fy, quarter FROM uscis_i765_categories ORDER BY fy DESC, quarter DESC LIMIT 1) h ON c.fy = h.fy AND c.quarter = h.quarter
+      WHERE c.code <> 'ALL'
+      ORDER BY c.all_pending DESC, c.code`,
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  return list.map((r) => ({
+    quarterEnd: String(r.quarter_end),
+    fy: Number(r.fy),
+    quarter: Number(r.quarter),
+    code: String(r.code),
+    description: String(r.description),
+    received: num(r.all_received),
+    approved: num(r.all_approved),
+    denied: num(r.all_denied),
+    pending: num(r.all_pending),
+  }));
+});
+
 /** Every quarter's pending I-765s by days waited, oldest first and shortest wait first. */
 export const getPendingWorkPermitDays = cache(async (): Promise<PendingDaysRow[]> => {
   const list = await rows<Record<string, unknown>>(
