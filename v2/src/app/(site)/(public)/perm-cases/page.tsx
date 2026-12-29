@@ -180,7 +180,7 @@ export default async function PermCasesPage() {
         lede={
           meta ? (
             `DOL's published files hold ${formatInt(meta.totalCases)} decided PERM cases, ` +
-            `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}, each with its wage.`
+            `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}, with the wages offered.`
           ) : (
             <>
               DOL&apos;s published decisions come with the wage and the days each took. Every newer case comes from
