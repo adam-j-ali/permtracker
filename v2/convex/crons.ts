@@ -781,6 +781,9 @@ crons.daily(
   {},
 );
 
+/** Nightly: connected apps unused past their life, and yesterday's sign-in codes (convex/connectorApps.ts). */
+crons.daily("connected-apps-prune", { hourUTC: 9, minuteUTC: 40 }, internal.connectorApps.prune, {});
+
 // ============================================================================
 // FAILED RUNS
 // ============================================================================

@@ -7,6 +7,7 @@
  * SOC 2 P4 — Privacy: Right to access personal data.
  */
 
+import { clientName } from "./lib/connectorClients";
 import { loggedFilesWithoutAddresses, withFileAddresses } from "./lib/documents";
 import { SITE_URL } from "./lib/links";
 import { query } from "./_generated/server";
@@ -104,6 +105,12 @@ export const getFullAccountData = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
 
+    // Apps connected to the account (never a token or its hash).
+    const connected = await ctx.db
+      .query("connectorGrants")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
     return {
       exportVersion: "1.0",
       exportDate: new Date().toISOString(),
@@ -126,6 +133,7 @@ export const getFullAccountData = query({
         : null,
       cases: casesWithDecryptedFein,
       visaStatuses,
+      connectedApps: connected.map((g) => ({ app: clientName(g.clientId), connectedAt: g.createdAt })),
       conversations: conversations.map((c) => ({
         ...c,
         messages: messages

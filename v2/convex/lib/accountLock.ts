@@ -8,6 +8,7 @@ import type { UserIdentity } from "convex/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
+import { endConnectedApps } from "./connectorGrants";
 import { ACCOUNT_LOCKED_TEXT, isUserSuspended } from "./suspension";
 
 export async function lockedByAdmin(ctx: Pick<QueryCtx, "db">, userId: Id<"users">): Promise<boolean> {
@@ -58,7 +59,7 @@ export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): P
 }
 
 /**
- * Ends every open session, the site's and the Chrome extension's, but `keep` and any begun after `madeBefore`. A Telegram
+ * Ends every open session, the site's, the Chrome extension's and every connected app's, but `keep` and any begun after `madeBefore`. A Telegram
  * code still waiting runs out too: sent from a chat, it would link that chat after them. The refresh tokens go in batches
  * behind it.
  */
@@ -82,6 +83,7 @@ export async function endSessions(
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
   for (const row of extension) if (row._creationTime <= madeBefore) await ctx.db.delete(row._id);
+  await endConnectedApps(ctx, userId, madeBefore);
   const chat = await ctx.db
     .query("telegramAccounts")
     .withIndex("by_user", (q) => q.eq("userId", userId))
