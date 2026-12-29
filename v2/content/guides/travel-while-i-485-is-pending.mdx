@@ -33,7 +33,7 @@ If you're in removal, deportation or exclusion proceedings, leaving ends the app
 Advance parole lets you come back without a new visa. You ask for it on Form I-131 and get a document called the I-512L.
 
 <ComparisonTable
-  headers={["", ""]}
+  headers={["What to know", "The rule"]}
   rows={[
     ["When", "Apply before you travel. A pending I-131 isn't a travel document"],
     ["Fee", "$630 on paper, $580 online, with a pending I-485 (USCIS fee schedule, edition of November 30, 2026, read December 29, 2026)"],
@@ -67,17 +67,27 @@ USCIS will treat the application as abandoned and deny it. Most I-485 denials ca
 
 ## The August 2026 change
 
-Since August 14, 2026, leaving on advance parole counts as a departure for someone with more than 180 days of unlawful presence. That can bar them for 3 or 10 years.
+Since August 14, 2026, leaving on advance parole counts as a departure for someone with more than 180 days of unlawful presence. That can bar them for 3 or 10 years. It covers advance parole issued for any reason, and TPS travel papers too. A trip that began before that day isn't counted.
 
 <Fork
   ask="Have you been here unlawfully for more than 180 days?"
   ways={[
-    { when: "No", then: "The change doesn't describe you", tint: "good", picture: "passport" },
+    { when: "No", then: "The change isn't about you", tint: "good", picture: "passport" },
     { when: "Yes, or you're not sure", then: "See a lawyer before you book", note: "Coming back on parole doesn't lift the bar", tint: "bad", picture: "scales" }
   ]}
 />
 
 Unlawful presence is time spent in the US after your permitted stay ended, or without being let in. You can [count your days](/tools/unlawful-presence).
+
+<FinePrint summary="USCIS's own words">
+
+The [I-131 page](https://www.uscis.gov/i-131) carries this alert: "On Aug. 13, 2026, the Board of Immigration Appeals (BIA) issued a precedent decision, Matter of Delcarmen-Lara, 29 I&N Dec. 830 (BIA 2026), that overruled Matter of Arrabally and Yerrabelly, 25 I&N Dec. 771 (BIA 2012)."
+
+"As of Aug. 13, 2026, departing the United States after obtaining an Advance Parole Document is a departure for purposes of inadmissibility under section 212(a)(9)(B)(i) of the Immigration and Nationality Act (INA)."
+
+On December 18, 2026 USCIS wrote the rule into its [Policy Manual](https://www.uscis.gov/policy-manual/volume-8-part-o-chapter-5). It covers trips that began on or after August 14, 2026.
+
+</FinePrint>
 
 ## An emergency
 
