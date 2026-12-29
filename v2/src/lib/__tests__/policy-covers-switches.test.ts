@@ -649,9 +649,9 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
-    name: "posts about TPS and DACA (the I-821's and I-821D's days and outcome, for totals alone)",
-    // The sentence is on the page before the reader keeps anything, so it's held to its words from the start.
-    on: true,
+    name: "OPEN in scripts/lib_protection_posts.py (the I-821's and I-821D's days and outcome, for totals alone)",
+    // A Python switch, read from its file: on, the policy needs the sentence.
+    on: /^OPEN = True$/m.test(readFileSync(join(process.cwd(), "scripts/lib_protection_posts.py"), "utf8")),
     heading: "Posts people share about their own cases",
     says: passage(
       "From a post about TPS or DACA we keep only the I-821's or I-821D's dates and whether it was approved or denied.",
