@@ -467,6 +467,7 @@ export default async function VisaIssuancesPage() {
         reading={[
           { href: "/visa-bulletin", label: "Visa bulletin", note: "this month's cutoffs and their history" },
           { href: "/nvc-waiting-list", label: "NVC waiting list", note: "how many are waiting at the consular stage" },
+          { href: "/diversity-visa", label: "Diversity visa lottery", note: "the pause, and visas issued" },
           { href: "/i140-awaiting-visa", label: "Approved I-140s awaiting a visa", note: "the employment queue USCIS counts" },
         ]}
       />

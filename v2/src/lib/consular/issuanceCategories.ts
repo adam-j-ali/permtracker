@@ -5,11 +5,13 @@
  */
 
 export const EMPLOYMENT_CATEGORIES = ["EB-1", "EB-2", "EB-3", "EB-3 other workers", "EB-4", "EB-5"] as const;
+/** State's DV classes: DV, DV1, DV2 and DV3. */
+export const DIVERSITY_CATEGORY = "Diversity";
 export const ALL_CATEGORIES = [
   ...EMPLOYMENT_CATEGORIES,
   "Immediate relatives",
   "Family preferences",
-  "Diversity",
+  DIVERSITY_CATEGORY,
   "Special immigrants",
   "Other",
 ] as const;

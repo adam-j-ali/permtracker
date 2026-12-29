@@ -553,6 +553,9 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/uscis-filing-fees", name: "USCIS filing fees" },
   // Reached from the TPS page.
   { href: "/humanitarian-parole", name: "Humanitarian parole" },
+  { href: "/refugee-admissions", name: "Refugee admissions" },
+  // Reached from the visa issuances page.
+  { href: "/diversity-visa", name: "Diversity visa lottery" },
   { href: "/uscis-form-editions", name: "USCIS form edition dates" },
 ];
 
