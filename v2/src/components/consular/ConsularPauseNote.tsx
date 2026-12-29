@@ -97,7 +97,7 @@ export function ConsularPauseNote({
         <FinePrint summary="Second interviews for cases refused under the 75-country pause" className="mt-2">
           <p className="text-base leading-relaxed">{pause.reinterviewsExempt}</p>
         </FinePrint>{" "}
-        <FinePrint summary="What State has said under oath">
+        <FinePrint summary="What State has told the court">
           <ul className="space-y-3">
             {pause.sources.map((s) => (
               <li key={s.url} className="text-base leading-relaxed">

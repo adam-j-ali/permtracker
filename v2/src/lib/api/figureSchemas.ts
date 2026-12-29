@@ -1096,7 +1096,7 @@ const interviewPause = z
     checkedOn: day("The day the sources were last read"),
     sources: z
       .array(z.looseObject({ label: z.string().describe("What the source is."), url: z.string().describe("Where it is."), date: day("The date of the source") }).describe("One source."))
-      .describe("State's own sworn words."),
+      .describe("State's own words to the court."),
   })
   .describe("The worldwide pause on immigrant visa interviews, from the record the site's consulate pages show.");
 

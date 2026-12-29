@@ -4,10 +4,10 @@
     "status": "paused",
     "since": "2026-08-25",
     "sinceLabel": "about August 25, 2026",
-    "checked": "2026-12-22",
-    "recheckBy": "2026-12-29",
+    "checked": "2026-12-29",
+    "recheckBy": "2027-01-05",
     "summary": "The State Department postponed immigrant visa interviews worldwide in late August 2026 so consular officers could finish new public charge training, including an in-person part. It has published no list of the posts that have restarted and no end date.",
-    "reinterviewsExempt": "Cases refused under the 75-country pause and sent back for review are exempt from the in-person training, so some posts hold those second interviews while their first interviews stay paused. State told the court on Dec 4 2026 that of about 44,274 applications refused under that pause, 6,106 had been decided again by Dec 3: 3,932 approved and 2,174 refused.",
+    "reinterviewsExempt": "Cases refused under the 75-country pause and sent back for review are exempt from the in-person training, so some posts hold those second interviews while their first interviews stay paused. State told the court on Dec 21 2026 that of about 44,274 applications refused under that pause, 7,499 had been decided again by Dec 20: 4,821 approved and 2,678 refused. Its next report is due Jan 4 2027.",
     "sources": [
       {
         "label": "State's sworn declaration, Aug 28 2026",
@@ -36,6 +36,13 @@
         "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.657161/gov.uscourts.nysd.657161.147.1.pdf",
         "date": "2026-12-04",
         "kind": "sworn"
+      },
+      {
+        "label": "State's status report to the court, Dec 21 2026",
+        "quote": "it reconsidered 7,499 affected applications, approved 4,821 applications for issuance, and refused 2,678 applications.",
+        "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.657161/gov.uscourts.nysd.657161.168.0.pdf",
+        "date": "2026-12-21",
+        "kind": "filed"
       }
     ],
     "reported": [
