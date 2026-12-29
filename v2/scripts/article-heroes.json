@@ -2694,5 +2694,10 @@
     "drawing": "passport",
     "credit": "Drawing: PERM Tracker",
     "alt": "A passport with a boarding pass tucked inside"
+  },
+  "changelog/when-uscis-reaches-your-month": {
+    "drawing": "month",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A wall calendar with one day raised in green"
   }
 }
