@@ -12,8 +12,10 @@ export interface FormEndings {
   approved: number;
   /** Null where the status words don't show a denial (`denialsUnseen`): a handful would read as "almost never denied". */
   denied: number | null;
-  /** Withdrawn, closed or revoked. */
+  /** Withdrawn or closed. */
   other: number;
+  /** Revoked, or ended for everyone at once: a TPS case whose country's designation was terminated. */
+  revoked: number;
   /** Still waiting, or waiting on an evidence request. */
   open: number;
 }
@@ -36,17 +38,18 @@ const denialsUnseen = (approved: number, denied: number) =>
   approved + denied >= DECIDED_TO_JUDGE && (deniedShareOfDecisions(approved, denied) ?? 0) < DENIED_SEEN_SHARE;
 
 function tally(doc: SampleMonthsDoc, form: string): FormEndings & { denied: number } {
-  const row = { form, counted: 0, approved: 0, denied: 0, other: 0, open: 0 };
+  const row = { form, counted: 0, approved: 0, denied: 0, other: 0, revoked: 0, open: 0 };
   for (const month of Object.values(doc.by_month)) {
     const f = formFigure(month, form);
     if (!f) continue;
     const n = (g: SampleGroup) => Number(f.groups[g]?.count ?? 0);
     row.approved += n("approved");
     row.denied += n("denied");
-    row.other += n("withdrawn") + n("closed") + n("revoked");
+    row.other += n("withdrawn") + n("closed");
+    row.revoked += n("revoked");
     row.open += n("waiting") + n("rfe");
   }
-  row.counted = row.approved + row.denied + row.other + row.open;
+  row.counted = row.approved + row.denied + row.other + row.revoked + row.open;
   return row;
 }
 
@@ -73,8 +76,8 @@ export function formEndings(doc: SampleMonthsDoc): { rows: FormEndings[]; withou
   if (rest.length) {
     rows.push(
       rest.reduce(
-        (t, r) => ({ ...t, counted: t.counted + r.counted, approved: t.approved + r.approved, denied: t.denied + r.denied, other: t.other + r.other, open: t.open + r.open }),
-        { form: OTHER_FORMS, counted: 0, approved: 0, denied: 0, other: 0, open: 0 },
+        (t, r) => ({ ...t, counted: t.counted + r.counted, approved: t.approved + r.approved, denied: t.denied + r.denied, other: t.other + r.other, revoked: t.revoked + r.revoked, open: t.open + r.open }),
+        { form: OTHER_FORMS, counted: 0, approved: 0, denied: 0, other: 0, revoked: 0, open: 0 },
       ),
     );
   }

@@ -149,10 +149,10 @@ const I765_NAMES: Readonly<Record<string, string>> = {
   C05: "Spouse or child of an exchange visitor (J-2)",
   C06: "M-1 student practical training",
   C07: "Family of a NATO member",
-  C08: "Asylum application pending",
-  C09: "Green card application (I-485) pending",
-  C09P: "Green card application pending, with advance parole",
-  C10: "Cancellation of removal or NACARA pending",
+  C08: "While an asylum case is pending",
+  C09: "With an I-485 (green card application) pending",
+  C09P: "With an I-485 pending, with advance parole",
+  C10: "While cancellation of removal or NACARA is pending",
   C11: "Parole",
   C12: "Voluntary departure granted",
   C14: "Deferred action",
@@ -162,7 +162,7 @@ const I765_NAMES: Readonly<Record<string, string>> = {
   C172: "Household employee of a US citizen",
   C173: "Employee of a foreign airline",
   C18: "Order of removal, under supervision",
-  C19: "TPS application pending",
+  C19: "While a TPS application is pending",
   C20: "Legalization application under section 210",
   C21: "Witness or informant (S visa)",
   C22: "Legalization application under section 245A",
@@ -178,7 +178,7 @@ const I765_NAMES: Readonly<Record<string, string>> = {
   C35: "Employment green card approved, visa not yet available",
   C36: "Family of an approved employment green card petition",
   C37: "Northern Mariana Islands long-term resident applicant",
-  C40: "T visa application pending",
+  C40: "While a T visa application is pending",
   NONE: "No category given",
 };
 
@@ -190,6 +190,33 @@ export function i765CategoryCode(code: string): string | null {
 }
 
 export const i765CategoryName = (code: string, description: string): string => I765_NAMES[code] ?? description;
+
+const U_T_VAWA = "/guides/how-many-u-t-and-vawa-petitions-are-approved";
+const OPT = "/opt-tracker";
+
+/** The category's own road or guide on this site, where there is one. */
+export const I765_LINKS: Readonly<Partial<Record<string, string>>> = {
+  A03: "/refugee-admissions",
+  A04: "/refugee-admissions",
+  A12: "/tps",
+  A16: U_T_VAWA,
+  A19: U_T_VAWA,
+  A20: U_T_VAWA,
+  C03A: OPT,
+  C03B: OPT,
+  C03C: OPT,
+  C08: "/tools/asylum-clock",
+  C09: "/guides/ead-and-advance-parole-timelines",
+  C11: "/humanitarian-parole",
+  C19: "/tps",
+  C25: U_T_VAWA,
+  C26: "/h-4-visa",
+  C31: U_T_VAWA,
+  C33: "/daca",
+  C35: "/visa-bulletin",
+  C36: "/visa-bulletin",
+  C40: U_T_VAWA,
+};
 
 /** The (c)(3) categories an OPT student files under, as USCIS's I-765 file codes them, the most used first. */
 export const OPT_KINDS = [

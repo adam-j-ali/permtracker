@@ -74,7 +74,7 @@ import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
 import { Eb5Figures } from "@/components/uscis/Eb5Figures";
 import { Eb5Investment } from "@/components/uscis/Eb5Investment";
-import { WaiverFigures } from "@/components/uscis/WaiverFigures";
+import { isWaiverForm, WaiverFigures, waiverWaiting } from "@/components/uscis/WaiverFigures";
 import { PetitionsByYear, SijWaits } from "@/components/uscis/HumanitarianFigures";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { FoldedFigures } from "@/components/ui/phone-table";
@@ -247,6 +247,7 @@ const REPORT_DESCRIPTIONS: Partial<Record<string, string>> = {
   "I-526E": "How long the I-526E takes, and EB-5 petitions USCIS received by month, investment category and country of birth.",
   "I-601": "The time USCIS posts for the I-601 by office, and how many waiver applications it approves and denies.",
   "I-212": "The time USCIS posts for the I-212 by office, and how many I-212 applications it approves and denies.",
+  "I-192": "USCIS posts no processing time for the I-192. How many applications it receives, approves, denies and has waiting each quarter.",
   "I-612": "The time USCIS posts for the I-612, and how many I-612 applications it approves and denies.",
   "I-914": "How long the I-914 takes, and how many T visa applications USCIS approves, denies and has waiting each year.",
   "I-918": "How long the I-918 takes, and how many U visa petitions USCIS approves, denies and has waiting each year.",
@@ -562,7 +563,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const waiverForm = page.form === "I-601" || page.form === "I-212" || page.form === "I-612" ? page.form : null;
+  const waiverForm = isWaiverForm(page.form) ? page.form : null;
   const eb5Form = page.form === "I-526" || page.form === "I-526E" ? page.form : null;
   const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, categoryRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps, formYears] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
@@ -581,7 +582,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         )
       : Promise.resolve(null),
     // Our USCIS sample's share approved by receipt month. A failed read loses only its section.
-    getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-processing-times/[form]/page.sample", null)),
+    page.noSample ? null : getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-processing-times/[form]/page.sample", null)),
     // The answer under the lead, for the forms a step headline exists for: the homepage's road reads the same.
     ANSWER_STEP[page.form]
       ? getOfficialHeadlines([ANSWER_STEP[page.form]!]).catch(softFail("uscis-processing-times/[form]/page.headline", {} as Awaited<ReturnType<typeof getOfficialHeadlines>>))
@@ -641,7 +642,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const optNow = optQuarters.at(-1);
   // The category with the most waiting answers for the closed section.
   const topCategory = categoryRows[0];
-  const categoryLine = topCategory && topCategory.pending !== null ? `${formatInt(topCategory.pending)} work permit applications were waiting under ${i765CategoryCode(topCategory.code) ?? topCategory.code}: ${i765CategoryName(topCategory.code, topCategory.description)}.` : "USCIS's counts for each eligibility category.";
+  const categoryLine = topCategory && topCategory.pending !== null ? `${formatInt(topCategory.pending)} work permit applications were waiting under ${i765CategoryCode(topCategory.code) ?? topCategory.code} (${i765CategoryName(topCategory.code, topCategory.description)}).` : "USCIS's counts for each eligibility category.";
   const optLine = optTimes ? optPostedLine(optTimes.readings) : null;
   const firstCards = pendingNow ? pendingTotals(pendingNow.series["initial-all"]!) : null;
   // This week's approvals against last week's, from the same sample. A failed read loses only that part.
@@ -1400,10 +1401,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   ) : null;
 
   // For a form with no posted time and no median, the newest quarter's pile is the answer.
-  const pileWords =
+  const quarterPile =
     page.noTime && newest && newest.pending !== null && newest.completed !== null
       ? `USCIS posts no processing time for the ${page.form}. At the end of ${quarterLabel(newest.slot.fy, newest.slot.quarter)}, ${formatInt(newest.pending)} were waiting, and in that quarter it completed ${formatInt(newest.completed)}.`
       : null;
+  // A waiver form with no quarterly row of its own: what's waiting, from USCIS's waiver report.
+  const waiverPile = page.noTime && waiverForm ? waiverWaiting(waivers, waiverForm) : null;
+  const pileWords = quarterPile ?? (waiverPile ? `USCIS posts no processing time for the ${page.form}. At the end of ${waiverPile.quarter}, ${formatInt(waiverPile.waiting)} were waiting.` : null);
   // The page's answer as a line for a group chat; only a dated answer is shared.
   const shareWords = h1b
     ? `${h1b.sentence.slice(0, -1)}, as of its ${formatAsOf(h1b.published) ?? h1b.published} posting.`
@@ -2311,7 +2315,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {page.form === "I-485" ? <FormPicture form="card" title="What it ends with" /> : null}
         </div>
       ) : null}{" "}
-      {page.postedOnly ? (
+      {page.postedOnly && !page.noTime ? (
         <FinePrint summary="Why there's no median here" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
             <KeepWhole>{`USCIS's quarterly workbook, which gives most forms a median and a count of cases waiting, has no row of its own for the ${page.form}. The time its processing-times page posts is its only figure for it.`}</KeepWhole>
@@ -2320,7 +2324,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : page.noTime ? (
         <FinePrint summary="Why there's no processing time here" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
-            <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and its quarterly workbook gives no median for it. The counts above are what it does publish.`}</KeepWhole>
+            <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and it publishes no median for it. The counts above are what it does publish.`}</KeepWhole>
           </p>
         </FinePrint>
       ) : categories.length > 0 ? (
@@ -2381,7 +2385,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
   <GuidesFor page={`/uscis-processing-times/${page.slug}`} />{" "}
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : []), ...(asylumMonths.length ? ["uscis-asylum-office-months"] : []), ...(fearMonths.length ? ["uscis-fear-office-months"] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(waiverForm ? ["uscis-waivers"] : []), ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : []), ...(asylumMonths.length ? ["uscis-asylum-office-months"] : []), ...(fearMonths.length ? ["uscis-fear-office-months"] : [])]}
   />
         </>
       }

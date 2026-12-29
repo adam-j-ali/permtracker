@@ -311,7 +311,7 @@ export default async function TpsPage() {
           })}
         </ul>{" "}
         <div className="mt-6">
-          <Link href="/uscis-case-status" className={buttonVariants({ variant: "default", size: "lg" })}>
+          <Link href="/uscis-case-status/i-821" className={buttonVariants({ variant: "default", size: "lg" })}>
             <KeepWhole>Check an I-821 receipt</KeepWhole>
             <ArrowRightIcon weight="bold" aria-hidden="true" />
           </Link>{" "}
@@ -526,6 +526,7 @@ export default async function TpsPage() {
         currentHref={PATH}
         reading={[
           { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's median and backlog, quarter by quarter" },
+          { href: "/uscis-case-status/i-821", label: "I-821 case status", note: "how TPS cases have ended, and your receipt" },
           { href: "/daca", label: "DACA renewal", note: "when to file a DACA renewal, and how long it takes" },
           { href: "/humanitarian-parole", label: "Humanitarian parole", note: "which programs ended, paused or still take requests" },
           { href: "/refugee-admissions", label: "Refugee admissions", note: "the ceiling and who has arrived" },

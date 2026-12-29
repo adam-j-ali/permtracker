@@ -134,6 +134,8 @@ export const FEE_SCHEDULE = {
   i129cwEducation: 210,
   /** The Fraud Prevention and Detection Fee, each petition. */
   i129cwFraud: 50,
+  /** $0 for a U petitioner or a T applicant (the form's own entry, read Dec 29 2026). */
+  i192Paper: 1100,
   i212Paper: 1175,
   i407Paper: 0,
   i600aPaper: 920,

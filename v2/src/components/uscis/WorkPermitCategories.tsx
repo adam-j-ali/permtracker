@@ -8,7 +8,7 @@ import type { I765CategoryRow } from "@/lib/db/uscisQuarterly";
 import { meetsFloor } from "@/lib/floors";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { searchRows } from "@/lib/search/rowsHref";
-import { i765CategoryCode, i765CategoryName } from "@/lib/uscisLoads";
+import { I765_LINKS, i765CategoryCode, i765CategoryName } from "@/lib/uscisLoads";
 
 const FIGURE_TH = "px-3 py-3 max-[359px]:px-1.5 text-right text-sm font-bold";
 const count = (n: number | null) => (n === null ? "Not given" : formatInt(n));
@@ -42,10 +42,18 @@ export function WorkPermitCategories({ rows }: { rows: readonly I765CategoryRow[
         rows={rows.map((r) => {
           const code = i765CategoryCode(r.code);
           const share = approvedOf(r)?.words ?? "Not given";
+          const name = keepWhole(i765CategoryName(r.code, r.description));
+          const href = I765_LINKS[r.code];
           return (
             <tr key={r.code}>
               <th scope="row" className="max-sm:align-top">
-                {keepWhole(i765CategoryName(r.code, r.description))}{" "}
+                {href ? (
+                  <Link href={href} className="link inline-flex min-h-11 items-center">
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}{" "}
                 {code ? <span className="whitespace-nowrap font-normal text-soft">{code}</span> : null}{" "}
                 <FoldedFigures across
                   wrap

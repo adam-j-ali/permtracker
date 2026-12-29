@@ -20,6 +20,7 @@ import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { trackerHref } from "@/lib/uscisFormFaces";
 import { HEARING_IN_TIME } from "@/lib/uscis/formNext";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
+import { searchRows } from "@/lib/search/rowsHref";
 
 export interface FormLine {
   key: string;
@@ -67,6 +68,8 @@ export interface FormPage {
    * that and leads with what's waiting and what USCIS completed in the newest quarter.
    */
   noTime?: true;
+  /** Our receipt checks see none of this form's decisions, so its page draws nothing from them. */
+  noSample?: true;
   /**
    * What the workbook's Approved and Denied columns hold, where the form's own footnote says they aren't plain approvals
    * and denials. Absent: "approved" and "denied".
@@ -680,7 +683,7 @@ const PAGES: readonly FormPage[] = [
     name: "Record of Abandonment of Lawful Permanent Resident Status",
     who: "A permanent resident files it to give up that status voluntarily, and USCIS updates its records to show they no longer hold it.",
     lines: [],
-    links: [LOOKUP, HUB],
+    links: [{ href: searchRows("uscis-i407-offices"), label: "I-407s processed at USCIS's offices abroad, fiscal 2017 to 2020" }, LOOKUP, HUB],
     terms: "i-407 i407 abandon give up green card permanent resident status record of abandonment processing time how long",
   },
   {
@@ -703,6 +706,19 @@ const PAGES: readonly FormPage[] = [
     lines: [],
     links: [{ href: "/uscis-processing-times/i-601a", label: "The provisional waiver, filed before leaving for the visa interview" }, LOOKUP, HUB],
     terms: "i-601 i601 waiver of inadmissibility grounds of inadmissibility hardship waiver processing time how long",
+  },
+  {
+    slug: "i-192",
+    form: "I-192",
+    postedOnly: true,
+    noTime: true,
+    noSample: true,
+    name: "Application for Advance Permission to Enter as a Nonimmigrant",
+    // https://www.uscis.gov/i-192
+    who: "Someone who is inadmissible but already has the right documents, or who is applying or petitioning for T or U nonimmigrant status, files it to ask for permission to enter the United States temporarily.",
+    lines: [],
+    links: [{ href: "/uscis-processing-times/i-601", label: "The I-601, the waiver for a visa or green card applicant" }, LOOKUP, HUB],
+    terms: "i-192 i192 advance permission to enter as a nonimmigrant inadmissibility waiver nonimmigrant waiver processing time backlog how many",
   },
   {
     slug: "i-612",
