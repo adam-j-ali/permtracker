@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Fragment } from "react";
 import { CalendarBlankIcon, StudentIcon, SuitcaseIcon } from "@phosphor-icons/react/ssr";
 
@@ -19,6 +20,8 @@ import { getVisaWaits } from "@/lib/db/visaWaits";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { nextInterviewsAt, waitWords } from "@/lib/visaWaits";
+import { theCountry, waitHrefForCountry } from "@/lib/visaWaitCountries";
+import { countriesOf } from "@/lib/consular/postNamed";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -42,6 +45,7 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
   const heading = workPostHeading(post.name);
   const reading = waits?.readings.at(-1) ?? null;
   const shown = nextInterviewsAt(waits?.newest ?? [], post.slug);
+  const countryWaits = waitHrefForCountry(waits?.newest ?? [], countriesOf(post.slug)[0]);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -77,6 +81,14 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
             );
           })}
         </FigureRow>
+      ) : null}
+
+      {countryWaits ? (
+        <p className="mt-3">
+          <Link href={countryWaits.href} className="link inline-flex min-h-11 items-center font-semibold">
+            {`Visa wait times in ${theCountry(countryWaits.country)}`}
+          </Link>
+        </p>
       ) : null}
 
       <HoldsAtPost holds={holds} post={post.slug} />

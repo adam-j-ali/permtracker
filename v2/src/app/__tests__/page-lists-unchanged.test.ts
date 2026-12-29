@@ -163,6 +163,13 @@ vi.mock("@/lib/db/uscisSample", () => ({
     };
   }),
 }));
+vi.mock("@/lib/db/visaWaits", () => ({
+  getVisaWaits: vi.fn(async () => ({
+    readings: ["2026-12-18"],
+    newest: [{ post: "Mumbai (Bombay)", visaClass: "B1/B2", measure: "next", waitText: "2 Months", kind: "value", amount: 2, unit: "month", bound: null, days: 60 }],
+    history: [],
+  })),
+}));
 vi.mock("@/lib/db/eoirCourts", () => ({
   getEoirCourts: vi.fn(async () => ({
     as_of: "2026-11-01",

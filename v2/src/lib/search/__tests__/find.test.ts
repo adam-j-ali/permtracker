@@ -192,6 +192,13 @@ describe("findTarget", () => {
     expect(reads.asked).toEqual([]);
   });
 
+  it("opens a country's visa wait page for a temporary visa's wait, and leaves a green card's to the consulates", async () => {
+    const reads = readsOf(NAMES);
+    await expect(go("india visa wait", reads)).resolves.toEqual({ href: "/visa-wait-times/india", reason: "page" });
+    await expect(go("visa wait times mexico", reads)).resolves.toEqual({ href: "/visa-wait-times/mexico", reason: "page" });
+    expect((await go("immigrant visa interview wait india", reads))?.href).not.toBe("/visa-wait-times/india");
+  });
+
   it("keeps a US state and a city with a USCIS office from the consulate of the same name", async () => {
     await expect(go("Georgia")).resolves.toEqual({ href: "/case-search?state=GA", reason: "search" });
     await expect(go("San Jose")).resolves.toEqual({ href: "/i485-by-field-office/san-jose-california", reason: "page" });

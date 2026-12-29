@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 
 /** What each scope suspends, in the proclamation's terms. */
-const APPLIES: readonly { scope: TravelBanScope; title: string; what: string; tint: CaseStatusTint }[] = [
+export const APPLIES: readonly { scope: TravelBanScope; title: string; what: string; tint: CaseStatusTint }[] = [
   { scope: "full", title: "Listed in full", what: "Immigrant visas and every nonimmigrant (temporary) visa are suspended.", tint: "bad" },
   {
     scope: "partial",

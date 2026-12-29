@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { workWaitRow } from "@/components/consular/workWaitRow";
+import { waitRow } from "@/components/consular/waitRow";
 import { ArticleFigure } from "@/components/content/ArticleFigure";
 import { BarRows } from "@/components/data/BarRows";
 import { getVisaWaits } from "@/lib/db/visaWaits";
@@ -38,7 +38,7 @@ export async function WorkVisaWaitsNow({ country }: { country: string }) {
       }
     >
       <p className="text-base font-semibold">{label}</p>{" "}
-      <BarRows className="mt-3" label={label} max={longest} rows={cells.map((c) => workWaitRow(c, longest, reading, names))} />
+      <BarRows className="mt-3" label={label} max={longest} rows={cells.map((c) => waitRow(c, longest, reading, names))} />
     </ArticleFigure>
   );
 }
