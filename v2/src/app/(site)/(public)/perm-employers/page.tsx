@@ -184,7 +184,7 @@ export default async function PermEmployersPage() {
             button="Search"
             action="/perm-employers#all"
             placeholder="Microsoft, Infosys..."
-            note="Every sponsor, including ones whose cases DOL hasn't published yet."
+            note="Every sponsor, including ones whose cases DOL hasn't published yet. Open one to follow it by email."
             footer={
               <>
                 Have a case number?{" "}

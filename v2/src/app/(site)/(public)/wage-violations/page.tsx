@@ -136,7 +136,15 @@ export default async function WageViolationsPage() {
       <header>
         <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}><KeepWhole>{"Visa wage violations: H-1B, H-2A and H-2B"}</KeepWhole></h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        {board && board.firstFy !== null && board.lastFy !== null ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed">
+            <KeepWhole>
+              {`DOL's Wage and Hour cases show ${money(board.programs.reduce((sum, p) => sum + p.backWages, 0))} in back wages ` +
+                `owed to H-1B, H-2A and H-2B workers, fiscal years ${board.firstFy} to ${board.lastFy}.`}
+            </KeepWhole>
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every Wage and Hour case DOL concluded under the three visa programs, from its own file: the findings and the
           back wages owed to workers.
         </p>{" "}

@@ -102,7 +102,9 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
           <KeepWhole>
             {filed === 1
               ? `DOL's record holds 1 wage request filed in ${label}. ${waiting ? "It's still open." : "It's closed: issued, denied, withdrawn or returned."}`
-              : `DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It still has ${formatInt(waiting)}, and the other ${formatInt(filed - waiting)} ${filed - waiting === 1 ? "is" : "are"} closed: issued, denied, withdrawn or returned.`}
+              : waiting === 0
+                ? `DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. All ${formatInt(filed)} are closed: issued, denied, withdrawn or returned.`
+                : `DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It still has ${formatInt(waiting)}, and the other ${formatInt(filed - waiting)} ${filed - waiting === 1 ? "is" : "are"} closed: issued, denied, withdrawn or returned.`}
           </KeepWhole>
         </p>{" "}
         <NextTool href="/pwd-cases">Look up a wage request</NextTool>

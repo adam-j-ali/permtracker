@@ -55,7 +55,7 @@ export const metadata: Metadata = withSocialCard({
 }, "221g-administrative-processing");
 
 const NO_STATE_TIME =
-  "The State Department gives no time for administrative processing. It says only that it varies with each case.";
+  "The State Department gives no time for a 221(g). Its page, read in July 2026, says it varies with each case.";
 
 function faqs(answer: string | null, passport: number | null) {
   return [

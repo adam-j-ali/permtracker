@@ -7,6 +7,7 @@
  * whether the firm handling their case has done this before.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
@@ -250,6 +251,7 @@ export default async function PermAttorneysPage() {
             </Link>
             .
           </p>
+          <NextTool href="/perm-case-status">Check your case</NextTool>
         </div>
       </section>
       <PageBasics page="perm-attorneys" />{" "}

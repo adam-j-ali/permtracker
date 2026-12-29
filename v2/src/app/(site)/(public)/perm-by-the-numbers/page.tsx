@@ -308,7 +308,12 @@ export default async function PermByTheNumbersPage() {
       <header className="max-w-3xl">
         <PagePicture name="bars" />{" "}
         <h1 className={PAGE_TITLE}>{H1}</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-soft">
+        {coverage ? (
+          <p className="mt-4 text-lg leading-relaxed">
+            {`${formatInt(census.pending)} PERM cases were waiting with DOL on ${longDate(easternDay(coverage.checkedAt))}.`}
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 text-lg leading-relaxed text-soft">
           Totals DOL doesn&rsquo;t publish, added up from its own case records.
         </p>{" "}
         {coverage ? (

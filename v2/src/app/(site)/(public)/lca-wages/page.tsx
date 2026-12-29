@@ -9,6 +9,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { SITE_URL } from "@/lib/constants/site";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { formatDollars, formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import {
@@ -90,6 +91,8 @@ export default async function LcaWagesPage() {
   const hi = stats.p95 !== null ? Math.floor(stats.p95 / width) * width : 0;
   const { bins, below, above } = clampBins(raw, lo, hi);
 
+  const years = [...options.fiscalYears].sort();
+
   const faqSchema = getFAQPageSchema(FAQS);
 
   return (
@@ -108,7 +111,15 @@ export default async function LcaWagesPage() {
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"H-1B salaries by job, state and year"}</KeepWhole>
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        {stats.p50 !== null && years.length ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
+            <KeepWhole>
+              {`The middle yearly pay on ${formatInt(stats.n)} certified H-1B LCAs is ${formatDollars(stats.p50)}, ` +
+                `fiscal years ${years[0]} to ${years.at(-1)}.`}
+            </KeepWhole>
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"What employers said they'd pay H-1B workers, on LCAs DOL certified. Filter by job, state or year."}
           </KeepWhole>{" "}

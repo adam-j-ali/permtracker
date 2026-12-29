@@ -178,7 +178,13 @@ export default async function VisaRefusalsPage() {
       <header>
         <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Why visas are refused</h1>{" "}
-        <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
+        {totals ? (
+          <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-answer="">
+            {`In ${fyLabel(newest)}, officers found ${formatInt(totals.iv_found)} immigrant and ${formatInt(totals.niv_found)} ` +
+              "nonimmigrant visa applications ineligible."}
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 max-w-3xl text-lg leading-relaxed text-muted-foreground">
           The State Department&apos;s yearly count of visa applications found ineligible, by the ground in the law, and how
           many were overcome. Worldwide, {fyLabel(years[0]!)} to {fyLabel(newest)}.
         </p>

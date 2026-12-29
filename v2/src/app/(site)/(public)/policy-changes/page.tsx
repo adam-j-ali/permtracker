@@ -6,7 +6,8 @@ import { ListPages } from "@/components/ui/list-pages";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
-import { shortDate } from "@convex/lib/months";
+import { longDate, shortDate } from "@convex/lib/months";
+import { formatInt } from "@/lib/format";
 import { FinePrint } from "@/components/data/FinePrint";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { DocRow } from "@/components/policy/DocRow";
@@ -129,6 +130,8 @@ export default async function PolicyChangesPage() {
   // The search box's parts; its documents load when someone uses it (src/lib/policySearch.ts).
   const facets = policyFacets(policySearchItems(feed, today));
 
+  const inRegister = ledger.rules + ledger.proposed + ledger.notices + ledger.presidential;
+  const newestRegister = feed.register.map((d) => d.publicationDate).sort().at(-1);
   const explainers = docExplainers();
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
@@ -136,7 +139,12 @@ export default async function PolicyChangesPage() {
       <h1 className={PAGE_TITLE}>
         Policy changes, on the record
       </h1>{" "}
-      <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
+      {inRegister > 0 && newestRegister ? (
+        <p className="mt-5 max-w-3xl text-lg leading-relaxed" data-answer="">
+          {`${formatInt(inRegister)} Federal Register documents on immigration are listed here, the newest published ${longDate(newestRegister)}.`}
+        </p>
+      ) : null}{" "}
+      <p className="mt-3 max-w-3xl text-lg leading-relaxed text-soft">
         <KeepWhole>
           {"Every rule, notice, presidential action, bill and court decision on PERM, work visas, green cards, " +
             "asylum, TPS and citizenship."}

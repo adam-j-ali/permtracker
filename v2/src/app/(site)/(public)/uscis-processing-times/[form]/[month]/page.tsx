@@ -43,7 +43,7 @@ async function sharedMonth(params: Params) {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { page, month } = await sharedMonth(params);
-  const title = formMonthTitle(page.form, month);
+  const title = formMonthTitle(page.form, month, "IOE");
   // No figure: a preview keeps these words for weeks. The text people paste carries the figures, with their day.
   const description = `Where the ${withIoeNumbers(`${page.form} cases`)} filed in ${monthYear(month)} stand: approved, denied or closed, and still open, from our large sample of USCIS receipts.`;
   return {

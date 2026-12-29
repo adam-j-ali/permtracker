@@ -61,6 +61,12 @@ function fyLabel(doc: LayoffDoc): string {
   return yearComplete(y) ? `fiscal year ${y.fy}` : `fiscal year ${y.fy} so far`;
 }
 
+/** The page's headline count, with its fiscal year: the opening line and the description both start with it. */
+function lead(doc: LayoffDoc): string {
+  const y = newestYear(doc);
+  return `${formatInt(y.yes)} of ${formatInt(y.answered)} PERM applications decided in ${fyLabel(doc)} reported a layoff.`;
+}
+
 function span(doc: LayoffDoc): string {
   const y = newestYear(doc);
   return y.from && y.through ? `${longDate(y.from)} to ${longDate(y.through)}` : `fiscal year ${y.fy}`;
@@ -100,11 +106,10 @@ function faqs(doc: LayoffDoc | null) {
 
 export async function generateMetadata(): Promise<Metadata> {
   const doc = await getLayoffDisclosures().catch(softFail("perm-layoff-disclosures/page.getLayoffDisclosures", null));
-  const y = doc ? newestYear(doc) : null;
-  const lead = y && doc ? `${formatInt(y.yes)} of ${formatInt(y.answered)} PERM applications decided in ${fyLabel(doc)} reported a layoff.` : "";
+  const opening = doc ? lead(doc) : "";
   const description = firstThatFits([
-    `${lead} Which employers told DOL about a layoff in the job's occupation, year by year, from DOL's own files.`,
-    `${lead} Which employers said so, from DOL's own files.`,
+    `${opening} Which employers told DOL about a layoff in the job's occupation, year by year, from DOL's own files.`,
+    `${opening} Which employers said so, from DOL's own files.`,
     "Which employers told DOL about a layoff in the job's occupation on their PERM applications, year by year, from DOL's own files.",
   ]);
   return withSocialCard(
@@ -157,7 +162,12 @@ export default async function Page() {
       <header className="max-w-3xl">
         <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Layoffs reported on PERM applications</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        {doc ? (
+          <p className="mt-4 text-lg leading-relaxed" data-answer="">
+            {lead(doc)}
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
           Every PERM application asks whether the employer laid off workers in the job&apos;s occupation, in the area, in the
           six months before filing.
         </p>{" "}

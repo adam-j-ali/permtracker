@@ -155,7 +155,12 @@ export default async function Page() {
       <header className="max-w-3xl">
         <PagePicture name="podium" />{" "}
         <h1 className={PAGE_TITLE}>Fast-growing jobs that get sponsored</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        {jobs.length > 0 ? (
+          <p className="mt-4 text-lg leading-relaxed" data-answer="">
+            {`${formatInt(totals.withPerm)} of ${formatInt(totals.jobs)} Bright Outlook jobs have PERM cases DOL decided ${span}.`}
+          </p>
+        ) : null}{" "}
+        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"Here each Bright Outlook job sits beside the PERM cases DOL decided for it and the H-1B LCAs " +
               "employers filed."}

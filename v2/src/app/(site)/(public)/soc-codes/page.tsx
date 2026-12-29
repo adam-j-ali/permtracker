@@ -8,6 +8,7 @@
  * with its own page, every title page by letter (the A to Z), and every code by group.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -125,6 +126,7 @@ export default async function SocCodesPage() {
           . The code is the one most filings for that title carry in DOL&apos;s files{codes ? ` ${spanText(codes.spans)}` : ""}.
         </p>
       ) : null}{" "}
+      <NextTool href="/tools/wage-levels">Check the wage levels for your job</NextTool>{" "}
       {top.length ? (
         <PageSection id="titles" title="The most filed job titles">
           <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
