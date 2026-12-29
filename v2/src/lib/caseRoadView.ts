@@ -9,6 +9,7 @@ import { likelyLead, permExpected, pwdExpected, type ExpectedWindow } from "@con
 import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase, type RoadStepState, type RoadViewStep } from "@convex/lib/road/caseRoadView";
 import { CASE_TYPE_LABELS, caseTypeOf } from "@convex/lib/perm/workVisa";
 import { whenWords } from "./greenCard/whenWords";
+import { petitionFormOf } from "@convex/lib/perm";
 import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, visaPetitionPending, visaPetitionWindow, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
@@ -264,6 +265,15 @@ const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => isH4Sta
 const FORM_DATED: Partial<Record<EstimateStep, string>> = { i821: "I-821", i821d: "I-821D", n400: "N-400", o1: "I-129", opt: "I-765", k1: "I-129F", i485: "I-485", h4: "I-765", h4Stay: "I-539", i751: "I-751" };
 /** A case on another form is named by its own number. */
 const formDated = (c: object, step: EstimateStep): string | undefined => (step === "other" ? otherCaseForm(c) : FORM_DATED[step]);
+
+/** The form a pending step is waiting on, by its number; null for a step that isn't one. */
+export function formOfStep(c: object, step: CaseRoadStepId): string | null {
+  if (step === "i130") return "I-130";
+  if (step === "i140") return petitionFormOf(c as Parameters<typeof petitionFormOf>[0]);
+  if (step === "i485") return "I-485";
+  const e = ownEstimatesOf(c)?.find((o) => o.step === step);
+  return e ? formDated(c, e.estimate) ?? null : null;
+}
 
 /**
  * What a window on one of those steps is the day of, as a label: the I-751's decision under its biometrics, never the

@@ -5,12 +5,13 @@ import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { FormShares } from "./FormShares";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { estimateOfStep, needsStepFigures, roadStepFacts, roadStepLines, roadStepWindow, type WindowStepId } from "@/lib/caseRoadView";
+import { estimateOfStep, formOfStep, needsStepFigures, roadStepFacts, roadStepLines, roadStepWindow, type WindowStepId } from "@/lib/caseRoadView";
 import { ownStepFigures, stepDayRows, type EstimateStep, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { formatInt } from "@/lib/format";
@@ -60,7 +61,8 @@ export function RoadStepEstimate({
   // The N-400's line is the public office page's own, so that page is where to read the rest of it.
   const officePage = figures?.n400Line && step !== "visaPetition" && roadStepWindow(figures, caseData, step)?.basis === "office-line" ? figures.n400Line : null;
   const href = officePage ? n400OfficeHref(officePage.office) : null;
-  if (!line && !fact && !href && rows.length === 0 && more.length === 0) return null;
+  const form = step === "visaPetition" ? null : formOfStep(caseData, step);
+  if (!line && !fact && !href && rows.length === 0 && more.length === 0 && !form) return null;
   // The step's own reports as a picture, which says the share in its first line; the other steps keep theirs in words.
   const own = answered && !theirs ? rows.find((r) => r.step === step) : undefined;
   const chart = own ? peerHistogram(own.bins, own.days) : null;
@@ -110,7 +112,8 @@ export function RoadStepEstimate({
             ))}
           </FigureRow>
         </Fold>
-      ) : null}
+      ) : null}{" "}
+      {form ? <FormShares form={form} /> : null}
     </div>
   );
 }
