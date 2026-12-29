@@ -124,6 +124,12 @@ export const FEE_SCHEDULE = {
   n600kOnline: 1335,
   /** A child whose adoption is final and who is a child under INA 101(b)(1)(E), (F) or (G), paper or online. */
   n600kAdopted: 0,
+  // The N-336 and N-648, from their own entries in the same edition, read Dec 29 2026.
+  n336Paper: 830,
+  n336Online: 780,
+  /** A hearing after a denied military naturalization (INA 328 or 329), paper or online. */
+  n336Military: 0,
+  n648Paper: 0,
   // Sixteen more form pages' fees, from the same edition, read Dec 14 2026. Each is paper only unless an online figure
   // sits beside it, and $0 is the schedule's own figure for that filing.
   i829Paper: 5000,

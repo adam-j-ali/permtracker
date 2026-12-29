@@ -9,6 +9,7 @@
  * here, and no form is kept on this site.
  */
 
+import { ANNUAL_FEE } from "@/lib/asylumClock";
 import { FEE_SCHEDULE } from "@/lib/perm";
 
 const USCIS = "https://www.uscis.gov";
@@ -16,6 +17,8 @@ const USCIS = "https://www.uscis.gov";
 const READ = "2026-12-14";
 /** The Eastern day the checklist links were read. */
 const CHECKLIST_READ = "2026-12-24";
+/** The Eastern day the I-589's, N-336's and N-648's pages and fees were read. */
+const LATER_READ = "2026-12-29";
 
 /** One fee a form shows: on paper and online where USCIS's schedule prints both. */
 export interface FeeLine {
@@ -55,29 +58,29 @@ export interface FormFacts {
   checklist?: { href: string; read: string; pdf?: boolean };
 }
 
-const fee = (topic: number, lines: readonly FeeLine[], plus?: string): FormFacts["fee"] => ({
+const fee = (topic: number, lines: readonly FeeLine[], plus?: string, read: string = FEE_SCHEDULE.readIso): FormFacts["fee"] => ({
   lines,
   ...(plus ? { plus } : {}),
   source: `${USCIS}/g-1055?topic_id=${topic}`,
   edition: FEE_SCHEDULE.edition,
-  read: FEE_SCHEDULE.readIso,
+  read,
 });
 
-const edition = (slug: string, printed: string, note?: string): FormFacts["edition"] => ({
+const edition = (slug: string, printed: string, note?: string, read: string = READ): FormFacts["edition"] => ({
   printed,
   source: `${USCIS}/${slug}`,
-  read: READ,
+  read,
   ...(note ? { note } : {}),
 });
 
-const filing = (slug: string, href: string, label: string): FormFacts["whereToFile"] => ({
+const filing = (slug: string, href: string, label: string, read: string = READ): FormFacts["whereToFile"] => ({
   href: href.startsWith("http") ? href : `${USCIS}${href}`,
   label,
   source: `${USCIS}/${slug}`,
-  read: READ,
+  read,
 });
 
-const page = (slug: string): FormFacts["page"] => ({ href: `${USCIS}/${slug}`, read: READ });
+const page = (slug: string, read: string = READ): FormFacts["page"] => ({ href: `${USCIS}/${slug}`, read });
 
 const checklist = (href: string, pdf?: boolean): FormFacts["checklist"] => ({
   href: `${USCIS}${href}`,
@@ -511,6 +514,40 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     ),
     // USCIS prints the G-325A's addresses, by where you live, on the form's own page, under Where to File.
     whereToFile: filing("g-325a", "/g-325a", "Where to File, on USCIS's G-325A page"),
+  },
+  "I-589": {
+    page: page("i-589", LATER_READ),
+    edition: edition("i-589", "07/28/26", undefined, LATER_READ),
+    fee: fee(
+      97294,
+      [{ what: "The main applicant only, with the application", paper: S.i589Filing }],
+      `Plus the annual asylum fee, ${usd(ANNUAL_FEE.dollars)} in fiscal year ${ANNUAL_FEE.fiscalYear}, paid online when USCIS sends a notice. The work permit has its own fees.`,
+      LATER_READ,
+    ),
+    // USCIS says who files with it and where on the form's own page, under Where to File.
+    whereToFile: filing("i-589", "/i-589", "Where to File, on USCIS's I-589 page", LATER_READ),
+  },
+  "N-336": {
+    page: page("n-336", LATER_READ),
+    edition: edition("n-336", "04/01/24", undefined, LATER_READ),
+    fee: fee(
+      97351,
+      [
+        { paper: S.n336Paper, online: S.n336Online },
+        { what: "After a denied military naturalization (INA section 328 or 329)", paper: S.n336Military, online: S.n336Military },
+      ],
+      FEE_WAIVER,
+      LATER_READ,
+    ),
+    // USCIS gives online filing and the mailing addresses on the form's own page, under Where to File.
+    whereToFile: filing("n-336", "/n-336", "Where to File, on USCIS's N-336 page", LATER_READ),
+  },
+  "N-648": {
+    page: page("n-648", LATER_READ),
+    edition: edition("n-648", "09/25/24", undefined, LATER_READ),
+    fee: fee(97359, [{ paper: S.n648Paper }], undefined, LATER_READ),
+    // USCIS says to send it with the N-400 or later, on the form's own page, under Where to File.
+    whereToFile: filing("n-648", "/n-648", "Where to File, on USCIS's N-648 page", LATER_READ),
   },
 };
 

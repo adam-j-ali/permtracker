@@ -56,6 +56,8 @@ export const denialReviewOf = (form: string): DenialReview => REVIEW[form] ?? "a
 
 /** The whole deadline after "within": who has to have it, and what a mailed decision or a closed day does to it. */
 const IN_TIME = "within 30 days of the date on the decision (33 if it was mailed). A last day on a weekend or holiday moves to the next working day.";
+/** The whole deadline for a hearing on a denied N-400 (Form N-336), after "within". */
+export const HEARING_IN_TIME = "within 30 days of the day you got the decision (33 if it was mailed). A last day on a weekend or holiday moves to the next working day.";
 const APPEAL = `USCIS must get an appeal or motion (Form I-290B) ${IN_TIME} The letter says which you have.`;
 const A_MOTION = `USCIS must get a motion to reopen or reconsider (Form I-290B) ${IN_TIME}`;
 const MOTION = `There's no appeal. ${A_MOTION}`;
@@ -73,7 +75,7 @@ const DENIED: Readonly<Record<string, string>> = {
   "I-589": "Read the decision letter. It says whether the case goes to immigration court, where a judge can decide it again.",
   "I-601A": "There's no appeal or motion. A new I-601A can be filed. Talk to a lawyer first.",
   "I-821D": "There's no appeal or motion. You can ask again with a new I-821D, after talking to a lawyer.",
-  "N-400": `USCIS must get a hearing request (Form N-336) within 30 days of the day you got the decision (33 if it was mailed). A last day on a weekend or holiday moves to the next working day.`,
+  "N-400": `USCIS must get a hearing request (Form N-336) ${HEARING_IN_TIME}`,
   "N-336": "The next step is federal district court, within 120 days of USCIS's final decision. See a lawyer now.",
 };
 

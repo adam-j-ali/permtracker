@@ -11,7 +11,7 @@ const rows = FEE_GROUPS.flatMap((g) => g.rows);
 describe("the USCIS filing fees page", () => {
   it("lists every form whose fee is on record, once", () => {
     const withFee = Object.entries(FORM_FACTS).filter(([, f]) => f.fee).map(([form]) => form);
-    expect(rows.map((r) => r.form).sort()).toEqual([...withFee, "I-589", "I-907"].sort());
+    expect(rows.map((r) => r.form).sort()).toEqual([...withFee, "I-907"].sort());
   });
 
   it("carries USCIS's schedule and a read day on every row, and the record's own figures", () => {

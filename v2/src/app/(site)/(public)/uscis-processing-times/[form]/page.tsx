@@ -1299,7 +1299,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : (
             <>
               <p className="text-lg leading-relaxed">
-                {keepWhole(`${categories[0]!.label}: `)}
+                {keepWhole(categories[0]!.label)}{": "}
                 <strong>{categories[0]!.text}</strong>
               </p>{" "}
               {categories[0]!.sub ? <p className="text-base text-muted-foreground">{categories[0]!.sub}</p> : null}
@@ -2286,11 +2286,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <p className="max-w-2xl text-base leading-relaxed">
             The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
             processing-times page prints a different figure, the time within which it finished 80% of recent cases, one
-            for each category, so the two rarely match. Both are USCIS&apos;s, and{" "}
-            <Link href="/uscis-processing-times" className="link">
-              the hub
-            </Link>{" "}
-            <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
+            for each category, so the two rarely match. Both are USCIS&apos;s
+            {isI140 ? (
+              <>
+                , and{" "}
+                <Link href="/uscis-processing-times" className="link">
+                  the hub
+                </Link>{" "}
+                <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
+              </>
+            ) : (
+              "."
+            )}
           </p>
         </FinePrint>
       ) : null}{" "}
