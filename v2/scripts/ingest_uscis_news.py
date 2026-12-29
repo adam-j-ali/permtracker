@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""USCIS's newsroom, Policy Manual updates, office closings and form editions, into the policy feed.
+"""USCIS's newsroom, Policy Manual updates, policy memoranda, office closings and form editions, into the policy feed.
 
     python3 scripts/ingest_uscis_news.py                        # fetch and write
     python3 scripts/ingest_uscis_news.py --dry-run              # fetch and print, write nothing
     python3 scripts/ingest_uscis_news.py --from-file feed.rss   # parse a saved copy, then write
 
-WHAT THIS IS. Four USCIS lists, the first three read whole, one request each:
+WHAT THIS IS. Five USCIS lists, the first three read whole, one request each:
 - The All News feed, `www.uscis.gov/news/rss-feed/59144`, the RSS the newsroom
   page itself links to: its newest 250 news releases and alerts, back to late
   2024 when read on Oct 27 2026. If the feed is gone or reads as nothing, the
@@ -29,6 +29,10 @@ WHAT THIS IS. Four USCIS lists, the first three read whole, one request each:
   perm_docs['uscis_form_editions'], which the form pages read; the forms with a page here, G-28 and G-1055 become
   notices, type "Form update", source `uscis-form-updates`. An entry whose words aren't the ones `parse_form_updates`
   knows is marked unread and named in the run's note, so no page prints a day that was guessed.
+- The policy memoranda page, `www.uscis.gov/laws-and-policy/policy-memoranda` (185 on Dec 29 2026, back to 1996): the
+  memos USCIS hands its officers, each a PDF with its day and USCIS's own summary. Read whole once an Eastern day.
+  Type "Policy memorandum", source `uscis-policy-memoranda`, citation the memo's number (PM-602-0201). One USCIS takes
+  off the page keeps its row: being off the list doesn't say it was withdrawn.
 
 Kept (`keep_news`, `keep_policy_manual`): anything that changes a case on a road
 the site follows: work visas and employment-based green cards, family, asylum,
@@ -63,10 +67,11 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_db import Database, et_today, query_dicts, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, et_today, held_as_of, query_dicts, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
 from lib_gov_data import RobotsDisallowed, fetch as gov_fetch  # noqa: E402
 from lib_policy_feed import ensure_table, eastern_day, expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 from lib_warn import is_unreachable  # noqa: E402
@@ -78,6 +83,7 @@ NEWS_URL = f"{HOST}/newsroom/all-news"
 PM_URL = f"{HOST}/policy-manual/updates"
 CLOSINGS_URL = f"{HOST}/about-us/uscis-office-closings"
 FORMS_URL = f"{HOST}/forms/forms-updates"
+MEMOS_URL = f"{HOST}/laws-and-policy/policy-memoranda"
 FORM_PAGES_ROUTE = "/api/revalidate-form-pages"
 AGENCIES = ["U.S. Citizenship and Immigration Services"]
 CRAWL_DELAY_S = 10  # robots.txt, read Oct 27 2026
@@ -87,9 +93,11 @@ NEWS_DATASET = "policy-notices-uscis"
 PM_DATASET = "policy-notices-uscis-pm"
 CLOSINGS_DATASET = "policy-notices-uscis-closings"
 FORMS_DATASET = "policy-notices-uscis-forms"
+MEMOS_DATASET = "policy-notices-uscis-memos"
 NEWS_TYPE = "USCIS announcement"
 PM_TYPE = "Policy Manual update"
 FORM_TYPE = "Form update"
+MEMO_TYPE = "Policy memorandum"
 CADENCE = "Every 30 minutes"
 
 # BUDGETS, FROM USCIS'S OWN POSTING GAPS (measured Oct 27 2026 on the lists
@@ -104,11 +112,14 @@ PM_MAX_AGE_DAYS = 101
 # The closings page can stand for weeks with every office open, so its freshness is the day it was read, not its own date.
 CLOSINGS_MAX_AGE_DAYS = 4
 FORMS_MAX_AGE_DAYS = 4  # the same: weeks can pass with no new edition
+MEMOS_MAX_AGE_DAYS = 4  # the same: months can pass with no new memo
+MEMOS_A_PAGE = 100
+MEMO_PAGES = 10  # far past the two it has, so a broken "last page" can't run on
 
 ABSTRACT_CHARS = 600
-# Nothing on either list is older than 2013 or dated ahead of today by more
+# Nothing on the lists is older than April 1996 (a policy memo) or dated ahead of today by more
 # than a day or two; a year outside that is a typo, dropped and named.
-EARLIEST = dt.date(2000, 1, 1)
+EARLIEST = dt.date(1990, 1, 1)
 DATE_SLACK_DAYS = 3
 # A list whose rows parse this badly has changed shape: write nothing.
 MIN_PARSED_SHARE = 0.9
@@ -253,6 +264,39 @@ def parse_listing_html(text: str) -> list[dict]:
     items = drop_implausible(items, "newsroom page")
     check_rows(len(blocks), items, "newsroom page", "a linked title and a plausible date")
     return items
+
+
+# A memo's number as its file is named: PM-602-0201, and PM-602-201 on the November 4 2026 one.
+MEMO_NUMBER = re.compile(r"PM-(\d{3})-0*(\d{1,4})(\.\d+)?(?!\d)", re.I)
+
+
+def parse_memos(text: str) -> tuple[list[dict], bool]:
+    """One page of the policy memoranda list, and whether another follows it."""
+    blocks = re.split(r'<div class="views-row[ "]', text)[1:]
+    items: list[dict] = []
+    for b in blocks:
+        a = re.search(r'(?is)<h3[^>]*>.*?<a href="([^"]+\.pdf)"[^>]*>(.*?)</a>', b)
+        when = re.search(r'<time datetime="([^"]+)"', b)
+        title = listing_text(re.sub(r'(?is)<span class="extra-info.*?</span>', "", a.group(2))) if a else ""
+        if not (when and title):
+            continue
+        href = htmllib.unescape(a.group(1))
+        name = re.sub(r"(?i)\.pdf$", "", urllib.parse.unquote(href.rsplit("/", 1)[-1]))
+        m = MEMO_NUMBER.search(name)
+        body = re.search(r'(?is)views-field-body">\s*<div class="field-content">(.*?)</div>', b)
+        items.append({
+            "title": title,
+            "url": href if href.startswith("http") else HOST + href,
+            "day": eastern_day(when.group(1)),
+            "summary": listing_text(body.group(1)) if body else "",
+            "number": f"PM-{m.group(1)}-{int(m.group(2)):04d}{m.group(3) or ''}" if m else None,
+            "file": re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:80],
+        })
+    items = drop_implausible(items, "policy memoranda")
+    check_rows(len(blocks), items, "policy memoranda", "a linked PDF, a title and a plausible date")
+    if len(items) < len(blocks):
+        log(f"policy memoranda: {len(blocks) - len(items)} left out, with no PDF or no day of their own")
+    return items, 'rel="next"' in text
 
 
 PM_KINDS = {"policy alert": "Policy alert", "technical update": "Technical update"}
@@ -662,6 +706,22 @@ def pm_rows(items: list[dict]) -> list[dict]:
     return rows
 
 
+def memo_rows(items: list[dict]) -> list[dict]:
+    """Every memo on the list: it's USCIS's own short list of what its officers follow, so nothing is left out."""
+    return [{
+        "document_number": f"uscis-memo-{(i['number'] or i['file']).lower()}",
+        "publication_date": i["day"],
+        "type": MEMO_TYPE,
+        "title": i["title"],
+        "abstract": cut_at_word(i["summary"]),
+        "html_url": i["url"],
+        "agencies": AGENCIES,
+        "topics": topics_of(i["title"], i["summary"]),
+        "citation": i["number"],
+        "pdf_url": i["url"],
+    } for i in items]
+
+
 def closing_rows(page: dict) -> tuple[list[dict], list[str]]:
     """A notice for each day of each nationwide closing, and the ones whose day couldn't be read."""
     names = dict(CLOSING_KINDS.values())
@@ -837,6 +897,29 @@ def read_forms(held: dict | None, fetch=fetch_url, sleep=time.sleep, *, most: in
     return out
 
 
+def read_memos(fetch=fetch_url, sleep=time.sleep) -> Outcome:
+    """The policy memoranda, every page of them. One page unread leaves the whole list for the next run."""
+    out = Outcome("policy memoranda", MEMOS_DATASET)
+    try:
+        for page in range(MEMO_PAGES):
+            if page:
+                sleep(CRAWL_DELAY_S)
+            items, more = parse_memos(fetch(f"{MEMOS_URL}?items_per_page={MEMOS_A_PAGE}&page={page}"))
+            out.items += items
+            if not more:
+                break
+    except LostStructure as e:
+        out.status, out.note, out.items = "broken", str(e), []
+    except Exception as e:  # noqa: BLE001
+        kind = trouble(e)
+        if kind is None:
+            raise
+        out.status, out.items = "refused" if kind == "refused" else "broken", []
+        out.note = f"policy memoranda unread ({describe(e)})"
+    out.rows = memo_rows(out.items)
+    return out
+
+
 def take_closings(out: Outcome, page: dict) -> None:
     out.rows, unread = closing_rows(page)
     out.items = [{"day": page["updated"], **x} for x in page["nationwide"] + page["offices"]]
@@ -924,9 +1007,10 @@ def detect(raw: str) -> str:
 # ---------------------------------------------------------------------------
 
 SOURCE_OF = {NEWS_DATASET: "uscis-news", PM_DATASET: "uscis-policy-manual", CLOSINGS_DATASET: "uscis-news",
-             FORMS_DATASET: "uscis-form-updates"}
+             FORMS_DATASET: "uscis-form-updates", MEMOS_DATASET: "uscis-policy-memoranda"}
 LABEL_OF = {NEWS_DATASET: "USCIS newsroom", PM_DATASET: "USCIS Policy Manual updates",
-            CLOSINGS_DATASET: "USCIS office closings", FORMS_DATASET: "USCIS form updates"}
+            CLOSINGS_DATASET: "USCIS office closings", FORMS_DATASET: "USCIS form updates",
+            MEMOS_DATASET: "USCIS policy memoranda"}
 BUDGET_OF = {NEWS_DATASET: NEWS_MAX_AGE_DAYS, PM_DATASET: PM_MAX_AGE_DAYS, CLOSINGS_DATASET: CLOSINGS_MAX_AGE_DAYS}
 
 
@@ -971,6 +1055,13 @@ def store_forms(db, o: Outcome) -> None:
         o.note = "; ".join(x for x in (o.note, "form pages refresh refused") if x)
 
 
+def store_memos(db, o: Outcome) -> None:
+    """Stamped with the day the list was read: months pass with no new memo."""
+    o.written = write_notices(db, o.rows, source=SOURCE_OF[o.dataset]).written
+    stamp_freshness(db, o.dataset, as_of=et_today(), source=LABEL_OF[o.dataset], cadence="Daily",
+                    note=f"{len(o.items)} on the list, {o.written} written", max_age_days=MEMOS_MAX_AGE_DAYS)
+
+
 def store(db, o: Outcome) -> None:
     """Write one list's kept rows and stamp its freshness from the newest item
     on the whole list (the source is alive whatever this site keeps)."""
@@ -1002,7 +1093,8 @@ def finish(db, outcomes: list[Outcome], started: float, dry_run: bool) -> int:
 
     for o in outcomes:
         if o.status == "ok":
-            {CLOSINGS_DATASET: store_closings, FORMS_DATASET: store_forms, ALERTS_KEY: store_alerts}.get(o.dataset, store)(db, o)
+            {CLOSINGS_DATASET: store_closings, FORMS_DATASET: store_forms, MEMOS_DATASET: store_memos,
+             ALERTS_KEY: store_alerts}.get(o.dataset, store)(db, o)
     written = sum(o.written for o in outcomes)
     parts = [f"{o.name}: {len(o.rows)} kept of {len(o.items)}, {o.written} written" + (f" ({o.note})" if o.note else "")
              if o.status == "ok" else f"{o.name}: {o.note}" for o in outcomes]
@@ -1060,6 +1152,10 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
             if outcomes:
                 sleep(CRAWL_DELAY_S)
             outcomes.append(read_forms(held, fetch, sleep, most=FORMS_PAGES if dry_run else FORMS_FIRST_PAGES))
+        if only == "memos" or (only is None and (db is None or held_as_of(db, MEMOS_DATASET) != et_today())):
+            if outcomes:
+                sleep(CRAWL_DELAY_S)
+            outcomes.append(read_memos(fetch, sleep))
         held = read_doc(db, ALERTS_KEY) if db is not None else None
         if only == "alerts" or (only is None and (held or {}).get("read_on") != et_today()):
             if outcomes:
@@ -1074,7 +1170,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fetch and print, write nothing")
     ap.add_argument("--from-file", help="a saved copy of the feed, the newsroom page, the Policy Manual updates page or the office closings page")
-    ap.add_argument("--only", choices=["news", "pm", "closings", "forms", "alerts"], help="read one list")
+    ap.add_argument("--only", choices=["news", "pm", "closings", "forms", "memos", "alerts"], help="read one list")
     a = ap.parse_args()
     return run(dry_run=a.dry_run, from_file=a.from_file, only=a.only)
 

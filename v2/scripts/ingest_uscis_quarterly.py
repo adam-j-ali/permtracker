@@ -185,7 +185,7 @@ from lib_uscis_sheets import (  # noqa: E402
     workbook_sheets,
 )
 from lib_db import (  # noqa: E402
-    Database, et_today, insert_rows, note_pages_changed, query_rows, read_doc, record_run, rows_of, stamp_freshness,
+    Database, et_today, held_as_of, insert_rows, note_pages_changed, query_rows, read_doc, record_run, rows_of, stamp_freshness,
     write_doc,
 )
 
@@ -2928,17 +2928,6 @@ def describe(p: Parsed) -> str:
 def stamp_moves_forward(held: str | None, run: str) -> bool:
     """Whether a run's newest quarter may be stamped: never over a newer stamp already held."""
     return held is None or run >= held
-
-
-def held_as_of(db: Database, dataset: str) -> str | None:
-    """The as-of day the health check holds for a dataset, or None when it holds none yet."""
-    try:
-        got = rows_of(db.execute("SELECT as_of FROM data_freshness WHERE dataset = ?", [dataset]))
-    except Exception as exc:  # noqa: BLE001 - only "no such table" is an honest empty
-        if "no such table" in str(exc).lower():
-            return None
-        raise
-    return str(got[0][0]) if got and got[0][0] else None
 
 
 def main(argv: list[str] | None = None) -> int:
