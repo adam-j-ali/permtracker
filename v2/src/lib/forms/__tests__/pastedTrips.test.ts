@@ -32,6 +32,29 @@ describe("readPastedTrips", () => {
     expect(r.unread.map((u) => u.why)).toEqual(["No departure before this arrival"]);
   });
 
+  it("takes a day trip in order, departure first", () => {
+    const r = readPastedTrips("2025-06-03 Arrival\n2025-06-03 Departure");
+    expect(r).toMatchObject({ trips: [{ left: "2025-06-03", returned: "2025-06-03" }], unread: [] });
+  });
+
+  it("takes the arrival first on a day someone came back and left again", () => {
+    const r = readPastedTrips("2025-06-20 Arrival\n2025-06-03 Departure\n2025-06-03 Arrival\n2025-05-01 Departure");
+    expect(r.trips).toEqual([
+      { left: "2025-05-01", returned: "2025-06-03" },
+      { left: "2025-06-03", returned: "2025-06-20" },
+    ]);
+    expect(r.unread).toEqual([]);
+  });
+
+  it("walks three ends on one day: back, out, back", () => {
+    const r = readPastedTrips("2025-05-01 Departure\n2025-06-03 Departure\n2025-06-03 Arrival\n2025-06-03 Arrival");
+    expect(r.trips).toEqual([
+      { left: "2025-05-01", returned: "2025-06-03" },
+      { left: "2025-06-03", returned: "2025-06-03" },
+    ]);
+    expect(r.unread).toEqual([]);
+  });
+
   it("names what it can't read", () => {
     const r = readPastedTrips("02/30/2025 03/15/2025\n2025-03-10 2025-03-01\n2025-01-01 Japan\n3/4/25 3/9/25", "month-first");
     expect(r.trips).toEqual([]);

@@ -81,7 +81,7 @@ export default function N400PhysicalPresencePage() {
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"N-400 physical presence calculator: your days outside the US"}</KeepWhole>
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>
             {"For the N-400 you need 913 days in the US out of the last five years, or 548 out of three if married to " +
               "a U.S. citizen. Add your trips to count yours."}

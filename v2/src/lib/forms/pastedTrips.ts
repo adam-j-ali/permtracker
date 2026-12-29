@@ -76,18 +76,24 @@ export function readPastedTrips(text: string, chosen: DayOrder | null = null): P
     }
   }
 
-  // A departure and an arrival on one day are a day trip, so the departure comes first.
-  ends.sort((a, b) => (a.day !== b.day ? (a.day < b.day ? -1 : 1) : Number(a.arrival) - Number(b.arrival)));
+  // On one day the order follows from where the person is: with a trip open the arrival comes first (back, and perhaps
+  // gone again), else the departure (a day trip).
+  const days = [...new Set(ends.map((e) => e.day))].sort();
   let out: (typeof ends)[number] | null = null;
-  for (const end of ends) {
-    if (!end.arrival) {
-      if (out) unread.push({ line: out.line, why: "No arrival after this departure" });
-      out = end;
-    } else if (out) {
-      trips.push({ left: out.day, returned: end.day });
-      out = null;
-    } else {
-      unread.push({ line: end.line, why: "No departure before this arrival" });
+  for (const day of days) {
+    const left = ends.filter((e) => e.day === day);
+    while (left.length > 0) {
+      const wanted = left.findIndex((e) => e.arrival === (out !== null));
+      const [end] = left.splice(Math.max(0, wanted), 1) as [(typeof ends)[number]];
+      if (!end.arrival) {
+        if (out) unread.push({ line: out.line, why: "No arrival after this departure" });
+        out = end;
+      } else if (out) {
+        trips.push({ left: out.day, returned: end.day });
+        out = null;
+      } else {
+        unread.push({ line: end.line, why: "No departure before this arrival" });
+      }
     }
   }
   if (out) unread.push({ line: out.line, why: "No arrival after this departure" });
