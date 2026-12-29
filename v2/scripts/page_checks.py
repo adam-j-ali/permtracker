@@ -155,6 +155,8 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         # Not a page check either: a sentence that put a deadline ahead ("comments close November 9") goes wrong
         # by itself the day after, with no push to catch it, so it's read against today's date each morning.
         {"key": "deadlines", "title": "Deadlines written as ahead after the day passed", "cmd": [py, "scripts/audit_passed_deadlines.py"], "limit": 60},
+        # The apps that may sign in publish where they're answered; our list is compared with theirs.
+        {"key": "connector-clients", "title": "Apps that may sign in", "cmd": [py, "scripts/check_connector_clients.py"], "limit": 180},
         {"key": "axe", "title": "Accessibility (axe, WCAG AA)", "cmd": ["node", "scripts/audit_axe.mjs", base, *swept, *workers], "limit": 900},
         {"key": "phone", "title": "Phone widths (overflow, text size, tap size, split names)", "cmd": ["node", "scripts/phone_sweep.mjs", base, *swept, *workers], "limit": 900,
          # A page with nothing wrong prints a line too; the report keeps the lines with findings.
