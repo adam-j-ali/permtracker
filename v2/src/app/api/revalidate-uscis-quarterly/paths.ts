@@ -53,6 +53,7 @@ export const USCIS_QUARTERLY_PAGES = [
   "/h1b-employers",
   "/h1b-lottery-odds",
   "/lca-cases",
+  "/seasonal-cases",
   "/perm-queue",
   "/self-petition",
   "/tools/i140-trends",
