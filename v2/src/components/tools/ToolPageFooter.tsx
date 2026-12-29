@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -31,8 +32,9 @@ export interface ToolPageFooterProps {
   guide?: { href: string; label: string };
 }
 
-/** A page ends with a few related reads, never a wall of links. */
-const MAX_READING = 3;
+/** A page ends with a few related reads on cards, never a wall of them; the rest are links in the line below. */
+const MAX_CARDS = 3;
+const LINE_LINK = "link inline-block py-2.5 text-base font-bold";
 const COLUMNS: Record<number, string> = { 1: "", 2: "sm:grid-cols-2", 3: "md:grid-cols-3" };
 
 export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
@@ -42,8 +44,8 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
         <section className="mt-12">
           <h2 className={SECTION_TITLE}>The rules behind these numbers</h2>
           {/* As many columns as links, so a third link never sits alone under two with an empty space beside it. */}
-          <ul className={cn("mt-6 grid gap-x-8 gap-y-6", COLUMNS[Math.min(reading.length, MAX_READING)])}>
-            {reading.slice(0, MAX_READING).map((r) => (
+          <ul className={cn("mt-6 grid gap-x-8 gap-y-6", COLUMNS[Math.min(reading.length, MAX_CARDS)])}>
+            {reading.slice(0, MAX_CARDS).map((r) => (
               <li key={r.href} className="flex">
                 <Link
                   href={r.href}
@@ -65,17 +67,25 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
               </li>
             ))}
           </ul>{" "}
-          {guide ? (
-            <p className="mt-4">
-              <Link href={guide.href} className="link inline-block py-2.5 text-base font-bold">
-                {guide.href.startsWith("/blog/") ? "The article: " : "The guide: "}
-                {keepWhole(guide.label)}
-              </Link>
+          {guide || reading.length > MAX_CARDS ? (
+            <p className="mt-4 flex flex-wrap gap-x-8">
+              {guide ? (
+                <Link href={guide.href} className={LINE_LINK}>
+                  {guide.href.startsWith("/blog/") ? "The article: " : "The guide: "}
+                  {keepWhole(guide.label)}
+                </Link>
+              ) : null}{" "}
+              {reading.slice(MAX_CARDS).map((r) => (
+                <Fragment key={r.href}>
+                  <Link href={r.href} className={LINE_LINK}>
+                    {keepWhole(r.label)}
+                  </Link>{" "}
+                </Fragment>
+              ))}
             </p>
           ) : null}
         </section>
       ) : null}
-
     </>
   );
 }
