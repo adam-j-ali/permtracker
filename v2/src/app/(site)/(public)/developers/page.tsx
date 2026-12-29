@@ -25,7 +25,6 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Fragment } from "react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 
 import { API_LIVE_DAILY_CAP, API_PLANS, GRANTABLE_SCOPES, SCOPE_LABELS } from "@convex/lib/apiPlans";
 import { RETRY_DELAYS_MS, WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS } from "@convex/lib/webhookSign";
@@ -49,6 +48,7 @@ import { tagIcon } from "@/components/developers/tagIcon";
 import { webApiSchema } from "@/components/developers/webApiSchema";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
+import { NextTool } from "@/components/tools/NextTool";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -278,9 +278,7 @@ export default function DevelopersPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           {keepWhole("PERM, H-1B, USCIS, visa bulletin and court records as JSON. A key is free.")}
         </p>{" "}
-        <Link href="/settings?tab=api-keys" className={`${buttonVariants()} mt-4`}>
-          Get a free key
-        </Link>{" "}
+        <NextTool href="/settings?tab=api-keys">Get a free key</NextTool>{" "}
         <p className="mt-3 text-base text-soft">
           For Claude, ChatGPT or Cursor, use the{" "}
           <Link href="/developers/mcp" className="link inline-block py-2.5">

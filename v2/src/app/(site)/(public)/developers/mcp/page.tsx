@@ -18,6 +18,7 @@ import { tagIcon } from "@/components/developers/tagIcon";
 import { webApiSchema } from "@/components/developers/webApiSchema";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
+import { NextTool } from "@/components/tools/NextTool";
 import { FoldCaret } from "@/components/data/Fold";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -269,7 +270,8 @@ export default function McpServerPage() {
             API terms
           </Link>
           .
-        </p>
+        </p>{" "}
+        <NextTool href="/settings?tab=api-keys">Get a free key</NextTool>
       </section>
 
       <section className="mt-12" aria-labelledby="questions">

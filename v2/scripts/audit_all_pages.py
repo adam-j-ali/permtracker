@@ -283,13 +283,13 @@ NO_NEXT_STEP: dict[str, str] = {
     "/signup": "it is the sign-up form",
     "/case-search": "it is the search",
     "/perm-case-status": "it is the lookup; the result carries the alert",
+    "/uscis-case-status": "it is the lookup; the result carries the alert",
     "/contact": "its form is the step",
     "/reviews": "its form is the step",
     "/email-preferences": "its form is the step",
     "/app": "installing the app is the step",
     "/badges": "copying a badge is the step",
     "/open-data": "downloading a file is the step",
-    "/developers": "getting a free key is the step",
     "/press": "written for reporters: the figures and the contact are the step",
 }
 
