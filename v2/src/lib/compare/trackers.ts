@@ -211,7 +211,7 @@ export const PERM_TRACKER: Tracker = {
     bulletin: { mark: "yes", note: "Every bulletin since October 2014, most back to June 2005", evidence: { url: `${OURS}/visa-bulletin` } },
     forms: {
       mark: "yes",
-      note: `A page for each of ${formsWithFacts} USCIS forms with its fee from USCIS's fee schedule, its edition date and where to file, beside USCIS's own processing times quarter by quarter. For an N-400, each field office's page says when yours is likely decided at three speeds that office has worked at, beside what the same sum said before`,
+      note: `A page for each of ${formsWithFacts} USCIS forms with its fee from USCIS's fee schedule, its edition date and where to file, beside USCIS's own processing times quarter by quarter. For an N-400, each field office's page says when yours is likely decided at three speeds that office has worked at, how it ranks for someone filing now, whether its line grows, and what the same sum said before`,
       evidence: { url: `${OURS}/uscis-processing-times` },
     },
     community: { mark: "yes", note: "Applicants' green card timelines, their PERM dates checked against DOL, and consular interview reports with 221(g) requests. No forum", evidence: { url: `${OURS}/green-card-timelines` } },

@@ -32,7 +32,7 @@ import { getIceDetention } from "@/lib/db/iceDetention";
 import { getDisclosureStats } from "@/lib/db/publicData";
 import { occupationSlugs } from "@/lib/db/reference";
 import { getStateProfiles, profilesForWindow } from "@/lib/db/states";
-import { getI130Offices, getI485Offices, getCitizenshipWaits } from "@/lib/db/uscisQuarterly";
+import { getI130Offices, getI485Offices, getN400Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { warnMonth } from "@/lib/db/warn";
 import { courtHref, COURTS_PATH } from "@/lib/eoirCourts";
@@ -151,7 +151,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
 
   const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms] = await Promise.all([
     getUscisPosted(),
-    getCitizenshipWaits(),
+    getN400Offices(),
     getI130Offices(),
     getI485Offices(),
     getEoirCourts().catch(softFail("immigration-by-state/courts", undefined)),

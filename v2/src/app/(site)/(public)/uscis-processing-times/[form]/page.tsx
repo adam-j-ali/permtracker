@@ -88,7 +88,7 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES, shortDate } from "@convex/lib/months";
-import { getHistoricalMedians, getI130Offices, getCitizenshipWaits, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
@@ -604,7 +604,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-130"
       ? getI130Offices().catch(softFail("uscis-processing-times/[form]/page.i130Offices", null))
       : page.form === "N-400"
-        ? getCitizenshipWaits().catch(softFail("uscis-processing-times/[form]/page.n400Offices", null))
+        ? getN400Offices().catch(softFail("uscis-processing-times/[form]/page.n400Offices", null))
         : Promise.resolve(null),
     // USCIS's own count of cases past its target time, and the I-765's pending files by days waited. A failed read loses only its line or section.
     page.postedOnly ? Promise.resolve([]) : getNetBacklog().catch(softFail("uscis-processing-times/[form]/page.getNetBacklog", [])),

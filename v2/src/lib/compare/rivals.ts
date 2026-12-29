@@ -2397,9 +2397,8 @@ export const RIVALS: readonly Tracker[] = [
     here: [{ href: "/n400-by-field-office", label: "Your N-400 at your field office" }],
     dataFrom: "USCIS's quarterly N-400 counts by field office and monthly national totals",
     beatsUs: [
-      "The offices with the shortest wait if you file today, ranked. Ours compares offices by USCIS's posted time",
-      "Military N-400s as a choice of their own. Ours leaves members of the military out",
-      "A month-by-month projection of an office's backlog. Ours shows the counts that have happened",
+      "A place in line and a window for a military N-400. Ours counts those waiting and gives no month",
+      "A month-by-month projection of an office's backlog. Ours says where another year like the last one leaves it",
     ],
     strengths: [
       "A place in line for an N-400 and a window of likely months, on one screen",

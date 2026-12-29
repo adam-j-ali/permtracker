@@ -583,14 +583,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "n400-by-field-office",
     llms: "data",
     about:
-      "When an N-400 (citizenship application) is likely decided, by the day it was filed and the USCIS field office it's at: the months a quarter, half and four in five of the people still waiting from that day are decided by, at three speeds the office has really worked at. With every office's posted time, the filing month it's halfway through, how many are waiting and decided a month, the country's decisions by month, and what the same sum would have said on past quarter ends beside what happened. Built from USCIS's quarterly counts by office, its monthly report and our own checks of N-400 receipts.",
+      "When an N-400 (citizenship application) is likely decided, by the day it was filed and the USCIS field office it's at: the months a quarter, half and four in five of the people still waiting from that day are decided by, at three speeds the office has really worked at. With every office's posted time, the filing month it's halfway through, how many are waiting and decided a month, which offices are fastest and slowest for someone filing now, where the line is growing, the N-400s of members of the military, the country's decisions by month, and what the same sum would have said on past quarter ends beside what happened. Built from USCIS's quarterly counts by office, its monthly report and our own checks of N-400 receipts.",
   },
   {
     path: "/n400-by-field-office/chicago-illinois",
     llms: "data",
     family: "One page per USCIS field office for the N-400",
     about:
-      `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
+      `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, how long someone filing now waits there against the other offices, whether its line grows, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
   },
   {
     path: "/immigration-by-state",
