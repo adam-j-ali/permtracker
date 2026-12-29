@@ -144,15 +144,15 @@ export function yearsSentence(y: CaseYears, forms: string, subject: string): str
   const whole = wholeYears(y);
   const last = whole.at(-1);
   if (!last || whole.length < MIN_WHOLE_YEARS) return null;
-  for (const [key, what] of [["approved", "Approvals"], ["received", "Applications received"]] as const) {
-    const before = whole.slice(0, -1).filter((r) => r[key] !== null);
-    const now = last[key];
+  for (const did of ["approved", "received"] as const) {
+    const before = whole.slice(0, -1).filter((r) => r[did] !== null);
+    const now = last[did];
     if (now === null || before.length < 2) continue;
-    const mean = before.reduce((n, r) => n + r[key]!, 0) / before.length;
+    const mean = before.reduce((n, r) => n + r[did]!, 0) / before.length;
     if (mean <= 0 || Math.abs(now / mean - 1) < MOVED) continue;
     const [from, to] = [before[0]!.fy, before.at(-1)!.fy];
     const span = to - from + 1 === before.length ? `from FY${from} to FY${to}` : `in the ${before.length} whole years between FY${from} and FY${to}`;
-    return `${what} at ${subject} averaged ${formatInt(Math.round(mean))} ${forms} a year ${span}: FY${last.fy} had ${formatShare(Math.abs(now / mean - 1))} ${now > mean ? "more" : "fewer"}.`;
+    return `${subject[0]!.toUpperCase()}${subject.slice(1)} ${did} an average of ${formatInt(Math.round(mean))} ${forms} a year ${span}. In FY${last.fy} it ${did} ${formatShare(Math.abs(now / mean - 1))} ${now > mean ? "more" : "fewer"}.`;
   }
   return null;
 }
