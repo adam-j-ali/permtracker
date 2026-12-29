@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
-import { openForms } from "@convex/lib/formTimeline";
+import { isOtherForm, openForms } from "@convex/lib/formTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
@@ -211,7 +211,13 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
 const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
 /** What a person can share here, as the lead names it. */
-const SHARED_CASES = ["an I-140", "an I-485", ...openForms().map((f) => f.one), ...(ASYLUM_TIMELINES_OPEN ? ["an asylum case (I-589)"] : [])];
+const SHARED_CASES = [
+  "an I-140",
+  "an I-485",
+  ...openForms().filter((f) => !isOtherForm(f.id)).map((f) => f.one),
+  ...(ASYLUM_TIMELINES_OPEN ? ["an asylum case (I-589)"] : []),
+  ...(openForms().some((f) => isOtherForm(f.id)) ? ["another USCIS form"] : []),
+];
 
 /** Where the asylum timelines' own figures are: this page's are green card cases alone. */
 const ASYLUM_LINE = (
