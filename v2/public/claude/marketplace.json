@@ -8,7 +8,11 @@
   "plugins": [
     {
       "name": "permtracker",
-      "source": "./",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/adam-j-ali/permtracker.git",
+        "path": "v2/claude-plugin"
+      },
       "description": "US green card and work visa records from permtracker.app: DOL case status and decision estimates, the PERM queue, visa bulletins, USCIS processing times and figures, consulates, immigration courts, employer and law firm records, and filing dates and deadlines from your own dates."
     }
   ],

@@ -140,7 +140,7 @@ describe("the legal entity", () => {
     expect(JSON.parse(read("sdk", "package.json")).author).toMatch(/^PERM Tracker /);
     expect(read("sdk-python", "pyproject.toml")).toContain('name = "PERM Tracker"');
     expect(JSON.parse(read("claude-plugin", ".claude-plugin", "plugin.json")).author.name).toBe(TRADE_NAME);
-    expect(JSON.parse(read("claude-plugin", ".claude-plugin", "marketplace.json")).owner.name).toBe(TRADE_NAME);
+    expect(JSON.parse(read("public", "claude", "marketplace.json")).owner.name).toBe(TRADE_NAME);
   });
 
   it("is the name the morning trust check looks for on the binding documents", () => {

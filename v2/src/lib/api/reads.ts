@@ -527,6 +527,9 @@ export async function readBulletin(month?: string | null): Promise<ReadResult<Re
   }
   const parse = (v: string | null | undefined) => (v ? JSON.parse(v) : null);
   const m = r.bulletin_month as string;
+  // The next month's bulletin is out before its month starts, and an answer dated ahead of today reads as a mistake.
+  const starts = `${m}-01`;
+  const today = easternDay(Date.now());
   return {
     ok: true,
     data: {
@@ -536,7 +539,7 @@ export async function readBulletin(month?: string | null): Promise<ReadResult<Re
       family: { finalAction: parse(r.family_final_action), datesForFiling: parse(r.family_dates_for_filing) },
       sourceUrl: r.source_url,
     },
-    meta: { source: "U.S. Department of State, Visa Bulletin", asOf: `${m}-01`, url: `${SITE_URL}/visa-bulletin/${m}` },
+    meta: { source: "U.S. Department of State, Visa Bulletin", asOf: starts < today ? starts : today, url: `${SITE_URL}/visa-bulletin/${m}` },
   };
 }
 

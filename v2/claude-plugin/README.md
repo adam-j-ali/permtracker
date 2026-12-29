@@ -28,10 +28,10 @@ Every answer names its source and day. Dates worked out from yours are estimates
 
 ## Install
 
-In Claude Code, from the folder that holds `claude-plugin`:
+In Claude Code:
 
 ```text
-/plugin marketplace add ./claude-plugin
+/plugin marketplace add https://permtracker.app/claude/marketplace.json
 /plugin install permtracker@permtracker
 ```
 

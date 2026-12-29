@@ -24,6 +24,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { SITE_URL } from "@/lib/constants/site";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -68,6 +69,18 @@ const connectGuides = (receiptNote: string) => [
     docs: "https://code.claude.com/docs/en/mcp",
   },
   {
+    name: "Claude Code plugin",
+    where: "The same tools, with commands for the common questions.",
+    steps: [
+      "Run these two commands in your terminal, then start Claude Code.",
+      "Type /permtracker:when 2026-02-15 to see when a PERM case filed that day is likely to be decided. The others are case, bulletin, times, employer and deadline.",
+    ],
+    paste: `claude plugin marketplace add ${SITE_URL}/claude/marketplace.json
+claude plugin install permtracker@permtracker`,
+    key: `In Claude Code, type /plugin configure permtracker@permtracker and paste it${receiptNote}.`,
+    docs: "https://code.claude.com/docs/en/plugins/install",
+  },
+  {
     name: "ChatGPT",
     where: "On the web. A work account may need your admin to allow it.",
     steps: [
@@ -94,6 +107,18 @@ const connectGuides = (receiptNote: string) => [
     key: `Add "headers": { "Authorization": "Bearer YOUR_KEY" } beside the url.`,
     docs: "https://cursor.com/docs/mcp",
   },
+  {
+    name: "VS Code",
+    where: "In the editor, with GitHub Copilot.",
+    steps: [
+      "Open the Command Palette, run Chat: Open Customizations and pick MCP Servers.",
+      "Choose Add Server, then HTTP, and paste the address below.",
+      "Type permtracker as the server ID, then choose Global and Copilot Global.",
+    ],
+    paste: MCP_URL,
+    key: "VS Code has no box for one in these steps, so it uses the shared limit.",
+    docs: "https://code.visualstudio.com/docs/agent-customization/mcp-servers",
+  },
 ];
 
 export default function McpServerPage() {
@@ -103,7 +128,7 @@ export default function McpServerPage() {
     { q: "Do I need a key?", a: `No${receiptNote}. A free key gives your assistant its own limits instead of the shared one.` },
     { q: "Is it free?", a: "Yes, with and without a key." },
     { q: "Can it change anything?", a: "No. Every tool only reads." },
-    { q: "Which assistants work?", a: "Claude on the web, desktop and phone, Claude Code, ChatGPT and Cursor are shown here. Any assistant that connects to a remote MCP server over HTTP can use the same address." },
+    { q: "Which assistants work?", a: "Claude on the web, desktop and phone, Claude Code, ChatGPT, Cursor and VS Code are shown here. Any assistant that connects to a remote MCP server over HTTP can use the same address." },
   ];
 
   return (
