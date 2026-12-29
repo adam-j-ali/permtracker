@@ -5,7 +5,7 @@
  * case, presets a page's search, and lets a phone apply its filters together with the count they'd show.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { waitFor, act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
@@ -122,12 +122,13 @@ describe("MasterSearch", () => {
   });
 
   // Owner, Dec 2 2026: many case numbers at once, as one list to sort and filter.
-  it("takes a pasted list of case numbers as one list, keeps the other filters, and empties the box", () => {
+  it("takes a pasted list of case numbers as one list, keeps the other filters, and empties the box", async () => {
     setAddress("?programs=perm");
     render(<MasterSearch />);
     const box = screen.getByRole("searchbox", { name: /^Search by case number/ });
     fireEvent.change(box, { target: { value: "G-100-26120-000010\nG10026120000011, IOE0000000002" } });
     fireEvent.submit(box.closest("form")!);
+    await waitFor(() => expect(window.location.search).toContain("numbers="));
     const params = new URLSearchParams(window.location.search);
     expect(params.get("numbers")).toBe("G-100-26120-000010,G-100-26120-000011,IOE0000000002");
     expect(params.get("programs")).toBe("perm");

@@ -33,6 +33,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Pagination, PER_PAGE_OPTIONS, useNarrowScreen } from "@/components/ui/pagination";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
+import { afterPaint } from "@/lib/afterPaint";
 import { KIND_NOUN } from "@/lib/search/suggestTypes";
 import {
   addressOf,
@@ -352,11 +353,14 @@ export function MasterSearch({
   const box = (
     <CaseSearchBox
       value={query.text ?? ""}
-      onSearch={(w) => {
-        show(withTyped(query, w));
-        // With the page's own figures between, the answer is further down: the list comes into view.
-        if (between) listTop.current?.scrollIntoView?.({ block: "start" });
-      }}
+      onSearch={(w) =>
+        // The press is drawn first: the search redraws the filters, the counts and the list.
+        afterPaint(() => {
+          show(withTyped(query, w));
+          // With the page's own figures between, the answer is further down: the list comes into view.
+          if (between) listTop.current?.scrollIntoView?.({ block: "start" });
+        })
+      }
       className="mt-6 sm:mt-8"
       label={label}
       note={note}
