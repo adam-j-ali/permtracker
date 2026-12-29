@@ -305,7 +305,7 @@ export const SECTIONS: DataNavSection[] = [
   s("first-in", "I-485", "First in, first out?", "/uscis-first-in-first-out"),
   // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
-  s("uscis-account-reader", "I-485", "Your USCIS account updates", "/uscis-account-reader"),
+  s("uscis-account-reader", "I-485", "USCIS API case tracker", "/uscis-account-reader"),
   s("nvc-times", "Consulate", "NVC processing times", "/nvc-processing-times"),
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),

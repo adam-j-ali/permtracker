@@ -1288,14 +1288,14 @@
  {
   "slug": "uscis-account-reader",
   "path": "/uscis-account-reader",
-  "title": "Read your USCIS account updates",
-  "label": "Each account update by date, with what its code is known to mean.",
+  "title": "USCIS API case tracker",
+  "label": "Every update in your USCIS account, silent ones too, with what each code means.",
   "shot": "uscis-account-reader.png",
   "crop": [
    0,
    0,
-   2336,
-   1270
+   2240,
+   1218
   ],
   "viewport": 1440
  },

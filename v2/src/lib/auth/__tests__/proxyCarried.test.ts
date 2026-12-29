@@ -12,7 +12,7 @@ vi.mock("convex/nextjs", () => ({ fetchMutation: vi.fn() }));
 vi.mock("@convex-dev/auth/nextjs/server", () => ({
   convexAuthNextjsMiddleware:
     (handler: (r: NextRequest, ctx: unknown) => Promise<Response | undefined>) => async (request: NextRequest) =>
-      (await handler(request, { convexAuth: { isAuthenticated: async () => true } })) ?? NextResponse.next(),
+      (await handler(request, { convexAuth: { getToken: async () => "t", isAuthenticated: async () => true } })) ?? NextResponse.next(),
   createRouteMatcher: (paths: string[]) => (request: NextRequest) => paths.includes(new URL(request.url).pathname),
   // The real helper: the route's own path and query replace the request's.
   nextjsMiddlewareRedirect: (request: NextRequest, route: string) => {

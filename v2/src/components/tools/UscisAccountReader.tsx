@@ -9,6 +9,7 @@ import { TimelinePictureSvg } from "@/components/tools/TimelinePictureSvg";
 import { TimelinePictures } from "@/components/tools/TimelinePictures";
 import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { AccountAnswerLinks } from "@/components/uscis/AccountAnswerLinks";
 import { AccountFindings } from "@/components/uscis/AccountFindings";
 import { AccountInput } from "@/components/uscis/AccountInput";
 import type { TimelineInput } from "@/lib/communityTimeline";
@@ -21,11 +22,13 @@ import type { PasteSource } from "@/lib/uscis/pastedAnswers";
 import { PASTED_SAVE_PATH, PASTED_SIGN_IN_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
 import { detailWords } from "@/lib/uscis/pastedDetails";
 import { readPaste } from "@/lib/uscis/pastedInput";
-import { SECTION_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
 
 /**
- * Paste what your own USCIS account shows, or choose its files; see each update by date with what its code is known to mean, share it as a
- * picture per form, and add them to your timeline if you want to.
+ * Two steps: open your case at USCIS from its receipt number (AccountAnswerLinks), then paste what it shows, or choose
+ * its files. Each update shows by date with what its code is known to mean; share it as a picture per form, and add
+ * them to your timeline if you want to.
  *
  * NOTHING LEAVES THE BROWSER. The paste is read by src/lib/uscis/accountReader.ts in this tab: no request carries any
  * of it, nothing is stored, and the box and the results are marked so analytics never records them (`ph-no-capture`).
@@ -55,17 +58,37 @@ function foundLine(cases: number, updates: number): string {
   return updates === 0 ? c : `${updates} ${updates === 1 ? "update" : "updates"} on ${c}`;
 }
 
+/** Made-up updates for the example: an I-485 on its usual way, one line an update, as a case page copies. */
+const EXAMPLE_PASTE = "I-485  IAF  03/04/2026\nI-485  FTA0  04/01/2026\nI-485  FTA1  06/09/2026\nI-485  FTA0  08/18/2026";
+
+/** A step's number and title: the two are a sequence, so they're numbered. */
+function StepTitle({ id, n, children }: { id: string; n: number; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className={cn(CARD_TITLE, "flex items-center gap-3")}>
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center bg-foreground text-lg text-background">
+        {n}
+      </span>{" "}
+      <span>
+        <span className="sr-only">{`Step ${n}: `}</span>
+        {children}
+      </span>
+    </h2>
+  );
+}
+
 const EXAMPLE = exampleCard();
 const EXAMPLE_LAYOUT = layoutPicture(EXAMPLE);
 const EXAMPLE_ALT = pictureAlt(EXAMPLE);
 
-export function UscisAccountReader() {
+/** `help`: what to do when a USCIS page doesn't open or looks strange, drawn under the first step. */
+export function UscisAccountReader({ help }: { help?: React.ReactNode }) {
   const uid = useId();
   const today = easternDay();
   const [sources, setSources] = useState<PasteSource[]>([]);
   const [noRoom, setNoRoom] = useState(false);
   const [prefill, setPrefill] = useState<TimelineInput | null>(null);
   const reading = useMemo(() => readPaste(sources, today), [sources, today]);
+  const isExample = sources.length === 1 && sources[0]!.text === EXAMPLE_PASTE;
   const updates = reading.cases.reduce((n, c) => n + c.updates.length, 0);
   // A picture per form, made in this tab from the reading: never the receipt number, never anything sent.
   const pictures = useMemo(() => picturesFromAccount(reading.cases, today), [reading, today]);
@@ -75,7 +98,9 @@ export function UscisAccountReader() {
     ...(hasOffice ? ["the field office"] : []),
     ...detailWords(reading.reads),
   ];
-  const canSave = saves.length > 0;
+  // The example is made up: it shows how a reading looks, and there's nothing of it to keep.
+  const canSave = saves.length > 0 && !isExample;
+  const canShare = updates > 0 && !isExample;
   const saveToCase = (path: string) => {
     if (carryPasted(reading.reads)) window.location.assign(path);
     else setNoRoom(true);
@@ -83,31 +108,58 @@ export function UscisAccountReader() {
 
   return (
     <div className="ph-no-capture" data-ph-no-capture>
-      <AccountInput
-        sources={sources}
-        onSources={(next) => {
-          setSources(next);
-          setPrefill(null);
-        }}
-        problems={reading.problems}
-        label="Paste what your USCIS account shows"
-        hint={
-          <p className="flex items-start gap-2">
-            <LockSimpleIcon className="mt-0.5 size-4 shrink-0" weight="bold" aria-hidden="true" />
-            <span>It&apos;s read in this browser and sent nowhere. Nothing is saved until you choose to, and a receipt number shows only as its letters and last four digits.</span>
-          </p>
-        }
-      />{" "}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <section id="get" aria-labelledby={`${uid}-get-h`} className="object scroll-mt-28 p-4 sm:p-6">
+          <StepTitle id={`${uid}-get-h`} n={1}>
+            Open your case at USCIS
+          </StepTitle>{" "}
+          <div className="mt-4">
+            <AccountAnswerLinks />
+          </div>{" "}
+          {help}
+        </section>{" "}
+        <section aria-labelledby={`${uid}-paste-h`} className="object p-4 sm:p-6">
+          <StepTitle id={`${uid}-paste-h`} n={2}>
+            Paste what it shows
+          </StepTitle>{" "}
+          <div className="mt-4">
+            <AccountInput
+              sources={sources}
+              onSources={(next) => {
+                setSources(next);
+                setPrefill(null);
+              }}
+              problems={reading.problems}
+              label="Paste what your USCIS account shows"
+              hint={
+                <p className="flex items-start gap-2">
+                  <LockSimpleIcon className="mt-0.5 size-4 shrink-0" weight="bold" aria-hidden="true" />
+                  <span>It&apos;s read in this browser and sent nowhere. Nothing is saved until you choose to, and a receipt number shows only as its letters and last four digits.</span>
+                </p>
+              }
+            />
+          </div>{" "}
+          {sources.length === 0 || isExample ? (
+            <button
+              type="button"
+              className="link mt-2 inline-flex min-h-11 items-center text-base font-semibold"
+              onClick={() => setSources(isExample ? [] : [{ name: null, text: EXAMPLE_PASTE }])}
+            >
+              {isExample ? "Clear the example" : "See an example first"}
+            </button>
+          ) : null}
+        </section>
+      </div>{" "}
 
       <div aria-live="polite" data-testid="reading" className="mt-6">
         {reading.found.length > 0 ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-3">
               <div>
-                <p className="text-base font-semibold">{foundLine(reading.found.length, updates)}</p>{" "}
+                <p className="text-base font-semibold">{`${isExample ? "An example: " : ""}${foundLine(reading.found.length, updates)}`}</p>{" "}
                 <p className="text-sm text-muted-foreground">Every day and time here is Eastern.</p>
               </div>{" "}
-              {canSave || updates > 0 ? (
+              {canSave || canShare ? (
                 <a href={`#${uid}-keep`} className="link inline-flex min-h-11 items-center text-base">
                   Keep it
                 </a>
@@ -116,7 +168,7 @@ export function UscisAccountReader() {
             <div className="mt-4">
               <AccountFindings found={reading.found} today={today} />
             </div>{" "}
-            {canSave || updates > 0 ? (
+            {canSave || canShare ? (
               <div id={`${uid}-keep`} className="mt-8 scroll-mt-28 border-2 border-foreground bg-card p-4 sm:p-5">
                 <p className="font-heading text-lg font-bold">Keep it</p>{" "}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -125,7 +177,7 @@ export function UscisAccountReader() {
                       Save to my case
                     </Button>
                   ) : null}{" "}
-                  {updates > 0 ? (
+                  {canShare ? (
                     <Button type="button" variant={canSave ? "outline" : "default"} onClick={() => setPrefill(timelineFrom(reading.cases))}>
                       Add these to my timeline
                     </Button>
@@ -149,7 +201,7 @@ export function UscisAccountReader() {
                     )}
                   </p>
                 ) : null}{" "}
-                {updates > 0 ? (
+                {canShare ? (
                   <p className="mt-2 text-sm text-muted-foreground">
                     Add to my timeline fills the form below, with no name and no receipt number, and{" "}
                     <Link href="/green-card-timelines" className="link">

@@ -35,7 +35,7 @@ function askOf(form: string): Ask | null {
 }
 
 /** Whether a page about this form can ask for its dates. */
-export const asksForDates = (form: string): boolean => form === "I-129F" || askOf(form) !== null;
+export const asksForDates = (form: string): boolean => askOf(form) !== null;
 
 export function ShareFormDates({
   form,
@@ -49,18 +49,6 @@ export function ShareFormDates({
   className?: string;
 }) {
   const box = cn("max-w-3xl text-base leading-relaxed text-soft", className);
-  // A fiancé(e)'s dates go with the consulate's report, which asks for the I-129F's days too.
-  if (form === "I-129F" && !openForms().some((f) => f.form === form)) {
-    return (
-      <p className={box}>
-        <KeepWhole>{"Had your K-1 interview? "}</KeepWhole>
-        <Link href="/consular-posts" className="link">
-          Pick your consulate
-        </Link>{" "}
-        <KeepWhole>{"and add your I-129F's days with your report."}</KeepWhole>
-      </p>
-    );
-  }
   const ask = askOf(form);
   if (!ask) return null;
   return (
@@ -72,6 +60,13 @@ export function ShareFormDates({
             {" On a green card case? "}
             <Link href={shareTimelineHref()} className="link">
               Add it to that timeline
+            </Link>
+          </>
+        ) : form === "I-129F" ? (
+          <>
+            <KeepWhole>{" Had the K-1 interview? "}</KeepWhole>
+            <Link href="/consular-posts" className="link">
+              Add it on your consulate&apos;s page
             </Link>
           </>
         ) : null}

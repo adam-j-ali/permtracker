@@ -7,6 +7,7 @@ import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { clampPage, Pagination, usePageParam, usePerPage, useQueryParam, writeQuery } from "@/components/ui/pagination";
 import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
+import { NextCodeLine } from "@/components/uscis/NextCodeLine";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { rankFuzzy } from "@/lib/fuzzy";
 import { NOT_LISTED, OBSERVED_CODES, SOURCE_WORDS, searchCodes, type CodeSource } from "@/lib/uscis/accountCodes";
@@ -115,7 +116,8 @@ export function AccountCodeList() {
                 </p>{" "}
                 <div className="mt-1 text-soft">
                   <AccountCodeReading info={c} />
-                </div>
+                </div>{" "}
+                <NextCodeLine form="I-485" code={c.code} className="mt-3" />
               </dd>
             </div>
           );

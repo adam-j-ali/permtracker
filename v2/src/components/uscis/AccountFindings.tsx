@@ -136,7 +136,7 @@ export function AccountFindings({ found, today }: { found: readonly PastedCase[]
             <Facts c={c} today={today} />{" "}
             <Requests requests={c.requests} today={today} />{" "}
             {c.estimate ? <AccountEstimate estimate={c.estimate} today={today} /> : null}{" "}
-            {c.read && updates.length > 0 ? <AccountSteps steps={accountSteps(c.read, c.touched?.silent ? c.touched.on : null, c.touched?.at)} name={caseName(c)} /> : null}{" "}
+            {c.read && updates.length > 0 ? <AccountSteps steps={accountSteps(c.read, c.touched?.silent ? c.touched.on : null, c.touched?.at)} name={caseName(c)} form={c.form} /> : null}{" "}
             <Letters letters={c.letters} id={`${uid}-letters-${i}`} />
           </section>
         );

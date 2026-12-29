@@ -2714,5 +2714,10 @@
     "drawing": "queue",
     "credit": "Drawing: PERM Tracker",
     "alt": "Boxes in line on a conveyor, one of them green"
+  },
+  "changelog/check-your-case-for-silent-updates": {
+    "drawing": "bars",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Five columns of a chart, the last one green"
   }
 }
