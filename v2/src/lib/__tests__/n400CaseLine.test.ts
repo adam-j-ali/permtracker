@@ -7,7 +7,8 @@ import { n400CountsOf } from "@/lib/n400Counts";
 import { estimateN400Line, yearSpeed, type CountryMonth } from "@/lib/n400Line";
 import { countryMonths, countsFor, officeQuarters } from "@/lib/n400Offices";
 import { halfRange } from "@/lib/n400Words";
-import { boundEnd, boundStart, shiftMonth } from "@convex/lib/months";
+import { laneWhen } from "@/lib/greenCard/laneWhen";
+import { boundEnd, boundStart, monthYear, shiftMonth } from "@convex/lib/months";
 import { roadDecisionLine, roadDecisionWindow } from "@convex/lib/digestRoads";
 
 const MONTHS = 26;
@@ -39,6 +40,12 @@ const WITH = figures({ office: "CHI", name: "Chicago", counts: countsFor(COUNTS,
 describe("a saved N-400 is dated as its office's public page dates it", () => {
   const line = estimateN400Line(officeQuarters(COUNTS, "CHI"), countryMonths(COUNTS.country), FILED)!;
   const range = halfRange(line)!;
+
+  it("says the month alone under a road on the home", () => {
+    const facts = { estimate: { step: null }, figures: WITH, courtOpen: false, premiumKept: true, household: false };
+    const month = monthYear(yearSpeed(line)!.half!);
+    expect(laneWhen(CASE as Record<string, unknown>, facts, TODAY, (d) => d)?.text).toBe(`Likely decided around ${month}, at your office's speed of the last 12 months.`);
+  });
 
   it("runs from the soonest speed's half month to the latest's", () => {
     expect(range.to).not.toBeNull();
