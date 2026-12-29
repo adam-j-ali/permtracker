@@ -3,6 +3,7 @@
  * worst hours to land, by hour, weekday, month and terminal, from CBP's Airport Wait Times
  * (scripts/ingest_airport_waits.py). Arrival hours are on the airport's own clock, as CBP prints them.
  */
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -185,7 +186,8 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
     const name = weekdayWords(d);
     return {
       key: String(d),
-      label: name,
+      // Seven names have to stand side by side on a phone.
+      label: name.slice(0, 2),
       value: value ?? 0,
       gap: value === null,
       tip: `${name}\n${value === null ? "Too few passengers to say" : `Non-US passengers: ${waitWords(value)}`}`,
@@ -281,7 +283,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           {(["non", "us"] as const).map((who) => (
             <div key={who}>
-              <h3 className="font-heading text-lg font-bold">{who === "non" ? "Non-US passengers" : "US citizens"}</h3>{" "}
+              <p className="font-heading text-lg font-bold">{who === "non" ? "Non-US passengers" : "US citizens"}</p>{" "}
               <ColumnChart
                 columns={hourColumns(hours, who, who === "non" ? "Non-US passengers" : "US citizens")}
                 tone={who === "non" ? "yellow" : "blue"}
@@ -315,7 +317,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         />
       </FigurePlate>{" "}
       <FigurePlate
-        title="Wait by month since May 2023"
+        title={`Wait by month since ${monthsNon[0]?.label ?? ""}`}
         subject="Each month's average"
         caption="A month still running is hatched."
         source="CBP Airport Wait Times"
@@ -329,7 +331,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
             ] as const
           ).map(([who, columns, tone]) => (
             <div key={who}>
-              <h3 className="font-heading text-lg font-bold">{who}</h3>{" "}
+              <p className="font-heading text-lg font-bold">{who}</p>{" "}
               <ColumnChart
                 columns={columns}
                 tone={tone}
@@ -361,11 +363,14 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
         </h2>{" "}
         <ul className="mt-3 space-y-1">
           {GUIDES.map((g) => (
-            <li key={g.href}>
-              <Link href={g.href} className="link inline-flex min-h-11 items-center font-bold">
-                {keepWhole(g.words)}
-              </Link>
-            </li>
+            <Fragment key={g.href}>
+              {" "}
+              <li>
+                <Link href={g.href} className="link inline-flex min-h-11 items-center font-bold">
+                  {keepWhole(g.words)}
+                </Link>
+              </li>
+            </Fragment>
           ))}
         </ul>{" "}
         <FactRows

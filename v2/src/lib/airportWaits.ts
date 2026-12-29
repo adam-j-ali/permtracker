@@ -116,6 +116,8 @@ export function airportAnswer(a: Airport, recent: Sums | null, hours: readonly U
   const said = `At ${a.code}, non-US passengers waited ${waitWords(wait)} on average from ${dayWords(from)} to ${dayWords(to)}.`;
   if (!pick) return said;
   // "a.m." and "p.m." end their own sentence.
-  const worst = hourWords(pick.worst.hour);
-  return `${said} Best hour to land: ${hourWords(pick.best.hour)}, worst: ${worst}${worst.endsWith(".") ? "" : "."}`;
+  // "3 a.m." stays on one line.
+  const hour = (h: number) => hourWords(h).replace(" ", "\u00a0");
+  const worst = hour(pick.worst.hour);
+  return `${said} Best hour to land: ${hour(pick.best.hour)}, worst: ${worst}${worst.endsWith(".") ? "" : "."}`;
 }
