@@ -211,7 +211,6 @@ export const SECTIONS: DataNavSection[] = [
   s("uscis-case-status", "Your case", "USCIS case status", "/uscis-case-status"),
   s("uscis-blocks", "Your case", "USCIS receipt blocks", "/uscis-receipt-blocks"),
   s("timelines", "Your case", "Reported green card timelines", "/green-card-timelines"),
-  { ...s("state-offices", "Your case", "Offices and courts by state", "/immigration-by-state"), menu: false },
 
   s("pwd-cases", "Wage request", "Wage requests", "/pwd-cases"),
   t("pwd-wait", "Wage request", "Wage request wait", "/tools/pwd-calculator", "How many wage requests sit ahead of yours."),
@@ -317,6 +316,7 @@ export const SECTIONS: DataNavSection[] = [
 
   s("by-state", "Breakdowns", "By state", "/perm-by-state"),
   s("by-city", "Breakdowns", "By city", "/perm-cities"),
+  s("state-offices", "Breakdowns", "Offices and courts by state", "/immigration-by-state"),
   s("by-industry", "Breakdowns", "By industry", "/perm-industries"),
   s("by-country", "Breakdowns", "By citizenship", "/perm-countries"),
 

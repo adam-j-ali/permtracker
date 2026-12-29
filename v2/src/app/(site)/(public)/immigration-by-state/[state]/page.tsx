@@ -314,7 +314,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                     <KeepWhole>N-400 at this office</KeepWhole>
                   </Link>
                 ) : null}
-              </p>
+              </p>{" "}
             </li>
           ))}
         </ul>
@@ -403,7 +403,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                               <Link href={entityHref("employer", e.key)} className="link inline-flex min-h-11 items-center">
                                 {e.label}
                               </Link>{" "}
-                              {`${formatInt(e.count)} filings`}
+                              {`${formatInt(e.count)} filings`}{" "}
                             </li>
                           ))}
                         </ul>
@@ -428,7 +428,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
                                 ) : (
                                   <span>{o.label}</span>
                                 )}{" "}
-                                {`${formatInt(o.count)} filings`}
+                                {`${formatInt(o.count)} filings`}{" "}
                               </li>
                             );
                           })}

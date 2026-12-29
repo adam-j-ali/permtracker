@@ -55,7 +55,7 @@ export default function ImmigrationByStatePage() {
               <Link href={immigrationStatePath(code)} className="link flex min-h-11 flex-col justify-center py-1 font-semibold">
                 {US_STATE_NAMES[code]}
               </Link>{" "}
-              <span className="block text-sm text-muted-foreground">{`${n} field ${n === 1 ? "office" : "offices"}`}</span>
+              <span className="block text-sm text-muted-foreground">{`${n} field ${n === 1 ? "office" : "offices"}`}</span>{" "}
             </li>
           );
         })}
