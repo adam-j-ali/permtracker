@@ -32,6 +32,16 @@ ANOTHER_PROCESS = re.compile(r"\basylum\b|\bi?\W{0,2}(?:589|130|140|485|131|129f
 NOT_THE_STATUS = re.compile(r"\b(?:ead|work\s+permit|i[- ]?765|765|card|bio\w*|finger\w*|advance\s+parole|i[- ]?131)\b|"
                             r"\bcancel\w*|\breschedul\w*", re.I)
 OUTCOMES = ("approved", "denied")
+# The status filed together with its work permit ("I-821D and I-765", "DACA/EAD filed"): that clause is the status's too.
+_WITH_ITS_PERMIT = re.compile(r"\b(daca|tps|i[- ]?821(?:[- ]?d)?)\s*(?:/|\+|&|and)\s*(?:my\s+)?(?:i[- ]?765|ead|work\s+permit)\b", re.I)
+# A renewal of the status is a filing of its form.
+_RENEWED = re.compile(r"\brenewed\s+my\s+(?=(?:daca|tps|i[- ]?821))", re.I)
+# "Back in February" is in February.
+_BACK_IN = re.compile(r"\bback\s+(?=in\s)", re.I)
+# The notice that says USCIS has it, by the day it was sent.
+_NOTICE_SENT = re.compile(r"\breceipt\s+notice\s+(?:was\s+|were\s+)?sent\s+(?:all\s+)?on\b", re.I)
+# Each program's form, as the merge names its days.
+FORMS = {"tps": "i821", "daca": "i821d"}
 # A first filing or a renewal isn't kept, so the word goes before the post is read; "filed my I-485" is read as its filing.
 _KIND_OF_FILING = re.compile(r"\s*\b(?:initial|renewal|re-?registration|application)\b", re.I)
 FILED_THE_FORM = asylum.IN_ITS_WORDS[1][0]
@@ -49,7 +59,8 @@ def read(text: str, posted: dt.date, order: str) -> dict[str, str]:
     program = about(text)
     if not program or ANOTHER_PROCESS.search(text):
         return {}
-    said = post_dates.CLAUSE.sub(lambda m: " " if NOT_THE_STATUS.search(m.group(0)) else m.group(0), text)
+    said = _NOTICE_SENT.sub("received on", _WITH_ITS_PERMIT.sub(r"\1", _RENEWED.sub("filed my ", _BACK_IN.sub("", text))))
+    said = post_dates.CLAUSE.sub(lambda m: " " if NOT_THE_STATUS.search(m.group(0)) else m.group(0), said)
     said = _KIND_OF_FILING.sub("", PROGRAMS[program].sub("I-485", said))
     said = FILED_THE_FORM.sub("I-485 filed", said)
     got = post_dates.read_post(said, posted, "i485", order, partial=True) or {}
@@ -83,6 +94,25 @@ def records(posts: Iterable[dict], salt: str) -> list[dict[str, str]]:
         if case:
             out.append({"source": source, "key": asylum._code(salt, "protection", program, source, sender),
                         "program": program, **case})
+    return out
+
+
+def counted(cases: list[dict], stored: list[dict]) -> list[dict]:
+    """The stored posts as cases for the summaries: the form's filing and decision days under the names a shared TPS or
+    DACA timeline's days have, listed nowhere. A post telling a filing and decision day that a case already holds is that
+    person again and is left out."""
+    told = {(form, c["figures"].get(f"{form}_filed"), c["figures"].get(f"{form}_{outcome}"))
+            for c in cases for form in FORMS.values() for outcome in OUTCOMES}
+    out = []
+    for r in stored:
+        form, outcome = FORMS[r["program"]], r.get("outcome")
+        filed, decided = r.get("filed"), r.get("decided")
+        if filed and decided and (form, filed, decided) in told:
+            continue
+        figures = {f"{form}_filed": filed}
+        if outcome and decided:
+            figures[f"{form}_{outcome}"] = decided
+        out.append({"figures": {k: v for k, v in figures.items() if v}, "sources": [], "shows": False, "adds_nothing": False})
     return out
 
 

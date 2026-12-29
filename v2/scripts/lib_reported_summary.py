@@ -156,6 +156,8 @@ SAVED_STEPS = (
     _s("i821-rfe", "TPS on Form I-821, filed to a request for evidence", "i821_filed", "i821_rfe", "side"),
     _s("i821-denied", "TPS on Form I-821, filed to denied", "i821_filed", "i821_denied", "side"),
     _s("i821d-bio", "DACA on Form I-821D, filed to biometrics", "i821d_filed", "i821d_biometrics", "side"),
+    # Any request: a post gives the two days without saying whether it was a first request or a renewal.
+    _s("i821d", "DACA on Form I-821D, filed to approved", "i821d_filed", "i821d_approved", "side"),
     _s("i821d-first", "DACA on Form I-821D, a first request, filed to approved", "i821d_filed", "i821d_approved", "side",
        round=("i821d_round", "first")),
     _s("i821d-renewal", "DACA on Form I-821D, a renewal, filed to approved", "i821d_filed", "i821d_approved", "side",
