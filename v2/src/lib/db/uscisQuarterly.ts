@@ -347,6 +347,42 @@ export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> =>
 });
 
 // ---------------------------------------------------------------------------
+// The I-130 by office, every quarter
+// ---------------------------------------------------------------------------
+
+export interface OfficeSeries {
+  /** Oldest first. */
+  quarters: { fy: number; quarter: number }[];
+  /** By office code: received, approved, denied and still waiting a quarter, quarter after quarter; null where withheld or not listed. */
+  byCode: Record<string, (number | null)[]>;
+}
+
+/** Every office's I-130 counts in every quarter held from PAGES_FROM_FY, about a hundred rows a quarter. */
+export const getI130OfficeSeries = cache(async (): Promise<OfficeSeries> => {
+  const list = await rows<Record<string, unknown>>(
+    `SELECT fy, quarter, code, all_received, all_approved, all_denied, all_pending
+       FROM uscis_i130_offices WHERE fy >= ? ORDER BY fy, quarter`,
+    [PAGES_FROM_FY],
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  const quarters: OfficeSeries["quarters"] = [];
+  const at = list.map((r) => {
+    const [fy, quarter] = [Number(r.fy), Number(r.quarter)];
+    const last = quarters.at(-1);
+    if (!last || last.fy !== fy || last.quarter !== quarter) quarters.push({ fy, quarter });
+    return quarters.length - 1;
+  });
+  const byCode: OfficeSeries["byCode"] = {};
+  // An office the newest quarter doesn't list is left out, so its blanks never read as withheld cells.
+  const listed = new Set(list.filter((_, i) => at[i] === quarters.length - 1).map((r) => String(r.code)));
+  list.forEach((r, i) => {
+    if (!listed.has(String(r.code))) return;
+    const counts = (byCode[String(r.code)] ??= Array<number | null>(quarters.length * 4).fill(null));
+    counts.splice(at[i]! * 4, 4, num(r.all_received), num(r.all_approved), num(r.all_denied), num(r.all_pending));
+  });
+  return { quarters, byCode };
+});
+
+// ---------------------------------------------------------------------------
 // The N-400 and the I-130 by office
 // ---------------------------------------------------------------------------
 

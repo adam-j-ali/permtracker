@@ -196,7 +196,23 @@ const pointOf = (o: OfficeMonths, filed: string): number =>
 /** Null when the office's last year isn't all printed or there's no year of the country's months. */
 export function estimateN400Line(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): N400Line | null {
   const o = officeMonths(quarters, country);
-  if (!o || o.waiting <= 0) return null;
+  return o ? lineFrom(o, filed) : null;
+}
+
+/**
+ * The office as it stood on a past quarter's end: the counts up to that day and none after. The falling curve is today's
+ * shape stood on that day, because it's the one we've measured (our checks began in November 2026).
+ */
+function standingOn(quarters: readonly N400Quarter[], country: readonly CountryMonth[], on: string): OfficeMonths | null {
+  const known = country.filter((m) => m.month <= on.slice(0, 7));
+  const o = known[known.length - 1]?.month === on.slice(0, 7) ? officeMonths(quarters.filter((q) => q.end <= on), known) : null;
+  if (!o || o.newest !== on) return null;
+  const today = [...country].sort((a, b) => a.month.localeCompare(b.month)).map((m) => m.done);
+  return { ...o, done: today.slice(-o.received.length) };
+}
+
+function lineFrom(o: OfficeMonths, filed: string): N400Line | null {
+  if (o.waiting <= 0) return null;
   const curve = new Curve(o);
   const lastIndex = o.received.length - 1;
   const shift = solve((s) => curve.waiting(s), o.waiting, -lastIndex, lastIndex);
@@ -278,12 +294,9 @@ export interface LineReplay {
 /** The same sum from the quarter ending `on`, beside what the office's own decisions did afterwards. */
 export function replay(quarters: readonly N400Quarter[], country: readonly CountryMonth[], on: string): LineReplay | null {
   const whole = officeMonths(quarters, country);
-  const then = quarters.find((q) => q.end === on);
-  if (!whole || !then || then.pending === null) return null;
-  const cut = monthIndex(on) - whole.first + 1;
-  if (cut < YEAR || cut > whole.received.length) return null;
-  // Today's curve stood on that day: its shape is the one we've measured.
-  const o: OfficeMonths = { ...whole, received: whole.received.slice(0, cut), decided: whole.decided.slice(0, cut), done: whole.done.slice(-cut), waiting: then.pending };
+  const o = standingOn(quarters, country, on);
+  if (!whole || !o) return null;
+  const cut = o.received.length;
   const curve = new Curve(o);
   const middle = curve.where(0.5);
   if (middle === null) return null;
@@ -300,4 +313,37 @@ export function replay(quarters: readonly N400Quarter[], country: readonly Count
   const target = middle - (cut - 0.5);
   const said = pace > 0 ? monthsUntil(curve, o.waiting, target, (n) => n / pace) : null;
   return said === null ? null : { on, said, took: monthsUntil(curve, o.waiting, target, real), since: after.length };
+}
+
+/** How many past quarter ends an answer is shown at. */
+const PAST_ANSWERS = 6;
+
+export interface PastAnswer {
+  /** The last day counted. */
+  on: string;
+  /** The month half of those still waiting from the filing day were decided by, at the speed of the 12 months before. */
+  half: string;
+}
+
+/**
+ * How the answer for one filing day has moved: the same sum from the counts as they stood at each past quarter's end,
+ * oldest first, then from all of them. A quarter's end before the filing day, or one whose counts can't say, is left
+ * out. Empty without today's answer.
+ */
+export function movedAnswer(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): PastAnswer[] {
+  const line = estimateN400Line(quarters, country, filed);
+  const now = line && yearSpeed(line)?.half;
+  if (!line || !now) return [];
+  const newest = { on: `${line.countedTo}-${daysIn(line.countedTo)}`, half: now };
+  const past = quarters
+    .map((q) => q.end)
+    .filter((end) => end >= filed && end < newest.on)
+    .sort()
+    .flatMap((end) => {
+      const o = standingOn(quarters, country, end);
+      const then = o && lineFrom(o, filed);
+      const half = then && yearSpeed(then)?.half;
+      return half ? [{ on: end, half }] : [];
+    });
+  return [...past.slice(-PAST_ANSWERS), newest];
 }

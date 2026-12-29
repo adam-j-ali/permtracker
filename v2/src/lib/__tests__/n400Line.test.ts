@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { shiftMonth } from "@convex/lib/months";
-import { estimateN400Line, monthsToHalf, replay, yearAhead, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
+import { estimateN400Line, monthsToHalf, movedAnswer, replay, yearAhead, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
 import { answerWords, filedMonthWords, growthWords } from "@/lib/n400Words";
 
 const FIRST = "2024-10";
@@ -113,5 +113,20 @@ describe("an answer whose slowest speed reaches no month", () => {
   it("says so outright, for a filing day and for a filing month", () => {
     expect(answerWords(line, "Los Angeles")).toContain(said);
     expect(filedMonthWords(line, "2026-07")).toContain(said);
+  });
+});
+
+describe("movedAnswer", () => {
+  it("answers each quarter's end from the counts up to that day, then from all of them", () => {
+    const counts = office({ "2025-12-31": { pending: 1_000 }, "2026-09-30": { pending: 1_300 } });
+    const answers = movedAnswer(counts, country(), "2025-08-16");
+    expect(answers.map((a) => a.on)).toEqual(["2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30", "2026-11-30"]);
+    // What a later quarter says changes nothing before it.
+    const later = office({ "2026-06-30": { received: 900, decided: 30, pending: 9_000 }, "2026-09-30": { decided: 30 } });
+    expect(movedAnswer(later, country(), "2025-08-16").slice(0, 3)).toEqual(movedAnswer(office(), country(), "2025-08-16").slice(0, 3));
+  });
+
+  it("leaves out a quarter's end before the filing day", () => {
+    expect(movedAnswer(office(), country(), "2026-07-16").map((a) => a.on)).toEqual(["2026-09-30", "2026-11-30"]);
   });
 });
