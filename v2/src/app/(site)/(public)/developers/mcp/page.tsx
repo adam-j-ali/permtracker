@@ -73,7 +73,7 @@ const connectGuides = (receiptNote: string) => [
     where: "The same tools, with commands for the common questions.",
     steps: [
       "Run these two commands in your terminal, then start Claude Code.",
-      "Type /permtracker:when 2026-02-15 to see when a PERM case filed that day is likely to be decided. The others are case, bulletin, times, employer and deadline.",
+      "Type `/permtracker:when 2026-02-15` to see when a PERM case filed that day is likely to be decided. The others are case, bulletin, times, employer and deadline.",
     ],
     paste: `claude plugin marketplace add ${SITE_URL}/claude/marketplace.json
 claude plugin install permtracker@permtracker`,
@@ -171,7 +171,10 @@ export default function McpServerPage() {
               <p className="mt-1 text-base leading-relaxed text-soft">{keepWhole(g.where)}</p>{" "}
               <ol className="mt-3 list-decimal space-y-2 pl-6 text-base leading-relaxed">
                 {g.steps.map((step) => (
-                  <li key={step}>{keepWhole(step)}</li>
+                  <li key={step}>
+                    {/* Backticks mark what the reader types, so it prints as code. */}
+                    {step.split("`").map((part, i) => (i % 2 ? <code key={part} className="font-mono text-sm">{part}</code> : keepWhole(part)))}
+                  </li>
                 ))}
               </ol>{" "}
               <CodeBlock>{g.paste}</CodeBlock>{" "}
