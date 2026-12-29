@@ -12,21 +12,17 @@ import { mapToValidatorFormat, validateCase, type CamelCaseFields } from "@conve
 import { daysBetween } from "@convex/lib/time";
 
 import type { ImportResult } from "./import";
+import { URGENCY_THRESHOLDS } from "./status/urgency";
 
-/** A deadline this many days ahead or fewer is one to look at now. */
-const SOON_DAYS = 30;
-
-/** Where a case's next date stands. The words above a list and the colour beside each row both read this. */
-export type DateStanding = "passed" | "soon" | "later";
-
-const standingOf = (days: number): DateStanding => (days < 0 ? "passed" : days <= SOON_DAYS ? "soon" : "later");
+/** A deadline this many days ahead or fewer is one to look at now: the same line the app's days box turns amber at. */
+const { SOON_DAYS } = URGENCY_THRESHOLDS;
 
 export interface CheckedCase {
   /** The case's place among the rows read, from 0. */
   row: number;
   employer: string;
   job: string;
-  next: { label: string; date: string; days: number; standing: DateStanding } | null;
+  next: { label: string; date: string; days: number } | null;
   /** Each rule a date breaks, in the form's own words. */
   breaks: string[];
 }
@@ -53,14 +49,13 @@ function checkCase(given: ImportResult["valid"][number], row: number, today: str
   const whole = { ...c, ...windows };
   const card = projectCaseForCard({ ...whole, _id: `row-${row}` } as unknown as CardCase, today);
   const { errors } = validateCase(mapToValidatorFormat(whole as CamelCaseFields), { today });
-  const days = card.nextDeadline ? daysBetween(today, card.nextDeadline) : 0;
   return {
     row,
     employer: text(given.employerName),
     job: text(given.positionTitle),
     next:
       card.nextDeadline && card.nextDeadlineLabel
-        ? { label: card.nextDeadlineLabel, date: card.nextDeadline, days, standing: standingOf(days) }
+        ? { label: card.nextDeadlineLabel, date: card.nextDeadline, days: daysBetween(today, card.nextDeadline) }
         : null,
     breaks: [...new Set(errors.map((e) => e.message))],
   };
@@ -69,11 +64,10 @@ function checkCase(given: ImportResult["valid"][number], row: number, today: str
 export function checkCaseList(valid: ImportResult["valid"], today: string): ListCheck {
   const cases = valid.map((c, row) => checkCase(c, row, today));
   const days = (c: CheckedCase) => c.next?.days ?? Number.MAX_SAFE_INTEGER;
-  const standing = (at: DateStanding) => cases.filter((c) => c.next?.standing === at).length;
   return {
     cases: [...cases].sort((a, b) => days(a) - days(b) || b.breaks.length - a.breaks.length),
-    overdue: standing("passed"),
-    soon: standing("soon"),
+    overdue: cases.filter((c) => days(c) < 0).length,
+    soon: cases.filter((c) => days(c) >= 0 && days(c) <= SOON_DAYS).length,
     broken: cases.filter((c) => c.breaks.length > 0).length,
   };
 }

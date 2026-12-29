@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { CircleNotchIcon, WarningIcon } from "@phosphor-icons/react";
 
+import { DeadlineCountdown } from "@/components/cases/DeadlineCountdown";
 import { OWN_CLICK_UNREAD } from "@/components/search/useOwnNumbers";
 import { NextTool } from "@/components/tools/NextTool";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,9 @@ import { FileDrop } from "@/components/ui/file-drop";
 import { PagedTable } from "@/components/ui/paged-table";
 import { analytics } from "@/lib/analytics";
 import type { ImportResult } from "@/lib/import";
-import type { CheckedCase, DateStanding, ListCheck } from "@/lib/listCheck";
+import type { CheckedCase, ListCheck } from "@/lib/listCheck";
 import { cn } from "@/lib/utils";
-import { shortDate } from "@convex/lib/months";
-import { easternDay, formatRelativeDays } from "@convex/lib/time";
+import { easternDay } from "@convex/lib/time";
 
 /** Signs up, then opens the import on the cases page, where the same file is chosen again: no copy of it is kept here. */
 const SAVE_HREF = "/signup?side=managing&next=%2Fcases%3Fopen%3Dimport";
@@ -28,27 +28,8 @@ interface Result {
   leftOut: string[];
 }
 
-/** Red once the day has passed, amber while it's soon, blue after. */
-const STANDING: Record<DateStanding, { page: string; words: string }> = {
-  passed: { page: "bg-destructive", words: "font-bold text-destructive-text" },
-  soon: { page: "bg-data-warn", words: "font-bold text-data-warn-ink" },
-  later: { page: "bg-chart-blue", words: "text-muted-foreground" },
-};
-
-/** The day as a calendar page. */
-function DayPage({ date, standing }: { date: string; standing: DateStanding }) {
-  const [day, year] = (shortDate(date) ?? date).split(", ");
-  const [month, number] = day!.split(" ");
-  return (
-    <time dateTime={date} className="block w-14 shrink-0 border-2 border-foreground bg-background text-center text-sm leading-none">
-      <span className={cn("block border-b-2 border-foreground py-1 font-bold text-black", STANDING[standing].page)}>{month}</span>{" "}
-      <span className="block pt-1.5 text-xl font-bold leading-none tabular-nums">{number}</span>{" "}
-      <span className="block pb-1.5 pt-1 tabular-nums">{year}</span>
-    </time>
-  );
-}
-
 function CaseRow({ c }: { c: CheckedCase }) {
+  const next = c.next ? <DeadlineCountdown deadline={c.next.date} label={c.next.label} /> : <span className="text-sm text-muted-foreground">No date ahead</span>;
   return (
     <tr className="border-b border-border/40 align-top">
       <td className="py-3 pr-4">
@@ -60,22 +41,9 @@ function CaseRow({ c }: { c: CheckedCase }) {
             <span className="min-w-0">{rule}</span>
           </span>
         ))}{" "}
+        <div className="mt-3 sm:hidden">{next}</div>
       </td>
-      <td className="py-3">
-        {c.next ? (
-          <span className="flex items-start gap-3">
-            <DayPage date={c.next.date} standing={c.next.standing} />{" "}
-            <span className="min-w-0">
-              <span className="block font-bold leading-snug">{c.next.label}</span>{" "}
-              <span className={cn("mt-0.5 block text-sm", STANDING[c.next.standing].words)}>
-                {formatRelativeDays(c.next.days)}
-              </span>
-            </span>
-          </span>
-        ) : (
-          <span className="text-sm text-muted-foreground">No date ahead</span>
-        )}{" "}
-      </td>
+      <td className="hidden py-3 sm:table-cell">{next}</td>
     </tr>
   );
 }
@@ -167,7 +135,7 @@ export function CaseListCheck({ children }: { children: ReactNode }) {
               headClassName="border-b-2 border-border"
               columns={[
                 { label: "Case", className: "py-2 pr-4 font-bold", keys: result.check.cases.map((c) => c.employer) },
-                { label: "Next date", className: "w-1/2 py-2 font-bold sm:w-2/5", keys: result.check.cases.map((c) => c.next?.date ?? null) },
+                { label: "Next date", fold: true, className: "w-2/5 py-2 font-bold", keys: result.check.cases.map((c) => c.next?.date ?? null) },
               ]}
               rows={result.check.cases.map((c) => (
                 <CaseRow key={c.row} c={c} />
