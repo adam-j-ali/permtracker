@@ -45,7 +45,7 @@ export interface IssuanceGroup {
 }
 
 /** Issuances in `categories` per country (dim "fsc") or consulate ("post") over `from` through `to`, YYYY-MM inclusive. */
-async function issuedBy(categories: readonly string[], dim: "fsc" | "post", from: string, to: string): Promise<IssuanceGroup[]> {
+async function issuedBy(read: string, categories: readonly string[], dim: "fsc" | "post", from: string, to: string): Promise<IssuanceGroup[]> {
   // SQLite's bare-column rule: with exactly one max() in the query, `key` comes
   // from the row holding the newest month, so the label is State's latest spelling.
   const got = await rows<{ group_key: string; label: string; category: string; n: unknown }>(
@@ -53,15 +53,15 @@ async function issuedBy(categories: readonly string[], dim: "fsc" | "post", from
      WHERE dim = ? AND month >= ? AND month <= ? AND category IN (${categories.map(() => "?").join(",")})
      GROUP BY group_key, category`,
     [dim, from, to, ...categories],
-  ).catch(softFail("visaIssuances.issuedBy", []));
+  ).catch(softFail(`visaIssuances.${read}`, []));
   return got.map((r) => ({ group: r.group_key, label: r.label, category: r.category, n: Number(r.n) }));
 }
 
 /** Employment-category issuances. */
-export const employmentBy = (dim: "fsc" | "post", from: string, to: string) => issuedBy(EMPLOYMENT_CATEGORIES, dim, from, to);
+export const employmentBy = (dim: "fsc" | "post", from: string, to: string) => issuedBy("employmentBy", EMPLOYMENT_CATEGORIES, dim, from, to);
 
 /** Diversity visas (DV, DV1, DV2, DV3 in State's symbols). */
-export const diversityBy = (dim: "fsc" | "post", from: string, to: string) => issuedBy([DIVERSITY_CATEGORY], dim, from, to);
+export const diversityBy = (dim: "fsc" | "post", from: string, to: string) => issuedBy("diversityBy", [DIVERSITY_CATEGORY], dim, from, to);
 
 /** "February 2026". */
 export function monthName(month: string): string {

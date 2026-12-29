@@ -269,5 +269,7 @@
   "/f-1-change-of-status-processing-time",
   "/b-2-extension-processing-time",
   "/reentry-permit-processing-time",
-  "/humanitarian-parole"
+  "/humanitarian-parole",
+  "/refugee-admissions",
+  "/diversity-visa"
 ]
