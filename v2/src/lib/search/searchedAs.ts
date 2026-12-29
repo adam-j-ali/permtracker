@@ -133,7 +133,11 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/tools/pwd-validity": ["is my pwd still valid"],
   "/tools/wage-levels": ["oflc wage search"],
   "/tools/which-green-card": ["which green card can i get", "green card eligibility quiz"],
-  "/uscis-account-reader": ["paste uscis account json", "fta0", "fta0 meaning", "fta0 uscis"],
+  "/uscis-account-reader": [
+    "paste uscis account json", "fta0", "fta0 meaning", "fta0 uscis", "uscis api tracker", "uscis api case tracker", "uscis case api tracker", "api tracker uscis",
+    "uscis api check", "uscis api codes", "uscis event codes", "silent update checker", "silent update tracker",
+    "check silent update",
+  ],
   "/uscis-case-status": ["track my i-797", 
     "uscis case status tracker", "uscis case tracker", "uscis case tracking", "uscis receipt tracker", "uscis receipt tracking",
     "uscis receipt number", "uscis receipt number lookup", "uscis receipt status", "receipt tracker", "receipt number tracker",

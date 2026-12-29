@@ -72,6 +72,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 
 const TITLE = "I-485 by Field Office: Processing Time";
 const DESCRIPTION =
@@ -573,6 +574,7 @@ export default async function I485ByFieldOfficePage() {
 
 
       <StepBothSources here="/i485-by-field-office" groups={["i485"]} foldOnPhone foldOnWide />{" "}
+      <SilentUpdateLink className="mt-10 max-w-3xl" />{" "}
       <PhonePart shutOn="both" title="FAQs" line={`${formatInt(FAQS.length)} questions about the field offices, answered.`} row>
         <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
           <section className="mt-12">

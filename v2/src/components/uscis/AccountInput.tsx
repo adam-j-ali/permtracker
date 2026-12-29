@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { ClipboardTextIcon, FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { easternDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export function AccountInput({ sources, onSources, problems, label = "Paste what
   const typed = sources.find((s) => s.name === null)?.text ?? "";
   const files = sources.filter((s) => s.name !== null);
 
+  const pasteBox = useRef<HTMLTextAreaElement>(null);
   const setTyped = (text: string) => onSources([...(text === "" ? [] : [{ name: null, text }]), ...files]);
   const take = async (list: FileList | null) => {
     const chosen = Array.from(list ?? []);
@@ -47,6 +49,18 @@ export function AccountInput({ sources, onSources, problems, label = "Paste what
     const all = [...kept, ...read].slice(0, MAX_FILES);
     setNote(kept.length + chosen.length > MAX_FILES ? `The first ${MAX_FILES} files were read. Do the rest in another go.` : null);
     onSources([...(typed === "" ? [] : [{ name: null, text: typed }]), ...all]);
+  };
+
+  /** What the person last copied goes into the box. Where the browser says no, the box takes the cursor instead. */
+  const pasteCopied = async () => {
+    const text = await navigator.clipboard.readText().catch(() => "");
+    if (text.trim() !== "") {
+      setNote(null);
+      setTyped(typed === "" ? text : `${typed}\n${text}`);
+    } else {
+      setNote("Your browser didn't hand over what you copied. Press and hold in the box, then choose Paste.");
+      pasteBox.current?.focus();
+    }
   };
 
   return (
@@ -78,6 +92,7 @@ export function AccountInput({ sources, onSources, problems, label = "Paste what
       </Label>{" "}
       <CharLimit max={MAX_SOURCE}>
         <textarea
+          ref={pasteBox}
           id={`${uid}-paste`}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
@@ -97,7 +112,11 @@ export function AccountInput({ sources, onSources, problems, label = "Paste what
           placeholder={'{"data":{"receiptNumber": ...}}\nor lines like: I-485  FTA0  06/01/2026'}
         />
       </CharLimit>{" "}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="button" variant="outline" className="min-h-11 text-base" onClick={() => void pasteCopied()}>
+          <ClipboardTextIcon className="size-5" weight="bold" aria-hidden="true" />
+          Paste what I copied
+        </Button>{" "}
         <label
           htmlFor={`${uid}-files`}
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 border-2 border-foreground bg-card px-4 text-base font-semibold hover:bg-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2"

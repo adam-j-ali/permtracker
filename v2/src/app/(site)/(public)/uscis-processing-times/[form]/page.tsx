@@ -171,6 +171,7 @@ import { formFollow } from "@/lib/monthFollow";
 import { queryStatic } from "@/lib/convexStatic";
 import { sampleMix } from "@/lib/uscisMonthShare";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
+import { SilentUpdateLink } from "@/components/uscis/SilentUpdateLink";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
@@ -2372,6 +2373,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       end={
         <>
+      <SilentUpdateLink className="mt-10 max-w-3xl" />{" "}
       <PageSection id="next" title="Where to go next" foldOnPhone foldOnWide foldLine="Tools for your own case, and every other form.">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
