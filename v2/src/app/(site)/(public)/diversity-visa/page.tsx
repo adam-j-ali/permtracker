@@ -9,6 +9,7 @@ import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
+import { NextTool } from "@/components/tools/NextTool";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -105,7 +106,8 @@ export default async function DiversityVisaPage() {
             </Fragment>
           ))}
           .
-        </p>
+        </p>{" "}
+        <NextTool href="/consular-posts">Find my consulate</NextTool>
       </header>{" "}
       {columns.length ? (
         <>

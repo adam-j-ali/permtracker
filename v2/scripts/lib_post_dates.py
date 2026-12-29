@@ -1528,7 +1528,7 @@ _OWN_WORDS = {
     ("i129", "r1"): r"\br[- ]?1\b(?=[^\n]{0,30}\b(?:visa|petition|status|extension|i-?129|approv\w*|filed)\b)",
     ("i129", "h3"): r"\bh[- ]?3\s+(?:visa|petition|status|extension)\b",
 }
-# The days each form asks (its `dates` there, "afterFiledOn" and so on), as the record names them.
+# The days each form asks (its `dates` there), as the record names them.
 with open(Path(__file__).resolve().parent / "data" / "other_forms.json") as _f:
     _OWN_DAYS = {f["id"]: {"form_" + d.removeprefix("after").removesuffix("On").lower() for d in f["dates"]}
                  for f in json.load(_f)["forms"]}

@@ -521,6 +521,17 @@ export default async function TpsPage() {
           </p>
         </Fold>
       </FoldList>{" "}
+      <p className="mt-8 max-w-3xl">
+        Your country isn&apos;t listed? See which{" "}
+        <Link href="/humanitarian-parole" className="link">
+          humanitarian parole programs
+        </Link>{" "}
+        still take requests, and{" "}
+        <Link href="/refugee-admissions" className="link">
+          how many refugees have been admitted
+        </Link>{" "}
+        this year.
+      </p>{" "}
       <ToolPageFooter
         guide={{ href: "/guides/re-registering-for-tps", label: "Re-registering for TPS" }}
         currentHref={PATH}
@@ -528,8 +539,6 @@ export default async function TpsPage() {
           { href: "/uscis-processing-times/i-821", label: "I-821 processing time", note: "USCIS's median and backlog, quarter by quarter" },
           { href: "/uscis-case-status/i-821", label: "I-821 case status", note: "how TPS cases have ended, and your receipt" },
           { href: "/daca", label: "DACA renewal", note: "when to file a DACA renewal, and how long it takes" },
-          { href: "/humanitarian-parole", label: "Humanitarian parole", note: "which programs ended, paused or still take requests" },
-          { href: "/refugee-admissions", label: "Refugee admissions", note: "the ceiling and who has arrived" },
           { href: "/tools/asylum-clock", label: "Asylum work permit clock", note: "when an asylum applicant can file for a work permit" },
         ]}
       />

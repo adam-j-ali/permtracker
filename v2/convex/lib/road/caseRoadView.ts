@@ -5,7 +5,6 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import otherForms from "../../../scripts/data/other_forms.json";
 import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, otherCaseForm, otherFormNumber, petitionFormOf, travelDocumentOnAsylum, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { eta9089Filed, i485Filed, receivedOnly, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
@@ -23,6 +22,7 @@ import { easternDay } from "../time";
 import { k1MarryEvents } from "../k1Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1PeriodBegun, o1RfeEvents } from "../o1Road";
+import { otherDaysOf } from "../otherForm";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
 import { asylumClaimNext, asylumStanding, claimDecidedOn, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
 import { ASYLEE_RELATIVE_DATE_FIELDS, ASYLEE_RELATIVE_LABELS } from "../asyleeRelative";
@@ -988,8 +988,8 @@ export function i751StepStates(c: RoadCase): Record<I751StepId, RoadStepState> {
  * filing step is called by the form, as an N-400's and a petition's are, so a case says "Now: I-90" before it's filed.
  */
 export function otherRoadOf(c: object): readonly { id: OtherStepId; name: string }[] {
-  const days: readonly string[] = otherForms.forms.find((f) => f.id === (c as { otherForm?: unknown }).otherForm)?.dates ?? [];
-  const has: Partial<Record<OtherStepId, boolean>> = { otherBiometrics: days.includes("afterBiometricsOn"), otherInterview: days.includes("afterInterviewOn") };
+  const asked = new Set(otherDaysOf((c as { otherForm?: unknown }).otherForm).map((d) => d.field));
+  const has: Partial<Record<OtherStepId, boolean>> = { otherBiometrics: asked.has("otherBiometricsDate"), otherInterview: asked.has("otherInterviewDate") };
   return OTHER_ROAD.filter((s) => has[s.id] ?? true).map((s) => (s.id === "otherFiled" ? { id: s.id, name: otherCaseForm(c) } : s));
 }
 
