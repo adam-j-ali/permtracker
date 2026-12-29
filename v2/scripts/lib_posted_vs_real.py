@@ -6,8 +6,11 @@ month was decided. The sample knows each case as of its own day, not on the day 
 one of two things:
 
   measured  the time ran out within CLOSE_DAYS of the sample's day, so today's share is the share on time
-  ceiling   it ran out earlier: the share decided on time can only be at or under today's, so the month says something
-            only when even today's share is short of 80 in 100
+  ceiling   it ran out earlier: the share decided on time can only be at or under today's, so the month is short
+            when even today's share is short of 80 in 100, and otherwise can't be told
+
+Every month whose time has run out keeps a row, the ones that can't be told included: dropping them would leave mostly
+the short ones.
 
 A form whose posted rows differ (by category or office) is judged on the longest of them. Premium processing decides
 some cases in days, which only raises the sample's share, so a form that offers it can be found short and never held.
@@ -33,6 +36,9 @@ DAYS_A_MONTH = 365.25 / 12
 #: Forms left out: a case filed with a green card application often never gets a status of its own once that's approved.
 STUCK_FORMS = ("I-765", "I-131")
 PREMIUM_FORMS = ("I-129", "I-140", "I-539")
+#: A form is usable when this many of its months are judged, and at least half of all whose time has run out.
+JUDGED_MIN = 6
+JUDGED = ("held", "close", "short")
 #: Statuses that aren't a decision.
 OPEN_GROUPS = ("waiting", "rfe")
 
@@ -58,7 +64,8 @@ def runs_out(filed: dt.date, months: float) -> dt.date:
 
 
 def month_row(form: str, month: str, figures: dict, as_of: dt.date, posted: tuple[float, float]) -> dict | None:
-    """One filing month's row, or None when its time hasn't run out, it's too small, or it can't say anything."""
+    """One filing month's row, or None when its time hasn't run out or it's too small. A month that can't be told says
+    why: "aged" (the time ran out too long ago) or "premium" (premium cases raise the share)."""
     f = figures.get(form)
     if not isinstance(f, dict) or f["counted"] < MONTH_FLOOR:
         return None
@@ -73,14 +80,23 @@ def month_row(form: str, month: str, figures: dict, as_of: dt.date, posted: tupl
     lo, hi = (decided, decided) if full else [x / 100 for x in wilson_interval(decided * n, n)]
     middle = runs_out(dt.date.fromisoformat(f"{month}-15"), longest)
     basis = "measured" if (as_of - middle).days <= CLOSE_DAYS else "ceiling"
+    why = None
     if hi < STATED:
         verdict = "short"
-    elif basis == "ceiling" or form in PREMIUM_FORMS:
-        return None
+    elif basis == "ceiling":
+        verdict, why = "cannot tell", "aged"
+    elif form in PREMIUM_FORMS:
+        verdict, why = "cannot tell", "premium"
     else:
         verdict = "held" if lo >= STATED else "close"
     return {"month": month, "months": longest, "range": short != longest, "counted": n, "decided": round(decided, 4),
-            "low": round(lo, 4), "high": round(hi, 4), "full": full, "basis": basis, "verdict": verdict}
+            "low": round(lo, 4), "high": round(hi, 4), "full": full, "basis": basis, "verdict": verdict, "why": why}
+
+
+def usable(rows: list[dict]) -> bool:
+    """Whether a form's months say enough to go on a page."""
+    judged = sum(r["verdict"] in JUDGED for r in rows)
+    return judged >= JUDGED_MIN and judged * 2 >= len(rows)
 
 
 def compare(posted_rows: list[dict], sample: dict, forms: list[str]) -> dict[str, list[dict]]:

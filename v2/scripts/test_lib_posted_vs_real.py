@@ -10,7 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import lib_posted_vs_real as p  # noqa: E402
+import lib_posted_vs_real as p
 
 FAILED: list[str] = []
 
@@ -46,12 +46,18 @@ check("run out, measured, short", (row["basis"], row["verdict"]), ("measured", "
 # The 15th + 183 days is Jul 17 2025: 45 days after is Aug 31.
 check("45 days on is still measured", p.month_row("I-90", "2025-01", JAN, day(2025, 8, 31), (6, 6))["basis"], "measured")
 check("46 days on is a ceiling", p.month_row("I-90", "2025-01", JAN, day(2025, 9, 1), (6, 6))["basis"], "ceiling")
-check("a ceiling above 80 says nothing", p.month_row("I-90", "2025-01", figures(95), day(2026, 1, 1), (6, 6)), None)
+old = p.month_row("I-90", "2025-01", figures(95), day(2026, 1, 1), (6, 6))
+check("a ceiling above 80 can't be told", (old["verdict"], old["why"]), ("cannot tell", "aged"))
 check("measured and held", p.month_row("I-90", "2025-01", figures(95), day(2025, 8, 2), (6, 6))["verdict"], "held")
-check("premium form never held", p.month_row("I-140", "2025-01", figures(95, form="I-140"), day(2025, 8, 2), (6, 6)), None)
+paid = p.month_row("I-140", "2025-01", figures(95, form="I-140"), day(2025, 8, 2), (6, 6))
+check("premium form never held", (paid["verdict"], paid["why"]), ("cannot tell", "premium"))
 check("a sample's margin over 80 is close", p.month_row("I-90", "2025-01", figures(79, whole=0), day(2025, 8, 2), (6, 6))["verdict"], "close")
 check("under the floor", p.month_row("I-90", "2025-01", figures(1, n=29), day(2026, 1, 1), (6, 6)), None)
 check("longest time judged", p.month_row("I-90", "2025-01", JAN, day(2026, 1, 1), (3, 6))["range"], True)
+
+rows = lambda judged, unknown: [{"verdict": "short"}] * judged + [{"verdict": "cannot tell"}] * unknown
+check("usable needs six judged", (p.usable(rows(5, 0)), p.usable(rows(6, 0))), (False, True))
+check("usable needs half judged", (p.usable(rows(6, 6)), p.usable(rows(6, 7))), (True, False))
 
 got = p.compare([posting("2023-12-10", 1), posting("2025-01-10", 6)],
                 {"as_of": "2026-01-01", "by_month": {"2023-12": JAN, "2025-01": JAN}}, ["I-90", "I-765"])
