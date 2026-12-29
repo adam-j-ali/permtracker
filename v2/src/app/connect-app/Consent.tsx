@@ -68,7 +68,7 @@ export function Consent({ request }: { request: AuthorizationRequest }) {
       <h1 className={APP_PAGE_TITLE}>Connect {client.name}</h1>{" "}
       <p className="mt-3 text-base leading-relaxed">
         {client.name} is asking to use your PERM Tracker account,{" "}
-        <b data-private className="break-all">
+        <b data-private className="break-words">
           {user?.email}
         </b>
         . You&apos;ll go back to <b>{new URL(redirectUri).host}</b>.
