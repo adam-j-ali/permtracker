@@ -19,8 +19,6 @@
  * Pure but for `reads`, which the route fills from the database (src/lib/db/findNames.ts) and the tests by hand.
  */
 import { postsHref, postsNamed } from "@/lib/consular/postNamed";
-import { countryWaitHref } from "@/lib/visaWaitCountries";
-import { crossingHref, crossingNamed } from "@/lib/borderWaits";
 import { programKey } from "@/lib/entitySlug";
 import { caseSearchHref, CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
 import { looksLikeReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
@@ -33,6 +31,7 @@ import { batchParam, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 import { MATCH, matchScore } from "./paletteRank";
 import { LEFT_SHOWN, searchToParams, type SearchQuery } from "./query";
 import { questionFor, readsAsQuestion } from "./questions";
+import { shapedPage } from "./shapedPage";
 import { readCourtLine, theCourtPage, type CourtPage } from "./courtPages";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
@@ -40,10 +39,8 @@ import { socAsked, titleAsked } from "./socAsked";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 
-/** A line asking how long a visa interview wait is. */
-const VISA_WAIT_LINE = /\b(?:visas?|appointment)\b.*\bwait|\bwait\w*\b.*\b(?:visas?|appointment)/i;
-/** The words that say the green card side instead. */
-const IMMIGRANT_LINE = /\b(?:immigrant|green ?card|nvc)\b/i;
+/** A line that opens as a question, or says so with a mark. */
+const ASKS = /\?|^(?:what|how|why|when|does|do|can|is|are)\b/i;
 
 /** The longest line read: the search's own cap, applied before anything walks the words. */
 export const FIND_TEXT_MAX = SEARCH_TEXT_MAX;
@@ -212,6 +209,11 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   // A day alone, however it's written: that day's filings.
   const dated = readQuery(line, easternDay());
   if (dated.kind === "date" && dated.href) return { href: dated.href, reason: "day" };
+  // A line that names one page by its shape (a month's bulletin, a form's tracker, a country's visa wait), before the
+  // number rules, which would read "eta 9089" as a receipt cut short.
+  // A question is answered further down, by the page that answers it, whatever page its words are shaped like.
+  const shaped = ASKS.test(line) ? null : shapedPage(line);
+  if (shaped) return { href: shaped.href, reason: "page" };
   // A receipt cut short: 7 to 12 characters open their range of receipts (every number in it the sample checked, with
   // its status), the same page the receipt blocks box opens; any other partial receipt goes to the lookup, whose page
   // says what the whole one looks like.
@@ -222,13 +224,6 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   if (looksLikeReceipt(line) || readPartialReceipt(line).suggestion) {
     return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
   }
-  // A temporary visa's wait in a country ("india visa wait", "visa wait times mexico"): that country's wait page. A
-  // green card interview's wait is the consulates' own pages.
-  const waitCountry = VISA_WAIT_LINE.test(line) && !IMMIGRANT_LINE.test(line) ? postsNamed(line, { consular: true })?.country : null;
-  if (waitCountry) return { href: countryWaitHref(waitCountry), reason: "page" };
-  // A land crossing by its name, or its town or the town across beside a border word ("tijuana border wait").
-  const crossing = crossingNamed(line);
-  if (crossing) return { href: crossingHref(crossing.slug), reason: "page" };
   // The whole line is a consulate's city or a country, before a page or a name that only starts with the word ("India"
   // opened Indianapolis's field office, and "Mumbai" a restaurant).
   const consulates = postsNamed(line);

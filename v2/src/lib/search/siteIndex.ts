@@ -60,6 +60,7 @@ export const MAIN_JOBS: readonly string[] = [
  * "naics" or "nationality" to the page that filters by it.
  */
 export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
+  "/i140-awaiting-visa": "approved i-140 i140 backlog by country waiting for a visa number",
   "/visa-bulletin": "cross-chargeability chargeability spouse country of birth priority date two countries compare visa bulletin countries bulletin history chart eb-2 india vs rest of world over time",
   // Renamed Nov 25 2026 (one name per page): the words people searched under the old names stay findable.
   "/perm-queue": "queue backlog pending waiting in process how many cases ahead line processing time processing times how long perm takes",
