@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { openForms } from "@convex/lib/formTimeline";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { ShareTimelineOnTap } from "@/components/community/ShareTimelineOnTap";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +67,7 @@ export function ShareFormDates({
       <p>
         <KeepWhole>{ask.words}</KeepWhole>
       </p>{" "}
-      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ask.road} office={office} className="mt-2" />
+      <ShareTimelineOnTap sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ask.road} office={office} className="mt-2" />
     </div>
   );
 }

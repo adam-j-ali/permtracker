@@ -19,33 +19,12 @@
  */
 
 import { NVC_ROW_OPEN, tellsNvcRow, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
-import { FORM_TIMELINES, isFormTimeline, tellsFormOffice, type FormTimelineId } from "@convex/lib/formTimeline";
+import { tellsFormOffice } from "@convex/lib/formTimeline";
 import { convexSiteUrl } from "@/lib/convexSite";
-
-const OWN = "pt-timeline-key";
-
-/** What a timeline is: a green card one, or one of the kinds kept apart from them. */
-export type TimelineKind = "green-card" | "asylum" | FormTimelineId;
-export const kindOf = (category: string | null | undefined): TimelineKind => (category === "asylum" || isFormTimeline(category) ? category : "green-card");
-export const APART_KINDS: readonly Exclude<TimelineKind, "green-card">[] = ["asylum", ...FORM_TIMELINES.map((f) => f.id)];
-
-const nameFor = (kind: TimelineKind): string => (kind === "green-card" ? OWN : `pt-${kind}-timeline-key`);
-const APART_NAMES: readonly string[] = APART_KINDS.map(nameFor);
-const forCase = (c: string) => `${OWN}:${c}`;
+import { APART_NAMES, OWN, forCase, nameFor, read, type TimelineKind } from "./timelineKeys";
 
 /** An edit code is 64 characters; the box leaves room for what a paste wraps round it. */
 export const EDIT_KEY_TEXT_MAX = 80;
-
-export const isEditKey = (k: unknown): k is string => typeof k === "string" && /^[0-9a-f]{64}$/.test(k);
-
-function read(name: string): string | null {
-  try {
-    const k = window.localStorage.getItem(name);
-    return isEditKey(k) ? k : null;
-  } catch {
-    return null;
-  }
-}
 
 function write(name: string, k: string | null): void {
   try {
@@ -55,35 +34,6 @@ function write(name: string, k: string | null): void {
     // Private windows and blocked storage: the key lives for this visit only.
   }
 }
-
-/** The key kept for one case's page, if this browser saved a timeline there. */
-export function caseKey(caseNumber: string): string | null {
-  return read(forCase(caseNumber));
-}
-
-/**
- * This browser's own timeline key. A browser that saved one on a case's page before Nov 11 2026 holds it only
- * under that case, so the first such key is taken as its own.
- */
-export function ownKey(): string | null {
-  const own = read(OWN);
-  if (own) return own;
-  try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const name = window.localStorage.key(i);
-      if (name?.startsWith(`${OWN}:`)) {
-        const k = read(name);
-        if (k) return k;
-      }
-    }
-  } catch {
-    // No storage: no saved key.
-  }
-  return null;
-}
-
-/** This browser's own key for one kind of timeline. */
-export const kindKey = (kind: TimelineKind): string | null => (kind === "green-card" ? ownKey() : read(nameFor(kind)));
 
 /** Keep a key after a save: as this browser's own of its kind, and under the case when the timeline names one. */
 export function rememberKey(k: string, caseNumber: string | null, kind: TimelineKind = "green-card"): void {

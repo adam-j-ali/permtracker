@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { ownKey } from "@/components/community/timelineClient";
+import { ownKey } from "@/components/community/timelineKeys";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** Where a skip is remembered: only in this browser. */
