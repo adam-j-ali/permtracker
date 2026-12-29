@@ -60,7 +60,8 @@ export interface TimelineRangeBarProps {
 /**
  * TimelineRangeBar Component
  *
- * Renders a semi-transparent bar between two dates on the timeline.
+ * Renders a bar between two dates on the timeline. Its fill is opaque: two bands that overlap, seen through each other,
+ * mixed into grey.
  * Shows date range in tooltip on hover.
  *
  * @example
@@ -115,7 +116,7 @@ export function TimelineRangeBar({
         className="absolute inset-0 border"
         style={{
           borderColor: rangeBar.color,
-          backgroundColor: solid ? `color-mix(in srgb, ${rangeBar.color} 65%, var(--card))` : `color-mix(in srgb, ${rangeBar.color} 30%, transparent)`,
+          backgroundColor: `color-mix(in srgb, ${rangeBar.color} ${solid ? 65 : 30}%, var(--card))`,
         }}
       />
 
