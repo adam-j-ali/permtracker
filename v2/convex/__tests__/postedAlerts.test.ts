@@ -209,7 +209,7 @@ describe("the email", () => {
     expect(told[0]!.subject).toBe("USCIS posted a new N-400 time for Houston");
     expect(told[0]!.text).toContain("USCIS's posted time for N-400s at the Houston field office:");
     expect(told[0]!.text).toContain("- 6.5 months, down from 7 months.");
-    expect(told[0]!.text).toContain("/i485-by-field-office/houston-texas#n400");
+    expect(told[0]!.text).toContain("/n400-by-field-office/houston-texas#posted-time");
   });
 
   it("says nothing when USCIS posts the same figure again, or a note in place of one", async () => {

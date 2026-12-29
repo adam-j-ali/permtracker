@@ -65,6 +65,14 @@ export function officeCodeFor(place: string): string {
 
 /** A field office (it holds interviews) or one of the centers that decide cases on paper. */
 export const isCenter = (o: UscisOffice): boolean => o.state === "";
+export const FIELD_OFFICES: readonly UscisOffice[] = USCIS_OFFICES.filter((o) => !isCenter(o));
+
+/** A field office's page for the N-400; null for a service center, which holds none. */
+export const N400_OFFICES_PATH = "/n400-by-field-office";
+export function n400OfficeHref(code: string): string | null {
+  const o = BY_CODE.get(code);
+  return o && !isCenter(o) ? `${N400_OFFICES_PATH}/${o.slug}` : null;
+}
 
 /** The office in a sentence: "the National Benefits Center", "the Hartford field office". */
 export const theOffice = (o: UscisOffice): string => (isCenter(o) ? `the ${o.name}` : `the ${o.name} field office`);

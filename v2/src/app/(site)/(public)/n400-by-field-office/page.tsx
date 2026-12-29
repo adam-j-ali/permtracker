@@ -26,7 +26,7 @@ import { getN400Counts } from "@/lib/db/n400Offices";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
 import { n400Line, replay, type LineReplay } from "@/lib/n400Line";
-import { countryMonths, N400_CIVILIAN, N400_FIELD_OFFICES, N400_OFFICES_PATH, n400Place, officeQuarters, WHOLE_COUNTRY } from "@/lib/n400Offices";
+import { countryMonths, N400_CIVILIAN, n400Place, officeQuarters, WHOLE_COUNTRY } from "@/lib/n400Offices";
 import { rangeWords } from "@/lib/n400Words";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -34,6 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { longDate, monthYear } from "@convex/lib/months";
+import { FIELD_OFFICES, N400_OFFICES_PATH } from "@/lib/uscisOffices";
 
 const TITLE = "N-400 Processing Time by Field Office";
 const DESCRIPTION =
@@ -63,7 +64,7 @@ export default async function N400ByFieldOfficePage() {
   const replays = all.map((q) => replay(all, country, q.end)).filter((r): r is LineReplay => r !== null);
 
   const postedFor = new Map((posted?.newest ?? []).flatMap((r) => (r.form === "N-400" && r.subtype === N400_CIVILIAN && r.posted !== null ? [[r.office, r.posted] as const] : [])));
-  const times = N400_FIELD_OFFICES.flatMap((o) => postedFor.get(o.code) ?? []).sort((a, b) => a - b);
+  const times = FIELD_OFFICES.flatMap((o) => postedFor.get(o.code) ?? []).sort((a, b) => a - b);
   const middle = middleOf(times);
   const postedDay = posted ? longDate(posted.published) : "";
   const answer = middle !== null
@@ -71,7 +72,7 @@ export default async function N400ByFieldOfficePage() {
     : null;
 
   const newest = country.at(-1)?.month;
-  const rows: N400OfficeRow[] = N400_FIELD_OFFICES.map((o) => {
+  const rows: N400OfficeRow[] = FIELD_OFFICES.map((o) => {
     const line = counts && newest ? n400Line(officeQuarters(counts, o.code), country, `${newest}-15`) : null;
     const year = line?.speeds.find((s) => s.key === "year");
     return [o.code, o.name, o.state, postedFor.get(o.code) ?? null, line?.front ?? null, line?.waiting ?? null, year ? Math.round(year.perMonth) : null];
@@ -157,8 +158,8 @@ export default async function N400ByFieldOfficePage() {
           <section id="by-month" className="mt-12 scroll-mt-24 max-sm:mt-4 max-sm:[&>h2]:sr-only">
             <h2 className={SECTION_TITLE}>Every filing month still open</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-              Across the whole country: who&apos;s decided already, the month half of each group is decided by at the speed of the
-              last 12 months, and the span from the fastest recent speed to the slowest.
+              Across the whole country: who&apos;s decided already, the month half of those still waiting are decided by at the
+              speed of the last 12 months, and the span from the fastest recent speed to the slowest.
             </p>{" "}
             <N400Months rows={months} place={n400Place(WHOLE_COUNTRY)} />
           </section>

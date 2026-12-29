@@ -37,7 +37,7 @@ export function SpeedBars({ speeds, from, label }: { speeds: readonly LineSpeed[
         {speeds.map((s) => {
           const [quarter, half, most] = [at(s.quarter), at(s.half), at(s.most)];
           const halfWords = s.half ? monthYear(s.half) : null;
-          const tip = `${SPEED_NAMES[s.key]}\n${halfWords ? `Half decided by ${halfWords}` : PAST_REACH}${s.quarter && s.most ? `\nA quarter by ${monthYear(s.quarter)}, four in five by ${monthYear(s.most)}` : ""}\n${formatInt(Math.round(s.perMonth))} decided a month, ${speedMonths(s)}`;
+          const tip = `${SPEED_NAMES[s.key]}\n${halfWords ? `Half of those still waiting by ${halfWords}` : PAST_REACH}${s.quarter && s.most ? `\nA quarter by ${monthYear(s.quarter)}, four in five by ${monthYear(s.most)}` : ""}\n${formatInt(Math.round(s.perMonth))} decided a month, ${speedMonths(s)}`;
           return (
             <Fragment key={s.key}>
               {" "}

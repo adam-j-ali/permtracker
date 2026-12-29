@@ -4,8 +4,7 @@ import { FilterableStatTable, type Facet, type StatColumn } from "@/components/t
 import { IntentLink } from "@/components/ui/intent-link";
 import type { I130OfficeRow } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
-import { n400OfficeHref } from "@/lib/n400Offices";
-import { officeHref } from "@/lib/uscisOffices";
+import { n400OfficeHref, officeHref } from "@/lib/uscisOffices";
 import { SERVICE_CENTER_STATE } from "@/lib/uscisQuarterlyShape";
 
 /** USCIS withholds a small cell; it prints as "withheld", never as 0. */

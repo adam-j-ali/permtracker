@@ -3,8 +3,8 @@
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { IntentLink } from "@/components/ui/intent-link";
 import { formatInt } from "@/lib/format";
-import { n400OfficeHref } from "@/lib/n400Offices";
 import { monthYear } from "@convex/lib/months";
+import { n400OfficeHref } from "@/lib/uscisOffices";
 
 /** One field office: its code, name and state, the months USCIS posts, the filing month it's halfway through, who's waiting, and decisions a month over the last year. */
 export type N400OfficeRow = readonly [code: string, name: string, state: string, posted: number | null, front: string | null, waiting: number | null, perMonth: number | null];

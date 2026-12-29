@@ -1,27 +1,17 @@
 /**
- * The N-400 at each USCIS field office: the pages' addresses, and the counts packed small enough to travel to the
+ * The N-400 at each USCIS field office: its counts packed small enough to travel to the
  * reader's browser, where the sum for their own filing day runs (`n400Line`). The day they type never leaves it.
  *
  * Plain module.
  */
 
 import type { CountryMonth, N400Quarter } from "@/lib/n400Line";
-import { isCenter, officeByCode, officePlace, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+import { officeByCode, officePlace } from "@/lib/uscisOffices";
 import { shiftMonth } from "@convex/lib/months";
-
-export const N400_OFFICES_PATH = "/n400-by-field-office";
 
 /** The row USCIS posts for a civilian N-400, and the national total's code in its quarterly office file. */
 export const N400_CIVILIAN = "160A";
 export const WHOLE_COUNTRY = "ALL";
-
-/** USCIS's N-400 file lists field offices only. */
-export const N400_FIELD_OFFICES: readonly UscisOffice[] = USCIS_OFFICES.filter((o) => !isCenter(o));
-
-export function n400OfficeHref(code: string): string | null {
-  const o = officeByCode(code);
-  return o && !isCenter(o) ? `${N400_OFFICES_PATH}/${o.slug}` : null;
-}
 
 /** Where a case waits, in a sentence: "Portland, Oregon", or "the whole country". */
 export const n400Place = (code: string): string => {

@@ -9,8 +9,7 @@ import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { BROWSE_BUCKETS } from "@/lib/entityBrowse";
 import { TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { N400_FIELD_OFFICES } from "@/lib/n400Offices";
-import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { PREMIUM_FORMS } from "@convex/lib/perm";
 
@@ -591,7 +590,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS field office for the N-400",
     about:
-      `A page for each of the ${N400_FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
+      `A page for each of the ${FIELD_OFFICES.length} USCIS field offices at /n400-by-field-office/<office> (for example chicago-illinois, tampa-florida, san-jose-california): the time USCIS posts for an N-400 there and every posting since March 2022, the filing month the office is halfway through, when a case filed on any day is likely decided at the office's fastest and slowest recent speeds, each open filing month in a table, the office's quarterly counts, and the same estimate checked against past quarters.`,
   },
   {
     path: "/tools/cspa-age-calculator",

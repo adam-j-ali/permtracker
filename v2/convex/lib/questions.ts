@@ -15,7 +15,7 @@ import { MONTH_NAMES } from "./months";
 import { postNameFromSlug } from "./consularReport";
 import { premiumDeadlineSaid } from "./premiumQuestion";
 import { postHref, postsNamed } from "../../src/lib/consular/postNamed";
-import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
+import { FIELD_OFFICES, N400_OFFICES_PATH, type UscisOffice } from "../../src/lib/uscisOffices";
 
 import questionMap from "../../scripts/data/question_map.json";
 
@@ -55,7 +55,7 @@ const WORDINGS: readonly { q: TypedQuestion; parts: readonly Part[] }[] = TYPED_
 );
 
 /** The field offices by the words a line names them with, the longest first ("los angeles county" before "los angeles"). */
-const OFFICE_NAMES: readonly { office: UscisOffice; name: string; state: string }[] = USCIS_OFFICES.filter((o) => !isCenter(o))
+const OFFICE_NAMES: readonly { office: UscisOffice; name: string; state: string }[] = FIELD_OFFICES
   .map((office) => ({ office, name: ` ${normalizeText(office.name)} `, state: ` ${normalizeText(office.state)} ` }))
   .sort((a, b) => b.name.length - a.name.length);
 
@@ -72,13 +72,12 @@ function officeIn(text: string): UscisOffice | null {
 const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "interview-wait", "transferred", "i130-moved", "i130-wait", "n400-wait", "n400-office"]);
 /** An office's two pages: its green cards, petitions and people's reports on one, its N-400s on the other. */
 const OFFICE_PAGE = "/i485-by-field-office";
-const OFFICE_N400_PAGE = "/n400-by-field-office";
 /** Those answered in one part of the office's page, or on its N-400 page, with the question as that office's own. */
 const OFFICE_PARTS: Readonly<Record<string, { page?: string; hash?: string; question: (office: string) => string }>> = {
   "i130-moved": { hash: "#i130", question: (o) => `My I-130 moved to the ${o} field office. How fast does it decide them?` },
   "i130-wait": { hash: "#i130", question: (o) => `How fast does the ${o} field office decide I-130s?` },
-  "n400-wait": { page: OFFICE_N400_PAGE, question: (o) => `How long does the N-400 take at the ${o} field office?` },
-  "n400-office": { page: OFFICE_N400_PAGE, question: (o) => `When will my N-400 be decided at the ${o} field office?` },
+  "n400-wait": { page: N400_OFFICES_PATH, question: (o) => `How long does the N-400 take at the ${o} field office?` },
+  "n400-office": { page: N400_OFFICES_PATH, question: (o) => `When will my N-400 be decided at the ${o} field office?` },
   "interview-wait": { hash: "#reported-figures", question: (o) => `How long after filing the I-485 is the interview at the ${o} field office?` },
 };
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;

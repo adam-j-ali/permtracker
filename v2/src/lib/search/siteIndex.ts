@@ -18,8 +18,7 @@ import { SEARCHED_AS } from "@/lib/search/searchedAs";
 import { FORM_SAID, trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
-import { POSTED_PLACES, USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
-import { N400_FIELD_OFFICES, N400_OFFICES_PATH } from "@/lib/n400Offices";
+import { FIELD_OFFICES, isCenter, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
 import questionMap from "../../../scripts/data/question_map.json";
 
@@ -267,7 +266,7 @@ export function staticIndex(): SiteIndexEntry[] {
     );
   }
   // The N-400 at each field office ("chicago n-400 processing time", "citizenship wait in tampa").
-  for (const o of N400_FIELD_OFFICES) {
+  for (const o of FIELD_OFFICES) {
     add(
       { href: `${N400_OFFICES_PATH}/${o.slug}`, name: `N-400 processing time: ${o.name} field office` },
       "USCIS offices",

@@ -69,7 +69,6 @@ import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { I130_MOVED_ID, officePace } from "@/lib/i130Moved";
 import { OfficeGroupPanel, OfficeGroupProvider, OfficeGroupSwitch } from "@/components/uscis/OfficeGroups";
 import { defaultOfficeGroup, OFFICE_GROUPS, type OfficeGroupId } from "@/lib/officeGroups";
-import { n400OfficeHref } from "@/lib/n400Offices";
 import { basisOf } from "@/lib/communityTimeline";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
 import { PostedPlacePage, POSTED_PLACE_WORDS } from "@/components/uscis/PostedPlacePage";
@@ -96,7 +95,7 @@ import {
   standing,
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
-import { ALL_FIELD_OFFICES, officeKey, placeHref, postedPlaceBySlug, POSTED_PLACES, sourceCodes, USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
+import { ALL_FIELD_OFFICES, isCenter, n400OfficeHref, officeBySlug, officeKey, officePlace, placeHref, POSTED_PLACES, postedPlaceBySlug, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt, formatDays } from "@/lib/format";

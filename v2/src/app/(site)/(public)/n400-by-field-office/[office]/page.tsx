@@ -38,13 +38,13 @@ import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { replay, type LineReplay } from "@/lib/n400Line";
-import { countryMonths, countsFor, N400_CIVILIAN, N400_FIELD_OFFICES, N400_OFFICES_PATH, n400OfficeHref, officeQuarters } from "@/lib/n400Offices";
+import { countryMonths, countsFor, N400_CIVILIAN, officeQuarters } from "@/lib/n400Offices";
 import { rangeWords } from "@/lib/n400Words";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
-import { officeHref, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, N400_OFFICES_PATH, n400OfficeHref, officeHref, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
 import { changeWords, yearChange } from "@/lib/uscisPosted";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -56,11 +56,11 @@ export const revalidate = 604800;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return N400_FIELD_OFFICES.map((o) => ({ office: o.slug }));
+  return FIELD_OFFICES.map((o) => ({ office: o.slug }));
 }
 
 /** Two offices share a city name (Portland, Charleston): those carry their state, so no two titles read alike. */
-const nameOf = (o: UscisOffice) => (N400_FIELD_OFFICES.some((x) => x !== o && x.name === o.name) ? officePlace(o) : o.name);
+const nameOf = (o: UscisOffice) => (FIELD_OFFICES.some((x) => x !== o && x.name === o.name) ? officePlace(o) : o.name);
 const titleOf = (o: UscisOffice) => `${nameOf(o)} N-400 Processing Time`;
 const descriptionOf = (o: UscisOffice) =>
   `How long an N-400 takes at USCIS in ${officePlace(o)}: the posted time, which filing month it's deciding, and when yours is likely decided.`;
@@ -77,7 +77,7 @@ export async function generateMetadata({ params }: { params: Promise<{ office: s
 
 async function officeOf(params: Promise<{ office: string }>): Promise<UscisOffice> {
   const { office: slug } = await params;
-  return N400_FIELD_OFFICES.find((o) => o.slug === slug) ?? notFound();
+  return FIELD_OFFICES.find((o) => o.slug === slug) ?? notFound();
 }
 
 export default async function N400OfficePage({ params }: { params: Promise<{ office: string }> }) {
@@ -122,7 +122,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
     ? [
         bar(office.code, office.name, own.posted!, "primary"),
         bar("middle", "The middle field office", middle, "blue"),
-        ...busiest.map(({ row }) => bar(row.office, N400_FIELD_OFFICES.find((o) => o.code === row.office)?.name ?? row.office, row.posted!, "blue")),
+        ...busiest.map(({ row }) => bar(row.office, FIELD_OFFICES.find((o) => o.code === row.office)?.name ?? row.office, row.posted!, "blue")),
       ]
     : [];
 
@@ -204,8 +204,8 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
         <section id="by-month" className="mt-12 scroll-mt-24">
           <h2 className={SECTION_TITLE}>Every filing month still open here</h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-            The month half of each group is decided by, at the speed of the last 12 months, then the span from this office&apos;s
-            fastest recent speed to its slowest.
+            Who&apos;s decided already, the month half of those still waiting are decided by at the speed of the last 12 months, and
+            the span from this office&apos;s fastest recent speed to its slowest.
           </p>{" "}
           <N400Months rows={months} place={place} />
         </section>
@@ -300,7 +300,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
         <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <Neighbours
           label="The field offices before and after this one"
-          list={N400_FIELD_OFFICES.map((o) => ({ href: `${N400_OFFICES_PATH}/${o.slug}`, name: officePlace(o) }))}
+          list={FIELD_OFFICES.map((o) => ({ href: `${N400_OFFICES_PATH}/${o.slug}`, name: officePlace(o) }))}
           href={path}
           className="mt-2"
         />{" "}

@@ -14,16 +14,16 @@
  */
 import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import { FORM_PAGES } from "../../src/lib/uscisForms";
-import { isCenter, officeByCode, officeHref, theOffice, type UscisOffice } from "../../src/lib/uscisOffices";
+import { isCenter, n400OfficeHref, officeByCode, officeHref, theOffice, type UscisOffice } from "../../src/lib/uscisOffices";
 import { postedWords } from "../../src/lib/postedOffices";
 import { monthsLabel, monthsPhrase } from "../../src/lib/uscisQuarterlyShape";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 
 /** The rows a field office's follow may read, by form: USCIS's time at that office alone, and where its page draws it. */
-export const OFFICE_ROWS: ReadonlyMap<string, { subtype: string; what: string; anchor: string }> = new Map([
-  ["I-485", { subtype: "131A-FAM", what: "family-based I-485s", anchor: "#posted-time" }],
-  ["N-400", { subtype: "160A", what: "N-400s", anchor: "#n400" }],
+export const OFFICE_ROWS: ReadonlyMap<string, { subtype: string; what: string; page: (code: string) => string | null; anchor: string }> = new Map([
+  ["I-485", { subtype: "131A-FAM", what: "family-based I-485s", page: officeHref, anchor: "#posted-time" }],
+  ["N-400", { subtype: "160A", what: "N-400s", page: n400OfficeHref, anchor: "#posted-time" }],
 ]);
 
 /** The row a form's field office follow reads, or undefined for a form USCIS posts no followed office time for. */
@@ -94,8 +94,9 @@ export function followPicks(t: PostedTarget): string[] {
 /** The page a follow's figures are on, absolute, at the part that draws them. */
 export function followUrl(t: PostedTarget): string {
   if (t.office) {
-    const href = officeHref(t.office);
-    return `${SITE_URL}${href ?? "/i485-by-field-office"}${href ? (officeRow(t.form)?.anchor ?? "") : ""}`;
+    const row = officeRow(t.form);
+    const href = row?.page(t.office) ?? null;
+    return `${SITE_URL}${href ?? "/i485-by-field-office"}${href ? row!.anchor : ""}`;
   }
   const page = PAGE_BY_FORM.get(t.form);
   return `${SITE_URL}/uscis-processing-times${page ? `/${page.slug}#posted` : ""}`;

@@ -52,7 +52,7 @@ export function N400Months({ rows, place }: { rows: readonly MonthRow[]; place: 
       columns={[
         column("Filed in", false, rows.map((r) => r.month), { date: true }),
         column("Decided already", true, rows.map((r) => r.line.done)),
-        column("Half decided by", true, rows.map((r) => yearHalf(r.line)), { date: true }),
+        column("Half of the rest by", true, rows.map((r) => yearHalf(r.line)), { date: true }),
         column("Fastest to slowest", true, undefined, { fold: true }),
       ]}
       rows={rows.map(({ month, line }) => {
@@ -61,7 +61,7 @@ export function N400Months({ rows, place }: { rows: readonly MonthRow[]; place: 
           <tr key={month} className="border-t-2 border-border/30">
             <th scope="row" className="px-3 py-3 font-semibold">
               {monthYear(month)}{" "}
-              <span className="mt-1 block text-sm font-normal text-muted-foreground sm:hidden">{rangeWords(line)}</span>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground sm:hidden">{rangeWords(line)}</span>{" "}
             </th>
             <td className="px-3 py-3 text-right tabular-nums max-sm:align-top">{percent(line.done)}{" "}</td>
             <td className="px-3 py-3 text-right font-bold tabular-nums max-sm:align-top">{half ? monthYear(half) : "Over ten years"}{" "}</td>

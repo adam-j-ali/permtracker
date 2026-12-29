@@ -16,16 +16,16 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { n400Line } from "@/lib/n400Line";
-import { countryMonths, N400_FIELD_OFFICES, n400Place, officeQuarters, WHOLE_COUNTRY, type N400Counts } from "@/lib/n400Offices";
+import { countryMonths, n400Place, officeQuarters, WHOLE_COUNTRY, type N400Counts } from "@/lib/n400Offices";
 import { aheadWords, answerWords, nearlyAllDecided, rangeWords } from "@/lib/n400Words";
 import { readerToday } from "@/lib/readerToday";
-import { officePlace } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, officePlace } from "@/lib/uscisOffices";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** The naturalization offices to pick from, the whole country first. */
 const OPTIONS = [
   { value: WHOLE_COUNTRY, label: "The whole country" },
-  ...N400_FIELD_OFFICES.map((o) => ({ value: o.code, label: officePlace(o), keywords: o.code })).sort((a, b) => a.label.localeCompare(b.label)),
+  ...FIELD_OFFICES.map((o) => ({ value: o.code, label: officePlace(o), keywords: o.code })).sort((a, b) => a.label.localeCompare(b.label)),
 ];
 
 export function N400LineTool({ counts, office }: {

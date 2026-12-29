@@ -30,7 +30,7 @@ import { BASIS_CHOICES, choiceLabel, MY_CASE_CHOICES } from "@/lib/myCase/choice
 import { tileId, type MyCaseField } from "@/lib/myCase/fields";
 import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS } from "@/lib/perm";
-import { isCenter, officeByCode, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, officeByCode, officePlace } from "@/lib/uscisOffices";
 import { cn } from "@/lib/utils";
 import { useUnsavedEdit } from "./UnsavedEdits";
 import { AMOUNT_TEXT_MAX } from "@convex/lib/validation";
@@ -147,7 +147,7 @@ export function useSaveField(caseId: Id<"cases">) {
 }
 
 /** The field offices an I-485 can sit at: every USCIS office but the centers that decide on paper. */
-const FIELD_OFFICES = USCIS_OFFICES.filter((o) => !isCenter(o)).slice().sort((a, b) => officePlace(a).localeCompare(officePlace(b)));
+const OFFICES_BY_NAME = [...FIELD_OFFICES].sort((a, b) => officePlace(a).localeCompare(officePlace(b)));
 
 const YES_NO = [
   { value: "yes", label: "Yes" },
@@ -228,7 +228,7 @@ export function FieldInput({
     return (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
         <option value="">Choose one</option>
-        {FIELD_OFFICES.map((o) => (
+        {OFFICES_BY_NAME.map((o) => (
           <option key={o.code} value={o.code}>
             {officePlace(o)}
           </option>
