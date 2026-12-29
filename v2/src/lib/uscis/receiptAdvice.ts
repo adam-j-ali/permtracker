@@ -23,6 +23,7 @@ const DENIED = "Case Was Denied";
 const ASKS: Partial<Record<DenialReview, string>> = {
   appeal: "appeal or file a motion",
   motion: "file a motion",
+  letter: "file a motion, or an appeal if the letter allows one,",
   hearing: "ask for a hearing (Form N-336)",
 };
 

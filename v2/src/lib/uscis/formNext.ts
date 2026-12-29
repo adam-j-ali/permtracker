@@ -10,7 +10,11 @@
  *  - I-140 and I-360, 8 CFR 204.5(n)(2) and 204.2(c)(3)(ii): an appeal. I-526E, 204.6(k): "the right to appeal".
  *    I-129, 214.2(h)(12)(i); I-129F, 214.2(k)(4); N-600, 341.5(d); N-600K, 322.5(b); N-565, 343a.1: an appeal under
  *    part 103, 30 days, 33 when mailed (103.3(a)(2)(i), 103.8(b)). https://www.law.cornell.edu/cfr/text/8/103.3
- *  - No appeal: I-485 (245.2(a)(5)(ii), and it can be renewed before an immigration judge), I-90 (264.5(f)),
+ *  - I-485, 245.2(a)(5)(ii): no appeal, and it can be renewed before an immigration judge; but a T or U visa holder's
+ *    may go to the AAO (245.23(i), 245.24(f)(2)). https://www.law.cornell.edu/cfr/text/8/245.24
+ *  - I-131, 223.2(g): an appeal for "a reentry permit or refugee travel document" alone, never advance parole.
+ *  - I-360, 204.2(b): a widow or widower appeals under "8 CFR 3.3", now the Board's 1003.3.
+ *  - No appeal: I-90 (264.5(f)),
  *    I-751 (216.4(d)(2)), I-829 (216.6(d)(2), "the alien may seek review" in removal proceedings), I-765
  *    (274a.13(c)), I-539 (248.3(g)), I-730 (208.21(e)). A motion, 103.5(a)(1)(i): 30 days.
  *  - I-601A, 212.7(e)(11): no appeal and no motion. I-821D, 236.23(c)(3): neither. (e)(12): an approved waiver "does
@@ -25,12 +29,16 @@ import { USCIS_STATUS_GROUPS, ownNext, whatToDo } from "@/lib/uscis/statusGroups
 /** The forms whose notices go to the employer or its lawyer, not the worker they're about. */
 export const EMPLOYER_FILED: ReadonlySet<string> = new Set(["I-129", "I-140"]);
 
-/** What a denial can be taken to; a form not named here can be appealed or reopened. */
-export type DenialReview = "appeal" | "motion" | "hearing" | "board" | "court" | "none";
+/**
+ * What a denial can be taken to; a form not named here can be appealed or reopened. "letter": a motion for sure, and an
+ * appeal only for some of the form's applications, which the receipt can't tell apart.
+ */
+export type DenialReview = "appeal" | "motion" | "letter" | "hearing" | "board" | "court" | "none";
 
 const REVIEW: Readonly<Record<string, DenialReview>> = {
   "I-130": "board",
-  "I-485": "motion",
+  "I-485": "letter",
+  "I-131": "letter",
   "I-90": "motion",
   "I-751": "motion",
   "I-829": "motion",
@@ -49,13 +57,16 @@ export const denialReviewOf = (form: string): DenialReview => REVIEW[form] ?? "a
 /** The whole deadline after "within": who has to have it, and what a mailed decision or a closed day does to it. */
 const IN_TIME = "within 30 days of the date on the decision (33 if it was mailed). A last day on a weekend or holiday moves to the next working day.";
 const APPEAL = `USCIS must get an appeal or motion (Form I-290B) ${IN_TIME} The letter says which you have.`;
-const MOTION = `There's no appeal. USCIS must get a motion to reopen or reconsider (Form I-290B) ${IN_TIME}`;
+const A_MOTION = `USCIS must get a motion to reopen or reconsider (Form I-290B) ${IN_TIME}`;
+const MOTION = `There's no appeal. ${A_MOTION}`;
 
 const DENIED: Readonly<Record<string, string>> = {
   "I-140": `The employer or its lawyer acts on this, or you if you filed for yourself. ${APPEAL}`,
   "I-129": `The employer or its lawyer acts on this. ${APPEAL} Ask a lawyer now whether you can stay.`,
   "I-130": "Whoever filed it can appeal to the Board of Immigration Appeals (Form EOIR-29), which USCIS must get within 30 days of the decision. A last day on a weekend or holiday moves to the next working day. A new I-130 can be filed too.",
-  "I-485": `${MOTION} An immigration judge can look at the application again if you're put in removal proceedings. See a lawyer now.`,
+  "I-131": `A denied reentry permit or refugee travel document can be appealed, and a denied advance parole can't. USCIS must get that appeal, or a motion (Form I-290B), ${IN_TIME}`,
+  "I-360": `${APPEAL} A widow or widower appeals to the Board of Immigration Appeals instead (Form EOIR-29).`,
+  "I-485": `There's usually no appeal, and the letter says if there is. ${A_MOTION} An immigration judge can look at the application again if you're put in removal proceedings. See a lawyer now.`,
   "I-539": `${MOTION} Your stay may already be over, so ask a lawyer now.`,
   "I-751": `${MOTION} An immigration judge can also review it. See a lawyer now.`,
   "I-829": `${MOTION} An immigration judge can also review it. See a lawyer now.`,
