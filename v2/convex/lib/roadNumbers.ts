@@ -54,7 +54,7 @@ export const OWN_ROAD_FORM = {
   i751: "I-751",
   h4: "I-765 H-4",
   k1: "I-129F",
-} as const satisfies Record<NoGreenCardBasis, RoadForm>;
+} as const satisfies Record<Exclude<NoGreenCardBasis, "other">, RoadForm>;
 
 /** The road with no green card at its end a form is filed for, or null for a green card road's form. */
 export function ownRoadOfForm(form: unknown): NoGreenCardBasis | null {

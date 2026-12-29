@@ -7,7 +7,7 @@
  * The same number in two fields is listed once, under the first.
  */
 import { asylumStanding } from "./caseOutcomes";
-import { petitionFormOf, type EbCategory } from "./perm/greenCard";
+import { otherFormNumber, petitionFormOf, type EbCategory } from "./perm/greenCard";
 import { watchableReceipt } from "./uscisWatch";
 
 /**
@@ -43,6 +43,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "i751ReceiptNumber", form: "I-751" },
   // An H-4 spouse's I-765 (convex/lib/h4Road.ts), after the green card road's, like an OPT case's.
   { field: "h4ReceiptNumber", form: "I-765" },
+  // A case on any other form alone (convex/lib/otherForm.ts): the form is the one it names (receiptFormOn).
+  { field: "otherReceiptNumber", form: "" },
   // A K-1's petition, on its own road (greenCard.ts K1_TEXT_FIELDS).
   { field: "k1ReceiptNumber", form: "I-129F" },
   // An asylee's petition for a spouse or child (convex/lib/asyleeRelative.ts), on their asylum case: watched once saved.
@@ -75,6 +77,7 @@ export const RECEIPT_DECIDED_FIELDS: Record<CaseReceiptField, { approved?: strin
   h1bReceiptNumber: { approved: "h1bApprovalDate", denied: "h1bDenialDate" },
   h2ReceiptNumber: { approved: "h2PetitionApprovalDate", denied: "h2PetitionDenialDate" },
   k1ReceiptNumber: { approved: "k1ApprovalDate", denied: "k1DenialDate" },
+  otherReceiptNumber: { approved: "otherApprovalDate", denied: "otherDenialDate" },
 };
 
 /** The petitions of a case kept for a work visa: no green card road's receipt is ever moved in or out of them. */
@@ -90,10 +93,12 @@ export interface CaseReceipt {
   receipt: string;
 }
 
-export type CaseReceiptSource = Partial<Record<CaseReceiptField, string | null | undefined>> & { ebCategory?: string | null };
+export type CaseReceiptSource = Partial<Record<CaseReceiptField, string | null | undefined>> & { ebCategory?: string | null; otherForm?: string | null };
 
-/** The form a case files a receipt field under: the petition's is its category's own (petitionFormOf). */
-export function receiptFormOn(c: { ebCategory?: string | null }, f: { field: string; form: string }): string {
+/** The form a case files a receipt field under: the petition's is its category's own (petitionFormOf), and a case on
+ *  any other form's is the one it names, "" while it names none. */
+export function receiptFormOn(c: { ebCategory?: string | null; otherForm?: string | null }, f: { field: string; form: string }): string {
+  if (f.field === "otherReceiptNumber") return otherFormNumber(c.otherForm) ?? "";
   return f.field === "i140ReceiptNumber" ? petitionFormOf({ ebCategory: (c.ebCategory ?? undefined) as EbCategory | undefined }) : f.form;
 }
 
@@ -105,8 +110,10 @@ export function receiptsOfCase(c: CaseReceiptSource): CaseReceipt[] {
     const raw = c[field];
     const receipt = typeof raw === "string" ? watchableReceipt(raw) : null;
     if (!receipt || seen.has(receipt)) continue;
+    const filedOn = receiptFormOn(c, { field, form });
+    if (!filedOn) continue;
     seen.add(receipt);
-    out.push({ field, form: receiptFormOn(c, { field, form }), receipt });
+    out.push({ field, form: filedOn, receipt });
   }
   return out;
 }

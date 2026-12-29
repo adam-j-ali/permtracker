@@ -182,7 +182,7 @@ export function FieldInput({
   placeholder,
   autoFocus = false,
 }: {
-  f: Pick<MyCaseField, "kind"> & { field?: string };
+  f: Pick<MyCaseField, "kind" | "choices"> & { field?: string };
   id: string;
   value: string;
   onChange: (v: string) => void;
@@ -237,7 +237,7 @@ export function FieldInput({
     );
   if (f.kind === "post") return <PostSelect id={id} value={value} onChange={onChange} className={cls} describedBy={describedBy} autoFocus={autoFocus} />;
   if (f.kind === "choice" || f.kind === "yesno" || f.kind === "basis") {
-    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? withOpenRoads(BASIS_CHOICES, openRoads, (b) => b.value) : MY_CASE_CHOICES[f.field ?? ""] ?? [];
+    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? withOpenRoads(BASIS_CHOICES, openRoads, (b) => b.value) : f.choices ?? MY_CASE_CHOICES[f.field ?? ""] ?? [];
     return (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
         <option value="">Choose one</option>

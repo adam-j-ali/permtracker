@@ -83,6 +83,10 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   i751ReceiptNumber?: string | null;
   i751FilingDate?: string | null;
   i751ApprovalDate?: string | null;
+  // Any other form alone (greenCard.ts OTHER_TEXT_FIELDS).
+  otherReceiptNumber?: string | null;
+  otherFilingDate?: string | null;
+  otherApprovalDate?: string | null;
   // A K-1's I-129F (greenCard.ts K1_TEXT_FIELDS); its I-485 is the shared fields.
   k1ReceiptNumber?: string | null;
   k1FilingDate?: string | null;
@@ -505,6 +509,7 @@ export function calculateAutoStatus(c: StatusCalculationInput): AutoStatusResult
   if (road === 'o1') return calculateOwnRoadStatus(input.o1ApprovalDate, input.o1FilingDate, input.o1ReceiptNumber);
   if (road === 'opt') return calculateOwnRoadStatus(input.optApprovalDate, input.optFilingDate, input.optReceiptNumber);
   if (road === 'i751') return calculateOwnRoadStatus(input.i751ApprovalDate, input.i751FilingDate, input.i751ReceiptNumber);
+  if (road === 'other') return calculateOwnRoadStatus(input.otherApprovalDate, input.otherFilingDate, input.otherReceiptNumber);
   if (road === 'h4' && input.h4StatusOnly) return calculateOwnRoadStatus(input.i539ApprovalDate, input.i539FilingDate, input.i539ReceiptNumber);
   if (road === 'h4') return calculateOwnRoadStatus(input.h4ApprovalDate, input.h4FilingDate, input.h4ReceiptNumber);
   // A K-1's road ends at its green card, so the card in hand completes it.

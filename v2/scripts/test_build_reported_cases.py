@@ -673,6 +673,10 @@ def main() -> int:
     got, _ = bodies([status("tps", i) for i in range(rs.TPS_COUNTRY_FLOOR)])
     check(json.loads(got["all"])["tpsCountries"] == [{"id": "SV", "n": rs.TPS_COUNTRY_FLOOR, "months": 8}], "a country's wait at its own floor, in months alone")
     # The same I-751 in a saved case that counts is one person's one I-751.
+    other = {"id": "a2", "updatedAt": 1766700000000, "facts": {"basis": "other", "otherForm": "i90", "otherFilingDate": "2026-03-02", "otherApprovalDate": "2026-09-01"}}
+    held = b.fact_record(other) or {}
+    check(held.get("form_code") == "i90" and held.get("form_filed") == "2026-03-02" and held.get("form_approved") == "2026-09-01" and held["shows"] is False,
+          "a saved case on another form counts in that form's figures and is never listed")
     kept = {"id": "a1", "updatedAt": 1766700000000, "facts": {"basis": "i751", "i751FilingDate": "2026-01-01", "i751ApprovalDate": "2026-09-01"}}
     joined, _ = b.build_cases({"app": [kept], "after_card": [after("i751", 0)]})
     counted = [c["figures"] for c in joined if not c["adds_nothing"]]

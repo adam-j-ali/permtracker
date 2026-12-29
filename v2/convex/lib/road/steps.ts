@@ -190,6 +190,20 @@ export const I751_ROAD = [
 
 export type I751StepId = (typeof I751_ROAD)[number]["id"];
 
+/**
+ * Any other USCIS form tracked alone (convex/lib/otherForm.ts): filed, the biometrics and the interview where the form
+ * has them, then the decision. The road a case shows holds only its own form's steps (caseRoadView.ts), named "Filed"
+ * by the form's number there.
+ */
+export const OTHER_ROAD = [
+  { id: "otherFiled", name: "Filed" },
+  { id: "otherBiometrics", name: "Biometrics" },
+  { id: "otherInterview", name: "Interview" },
+  { id: "otherDecision", name: "Decision" },
+] as const;
+
+export type OtherStepId = (typeof OTHER_ROAD)[number]["id"];
+
 /** The Data menu's step groups, in the road's order, each once. */
 export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),

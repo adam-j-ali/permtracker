@@ -207,7 +207,7 @@ async function caseAdditions(ctx: QueryCtx, cases: Doc<"cases">[]) {
       createdAt: c._creationTime,
       liveStatus: c.liveStatus ?? null,
       side,
-      kind: green ? greenCardKindName(c.caseBasis) : String(c.caseType).toUpperCase().replace(/^H(\d)/, "H-$1"),
+      kind: green ? greenCardKindName(c.caseBasis, c.otherForm) : String(c.caseType).toUpperCase().replace(/^H(\d)/, "H-$1"),
       step: green ? nowStepLabel(c as never) : null,
       number: named ? (c[named[0]] as string) : null,
       numberLabel: named ? named[1] : null,

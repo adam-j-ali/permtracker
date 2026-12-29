@@ -245,7 +245,7 @@ export const premiumFormsOpen = query({
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean(), k1: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean(), k1: v.boolean(), other: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -498,6 +498,7 @@ function caseChoiceLabel(c: Doc<"cases">): string {
     c.o1ReceiptNumber ||
     c.optReceiptNumber ||
     c.i751ReceiptNumber ||
+    c.otherReceiptNumber ||
     c.h4ReceiptNumber ||
     c.k1ReceiptNumber ||
     c.i485ReceiptNumber;
@@ -747,6 +748,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("o1ReceiptNumber") || held("o1FilingDate")) return "o1";
   if (held("optReceiptNumber") || held("optFilingDate")) return "opt";
   if (held("i751ReceiptNumber") || held("i751FilingDate")) return "i751";
+  if (held("otherReceiptNumber") || held("otherFilingDate")) return "other";
   if (held("h4ReceiptNumber") || held("h4FilingDate")) return "h4";
   if (held("k1ReceiptNumber") || held("k1FilingDate")) return "k1";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
@@ -786,7 +788,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "other", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -801,6 +803,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   i751: { caseBasis: "i751" },
   h4: { caseBasis: "h4" },
   k1: { caseBasis: "k1" },
+  other: { caseBasis: "other" },
 };
 
 const FAMILY_H1B = "Only your own H-1B can be followed here. Pick another kind for this case.";

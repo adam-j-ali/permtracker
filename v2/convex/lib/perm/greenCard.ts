@@ -13,6 +13,7 @@
  * @module
  */
 
+import otherForms from "../../../scripts/data/other_forms.json";
 import { NATURALIZATION_RESIDENCE_YEARS, type NaturalizationPath } from "./calculators/naturalization";
 import type { CountryKey } from "./calculators/priorityDate";
 import { I539_FIELDS } from "../i539";
@@ -40,7 +41,7 @@ import { PREMIUM_START_FIELDS } from "../premiumForms";
  * What the green card rests on: an employer's PERM and I-140, or a relative's I-130 (8 CFR 204.1). Chosen once, when
  * the case is made. Family cases never count in an employment-based figure.
  */
-export const CASE_BASES = ["employment", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1"] as const;
+export const CASE_BASES = ["employment", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "other"] as const;
 export type CaseBasis = (typeof CASE_BASES)[number];
 
 /**
@@ -64,6 +65,7 @@ export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
   i751: "Removing conditions: the I-751 on a two-year green card, filed in the 90 days before it ends",
   h4: "H-4 work permit: the I-765 of an H-1B worker's spouse, then the card and its renewal",
   k1: "K-1 fiancé(e) visa: the I-129F, the visa, the wedding within 90 days, then the I-485",
+  other: "Another USCIS form: an I-90, I-129, I-131, I-539, N-600 and others, tracked as its own case",
 };
 
 export function isCaseBasis(value: unknown): value is CaseBasis {
@@ -192,13 +194,30 @@ export function isK1(c: { caseBasis?: CaseBasis | null }): boolean {
 }
 
 /**
+ * Any other USCIS form tracked as a case of its own: the one `otherForm` names (scripts/data/other_forms.json), with its
+ * receipt and the days its form has. Kept only as its Privacy Policy line says, and only while OTHER_ROAD is on
+ * (../roadSwitches.ts). Never in the client view or the assistant.
+ */
+export function isOtherForm(c: { caseBasis?: CaseBasis | null }): boolean {
+  return caseBasisOf(c) === "other";
+}
+
+/** The number of the form an "other" case names ("I-90"), or null when it names none this list has. */
+export function otherFormNumber(id: unknown): string | null {
+  return otherForms.forms.find((f) => f.id === id)?.form ?? null;
+}
+
+/** What a case calls its form: "I-90", or "USCIS form" while none is picked. */
+export const otherCaseForm = (c: object): string => otherFormNumber((c as { otherForm?: unknown }).otherForm) ?? "USCIS form";
+
+/**
  * The roads with no green card at their end, each its own road beside any green card road: Temporary Protected Status,
  * DACA, naturalization (the green card already in hand), the person's own O-1, OPT and H-4 work permit, and the I-751
- * (a conditional green card already in hand). The green card's home, its line and its figures never read them.
+ * (a conditional green card already in hand), and any other form tracked alone. The green card's home, its line and its figures never read them.
  * A K-1's is here too, though it ends at a green card: it's read from its own facts (ownRoadStepStates), and has no
  * petition category and no line to wait in.
  */
-export const NO_GREEN_CARD_BASES = ["tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1"] as const satisfies readonly CaseBasis[];
+export const NO_GREEN_CARD_BASES = ["tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "other"] as const satisfies readonly CaseBasis[];
 export type NoGreenCardBasis = (typeof NO_GREEN_CARD_BASES)[number];
 
 export function hasNoGreenCard(c: object): boolean {
@@ -207,10 +226,10 @@ export function hasNoGreenCard(c: object): boolean {
 
 /**
  * The kinds of case whose Privacy Policy lines keep their details for the person's own case page and reminders alone:
- * asylum, TPS, DACA, naturalization, the person's own O-1, OPT and H-4 work permit, the I-751, and a K-1. That a case is one of these is itself
+ * asylum, TPS, DACA, naturalization, the person's own O-1, OPT and H-4 work permit, the I-751, a K-1, and any other form. That a case is one of these is itself
  * never in the client view or the assistant. What of each counts in the public figures is lib/countedFacts.ts's.
  */
-export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1"]);
+export const PERSONAL_ONLY_BASES: ReadonlySet<CaseBasis> = new Set<CaseBasis>(["asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "other"]);
 
 export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "family";
@@ -223,7 +242,7 @@ export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
  */
 export function basisChangeRefused(stored: { caseBasis?: CaseBasis | null }, sent: CaseBasis | null | undefined): string | null {
   if (sent === undefined || sent === null || caseBasisOf({ caseBasis: sent }) === caseBasisOf(stored)) return null;
-  return "A case's basis (employment, family, asylum, TPS, DACA, naturalization, O-1, OPT or I-751) is chosen when the case is made and can't be changed. Add a new case instead.";
+  return "A case's basis (employment, family, asylum, TPS, DACA, naturalization, O-1, OPT, I-751 or another form) is chosen when the case is made and can't be changed. Add a new case instead.";
 }
 
 // ============================================================================
@@ -431,6 +450,23 @@ export const K1_TEXT_FIELDS = [...K1_DATE_FIELDS, "k1ReceiptNumber"] as const;
 export type K1TextField = (typeof K1_TEXT_FIELDS)[number];
 
 /**
+ * An "other" case's days, in the order FORM_DATES puts them (convex/lib/formTimeline.ts): each form asks only its own
+ * (convex/lib/otherForm.ts).
+ */
+export const OTHER_DATE_FIELDS = [
+  "otherFilingDate",
+  "otherBiometricsDate",
+  "otherRfeDate",
+  "otherInterviewDate",
+  "otherApprovalDate",
+  "otherDenialDate",
+] as const;
+export type OtherDateField = (typeof OTHER_DATE_FIELDS)[number];
+/** And which form it is, the visa class an I-129 or an I-539 names, and its receipt. */
+export const OTHER_TEXT_FIELDS = [...OTHER_DATE_FIELDS, "otherForm", "otherClass", "otherReceiptNumber"] as const;
+export type OtherTextField = (typeof OTHER_TEXT_FIELDS)[number];
+
+/**
  * The USCIS field office handling the I-485 (its code in src/lib/uscisOffices.json), used only to show that office's
  * times and page, and counted in its reported times (lib/countedFacts.ts); and the National Visa Center's case number,
  * shown on the case and never looked up or counted.
@@ -479,6 +515,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...I751_TEXT_FIELDS,
   ...H4_TEXT_FIELDS,
   ...K1_TEXT_FIELDS,
+  ...OTHER_TEXT_FIELDS,
   ...CASE_DETAIL_TEXT_FIELDS,
   ...PERSONAL_DOC_DATE_FIELDS,
   ...CITIZENSHIP_FIELDS,
@@ -959,10 +996,10 @@ export function isSelfPetition(c: Pick<GreenCardFields, "caseBasis" | "ebCategor
  * What comes before the case's petition: a PERM ("perm"), nothing, the I-140 being the first step ("petition"), or a
  * relative's I-130 ("family"); an asylum case's I-589 ("asylum"); or no green card at all, Temporary Protected Status
  * ("tps") or DACA ("daca"); or the roads after it, naturalization ("n400") and removing a conditional card's conditions
- * ("i751"); or the person's own O-1 ("o1"), OPT ("opt") or H-4 work permit ("h4"); or a K-1 ("k1"). Every place that shows, counts or calculates a case's steps
+ * ("i751"); or the person's own O-1 ("o1"), OPT ("opt") or H-4 work permit ("h4"); or a K-1 ("k1"); or another form alone ("other"). Every place that shows, counts or calculates a case's steps
  * reads this one answer.
  */
-export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1";
+export type CaseRoad = "perm" | "petition" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1" | "other";
 
 export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): CaseRoad {
   if (isFamilyBased(c)) return "family";
@@ -975,6 +1012,7 @@ export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">)
   if (isI751(c)) return "i751";
   if (isH4(c)) return "h4";
   if (isK1(c)) return "k1";
+  if (isOtherForm(c)) return "other";
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 

@@ -522,6 +522,18 @@ export const casesTable = defineTable({
   i751InterviewDate: v.optional(v.string()),
   i751ApprovalDate: v.optional(v.string()),
   i751DenialDate: v.optional(v.string()),
+  // Any other USCIS form tracked alone (convex/lib/perm/greenCard.ts OTHER_TEXT_FIELDS): which form, the visa class an
+  // I-129 or an I-539 names, the receipt and the days the form has (convex/lib/otherForm.ts). Kept only while
+  // OTHER_ROAD is on and the Privacy Policy names them (convex/lib/roadSwitches.ts). No field holds an A-number.
+  otherForm: v.optional(v.string()),
+  otherClass: v.optional(v.string()),
+  otherReceiptNumber: v.optional(v.string()),
+  otherFilingDate: v.optional(v.string()),
+  otherBiometricsDate: v.optional(v.string()),
+  otherRfeDate: v.optional(v.string()),
+  otherInterviewDate: v.optional(v.string()),
+  otherApprovalDate: v.optional(v.string()),
+  otherDenialDate: v.optional(v.string()),
   // An H-4 spouse's work permit (convex/lib/perm/greenCard.ts H4_TEXT_FIELDS): the I-765's receipt and days, what it
   // rests on ("i140" or "ac21"), the card's last day and its renewal's filing. Kept only while H4_ROAD is on and the
   // Privacy Policy names them (convex/lib/roadSwitches.ts).

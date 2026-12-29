@@ -86,6 +86,7 @@ const BASES: Readonly<Record<string, BoldPictureName>> = {
   h4: "card",
   k1: "rings",
   i751: "rings",
+  other: "card",
 };
 
 /** A work visa case, by its kind. */

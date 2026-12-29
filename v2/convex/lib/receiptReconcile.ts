@@ -35,6 +35,7 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   o1ReceiptNumber: { filed: "o1FilingDate" },
   optReceiptNumber: { filed: "optFilingDate" },
   i751ReceiptNumber: { filed: "i751FilingDate" },
+  otherReceiptNumber: { filed: "otherFilingDate" },
   h4ReceiptNumber: { filed: "h4FilingDate" },
   k1ReceiptNumber: { filed: "k1FilingDate" },
   i730ReceiptNumber: { filed: "i730FilingDate" },

@@ -23,6 +23,7 @@ import {
   UmbrellaIcon,
   UsersThreeIcon,
   CaretDownIcon,
+  FileTextIcon,
 } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -44,6 +45,7 @@ const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
   h4: ["I-765", "Decision", "Card", "Renewal"],
   k1: ["I-129F", "Visa", "Entry", "Wedding", "I-485"],
   i751: ["I-751", "Biometrics", "Interview, often waived", "Decision"],
+  other: ["The form", "Receipt", "Decision"],
 };
 
 const BASIS_NOTE: Record<CaseBasis, string> = {
@@ -58,6 +60,7 @@ const BASIS_NOTE: Record<CaseBasis, string> = {
   h4: "The spouse of an H-1B worker applies for a work permit on Form I-765, and renews it before the card ends.",
   k1: "A U.S. citizen's fiancé(e) comes on a K-1 visa, marries within 90 days, then applies for the green card on Form I-485.",
   i751: "A two-year green card through marriage, and Form I-751 to remove its conditions, filed in the 90 days before it ends.",
+  other: "An I-90, I-129, I-129F, I-131, I-290B, I-526E, I-539, I-601, I-601A, I-730, I-824, I-829, N-336, N-565, N-600 or N-600K, tracked on its own.",
 };
 
 const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
@@ -72,10 +75,11 @@ const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = {
   i751: CalendarCheckIcon,
   h4: IdentificationBadgeIcon,
   k1: HeartIcon,
+  other: FileTextIcon,
 };
 
 /** The stage colour each road is drawn in: its first stage's. */
-const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485", opt: "i485", i751: "i485", h4: "i485", k1: "i485" } as const;
+const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485", tps: "i485", daca: "i485", n400: "i485", o1: "i485", opt: "i485", i751: "i485", h4: "i485", k1: "i485", other: "i485" } as const;
 
 /** The kind of a case, in a few words, once it's chosen. */
 const BASIS_CHOSEN: Record<CaseBasis, string> = {
@@ -90,6 +94,7 @@ const BASIS_CHOSEN: Record<CaseBasis, string> = {
   i751: "I-751 case.",
   h4: "H-4 work permit case.",
   k1: "K-1 case.",
+  other: "Another USCIS form.",
 };
 
 export interface CaseBasisChoiceProps {

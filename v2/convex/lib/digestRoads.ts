@@ -168,7 +168,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   const short = (c: DigestRoadCase) => ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const greenCards = own.filter((c) => !short(c)).length;
   const titled = [
-    ...own.map((c) => ({ c, title: short(c) ? `Your ${short(c)}` : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),
+    ...own.map((c) => ({ c, title: short(c) ? `Your ${short(c)}` : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis, c.otherForm))}` : "Your green card" })),
     ...familyRoads(live).map((c) => ({ c, title: `${c.householdRole === "spouse" ? "Your spouse's" : "Your child's"} ${short(c) ?? "green card"}` })),
   ];
   const day = (d: string) => formatWeekdayDay(d) ?? d;

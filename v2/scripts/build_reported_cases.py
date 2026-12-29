@@ -492,6 +492,11 @@ FACTS_OF = {
     # The status alone is the I-539; otherwise the work permit, whose way in isn't saved.
     "h4": lambda f: ({"h4_filed": f.get("i539FilingDate"), "h4_approved": f.get("i539ApprovalDate")} if f.get("h4StatusOnly")
                      else {"h4_ead_filed": f.get("h4FilingDate"), "h4_ead_approved": f.get("h4ApprovalDate")}),
+    # A case on any other form counts in that form's figures, as one shared on its own does (_other_form).
+    "other": lambda f: _other_form(f.get("otherForm") or "", {"visaClass": f.get("otherClass"), "filedOn": f.get("otherFilingDate"),
+                                                             "biometricsOn": f.get("otherBiometricsDate"), "rfeOn": f.get("otherRfeDate"),
+                                                             "interviewOn": f.get("otherInterviewDate"), "approvedOn": f.get("otherApprovalDate"),
+                                                             "deniedOn": f.get("otherDenialDate")}),
     # Neither an employment case nor a family one: "unclear" keeps it out of both, and its consulate days still count there.
     "k1": lambda f: {"basis": "unclear", "i129f_filed": f.get("k1FilingDate"), "i129f_approved": f.get("k1ApprovalDate"),
                      "nvc_case": f.get("k1NvcReceivedDate"), "consular_interview": f.get("k1InterviewDate"),
