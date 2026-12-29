@@ -899,14 +899,16 @@ OUTCOME_FIELDS = ("consular_outcome",)
 LONE_DECISION_DAYS = ("visa_issued",)  # a day that is itself a decision, like a "<form>_decided"
 
 
-def sound(out: dict, posted: dt.date, own: bool) -> bool:
+def sound(out: dict, posted: dt.date, own: bool, partial: bool = False) -> bool:
     """The checks every reading of a post must pass, however it was read.
 
     A date, and either a second date or a decision the poster gives as their own; no date before 2000 or after the post
-    (an appointment may be ahead); a lone decision day within two months of the post; the steps in order."""
+    (an appointment may be ahead); a lone decision day within two months of the post; the steps in order. With
+    `partial`, the poster's own single step passes too: it is stored to join their later posts and never listed
+    (build_reported_cases.py)."""
     dates = [f for f in DATE_KEYS if out.get(f)]
     decisions = [f for f in out if f.endswith("_decision") or f in OUTCOME_FIELDS]
-    if not dates or (len(dates) < 2 and not (decisions and own)):
+    if not dates or (len(dates) < 2 and not (own and (decisions or partial))):
         return False
     for f in dates:
         v = out[f]
@@ -1250,8 +1252,15 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
     return claimed, out
 
 
-def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
-    """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'."""
+FIRST_PERSON = re.compile(r"\b(?:i|we|my|mine|our|i'm|i've)\b", re.I)
+# A step a post tells of a relative's case: a single one can't be told from the poster's own, so it's never kept.
+KIN = re.compile(r"\b(?:wife|husband|spouse|partner|fianc[eé]e?|mom|mum|dad|mother|father|parents?|brother|sister"
+                      r"|son|daughter)(?:'s)?\b", re.I)
+
+
+def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool = False) -> dict | None:
+    """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'.
+    `partial` also returns the poster's own single step (sound)."""
     # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
     # owns the step after it, never the one on the line above).
     t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
@@ -1409,18 +1418,21 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         if len(filed) == 10 and len(out.get(permit, "")) == 10 and out[permit] < filed:
             del out[permit]
     own = bool(OWN.search(t)) and not ASKING.search(t)
+    # A single step may be asked about ("I filed on 3/2, how long?"), so it needs the poster's own words and no relative.
+    partial = partial and bool(FIRST_PERSON.search(t)) and not KIN.search(t)
+    own = own or partial
     out = _without_bad_spares(out)
-    if not sound(out, posted, own):
+    if not sound(out, posted, own, partial):
         out = _year_slip(out, at, posted)
-        if out is None or not sound(out, posted, own):
+        if out is None or not sound(out, posted, own, partial):
             return None
     # The steps read before Dec 14 2026 count only when they hold up on their own, as they had to then: a post read only
     # thanks to an I-130's, an H-1B's or the consulate's dates keeps just those (a free-form post's half-read I-485
     # steps would otherwise stand in for the model's whole reading).
     old_part = {k: v for k, v in out.items() if k not in NEW_STEP_FIELDS and k not in NEW_DECISIONS}
-    if old_part and len(old_part) < len(out) and not sound(old_part, posted, own):
+    if old_part and len(old_part) < len(out) and not sound(old_part, posted, own, partial):
         out = {k: v for k, v in out.items() if k not in old_part}
-        if not sound(out, posted, own):
+        if not sound(out, posted, own, partial):
             return None
     category = _category(t)
     if category:
@@ -1438,7 +1450,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         kind_ = _i539_kind(t)
         if kind_ == "h4":  # an H-4's I-539 is the H-4 extension's own step
             out = {(k.replace("i539_", "h4_", 1) if k.startswith("i539_") else k): v for k, v in out.items()}
-            return out if sound(out, posted, own) else None
+            return out if sound(out, posted, own, partial) else None
         if kind_:
             out["i539_kind"] = kind_
     return out

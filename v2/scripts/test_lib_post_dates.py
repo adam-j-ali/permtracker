@@ -621,6 +621,14 @@ def main() -> int:
     r = read("I can apply N-400 from 03/01/2026 and I will file 05/01/2026", "mixed", later)
     check(r is None, f"a day still to come is no filing: {r}")
 
+    # A single step is read only when asked for, and only the poster's own.
+    lone = lambda text: pd.read_post(text, later, "mixed", "mdy", partial=True)  # noqa: E731
+    check(read("I filed N-400 on 3/2/2026, waiting.", "mixed", later) is None, "one step alone is no case")
+    check(lone("I filed N-400 on 3/2/2026, waiting.") == {"n400_filed": "2026-03-02"}, "asked for, it's a partial")
+    for told in ("My wife filed her I-751 on 3/2/2026.", "My husband's I-485 was filed 3/2/2026",
+                 "N-400 filed 3/2/2026", "I filed N-400 on 3/2/2024 and my friend says it's slow"):
+        check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

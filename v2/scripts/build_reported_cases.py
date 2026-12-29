@@ -648,11 +648,19 @@ def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
                 continue
             records.append(r)
     cases = rc.merge(records)
+    # A single step read from a post, with no later post to join it: stored, never listed and in no count or wait.
+    posted = {(r["source"], r["key"]) for r in records if r["source"] in rc.POSTED_SOURCES}
+    lone = 0
+    for case in cases:
+        if rc.lone_step(case, posted):
+            case.update(shows=False, adds_nothing=True)
+            lone += 1
     counts = {
         "records": len(records), "left_out": left_out, "cases": len(cases), "people": rc.count_people(cases),
         "merged": sum(1 for c in cases if len(c["sources"]) > 1 and not all(m["likely"] for m in c["sources"][1:])),
         "likely": sum(1 for c in cases for m in c["sources"] if m["likely"]),
         "possible_dupes": sum(1 for c in cases if c["possible_dupes"]),
+        "lone": lone,
     }
     return cases, counts
 
@@ -992,7 +1000,8 @@ def build(a: argparse.Namespace) -> int:
         silent = events_by_person(sheet_silent_events(sources.get("sheets") or []), cases)
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
-                f"{counts['possible_dupes']} possible repeats kept apart, {counts['left_out']} rows left out")
+                f"{counts['possible_dupes']} possible repeats kept apart, {counts['left_out']} rows left out, "
+                f"{counts['lone']} single steps held")
         print(line, flush=True)
         if a.dry_run:
             from lib_db import et_today

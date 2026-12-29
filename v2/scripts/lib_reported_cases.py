@@ -217,6 +217,19 @@ def on_the_road(r: dict) -> bool:
     return any(r.get(f) for f in DATE_FIELDS + DECISION_FIELDS if f not in PAPER_DATES)
 
 
+# The sources whose records are read from posts people wrote.
+POSTED_SOURCES = frozenset({"reddit", "facebook", "telegram", "whatsapp", "discord"})
+
+
+def lone_step(case: dict, posted: set[tuple[str, str]]) -> bool:
+    """Whether a merged case is one step read from posts alone: no second date and no decision from any of them.
+    `posted`: the (source, key) of every record read from a post."""
+    if not all((m["source"], m["key"]) in posted for m in case["sources"]):
+        return False
+    values = case["figures"]
+    return sum(1 for f in DATE_FIELDS if values.get(f)) < 2 and not any(values.get(f) for f in DECISION_FIELDS)
+
+
 def rank(source: str) -> int:
     return SOURCE_RANK.get(source, SHEET_RANK)
 
