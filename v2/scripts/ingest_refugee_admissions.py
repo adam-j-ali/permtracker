@@ -27,8 +27,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ingest_uscis_rfe import xlsx_blocks  # noqa: E402
 from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
 from lib_gov_data import fetch, log  # noqa: E402
+from lib_policy_feed import expire_policy_page
 
 SCRIPT = "ingest_refugee_admissions.py"
+CONSULAR_ROUTE = "/api/revalidate-consular"
 DOC = "refugee_admissions"
 DATASET = "refugee-admissions"
 PAGE = "https://www.rpc.state.gov/admissions-and-arrivals/"
@@ -132,8 +134,12 @@ def run(read=fetch, db: Database | None = None, dry_run: bool = False, started: 
     if held and held.get("asOf", "") > doc["asOf"]:
         raise Refusal(f"the report is as of {doc['asOf']}, older than the {held['asOf']} already held")
     write_doc(db, DOC, doc)
+    refreshed = expire_policy_page(log, route=CONSULAR_ROUTE)
     stamp_freshness(db, DATASET, as_of=doc["asOf"], source=PAGE, cadence="Monthly", note=note, max_age_days=MAX_AGE_DAYS)
-    if not record_run(db, SCRIPT, status="ok", rows_written=1, note=note, started_at=started):
+    if refreshed is False:
+        note = f"{note}; the pages' refresh didn't answer 200"
+    status = "partial" if refreshed is False else "ok"
+    if not record_run(db, SCRIPT, status=status, rows_written=1, note=note, started_at=started):
         log("the run row couldn't be written")
         return 1
     log(note)
