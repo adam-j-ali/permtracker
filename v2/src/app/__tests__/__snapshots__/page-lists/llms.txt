@@ -500,7 +500,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [How long does a BIA appeal take?](https://permtracker.app/immigration-appeals)
 - [How long is the wait at my immigration court?](https://permtracker.app/immigration-courts)
 - [Does my country have TPS, and until when?](https://permtracker.app/tps)
-- [Is humanitarian parole still open?](https://permtracker.app/humanitarian-parole)
+- [Does USCIS still take humanitarian parole?](https://permtracker.app/humanitarian-parole)
 - [Are refugees being admitted, and how many?](https://permtracker.app/refugee-admissions)
 - [When should I file my DACA renewal?](https://permtracker.app/daca)
 - [Which DACA filing months is USCIS approving now?](https://permtracker.app/daca#approvals)
