@@ -44,6 +44,8 @@ export type DateSource =
   | "consular"
   /** State's newest visa wait table's own day. */
   | "visaWaits"
+  /** The newest arrival day CBP's airport waits cover. */
+  | "airportWaits"
   /** The day State's newest NVC Timeframes page is as of. */
   | "nvc"
   /** The Eastern day State's refusals-by-ground table last changed here (a new year, or a corrected one). */
@@ -234,6 +236,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/uscis-receipt-blocks/[block]": "uscisSample",
   "/uscis-receipt-blocks/[block]/numbers": "uscisSample",
   "/consular-posts/[post]": "consular",
+  "/airport-wait-times": "airportWaits",
+  "/airport-wait-times/[airport]": "airportWaits",
   "/visa-wait-times": "visaWaits",
   "/visa-wait-times/[country]": "visaWaits",
 

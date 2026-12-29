@@ -165,22 +165,27 @@ def _insert(table: str, columns: tuple[str, ...], values: list) -> dict:
     return stmt(f"INSERT INTO {table} ({','.join(columns)}) VALUES ({','.join('?' * len(columns))})", values)
 
 
-def store(db: Database, airport: str, items: list[dict], months: list[str]) -> int:
-    """Replace `airport`'s `months` with `items`, a month to a transaction. Returns day rows written.
+def store(db: Database, airport: str, items: list[dict], months: list[str]) -> tuple[int, list[str]]:
+    """Replace `airport`'s `months` with `items`, a month to a transaction. Returns (day rows written, months kept).
 
-    A month the answer has nothing for keeps what's held: an empty answer is not proof that nobody landed.
+    A month the answer has fewer days for than are held keeps what's held: a cut-short or empty answer is not proof
+    that nobody landed.
     """
-    written = 0
+    written, short = 0, []
     for month in months:
         writes = statements(airport, month, items)
+        days = len({str(i["FlightDate"]) for i in items if str(i.get("FlightDate", "")).startswith(month)})
+        held = int(query_rows(db, "SELECT COUNT(DISTINCT day) FROM airport_wait_days "
+                                  "WHERE airport = ? AND day >= ? AND day < ?", [airport, month, next_month(month)])[0][0])
+        if days < held:
+            log(f"::warning::{airport} {month}: CBP's answer has {days} days and {held} are held; what's held is kept")
+            short.append(month)
+            continue
         if not writes:
-            if query_rows(db, "SELECT 1 FROM airport_wait_days WHERE airport = ? AND day >= ? AND day < ? LIMIT 1",
-                          [airport, month, next_month(month)]):
-                log(f"::warning::{airport} {month}: CBP's answer has no rows; what's held is kept")
             continue
         run_together(db, writes)
         written += sum(1 for w in writes if w["stmt"]["sql"].startswith("INSERT INTO airport_wait_days"))
-    return written
+    return written, short
 
 
 def ask(body: dict | None = None) -> object:
@@ -278,7 +283,7 @@ def load(db: Database, cache: str) -> int:
                 continue
             with gzip.open(os.path.join(folder, name), "rt", encoding="utf-8") as f:
                 items = json.load(f)
-            written += store(db, airport, items, [name[:7]])
+            written += store(db, airport, items, [name[:7]])[0]
         log(f"{airport} stored; {written} day rows so far")
     newest = query_rows(db, "SELECT MAX(day) FROM airport_wait_days")[0][0]
     stamp(db, newest, f"loaded from saved months, {written} day rows")
@@ -306,7 +311,10 @@ def daily(db: Database | None) -> int:
                 if db is None:
                     log(f"dry run: {airport} {len(items)} rows from {start} to {last}")
                 else:
-                    written += store(db, airport, items, months_of(start, last))
+                    stored, short = store(db, airport, items, months_of(start, last))
+                    written += stored
+                    if short:
+                        failed.append(airport)
             except Refusal:
                 raise
             except Exception as exc:  # noqa: BLE001 - the other airports are still read; the run ends red

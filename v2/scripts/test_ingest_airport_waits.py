@@ -61,7 +61,12 @@ def main() -> int:
           "a renamed terminal is one terminal, each day under the name CBP gave it then")
     aw.store(db, "JFK", [], ["2026-12"])
     check(query_rows(db, "SELECT COUNT(*) FROM airport_wait_days")[0][0] == "2", "an empty answer erases nothing")
-    aw.store(db, "JFK", [row(us=(9, 4, 4), average=4, longest=4)], ["2026-12"])
+    two = [row(day=d, us=(5, 4, 4), average=4, longest=4) for d in ("2026-12-26", "2026-12-27")]
+    aw.store(db, "JFK", two, ["2026-12"])
+    _, short = aw.store(db, "JFK", two[:1], ["2026-12"])
+    check(short == ["2026-12"] and query_rows(db, "SELECT COUNT(*) FROM airport_wait_days WHERE day >= '2026-12'")[0][0] == "2",
+          "a cut-short answer keeps the days held, and says which month")
+    aw.store(db, "JFK", [row(us=(9, 4, 4), average=4, longest=4), two[0]], ["2026-12"])
     check(query_rows(db, "SELECT passengers FROM airport_wait_days WHERE day = '2026-12-27'")[0][0] == "9",
           "a month read again replaces what was held")
 
