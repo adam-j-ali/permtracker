@@ -28,7 +28,7 @@ import { officeCodeFor } from "@/lib/uscisOffices";
 import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, isEbCategory } from "@/lib/perm";
 import { calculateI140FilingDeadline, namedRfeForm, requestNoticeOf } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
-import { csvDate, csvToCases, looksLikeCsv } from "./csvImport";
+import { csvDate, csvToCases, headerRow, looksLikeCsv, rowsToCases, SpreadsheetError, type CsvCases, type SheetRows } from "./csvImport";
 import { localDay, readerToday } from "@/lib/readerToday";
 
 // ============================================================================
@@ -72,7 +72,7 @@ export type DetectedFormat =
   | "v1"                    // FastAPI snake_case format
   | "perm-tracker-new"      // Legacy Firebase camelCase format
   | "firebase-object"       // Legacy Firebase with ID keys
-  | "csv"                   // A spreadsheet saved as CSV, or this app's own CSV export
+  | "csv"                   // A spreadsheet (Excel or CSV), or this app's own CSV export
   | "unknown";
 
 export interface ImportResult {
@@ -732,7 +732,17 @@ function readFileAsText(file: File | Blob): Promise<string> {
 // MAIN IMPORT FUNCTION
 // ============================================================================
 
-export async function parseCaseImportFile(file: File): Promise<ImportResult> {
+/** The sheet whose column names match the most fields, the first of them when two match as many. */
+function caseSheet(sheets: SheetRows[]): SheetRows | undefined {
+  const matches = sheets.map((sheet) => headerRow(sheet.rows).fields);
+  return sheets[matches.indexOf(Math.max(...matches))];
+}
+
+/**
+ * Read a file of cases. `readWorkbook` opens an Excel file: it's handed in (see ./index) so that code which only types
+ * against this module never takes in the workbook reader.
+ */
+export async function parseCaseImportFile(file: File, readWorkbook?: (bytes: ArrayBuffer) => Promise<SheetRows[]>): Promise<ImportResult> {
   const result: ImportResult = {
     valid: [],
     duplicates: [],
@@ -745,19 +755,25 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
   };
 
   try {
-    // 1. Read file as text
-    let text: string;
-    if (typeof file.text === "function") {
-      text = await file.text();
+    // 1. Read the file: a workbook as its sheets, anything else as text
+    let text = "";
+    let sheet: CsvCases | null = null;
+    if (readWorkbook && /\.xlsx?$/i.test(file.name ?? "")) {
+      const sheets = await readWorkbook(await file.arrayBuffer());
+      const chosen = caseSheet(sheets);
+      sheet = rowsToCases(chosen?.rows ?? []);
+      if (chosen && sheets.length > 1) {
+        result.warnings.push({ row: -1, field: "sheet", message: `Read the sheet "${chosen.name}", one of ${sheets.length} in this file` });
+      }
     } else {
-      text = await readFileAsText(file);
+      text = typeof file.text === "function" ? await file.text() : await readFileAsText(file);
+      if (looksLikeCsv(file.name ?? "", text)) sheet = csvToCases(text);
     }
 
     // 2. A spreadsheet: its rows become the same case objects a JSON file holds,
     // so everything after this reads them alike.
     let csvCases: unknown[] | null = null;
-    if (looksLikeCsv(file.name ?? "", text)) {
-      const sheet = csvToCases(text);
+    if (sheet) {
       csvCases = sheet.cases;
       for (const n of sheet.notes) {
         result.warnings.push({ row: n.row, field: n.column, message: n.message, employerName: n.employerName });
@@ -766,7 +782,7 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
         result.errors.push({
           row: 0,
           field: "file",
-          message: "None of the spreadsheet's column headers match a case field. The first row should name the columns, such as Employer and Job title.",
+          message: "None of the spreadsheet's column headers match a case field. A row near the top should name the columns, such as Employer and Job title.",
         });
         return result;
       }
@@ -832,12 +848,14 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
     });
 
   } catch (error) {
+    // A workbook turned away says why; anything else is a fault to report.
+    const refused = error instanceof SpreadsheetError;
     result.errors.push({
       row: 0,
       field: "file",
-      message: "The file couldn't be read. Choose it again, or export a fresh copy.",
+      message: refused ? error.message : "The file couldn't be read. Choose it again, or export a fresh copy.",
     });
-    captureError(error);
+    if (!refused) captureError(error);
   }
 
   return result;

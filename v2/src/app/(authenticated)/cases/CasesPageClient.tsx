@@ -1044,7 +1044,7 @@ function CaseManagerCases() {
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setImportModalOpen(true)} className="min-h-11 gap-2">
           <UploadSimpleIcon className="size-4" aria-hidden="true" />
-          Import cases (JSON or CSV)
+          Import cases (Excel, CSV or JSON)
         </DropdownMenuItem>
         {pasteOpen ? (
           <DropdownMenuItem onSelect={() => setAccountOpen(true)} className="min-h-11 gap-2">

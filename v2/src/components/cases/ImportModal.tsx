@@ -1,10 +1,10 @@
 /**
  * ImportModal Component
- * Modal dialog for importing cases from a JSON file or a spreadsheet saved as CSV.
+ * Modal dialog for importing cases from an Excel, CSV or JSON file.
  *
  * Features:
  * - Drag & drop file upload
- * - JSON and CSV file validation (a CSV's headers are matched to case fields)
+ * - Excel, CSV and JSON file validation (a spreadsheet's headers are matched to case fields)
  * - Preview table with inline editing
  * - Validation error highlighting
  * - Auto-detect format (v2, v1, perm-tracker-new, Firebase)
@@ -149,9 +149,9 @@ export function ImportModal({
   // ============================================================================
 
   const handleFileSelect = useCallback(async (file: File) => {
-    if (!/\.(json|csv)$/i.test(file.name)) {
+    if (!/\.(json|csv|xlsx?)$/i.test(file.name)) {
       // Said out loud: a dropped file that does nothing reads as a broken import.
-      toast.error("That file can't be imported. Choose a .json file or a spreadsheet saved as .csv.");
+      toast.error("That file can't be imported. Choose an Excel (.xlsx), CSV or JSON file.");
       return;
     }
 
@@ -170,7 +170,7 @@ export function ImportModal({
     } catch (error) {
       console.error("[ImportModal] Failed to parse file:", error);
       captureError(error, { operation: "parseImportFile" });
-      toast.error("Couldn’t read that file. Save it again as JSON or CSV and try once more.");
+      toast.error("Couldn’t read that file. Save it again as Excel, CSV or JSON and try once more.");
       setParseResult(null);
     } finally {
       setIsParsing(false);
@@ -396,7 +396,7 @@ export function ImportModal({
         color: "bg-tint text-foreground",
       },
       csv: {
-        label: "Spreadsheet (CSV)",
+        label: "Spreadsheet",
         color: "text-foreground",
       },
       unknown: {
@@ -451,7 +451,7 @@ export function ImportModal({
               ? "Your cases are imported. Check anything listed below."
               : showDuplicateStep
                 ? "Choose how to handle duplicate cases found in your import."
-                : "Upload a JSON file, or a spreadsheet saved as CSV, to import cases."}
+                : "Upload an Excel, CSV or JSON file to import cases."}
           </DialogDescription>
         </DialogHeader>
 
@@ -474,7 +474,7 @@ export function ImportModal({
               >
                 <input
                   type="file"
-                  accept=".json,.csv,text/csv,application/json"
+                  accept=".json,.csv,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) handleFileSelect(file);
@@ -495,9 +495,9 @@ export function ImportModal({
                 ) : (
                   <>
                     <BoldPicture name="folder" framed eager className="mx-auto mb-4 w-32" />
-                    <p className="text-lg font-medium mb-2">Drag & drop a JSON or CSV file here</p>{" "}
+                    <p className="text-lg font-medium mb-2">Drag & drop an Excel, CSV or JSON file here</p>{" "}
                     <p className="text-sm text-muted-foreground">or click to browse</p>{" "}
-                    <p className="text-sm text-muted-foreground mt-2">A spreadsheet works too: save it as CSV from Excel, Google Sheets or Numbers.</p>
+                    <p className="text-sm text-muted-foreground mt-2">From Google Sheets or Numbers, download the sheet as Excel or CSV.</p>
                   </>
                 )}
               </div>{" "}

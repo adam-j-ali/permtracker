@@ -114,7 +114,7 @@ const SECTIONS: TourSection[] = [
       WORK_VISA_CASES_OPEN
         ? "Green card, H-1B, H-2A, H-2B and CW-1 cases, sorted by the next deadline unless you choose otherwise"
         : "Sorted by the next deadline unless you choose otherwise",
-      "Import cases from a CSV or JSON file, export to CSV or JSON",
+      "Import cases from an Excel, CSV or JSON file, export to CSV or JSON",
       "Calendar sync switched on or off per case",
     ],
     surface: "cases",

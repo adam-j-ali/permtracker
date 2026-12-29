@@ -12,6 +12,22 @@ import { GREEN_CARD_DATE_FIELDS, GREEN_CARD_TEXT_FIELDS, PERSONAL_ONLY_DATE_FIEL
 import { NVC_NUMBER_ASK, isNvcCaseNumber, tidyNvcCaseNumber } from "@convex/lib/nvcNumber";
 import { WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS } from "@convex/lib/perm/workVisa";
 
+/** One sheet of a workbook as rows of cell text. */
+export interface SheetRows {
+  name: string;
+  rows: string[][];
+}
+
+/** A spreadsheet that won't be read, with words the screen can print. */
+export class SpreadsheetError extends Error {
+  override name = "SpreadsheetError";
+}
+
+/** How far down a sheet the column names may sit, below a title. */
+const HEADER_SEARCH_ROWS = 10;
+/** How many columns a row has to name to be taken for the column names. */
+const HEADER_FIELDS = 2;
+
 /** A header reduced to letters and digits, so "PWD filed", "pwd_filed" and "PWD Filed:" read the same. */
 function headerKey(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -210,6 +226,19 @@ function iso(y: number, m: number, d: number): string | undefined {
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
+/**
+ * A workbook's day number as YYYY-MM-DD, counted in whole days with no time zone. The 1900 system counts a February 29,
+ * 1900 that never was (day 60), so the days before it sit one later; the 1904 system starts 1,462 days on. Past the year
+ * 9999 it's no date.
+ */
+export function excelSerialDate(serial: number, date1904 = false): string | undefined {
+  const day = date1904 ? serial + 1462 : serial;
+  if (day === 60) return "1900-02-29";
+  if (day < 0 || day > 2_958_465) return undefined;
+  const epoch = day < 60 ? Date.UTC(1899, 11, 31) : Date.UTC(1899, 11, 30);
+  return new Date(epoch + day * 86_400_000).toISOString().slice(0, 10);
+}
+
 function fullYear(y: number): number {
   return y < 100 ? (y < 70 ? 2000 + y : 1900 + y) : y;
 }
@@ -246,11 +275,7 @@ export function csvDate(value: string): string | undefined {
   // eslint-disable-next-line security/detect-unsafe-regex -- the cell is at most 40 characters (checked above), and a required '.' fences the fraction
   if (/^\d{5}(?:\.\d+)?$/.test(s)) {
     const n = Math.floor(Number(s));
-    if (n >= 20000 && n <= 80000) {
-      // Excel's 1900 system counts from December 30, 1899 (its leap-year bug included).
-      const t = new Date(Date.UTC(1899, 11, 30) + n * 86_400_000);
-      return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
-    }
+    if (n >= 20000 && n <= 80000) return excelSerialDate(n);
   }
   return undefined;
 }
@@ -285,10 +310,21 @@ export interface CsvCases {
   notes: CsvNote[];
 }
 
-/** A CSV's rows as case objects, with a note for every column or cell that couldn't be used as it stood. */
-export function csvToCases(text: string): CsvCases {
+/**
+ * Where a sheet names its columns, and how many case fields that row names: the first of its top rows that names at
+ * least two, otherwise its first row.
+ */
+export function headerRow(rows: readonly string[][]): { index: number; fields: number } {
+  const counts = rows.slice(0, HEADER_SEARCH_ROWS).map((row) => new Set(row.map((cell) => fieldForHeader(cell.trim())).filter(Boolean)).size);
+  const index = Math.max(0, counts.findIndex((n) => n >= HEADER_FIELDS));
+  return { index, fields: counts[index] ?? 0 };
+}
+
+/** A sheet's rows as case objects, with a note for every column or cell that couldn't be used as it stood. */
+export function rowsToCases(sheet: readonly string[][]): CsvCases {
   const out: CsvCases = { cases: [], matched: [], notes: [] };
-  const [header, ...rows] = parseCsv(text);
+  const { index } = headerRow(sheet);
+  const [header, ...rows] = sheet.slice(index);
   if (!header) return out;
 
   const fields: Array<string | undefined> = [];
@@ -312,7 +348,7 @@ export function csvToCases(text: string): CsvCases {
   });
 
   rows.forEach((cells, r) => {
-    const sheetRow = r + 2;
+    const sheetRow = index + r + 2;
     const c: Record<string, unknown> = {};
     const rowNotes: Array<Omit<CsvNote, "row" | "employerName">> = [];
     cells.forEach((rawCell, i) => {
@@ -348,6 +384,11 @@ export function csvToCases(text: string): CsvCases {
     for (const n of rowNotes) out.notes.push({ ...n, row, employerName });
   });
   return out;
+}
+
+/** A CSV's rows as case objects. */
+export function csvToCases(text: string): CsvCases {
+  return rowsToCases(parseCsv(text));
 }
 
 /** A file to read as CSV: its name says so, or its text doesn't start the way JSON does. */

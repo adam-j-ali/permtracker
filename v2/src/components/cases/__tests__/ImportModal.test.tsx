@@ -42,13 +42,13 @@ describe("ImportModal", () => {
       expect(screen.getByText(/drag.*drop/i)).toBeInTheDocument();
     });
 
-    it("accepts a JSON file or a spreadsheet saved as CSV", () => {
+    it("accepts Excel, CSV and JSON files", () => {
       render(
         <ImportModal open={true} onOpenChange={mockOnOpenChange} onImport={mockOnImport} />
       );
 
       const input = screen.getByLabelText(/select file/i);
-      expect(input).toHaveAttribute("accept", ".json,.csv,text/csv,application/json");
+      expect(input).toHaveAttribute("accept", ".json,.csv,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       expect(screen.getByRole("link", { name: "Download the template" })).toHaveAttribute(
         "href",
         "/templates/perm-case-import-template.csv",
@@ -67,7 +67,7 @@ describe("ImportModal", () => {
 
       await waitFor(() => {
         expect(screen.getByText("Tech Corp")).toBeInTheDocument();
-        expect(screen.getByText("Spreadsheet (CSV)")).toBeInTheDocument();
+        expect(screen.getByText("Spreadsheet")).toBeInTheDocument();
       });
     });
 
@@ -77,9 +77,9 @@ describe("ImportModal", () => {
         <ImportModal open={true} onOpenChange={mockOnOpenChange} onImport={mockOnImport} />
       );
 
-      await user.upload(screen.getByLabelText(/select file/i), new File(["x"], "cases.xlsx"));
+      await user.upload(screen.getByLabelText(/select file/i), new File(["x"], "cases.pdf"));
 
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("saved as .csv"));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Excel (.xlsx), CSV or JSON"));
     });
 
     it("parses and previews valid JSON file", async () => {
