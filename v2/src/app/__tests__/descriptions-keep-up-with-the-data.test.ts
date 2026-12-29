@@ -76,6 +76,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "dol-selected-statistics": "agency",
   "uscis-h1b-annual": "agency",
   "dol-aewr": "agency",
+  "uscis-siv": "agency",
   "uscis-case-status": "lookup",
   "nvc-timeframes": "agency",
   "visa-wait-times": "agency",

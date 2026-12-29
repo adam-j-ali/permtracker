@@ -6,6 +6,9 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { LinkRows } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { SivSection } from "@/components/refugees/SivSection";
+import { getSiv } from "@/lib/db/siv";
+import { SIV_DATASET, type SivYear } from "@/lib/siv";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -86,7 +89,10 @@ function columns(doc: RefugeeDoc): Column[] {
 }
 
 export default async function RefugeeAdmissionsPage() {
-  const doc = await getRefugeeAdmissions().catch(softFail("refugee-admissions.doc", null));
+  const [doc, siv] = await Promise.all([
+    getRefugeeAdmissions().catch(softFail("refugee-admissions.doc", null)),
+    getSiv().catch(softFail<SivYear[] | null>("refugee-admissions.siv", null)),
+  ]);
   const year = doc?.years[0];
   const months = doc && year ? monthsReached(year, doc.asOf) : [];
   const sofar = year && months.length ? ` ${formatInt(year.total)} arrived in FY${year.fy} by ${longDate(doc!.asOf)}.` : "";
@@ -170,6 +176,7 @@ export default async function RefugeeAdmissionsPage() {
           </PageSection>
         </>
       ) : null}{" "}
+      {siv ? <SivSection years={siv} /> : null}{" "}
       <PageSection id="waiting" title="If you're waiting">
         <LinkRows
           className="max-w-3xl"
@@ -184,7 +191,9 @@ export default async function RefugeeAdmissionsPage() {
       <PageSection id="questions" title="Questions">
         <FaqList items={FAQS} />
       </PageSection>{" "}
-      {doc ? <DataProvenance datasets={["refugee-admissions"]} className="mt-10" /> : null}
+      {doc || siv ? (
+        <DataProvenance datasets={[...(doc ? ["refugee-admissions"] : []), ...(siv ? [SIV_DATASET] : [])]} className="mt-10" />
+      ) : null}
     </div>
   );
 }

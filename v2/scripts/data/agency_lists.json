@@ -329,7 +329,7 @@
     "characteristics of specialty occupation workers h1b": "ingest_uscis_h1b_reports.py",
     "uscis statistical annual report": "Next: every form's filings, approvals and denials by year. Nothing reads it.",
     "annual report on immigration applications and petitions made by victims of abuse": "Next: U, T and abuse-victim petitions, approved, denied and how long they took. Nothing reads it.",
-    "afghan iraqi report": "Next: Afghan and Iraqi special immigrant applicants, approved and denied, each year. Nothing reads it.",
+    "afghan iraqi report": "ingest_uscis_siv.py",
     "h1b employer data": "The same figures as USCIS's H-1B Employer Data Hub, which ingest_uscis_h1b_hub.py reads.",
     "H-2B petitions by half year": "Nothing reads it: H-2B visas issued and petitions, half year by half year; the site shows DOL's own H-2B cases.",
     "uscis h2b congressional appropriations report": "Nothing reads it: H-2B visas issued and petitions, half year by half year; the site shows DOL's own H-2B cases.",

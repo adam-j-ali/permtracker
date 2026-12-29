@@ -31,6 +31,7 @@ import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { BOARD_FORMS } from "@/lib/uscisBoard";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { AEWR_DOC } from "@/lib/aewr";
+import { SIV_DOC } from "@/lib/siv";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
@@ -2930,6 +2931,46 @@ const AEWR: RecordSet = {
     "From DOL's H-2A adverse effect wage rates page: the lowest hourly pay for field and livestock work, by state and the days it applied. Before October 2025 there was one rate a state; since then there are two skill levels, for H-2A and U.S. workers.",
 };
 
+/** Afghan and Iraqi special immigrant petitions, a row per year and nationality (perm_docs, scripts/ingest_uscis_siv.py). */
+const SIV_NATIONALITIES = { afghan: "Afghan", iraqi: "Iraqi" } as const;
+const SIV_FROM = `(${Object.keys(SIV_NATIONALITIES)
+  .map(
+    (n) =>
+      `SELECT json_extract(y.value, '$.fy') AS fy, '${n}' AS nationality, ` +
+      ["filed", "approved", "denied", "closed", "revoked", "visas", "familyVisas"]
+        .map((k) => `json_extract(y.value, '$.${n}.${k}') AS ${k}`)
+        .join(", ") +
+      ` FROM perm_docs AS d, json_each(d.json, '$.years') AS y WHERE d.key = '${SIV_DOC}'`,
+  )
+  .join(" UNION ALL ")}) AS siv`;
+
+const SIV: RecordSet = {
+  key: "afghan-iraqi-special-immigrants",
+  label: "Afghan and Iraqi special immigrants",
+  one: "year",
+  many: "years",
+  shelf: USCIS,
+  table: "perm_docs",
+  from: SIV_FROM,
+  fields: [
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2019 },
+    { key: "nationality", label: "Nationality", kind: "choice", sql: "nationality", choices: SIV_NATIONALITIES },
+    count("filed", "Petitions filed"),
+    count("approved", "Approved"),
+    count("denied", "Denied"),
+    count("closed", "Closed"),
+    count("revoked", "Revoked"),
+    count("visas", "Visas to applicants"),
+    count("familyVisas", "Visas to family members"),
+  ],
+  title: "nationality",
+  tie: ["fy", "nationality"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["fy", "approved", "denied"],
+  source:
+    "From USCIS's yearly report to Congress on Afghan and Iraqi special immigrant petitions (Form I-360). Petitions count the principal applicant. Visas are in the reports to fiscal year 2023 only.",
+};
+
 const OCCUPATIONS = "Occupations";
 
 /**
@@ -3883,6 +3924,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   H1B_WHO,
   H1B_YEARS,
   AEWR,
+  SIV,
   SOC_TITLES,
   ONET,
   ICE_MONTHS,
