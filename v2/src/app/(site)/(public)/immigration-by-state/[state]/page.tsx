@@ -22,10 +22,13 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { ASYLUM_BY_OFFICE_ID } from "@/components/uscis/AsylumByOffice";
+import { AsylumOfficeYears, ASYLUM_HISTORY_ID, ASYLUM_YEARS_NOTE, FearScreeningYears } from "@/components/uscis/AsylumHistory";
 import { asylumOfficeLabel } from "@/lib/asylumOffices";
 import { ASYLUM_COUNTS } from "@/lib/asylumOfficeCounts";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getAsylumMonths, getFearMonths } from "@/lib/db/uscisRecords";
+import { asylumYears, SCREENINGS } from "@/lib/uscisRecords";
 import { getFirmRanksSummary } from "@/lib/db/firmRanks";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getIceDetention } from "@/lib/db/iceDetention";
@@ -149,7 +152,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   const offices = servingOffices(code);
   const today = easternDay();
 
-  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms] = await Promise.all([
+  const [posted, n400, i130, i485, courtsDoc, detention, stats, profiles, warn, firms, asylumMonths, fearMonths] = await Promise.all([
     getUscisPosted(),
     getN400Offices(),
     getI130Offices(),
@@ -160,6 +163,8 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
     getStateProfiles().catch(softFail("immigration-by-state/profiles", null)),
     warnMonth(null, today).catch(softFail("immigration-by-state/warn", null)),
     getFirmRanksSummary().catch(softFail("immigration-by-state/firms", null)),
+    getAsylumMonths().catch(softFail("immigration-by-state/asylum", [])),
+    getFearMonths().catch(softFail("immigration-by-state/fear", [])),
   ]);
 
   const postedAt = (form: string, subtype: string, office: string): number | null =>
@@ -369,7 +374,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           </Link>
         </section>
       ) : null}{" "}
-      <section aria-labelledby="asylum-title" className="mt-12 max-w-3xl">
+      <section aria-labelledby="asylum-title" className="mt-12 max-w-5xl">
         <h2 id="asylum-title" className={SECTION_TITLE}>
           {`Asylum office for ${place}`}
         </h2>{" "}
@@ -384,9 +389,30 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
           })}
         />{" "}
         {asylum.length > 1 ? <p className="mt-2 text-sm text-muted-foreground">{`Which one is yours depends on your ZIP code.`}</p> : null}{" "}
-        <Link href={`/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}`} className="link mt-2 inline-flex min-h-11 items-center font-bold">
-          <KeepWhole>Every asylum office and its I-589 counts</KeepWhole>
-        </Link>
+        {asylum.filter((o) => asylumYears(asylumMonths, o.name).length).map((o) => (
+          <div key={o.id} className="mt-6">
+            <h3 className={CARD_TITLE}>{`${o.name} asylum office, year by year`}</h3>{" "}
+            <p className="mt-1 text-base leading-relaxed text-soft">
+              <KeepWhole>{ASYLUM_YEARS_NOTE}</KeepWhole>
+            </p>{" "}
+            <div className="mt-3">
+              <AsylumOfficeYears rows={asylumMonths} office={o.name} place={`the ${o.name} asylum office`} />
+            </div>{" "}
+            <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 [&>*]:min-w-0 lg:grid-cols-2">
+              {SCREENINGS.map((sc) => (
+                <FearScreeningYears key={sc.id} rows={fearMonths} screening={sc.id} office={o.name} place={`the ${o.name} asylum office`} />
+              ))}
+            </div>
+          </div>
+        ))}{" "}
+        <p className="mt-2 flex flex-wrap gap-x-4">
+          <Link href={`/uscis-processing-times/i-589#${ASYLUM_BY_OFFICE_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>Every asylum office and its I-589 counts</KeepWhole>
+          </Link>{" "}
+          <Link href={`/uscis-processing-times/i-589#${ASYLUM_HISTORY_ID}`} className="link inline-flex min-h-11 items-center font-bold">
+            Every office, year by year
+          </Link>
+        </p>
       </section>{" "}
       {detention ? (
         <section aria-labelledby="detention-title" className="mt-12 max-w-3xl">

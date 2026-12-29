@@ -190,6 +190,8 @@ import { I130Offices } from "@/components/uscis/I130Offices";
 import { ASYLUM_BY_OFFICE_ID, ASYLUM_BY_OFFICE_LABEL, AsylumByOffice } from "@/components/uscis/AsylumByOffice";
 import { AsylumCourts } from "@/components/uscis/AsylumCourts";
 import { AsylumOffices } from "@/components/uscis/AsylumOffices";
+import { AsylumHistory, ASYLUM_HISTORY_ID, ASYLUM_HISTORY_LABEL, FearScreenings, FEAR_SCREENINGS_ID, FEAR_SCREENINGS_LABEL } from "@/components/uscis/AsylumHistory";
+import { getAsylumMonths, getFearMonths } from "@/lib/db/uscisRecords";
 import { ASYLUM_INVITED_LABEL, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
 import { ASYLUM_REPORTED_ID } from "@/components/uscis/AsylumWaits";
 import { openForms } from "@convex/lib/formTimeline";
@@ -782,6 +784,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       : [null, null];
   // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
   const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
+  // The asylum offices' own record by year, on the I-589 page. A failed read loses only its two sections.
+  const [asylumMonths, fearMonths] = page.form === "I-589"
+    ? await Promise.all([
+        getAsylumMonths().catch(softFail("uscis-processing-times/[form]/page.asylumMonths", [])),
+        getFearMonths().catch(softFail("uscis-processing-times/[form]/page.fearMonths", [])),
+      ])
+    : [[], []];
   // What people's shared asylum timelines add up to. A failed read loses only its figures.
   const asylumShared = page.form === "I-589" && ASYLUM_TIMELINES_OPEN;
   const asylumFigures = asylumShared ? await getAsylumFigures().catch(softFail("uscis-processing-times/[form]/page.asylumFigures", null)) : null;
@@ -1256,6 +1265,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(asylumShared ? [{ id: ASYLUM_REPORTED_ID, label: asylumFigures ? ASYLUM_REPORTED_LABEL : ASYLUM_INVITED_LABEL }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(page.form === "I-589" ? [{ id: ASYLUM_BY_OFFICE_ID, label: ASYLUM_BY_OFFICE_LABEL }] : []),
+    ...(asylumMonths.length ? [{ id: ASYLUM_HISTORY_ID, label: ASYLUM_HISTORY_LABEL }] : []),
+    ...(fearMonths.length ? [{ id: FEAR_SCREENINGS_ID, label: FEAR_SCREENINGS_LABEL }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
@@ -2253,6 +2264,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {asylumShared ? <AsylumReported figures={asylumFigures} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
       {page.form === "I-589" ? <AsylumByOffice /> : null}{" "}
+      {page.form === "I-589" ? <AsylumHistory rows={asylumMonths} /> : null}{" "}
+      {page.form === "I-589" ? <FearScreenings rows={fearMonths} /> : null}{" "}
       {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
       {page.form === "I-130" ? (
