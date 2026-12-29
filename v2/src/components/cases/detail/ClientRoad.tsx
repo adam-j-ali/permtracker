@@ -57,7 +57,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
   // One link to a form's page, at the first of its steps still to come: a second would say the same time again.
   const posted = new Map<string, { words: string; href: string; at: MyRoadStep["key"] }>();
   for (const s of road.steps) {
-    const p = postedFormOf(s);
+    const p = postedFormOf(s, caseData);
     if (p && !posted.has(p.href)) posted.set(p.href, { ...p, at: s.key });
   }
   const about = road.about.filter((f) => f.field !== "caseBasis" && f.kind !== "path");

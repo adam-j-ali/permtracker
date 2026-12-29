@@ -11,6 +11,7 @@
  * - The K-1's steps: the site's own guide (K1_GUIDE), which carries its sources.
  * - The country's TPS designation (convex/lib/tps.ts) and USCIS's sentence on first DACA requests (convex/lib/daca.ts).
  */
+import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import { DACA_PAGE, INITIAL_REQUESTS_WORDS, initialRequestWaiting } from "@convex/lib/daca";
 import { asylumClaimNext, asylumStanding, claimDecidedOn } from "@convex/lib/caseOutcomes";
 import { isDerivative } from "@convex/lib/derivative";
@@ -174,6 +175,6 @@ export function stepAsk(c: Facts): string | null {
   if (step === "asylum" && !c.i589FilingDate) return "Add the day your I-589 was filed to see when you can ask for a work permit.";
   if (step === "i485" && !c.greenCardPath && !c.i485FilingDate && !c.i485ReceiptNumber) return "Say where you'll finish, with an I-485 in the US or a visa at a consulate, to see what's next.";
   if (step === "i130" && c.i130FilingDate) return null;
-  const form = FIRST_FORM[step];
+  const form = step === "otherFiled" ? otherCaseForm(c) : FIRST_FORM[step];
   return form ? `Once the ${form} is filed, add its receipt number and we'll email you when USCIS moves it.` : null;
 }

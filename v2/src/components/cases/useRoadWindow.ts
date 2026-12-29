@@ -27,7 +27,7 @@ export function useRoadEstimate(caseData: Record<string, unknown>) {
   const estimate = useCaseStepEstimate(caseData as never);
   // A pending petition or I-485, or a TPS road's pending step (dated by USCIS's posted time for its country; no country
   // leaves the page): the one rule, needsStepFigures.
-  const { figures, pending } = useStepFigures(needsStepFigures(caseData), typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis ?? null);
+  const { figures, pending } = useStepFigures(needsStepFigures(caseData), typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis ?? null, caseData);
   const w = roadEstimateWindow(estimate, figures, caseData);
   useNoteEstimate(typeof caseData._id === "string" ? caseData._id : null, w);
   return { window: w, estimate, figures, pending: pending && !w };

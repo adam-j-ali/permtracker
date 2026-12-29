@@ -278,7 +278,7 @@ function SharedCase({ shared }: { shared: Shared }) {
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   const fields = c as unknown as Record<string, unknown>;
   const office = typeof fields.i485FieldOffice === "string" ? fields.i485FieldOffice : null;
-  const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null);
+  const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null, fields);
   // At the National Visa Center, when it should reach the case's own day (src/lib/nvcOwnDay.ts).
   const nvc = useNvcOwnDay(c, today).own;
   const estimate = useCaseStepEstimate(c);

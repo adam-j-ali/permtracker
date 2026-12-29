@@ -57,7 +57,7 @@ const END_WORDS = { good: "Approved", bad: "Denied" } as const;
 const ESTIMATED: Readonly<Partial<Record<ReturnType<typeof estimateOfStep>, string>>> = {
   pwd: "pwdFilingDate", perm: "eta9089FilingDate", i130: "i130FilingDate", i140: "i140FilingDate", i485: "i485FilingDate",
   i821: "i821FilingDate", tpsEad: "eadFilingDate", i821d: "i821dFilingDate", dacaEad: "eadFilingDate", n400: "n400FilingDate",
-  o1: "o1FilingDate", opt: "optFilingDate", i751: "i751FilingDate", h4: "h4FilingDate", h4Stay: "i539FilingDate", k1: "k1FilingDate",
+  o1: "o1FilingDate", opt: "optFilingDate", i751: "i751FilingDate", h4: "h4FilingDate", h4Stay: "i539FilingDate", k1: "k1FilingDate", other: "otherFilingDate",
 };
 
 /** The key of the card an estimate at `step` belongs to, or null when no form is filed there. */

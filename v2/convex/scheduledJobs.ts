@@ -738,11 +738,13 @@ function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }
         return counts ? { office: office.code, name: office.name, counts } : null;
       }),
     );
-  const build = async ({ reported, office, quarterly }: StepFiguresRequest): Promise<StepFiguresPayload | null> => {
-    const [s, r, o] = await Promise.all([
+  const build = async ({ reported, office, quarterly, other }: StepFiguresRequest): Promise<StepFiguresPayload | null> => {
+    const [s, r, o, forms] = await Promise.all([
       sample(),
       reported ? summary<ReportedSummary>(reportedSummaryKey(reported)) : Promise.resolve({ value: null, failed: false }),
       reported && office ? summary<PlaceSummary>(reportedSummaryKey(reported, office.code)) : Promise.resolve({ value: null, failed: false }),
+      // Another form's reported days are beside everyone's, as the route reads them.
+      other ? summary<ReportedSummary>(reportedSummaryKey("employment")) : Promise.resolve({ value: null, failed: false }),
     ]);
     const unreadable: StepFigureSource[] = [...(posted.failed ? ["posted" as const] : []), ...(s.failed ? ["sample" as const] : []), ...(r.failed ? ["reported" as const] : [])];
     if (unreadable.length === 3) return null;
@@ -756,12 +758,13 @@ function stepFiguresForSend(posted: { doc: UscisPosted | null; failed: boolean }
       basis: reported,
       unreadable,
       office: office ? { ...office, summary: o.value as PlaceSummary | null } : null,
+      other: other ? { ...other, reports: forms.value as ReportedSummary | null } : null,
     });
   };
   /** The figures a saved case's pages are dated from. */
   return (c: Record<string, unknown>): Promise<StepFiguresPayload | null> => {
     const request = stepFiguresRequestOf(c);
-    return remember(`figures:${request.reported ?? "none"}:${request.office?.code ?? ""}:${request.quarterly ?? ""}`, () => build(request));
+    return remember(`figures:${request.reported ?? "none"}:${request.office?.code ?? ""}:${request.quarterly ?? ""}:${request.other ? `${request.other.id}:${request.other.visa ?? ""}` : ""}`, () => build(request));
   };
 }
 

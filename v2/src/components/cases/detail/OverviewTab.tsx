@@ -98,7 +98,7 @@ export function OverviewTab({
   const estimate = useCaseStepEstimate(caseData);
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   // And for a pending I-140 or I-485, its best window (the same figures as the green card tab's card).
-  const { figures } = useStepFigures(needsStepFigures(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null, caseData.caseBasis ?? null);
+  const { figures } = useStepFigures(needsStepFigures(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null, caseData.caseBasis ?? null, caseData);
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
   const withNotices = withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true);

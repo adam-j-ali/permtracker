@@ -17,7 +17,14 @@ async function readStepFigures(query: string): Promise<StepFiguresPayload> {
 }
 
 /** What a case asks the route for, as its address carries it. */
-const queryOf = (office: unknown, basis: unknown): string => new URLSearchParams(stepFiguresQuery(office, basis) as Record<string, string>).toString();
+const queryOf = (office: unknown, basis: unknown, other?: OtherFormRow): string =>
+  new URLSearchParams(stepFiguresQuery(office, basis, other) as Record<string, string>).toString();
+
+/** What says which other form a case is on. */
+interface OtherFormRow {
+  otherForm?: unknown;
+  otherClass?: unknown;
+}
 
 /**
  * The green card steps' figures (/api/step-estimates: USCIS's posted time, our count, people's reports), which take no
@@ -30,9 +37,11 @@ export function useStepFigures(
   office?: string | null,
   /** The case's basis: a family case is dated from family reports, one with no reports held (asylum, TPS...) from none. */
   basis?: unknown,
+  /** The case, for which other form it's on (basis "other"). */
+  other?: OtherFormRow,
 ): { figures: StepFiguresPayload | null; failed: boolean; /** Asked for and not answered yet: what they draw keeps its place. */ pending: boolean } {
   // The one rule for what a case asks for (stepFiguresQuery), which the Monday email reads too.
-  const asked = queryOf(office, basis);
+  const asked = queryOf(office, basis, other);
   const [figures, setFigures] = useState<StepFiguresPayload | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -54,7 +63,7 @@ export function useStepFigures(
   return { figures, failed, pending: enabled && !figures && !failed };
 }
 
-interface FiguresRow {
+interface FiguresRow extends OtherFormRow {
   i485FieldOffice?: unknown;
   caseBasis?: unknown;
 }
@@ -64,7 +73,7 @@ interface FiguresRow {
  * case is dated from: null until they're in, or when they couldn't be read.
  */
 export function useStepFiguresFor(rows: readonly FiguresRow[]): (c: FiguresRow) => StepFiguresPayload | null {
-  const wanted = [...new Set(rows.map((c) => queryOf(c.i485FieldOffice, c.caseBasis)))].sort().join("|");
+  const wanted = [...new Set(rows.map((c) => queryOf(c.i485FieldOffice, c.caseBasis, c)))].sort().join("|");
   const [read, setRead] = useState<Readonly<Record<string, StepFiguresPayload>>>({});
   const any = rows.length > 0;
   useEffect(() => {
@@ -81,5 +90,5 @@ export function useStepFiguresFor(rows: readonly FiguresRow[]): (c: FiguresRow) 
       live = false;
     };
   }, [any, wanted]);
-  return (c) => read[queryOf(c.i485FieldOffice, c.caseBasis)] ?? null;
+  return (c) => read[queryOf(c.i485FieldOffice, c.caseBasis, c)] ?? null;
 }

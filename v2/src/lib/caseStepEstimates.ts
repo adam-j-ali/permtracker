@@ -19,6 +19,7 @@ import type { ExpectedWindow } from "@convex/lib/expectedStage";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { takesVisaNumber } from "@convex/lib/road/visaFinalAction";
 import { daysBetween } from "@convex/lib/time";
+import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, premiumUsualDays, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
@@ -40,9 +41,9 @@ import type { SourceKind } from "@/lib/sourceKind";
  * TPS road's two pending steps, its I-821 and its work permit (I-765), whose posted times differ by country (`tps`
  * below), a DACA road's two, its I-821D and its work permit (`daca` below), a naturalization road's N-400, by the
  * case's field office (`n400` below), an O-1 road's I-129 (`o1` below), an OPT road's I-765 (`opt` below), and an
- * I-751 road's petition (`i751` below).
+ * I-751 road's petition (`i751` below) and a case on any other form (`other` below).
  */
-export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1";
+export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1" | "other";
 
 /** The steps whose measured figure says what's ahead for the filing month. */
 export type AheadStep = "i485" | "ead";
@@ -203,6 +204,8 @@ export interface StepFiguresPayload {
   h4Stay?: OfficialTime | null;
   /** USCIS's posted time for a K-1's I-129F. */
   k1?: OfficialTime | null;
+  /** USCIS's posted time for the other form a case is on; sent only when the page asked for one. */
+  other?: OfficialTime | null;
   /**
    * USCIS's posted times for the petitions, every category's, by `${form}|${category}` (src/lib/caseInquiry.ts
    * petitionPostedKey): the I-130 by family category, the I-140 by preference category, the I-526 and the I-526E. The
@@ -337,6 +340,12 @@ export interface EstimateCaseDates {
   optDenialDate?: string | null;
   optCardReceivedDate?: string | null;
   optStartDate?: string | null;
+  // A case on any other form (convex/lib/otherForm.ts): the form, its filing and its decision.
+  otherForm?: string | null;
+  otherClass?: string | null;
+  otherFilingDate?: string | null;
+  otherApprovalDate?: string | null;
+  otherDenialDate?: string | null;
   // An I-751 road's petition (convex/lib/i751Road.ts): its filing and decision.
   i751FilingDate?: string | null;
   i751ApprovalDate?: string | null;
@@ -389,7 +398,7 @@ export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string =>
   const kind = step === "i140" ? petitionKindOf(c) : null;
   if (kind) return kind.posted;
   const row = step === "i485" ? i485PostedRow(c as Record<string, unknown>) : null;
-  return row ? I485_POSTED_GROUP[row.category] : WORDS[step].posted;
+  return row ? I485_POSTED_GROUP[row.category] : wordsOf(step, c).posted;
 };
 
 /** "at its field offices", "at Service Center Operations (SCOPS)", "at the National Benefits Center". */
@@ -400,7 +409,7 @@ const atPlace = (where: string): string =>
 const WORK_PERMITS_SAMPLED = withIoeNumbers("work permit applications (I-765, every category)");
 
 /** What each step is called in a sentence, by kind. */
-const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: string; done: string }> = {
+const WORDS: Record<Exclude<EstimateStep, "other">, { posted: string; sample: string; reported: string; done: string }> = {
   i485: {
     posted: "employment-based I-485s",
     sample: withIoeNumbers("I-485s"),
@@ -499,6 +508,13 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
   },
 };
 
+/** A step's words; another form's name it by its number. */
+function wordsOf(step: EstimateStep, c: EstimateCaseDates): (typeof WORDS)["i485"] {
+  if (step !== "other") return WORDS[step];
+  const form = otherCaseForm(c);
+  return { posted: `${form}s`, sample: withIoeNumbers(`${form}s`), reported: "from filing to approval", done: "approved" };
+}
+
 /**
  * The step's own dates: when it was filed (the sample's month and the posted clock start there), when the people's
  * median starts (the I-485's filing for both steps, the way people report them), and whether it's decided, which drops
@@ -533,6 +549,11 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
       reportedFrom: null,
       decided: Boolean(c.k1ApprovalDate || c.k1DenialDate || c.k1NvcReceivedDate || c.k1InterviewDate || c.k1VisaIssuedDate || c.k1EntryDate),
     };
+  }
+  // Another form's: reports date it from its own filing.
+  if (step === "other") {
+    const filed = day(c.otherFilingDate);
+    return { filed, reportedFrom: filed, decided: Boolean(c.otherApprovalDate || c.otherDenialDate) };
   }
   // And an I-751 road's petition.
   if (step === "i751") return { filed: day(c.i751FilingDate), reportedFrom: null, decided: Boolean(c.i751ApprovalDate || c.i751DenialDate) };
@@ -645,6 +666,7 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   if (step === "h4") return figures.h4 ?? null;
   if (step === "h4Stay") return figures.h4Stay ?? null;
   if (step === "k1") return figures.k1 ?? null;
+  if (step === "other") return figures.other ?? null;
   return figures.steps[step]?.official ?? null;
 }
 
@@ -1150,13 +1172,18 @@ function aheadWords(step: EstimateStep, figures: StepFiguresPayload, c: Estimate
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
 export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): StepEstimate[] {
   const set = figures.steps[step];
-  const words = WORDS[step];
+  const words = wordsOf(step, c);
   const { filed, reportedFrom, decided } = caseClock(step, c);
+  // Another form may simply have no figure: that's said as it is, apart from a figure that couldn't be read.
+  const missing = (source: StepFiguresPayload["unreadable"][number], kind: SourceKind, what: string): StepEstimate =>
+    step === "other" && !figures.unreadable.includes(source)
+      ? { kind, label: KIND_LABELS[kind], value: "Not yet", note: "We have no figure for this form yet." }
+      : UNAVAILABLE(kind, what);
   const out: StepEstimate[] = [];
 
   const o = officialTimeFor(step, figures, c);
   if (!o) {
-    out.push(UNAVAILABLE("official", "USCIS's posted time"));
+    out.push(missing("posted", "official", "USCIS's posted time"));
   } else {
     const value = o.min === o.max ? months(o.min) : `${o.min} to ${o.max} months`;
     const w = officialWindow(step, figures, c);
@@ -1173,7 +1200,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
 
   const m = set.measured;
   if (!m || m.months.length === 0) {
-    out.push(UNAVAILABLE("measured", "Our count of the receipts we check"));
+    out.push(missing("sample", "measured", "Our count of the receipts we check"));
   } else {
     const own = filed ? m.months.find((x) => x.month === filed.slice(0, 7)) : undefined;
     const row = own ?? m.months[0]!;
@@ -1189,7 +1216,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
 
   const r = set.community;
   if (!r) {
-    out.push(UNAVAILABLE("community", "The cases people reported"));
+    out.push(missing("reported", "community", "The cases people reported"));
   } else if (r.median === null || r.p25 === null || r.p75 === null) {
     out.push({
       kind: "community",
