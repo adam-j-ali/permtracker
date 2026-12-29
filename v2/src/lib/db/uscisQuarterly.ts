@@ -292,13 +292,20 @@ export const getI485Offices = cache(async (): Promise<I485Offices | null> => {
 });
 
 /**
- * Every loaded quarter of the office file, oldest first: the year an office's own page draws. One read of a small
- * table, a hundred rows a quarter.
+ * The first fiscal year the office pages draw. The tables also hold the older printings (from FY2013), whose office
+ * lists differ; the master search reads those.
+ */
+export const OFFICE_PAGES_FROM_FY = 2024;
+
+/**
+ * Every quarter of the office file from OFFICE_PAGES_FROM_FY, oldest first: the years an office's own page draws. One
+ * read of a small table, a hundred rows a quarter.
  */
 export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> => {
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, state, office, code, suppressed, quarter_end, source_file, ${OFFICE_COLS.join(", ")}
-       FROM uscis_i485_offices ORDER BY fy, quarter, rowid`,
+       FROM uscis_i485_offices WHERE fy >= ? ORDER BY fy, quarter, rowid`,
+    [OFFICE_PAGES_FROM_FY],
   ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
   const out: Array<OfficeQuarter & { byCode: Record<string, OfficeRow> }> = [];
   for (const r of list) {
@@ -337,9 +344,9 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
        FROM ${table}
-      WHERE code = ?
+      WHERE code = ? AND fy >= ?
       ORDER BY fy, quarter`,
-    [code],
+    [code, OFFICE_PAGES_FROM_FY],
   );
   return {
     newest: { fy: Number(head.fy), quarter: Number(head.quarter) },

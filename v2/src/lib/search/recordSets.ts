@@ -1004,7 +1004,7 @@ const MONTHLY_FORMS: RecordSet = {
     "From USCIS's monthly report to Congress under the Consolidated Appropriations Act, 2022 (since November 2022, a few months missing from USCIS's own listing): six forms' receipts, approvals, denials, pending, pending over six months and average months from receipt to completion that month, which isn't the posted 80% time. USCIS revises earlier months, and the newest copy is kept.",
 };
 
-/** USCIS's I-485s by field office and service center, each quarter from FY2024 (`uscis_i485_offices`). */
+/** USCIS's I-485s by field office and service center, each quarter from FY2013 (`uscis_i485_offices`). */
 const I485_OFFICES: RecordSet = {
   key: "uscis-i485-offices",
   label: "I-485s by USCIS office",
@@ -1017,7 +1017,7 @@ const I485_OFFICES: RecordSet = {
     { key: "office", label: "Office", kind: "text", sql: "office", words: true, group: true },
     { key: "state", label: "State", kind: "text", sql: "state", group: true },
     { key: "code", label: "Office code", kind: "text", sql: "code" },
-    fiscalYear(2024),
+    fiscalYear(2013),
     QUARTER,
     QUARTER_END,
     ...fourCounts(
@@ -1038,10 +1038,10 @@ const I485_OFFICES: RecordSet = {
   lead: ["quarter_end", "emp_pending", "fam_pending", "all_pending"],
   bound: newestQuarter(["office", "state", "code"]),
   source:
-    "From USCIS's quarterly I-485 data by field office and service center (FY2024 on): applications received, approved and denied in the quarter and pending at its end, by basis. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out, so a sum over offices is the offices'.",
+    "From USCIS's quarterly I-485 data by field office and service center (FY2013 on): applications received, approved and denied in the quarter and pending at its end, by basis. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out, so a sum over offices is the offices'.",
 };
 
-/** USCIS's N-400s by field office, civilian and military, each quarter from FY2024 (`uscis_n400_offices`). */
+/** USCIS's N-400s by field office, civilian and military, each quarter from FY2013 (`uscis_n400_offices`). */
 const N400_OFFICES: RecordSet = {
   key: "uscis-n400-offices",
   label: "N-400s by USCIS office",
@@ -1054,7 +1054,7 @@ const N400_OFFICES: RecordSet = {
     { key: "office", label: "Office", kind: "text", sql: "office", words: true, group: true },
     { key: "state", label: "State", kind: "text", sql: "state", group: true },
     { key: "code", label: "Office code", kind: "text", sql: "code" },
-    fiscalYear(2024),
+    fiscalYear(2013),
     QUARTER,
     QUARTER_END,
     ...fourCounts(
@@ -1073,10 +1073,10 @@ const N400_OFFICES: RecordSet = {
   lead: ["quarter_end", "all_received", "all_approved", "all_pending"],
   bound: newestQuarter(["office", "state", "code"]),
   source:
-    "From USCIS's quarterly N-400 data by field office (FY2024 on): applications for citizenship received, approved and denied in the quarter and pending at its end, civilian and military. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out.",
+    "From USCIS's quarterly N-400 data by field office (FY2013 on): applications for citizenship received, approved and denied in the quarter and pending at its end, civilian and military. USCIS holds back a count under 10 to protect privacy, and those cells are blank. USCIS's total row is left out.",
 };
 
-/** USCIS's I-130s by field office and service center, each quarter from FY2024 (`uscis_i130_offices`). */
+/** USCIS's I-130s by field office and service center, each quarter from FY2013 (`uscis_i130_offices`). */
 const I130_OFFICES: RecordSet = {
   key: "uscis-i130-offices",
   label: "I-130s by USCIS office",
@@ -1089,7 +1089,7 @@ const I130_OFFICES: RecordSet = {
     { key: "office", label: "Office", kind: "text", sql: "office", words: true, group: true },
     { key: "state", label: "State", kind: "text", sql: "state", group: true },
     { key: "code", label: "Office code", kind: "text", sql: "code" },
-    fiscalYear(2024),
+    fiscalYear(2013),
     QUARTER,
     QUARTER_END,
     ...fourCounts(
@@ -1108,7 +1108,7 @@ const I130_OFFICES: RecordSet = {
   lead: ["quarter_end", "all_received", "all_approved", "all_pending"],
   bound: newestQuarter(["office", "state", "code"]),
   source:
-    "From USCIS's quarterly I-130 data by field office and service center (FY2024 on): petitions for a relative received, approved and denied in the quarter and pending at its end, with immediate relatives of US citizens and the family preference categories apart. In some quarters USCIS holds back a count under 10 to protect privacy, and those cells are blank.",
+    "From USCIS's quarterly I-130 data by field office and service center (FY2013 on): petitions for a relative received, approved and denied in the quarter and pending at its end, with immediate relatives of US citizens and the family preference categories apart. In some quarters USCIS holds back a count under 10 to protect privacy, and those cells are blank.",
 };
 
 /** One row an office and day, from the file the I-589's page reads: what an office did fills the last day's row alone. */
