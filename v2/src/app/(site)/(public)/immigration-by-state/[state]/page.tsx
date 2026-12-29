@@ -35,13 +35,13 @@ import { getStateProfiles, profilesForWindow } from "@/lib/db/states";
 import { getI130Offices, getI485Offices, getN400Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { warnMonth } from "@/lib/db/warn";
-import { courtHref, COURTS_PATH, shownCourts } from "@/lib/eoirCourts";
+import { courtHref, COURTS_PATH } from "@/lib/eoirCourts";
 import { entityHref } from "@/lib/entityPayload";
 import { rankedStates } from "@/lib/firmRanks";
 import { formatDays, formatDollars, formatInt } from "@/lib/format";
 import { stateFromSlug, stateSlug } from "@/lib/h1bRanks";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
-import { IMMIGRATION_STATES, IMMIGRATION_STATES_PATH, immigrationStatePath, placeInWords } from "@/lib/immigrationStates";
+import { courtsWaitingIn, IMMIGRATION_STATES, IMMIGRATION_STATES_PATH, immigrationStatePath, placeInWords, STATE_PAGE_DATASETS } from "@/lib/immigrationStates";
 import { andList } from "@/lib/describe";
 import { N400_CIVILIAN } from "@/lib/n400Offices";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -54,7 +54,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { countyWords, asylumOfficesFor, SERVICE_AREAS_AS_OF, SERVICE_AREAS_SOURCE, servingOffices, type ServingOffice } from "@/lib/stateOffices";
 import { n400OfficeHref, officeHref } from "@/lib/uscisOffices";
-import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
+import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { warnStateName, WARN_STATE_NAMES } from "@/lib/warnStates";
 import { longDate, monthYear } from "@convex/lib/months";
@@ -179,14 +179,30 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
   });
 
   const answer = answerFor(code, rows);
+  const n400Rows: BarRow[] = rows
+    .filter((r) => r.n400 !== null)
+    .sort((a, b) => b.n400! - a.n400!)
+    .map((r) => {
+      const href = n400OfficeHref(r.office.code) ?? officeHref(r.office.code) ?? undefined;
+      return {
+        key: r.office.code,
+        href,
+        label: href ? <Link href={href} className="link">{r.office.name}</Link> : r.office.name,
+        sub: r.office.in === code ? undefined : `In ${US_STATE_NAMES[r.office.in] ?? r.office.in}`,
+        value: r.n400,
+        text: monthsPhrase(r.n400!),
+        tone: "blue",
+      };
+    });
+  const usMiddle = middleOf(posted?.newest.flatMap((r) => (r.form === "N-400" && r.subtype === N400_CIVILIAN && r.posted !== null ? [r.posted] : [])) ?? []);
   const postedDay = posted ? longDate(posted.published) : null;
   const quarterEnd = i485 ? longDate(i485.quarterEnd) : null;
 
-  const courts = courtsDoc ? shownCourts(courtsDoc).filter((c) => c.state === code && c.pending > 0) : null;
+  const courts = courtsDoc ? courtsWaitingIn(courtsDoc, code) : null;
   const courtRows: BarRow[] = (courts ?? []).map((c) => ({
     key: c.code,
     href: courtHref(c),
-    label: <Link href={courtHref(c)} className="link inline-flex min-h-11 items-center font-semibold">{c.title}</Link>,
+    label: <Link href={courtHref(c)} className="link">{c.title}</Link>,
     sub: c.median_days === null ? undefined : `Median ${formatDays(c.median_days)} from the court receiving a case to its decision`,
     value: c.pending,
     text: formatInt(c.pending),
@@ -249,6 +265,19 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         <h2 id="offices-title" className={SECTION_TITLE}>
           {`USCIS field offices that serve ${place}`}
         </h2>{" "}
+        {n400Rows.length > 1 ? (
+          <div className="mt-4 max-w-3xl">
+            <p className="text-base font-bold">
+              <KeepWhole>Posted N-400 time at each office</KeepWhole>
+            </p>{" "}
+            <BarRows rows={n400Rows} label={`Posted N-400 time at each field office that serves ${place}`} className="mt-3" />{" "}
+            {usMiddle !== null ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                <KeepWhole>{`The middle US field office posts ${monthsPhrase(usMiddle)} for an N-400.`}</KeepWhole>
+              </p>
+            ) : null}
+          </div>
+        ) : null}{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           <KeepWhole>{`The posted times are USCIS's: it finished 8 in 10 cases within them.${quarterEnd ? ` The counts are waiting applications on ${quarterEnd}.` : ""}`}</KeepWhole>{" "}
           <a href={SERVICE_AREAS_SOURCE} target="_blank" rel="noopener noreferrer" className="link">
@@ -474,7 +503,7 @@ export default async function ImmigrationStatePage({ params }: { params: Promise
         Every state
       </Link>
       <DataProvenance
-        datasets={["uscis-posted-times", "uscis-n400-offices", "uscis-i485-offices", "uscis-i130-offices", "eoir-courts", "ice-detention", "perm-cases", "warn-notices"]}
+        datasets={STATE_PAGE_DATASETS}
         className="mt-10"
       />
     </div>

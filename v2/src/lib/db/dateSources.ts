@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { latestPostDate } from "@/lib/content";
+import { STATE_PAGE_DATASETS } from "@/lib/immigrationStates";
 import { easternDay } from "@convex/lib/time";
 import type { DateSources } from "@/lib/pageDates";
 
@@ -107,9 +108,9 @@ const stamp = (at: number | string | null | undefined): number | null => (Number
 
 const dayOf = (at: number | null): string | null => (at === null ? null : easternDay(at));
 
-/** The newest day among the datasets whose names start with `prefix`. */
-function newestOf(held: Awaited<ReturnType<typeof getFreshness>>, prefix: string): string | null {
-  const days = Object.entries(held).flatMap(([dataset, f]) => (dataset.startsWith(prefix) && f?.asOf ? [f.asOf] : []));
+/** The newest day among the datasets `wanted` picks. */
+function newestOf(held: Awaited<ReturnType<typeof getFreshness>>, wanted: (dataset: string) => boolean): string | null {
+  const days = Object.entries(held).flatMap(([dataset, f]) => (wanted(dataset) && f?.asOf ? [f.asOf] : []));
   return days.sort().at(-1) ?? null;
 }
 
@@ -121,7 +122,7 @@ function programsReadAt(json: number | string | null | undefined): Pick<LiveTime
 }
 
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [own, sweep, corpus, consular, visaWaits, nvc, wageCases, debarments, policy, checks] = await Promise.all([
+  const [own, sweep, corpus, consular, visaWaits, nvc, wageCases, debarments, policy, courts, statePage, checks] = await Promise.all([
     ownValues(),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
@@ -130,13 +131,15 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
     safely("nvc", async () => (await getFreshness())["nvc-timeframes"]?.asOf ?? null),
     safely("wageCases", async () => (await getFreshness())["whd-cases"]?.asOf ?? null),
     safely("debarments", async () => (await getFreshness())["debarments"]?.asOf ?? null),
-    safely("policy", async () => newestOf(await getFreshness(), "policy-")),
+    safely("policy", async () => newestOf(await getFreshness(), (d) => d.startsWith("policy-"))),
+    safely("courts", async () => (await getFreshness())["eoir-courts"]?.asOf ?? null),
+    safely("statePage", async () => newestOf(await getFreshness(), (d) => (STATE_PAGE_DATASETS as readonly string[]).includes(d))),
     safely("checks", getCheckTimes),
   ]);
   const reported = stamp(own.reported);
   const uscisSample = text(own.sampleDay);
   return {
-    sweep, corpus, consular, visaWaits, nvc, wageCases, debarments, policy, uscisSample,
+    sweep, corpus, consular, visaWaits, nvc, wageCases, debarments, policy, courts, statePage, uscisSample,
     dol: text(own.dol),
     bulletin: dayOf(stamp(own.bulletin)),
     refusals: text(own.refusals),

@@ -57,7 +57,11 @@ export type DateSource =
   /** The day DOL's two debarment lists were last read (daily). */
   | "debarments"
   /** The newest day any of the policy feed's sources was read. */
-  | "policy";
+  | "policy"
+  /** The day EOIR's court file is as of. */
+  | "courts"
+  /** The newest day among every dataset a state's page prints (STATE_PAGE_DATASETS). */
+  | "statePage";
 
 export type DateSources = { readonly [K in DateSource]?: string | null } & {
   /** When each self-refreshing source was last read, for the "Live" tag beside the day (src/lib/live.ts). */
@@ -262,8 +266,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/self-petition": "reported",
   "/opt-tracker": "uscisSample",
   "/uscis-account-reader": "reported",
-  "/immigration-by-state": "uscisSample",
-  "/immigration-by-state/[state]": "uscisSample",
+  "/immigration-by-state": "courts",
+  "/immigration-by-state/[state]": "statePage",
   "/n400-by-field-office": "uscisSample",
   "/n400-by-field-office/[office]": "uscisSample",
   "/i485-by-field-office": "reported",
