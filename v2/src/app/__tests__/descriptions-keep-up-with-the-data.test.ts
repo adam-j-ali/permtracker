@@ -42,6 +42,8 @@ function listed(href: string, paths: Set<string>): boolean {
 const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | "lookup"> = {
   // A record that ends in December 2024, searched and downloaded on the site's own search.
   "uscis-asylum-office-months": "agency",
+  // USCIS's own file, searched and downloaded on the site's own search.
+  "uscis-i407-offices": "agency",
   "perm-cases": "compilation",
   "pw-disclosure": "compilation",
   "lca-disclosure": "compilation",

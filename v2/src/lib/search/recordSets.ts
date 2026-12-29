@@ -1191,6 +1191,30 @@ const ASYLUM_OFFICE_MONTHS: RecordSet = {
     "From USCIS's Asylum Division monthly reports (FY2010 to FY2019) and its workbooks for FY2022, FY2023 and October to December 2024, by asylum office. It's a record that stops in December 2024: USCIS has published nothing later by office, and published none for FY2020, FY2021 or FY2024. From FY2022 the workbooks give denials and referrals as one figure, and closures as one.",
 };
 
+/** Green cards given up, by the office that processed each form. */
+const I407_OFFICES: RecordSet = {
+  key: "uscis-i407-offices",
+  label: "Green cards given up, by office",
+  one: "office and quarter",
+  many: "offices and quarters",
+  shelf: USCIS,
+  table: "uscis_i407_offices",
+  fields: [
+    { key: "place", label: "Country or state", kind: "text", sql: "place", words: true, group: true },
+    { key: "office", label: "USCIS office", kind: "text", sql: "office", words: true, group: true },
+    { key: "code", label: "Office code", kind: "text", sql: "code" },
+    { key: "quarter_end", label: "Quarter ending", kind: "date", sql: "quarter_end" },
+    fiscalYear(2017),
+    count("processed", "I-407s processed"),
+  ],
+  title: "office",
+  tie: ["quarter_end", "code"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["quarter_end", "place", "processed"],
+  source:
+    "From USCIS's performance data on Form I-407, the record of a permanent resident giving up that status (FY2017 on), by the office that processed it. A count USCIS left blank is shown blank.",
+};
+
 /** The quarter a report of USCIS's ("2025-Q4", fiscal) runs through, as its last day. */
 const REPORT_DAY =
   "(CASE substr(as_of, 7, 1) WHEN '1' THEN (CAST(substr(as_of, 1, 4) AS INTEGER) - 1) || '-12-31' " +
@@ -3506,6 +3530,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   I130_OFFICES,
   ASYLUM_OFFICES_SET,
   ASYLUM_OFFICE_MONTHS,
+  I407_OFFICES,
   I140_CLASS_COUNTRY,
   I485_INVENTORY,
   EB_AWAITING,
