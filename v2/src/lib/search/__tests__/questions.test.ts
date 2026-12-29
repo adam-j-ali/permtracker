@@ -4,6 +4,7 @@ import { join } from "node:path";
 import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
 
+import { CENTERS, centerHref } from "@/lib/serviceCenters";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 
@@ -258,6 +259,7 @@ describe("the pages the questions name", () => {
   for (const form of MONTH_FORMS) known.add(`/uscis-decisions/${form.toLowerCase()}`);
 
   for (const g of FEATURED) known.add(countryWaitHref(g.country));
+  for (const c of CENTERS) known.add(centerHref(c.code)!);
   for (const c of CROSSINGS) known.add(crossingHref(c.slug));
 
   // The FAQ, llms.txt and the search box all link these addresses.

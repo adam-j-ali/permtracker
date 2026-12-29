@@ -22,7 +22,7 @@ import { longDate } from "@convex/lib/months";
 import { IOE_SYSTEM } from "@convex/lib/receiptWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { getLastPosted, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getSampleCenters } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -86,15 +86,26 @@ export default async function ServiceCentersPage() {
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .map((form) => ({ form, shared: shared.has(form), centers: CENTERS.filter((c) => timed.get(c.code)!.includes(form)).map((c) => pick(c.code, c.name)) }));
 
+  // A center with nothing in the newest posting: the day it last had a time of its own.
+  const lastOwn = new Map(
+    await Promise.all(
+      CENTERS.filter((c) => timed.get(c.code)!.length === 0).map(async (c) => {
+        const last = await getLastPosted(sourceCodes(c.code).join(",")).catch(softFail("uscis-service-centers.lastPosted", null));
+        return [c.code, last ? (formatAsOf(last.published) ?? last.published) : null] as const;
+      }),
+    ),
+  );
+
   const rows = CENTERS.map((c) => {
     const source = sourceCodes(c.code).find((s) => checks?.centers[s]?.["I-140"]);
     const seen = source ? checks!.centers[source]!["I-140"] : null;
+    const own = timed.get(c.code)!.length;
+    const last = lastOwn.get(c.code);
     return {
       center: c,
       letters: centerLetters(c).join(", "),
-      forms: timed.get(c.code)!.length,
-      i140: formSpan(posted, c.code, "I-140"),
-      i485: formSpan(posted, c.code, "I-485"),
+      forms: own,
+      times: own > 0 ? `${own} forms` : last ? `None now; last on ${last}` : "None now",
       waiting: seen && seen.total > 0 ? `${formatShareOf(seen.waiting.estimated, seen.total)} (${formatShareOf(seen.waiting.low, seen.total)} to ${formatShareOf(seen.waiting.high, seen.total)}), ${formatInt(seen.counted)} checked` : null,
     };
   });
@@ -157,38 +168,30 @@ export default async function ServiceCentersPage() {
           className="mt-4"
           label="USCIS service centers side by side"
           boxClassName="border-2 border-border"
-          tableClassName="w-full border-collapse text-left text-base sm:min-w-[52rem]"
+          tableClassName="w-full border-collapse text-left text-base"
           headClassName="border-b-2 border-border"
           noun="centers"
           unpaged
           columns={[
             { label: "Center", className: "p-2.5 font-semibold", keys: rows.map((r) => r.center.name) },
-            { label: "Forms timed now", className: "p-2.5 font-semibold", keys: rows.map((r) => r.forms), descending: true },
-            { label: "Its I-140 time", className: "hidden p-2.5 font-semibold sm:table-cell" },
-            { label: "Its I-485 time", className: "hidden p-2.5 font-semibold sm:table-cell" },
+            { label: "Its own posted times", className: "p-2.5 font-semibold", keys: rows.map((r) => r.forms), descending: true },
             { label: "I-140s still waiting, our checks", className: "hidden p-2.5 font-semibold sm:table-cell" },
           ]}
-          rows={rows.map((r) => {
-            const i140 = r.i140 ?? "None of its own";
-            const i485 = r.i485 ?? "None of its own";
-            return (
-              <tr key={r.center.code} className="border-t-2 border-border">
-                <th scope="row" className={`${cell} font-normal`}>
-                  <Link href={centerHref(r.center.code)!} className="link inline-flex min-h-11 items-center font-bold">
-                    <KeepWhole>{shortCenterName(r.center.name)}</KeepWhole>
-                  </Link>{" "}
-                  <span className="block font-mono text-sm">{r.letters}</span>{" "}
-                  <span className="mt-1 block text-sm text-muted-foreground sm:hidden">
-                    {keepWhole(`Its I-140 time: ${i140}. Its I-485 time: ${i485}.${r.waiting ? ` I-140s still waiting in our checks: ${r.waiting}.` : ""}`)}
-                  </span>
-                </th>
-                <td className={`${cell} font-mono font-bold tabular-nums`}>{r.forms}{" "}</td>
-                <td className={`${cell} hidden sm:table-cell`}>{i140}{" "}</td>
-                <td className={`${cell} hidden sm:table-cell`}>{i485}{" "}</td>
-                <td className={`${cell} hidden sm:table-cell`}>{r.waiting ?? "Not measured"}{" "}</td>
-              </tr>
-            );
-          })}
+          rows={rows.map((r) => (
+            <tr key={r.center.code} className="border-t-2 border-border">
+              <th scope="row" className={`${cell} font-normal`}>
+                <Link href={centerHref(r.center.code)!} className="link inline-flex min-h-11 items-center font-bold">
+                  <KeepWhole>{shortCenterName(r.center.name)}</KeepWhole>
+                </Link>{" "}
+                <span className="block font-mono text-sm">{r.letters}</span>{" "}
+                {r.waiting ? (
+                  <span className="mt-1 block text-sm text-muted-foreground sm:hidden">{keepWhole(`I-140s still waiting in our checks: ${r.waiting}.`)}</span>
+                ) : null}
+              </th>
+              <td className={cell}>{r.times}{" "}</td>
+              <td className={`${cell} hidden sm:table-cell`}>{r.waiting ?? "Not measured"}{" "}</td>
+            </tr>
+          ))}
         />{" "}
         {checks && rows.some((r) => r.waiting) ? (
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">

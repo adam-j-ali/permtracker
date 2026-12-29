@@ -143,11 +143,24 @@ export function centerLead(doc: UscisPosted | null, center: UscisOffice): string
   return `The ${center.name} posts ${andList(parts)}, as of ${formatAsOf(doc.published) ?? doc.published}.`;
 }
 
-/** USCIS's one I-140 time for every center together, as a sentence; null while a center posts its own or none is posted. */
-export function sharedI140(doc: UscisPosted | null, code: string): string | null {
-  if (!doc || formSpan(doc, code, "I-140") !== null) return null;
-  const span = formSpan(doc, ALL_CENTERS_CODE, "I-140");
-  return span
-    ? `For an I-140, USCIS posts one time for all service centers together: ${span} by category, as of ${formatAsOf(doc.published) ?? doc.published}.`
-    : null;
+/** USCIS's one I-140 time for every center together, "4 to 36 months"; null while this center posts its own or none is posted. */
+export const sharedI140 = (doc: UscisPosted | null, code: string): string | null =>
+  formSpan(doc, code, "I-140") === null ? formSpan(doc, ALL_CENTERS_CODE, "I-140") : null;
+
+/** The two centers that decide I-140s under their own receipt letters. */
+const I140_CENTERS: ReadonlySet<string> = new Set(["NSC", "SSC"]);
+
+/**
+ * The first screen's answer: the center's own times, or, where its newest posting prints none, the one time USCIS posts
+ * for every center together (the I-140's at the two I-140 centers).
+ */
+export function centerAnswer(doc: UscisPosted | null, center: UscisOffice): string {
+  const own = centerLead(doc, center);
+  if (own) return own;
+  if (!doc) return `USCIS's posted times for the ${center.name} couldn't be read.`;
+  const on = formatAsOf(doc.published) ?? doc.published;
+  const i140 = I140_CENTERS.has(center.code) ? sharedI140(doc, center.code) : null;
+  return i140
+    ? `USCIS posts no time for the ${center.name} alone. For the I-140 at all centers together it posts ${i140}, as of ${on}.`
+    : `USCIS posts no time for the ${center.name} alone, only one for all service centers together, as of ${on}.`;
 }

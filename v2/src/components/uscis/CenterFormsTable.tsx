@@ -26,7 +26,8 @@ export interface CenterFormRow {
   changeMonths: number | null;
 }
 
-export function CenterFormsTable({ rows, name }: { rows: readonly CenterFormRow[]; name: string }) {
+/** `beside` adds what the other places post and the move over a year; without it, the form and its time alone. */
+export function CenterFormsTable({ rows, label, beside = false }: { rows: readonly CenterFormRow[]; label: string; beside?: boolean }) {
   const [query, setQuery] = useState("");
   const shown = query.trim() ? rows.filter((r) => hasEveryWord(query, [`${r.form} ${r.label}`])) : rows;
   const cell = "py-2 pr-3 align-top";
@@ -44,16 +45,20 @@ export function CenterFormsTable({ rows, name }: { rows: readonly CenterFormRow[
       ) : (
         <PagedTable
           className="mt-4"
-          label={`Every form USCIS times at the ${name}`}
+          label={label}
           boxClassName="border-2 border-border"
           tableClassName="w-full border-collapse text-left text-base"
           headClassName="border-b-2 border-border"
           noun="forms and categories"
           columns={[
             { label: "Form", className: "p-2.5 font-semibold", keys: shown.map((r) => r.form) },
-            { label: "Here", className: "p-2.5 font-semibold", keys: shown.map((r) => r.months), descending: true },
-            { label: "At other places", className: "p-2.5 font-semibold", fold: true },
-            { label: "Over a year", className: "p-2.5 font-semibold", keys: shown.map((r) => r.changeMonths), descending: true, fold: true },
+            { label: beside ? "Here" : "Posted time", className: "p-2.5 font-semibold", keys: shown.map((r) => r.months), descending: true },
+            ...(beside
+              ? [
+                  { label: "At other places", className: "p-2.5 font-semibold", fold: true },
+                  { label: "Over a year", className: "p-2.5 font-semibold", keys: shown.map((r) => r.changeMonths), descending: true, fold: true },
+                ]
+              : []),
           ]}
           rows={shown.map((r) => (
             <tr key={r.key} className="border-t-2 border-border">
@@ -69,14 +74,20 @@ export function CenterFormsTable({ rows, name }: { rows: readonly CenterFormRow[
                 )}{" "}
                 {/* A break after each slash keeps USCIS's long category words on a phone. */}
                 <span className="block text-sm">{keepWhole(r.label.replaceAll("/", "/\u200B"))}</span>{" "}
-                <span className="mt-1 block text-sm text-muted-foreground sm:hidden">
-                  {keepWhole(`At other places: ${r.elsewhere}.`)}
-                  {r.change ? keepWhole(` Over a year: ${r.change}.`) : null}
-                </span>
+                {beside ? (
+                  <span className="mt-1 block text-sm text-muted-foreground sm:hidden">
+                    {keepWhole(`At other places: ${r.elsewhere}.`)}
+                    {r.change ? keepWhole(` Over a year: ${r.change}.`) : null}
+                  </span>
+                ) : null}
               </th>
               <td className={`${cell} font-bold tabular-nums`}>{r.here}{" "}</td>
-              <td className={`${wide} text-sm`}>{keepWhole(r.elsewhere)}{" "}</td>
-              <td className={`${wide} text-sm`}>{r.change ?? "No posting a year back"}{" "}</td>
+              {beside ? (
+                <>
+                  <td className={`${wide} text-sm`}>{keepWhole(r.elsewhere)}{" "}</td>
+                  <td className={`${wide} text-sm`}>{r.change ?? "No posting a year back"}{" "}</td>
+                </>
+              ) : null}
             </tr>
           ))}
         />

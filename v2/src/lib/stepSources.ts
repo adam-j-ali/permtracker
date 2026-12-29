@@ -89,6 +89,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },
   "/tools/eb2-vs-eb3": { groups: ["i485"], reported: true },
   "/i485-by-field-office": { groups: ["i485"], reported: true },
+  "/uscis-service-centers": { exempt: "which center a receipt came from and USCIS's posted times by center; each step's two sources are on the I-140 and I-485 pages" },
   "/uscis-processing-times/i-485": { exempt: "shows USCIS's figures and the steps people reported for the form itself" },
   "/uscis-processing-times/i-765": { exempt: "shows USCIS's figures and the steps people reported for the form itself" },
   "/uscis-processing-times/i-131": { exempt: "shows USCIS's figures and the steps people reported for the form itself" },

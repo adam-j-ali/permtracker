@@ -40,9 +40,9 @@ import {
   ALL_CENTERS_CODE,
   CENTER_FACTS_READ,
   CENTER_REPLY,
+  centerAnswer,
   centerBySlug,
   centerFacts,
-  centerLead,
   centerLetters,
   centerRows,
   CENTERS,
@@ -90,6 +90,19 @@ export async function generateMetadata({ params }: { params: Promise<{ center: s
 
 const figure = (r: PostedRow) => (r.posted === null ? (r.postedText ?? "No figure posted") : postedWords(r.postedText, r.posted));
 
+/** A posted row's form, category and figure, as the table lists them. */
+function rowWords(r: PostedRow) {
+  const slug = SLUG_OF_FORM.get(r.form);
+  return {
+    key: `${r.form}|${r.subtype}`,
+    form: r.form,
+    formHref: slug ? `/uscis-processing-times/${slug}` : null,
+    label: r.label ?? r.subtype,
+    months: r.posted,
+    here: figure(r),
+  };
+}
+
 /** Each row beside the same form and category at the other centers and all together, and against a year before. */
 function formRows(posted: UscisPosted, center: UscisOffice, rows: readonly PostedRow[], histories: readonly [string, number][][]): CenterFormRow[] {
   const places = new Map([[ALL_CENTERS_CODE, "All centers together"], ...CENTERS.filter((c) => c.code !== center.code).map((c) => [c.code, shortCenterName(c.name)] as const)]);
@@ -99,14 +112,8 @@ function formRows(posted: UscisPosted, center: UscisOffice, rows: readonly Poste
       return place && o.form === r.form && o.subtype === r.subtype && o.posted !== null ? [`${place} ${figure(o)}`] : [];
     });
     const year = yearChange(histories[i]!);
-    const slug = SLUG_OF_FORM.get(r.form);
     return {
-      key: `${r.form}|${r.subtype}`,
-      form: r.form,
-      formHref: slug ? `/uscis-processing-times/${slug}` : null,
-      label: r.label ?? r.subtype,
-      months: r.posted,
-      here: figure(r),
+      ...rowWords(r),
       elsewhere: others.length > 0 ? others.join(", ") : "not posted",
       change: year ? changeWords(year) : null,
       changeMonths: year ? year.now - year.then : null,
@@ -136,18 +143,22 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
       : null;
   const together = posted ? centerRows(posted, ALL_CENTERS_CODE) : [];
   const table = posted ? formRows(posted, center, rows, histories) : [];
-  const series = rows.flatMap((r, i) => {
-    const points = histories[i]!;
-    return points.length < 2 ? [] : [{ ...r, points, officeLabel: r.officeLabel, name: `${r.form}: ${r.label ?? r.subtype}` }];
-  });
+  const togetherRows: CenterFormRow[] = together.map((r) => ({ ...rowWords(r), elsewhere: "", change: null, changeMonths: null }));
+  const series =
+    rows.length > 0
+      ? rows.flatMap((r, i) => {
+          const points = histories[i]!;
+          return points.length < 2 ? [] : [{ ...r, points, name: `${r.form}: ${r.label ?? r.subtype}` }];
+        })
+      : (posted?.series ?? []).flatMap((x) =>
+          officeKey(x.office) === center.code && x.points.length >= 2 ? [{ ...x, name: `${x.form}: ${x.label ?? x.subtype}` }] : [],
+        );
   const follows = followChoices((rows.length > 0 ? rows : together).filter((r) => r.posted !== null).map((r) => r.form));
   const facts = centerFacts(center);
   const letters = centerLetters(center);
-  const i140 = sharedI140(posted, center.code);
+  const i140 = rows.length > 0 ? sharedI140(posted, center.code) : null;
   const postedOn = posted ? (formatAsOf(posted.published) ?? posted.published) : null;
-  const answer =
-    centerLead(posted, center) ??
-    (postedOn ? `USCIS's ${postedOn} posting lists no time for the ${center.name} on its own.` : `USCIS's posted times for the ${center.name} couldn't be read.`);
+  const answer = centerAnswer(posted, center);
   const lettersLine = `A receipt number starting ${letters.join(" or ")} came from the ${center.name}. It can't tell you which office has your case now.`;
 
   const year = officeYear(quarters, center.code);
@@ -191,11 +202,16 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
         </p>{" "}
         {i140 ? (
           <p className="mt-3 max-w-2xl text-base leading-relaxed">
-            {keepWhole(i140)}{" "}
+            {keepWhole(`For an I-140, USCIS posts one time for all service centers together: ${i140} by category, as of ${postedOn}.`)}{" "}
             <Link href="/uscis-processing-times/i-140" className="link">
               <KeepWhole>{"The I-140 by category"}</KeepWhole>
             </Link>
             .
+          </p>
+        ) : null}{" "}
+        {lastPosted ? (
+          <p className="mt-3 max-w-2xl text-base leading-relaxed">
+            {`It last posted a time for this center on its own on ${formatAsOf(lastPosted.published)}.`}
           </p>
         ) : null}{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(lettersLine)}</p>{" "}
@@ -213,7 +229,7 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
           <p className="mt-2 max-w-3xl text-base text-muted-foreground">
             {`The time within which USCIS finished 8 cases in 10, as of its ${postedOn} posting.`}
           </p>{" "}
-          <CenterFormsTable rows={table} name={center.name} />
+          <CenterFormsTable rows={table} label={`Every form USCIS times at the ${center.name}`} beside />
         </section>
       ) : null}{" "}
 
@@ -226,7 +242,7 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
             <>
               <h3 className="mt-4 font-heading text-xl font-bold">Now, for all service centers together</h3>{" "}
               <p className="mt-2 max-w-3xl text-base text-muted-foreground">{`USCIS's ${postedOn} posting, under Service Center Operations.`}</p>{" "}
-              <PostedFormsTable rows={together} label="Posted times for all service centers together" />
+              <CenterFormsTable rows={togetherRows} label="Posted times for all service centers together" />
             </>
           ) : null}{" "}
           <h3 className="mt-8 font-heading text-xl font-bold">{`Last posted for this center, ${formatAsOf(lastPosted.published)}`}</h3>{" "}
@@ -238,7 +254,7 @@ export default async function ServiceCenterPage({ params }: { params: Promise<{ 
       ) : null}{" "}
 
       {series.length > 0 ? (
-        <PageSection id="over-time" title="How those times moved" foldOnPhone foldLine="Every posting since each form first had a time here.">
+        <PageSection id="over-time" title={rows.length > 0 ? "How those times moved" : "How its own times moved, while it had them"} foldOnPhone foldLine="Every posting since each form first had a time here.">
           <PostedHistory series={series} label={`USCIS's posted times at the ${center.name} over time`} />
         </PageSection>
       ) : null}{" "}

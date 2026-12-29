@@ -52,6 +52,7 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { trackerHref, TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
 import { FIELD_OFFICES, N400_OFFICES_PATH, POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { CENTERS, SERVICE_CENTERS_PATH } from "@/lib/serviceCenters";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { CROSSINGS, crossingHref } from "@/lib/borderWaits";
@@ -410,6 +411,13 @@ export async function pagesEntries(): Promise<Entry[]> {
     "/uscis-decisions": MONTH_FORMS.map((f) => ({
       url: `${base}/uscis-decisions/${f.toLowerCase()}`,
       lastModified: at("/uscis-decisions/[form]"),
+    })),
+    // One page per service center, a fixed list (`CENTERS`), each dated by the template.
+    "/uscis-service-centers": CENTERS.map((c) => ({
+      url: `${base}${SERVICE_CENTERS_PATH}/${c.slug}`,
+      lastModified: at("/uscis-service-centers/[center]"),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
     // One page per USCIS office, a fixed list (`USCIS_OFFICES`), each dated by the template.
     "/i485-by-field-office": [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({

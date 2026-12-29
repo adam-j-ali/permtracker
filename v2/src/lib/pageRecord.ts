@@ -1095,7 +1095,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
   },
   {
     path: "/uscis-service-centers",
-    sitemap: 50,
+    sitemap: 66,
     card: "uscis-service-centers",
     llms: "data",
     about:
