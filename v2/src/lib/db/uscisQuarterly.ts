@@ -7,6 +7,7 @@ import { one, rows } from "./client";
 import type { AwaitingCell, ClassCountryCell, OfficeQuarter, OfficeRow } from "@/lib/uscisQuarterlyShape";
 import type { FormQuarterRow } from "@/lib/uscisForms";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
+import { caseYears, type CaseYears, type QuarterCounts } from "@/lib/uscisYears";
 import { beforeFirstLoad } from "./firstLoad";
 
 /**
@@ -168,6 +169,29 @@ export const getUscisFormRows = cache(async (form: string): Promise<FormQuarterR
     medianMonths: median(r.median_months),
   }));
 });
+
+/**
+ * One form's whole fiscal years, every line it's printed in added up, from the first quarter held (FY2013), unbounded by
+ * PAGES_FROM_FY: a renamed line still belongs to the same form's year. Throws on a failed read.
+ */
+export const getUscisFormYears = cache(async (form: string): Promise<CaseYears> => {
+  const list = await rows<Record<string, unknown>>(
+    "SELECT fy, quarter, title, received, approved, denied, pending FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter",
+    [form],
+  );
+  return caseYears(list.map((r) => ({ ...yearCounts(r), line: String(r.title) })));
+});
+
+function yearCounts(r: Record<string, unknown>): QuarterCounts {
+  return {
+    fy: Number(r.fy),
+    quarter: Number(r.quarter),
+    received: num(r.received),
+    approved: num(r.approved),
+    denied: num(r.denied),
+    pending: num(r.pending),
+  };
+}
 
 export interface UscisFormMedian {
   form: string;
@@ -363,6 +387,22 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
     })),
   };
 }
+
+/** Each form USCIS counts office by office, with the table its office file fills. */
+const OFFICE_YEAR_TABLES = { "I-485": "uscis_i485_offices", ...OFFICE_FORM_TABLES } as const;
+
+/**
+ * One office's whole fiscal years of a form, by the office file's Total columns, from its first quarter held (FY2014),
+ * unbounded by PAGES_FROM_FY. The office's own rows only, so the file's national Total is never added in. Throws.
+ */
+export const getOfficeCaseYears = cache(async (form: keyof typeof OFFICE_YEAR_TABLES, code: string): Promise<CaseYears> => {
+  const list = await rows<Record<string, unknown>>(
+    `SELECT fy, quarter, all_received AS received, all_approved AS approved, all_denied AS denied, all_pending AS pending
+       FROM ${OFFICE_YEAR_TABLES[form]} WHERE code = ? ORDER BY fy, quarter`,
+    [code],
+  );
+  return caseYears(list.map(yearCounts));
+});
 
 export const getN400OfficeQuarters = cache((code: string) => officeFormQuarters("N-400", code));
 export const getI130OfficeQuarters = cache((code: string) => officeFormQuarters("I-130", code));

@@ -25,7 +25,7 @@ const getUscisPosted = vi.fn();
 const getN400OfficeQuarters = vi.fn(async () => ({ newest: null, rows: [] }) as unknown);
 // And its family petitions, the same.
 const getI130OfficeQuarters = vi.fn(async () => ({ newest: null, rows: [] }) as unknown);
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters, getN400OfficeQuarters, getI130OfficeQuarters }));
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters, getN400OfficeQuarters, getI130OfficeQuarters, getOfficeCaseYears: async () => null }));
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory, getLastPosted: async () => null }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));

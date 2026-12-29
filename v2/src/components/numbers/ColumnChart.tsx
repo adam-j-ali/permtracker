@@ -30,9 +30,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
 export type ColumnTone = "yellow" | "blue" | "green";
 
 const FILL: Record<ColumnTone, string> = {
-  yellow: "bg-chart-yellow border-data-warn-ink",
-  blue: "bg-chart-blue border-data-info-ink",
-  green: "bg-chart-green border-data-good-ink",
+  yellow: "col-yellow",
+  blue: "col-blue",
+  green: "col-green",
 };
 
 export interface ColumnPart {
@@ -254,16 +254,16 @@ export function ColumnChart({
         }
       >
         <div className={cn("mt-2 flex gap-2", height, grow && "flex-1", labelled && topRoom)}>
-          <div aria-hidden="true" className="relative shrink-0 text-sm tabular-nums text-muted-foreground" style={{ width: gutter }}>
+          <div aria-hidden="true" className="col-axis" style={{ width: gutter }}>
             {[0, ...ticks].map((v) => (
-              <span key={v} className="absolute right-0 translate-y-1/2 whitespace-nowrap leading-none" style={{ bottom: pct((v / top) * 100) }}>
+              <span key={v} className="col-tick" style={{ bottom: pct((v / top) * 100) }}>
                 {`${onAxis(v)} `}
               </span>
             ))}
           </div>{" "}
-          <div className="relative flex min-w-0 flex-1 flex-col">
+          <div className="col-body">
             {ticks.map((v) => (
-              <span key={v} aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-border/35" style={{ bottom: pct((v / top) * 100) }} />
+              <span key={v} aria-hidden="true" className="col-grid" style={{ bottom: pct((v / top) * 100) }} />
             ))}{" "}
         {line ? (
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible text-data-info-ink">
@@ -271,7 +271,7 @@ export function ColumnChart({
           </svg>
         ) : null}{" "}
         <div
-          className={cn("relative flex min-h-0 flex-1 items-end border-b-2 border-input", line || columns.length > PACKED ? "gap-0" : crowded ? "gap-px" : "gap-[3px]")}
+          className={cn("col-plot", line || columns.length > PACKED ? "gap-0" : crowded ? "gap-px" : "gap-[3px]")}
           role="img"
           aria-label={says ?? `${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
         >
@@ -412,7 +412,7 @@ export function ColumnChart({
           })}
         </div>
       ) : (
-        <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground" style={pastAxis}>
+        <div className="col-ends" style={pastAxis}>
           <span>{first}</span>{" "}
           <span>{last}</span>
         </div>

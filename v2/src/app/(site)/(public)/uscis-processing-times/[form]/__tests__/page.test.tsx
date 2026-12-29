@@ -25,6 +25,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getUscisFormMedianSeries: async () => [],
   getUscisFormMedian: async () => null,
   getUscisFormRows,
+  getUscisFormYears: async () => null,
   getHistoricalMedians,
   getOfficesByPending,
   getI130Offices: async () => null,

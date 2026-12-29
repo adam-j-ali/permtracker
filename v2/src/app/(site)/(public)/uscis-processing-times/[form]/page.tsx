@@ -88,7 +88,9 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES, shortDate } from "@convex/lib/months";
-import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { YEARS_ID, YearsOfCases } from "@/components/uscis/YearsOfCases";
+import { hasLongView, yearsAnswer, yearsTitle } from "@/lib/uscisYears";
+import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, getUscisFormYears, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { FORM_LIST_ID, FormTimelines } from "@/components/community/FormTimelines";
@@ -563,7 +565,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const path = `/uscis-processing-times/${page.slug}`;
   const waiverForm = page.form === "I-601" || page.form === "I-212" || page.form === "I-612" ? page.form : null;
   const eb5Form = page.form === "I-526" || page.form === "I-526E" ? page.form : null;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps, formYears] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -622,7 +624,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-765" ? getPostedReadings("I-765", OPT_SUBTYPE).catch(softFail("uscis-processing-times/[form]/page.optTimes", null)) : null,
     // How long each step takes in the receipts our sample watches, on the forms the timelines page draws them for.
     STEP_FORMS.some((f) => f === page.form) ? getSampleSteps().catch(softFail("uscis-processing-times/[form]/page.sampleSteps", null)) : null,
+    // Every whole fiscal year held for the form. A failed read loses only its section.
+    page.postedOnly ? null : getUscisFormYears(page.form).catch(softFail("uscis-processing-times/[form]/page.formYears", null)),
   ]);
+  const longView = formYears && hasLongView(formYears) ? formYears : null;
+  const yearsFaq = longView ? yearsAnswer(longView, `${page.form}s`, "USCIS") : null;
   // The I-140 queue's own count, for its closed line: the same read the section makes. A failed read loses only the line.
   const queue = page.form === "I-140" ? await getI140Snapshot(86400).catch(softFail("uscis-processing-times/[form]/page.queueLine", null)) : null;
   // How many business days a premium I-140 takes, for its one line. A failed read loses only the line.
@@ -1218,6 +1224,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(i130Moved ? [{ q: I130_MOVED_QUESTION, a: i130MovedAnswer(i130Moved) }] : []),
     ...(sampleShown && weekSaid ? [{ q: weekQuestion(page.form), a: weekSaid }] : []),
     ...(waitedLong ? [{ q: longWaitsQuestion(page.form), a: longWaitsAnswer(page.form, waitedLong) }] : []),
+    ...(yearsFaq ? [yearsFaq] : []),
   ];
   // The bar lists the parts in the order the page draws them, so the lit one is the part being read: those inside
   // "Right now" sit before "Pick a period", the rest after it.
@@ -2201,6 +2208,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FinePrint>
         </PageSection>
       ) : null}{" "}
+      {longView ? (
+        <YearsOfCases
+          years={longView}
+          title={yearsTitle(page.form)}
+          line={yearsFaq?.a}
+          forms={`${page.form}s`}
+          subject="USCIS"
+          where="at USCIS"
+          rowsHref={searchRows("uscis-form-quarters", { form: page.form })}
+          row
+        />
+      ) : null}{" "}
       <PetitionsByYear family="u_visa" data={uFigures} />{" "}
       <PetitionsByYear family="t_visa" data={tFigures} />{" "}
       <PetitionsByYear family="vawa" data={vawaFigures} />{" "}
@@ -2322,6 +2341,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <li>
                   <a href={`#${IR_F2A_ANCHOR}`} className="link inline-flex min-h-11 items-center">
                     {keepWhole(IR_F2A_FAQ.q)}
+                  </a>{" "}
+                </li>
+              ) : null}{" "}
+              {yearsFaq ? (
+                <li>
+                  <a href={`#${YEARS_ID}`} className="link inline-flex min-h-11 items-center">
+                    {keepWhole(yearsFaq.q)}
                   </a>{" "}
                 </li>
               ) : null}{" "}

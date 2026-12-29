@@ -2329,7 +2329,16 @@ html.privacy-mask [data-private] ::placeholder {
   .fold-head { @apply flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden; }
   .bar-line { @apply pointer-events-none absolute inset-x-0 z-10 h-[3px] bg-foreground ring-1 ring-card; }
   .col-slot { @apply relative flex h-full flex-1 items-end; }
+  .col-axis { @apply relative shrink-0 text-sm tabular-nums text-muted-foreground; }
+  .col-tick { @apply absolute right-0 translate-y-1/2 whitespace-nowrap leading-none; }
+  .col-body { @apply relative flex min-w-0 flex-1 flex-col; }
+  .col-grid { @apply pointer-events-none absolute inset-x-0 border-t border-border/35; }
+  .col-plot { @apply relative flex min-h-0 flex-1 items-end border-b-2 border-input; }
+  .col-ends { @apply mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground; }
   .col-part { @apply relative border-t-2 flex-1; }
+  .col-yellow { @apply border-data-warn-ink bg-chart-yellow; }
+  .col-blue { @apply border-data-info-ink bg-chart-blue; }
+  .col-green { @apply border-data-good-ink bg-chart-green; }
   .col-stack { @apply flex w-full flex-col-reverse; }
   /* The halo keeps a figure readable where a grid line or a taller neighbour runs behind it. */
   .col-top { @apply absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft; text-shadow: 0 0 2px var(--card), 0 0 2px var(--card), 0 0 3px var(--card), 0 0 4px var(--card); }

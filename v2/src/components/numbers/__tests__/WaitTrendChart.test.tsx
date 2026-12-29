@@ -55,7 +55,7 @@ describe("WaitTrendChart", () => {
       // 47 months each keep six pixels to tap on a 375px screen; 145 wouldn't.
       expect(cols.length).toBeLessThanOrEqual(47);
       // The axis carries the scale; the line above it names that window's own highest month.
-      scales.add([...p.querySelectorAll("span.leading-none")].map((t) => t.textContent).join());
+      scales.add([...p.querySelectorAll("span.col-tick")].map((t) => t.textContent).join());
     }
     expect([...scales]).toEqual([expect.stringMatching(/\d/)]);
   });
