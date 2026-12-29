@@ -190,7 +190,12 @@ export default async function N400ByFieldOfficePage() {
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>{`${fastestWords} Speeds change, so read a very long wait as a warning, and look again when USCIS posts new counts.`}</KeepWhole>
           </p>{" "}
-          <OfficeWaits waits={waits} />
+          <OfficeWaits waits={waits} />{" "}
+          <p className="mt-4">
+            <a href="#two-offices" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"Compare two field offices for your own N-400 filing day"}</KeepWhole>
+            </a>
+          </p>
         </section>
       ) : null}{" "}
 

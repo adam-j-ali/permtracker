@@ -372,7 +372,10 @@ export const getI130OfficeSeries = cache(async (): Promise<OfficeSeries> => {
     return quarters.length - 1;
   });
   const byCode: OfficeSeries["byCode"] = {};
+  // An office the newest quarter doesn't list is left out, so its blanks never read as withheld cells.
+  const listed = new Set(list.filter((_, i) => at[i] === quarters.length - 1).map((r) => String(r.code)));
   list.forEach((r, i) => {
+    if (!listed.has(String(r.code))) return;
     const counts = (byCode[String(r.code)] ??= Array<number | null>(quarters.length * 4).fill(null));
     counts.splice(at[i]! * 4, 4, num(r.all_received), num(r.all_approved), num(r.all_denied), num(r.all_pending));
   });

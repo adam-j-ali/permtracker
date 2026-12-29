@@ -44,6 +44,8 @@ export function OfficePairPick({ forms, offices }: {
   const at = (o: { i: number }, q: number, column: number) => form.counts[o.i]?.[q * COUNTS_A_QUARTER + column] ?? null;
   const series = a && b ? [a, b].map((o) => quarters.map((_, q) => at(o, q, chosen.at))) : [];
   const scaleMax = Math.max(1, ...series.flat().map((n) => n ?? 0));
+  // An office the form's file doesn't list has no counts at all, which isn't the same as a withheld one.
+  const cell = (o: { i: number }, column: number) => (form.counts[o.i]?.length ? countOrSmall(at(o, newest, column)) : "Not listed");
   const rate = (o: { i: number }) => {
     const n = approvedPer100(at(o, newest, 1), at(o, newest, 3));
     return n === null ? "not given" : per100Words(n);
@@ -89,7 +91,7 @@ export function OfficePairPick({ forms, offices }: {
                 <tr key={m.value} className="border-b border-border">
                   <th scope="row" className="py-2 pr-2 text-left font-normal">{m.label}{" "}</th>
                   {[a, b].map((o, i) => (
-                    <td key={i} className="px-1 py-2 text-right font-mono tabular-nums">{countOrSmall(at(o, newest, m.at))}{" "}</td>
+                    <td key={i} className="px-1 py-2 text-right font-mono tabular-nums">{cell(o, m.at)}{" "}</td>
                   ))}
                 </tr>
               ))}
