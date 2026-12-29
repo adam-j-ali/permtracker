@@ -17,6 +17,7 @@
 
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { trackerHref } from "@/lib/uscisFormFaces";
+import { HEARING_IN_TIME } from "@/lib/uscis/formNext";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 
 export interface FormLine {
@@ -40,7 +41,7 @@ export interface FormPage {
   form: string;
   /** The form's name as people know it. */
   name: string;
-  /** Who files it and why, one sentence. */
+  /** Who files it and why, in a sentence or two. A legal line carries its official address beside it. */
   who: string;
   lines: readonly FormLine[];
   /** Where to go next on this site. */
@@ -90,6 +91,13 @@ const DERIVED = { href: "/guides/naturalized-or-derived-citizen", label: "Natura
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
 // People with your priority date, on the timelines page (N27 Q.2): asked about the I-485, the work permit beside it.
+// The road past a green card, and the forms that follow another one.
+const N400_EARLY = { href: "/tools/n400-early-filing", label: "The first day you can file your N-400 for citizenship" };
+const formLink = (slug: string, label: string) => ({ href: `/uscis-processing-times/${slug}`, label });
+const ADJUST = formLink("i-485", "The I-485, the green card application that can follow");
+const EB5_DATES = { href: "/visa-bulletin", label: "When an EB-5 priority date is current, from the visa bulletin" };
+const I829_NEXT = formLink("i-829", "The I-829, which removes the conditions on an investor's card");
+const N600_PROOF = formLink("n-600", "The N-600, a certificate of citizenship");
 const YOUR_DATE = { href: "/green-card-timelines#your-date", label: "How far people with your priority date have got" };
 
 const PAGES: readonly FormPage[] = [
@@ -102,7 +110,8 @@ const PAGES: readonly FormPage[] = [
       premium: "Premium cases count too: USCIS decides those within 15 business days (45 for the NIW and multinational executives and managers), so the newest months run ahead of a regular case.",
     },
     name: "Immigrant Petition for Alien Workers",
-    who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM.",
+    // 8 CFR 204.5(c) and (k)(1): who may file. https://www.law.cornell.edu/cfr/text/8/204.5
+    who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM. Extraordinary ability (EB-1A) and national interest waiver applicants can file their own, and USCIS's notices go to whoever filed.",
     lines: [{ key: "all", label: "Every I-140", inSentence: "I-140s", titles: ["Immigrant Petition for Alien Workers"] }],
     links: [
       { href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },
@@ -121,7 +130,8 @@ const PAGES: readonly FormPage[] = [
     form: "I-485",
     sampleMix: { noun: "I-485", kinds: "employment, family, asylum, refugee and every other basis", line: "employment" },
     name: "Application to Register Permanent Residence or Adjust Status",
-    who: "The person files it inside the U.S. to become a permanent resident once their priority date is current.",
+    // 8 CFR 245.2(a)(2) (a visa number first), 209.1 and 209.2 (a year after admission or the grant). https://www.law.cornell.edu/cfr/text/8/245.2 https://www.law.cornell.edu/cfr/text/8/209.2
+    who: "The person files it inside the U.S. to become a permanent resident, once a visa number is open to them. Refugees and people granted asylum need no visa number: they file after a year.",
     lines: [
       {
         key: "employment",
@@ -161,6 +171,7 @@ const PAGES: readonly FormPage[] = [
       LOOKUP,
       REACHED,
       TIMELINE,
+      N400_EARLY,
     ],
     terms: "i-485 i485 adjustment of status green card application aos processing time backlog pending waiting how many",
   },
@@ -251,7 +262,7 @@ const PAGES: readonly FormPage[] = [
       premium: "Premium cases count too: USCIS decides those within 15 business days, so the newest months run ahead of a regular case.",
     },
     name: "Petition for a Nonimmigrant Worker",
-    who: "An employer files it for an H-1B, L-1, O-1 and other temporary workers, new or extending.",
+    who: "An employer files it for an H-1B, L-1, O-1 and other temporary workers, new or extending. USCIS's notices go to the employer or its lawyer, so ask them for a copy.",
     lines: [
       {
         key: "all",
@@ -322,16 +333,17 @@ const PAGES: readonly FormPage[] = [
       { key: "standalone", label: "Standalone investor", inSentence: "I-526s by standalone investors", titles: ["Immigrant Petition by Standalone Investor"] },
       { key: "legacy", label: "Filed before the 2022 EB-5 law", inSentence: "I-526s filed before the 2022 EB-5 law", titles: ["Immigrant Petition by Alien Investor (Legacy)"] },
     ],
-    links: [HUB],
+    links: [EB5_DATES, I829_NEXT, HUB],
     terms: "i-526 i526 eb-5 investor petition processing time backlog pending waiting how many",
   },
   {
     slug: "i-824",
     form: "I-824",
     name: "Application for Action on an Approved Application or Petition",
-    who: "Filed to ask USCIS to send an approval to a consulate, or to notify the consulate for a family member following to join.",
+    // https://www.uscis.gov/sites/default/files/document/forms/i-824instr.pdf
+    who: "Filed to ask USCIS to send an approval to a consulate, to notify the consulate for a family member following to join, or to issue a duplicate approval notice.",
     lines: [{ key: "all", label: "Every I-824", inSentence: "I-824s", titles: ["Application for Action on an Approved Application or Petition"] }],
-    links: [HUB],
+    links: [{ href: "/consular-posts", label: "Each consulate's page" }, HUB],
     terms: "i-824 i824 action on approved petition follow to join processing time backlog pending waiting how many",
   },
   {
@@ -348,16 +360,19 @@ const PAGES: readonly FormPage[] = [
     slug: "i-751",
     form: "I-751",
     name: "Petition to Remove Conditions on Residence",
-    who: "Filed by a conditional resident through marriage, in the 90 days before the two-year card expires.",
+    // 8 CFR 216.4(a)(1), and the I-751's instructions for a waiver.
+    // https://www.law.cornell.edu/cfr/text/8/216.4 https://www.uscis.gov/sites/default/files/document/forms/i-751instr.pdf
+    who: "A conditional resident through marriage files it: with the spouse in the 90 days before the two-year card expires, or alone with a waiver (after a divorce, a death or abuse, for example) at any time after conditional residence begins and before removal.",
     lines: [{ key: "all", label: "Every I-751", inSentence: "I-751s", titles: ["Petition to Remove Conditions on Residence"] }],
-    links: [MARRIAGE, HUB],
+    links: [MARRIAGE, N400_EARLY, HUB],
     terms: "i-751 i751 remove conditions conditional green card processing time backlog pending waiting how many",
   },
   {
     slug: "i-90",
     form: "I-90",
     name: "Application to Replace Permanent Resident Card",
-    who: "A permanent resident files it to renew or replace a green card.",
+    // https://www.uscis.gov/i-90
+    who: "A permanent resident files it to renew or replace a green card. It doesn't remove the conditions on a two-year card: the I-751 (marriage) or I-829 (investment) does that.",
     lines: [
       {
         key: "all",
@@ -367,7 +382,7 @@ const PAGES: readonly FormPage[] = [
         factsheet: "Initial issuance, replacement or renewal",
       },
     ],
-    links: [{ href: "/tools/green-card-renewal", label: "The first day you can renew: the renewal window" }, HUB],
+    links: [{ href: "/tools/green-card-renewal", label: "The first day you can renew: the renewal window" }, formLink("i-751", "The I-751, for conditions from a marriage"), formLink("i-829", "The I-829, for conditions from an investment"), N400_EARLY, HUB],
     terms: "i-90 i90 renew replace green card processing time backlog pending waiting how many",
   },
   {
@@ -391,7 +406,8 @@ const PAGES: readonly FormPage[] = [
     slug: "i-129f",
     form: "I-129F",
     name: "Petition for Alien Fiancé(e)",
-    who: "A U.S. citizen files it for a fiancé(e) to come to marry (the K-1 visa).",
+    // https://www.uscis.gov/i-129f
+    who: "A U.S. citizen files it for a fiancé(e) to come to marry (the K-1 visa), or for a spouse to wait in the U.S. while the I-130 is decided (the K-3).",
     lines: [{ key: "all", label: "Every I-129F", inSentence: "I-129Fs", titles: ["Petition for Alien Fiancé(e)"] }],
     links: [MARRIAGE, HUB],
     terms: "i-129f i129f fiance k-1 visa processing time backlog pending waiting how many",
@@ -412,7 +428,8 @@ const PAGES: readonly FormPage[] = [
     slug: "i-821",
     form: "I-821",
     name: "Application for Temporary Protected Status",
-    who: "A national of a country designated for TPS files it to register for Temporary Protected Status, or to re-register.",
+    // https://www.uscis.gov/i-821
+    who: "A national of a country designated for TPS, or a person without nationality who last lived there, files it to register for Temporary Protected Status or to re-register.",
     lines: [{ key: "all", label: "Every I-821", inSentence: "I-821s", titles: ["Application for Temporary Protected Status"] }],
     links: [{ href: "/tps", label: "Every TPS country, the day its TPS ends, and re-registration" }, LOOKUP, HUB],
     terms: "i-821 i821 tps temporary protected status re-register re-registration processing time backlog pending waiting how many",
@@ -432,7 +449,7 @@ const PAGES: readonly FormPage[] = [
     name: "Petition by Investor to Remove Conditions on Permanent Resident Status",
     who: "An EB-5 investor files it to remove the conditions on the two-year green card the investment brought.",
     lines: [{ key: "all", label: "Every I-829", inSentence: "I-829s", titles: ["Petition by Investor to Remove Conditions on Permanent Resident Status"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, N400_EARLY, HUB],
     terms: "i-829 i829 eb-5 eb5 investor remove conditions conditional green card processing time backlog pending waiting how many",
   },
   {
@@ -441,14 +458,16 @@ const PAGES: readonly FormPage[] = [
     name: "Immigrant Petition by Regional Center Investor",
     who: "An investor files it for an EB-5 green card by investing through a regional center.",
     lines: [{ key: "all", label: "Every I-526E", inSentence: "I-526Es", titles: ["Immigrant Petition by Regional Center Investor"] }],
-    links: [{ href: "/visa-bulletin", label: "When an EB-5 priority date is current, from the visa bulletin" }, LOOKUP, HUB],
+    links: [EB5_DATES, I829_NEXT, LOOKUP, HUB],
     terms: "i-526e i526e eb-5 eb5 regional center investor petition processing time backlog pending waiting how many",
   },
   {
     slug: "i-601a",
     form: "I-601A",
     name: "Application for Provisional Unlawful Presence Waiver",
-    who: "An immigrant visa applicant who is the relative of a citizen or permanent resident files it inside the U.S., to waive the unlawful presence bar before leaving for the visa interview.",
+    // INA 212(a)(9)(B)(v), 8 U.S.C. 1182. https://www.law.cornell.edu/uscode/text/8/1182
+    // https://www.uscis.gov/family/family-of-us-citizens/provisional-unlawful-presence-waivers
+    who: "An immigrant visa applicant files it inside the U.S., before leaving for the visa interview, to waive the unlawful presence bar. It takes extreme hardship to a spouse or parent who's a U.S. citizen or permanent resident.",
     lines: [{ key: "all", label: "Every I-601A", inSentence: "I-601As", titles: ["Application for Provisional Unlawful Presence Waiver"] }],
     links: [LOOKUP, HUB],
     terms: "i-601a i601a provisional waiver unlawful presence stateside waiver processing time backlog pending waiting how many",
@@ -457,9 +476,10 @@ const PAGES: readonly FormPage[] = [
     slug: "i-730",
     form: "I-730",
     name: "Refugee/Asylee Relative Petition",
-    who: "A refugee or asylee files it, within two years of arriving or being granted asylum, for a spouse or unmarried child under 21 to join them.",
+    // 8 CFR 207.7(d) and 208.21(c). https://www.law.cornell.edu/cfr/text/8/207.7 https://www.law.cornell.edu/cfr/text/8/208.21
+    who: "A refugee or asylee files it for a spouse or unmarried child under 21 to join them, within two years of arriving or being granted asylum. USCIS can extend that for humanitarian reasons.",
     lines: [{ key: "all", label: "Every I-730", inSentence: "I-730s", titles: ["Refugee/Asylee Relative Petition"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, formLink("i-485", "The I-485, the green card application after a year"), HUB],
     terms: "i-730 i730 refugee asylee relative petition follow to join spouse child processing time backlog pending waiting how many",
   },
   {
@@ -468,7 +488,7 @@ const PAGES: readonly FormPage[] = [
     name: "Application for T Nonimmigrant Status",
     who: "A victim of human trafficking files it for T nonimmigrant status (the T visa).",
     lines: [{ key: "all", label: "Every I-914", inSentence: "I-914s", titles: ["Application for T Nonimmigrant Status"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, ADJUST, HUB],
     terms: "i-914 i914 t visa t nonimmigrant trafficking victim processing time backlog pending waiting how many",
   },
   {
@@ -477,7 +497,7 @@ const PAGES: readonly FormPage[] = [
     name: "Petition for U Nonimmigrant Status",
     who: "A victim of a qualifying crime files it for U nonimmigrant status (the U visa), for themselves and eligible family members.",
     lines: [{ key: "all", label: "Every I-918", inSentence: "I-918s", titles: ["Petition for U Nonimmigrant Status"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, formLink("i-929", "The I-929, for a family member who never held U status"), ADJUST, HUB],
     terms: "i-918 i918 u visa u nonimmigrant crime victim processing time backlog pending waiting how many",
   },
   {
@@ -493,7 +513,8 @@ const PAGES: readonly FormPage[] = [
     slug: "n-336",
     form: "N-336",
     name: "Request for a Hearing on a Decision in Naturalization Proceedings",
-    who: "Filed to ask for a hearing before a USCIS officer after USCIS denies a Form N-400.",
+    // 8 CFR 336.2(a), 33 days when mailed (103.8(b)). https://www.law.cornell.edu/cfr/text/8/336.2
+    who: `Filed to ask for a hearing before a USCIS officer after USCIS denies a Form N-400. USCIS must get it ${HEARING_IN_TIME}`,
     lines: [
       {
         key: "all",
@@ -541,7 +562,7 @@ const PAGES: readonly FormPage[] = [
     name: "Petition to Classify Orphan as an Immediate Relative",
     who: "A U.S. citizen adopting from a country outside the Hague Adoption Convention files it for the child to immigrate as an immediate relative.",
     lines: [{ key: "all", label: "Every I-600", inSentence: "I-600s", titles: ["Petition to Classify Orphan as an Immediate Relative"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, N600_PROOF, HUB],
     terms: "i-600 i600 adoption orphan petition non-hague processing time backlog pending waiting how many",
   },
   {
@@ -550,7 +571,7 @@ const PAGES: readonly FormPage[] = [
     name: "Petition to Classify Convention Adoptee as an Immediate Relative",
     who: "A U.S. citizen adopting from a Hague Adoption Convention country files it, after an approved I-800A, for the child to immigrate as an immediate relative.",
     lines: [{ key: "all", label: "Every I-800", inSentence: "I-800s", titles: ["Petition to Classify Convention Adoptee as an Immediate Relative"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, N600_PROOF, HUB],
     terms: "i-800 i800 adoption hague convention adoptee petition processing time backlog pending waiting how many",
   },
   {
@@ -568,7 +589,7 @@ const PAGES: readonly FormPage[] = [
     name: "Petition for Qualifying Family Member of a U-1 Nonimmigrant",
     who: "A U-1 nonimmigrant who has a green card, or a pending I-485, files it for a family member who never held U status.",
     lines: [{ key: "all", label: "Every I-929", inSentence: "I-929s", titles: ["Petition for Qualifying Family Member of a U-1 Nonimmigrant"] }],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, ADJUST, HUB],
     terms: "i-929 i929 u visa family member u-1 green card processing time backlog pending waiting how many",
   },
   {
@@ -577,7 +598,7 @@ const PAGES: readonly FormPage[] = [
     name: "Application for Regional Center Designation",
     who: "An organization files it to be designated as an EB-5 regional center, or to change its designation.",
     lines: [{ key: "all", label: "Every I-956", inSentence: "I-956s", titles: ["Application for Regional Center Designation"] }],
-    links: [HUB],
+    links: [formLink("i-526e", "The I-526E, filed by a regional center's investors"), HUB],
     terms: "i-956 i956 eb-5 eb5 regional center designation processing time backlog pending waiting how many",
   },
   {
@@ -586,16 +607,17 @@ const PAGES: readonly FormPage[] = [
     name: "Application for Approval of an Investment in a Commercial Enterprise",
     who: "A regional center files it for approval of each EB-5 investment offering made through a new commercial enterprise.",
     lines: [{ key: "all", label: "Every I-956F", inSentence: "I-956Fs", titles: ["Application for Approval of Investment in a Commercial Enterprise"] }],
-    links: [HUB],
+    links: [formLink("i-526e", "The I-526E, filed by a regional center's investors"), HUB],
     terms: "i-956f i956f eb-5 eb5 regional center project approval commercial enterprise processing time backlog pending waiting how many",
   },
   {
     slug: "g-325a",
     form: "G-325A",
     name: "Biographic Information (for Deferred Action)",
-    who: "Filed to request deferred action in cases other than DACA, VAWA, T and U, for example for a special immigrant juvenile, a military family member or in a labor investigation.",
+    // https://www.uscis.gov/g-325a
+    who: "Filed to request deferred action in cases other than DACA, VAWA, A-3, G-5, T and U, for example for a special immigrant juvenile, a military family member or in a labor investigation.",
     lines: [{ key: "all", label: "Every G-325A", inSentence: "G-325As", titles: ["Biographic Information (for Deferred Action)"] }],
-    links: [HUB],
+    links: [formLink("i-765", "The I-765, for a work permit"), HUB],
     terms: "g-325a g325a deferred action sij special immigrant juvenile military labor investigation processing time backlog pending waiting how many",
   },
   // The forms USCIS posts a time for, office by office, but gives no row of their own in its quarterly workbook
@@ -617,7 +639,7 @@ const PAGES: readonly FormPage[] = [
     name: "Application for Permission to Reapply for Admission into the United States After Deportation or Removal",
     who: "Someone barred after a deportation or removal (INA section 212(a)(9)(A) or (C)) files it to ask for permission to reapply for admission, so they can return lawfully.",
     lines: [],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, formLink("i-601", "The I-601 waiver of inadmissibility"), HUB],
     terms: "i-212 i212 permission to reapply consent to reapply deportation removal waiver processing time how long",
   },
   {
@@ -656,7 +678,8 @@ const PAGES: readonly FormPage[] = [
     form: "I-612",
     postedOnly: true,
     name: "Application for Waiver of the Foreign Residence Requirement (under Section 212(e) of the Immigration and Nationality Act, as Amended)",
-    who: "A J-1 exchange visitor files it to ask for a waiver of the two-year foreign residence requirement in INA section 212(e).",
+    // 8 CFR 212.7(c)(5) and 22 CFR 41.63. https://www.law.cornell.edu/cfr/text/8/212.7 https://www.law.cornell.edu/cfr/text/22/41.63
+    who: "A J-1 exchange visitor files it to waive the two-year home residence requirement, because of exceptional hardship to a U.S. citizen or permanent resident spouse or child, or fear of persecution. The other grounds start at the State Department.",
     lines: [],
     links: [LOOKUP, HUB],
     terms: "i-612 i612 j-1 j1 two-year home residence requirement 212(e) waiver exceptional hardship persecution processing time how long",
@@ -668,7 +691,7 @@ const PAGES: readonly FormPage[] = [
     name: "Application for Employment Authorization for Abused Nonimmigrant Spouse",
     who: "The abused spouse of an A, E-3, G or H nonimmigrant, who came with or later joined that spouse in the U.S., files it for a work permit.",
     lines: [],
-    links: [LOOKUP, HUB],
+    links: [LOOKUP, formLink("i-765", "The I-765, the work permit on every other basis"), HUB],
     terms: "i-765v i765v abused spouse battered spouse work permit ead e-3 h-4 nonimmigrant processing time how long",
   },
   {
@@ -694,11 +717,11 @@ const PAGES: readonly FormPage[] = [
   },
 ];
 
-/** A form with its own case status tracker sends its lookup link there. */
+/** A form with its own case status tracker lists it first, in place of the lookup link. */
 export const FORM_PAGES: readonly FormPage[] = PAGES.map((p) => {
   const tracker = trackerHref(p.form);
   if (!tracker) return p;
-  return { ...p, links: p.links.map((l) => (l === LOOKUP ? { href: tracker, label: `${p.form} case status, and what each status means` } : l)) };
+  return { ...p, links: [{ href: tracker, label: `${p.form} case status, and what each status means` }, ...p.links.filter((l) => l !== LOOKUP)] };
 });
 
 /**
