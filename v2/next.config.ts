@@ -598,6 +598,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // An app asking to sign in (src/app/connect-app): its address carries the app's one-time values, so no
+        // referrer, no index and no Ahrefs script, and never framed, which the rule for every page already says.
+        source: "/connect-app",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'", { ahrefs: false }) },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         // A case's own file, shown in a frame on its case page: this site may frame it, nobody else.
         source: "/api/case-documents/:path*",
         headers: [

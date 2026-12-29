@@ -57,3 +57,14 @@ describe("a shared recruitment record's headers", () => {
     }
   });
 });
+
+describe("the headers of an app asking to sign in (/connect-app)", () => {
+  it("passes no referrer, is not indexed or framed, and loads no outside script", async () => {
+    const h = await effectiveHeaders("/connect-app");
+    expect(h.get("referrer-policy")).toBe("no-referrer");
+    expect(h.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(h.get("x-frame-options")).toBe("DENY");
+    expect(h.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(h.get("content-security-policy")).not.toContain("ahrefs");
+  });
+});

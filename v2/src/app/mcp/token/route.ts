@@ -3,12 +3,10 @@
  * RFC 8707). The rules are Convex's (convex/connectorTokens.ts). Under /mcp, which the front door's automatic defense
  * leaves alone.
  */
-import { fetchAction } from "convex/nextjs";
-
-import { api } from "@convex/_generated/api";
 import { clientName } from "@convex/lib/connectorClients";
 import { RESOURCE, SCOPE } from "@convex/lib/connectorRules";
 import { answer, oauthPost, preflight, refuse } from "@/lib/connector/endpoint";
+import { tradeCode, tradeRefresh } from "@/lib/connector/tokens";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +24,11 @@ export function POST(request: Request): Promise<Response> {
     if (grant === "authorization_code") {
       const [code, verifier, redirectUri] = [form.get("code"), form.get("code_verifier"), form.get("redirect_uri")];
       if (!code || !verifier || !redirectUri) return refuse("invalid_request");
-      result = await fetchAction(api.connectorTokens.exchange, { code, verifier, clientId, redirectUri, resource: RESOURCE });
+      result = await tradeCode({ code, verifier, clientId, redirectUri, resource: RESOURCE });
     } else {
       const refreshToken = form.get("refresh_token");
       if (!refreshToken) return refuse("invalid_request");
-      result = await fetchAction(api.connectorTokens.refresh, { refreshToken, clientId, resource: RESOURCE });
+      result = await tradeRefresh({ refreshToken, clientId, resource: RESOURCE });
     }
     if (!result.ok) return refuse(result.error);
     return answer({ access_token: result.access, token_type: "Bearer", expires_in: result.expiresIn, refresh_token: result.refresh, scope: SCOPE });
