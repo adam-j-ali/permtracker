@@ -156,6 +156,8 @@ SAVED_STEPS = (
     _s("i821-rfe", "TPS on Form I-821, filed to a request for evidence", "i821_filed", "i821_rfe", "side"),
     _s("i821-denied", "TPS on Form I-821, filed to denied", "i821_filed", "i821_denied", "side"),
     _s("i821d-bio", "DACA on Form I-821D, filed to biometrics", "i821d_filed", "i821d_biometrics", "side"),
+    # Any request: a post gives the two days without saying whether it was a first request or a renewal.
+    _s("i821d", "DACA on Form I-821D, filed to approved", "i821d_filed", "i821d_approved", "side"),
     _s("i821d-first", "DACA on Form I-821D, a first request, filed to approved", "i821d_filed", "i821d_approved", "side",
        round=("i821d_round", "first")),
     _s("i821d-renewal", "DACA on Form I-821D, a renewal, filed to approved", "i821d_filed", "i821d_approved", "side",
@@ -535,15 +537,30 @@ def whole_fives(n: int) -> int:
     return n // FLOOR * FLOOR
 
 
+#: On a case made of a post about TPS or DACA (lib_protection_posts.counted): where it was posted.
+POSTED_FROM = "posted_from"
+
+
 def step_figure(cases: list[dict], step: dict, today: dt.date, quiet: list[dict] | None = None) -> dict:
     """One step's figure: its window, count, quartiles, the 6 months before for a direction, and the line by month.
     `quiet` are cases the search doesn't list, joined by fives in each window and each month, so a count under FLOOR is
     the listed cases' alone."""
     shown = [(e, d) for e, d in spans(cases, step) if e <= today]
-    more = sorted((e, d) for e, d in spans(quiet or [], step) if e <= today)
+    by_source: dict[str | None, list[dict]] = {}  # a post's cases by where it was posted; None is every other case
+    for c in quiet or []:
+        by_source.setdefault(c.get(POSTED_FROM), []).append(c)
+    more = {source: [(e, d) for e, d in spans(group, step) if e <= today] for source, group in by_source.items()}
+    own = more.pop(None, [])
 
     def held(keep) -> list[int]:
-        return [d for e, d in shown if keep(e)] + [d for _, d in fives([x for x in more if keep(x[0])])]
+        site = [d for e, d in shown if keep(e)]
+        hidden = [x for x in own if keep(x[0])]
+        posted = [(source, x) for source, group in more.items() for x in group if keep(x[0])]
+        # Posts join only once the site's own cases, or one place's posts, are enough alone.
+        of = [(None, d) for d in site] + [(None, x) for x in hidden] + posted
+        if _one_source_enough(of, lambda r: r[0], lambda group: len(group) >= FLOOR):
+            hidden += [x for _, x in posted]
+        return site + [d for _, d in fives(sorted(hidden))]
 
     recent = held(lambda e: (today - e).days < RECENT_DAYS)
     wide = held(lambda e: (today - e).days < WIDE_DAYS)
@@ -1775,13 +1792,19 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "asyl
     ASYLUM_RULES = json.load(_f)
 
 
+def _one_source_enough(rows: list, source, enough) -> bool:
+    """Whether the rows of any one source are `enough` alone: someone who posted in two places, or posted and shared here,
+    may not be told as one person, so a sum across sources shows nothing by itself."""
+    by: dict = {}
+    for r in rows:
+        by.setdefault(source(r), []).append(r)
+    return any(map(enough, by.values()))
+
+
 def _asylum_people(rows: list[dict]) -> int:
     """How many people a figure over these cases is from, or 0 where it may not show. The site's own cases, or one place's
-    posts, must be enough alone: someone who posted in two places, or posted and shared here, may not be told as one person."""
-    by: dict[str | None, list[dict]] = {}
-    for r in rows:
-        by.setdefault(r.get("from"), []).append(r)
-    return len({r["person"] for r in rows}) if any(map(_enough_people, by.values())) else 0
+    posts, must be enough alone (`_one_source_enough`)."""
+    return len({r["person"] for r in rows}) if _one_source_enough(rows, lambda r: r.get("from"), _enough_people) else 0
 
 
 def _enough_people(rows: list[dict]) -> bool:

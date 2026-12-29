@@ -672,7 +672,7 @@ def main() -> int:
         return b.summary_rows(cases, today, None, None, None, None), cases
     before, _ = bodies([])
     after_card = {"i751", "i751-bio", "i751-interview", "n400", "n400-bio", "n400-interview", "n400-approved"}
-    held_status = {"i821", "i821-renewal", "i821-bio", "i821-rfe", "ead-tps-renewal", "i821d-renewal", "i821d-bio", "i821d-rfe", "i821d-ead"}
+    held_status = {"i821", "i821-renewal", "i821-bio", "i821-rfe", "ead-tps-renewal", "i821d", "i821d-renewal", "i821d-bio", "i821d-rfe", "i821d-ead"}
     for n, shows, forms, make, ids in ((n, shows, *kind) for n, shows in ((4, False), (5, True))
                                        for kind in ((("i751", "n400"), after, after_card), (("tps", "daca"), status, held_status))):
         got, cases = bodies([make(f, i) for f in forms for i in range(n)])

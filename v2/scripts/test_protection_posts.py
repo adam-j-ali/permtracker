@@ -7,7 +7,6 @@ import datetime as dt
 import json
 import os
 import sys
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -56,6 +55,13 @@ for text in ("My DACA and TPS were filed 02/02/2024", "DACA approved? My EAD was
              "My client's TPS was filed 02/02/2024", "I filed for a work permit under TPS, card received 03/03/2025"):
     reads(text)
 
+reads("My DACA/EAD filed 01/23/2025", program="daca", filed="2025-01-23")
+reads("I filed my I-821D and I-765 on 01/03/2025", program="daca", filed="2025-01-03")
+reads("DACA: the receipt notice was sent all on 02/25/2025", program="daca", filed="2025-02-25")
+reads("I renewed my DACA back in Feb 3, 2025", program="daca", filed="2025-02-03")
+reads("I renewed my I-821D and I-765 application back in Feb 3, 2025", program="daca", filed="2025-02-03")
+reads("I filed the EAD under TPS, card received 03/03/2025")
+
 print("what's kept")
 SALT = "salt"
 two = [post("I filed DACA on 01/06/2025"), post("My DACA was approved 03/03/2025")]
@@ -73,9 +79,35 @@ print("apart from every list")
 db = SqliteTurso()
 check(icp.load_protection(db, [good]) == 1, "stored in its own table")
 check(pp.TABLE not in (icp.TABLE,) and "daca" not in json.dumps(b.read_sources(db)), "the listed reports never read it")
-check(all("protection_posts" not in Path(b.__file__).with_name(n).read_text(encoding="utf-8")
-          for n in ("build_reported_cases.py", "lib_reported_cases.py", "lib_reported_summary.py")),
-      "nothing that makes a list or a figure names it")
+print("totals alone")
+rows = [{"source": "reddit", "key": str(n), "program": "tps", "filed": "2025-01-06", "decided": "2025-03-03",
+         "outcome": "approved"} for n in range(25)]
+posted = pp.counted([], rows)
+check(all(set(c["figures"]) == {"i821_filed", "i821_approved", "posted_from"} and not c["shows"] and not c["sources"] for c in posted),
+      "a post gives a form's two days and can't be listed")
+check(b.public_cases(posted) == [], "no list takes one")
+side = {f["id"]: f for f in json.loads(b.summary_rows(posted, DAY)["all"])["side"]}
+check(side["i821"]["median"] == 56, "the form's own total reads them")
+daca = json.loads(b.summary_rows(pp.counted([], [{**r, "program": "daca"} for r in rows]), DAY)["all"])["side"]
+check({f["id"]: f for f in daca}["i821d"]["median"] == 56, "and DACA's")
+check("i821" not in {f["id"] for f in json.loads(b.summary_rows(pp.counted([], rows[:4]), DAY)["all"])["side"]},
+      "and prints nothing under the floor")
+told = [{"figures": {"i821_filed": "2025-01-06", "i821_approved": "2025-03-03"}}]
+check(pp.counted(told, rows[:1]) == [], "a case already shared is that person, counted once")
+twice = [rows[0], {**rows[0], "source": "telegram"}]
+check(len(pp.counted([], twice)) == 1, "one person on two sources is counted once")
+check(len(pp.counted([], rows[:2])) == 2, "two posters of one source stay two")
+
+
+def spread(per_source: dict[str, int]) -> set[str]:
+    """The TPS figures shown for that many posters on each source, no two filed the same day."""
+    many = [{**rows[0], "source": source, "key": f"{source}{n}", "filed": f"2025-01-{n + 1 + 10 * i:02d}"}
+            for i, (source, count) in enumerate(per_source.items()) for n in range(count)]
+    return {f["id"] for f in json.loads(b.summary_rows(pp.counted([], many), DAY)["all"])["side"] if f["median"] is not None}
+
+
+check("i821" not in spread({"reddit": 4, "telegram": 4}), "a sum across sources alone prints nothing")
+check("i821" in spread({"reddit": 5, "telegram": 4}), "one source at the floor prints, and the rest join")
 pp.OPEN = False
 refused("nothing is stored while it's closed", lambda: icp.load_protection(db, [good]))
 sys.exit(f"{failures} failed" if failures else 0)
