@@ -66,7 +66,7 @@ DATE_FIELDS = (
     "i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved", "stem_card",
     "i539_filed", "i539_approved",
     # A relative's petition's own evidence request, a fiancé(e)'s I-129F and an O-1 petition.
-    "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
+    "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_rfe", "i129f_approved", "o1_filed", "o1_approved",
     # After the green card: the conditions removed, and citizenship to the oath.
     "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied",
     "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
@@ -86,7 +86,7 @@ DATE_FIELDS = (
 # permits, and an I-539 that isn't an H-4's (its kind in `i539_kind`). A person who gave only these has no green card
 # case to list or count (`on_the_road`).
 PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
-               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
+               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_rfe", "i129f_approved", "o1_filed", "o1_approved",
                "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied",
                "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
                "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",

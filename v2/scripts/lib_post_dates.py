@@ -396,7 +396,8 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("n400_filed", "n400_approved"), ("n400_filed", "n400_denied"), ("n400_filed", "n400_oath"),
             ("n400_interview", "n400_oath"), ("n400_approved", "n400_oath"), ("i751_filed", "i751_biometrics"),
             ("i751_filed", "i751_interview"), ("i751_filed", "i751_approved"), ("i751_interview", "i751_approved"),
-            ("i751_filed", "i751_denied"), ("i129f_filed", "i129f_approved"), ("o1_filed", "o1_approved"),
+            ("i751_filed", "i751_denied"), ("i129f_filed", "i129f_approved"), ("i129f_filed", "i129f_rfe"),
+            ("i129f_rfe", "i129f_approved"), ("o1_filed", "o1_approved"),
             ("h4_filed", "h4_approved"), ("h4_ead_filed", "h4_ead_approved"),
             # The H-1B petition, and the family road to a consulate.
             ("h1b_filed", "h1b_rfe_issued"), ("h1b_rfe_issued", "h1b_rfe_answered"), ("h1b_rfe_answered", "h1b_decided"),
@@ -867,7 +868,7 @@ def _one_filing(old: tuple[str, bool], new: tuple[str, bool]) -> tuple[str, bool
 
 
 PAPER_STEPS = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
-               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
+               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_rfe", "i129f_approved", "o1_filed", "o1_approved",
                "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied", "n400_filed",
                "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath", "h4_filed",
                "h4_approved", "h4_ead_filed", "h4_ead_approved")
@@ -1141,7 +1142,7 @@ _FIELDS = {
              "denied": "n400_denied", "oath": "n400_oath"},
     "i751": {"filed": "i751_filed", "bio": "i751_biometrics", "interview": "i751_interview", "approved": "i751_approved",
              "denied": "i751_denied"},
-    "i129f": {"filed": "i129f_filed", "approved": "i129f_approved"},
+    "i129f": {"filed": "i129f_filed", "rfe": "i129f_rfe", "approved": "i129f_approved"},
     "o1": {"filed": "o1_filed", "approved": "o1_approved"},
     "opt": {"filed": "opt_filed", "approved": "opt_approved", "card": "opt_card"},
     "stem": {"filed": "stem_filed", "approved": "stem_approved", "card": "stem_card"},
@@ -1152,7 +1153,7 @@ _FIELDS = {
 # A reader label as (form it names or None, step). A label that names another petition isn't here, so it stays as read.
 _STEP_OF = {"filed": "filed", "received": "filed", "decided": "approved", "denied": "denied", "biometrics": "bio",
             "interview": "interview", "interview_notice": "notice", "ead": "approved", "card": "card", "oath": "oath",
-            "oath_notice": "oath_notice", "noa2": "approved", "card_in_hand": "card"}
+            "oath_notice": "oath_notice", "noa2": "approved", "card_in_hand": "card", "rfe_issued": "rfe"}
 _NAMED_STEP = {f"{f}_{s}": (f, s) for f in ("opt", "stem") for s in ("filed", "approved", "card")}
 _NAMED_STEP.update({"i539_filed": ("i539", "filed"), "i539_approved": ("i539", "approved")})
 # A post's own words on how an H-4 work permit went in (convex/lib/communityTimeline.ts h4EadRoute's two answers).
@@ -1289,6 +1290,10 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
                     form = (near[-1][1] if near else before[-1] if before else context)
             else:
                 continue
+            if step == "rfe" and (form != "i129f" or len(re.findall(r"\brfes?\b", t[start:m.start()], re.I)) > 1):
+                # Only the I-129F has a place here for its request. A line naming it twice before the day can't say
+                # whether the day is the request's or its answer's arrival.
+                continue
             if form == "opt" and whole == "stem":
                 form = "stem"  # "Stem Opt" cut at the window: the post names no other OPT
             if form not in _BESIDE:
@@ -1302,7 +1307,7 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
                 step = "notice"  # "We scheduled an appointment": the account's own line, dated the day it was sent
             if form == "h4" and ("h4ead" in line_forms or step == "approved" and label == "ead"):
                 form = "h4ead"
-            if form == "i129f" and (step not in ("filed", "approved") or step == "approved" and not _PETITION.search(words)):
+            if form == "i129f" and (step not in ("filed", "rfe", "approved") or step == "approved" and not _PETITION.search(words)):
                 continue  # its consulate steps are the consulate's, and a bare "K-1 approved" is as often the visa
             # A notice is its own step's day only while that step is still ahead.
             if form == "h4" and "h4ead" in {f for _p, f in _forms_in(t)} and not re.search(r"ext|539|status", words, re.I):

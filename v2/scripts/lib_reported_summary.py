@@ -202,7 +202,10 @@ def _other_form_steps() -> tuple:
             out.append(step(f"own-{fid}", f"{name}, filed to approved", "form_approved"))
         for day in form["dates"]:
             if said := doc["dayFigures"].get(day):
-                out.append(step(f"own-{fid}-{said['id']}", f"{name}, filed to {said['words']}", f"form_{said['field']}"))
+                asked = step(f"own-{fid}-{said['id']}", f"{name}, filed to {said['words']}", f"form_{said['field']}")
+                if fid == "i129f" and said["field"] == "rfe":  # the I-129F's own days, which posts give too
+                    asked = {**asked, "from": "i129f_filed", "to": "i129f_rfe", "only": {}}
+                out.append(asked)
     return tuple(out)
 
 

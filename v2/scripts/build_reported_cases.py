@@ -539,6 +539,8 @@ def _other_form(form_id: str, r: dict) -> dict:
     existing = form_id if form_id in ("i129f", "i730") else "o1" if kind == "o1" else "i539" if kind else None
     if existing:
         out |= {f"{existing}_filed": r.get("filedOn"), f"{existing}_approved": r.get("approvedOn")}
+        if existing == "i129f":
+            out["i129f_rfe"] = r.get("rfeOn")
         if kind:
             out |= ({"o1_premium": out["form_premium"]} if kind == "o1" else {"i539_kind": kind, "i539_premium": out["form_premium"]})
     return out
