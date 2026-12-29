@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const NAMES = /\b(after(Filed|Biometrics|Rfe|Interview|PermitFiled|PermitApproved|Approved|Denied|Oath)On|after(Office|Round|Country)|exportForms|toFormRow|form_record)\b/;
+const NAMES = /\b(after(Filed|Biometrics|Rfe|Interview|PermitFiled|PermitApproved|Approved|Denied|Oath)On|after(Office|Round|Country|Petition|Status|Premium)|exportForms|toFormRow|form_record)\b/;
 const MAY = [
   "convex/schema.ts",
   "convex/lib/formTimeline.ts",

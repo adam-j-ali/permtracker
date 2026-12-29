@@ -35,6 +35,7 @@ import {
   formDaysProblem,
   formFields,
   formTimeline,
+  isListable,
   openForms,
   type FormAnswers,
   type FormAskId,
@@ -268,7 +269,7 @@ export function withoutStrayDetails(form: TimelineInput): TimelineInput {
 export function forItsGroup(form: TimelineInput): TimelineInput {
   const shared = formTimeline(form.category);
   if (shared) {
-    const out: TimelineInput = { category: shared.id, public: form.public === true };
+    const out: TimelineInput = { category: shared.id, public: isListable(shared.id) && form.public === true };
     for (const k of formFields([shared])) if (form[k]) out[k] = form[k];
     return out;
   }
@@ -1389,7 +1390,7 @@ function validateAsylum(input: TimelineInput, today: string): ValidationResult {
  * account update) is left behind. An oath sent on an I-751 is too: it has none.
  */
 function validateFormTimeline(input: TimelineInput, form: FormTimelineId, today: string): ValidationResult {
-  const out: TimelineFields = { public: input.public === true, category: form };
+  const out: TimelineFields = { public: isListable(form) && input.public === true, category: form };
   for (const ask of formTimeline(form)!.asks) {
     const { choices, name } = FORM_ASKS[ask];
     const picked = pick(choices, input[ask]);

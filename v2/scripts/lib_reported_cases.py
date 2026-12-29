@@ -142,8 +142,10 @@ FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 # date (lib_reported_summary.priority_date_view), and never `priority_date`, which is searched and matches repeats.
 # And what only a TPS or DACA timeline shared on its own gives (convex/lib/formTimeline.ts), read by that form's figures alone.
 STATUS_FORM_DATES = ("i821_rfe", "i821_denied", "i821d_rfe", "i821d_denied", "i821d_ead")
+# Another USCIS form shared on its own (scripts/data/other_forms.json): which one, its visa class, premium and days.
+OTHER_FORM_DATES = ("form_filed", "form_biometrics", "form_rfe", "form_interview", "form_approved", "form_denied")
 FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end", "consulate", "held_status", "held_rfe", "priority_given",
-                 *STATUS_FORM_DATES, "i821_round", "tps_country")
+                 *STATUS_FORM_DATES, "i821_round", "tps_country", "form_code", "form_class", "form_premium", *OTHER_FORM_DATES)
 # convex/lib/communityTimeline.ts HELD_STATUSES.
 HELD_STATUSES = ("h1b", "h4", "l", "f", "j", "o", "tn", "e")
 NOID_ENDS = ("approved", "denied", "pending")
@@ -229,7 +231,7 @@ def check_record(r: dict) -> None:
     unknown = set(r) - set(FIELDS) - set(FIGURE_FIELDS) - set(META_FIELDS)
     if unknown:
         raise ValueError(f"fields the merge doesn't know: {sorted(unknown)}")
-    for f in (*DATE_FIELDS, *STATUS_FORM_DATES):
+    for f in (*DATE_FIELDS, *STATUS_FORM_DATES, *OTHER_FORM_DATES):
         v = r.get(f)
         if v is not None and not (isinstance(v, str) and (DAY_RE.match(v) or MONTH_RE.match(v))):
             raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")

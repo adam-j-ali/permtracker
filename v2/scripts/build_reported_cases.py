@@ -517,9 +517,31 @@ def _own_steps(form: str, row: dict, **more) -> dict:
             f"{form}_denied": row.get("deniedOn"), **more}
 
 
+#: The other forms shared on their own, and the classes that already have a figure of their own (`as`).
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "other_forms.json")) as _f:
+    _OTHER = json.load(_f)
+OTHER_FORMS = _OTHER["forms"]
+CLASS_FIGURE = {c["id"]: c["as"] for classes in _OTHER["classes"].values() for c in classes if "as" in c}
+
+
+def _other_form(form_id: str, r: dict) -> dict:
+    """One of the other forms (scripts/data/other_forms.json): its days under the fields every such form shares, plus the
+    fields of a figure that already exists for it (an I-129F, an I-730, an O-1, or an I-539 of a kind papers give)."""
+    out = {"form_code": form_id, "form_class": r.get("visaClass"), "form_premium": YES_NO_PREMIUM.get(r.get("premium") or ""),
+           **{f"form_{name}": r.get(f"{name}On") for name in ("filed", "biometrics", "rfe", "interview", "approved", "denied")}}
+    kind = CLASS_FIGURE.get(r.get("visaClass") or "")
+    existing = form_id if form_id in ("i129f", "i730") else "o1" if kind == "o1" else "i539" if kind else None
+    if existing:
+        out |= {f"{existing}_filed": r.get("filedOn"), f"{existing}_approved": r.get("approvedOn")}
+        if kind:
+            out |= ({"o1_premium": out["form_premium"]} if kind == "o1" else {"i539_kind": kind, "i539_premium": out["form_premium"]})
+    return out
+
+
 #: Each form shared on its own (convex/lib/formTimeline.ts FORM_TIMELINES), as the merge names what it holds. A re-registration's
 #: work permit counts as a renewal: USCIS decides it with the whole TPS case.
 SHARED_FORMS = {
+    **{f["id"]: lambda r, fid=f["id"]: _other_form(fid, r) for f in OTHER_FORMS},
     "i751": lambda r: _own_steps("i751", r, i751_interview=r.get("interviewOn")),
     "n400": lambda r: _own_steps("n400", r, n400_interview=r.get("interviewOn"), n400_oath=r.get("oathOn")),
     "tps": lambda r: _own_steps("i821", r, i821_rfe=r.get("rfeOn"), i821_round=r.get("round"), tps_country=r.get("country"),

@@ -177,6 +177,34 @@ SAVED_STEPS = (
        "perm_reconsideration_answered", "side"),
     _s("perm-appeal", "BALCA appeal of a PERM denial, asked to answered", "perm_appeal_asked", "perm_appeal_answered", "side"),
 )
+
+
+def _other_form_steps() -> tuple:
+    """Every other USCIS form's figures, from timelines shared on their own (scripts/data/other_forms.json): a step for
+    each day the form asks, over everyone. An I-129's and an I-539's approval is apart by visa class, and an I-129's by
+    premium, since each runs on its own clock."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "other_forms.json")) as f:
+        doc = json.load(f)
+    out = []
+    for form in doc["forms"]:
+        fid, name, own = form["id"], form["form"], {"form_code": form["id"]}
+        step = lambda sid, label, to, *kind, **only: _s(sid, label, "form_filed", to, "side", *kind, every=True,  # noqa: E731,B023
+                                                        only={**own, **only}, premium_field="form_premium", premium_since=None)
+        if "classes" in form:
+            for c in (c for c in doc["classes"][form["classes"]] if "as" not in c):
+                for kind in (("premium", "regular") if form.get("premiumApart") else (None,)):
+                    tail = f"-{kind}" if kind else ""
+                    out.append(step(f"own-{fid}-{c['id']}{tail}", f"{name} for {c['label']}, filed to approved{', ' + kind if kind else ''}",
+                                    "form_approved", *((kind,) if kind else ()), form_class=c["id"]))
+        elif "approvedStep" not in form:
+            out.append(step(f"own-{fid}", f"{name}, filed to approved", "form_approved"))
+        for day in form["dates"]:
+            if said := doc["dayFigures"].get(day):
+                out.append(step(f"own-{fid}-{said['id']}", f"{name}, filed to {said['words']}", f"form_{said['field']}"))
+    return tuple(out)
+
+
+OTHER_FORM_STEPS = _other_form_steps()
 SIDE_STEPS = (
     _s("rfe-answer", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side"),
     # The decision after an RFE is its own form's approval: a denial after the answer never counts.
@@ -244,9 +272,9 @@ CONSULATE_STEPS = (
     _s("hold-documents-visa", "Documents sent for a 221(g) to visa issued", "consular_documents_sent", "visa_issued", "side"),
     _s("visa-passport", "Visa issued to passport back", "visa_issued", "passport_returned", "side"),
 )
-SIDE_STEPS = (*SIDE_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
+SIDE_STEPS = (*SIDE_STEPS, I130_INTERVIEW, *CONSULATE_STEPS, *OTHER_FORM_STEPS)
 # Figures named only once they have enough cases: never as "too few", and in no search row or reader's own time frame.
-QUIET_SIDE = (*STATUS_STEPS, *SAVED_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
+QUIET_SIDE = (*STATUS_STEPS, *SAVED_STEPS, I130_INTERVIEW, *CONSULATE_STEPS, *OTHER_FORM_STEPS)
 PLACED_SIDE = tuple(s for s in SIDE_STEPS if s not in QUIET_SIDE)
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
@@ -408,6 +436,8 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         if step.get("premium_is") and c.get("premium") != step["premium_is"]:
             continue
         if step.get("round") and c.get(step["round"][0]) != step["round"][1]:
+            continue
+        if any(c.get(k) != v for k, v in step.get("only", {}).items()):
             continue
         if step.get("i539") and c.get("i539_kind") != step["i539"]:
             continue

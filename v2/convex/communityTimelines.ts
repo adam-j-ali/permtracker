@@ -85,7 +85,7 @@ import {
   workDetailsRow,
 } from "./lib/communityTimeline";
 import { checkTimeline } from "./lib/communityTimelineNvc";
-import { FORM_ASKS, FORM_DATES, FORM_TIMELINES, formTimeline, inFormOrder, isFormTimeline, openForms, ROUND_WORDS, ROW_NAMES_AT, tellsFormOffice, toFormRow } from "./lib/formTimeline";
+import { FORM_ASKS, FORM_DATES, FORM_TIMELINES, formClass, formTimeline, classLabel, inFormOrder, isFormTimeline, openForms, ROUND_WORDS, ROW_NAMES_AT, tellsFormOffice, toFormRow } from "./lib/formTimeline";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumCasesOnce, asylumTotalsRows } from "./lib/asylumTimeline";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
@@ -235,6 +235,9 @@ const timelineInput = v.object({
   afterRound: v.optional(v.union(v.string(), v.null())),
   afterCountry: v.optional(v.union(v.string(), v.null())),
   afterOffice: v.optional(v.union(v.string(), v.null())),
+  afterPetition: v.optional(v.union(v.string(), v.null())),
+  afterStatus: v.optional(v.union(v.string(), v.null())),
+  afterPremium: v.optional(v.union(v.string(), v.null())),
   contacts: v.optional(
     v.union(v.array(v.object({ on: v.optional(v.union(v.string(), v.null())), kind: v.optional(v.union(v.string(), v.null())) })), v.null()),
   ),
@@ -1160,7 +1163,7 @@ const formId = v.union(...FORM_TIMELINES.map((f) => v.literal(f.id)));
 /**
  * The listed timelines of one form shared on its own, for its page; named for the first two, since the live site calls it so.
  * PUBLIC on purpose: a row is days from filing (lib `toFormRow`), never a date, a month, an id or an order that says when
- * one was saved. It names an office, or says a case is a first request or a renewal, only once ROW_NAMES_AT people with a
+ * one was saved. It names an office or a visa class, or says a case is a first request or a renewal, only once ROW_NAMES_AT people with a
  * row on this list say the same, each told by the form that it could (an office's by `officeOnRow`). A country never leaves here.
  * The list opens at BOARD_OPENS_AT people with a row to show; until then it says only that it isn't open.
  */
@@ -1172,6 +1175,7 @@ export const afterCard = query({
       v.object({
         steps: v.array(v.object({ id: v.string(), day: v.number() })),
         office: v.optional(v.string()),
+        visaClass: v.optional(v.string()),
         round: v.optional(v.union(...FORM_ASKS.afterRound.choices.map((r) => v.literal(r.id)))),
       }),
     ),
@@ -1188,7 +1192,8 @@ export const afterCard = query({
     };
     const office = saidByEnough((r) => (r.officeOnRow === true && tellsFormOffice(r) ? r.afterOffice : undefined));
     const round = saidByEnough((r) => r.afterRound);
-    return { open: true, rows: inFormOrder(ready.slice(0, OFFICE_ROWS).flatMap((r) => toFormRow(asRecord(r), undefined, { office: office(r), round: round(r) }) ?? [])) };
+    const visaClass = saidByEnough(formClass);
+    return { open: true, rows: inFormOrder(ready.slice(0, OFFICE_ROWS).flatMap((r) => toFormRow(asRecord(r), undefined, { office: office(r), visaClass: visaClass(r), round: round(r) }) ?? [])) };
   },
 });
 
@@ -1206,8 +1211,8 @@ function onePerPerson(rows: readonly Doc<"communityTimelines">[], dates: readonl
 /**
  * Every counted timeline of a form shared on its own, for that form's totals on the server
  * (scripts/build_reported_cases.py form_record, through GET /reported-export). Internal, and a list of its own, so
- * none is ever among the green card timelines `exportForMerge` sends. The days, a TPS or DACA case's first time or renewal, and
- * a TPS case's country: no office, and nothing else about who.
+ * none is ever among the green card timelines `exportForMerge` sends. The days, a TPS or DACA case's first time or renewal,
+ * a TPS case's country, and an I-129's or I-539's visa class and premium answer: no office, and nothing else about who.
  * One for each connection, as `peopleIn` counts people: the policy promises totals from at least five people, and the
  * server, which can't tell people apart, counts what it's sent. None from a connection whose green card timeline lists the
  * same form, filed and decided, among its papers: `exportForMerge` sends that one. A TPS work permit listed there is left out the
@@ -1231,6 +1236,8 @@ export const exportForms = internalQuery({
       oathOn: v.optional(v.string()),
       round: v.optional(v.string()),
       country: v.optional(v.string()),
+      visaClass: v.optional(v.string()),
+      premium: v.optional(v.string()),
     }),
   ),
   handler: async (ctx) => {
@@ -1240,7 +1247,9 @@ export const exportForms = internalQuery({
     const besideCard = new Set(read.flatMap((r) => (r.papers ?? []).flatMap((p) => (p.filedOn && p.decidedOn ? [`${paperSlot(p.kind)} ${r.ipHash}`] : []))));
     const rows = [];
     for (const { id: form } of forms) {
-      for (const r of onePerPerson(read.filter((x) => x.category === form && !besideCard.has(`${form} ${x.ipHash}`)), FORM_DATES)) {
+      // An O-1 among the I-129s is the "o1" paper beside a green card timeline.
+      const paperOf = (x: Doc<"communityTimelines">) => (x.afterPetition === "o1" ? "o1" : form);
+      for (const r of onePerPerson(read.filter((x) => x.category === form && !besideCard.has(`${paperOf(x)} ${x.ipHash}`)), FORM_DATES)) {
         const permitBesideCard = form === "tps" && besideCard.has(`ead-tps ${r.ipHash}`);
         rows.push({
           id: r._id as string,
@@ -1256,6 +1265,8 @@ export const exportForms = internalQuery({
           oathOn: r.afterOathOn,
           round: r.afterRound,
           country: r.afterCountry,
+          visaClass: formClass(r),
+          premium: r.afterPremium,
         });
       }
     }
@@ -1489,7 +1500,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     office: ((code) => (code ? (officeByCode(code)?.name ?? code) : null))(r.fieldOffice ?? (ownForm ? r.afterOffice : undefined)),
     center: r.i485Center ? (officeByCode(r.i485Center)?.name ?? r.i485Center) : null,
     ...(CONSULATE_OPEN && r.consulate ? { consulate: postNameFromSlug(r.consulate) } : {}),
-    category: [labelOf(ALL_CATEGORIES, r.category), ownForm && r.afterRound ? ROUND_WORDS[ownForm.id]?.[r.afterRound] : null].filter(Boolean).join(", ") || null,
+    category: [labelOf(ALL_CATEGORIES, r.category), ownForm && r.afterRound ? ROUND_WORDS[ownForm.id]?.[r.afterRound] : null, ownForm && formClass(r) ? classLabel(formClass(r)!) : null, ownForm && r.afterPremium === "yes" ? "premium" : null].filter(Boolean).join(", ") || null,
     country: labelOf(COUNTRIES, r.country) ?? (ownForm ? labelOf(FORM_ASKS.afterCountry.choices, r.afterCountry) : null),
     route: r.route ?? null,
     applicant: labelOf(APPLICANTS, r.applicant),
