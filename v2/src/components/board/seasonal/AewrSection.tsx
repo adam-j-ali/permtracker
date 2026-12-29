@@ -1,51 +1,26 @@
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { PageSection } from "@/components/data/PageSection";
-import { FoldedFigures } from "@/components/ui/phone-table";
-import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
+import { FiguresTable } from "@/components/ui/figures-table";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { AEWR_PAGE, AEWR_SKILL_COLUMNS, type Aewr, type AewrPeriod } from "@/lib/aewr";
 import { longDate, monthYear } from "@convex/lib/months";
 import { dollars } from "@convex/lib/offeredWage";
 
-const HEAD = "py-2 pr-3 text-right font-semibold";
-
 /** One period set, as a table: a state a row, a column a figure. */
-function RateTable({ label, rows, columns, figures }: { label: string; rows: string[]; columns: string[]; figures: (state: string) => (number | undefined)[] }) {
-  const values = rows.map(figures);
-  const head: PagedColumn[] = [
-    { label: "State", className: "py-2 pr-3 font-semibold", keys: rows },
-    ...columns.map((c, i) => ({ label: c, className: HEAD, keys: values.map((v) => v[i] ?? null), descending: true, fold: true })),
-  ];
+function RateTable({ label, states, columns, figures }: { label: string; states: string[]; columns: string[]; figures: (state: string) => (number | undefined)[] }) {
   return (
-    <PagedTable
+    <FiguresTable
       label={label}
-      caption={<caption className="sr-only">{label}</caption>}
-      columns={head}
       noun="states"
-      bodyClassName="aewr-rows"
-      headClassName="border-b-2 border-foreground"
-      tableClassName="w-full border-collapse text-left text-sm tabular-nums sm:min-w-[36rem]"
-      rows={rows.map((state, i) => (
-        <tr key={state} className="border-b border-border/60">
-          <th scope="row" className="py-2 pr-3 font-semibold">
-            {state}{" "}
-            <FoldedFigures wrap items={columns.map((c, j) => ({ key: c, label: c, value: money(values[i]![j]) }))} />
-          </th>
-          {columns.map((c, j) => (
-            <td key={c} className="hidden py-2 pr-3 text-right sm:table-cell">
-              {money(values[i]![j])}{" "}
-            </td>
-          ))}
-        </tr>
-      ))}
+      nameLabel="State"
+      columns={columns.map((c) => ({ label: c, fold: true }))}
+      rows={states.map((state) => ({ name: state, figures: figures(state).map((n) => [n ?? null, n === undefined ? "Not given" : dollars(n)] as const) }))}
     />
   );
 }
 
 /** "the District of Columbia", "the Virgin Islands": the two names a sentence puts "the" before. */
 const inPlace = (name: string) => (name === "District of Columbia" || name === "Virgin Islands" ? `the ${name}` : name);
-
-const money = (n: number | undefined) => (n === undefined ? "" : dollars(n));
 
 function extremes(period: AewrPeriod): BarRow[] {
   const ranked = Object.entries(period.rates).sort((a, b) => b[1][0]! - a[1][0]! || a[0].localeCompare(b[0]));
@@ -80,7 +55,7 @@ export function AewrSection({ aewr }: { aewr: Aewr }) {
       <h3 className="mt-8 mb-3 font-heading text-lg font-bold">Every state now</h3>
       <RateTable
         label={`H-2A wage rates by state from ${longDate(now.from)}`}
-        rows={Object.keys(now.rates)}
+        states={Object.keys(now.rates)}
         columns={[...AEWR_SKILL_COLUMNS]}
         figures={(s) => now.rates[s] ?? []}
       />{" "}
@@ -89,7 +64,7 @@ export function AewrSection({ aewr }: { aewr: Aewr }) {
           <h3 className="mt-8 mb-3 font-heading text-lg font-bold">Before October 2025: one rate a state</h3>
           <RateTable
             label="H-2A wage rates by state before October 2025"
-            rows={Object.keys(singles.at(-1)!.rates)}
+            states={Object.keys(singles.at(-1)!.rates)}
             columns={singles.map((p) => `From ${monthYear(p.from.slice(0, 7))}`)}
             figures={(s) => singles.map((p) => p.rates[s]?.[0])}
           />{" "}
