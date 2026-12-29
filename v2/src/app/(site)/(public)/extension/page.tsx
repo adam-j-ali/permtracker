@@ -1,3 +1,4 @@
+import { NextTool } from "@/components/tools/NextTool";
 import { Fragment } from "react";
 /**
  * The browser extension: what its toolbar popup looks up, what it shows on a
@@ -397,6 +398,8 @@ export default async function ExtensionPage() {
           .
         </p>
       </section>
+
+      <NextTool href="/perm-case-alerts">Follow your case by email</NextTool>{" "}
 
       <section className="mt-14 border-2 shadow-hard p-5 sm:p-6 bg-card border-border">
         <h2 className={CARD_TITLE}>Building your own?</h2>{" "}

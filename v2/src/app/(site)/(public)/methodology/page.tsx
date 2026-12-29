@@ -7,6 +7,7 @@
  * its source and its date, and a number we cannot support does not appear.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { BarRows } from "@/components/data/BarRows";
@@ -15,7 +16,6 @@ import Link from "next/link";
 import { DisclosureList } from "@/components/tools/FaqList";
 import {
   AirplaneTiltIcon,
-  ArrowRightIcon,
   ArrowSquareOutIcon,
   BriefcaseIcon,
   CurrencyDollarIcon,
@@ -45,7 +45,6 @@ import { AgencyMark } from "@/components/about/AgencyMark";
 import { SideBySide } from "@/components/content/SideBySide";
 import { StopsFigure } from "@/components/content/StopsFigure";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
-import { buttonVariants } from "@/components/ui/button";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { SITE_URL } from "@/lib/constants/site";
 import { pageCardUrl } from "@/lib/pageCards";
@@ -687,13 +686,7 @@ export default async function MethodologyPage() {
             The calculators put all of this into practice.
           </p>
         </div>
-        <Link
-          href="/calculators"
-          className={buttonVariants({ variant: "outline", size: "lg" })}
-        >
-          Open the calculators
-          <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        <NextTool href="/calculators">Open the calculators</NextTool>
       </section>
 
       <DataProvenance

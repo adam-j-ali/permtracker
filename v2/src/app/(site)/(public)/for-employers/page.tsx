@@ -9,6 +9,7 @@
  * the figures are read from the same records the data pages print.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -174,7 +175,8 @@ export default async function ForEmployersPage() {
             How the numbers are made
           </Link>
           .
-        </p>
+        </p>{" "}
+        <NextTool href="/perm-case-alerts#list">Watch your cases with one email</NextTool>
       </div>
     </>
   );

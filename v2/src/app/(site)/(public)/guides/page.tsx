@@ -2,6 +2,7 @@
  * Guides Listing Page
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import { getAllPosts } from "@/lib/content";
@@ -39,7 +40,8 @@ export default function GuidesPage() {
       <ContentHero type="guides" postCount={posts.length} />
       <TopicStack posts={posts} type="guides" />
       <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 sm:py-10">
-        <ContentListing posts={posts} type="guides" />
+        <ContentListing posts={posts} type="guides" />{" "}
+        <NextTool href="/perm-case-status">Check your case</NextTool>
       </section>
     </>
   );

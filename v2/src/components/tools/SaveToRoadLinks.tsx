@@ -29,7 +29,7 @@ export function SaveToRoadLinks({
     analytics.capture("lookup_box_road", { door, kind, carried: carried !== null });
   };
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div data-next-step className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
       <IntentLink
         href={roadAuthHref("/signup", carried)}
         onClick={() => go("signup")}
