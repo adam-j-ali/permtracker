@@ -90,6 +90,8 @@ vi.mock("@/lib/db/borderWaits", () => ({
   getBorderNow: async () => ({ lanes: new Map([["peace-arch", [{ lane: "car", status: "open", minutes: 15, lanesOpen: 3, readAt: "2026-12-29T14" }]]]) }),
   getBorderUsual: async () => ({ sums: [], firstDay: null }),
 }));
+const getN400Counts = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/n400Offices", () => ({ getN400Counts: () => getN400Counts() }));
 const getVisaHolds = vi.fn();
 vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds: () => getVisaHolds() }));
 vi.mock("@/lib/db/visaWaits", () => ({
@@ -174,6 +176,7 @@ import {
   readConsulate,
   readConsulates,
   readBorderWaits,
+  readN400Offices,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -954,6 +957,39 @@ describe("USCIS's own figures", () => {
 
 /* ---------------------------------------------------------------- consulates */
 
+describe("the N-400 at each field office", () => {
+  // 1,000 filed and decided a month; everything ten months old or more is decided, nothing since.
+  const ENDS = ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"];
+  const COUNTS = {
+    country: { first: "2024-10", months: Array.from({ length: 26 }, (_, i) => [1_000, 1_000, i < 16 ? 1_000 : 0]) },
+    ends: ENDS,
+    offices: { ALL: ENDS.map(() => [3_000, 3_000, 10_000]), CHI: ENDS.map(() => [300, 300, 1_000]), DAL: ENDS.map(() => [null, 300, 1_000]) },
+  };
+  beforeEach(() => void getN400Counts.mockResolvedValue(COUNTS));
+  const data = (r: ReadResult<Record<string, unknown>>) => (r.ok ? r.data : {});
+
+  it("says when a filing month is decided at one office, named by its city or its code", async () => {
+    const byName = data(await readN400Offices({ office: "chicago", filed: "2026-07" }));
+    expect(byName.offices).toMatchObject([{ code: "CHI", waiting: 1_000, receivedAMonth: 100, decidedAMonth: 100 }]);
+    expect(byName.estimate).toMatchObject({ filed: "2026-07", decidedNow: 0, nearlyAllDecided: false });
+    expect((byName.estimate as { speeds: { halfBy: string }[] }).speeds.map((s) => s.halfBy)).toEqual(["2027-05", "2027-05", "2027-05"]);
+    expect(data(await readN400Offices({ office: "CHI", filed: "2026-07-20" })).estimate).toEqual(byName.estimate);
+  });
+
+  it("gives no date to a month nearly everyone is done from, nor to an office USCIS withholds counts for", async () => {
+    expect(data(await readN400Offices({ filed: "2025-01" })).estimate).toMatchObject({ nearlyAllDecided: true, speeds: [], ahead: null });
+    const withheld = data(await readN400Offices({ office: "Dallas", filed: "2026-07" }));
+    expect(withheld.offices).toMatchObject([{ waiting: null, filingNowHalfDecidedBy: null }]);
+    expect(withheld.estimate).toMatchObject({ speeds: [], decidedNow: null });
+  });
+
+  it("refuses an office it can't tell and a month that hasn't come", async () => {
+    // Portland is two offices.
+    expect(await readN400Offices({ office: "Portland" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readN400Offices({ filed: "2999-01" })).toMatchObject({ ok: false, status: 400 });
+  });
+});
+
 describe("the consulates", () => {
   it("lists each consulate's line with how far behind it is, and its year of issuances", async () => {
     const r = await readConsulates();
@@ -1228,6 +1264,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisAdjustments", () => readUscisI485()],
     ["listConsulates", () => readConsulates()],
     ["getBorderWaits", () => readBorderWaits("peace-arch")],
+    ["getCitizenshipWaits", () => readN400Offices({ office: "chicago" })],
     ["getConsulate", () => readConsulate("mumbai")],
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],

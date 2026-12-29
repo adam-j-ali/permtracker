@@ -14,6 +14,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
+import { MilitaryLine, monthsOfWork, OfficeWaits } from "@/components/uscis/N400Compare";
 import { N400LineTool } from "@/components/uscis/N400LineTool";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
@@ -23,15 +24,16 @@ import { ZipSection } from "@/components/uscis/ZipSection";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getN400Counts } from "@/lib/db/n400Offices";
+import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
-import { estimateN400Line, replay, type LineReplay } from "@/lib/n400Line";
-import { countryMonths, N400_CIVILIAN, n400Place, officeQuarters, WHOLE_COUNTRY } from "@/lib/n400Offices";
-import { rangeWords } from "@/lib/n400Words";
+import { replay, yearAhead, yearSpeed, type LineReplay, type N400Line } from "@/lib/n400Line";
+import { countryMonths, N400_CIVILIAN, n400Place, newFilerLines, officeQuarters, officeWaits, WHOLE_COUNTRY } from "@/lib/n400Offices";
+import { growthWords, rangeWords, waitsWords } from "@/lib/n400Words";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { longDate, monthYear } from "@convex/lib/months";
@@ -57,7 +59,11 @@ export const revalidate = 604800;
 const lower = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
 
 export default async function N400ByFieldOfficePage() {
-  const [counts, posted] = await Promise.all([getN400Counts(), getUscisPosted()]);
+  const [counts, posted, military] = await Promise.all([
+    getN400Counts(),
+    getUscisPosted(),
+    getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office.military", null)),
+  ]);
   const country = counts ? countryMonths(counts.country) : [];
   const all = counts ? officeQuarters(counts, WHOLE_COUNTRY) : [];
   const months = openMonths(all, country);
@@ -73,11 +79,21 @@ export default async function N400ByFieldOfficePage() {
     : null;
 
   const newest = country.at(-1)?.month;
+  const lines = counts ? newFilerLines(counts) : new Map<string, N400Line>();
   const rows: N400OfficeRow[] = FIELD_OFFICES.map((o) => {
-    const line = counts && newest ? estimateN400Line(officeQuarters(counts, o.code), country, `${newest}-15`) : null;
-    const year = line?.speeds.find((s) => s.key === "year");
-    return [o.code, o.name, o.state, postedFor.get(o.code) ?? null, line?.front ?? null, line?.waiting ?? null, year ? Math.round(year.perMonth) : null];
+    const line = lines.get(o.code);
+    const year = line ? yearSpeed(line) : null;
+    return [
+      o.code, o.name, o.state, postedFor.get(o.code) ?? null, line?.front ?? null, line?.waiting ?? null,
+      line ? Math.round(line.arriving) : null, year ? Math.round(year.perMonth) : null, year?.half ?? null,
+    ];
   });
+  const waits = officeWaits(lines);
+  const fastestWords = newest ? waitsWords(waits, newest) : null;
+  const growing = [...lines.values()].filter((l) => (yearAhead(l)?.change ?? 0) > 0).length;
+
+  const militaryAll = military?.rows.find((r) => r.code === WHOLE_COUNTRY);
+  const [militaryWork, otherWork] = [monthsOfWork(militaryAll), monthsOfWork(all.at(-1))];
 
   const fall = country.slice(-24);
   const faqs = [
@@ -91,6 +107,12 @@ export default async function N400ByFieldOfficePage() {
       q: "How do I find my field office?",
       a: "It's the office for the address where you live. Type your ZIP code in the box on this page to see it, from USCIS's own list. Your interview notice names it, and so does the online account USCIS gives you.",
     },
+    ...(fastestWords
+      ? [{
+          q: "Which field office is the fastest for an N-400?",
+          a: `${fastestWords} You can't pick your office: it's the one for your home address.`,
+        }]
+      : []),
     ...(now
       ? [{
           q: "How many N-400s are waiting?",
@@ -147,13 +169,25 @@ export default async function N400ByFieldOfficePage() {
       <section id="every-office" className="mt-12 scroll-mt-24">
         <h2 className={SECTION_TITLE}>Every field office</h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-          The time USCIS posts, the filing month each office is halfway through, who&apos;s waiting, and how many it decided a
-          month over the last year. Open one for its own estimate and history.
+          The time USCIS posts, when half of the people filing now are decided at the office&apos;s speed of the last 12 months, and
+          who&apos;s waiting. Sort by any column, or open an office for its own estimate and history.
         </p>{" "}
         <div className="mt-4">
           <N400OfficeTable rows={rows} />
         </div>
       </section>{" "}
+
+      {fastestWords ? (
+        <section id="fastest" className="mt-12 scroll-mt-24">
+          <h2 className={SECTION_TITLE}>
+            <KeepWhole>{"The fastest and slowest field offices for an N-400"}</KeepWhole>
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>{`${fastestWords} Speeds change, so read a very long wait as a warning, and look again when USCIS posts new counts.`}</KeepWhole>
+          </p>{" "}
+          <OfficeWaits waits={waits} />
+        </section>
+      ) : null}{" "}
 
       <PostedFollowForm form="N-400" source="n400-field-office-page" className="mt-8 max-w-3xl border-2 border-border bg-card p-5" />{" "}
 
@@ -184,7 +218,26 @@ export default async function N400ByFieldOfficePage() {
               noun="decided"
               dateLabel={(d) => monthYear(d.slice(0, 7)) ?? d}
               axisDateLabel={(d) => (monthYear(d.slice(0, 7)) ?? d).replace(" ", "\n")}
-            />
+            />{" "}
+            {now ? (
+              <p className="mt-4 max-w-3xl text-base leading-relaxed">
+                <KeepWhole>{`${growthWords(now.line, "USCIS") ?? ""} ${formatInt(growing)} of ${lines.size} field offices took in more than they decided.`}</KeepWhole>
+              </p>
+            ) : null}
+          </section>
+        </PhonePart>
+      ) : null}{" "}
+
+      {military && militaryAll?.pending && militaryWork && otherWork ? (
+        <PhonePart row title="Military N-400s" line={`${formatInt(militaryAll.pending)} waiting on ${longDate(military.end)}.`}>
+          <section id="military" className="mt-12 scroll-mt-24 max-sm:mt-4 max-sm:[&>h2]:sr-only">
+            <h2 className={SECTION_TITLE}>
+              <KeepWhole>{"Military N-400s"}</KeepWhole>
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+              <KeepWhole>{`USCIS counts N-400s filed through military service apart, and the estimate above leaves them out. ${formatInt(militaryAll.pending)} were waiting on ${longDate(military.end)}, about ${monthsPhrase(militaryWork)} of work at that quarter's speed, against ${monthsPhrase(otherWork)} for everyone else.`}</KeepWhole>
+            </p>{" "}
+            <MilitaryLine military={militaryWork} others={otherWork} offices={military.rows} />
           </section>
         </PhonePart>
       ) : null}{" "}

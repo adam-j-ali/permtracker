@@ -22,6 +22,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
+import { LineGrowth } from "@/components/uscis/N400Compare";
 import { N400LineTool } from "@/components/uscis/N400LineTool";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400Replays } from "@/components/uscis/N400Replays";
@@ -30,7 +31,7 @@ import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getN400Counts } from "@/lib/db/n400Offices";
+import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
@@ -38,13 +39,13 @@ import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { replay, type LineReplay } from "@/lib/n400Line";
-import { countryMonths, countsFor, N400_CIVILIAN, officeQuarters } from "@/lib/n400Offices";
-import { filedMonthWords } from "@/lib/n400Words";
+import { countryMonths, countsFor, N400_CIVILIAN, newFilerLines, officeQuarters, officeWaits } from "@/lib/n400Offices";
+import { filedMonthWords, growthWords, rankWords } from "@/lib/n400Words";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { middleOf, monthsPhrase } from "@/lib/uscisQuarterlyShape";
-import { FIELD_OFFICES, N400_OFFICES_PATH, n400OfficeHref, officeHref, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, fieldOfficeName, N400_OFFICES_PATH, n400OfficeHref, officeHref, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
 import { changeWords, yearChange } from "@/lib/uscisPosted";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -59,9 +60,7 @@ export function generateStaticParams() {
   return FIELD_OFFICES.map((o) => ({ office: o.slug }));
 }
 
-/** Two offices share a city name (Portland, Charleston): those carry their state, so no two titles read alike. */
-const nameOf = (o: UscisOffice) => (FIELD_OFFICES.some((x) => x !== o && x.name === o.name) ? officePlace(o) : o.name);
-const titleOf = (o: UscisOffice) => `${nameOf(o)} N-400 Processing Time`;
+const titleOf = (o: UscisOffice) => `${fieldOfficeName(o)} N-400 Processing Time`;
 const descriptionOf = (o: UscisOffice) =>
   `How long an N-400 takes at USCIS in ${officePlace(o)}: the posted time, which filing month it's deciding, and when yours is likely decided.`;
 
@@ -84,10 +83,11 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const office = await officeOf(params);
   const path = `${N400_OFFICES_PATH}/${office.slug}`;
   const place = officePlace(office);
-  const [counts, posted, history, quarters] = await Promise.all([
+  const [counts, posted, history, military, quarters] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getPostedHistory("N-400", N400_CIVILIAN, office.code).catch(softFail<[string, number][]>("n400-by-field-office/[office].history", [])),
+    getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office/[office].military", null)),
     getN400OfficeQuarters(office.code).catch(softFail<OfficeFormRows | null>("n400-by-field-office/[office].quarters", null)),
   ]);
 
@@ -127,6 +127,9 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
     : [];
 
   const newestMonth = months.at(-1);
+  const growth = now ? growthWords(now, "this office") : null;
+  const ranked = counts ? rankWords(officeWaits(newFilerLines(counts)), office.code) : null;
+  const militaryHere = military?.rows.find((r) => r.code === office.code)?.pending;
   const faqs = [
     {
       q: `How long does an N-400 take in ${place}?`,
@@ -146,6 +149,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
           },
         ]
       : []),
+    ...(growth ? [{ q: `Is the N-400 line in ${office.name} getting longer?`, a: `${growth}${ranked ? ` ${ranked}` : ""}` }] : []),
     {
       q: "Why three speeds and not one date?",
       a: "Because an office's speed changes. USCIS decided far fewer N-400s in 2026 than in 2025, and one date would hide that. If your office speeds up again, the soonest date is the better guide. If it stays as it is, the latest one is.",
@@ -211,6 +215,22 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
         </section>
       ) : null}{" "}
 
+      {now && growth ? (
+        <section id="growing" className="mt-12 scroll-mt-24">
+          <h2 className={SECTION_TITLE}>Is the line here getting longer?</h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>{growth}</KeepWhole>{" "}
+            {ranked ? (
+              <>
+                {ranked}{" "}
+                <Link href={`${N400_OFFICES_PATH}#fastest`} className="link">See the fastest and slowest</Link>.
+              </>
+            ) : null}
+          </p>{" "}
+          <LineGrowth line={now} place={place} />
+        </section>
+      ) : null}{" "}
+
       <PostedFollowForm
         form="N-400"
         office={{ code: office.code, name: office.name }}
@@ -248,7 +268,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
               office={theOffice(office)}
               here={here ?? undefined}
               history={quarters?.rows}
-              counted="Civilian and military applications together."
+              counted={`Civilian and military applications together${militaryHere ? `: ${formatInt(militaryHere)} of those waiting were filed through military service` : ""}.`}
             />
           </div>
         </PhonePart>

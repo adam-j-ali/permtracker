@@ -1642,6 +1642,10 @@ export const LcaWagesInputSchema = z.object({
   levels: z.boolean().optional().describe("True for DOL's Level I to IV prevailing wages in each area of the state instead; needs state."),
 });
 export const UscisFilingChartsInputSchema = z.object({});
+export const N400OfficesInputSchema = z.object({
+  office: z.string().max(80).optional().describe("One USCIS field office by its city, like Chicago or Portland, Oregon. Leave out for every office."),
+  filed: z.string().max(10).optional().describe("The month they filed the N-400, as YYYY-MM. With no office, the answer is for the whole country."),
+});
 export const BorderWaitsInputSchema = z.object({
   crossing: z.string().max(80).optional().describe("A land crossing by name or slug, like Peace Arch or San Ysidro. Leave out for every crossing's car wait."),
 });

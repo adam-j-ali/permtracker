@@ -5,7 +5,7 @@
  * Plain module.
  */
 
-import type { CountryMonth, N400Quarter } from "@/lib/n400Line";
+import { estimateN400Line, monthsToHalf, type CountryMonth, type N400Line, type N400Quarter } from "@/lib/n400Line";
 import { officeByCode, officePlace } from "@/lib/uscisOffices";
 import { shiftMonth } from "@convex/lib/months";
 
@@ -49,6 +49,33 @@ export const officeQuarters = (counts: N400Counts, code: string): N400Quarter[] 
   (counts.offices[code] ?? []).flatMap(([received, decided, pending], i) =>
     received === null && decided === null && pending === null ? [] : [{ end: counts.ends[i]!, received, decided, pending }],
   );
+
+/** Each field office's line for someone filing in the last counted month; an office USCIS withholds counts for is left out. */
+export function newFilerLines(counts: N400Counts): Map<string, N400Line> {
+  const country = countryMonths(counts.country);
+  const newest = country.at(-1)?.month;
+  return new Map(
+    Object.keys(counts.offices).flatMap((code) => {
+      const line = newest && officeByCode(code) ? estimateN400Line(officeQuarters(counts, code), country, `${newest}-15`) : null;
+      return line ? [[code, line] as const] : [];
+    }),
+  );
+}
+
+export interface OfficeWait {
+  code: string;
+  /** Months until half of the people who filed in the last counted month are decided. */
+  months: number;
+}
+
+/** The offices by how long someone filing now waits at each one's speed of the last 12 months, shortest first. */
+export const officeWaits = (lines: ReadonlyMap<string, N400Line>): OfficeWait[] =>
+  [...lines]
+    .flatMap(([code, line]) => {
+      const months = monthsToHalf(line);
+      return months === null ? [] : [{ code, months }];
+    })
+    .sort((a, b) => a.months - b.months || n400Place(a.code).localeCompare(n400Place(b.code)));
 
 /** The counts with only one place's quarters, for a page about that place. */
 export const countsFor = (counts: N400Counts, code: string): N400Counts => ({

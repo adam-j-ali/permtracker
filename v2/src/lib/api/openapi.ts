@@ -58,6 +58,7 @@ import {
   TimelinesSchema,
   UscisFilingChartsSchema,
   BorderWaitsSchema,
+  N400OfficesSchema,
   UscisAsylumSchema,
   UscisI130Schema,
   UscisI140Schema,
@@ -812,6 +813,22 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     counted: true,
     response: { schema: UscisProcessingTimesSchema, schemaName: "UscisProcessingTimes", ...sample("/uscis/processing-times?form=I-485&office=NBC") },
     tool: { title: "Get USCIS's posted processing times" },
+  },
+  {
+    id: "getCitizenshipWaits",
+    tag: "USCIS",
+    path: "/uscis/n400",
+    summary: "Get when an N-400 is likely decided, by field office",
+    description:
+      "Civilian N-400s (applications for citizenship) at each USCIS field office: the time USCIS posts, who's waiting, how many come in and are decided a month, and when half of the people filing now are likely decided. With filed, when everyone who filed that month is likely decided, at speeds the office has really worked at; with no office, for the whole country. An estimate from USCIS's own counts for a month of filers, never one case's date.",
+    example: "/uscis/n400?office=chicago&filed=2026-03",
+    params: [
+      { name: "office", in: "query", required: false, description: "One field office: its code or its name, like CHI, Chicago or Portland, Oregon. Every office when left out.", example: "chicago", maxLength: 80 },
+      { name: "filed", in: "query", required: false, description: "The month the N-400 was filed. The newest counted month when left out with an office.", example: "2026-03", format: "month" },
+    ],
+    counted: true,
+    response: { schema: N400OfficesSchema, schemaName: "N400Offices", ...sample("/uscis/n400?office=chicago&filed=2026-03") },
+    tool: { title: "Get when an N-400 is likely decided" },
   },
   {
     id: "getReceiptMonths",

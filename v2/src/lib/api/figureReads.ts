@@ -16,7 +16,7 @@
 import "server-only";
 
 import { approvalDay } from "@convex/lib/blockApprovals";
-import { shiftMonth } from "@convex/lib/months";
+import { monthYear, shiftMonth } from "@convex/lib/months";
 
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
@@ -98,6 +98,10 @@ import { filedRecord, isFiledForm, type FiledRecord } from "@/lib/filedMonths";
 import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
+import { getN400Counts } from "@/lib/db/n400Offices";
+import { estimateN400Line, yearSpeed, type CountryMonth, type N400Line } from "@/lib/n400Line";
+import { N400_CIVILIAN, WHOLE_COUNTRY, countryMonths, countsFor, n400Place, newFilerLines, officeQuarters, type N400Counts } from "@/lib/n400Offices";
+import { filedMonthWords, nearlyAllDecided } from "@/lib/n400Words";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
 import { VISA_STATUSES, visaStatusWords, type VisaKind } from "@convex/lib/visaStatus";
 import { FORM_PAGES, medianSentence, type FormPage } from "@/lib/uscisForms";
@@ -127,7 +131,7 @@ import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSumm
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
-import { isCenter, officeByCode, officeHref, officeKey, sourceCodes } from "@/lib/uscisOffices";
+import { FIELD_OFFICES, N400_OFFICES_PATH, fieldOfficeFor, isCenter, n400OfficeHref, officeByCode, officeHref, officeKey, sourceCodes, type UscisOffice } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
 import { monthsPhrase, quarterLabel, type OfficeRow } from "@/lib/uscisQuarterlyShape";
 import { ebSplitShown, type EbSplit } from "@/lib/uscisEbSplit";
@@ -1501,6 +1505,85 @@ export async function readBorderWaits(crossingInput?: string | null): Promise<Re
       meta: { source: BORDER_SOURCE, asOf: portNow("America/New_York", now).day, url: `${SITE_URL}${one ? crossingHref(one.slug) : BORDER_WAITS_PATH}` },
     };
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* The N-400 at each field office                                      */
+/* ------------------------------------------------------------------ */
+
+const N400_SOURCE = `${USCIS}'s quarterly N-400 counts by field office, its monthly report and its posted times; the months ahead are PERM Tracker's estimate.`;
+const FILED_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
+
+/**
+ * Civilian N-400s at each field office: the time USCIS posts, who's waiting, and when someone filing now is likely
+ * decided; with an office, the estimate for a filing month there, the sum the page runs. A day is read as its month:
+ * the answer is for everyone who filed then, never one case's date.
+ */
+export async function readN400Offices(args: { office?: string | null; filed?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+  const asked = (args.office ?? "").slice(0, 80).trim();
+  const one = asked ? fieldOfficeFor(asked) : undefined;
+  if (asked && !one) return bad("office must be one USCIS field office: a code like CHI, or a name like Chicago or Portland, Oregon. Leave it out for every office.");
+  if (args.filed && !FILED_RE.test(args.filed)) return bad("filed must be the month the N-400 was filed, as YYYY-MM.");
+  const month = args.filed?.slice(0, 7) ?? null;
+  if (month && month > easternDay().slice(0, 7)) return bad("filed is a month that hasn't come yet.");
+  return keep(`n400:${one?.code ?? ""}:${month ?? ""}`, async () => {
+    const { unreadable, soft } = partsReader("readN400Offices");
+    const [counts, posted] = await Promise.all([getN400Counts(), soft("postedMonths", getUscisPosted())]);
+    if (!counts) return notLoaded("USCIS's N-400 counts by office");
+    const country = countryMonths(counts.country);
+    const countedTo = country.at(-1)!.month;
+    const lines = newFilerLines(one ? countsFor(counts, one.code) : counts);
+    const postedAt = new Map((posted?.newest ?? []).flatMap((r) => (r.form === "N-400" && r.subtype === N400_CIVILIAN ? [[r.office, r.posted] as const] : [])));
+    const filed = month ?? (one ? countedTo : null);
+    return {
+      ok: true,
+      data: {
+        countedTo,
+        offices: (one ? [one] : FIELD_OFFICES).map((o) => n400OfficeOut(o, lines.get(o.code), postedAt.get(o.code) ?? null)),
+        estimate: filed && n400EstimateOut(counts, country, one?.code ?? WHOLE_COUNTRY, filed),
+        unreadable,
+      },
+      meta: { source: N400_SOURCE, asOf: posted?.published ?? null, url: `${SITE_URL}${(one && n400OfficeHref(one.code)) ?? N400_OFFICES_PATH}` },
+    };
+  });
+}
+
+/** One office's row: its line for someone filing in the newest counted month, null where USCIS withholds its counts. */
+function n400OfficeOut(o: UscisOffice, line: N400Line | undefined, postedMonths: number | null) {
+  const year = line ? yearSpeed(line) : null;
+  return {
+    code: o.code,
+    name: o.name,
+    state: o.state,
+    postedMonths,
+    halfwayThrough: line?.front ?? null,
+    waiting: line?.waiting ?? null,
+    receivedAMonth: line ? Math.round(line.arriving) : null,
+    decidedAMonth: year ? Math.round(year.perMonth) : null,
+    filingNowHalfDecidedBy: year?.half ?? null,
+    url: `${SITE_URL}${n400OfficeHref(o.code)}`,
+  };
+}
+
+/** When everyone who filed in one month at one place is likely decided, at each speed it has worked at. */
+function n400EstimateOut(counts: N400Counts, country: readonly CountryMonth[], code: string, filed: string) {
+  const line = estimateN400Line(officeQuarters(counts, code), country, `${filed}-15`);
+  const done = filed < counts.country.first || (line !== null && nearlyAllDecided(line));
+  const open = done ? null : line;
+  const whole = code === WHOLE_COUNTRY;
+  return {
+    place: n400Place(code),
+    filed,
+    answer: done
+      ? `Nearly everyone who filed an N-400 in ${monthYear(filed)} has a decision.`
+      : open
+        ? filedMonthWords(open, filed, whole ? "the whole country's" : undefined)
+        : "USCIS holds back some of this office's counts, so its line can't be worked out.",
+    nearlyAllDecided: done,
+    decidedNow: open && Math.round(open.done * 100),
+    ahead: open && open.ahead,
+    speeds: (open?.speeds ?? []).map((s) => ({ from: s.from, to: s.to, decidedAMonth: Math.round(s.perMonth), quarterBy: s.quarter, halfBy: s.half, fourInFiveBy: s.most })),
+  };
 }
 
 /* ------------------------------------------------------------------ */

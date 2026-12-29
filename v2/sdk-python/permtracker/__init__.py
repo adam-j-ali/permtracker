@@ -297,6 +297,11 @@ class PermTracker:
         history)."""
         return self.get("/uscis/processing-times", {"form": form, "office": office})
 
+    def n400_offices(self, office: Optional[str] = None, filed: Optional[str] = None) -> Answer:
+        """The N-400 at each field office, or one; with a filing month (YYYY-MM), when everyone who filed then is likely
+        decided."""
+        return self.get("/uscis/n400", {"office": office, "filed": filed})
+
     def lca_wages(self, soc: str, state: Optional[str] = None, fiscal_year: Optional[int] = None) -> Answer:
         """What employers offered in certified H-1B LCAs for one SOC code, in one state or fiscal year if asked."""
         return self.get("/wages/lca", {"soc": soc, "state": state, "fiscalYear": fiscal_year})

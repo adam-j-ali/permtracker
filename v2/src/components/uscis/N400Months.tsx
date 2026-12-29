@@ -1,7 +1,7 @@
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { CountryMonth, N400Line, N400Quarter } from "@/lib/n400Line";
-import { estimateN400Line } from "@/lib/n400Line";
+import { estimateN400Line, yearSpeed } from "@/lib/n400Line";
 import { nearlyAllDecided, rangeWords } from "@/lib/n400Words";
 import { cn } from "@/lib/utils";
 import { monthYear, shiftMonth } from "@convex/lib/months";
@@ -28,7 +28,7 @@ export function openMonths(quarters: readonly N400Quarter[], country: readonly C
   return rows;
 }
 
-const yearHalf = (line: N400Line) => line.speeds.find((s) => s.key === "year")?.half ?? null;
+const yearHalf = (line: N400Line) => yearSpeed(line)?.half ?? null;
 const percent = (share: number) => (share < 0.01 ? "Under 1%" : `${Math.round(share * 100)}%`);
 
 const column = (label: string, right: boolean, keys: PagedColumn["keys"], more: Partial<PagedColumn> = {}): PagedColumn => ({

@@ -699,6 +699,11 @@ export class PermTracker {
     return this.get("/uscis/processing-times", { form: by.form, office: by.office });
   }
 
+  /** The N-400 at each field office, or one; with a filing month (YYYY-MM), when everyone who filed then is likely decided. */
+  n400Offices(by: { office?: string; filed?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/n400", { office: by.office, filed: by.filed });
+  }
+
   /** What employers offered in certified H-1B LCAs for one SOC code, in one state or fiscal year if asked. */
   lcaWages(soc: string, by: { state?: string; fiscalYear?: number } = {}): Promise<Answer<Record<string, unknown>>> {
     return this.get("/wages/lca", { soc, state: by.state, fiscalYear: by.fiscalYear });

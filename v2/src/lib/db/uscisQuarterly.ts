@@ -420,7 +420,7 @@ async function officeCounts(form: keyof typeof OFFICE_FORM_TABLES): Promise<I130
 }
 
 export const getI130Offices = cache(() => officeCounts("I-130"));
-export const getN400Offices = cache(() => officeCounts("N-400"));
+export const getCitizenshipWaits = cache(() => officeCounts("N-400"));
 
 /** Where the waiting I-130s were at one quarter's end, by USCIS's count. */
 export interface I130Where {

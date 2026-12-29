@@ -28,7 +28,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getHistoricalMedians,
   getOfficesByPending,
   getI130Offices: async () => null,
-  getN400Offices: async () => null,
+  getCitizenshipWaits: async () => null,
   getI130Where: async () => [],
   getNetBacklog: async () => [],
   getPendingWorkPermitDays: async () => [],

@@ -975,6 +975,54 @@ export const BorderWaitsSchema = z
   })
   .describe("CBP's waits at the US land crossings with Canada and Mexico. CBP's figures; nothing is forecast.");
 
+const ym = (what: string) => z.string().nullable().describe(`${what}, as YYYY-MM.`);
+
+export const N400OfficesSchema = z
+  .looseObject({
+    countedTo: z.string().describe("The last month counted, from USCIS's newest monthly report, as YYYY-MM."),
+    offices: z
+      .array(
+        z.looseObject({
+          code: z.string().describe("USCIS's three-letter code."),
+          name: z.string().describe("The office's city."),
+          state: z.string().describe("Its state or territory."),
+          postedMonths: z.number().nullable().describe("USCIS's posted time in months: 8 in 10 of the cases it decided lately took this long or less."),
+          halfwayThrough: ym("The filing month this office has half finished"),
+          waiting: z.number().nullable().describe("Civilian N-400s waiting at the end of countedTo."),
+          receivedAMonth: z.number().nullable().describe("Received a month, over the last 12 counted."),
+          decidedAMonth: z.number().nullable().describe("Decided a month, over the last 12 counted."),
+          filingNowHalfDecidedBy: ym("When half of the people who filed in countedTo are likely decided, at the last 12 months' speed. Null when that's past ten years"),
+          url: z.string().describe("The office's page on PERM Tracker."),
+        }),
+      )
+      .describe("One office, or every one. Counts are null where USCIS withholds some of them."),
+    estimate: z
+      .looseObject({
+        place: z.string().describe("The office, or the whole country."),
+        filed: z.string().describe("The filing month, as YYYY-MM."),
+        answer: z.string().describe("The estimate in words."),
+        nearlyAllDecided: z.boolean().describe("True when nearly everyone who filed then has a decision."),
+        decidedNow: z.number().nullable().describe("Of every 100 who filed then, how many are decided."),
+        ahead: z.number().nullable().describe("Cases waiting that were filed before the middle of that month."),
+        speeds: z
+          .array(
+            z.looseObject({
+              from: z.string().describe("The first month the speed was counted over, as YYYY-MM."),
+              to: z.string().describe("The last."),
+              decidedAMonth: z.number().describe("Cases decided a month then."),
+              quarterBy: ym("When a quarter of those still waiting are decided"),
+              halfBy: ym("When half are"),
+              fourInFiveBy: ym("When four in five are"),
+            }),
+          )
+          .describe("The same line at speeds the office has really worked at, fastest first. A month is null past ten years."),
+      })
+      .nullable()
+      .describe("For everyone who filed in one month there. Never one case's date. Null for the list of every office with no month asked."),
+    unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
+  })
+  .describe("Civilian N-400s at each USCIS field office: the posted time, who's waiting, and when a filing month is likely decided.");
+
 const i140Counts = {
   received: count("Petitions USCIS received in the quarter."),
   approved: count("Petitions USCIS approved in the quarter."),

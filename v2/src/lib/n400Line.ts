@@ -61,6 +61,8 @@ export interface N400Line {
   quarterEnd: string;
   /** The last month counted: USCIS's newest monthly report. */
   countedTo: string;
+  /** Cases received a month over the last 12 counted. */
+  arriving: number;
   /** Soonest first. */
   speeds: LineSpeed[];
 }
@@ -166,11 +168,15 @@ class Curve {
     return total(this.o.received.map((r, i) => r * (1 - this.at(i + shift))));
   }
 
+  /** Cases that join the line in a month, by the last year. */
+  get arriving(): number {
+    return mean(this.o.received.slice(-YEAR));
+  }
+
   /** Decisions that go to people who file later, over `months`, while the front reaches this far. */
   toLater(shift: number, months: number): number {
-    const arriving = mean(this.o.received.slice(-YEAR));
     let sum = 0;
-    for (let j = 1; j <= Math.min(months, -shift); j++) sum += arriving * this.at(this.last + j + shift);
+    for (let j = 1; j <= Math.min(months, -shift); j++) sum += this.arriving * this.at(this.last + j + shift);
     return sum;
   }
 }
@@ -226,11 +232,35 @@ export function estimateN400Line(quarters: readonly N400Quarter[], country: read
     done,
     quarterEnd: o.newest,
     countedTo: monthFromIndex(o.first + lastIndex),
+    arriving: curve.arriving,
     speeds: [
       ...speed("now", quarterTo - QUARTER_MONTHS, quarterTo),
       ...speed("year", end - YEAR, end),
       ...speed("before", end - 2 * YEAR, end - YEAR),
     ].sort((a, b) => b.perMonth - a.perMonth),
+  };
+}
+
+/** The line's speed over the last 12 counted months, the one an answer leads with. */
+export const yearSpeed = (line: N400Line): LineSpeed | null => line.speeds.find((s) => s.key === "year") ?? null;
+
+/** Months from the last counted month until half of `line`'s filers are decided, at the last year's speed. */
+export function monthsToHalf(line: N400Line): number | null {
+  const half = yearSpeed(line)?.half;
+  return half ? monthIndex(half) - monthIndex(line.countedTo) : null;
+}
+
+/** What a year at the last year's receipts and decisions does to the line: how many more, or fewer, are waiting then. */
+export function yearAhead(line: N400Line): { received: number; decided: number; change: number; waiting: number; by: string } | null {
+  const speed = yearSpeed(line);
+  if (!speed) return null;
+  const change = Math.round(line.arriving - speed.perMonth);
+  return {
+    received: Math.round(line.arriving),
+    decided: Math.round(speed.perMonth),
+    change,
+    waiting: Math.max(0, line.waiting + change * YEAR),
+    by: monthFromIndex(monthIndex(line.countedTo) + YEAR),
   };
 }
 

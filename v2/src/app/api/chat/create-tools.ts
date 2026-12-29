@@ -97,6 +97,7 @@ import {
   LcaWagesInputSchema,
   UscisFilingChartsInputSchema,
   BorderWaitsInputSchema,
+  N400OfficesInputSchema,
   EstimateAccuracyInputSchema,
   MyRoadInputSchema,
   MY_ROAD_DESCRIPTION,
@@ -119,6 +120,7 @@ import {
   readTimelines,
   readUscisFilingCharts,
   readBorderWaits,
+  readN400Offices,
   readUscisAsylum,
   readUscisI130,
   readUscisI140,
@@ -255,6 +257,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_processing_times: 'uscisProcessingTimes',
   get_uscis_filing_charts: 'uscisFilingCharts',
   get_border_waits: 'borderWaits',
+  get_citizenship_waits: 'n400Offices',
   get_lca_wages: 'lcaWages',
   get_wage_levels: 'lcaWages',
   list_consulates: 'consulates',
@@ -922,6 +925,12 @@ AUTONOMOUS: No confirmation needed.`,
       description: chatRecordWords.uscisFilingCharts,
       inputSchema: UscisFilingChartsInputSchema,
       execute: async () => publicRecord(() => readUscisFilingCharts()),
+    },
+
+    n400Offices: {
+      description: chatRecordWords.n400Offices,
+      inputSchema: N400OfficesInputSchema,
+      execute: async ({ office, filed }: { office?: string; filed?: string }) => publicRecord(() => readN400Offices({ office, filed })),
     },
 
     borderWaits: {

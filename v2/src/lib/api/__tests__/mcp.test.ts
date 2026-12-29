@@ -74,6 +74,8 @@ const figures = vi.hoisted(() => ({
   readUscisDecisions: vi.fn(),
   readUscisPremium: vi.fn(),
   readWageLevels: vi.fn(),
+  readBorderWaits: vi.fn(),
+  readN400Offices: vi.fn(),
 }));
 vi.mock("../figureReads", () =>
   Object.fromEntries(Object.entries(figures).map(([name, f]) => [name, (...a: unknown[]) => f(...a)])),
@@ -491,6 +493,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_asylum",
       "get_uscis_quarterly_figures",
       "get_border_waits",
+      "get_citizenship_waits",
       "get_six_year_limit",
       "list_record_lists",
       "search_groups",

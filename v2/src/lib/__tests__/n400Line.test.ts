@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { shiftMonth } from "@convex/lib/months";
-import { estimateN400Line, replay, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
+import { estimateN400Line, monthsToHalf, replay, yearAhead, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
+import { growthWords } from "@/lib/n400Words";
 
 const FIRST = "2024-10";
 const MONTHS = 26;
@@ -43,6 +44,20 @@ describe("n400Line", () => {
     expect(speed("before").perMonth).toBe(100);
     expect(line.speeds.map((s) => s.key)).toEqual(["before", "year", "now"]);
     expect(speed("now").half! > speed("year").half!).toBe(true);
+  });
+
+  it("says how the line grows, and how long someone filing now waits, by the last year", () => {
+    const steady = estimateN400Line(office(), country(), "2026-11-15")!;
+    expect(yearAhead(steady)).toEqual({ received: 100, decided: 100, change: 0, waiting: 1_000, by: "2027-11" });
+    expect(growthWords(steady, "this office")).toContain("holding steady at about 1,000");
+    // Ten months of cases wait and nobody new is decided early: someone filing in the last month waits those ten months.
+    expect(monthsToHalf(steady)).toBe(10);
+    // A year at half the speed takes 100 in and 50 out a month: 600 more waiting by the next November.
+    const halfSpeed = office(Object.fromEntries(ENDS.slice(-4).map((end) => [end, { decided: 150 }])));
+    const slow = estimateN400Line(halfSpeed, country(), "2026-11-15")!;
+    expect(yearAhead(slow)!.change).toBeGreaterThan(40);
+    expect(growthWords(slow, "this office")).toMatch(/its line grew by about \d+ a month\. Another year like it would leave about [\d,]+ waiting in November 2027/);
+    expect(monthsToHalf(slow)!).toBeGreaterThan(monthsToHalf(steady)!);
   });
 
   it("splits a quarter by the country's months, so a rush stays in the month it came in", () => {

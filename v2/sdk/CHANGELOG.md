@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `borderWaits(crossing?)`: CBP's waits at the US land crossings with Canada and Mexico.
+- `n400Offices({ office, filed })`: the N-400 at each USCIS field office, and when a filing month is likely decided.
 
 ## 0.9.0
 

@@ -594,6 +594,23 @@ const SAMPLE_BORDER_WAITS = {
   nearby: ["pacific-highway", "lynden"],
 };
 
+const SAMPLE_N400 = {
+  countedTo: "2026-08",
+  offices: [
+    { code: "CHI", name: "Chicago", state: "Illinois", postedMonths: 12, halfwayThrough: "2025-10", waiting: 10_000, receivedAMonth: 1_000, decidedAMonth: 500, filingNowHalfDecidedBy: "2028-03", url: `${SITE}/n400-by-field-office/chicago-illinois` },
+  ],
+  estimate: {
+    place: "Chicago, Illinois",
+    filed: "2026-03",
+    answer: "Sample: half of the cases filed in March 2026 and still waiting are decided by about January 2028.",
+    nearlyAllDecided: false,
+    decidedNow: 10,
+    ahead: 5_000,
+    speeds: [{ from: "2025-09", to: "2026-08", decidedAMonth: 500, quarterBy: "2027-10", halfBy: "2028-01", fourInFiveBy: "2028-06" }],
+  },
+  unreadable: [],
+};
+
 const SAMPLE_FILING_CHARTS = {
   newest: "2026-11",
   months: [
@@ -900,6 +917,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "uscis" && second === "premium") return { ok: true, data: SAMPLE_PREMIUM, meta: meta("/premium-processing") };
   if (head === "uscis" && second === "h1b-limit") return { ok: true, data: sampleH1bLimit(), meta: meta("/tools/h1b-six-year-limit") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
+  if (head === "uscis" && second === "n400") return { ok: true, data: SAMPLE_N400, meta: meta("/n400-by-field-office", "2026-09-25") };
   if (head === "uscis" && second === "figures") return { ok: true, data: SAMPLE_QUARTERLY, meta: meta("/uscis-processing-times/i-918#u-decisions", "2026-06-30") };
   if (head === "uscis" && second === "asylum") return { ok: true, data: SAMPLE_ASYLUM, meta: meta("/uscis-processing-times/i-589", "2024-12-31") };
   if (head === "uscis" && second === "i130") return { ok: true, data: SAMPLE_I130, meta: meta("/uscis-processing-times/i-130", "2026-06-30") };

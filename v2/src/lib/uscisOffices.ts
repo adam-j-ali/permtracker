@@ -56,6 +56,15 @@ export function officeCode(raw: unknown): string | null {
 /** "Hartford, Connecticut" for a field office; the center's own name otherwise. */
 export const officePlace = (o: UscisOffice): string => (o.state ? `${o.name}, ${o.state}` : o.name);
 
+/** The one field office a code, a slug or a name ("Chicago", "Portland, Oregon") means; undefined for none, or for a city two offices share. */
+export function fieldOfficeFor(asked: string): UscisOffice | undefined {
+  const s = asked.trim().toLowerCase();
+  const exact = FIELD_OFFICES.find((o) => o.code.toLowerCase() === s || o.slug === s || officePlace(o).toLowerCase() === s);
+  if (exact) return exact;
+  const named = FIELD_OFFICES.filter((o) => o.name.toLowerCase() === s.replace(/ field office$/, ""));
+  return named.length === 1 ? named[0] : undefined;
+}
+
 /** The code of an office named as officePlace prints it, or by a code or a name a source uses; anything else as it came. */
 export function officeCodeFor(place: string): string {
   const s = place.trim();
@@ -66,6 +75,8 @@ export function officeCodeFor(place: string): string {
 /** A field office (it holds interviews) or one of the centers that decide cases on paper. */
 export const isCenter = (o: UscisOffice): boolean => o.state === "";
 export const FIELD_OFFICES: readonly UscisOffice[] = USCIS_OFFICES.filter((o) => !isCenter(o));
+/** A field office's name alone; two cities are the name of two offices (Portland, Charleston) and carry their state. */
+export const fieldOfficeName = (o: UscisOffice): string => (FIELD_OFFICES.some((x) => x !== o && x.name === o.name) ? officePlace(o) : o.name);
 
 /** A field office's page for the N-400; null for a service center, which holds none. */
 export const N400_OFFICES_PATH = "/n400-by-field-office";

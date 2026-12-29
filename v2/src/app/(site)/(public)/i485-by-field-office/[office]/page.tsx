@@ -95,7 +95,7 @@ import {
   standing,
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
-import { ALL_FIELD_OFFICES, isCenter, n400OfficeHref, officeBySlug, officeKey, officePlace, placeHref, POSTED_PLACES, postedPlaceBySlug, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+import { ALL_FIELD_OFFICES, fieldOfficeName, isCenter, n400OfficeHref, officeBySlug, officeKey, officePlace, placeHref, POSTED_PLACES, postedPlaceBySlug, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt, formatDays } from "@/lib/format";
@@ -134,7 +134,7 @@ function titleOf(o: UscisOffice): string {
   // USCIS sits beside the name (Search Console and search suggestions, Nov 20 2026). The first that fits 45 wins.
   if (isCenter(o)) return [`${o.name} I-485 Processing Time`, `${o.name} I-485 Times`].find((t) => t.length <= 45) ?? `${o.name} I-485 Times`;
   // Two offices share a city name (Portland, Charleston): each title carries its state, so no two read alike.
-  const name = USCIS_OFFICES.some((x) => x !== o && x.name === o.name) ? `${o.name}, ${o.state}` : o.name;
+  const name = fieldOfficeName(o);
   const fits = [
     `${name} USCIS Field Office I-485 Processing Times`,
     `${name} USCIS Field Office Processing Times`,

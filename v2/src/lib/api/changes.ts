@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.33.0",
+    date: "2026-12-29",
+    changes: [
+      "A new endpoint, /uscis/n400: the N-400 at each USCIS field office, with the time USCIS posts, who's waiting, how many come in and are decided a month, and when half of the people filing now are likely decided. With filed, when everyone who filed that month is likely decided at three speeds the office has really worked at. Assistants get it from get_uscis_figures with about: n400.",
+    ],
+  },
+  {
     version: "1.32.0",
     date: "2026-12-29",
     changes: [

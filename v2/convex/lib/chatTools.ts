@@ -25,6 +25,7 @@ export const CHAT_TOOL_NAMES = [
   "lcaWages",
   "uscisFilingCharts",
   "borderWaits",
+  "n400Offices",
   "consulates",
   "immigrationCourts",
   "timesAtPlace",
