@@ -59,6 +59,13 @@ AWAITING_RE = re.compile(
     r"^eb_i140_i360_i526_performance_?data_fy(?P<fy>\d{4})(?:_q[1-4])*_(?:qtr|q)(?P<q>[1-4])\.(?:csv|pdf)$", re.I)
 
 
+# The current layouts under older names: TPS by country, and one awaiting-a-visa csv named by a short month.
+TPS_RE = re.compile(r"^i821_(?:counts_by_quarter|radp)_fy(?P<fy>\d\d)_q(?P<q>[1-4])\.csv$", re.I)
+FAMILY_DEC_RE = re.compile(r"^form_i130_awaiting_a_visa_availability_as_of_dec_(?P<year>\d{4})\.csv$", re.I)
+# Kinds whose older files the loader's own parser reads, once the name says which quarter.
+SAME_LAYOUT = frozenset({"tps", "family_awaiting"})
+
+
 def named(name: str) -> tuple[str, int, int] | None:
     """(kind, fiscal year, quarter) from a file name in an older style, whatever its year."""
     if got := ALL_FORMS_RE.match(name):
@@ -66,6 +73,10 @@ def named(name: str) -> tuple[str, int, int] | None:
         return "all_forms", fy + 2000 if fy < 100 else fy, int(got["q"])
     if got := AWAITING_RE.match(name):
         return "eb_awaiting", int(got["fy"]), int(got["q"])
+    if got := TPS_RE.match(name):
+        return "tps", 2000 + int(got["fy"]), int(got["q"])
+    if got := FAMILY_DEC_RE.match(name):
+        return "family_awaiting", int(got["year"]) + 1, 1
     m = NAME_RE.match(name)
     if not m:
         return None
@@ -262,7 +273,7 @@ def code_map(directory: pathlib.Path) -> dict[tuple[str, str], str]:
     seen: dict[tuple[str, str], set[str]] = {}
     for path in sorted(directory.glob("*.csv")):
         got = identify(path.name)
-        if not got:
+        if not got or got[0] not in LAYOUTS:
             continue
         try:
             rows = csv_rows(path.read_bytes())
@@ -580,7 +591,23 @@ def tidy_awaiting(rows: list[dict[int, str]], listed: Listed) -> list[dict[int, 
         elif norm(r.get(0)) == "Total":
             r = {**r, 0: "TOTAL"}
         out.append(r)
-    return fold_into_rest(out, listed.name)
+    return fold_into_rest(fold_fifth(out, listed.name), listed.name)
+
+
+def fold_fifth(rows: list[dict[int, str]], name: str) -> list[dict[int, str]]:
+    """Early FY2022 sheets split the 5th preference by regional centre; every other printing heads it once."""
+    at = next((i for i, r in enumerate(rows) if norm(r.get(0)) == "Country"), None)
+    fifths = [c for c, v in rows[at].items() if norm(v).startswith("5th") and "Regional Center" in norm(v)] \
+        if at is not None else []
+    if len(fifths) != 2:
+        return rows
+    keep, extra = fifths
+    out = rows[:at] + [{c: "5th" if c == keep else v for c, v in rows[at].items() if c != extra}]
+    for r in rows[at + 1:]:
+        if norm(r.get(keep)):
+            r = {**r, keep: str(sum(strict_count(norm(r.get(c)), name) for c in fifths))}
+        out.append({c: v for c, v in r.items() if c != extra})
+    return out
 
 
 # The sheets before FY2024 list these apart from "Rest of the World"; the current ones count them inside it.

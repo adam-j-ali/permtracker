@@ -6,7 +6,9 @@
 from __future__ import annotations
 
 import os
+import pathlib
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import uscis_older as o  # noqa: E402
@@ -197,6 +199,17 @@ def main() -> int:
           and len(tidy) == 5 and tidy[4] == {0: "Rest of the World", 1: "3", 7: "12"})
     refuses("awaiting: another quarter's snapshot is refused",
             lambda: o.tidy_awaiting(old, Listed("eb_awaiting", 2022, 1, "x.csv", "")), "As of December 2021")
+
+    check("older names for current layouts: TPS by country, and a December snapshot",
+          [o.identify(n) for n in ("I821_Counts_by_Quarter_FY22_Q4.csv", "i821_radp_fy23_q4.csv",
+                                   "Form_I130_Awaiting_a_Visa_Availability_As_of_Dec_2022.csv")]
+          == [("tps", 2022, 4), ("tps", 2023, 4), ("family_awaiting", 2023, 1)])
+
+    with tempfile.TemporaryDirectory() as folder:
+        (pathlib.Path(folder) / "i821_radp_fy23_q4.csv").write_text("a TPS file")
+        (pathlib.Path(folder) / "N400_performancedata_fy2015_qtr2.csv").write_text(CODED)
+        check("the code map reads the office files only, whatever else is in the folder",
+              o.code_map(pathlib.Path(folder))[("Alaska", "anchorage")] == "ANC")
 
     print("all probes passed" if not FAILURES else f"FAILED: {FAILURES}")
     return 1 if FAILURES else 0
