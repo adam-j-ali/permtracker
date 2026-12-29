@@ -64,3 +64,6 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/visa-bulletin/family": ["f2a priority date"],
   "/visa-issuances": ["visas issued by consulate"],
 };
+
+/** A line a page names whole is that page's. */
+export const NAMED_WHOLE: ReadonlySet<string> = new Set(Object.values(SEARCHED_AS).flat());
