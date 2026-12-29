@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 
 import { choiceVariants } from "@/components/ui/choice";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,8 @@ const noHash = () => "";
  */
 export function PanelTabs({ tabs, label, className }: { tabs: PanelTab[]; label: string; className?: string }) {
   const [active, setActive] = useState(0);
+  // The picked tab is drawn at once; its panel, which can hold a long table, follows in the next render.
+  const shown = useDeferredValue(active);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const hash = useSyncExternalStore(subscribeHash, readHash, noHash);
@@ -92,7 +94,7 @@ export function PanelTabs({ tabs, label, className }: { tabs: PanelTab[]; label:
         })}
       </div>{" "}
       {tabs.map((t, i) => (
-        <div key={t.id} role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== active} className="pt-5">
+        <div key={t.id} role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== shown} className="pt-5">
           {t.panel}
         </div>
       ))}
