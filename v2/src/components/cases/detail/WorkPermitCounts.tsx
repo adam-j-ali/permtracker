@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 
+import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
@@ -25,19 +26,19 @@ export function WorkPermitCounts({ caseData, step, className }: { caseData: Reco
   if (!code || !row || row.pending === null) return null;
   const category = i765CategoryCode(code) ?? code;
   const rate = row.approved === null || row.denied === null ? null : approvedShareOfDecisions(row.approved, row.denied);
-  const counts = [
-    row.received === null ? null : `received ${formatInt(row.received)}`,
-    row.approved === null ? null : `approved ${formatInt(row.approved)}`,
-    row.denied === null ? null : `denied ${formatInt(row.denied)}`,
-  ].filter(Boolean);
+  const bar = (key: string, label: string, value: number | null, tone: BarRow["tone"], sub?: string): BarRow => ({ key, label, value, text: value === null ? "" : formatInt(value), tone, sub });
+  const rows = [
+    bar("waiting", "Waiting", row.pending, "yellow", `At the end of ${quarterLabel(row.fy, row.quarter)}`),
+    bar("received", "Received", row.received, "blue", "In those three months, like the two below"),
+    bar("approved", "Approved", row.approved, "green", rate === null ? undefined : `${formatShare(rate)} of those approved or denied`),
+    bar("denied", "Denied", row.denied, "red"),
+  ];
   return (
     <div className={className}>
       <Fold name="work-permit-counts" summary={`USCIS's counts for category ${category}`}>
-        <p className="text-base">
-          <KeepWhole>{`${formatInt(row.pending)} work permit applications were waiting under ${category} at the end of ${quarterLabel(row.fy, row.quarter)}.${counts.length > 0 ? ` In those months USCIS ${counts.join(", ")}.` : ""}${rate === null ? "" : ` It approved ${formatShare(rate)} of those it approved or denied.`}`}</KeepWhole>
-        </p>{" "}
+        <BarRows label={`Work permit applications under ${category}`} className="max-w-xl" rows={rows} />{" "}
         <p className="mt-1 mb-2 text-base">
-          <Link href="/uscis-processing-times/i-765" className="link inline-flex min-h-11 items-center">
+          <Link href="/uscis-processing-times/i-765#categories" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"Every category's counts"}</KeepWhole>
           </Link>
         </p>

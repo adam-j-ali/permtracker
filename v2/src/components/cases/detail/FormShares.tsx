@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 
+import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
@@ -21,20 +22,17 @@ export function FormShares({ form }: { form: string }) {
   const { quarter, evidence } = got.data ?? {};
   const rate = quarter ? approvedShareOfDecisions(quarter.approved, quarter.denied) : null;
   if (rate === null && !evidence) return null;
+  const rows: BarRow[] = [
+    ...(quarter && rate !== null
+      ? [{ key: "approved", label: "Approved", value: rate * 100, text: formatShare(rate), tone: "green" as const, sub: `Of the ${formatInt(quarter.approved + quarter.denied)} ${form}s USCIS approved or denied in ${quarterLabel(quarter.fy, quarter.quarter)}` }]
+      : []),
+    ...(evidence
+      ? [{ key: "evidence", label: "Asked for evidence", value: evidence.share, text: formatShare(evidence.share / 100), tone: "yellow" as const, sub: `Of the ${formatInt(evidence.cases)} ${form}s we checked` }]
+      : []),
+  ];
   return (
     <Fold name="form-shares" summary={`How USCIS decides ${form}s`}>
-      <ul className="space-y-1 text-base">
-        {quarter && rate !== null ? (
-          <li>
-            <KeepWhole>{`It approved ${formatShare(rate)} of the ${formatInt(quarter.approved + quarter.denied)} ${form}s it approved or denied in ${quarterLabel(quarter.fy, quarter.quarter)}.`}</KeepWhole>{" "}
-          </li>
-        ) : null}{" "}
-        {evidence ? (
-          <li>
-            <KeepWhole>{`${formatShare(evidence.share / 100)} of the ${formatInt(evidence.cases)} ${form}s we checked were asked for evidence.`}</KeepWhole>{" "}
-          </li>
-        ) : null}
-      </ul>{" "}
+      <BarRows label={`How USCIS decides ${form}s`} max={100} className="max-w-xl" rows={rows} />{" "}
       <p className="mt-1 mb-2 text-base">
         <Link href={`/uscis-processing-times/${form.toLowerCase()}`} className="link inline-flex min-h-11 items-center">
           <KeepWhole>{`${form} processing time`}</KeepWhole>
