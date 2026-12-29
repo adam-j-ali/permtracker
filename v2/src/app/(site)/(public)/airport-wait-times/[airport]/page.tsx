@@ -12,6 +12,7 @@ import { ClockIcon, TimerIcon, UsersThreeIcon, WarningCircleIcon } from "@phosph
 import { AirportHourPick, type HourGrid } from "@/components/airports/AirportHourPick";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { SeriesLines, type SeriesPoint } from "@/components/data/SeriesLines";
 import { FactRows } from "@/components/data/FactRows";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -30,23 +31,28 @@ import {
   airportPlace,
   averageMinutes,
   bestAndWorst,
+  bestAndWorstWeek,
+  busiestDays,
   dayWords,
   enoughAverage,
   halfWaitedWords,
   usualByHour,
+  waitByWeek,
+  weekWords,
   type Airport,
+  type DayTotal,
   type Sums,
   type UsualHour,
 } from "@/lib/airportWaits";
 import { hourWords, waitWords, weekdayWords } from "@/lib/clockWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getAirportDetail, getAirportWindow, type AirportDetail, type Window } from "@/lib/db/airportWaits";
+import { getAirportDayTotals, getAirportDetail, getAirportWindow, type AirportDetail, type Window } from "@/lib/db/airportWaits";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { fitTitle, metadataTitle, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
-import { MONTH_ABBR, monthYear } from "@convex/lib/months";
+import { longDate, MONTH_ABBR, monthYear } from "@convex/lib/months";
 
 export const revalidate = 86400;
 
@@ -161,11 +167,11 @@ export default async function AirportPage({ params }: { params: Promise<{ airpor
   const a = await airportOf(params);
   const window = await getAirportWindow();
   const path = airportHref(a.code);
-  const detail = window ? await getAirportDetail(a.code, window) : null;
+  const [detail, days] = window ? await Promise.all([getAirportDetail(a.code, window), getAirportDayTotals(a.code)]) : [null, []];
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <CrumbData path={path} name={a.code} />
-      {window && detail ? <AirportBody a={a} window={window} detail={detail} path={path} /> : (
+      {window && detail ? <AirportBody a={a} window={window} detail={detail} days={days} path={path} /> : (
         <header className="max-w-3xl">
           <PagePicture name="plane" />{" "}
           <h1 className={PAGE_TITLE}>{`${a.code} immigration and customs wait times`}</h1>{" "}
@@ -177,7 +183,66 @@ export default async function AirportPage({ params }: { params: Promise<{ airpor
   );
 }
 
-function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; detail: AirportDetail; path: string }) {
+/** The busiest days on record, and each week of this year against the same week last year. */
+function BusyTimes({ a, days, newestDay }: { a: Airport; days: readonly DayTotal[]; newestDay: string }) {
+  const year = Number(newestDay.slice(0, 4));
+  const ofYear = (y: number) => waitByWeek(days.filter((d) => d.day.startsWith(`${y}-`)));
+  const now = ofYear(year);
+  const before = ofYear(year - 1);
+  const usual = bestAndWorstWeek(waitByWeek(days));
+  const points: SeriesPoint[] = now.map((wait, week) => ({
+    key: String(week),
+    label: `Week of ${weekWords(week)}`,
+    tick: weekWords(week),
+    values: { before: before[week]!, now: wait },
+  }));
+  const busiest: BarRow[] = busiestDays(days).map((d) => {
+    const non = enoughAverage(d.nonSum, d.nonPax);
+    return {
+      key: d.day,
+      label: longDate(d.day) ?? d.day,
+      sub: non === null ? undefined : `Non-US passengers waited ${waitWords(non)}`,
+      value: d.passengers,
+      text: `${formatInt(d.passengers)} passengers`,
+      tone: "blue",
+    };
+  });
+  return (
+    <>
+      {points.some((p) => p.values.now !== null || p.values.before !== null) ? (
+        <FigurePlate
+          title="This year against last, week by week"
+          subject={usual ? `Shortest usually the week of ${weekWords(usual.best.week)}, longest the week of ${weekWords(usual.worst.week)}` : "Non-US passengers"}
+          caption="Average wait of non-US passengers in each week of the year. The shortest and longest weeks are over every year held."
+          source="CBP Airport Wait Times"
+          className="mt-10"
+        >
+          <SeriesLines
+            points={points}
+            series={[
+              { key: "now", label: String(year), look: "yellow" },
+              { key: "before", label: String(year - 1), look: "blue" },
+            ]}
+            label={`Non-US passengers' average wait at ${a.code} each week, ${year} and ${year - 1}`}
+            unit="Minutes"
+            counts={["minute", "minutes"]}
+          />
+        </FigurePlate>
+      ) : null}{" "}
+      <FigurePlate
+        title={`The busiest days at ${a.code}`}
+        subject={`Most arriving passengers since ${longDate(days.reduce((first, d) => (d.day < first ? d.day : first), newestDay)) ?? ""}`}
+        caption="Passengers counted by CBP on international flights that day."
+        source="CBP Airport Wait Times"
+        className="mt-10"
+      >
+        <BarRows inline rows={busiest} label={`The busiest days at ${a.code}`} />
+      </FigurePlate>
+    </>
+  );
+}
+
+function AirportBody({ a, window, detail, days, path }: { a: Airport; window: Window; detail: AirportDetail; days: readonly DayTotal[]; path: string }) {
   const hours = usualByHour(detail.hours);
   const pick = bestAndWorst(hours);
   const answer = airportAnswer(a, detail.recent, hours, window.from, window.to);
@@ -362,6 +427,7 @@ function AirportBody({ a, window, detail, path }: { a: Airport; window: Window; 
           ))}
         </div>
       </FigurePlate>{" "}
+      {days.length > 0 ? <BusyTimes a={a} days={days} newestDay={window.to} /> : null}{" "}
       {terminals.length > 0 ? (
         <section aria-labelledby="terminals-title" className="mt-12">
           <h2 id="terminals-title" className={SECTION_TITLE}>

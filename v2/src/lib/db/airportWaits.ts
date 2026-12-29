@@ -2,7 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 
-import { HOUR_MONTHS, RECENT_DAYS, type HourSum, type Sums } from "@/lib/airportWaits";
+import { HOUR_MONTHS, RECENT_DAYS, type DayTotal, type HourSum, type MonthOfDays, type Sums } from "@/lib/airportWaits";
+import { shiftMonth } from "@convex/lib/months";
 
 import { rows } from "./client";
 
@@ -148,3 +149,22 @@ export const getAirportDays = cache(async (airport: string, weekday: number): Pr
     return Object.fromEntries(found.map((r) => [String(r.day), JSON.parse(String(r.hours)) as number[]]));
   }),
 );
+
+/** Every held day of one airport, its terminals added up: the busiest days and the weeks of each year. */
+export const getAirportDayTotals = cache(async (airport: string): Promise<DayTotal[]> => {
+  const found = await rows<Row>(
+    "SELECT day, SUM(passengers) passengers, SUM(non_pax) nonPax, SUM(non_sum) nonSum FROM airport_wait_days WHERE airport = ? GROUP BY day",
+    [airport],
+  );
+  return found.map((r) => ({ day: String(r.day), ...numbers(r, ["passengers", "nonPax", "nonSum"] as const) }));
+});
+
+/** Every airport's two compared months (`comparedMonths`). */
+export const getAirportMonths = cache(async (month: string, yearBefore: string): Promise<MonthOfDays[]> => {
+  const found = await rows<Row>(
+    `SELECT airport, substr(day, 1, 7) month, COUNT(DISTINCT day) days, SUM(non_pax) nonPax, SUM(non_sum) nonSum
+       FROM airport_wait_days WHERE (day >= ? AND day < ?) OR (day >= ? AND day < ?) GROUP BY airport, month`,
+    [month, shiftMonth(month, 1), yearBefore, shiftMonth(yearBefore, 1)],
+  );
+  return found.map((r) => ({ airport: String(r.airport), month: String(r.month), ...numbers(r, ["days", "nonPax", "nonSum"] as const) }));
+});
