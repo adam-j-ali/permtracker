@@ -7,6 +7,7 @@ import { LinkRows } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
+import { NextTool } from "@/components/tools/NextTool";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
@@ -93,7 +94,8 @@ export default async function HumanitarianParolePage() {
         <h1 className={PAGE_TITLE}>Humanitarian parole</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>{answer}</KeepWhole>
-        </p>
+        </p>{" "}
+        <NextTool href="/uscis-case-status">Check my receipt number</NextTool>
       </header>{" "}
       <PageSection id="programs" title="Program by program" lede={`What the official pages say, read ${PAROLE_READ}.`}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
@@ -106,6 +108,7 @@ export default async function HumanitarianParolePage() {
                   rows={[{ what: p.who, cells: [p.newRequests, p.already] }]}
                   note={
                     <>
+                      {p.sources.length > 1 ? "Sources: " : "Source: "}
                       {p.sources.map((s, i) => (
                         <Fragment key={s.href}>
                           {i ? "; " : null}
