@@ -11,6 +11,7 @@
  * (they ask monthAlerts.isOpen), the sign-up and the confirm link refuse with FILING_MONTH_ALERTS_CLOSED, and
  * nothing is sent.
  */
+import monthForms from "../../scripts/data/month_forms.json";
 import type { FollowNewsProps } from "../../src/emails/FollowNews";
 import { SITE_URL } from "./links";
 import { postName, postSlug, POST_SLUG, postNameFromSlug } from "./consularReport";
@@ -19,15 +20,14 @@ import { withIoeNumbers } from "./receiptWords";
 import { formReached, monthFigures, type BlockFigures, type FormFigure, type SampleMonthsDoc } from "./sampleMonths";
 
 /**
- * The forms a filing month can be followed for: the forms the receipt blocks page's months offer
- * (src/lib/uscisBoard.ts BOARD_FORMS; monthAlerts.test.ts holds the two lists the same, and
- * scripts/block_update.py sends these forms' months).
+ * The forms a filing month can be followed for, with their names: scripts/data/month_forms.json, which says which
+ * forms were left out and why. The receipt blocks page's months offer the same forms, the green card first.
  */
-export const MONTH_FORMS = ["I-485", "I-140", "I-765", "I-131", "I-130", "I-129", "I-539", "I-90"] as const;
-export type MonthForm = (typeof MONTH_FORMS)[number];
+export const MONTH_FORM_LIST: readonly { form: string; name: string }[] = monthForms.forms;
+export const MONTH_FORMS: readonly string[] = MONTH_FORM_LIST.map((f) => f.form);
 
-export function isMonthForm(form: string): form is MonthForm {
-  return (MONTH_FORMS as readonly string[]).includes(form);
+export function isMonthForm(form: string): boolean {
+  return MONTH_FORMS.includes(form);
 }
 
 /** What the form, the sign-up and the confirm link say while the switch is off. */
@@ -133,7 +133,8 @@ function formTarget(form: string): MonthTarget {
     },
     links: (m) => [
       [`Every month's figures for the ${form}`, formMonthPage(form, m)],
-      ["When your receipt notice comes, watch your own case", "/uscis-case-status"],
+      // An N-400 is timed by its field office, so its next page is the office's own line.
+      form === "N-400" ? ["Your field office's line, by the day you filed", "/n400-by-field-office"] : ["When your receipt notice comes, watch your own case", "/uscis-case-status"],
     ],
   };
 }
@@ -212,7 +213,7 @@ export function parseConsulateUpdate(body: unknown): { asOf: string; forms: { fo
 
 /** One form's place after a sample load: the month USCIS has reached, and the newest month the sample holds it in. */
 export interface FormMonthState {
-  form: MonthForm;
+  form: string;
   reached: string | null;
   newest: string | null;
 }

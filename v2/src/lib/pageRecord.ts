@@ -1,5 +1,7 @@
 import "server-only";
 
+import { MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { andList } from "@/lib/describe";
 import { reviewStages } from "@/components/rfi/stageMeta";
 import { API_BASE, MCP_TOOLS, MCP_URL } from "@/lib/api/openapi";
 import { RIVALS } from "@/lib/compare/rivals";
@@ -882,7 +884,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
+      `Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, by the letters on its receipt (IOE or a service center's) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the ${andList(MONTH_FORMS)} at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.`,
   },
   {
     path: "/uscis-first-in-first-out",

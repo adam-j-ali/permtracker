@@ -11,6 +11,7 @@
  */
 
 import { toCsv } from "@/lib/lists/csv";
+import { MONTH_FORM_LIST } from "@convex/lib/monthAlerts";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
 import type { PackedBlocks, PackedForm, PackedLine, PackedMonth } from "@/lib/uscisMonthBars";
 import {
@@ -26,24 +27,14 @@ import {
   type SampleMonthsDoc,
 } from "@/lib/uscisSample";
 
-/** The forms the board's months offer, the green card first. */
-export const BOARD_FORMS = [
-  { form: "I-485", name: "I-485, green card" },
-  { form: "I-140", name: "I-140, employer petition" },
-  { form: "I-765", name: "I-765, work permit" },
-  { form: "I-131", name: "I-131, travel document" },
-  { form: "I-130", name: "I-130, family petition" },
-  { form: "I-129", name: "I-129, worker petition" },
-  // The sample holds its online receipts in numbers from September 2026 on, each month counted in full.
-  { form: "I-539", name: "I-539, extend or change status" },
-  { form: "I-90", name: "I-90, green card renewal" },
-] as const;
+/** The forms the board's months offer: every form a filing month can be followed for. */
+export const BOARD_FORMS = MONTH_FORM_LIST;
 
 /**
  * The forms with a "which month USCIS has reached" card at the top of the board. The I-140 and I-129 are left to the
- * months below, since premium cases move their month; the I-539 has no month half decided yet.
+ * months below, since premium cases move their month, and the I-539 has too few months in the sample.
  */
-export const NOW_FORMS = ["I-485", "I-765", "I-131", "I-130", "I-90"] as const;
+export const NOW_FORMS = ["I-485", "I-765", "I-131", "I-130", "I-90", "N-400", "I-751", "I-821D", "N-565"] as const;
 
 /** The receipt months the month table holds for each form: two years, a year to a page. */
 export const TABLE_MONTHS = 24;

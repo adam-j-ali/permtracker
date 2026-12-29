@@ -34,6 +34,7 @@ import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getN400Follow } from "@/lib/db/n400Follow";
 import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters, getOfficeCaseYears } from "@/lib/db/uscisQuarterly";
@@ -86,13 +87,14 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const office = await officeOf(params);
   const path = `${N400_OFFICES_PATH}/${office.slug}`;
   const place = officePlace(office);
-  const [counts, posted, history, military, quarters, officeYears] = await Promise.all([
+  const [counts, posted, history, military, quarters, officeYears, follow] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getPostedHistory("N-400", N400_CIVILIAN, office.code).catch(softFail<[string, number][]>("n400-by-field-office/[office].history", [])),
     getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office/[office].military", null)),
     getN400OfficeQuarters(office.code).catch(softFail<OfficeFormRows | null>("n400-by-field-office/[office].quarters", null)),
     getOfficeCaseYears("N-400", office.code).catch(softFail("n400-by-field-office/[office].years", null)),
+    getN400Follow(),
   ]);
   const longView = officeYears && hasLongView(officeYears) ? officeYears : null;
   const yearsFaq = longView ? yearsAnswer(longView, "N-400s", theOffice(office)) : null;
@@ -206,7 +208,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
         <section id="your-day" className="mt-8 scroll-mt-24">
           <h2 className={SECTION_TITLE}>When will yours be decided?</h2>{" "}
           <div className="mt-4">
-            <N400LineTool counts={countsFor(counts, office.code)} office={office.code} />
+            <N400LineTool counts={countsFor(counts, office.code)} office={office.code} follow={follow} />
           </div>
         </section>
       ) : null}{" "}

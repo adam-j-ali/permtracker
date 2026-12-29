@@ -19,6 +19,7 @@ import { easternDay } from "@convex/lib/time";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { DecisionLetters } from "@/components/uscis/DecisionLetters";
@@ -39,6 +40,7 @@ import { getSampleMonths, getSampleRfe } from "@/lib/db/uscisSample";
 import { evidenceShares } from "@/lib/rfeSample";
 import { paceOf } from "@/lib/formPace";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { withSocialCard } from "@/lib/socialCard";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
@@ -104,6 +106,10 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const follow = followOpen && sample ? formFollow(sample, form) : null;
   const linked = new Set(sample ? (turn?.months ?? []).map((m) => m.month).filter((m) => formMonthRow(sample, form, m)) : []);
   const path = `/uscis-decisions/${slug}`;
+  const faqs = [
+    ...(pace ? [{ q: `How many ${form}s has USCIS approved this month?`, a: paceSentence(pace, longDate(pace.to) ?? pace.to) }] : []),
+    ...(turn ? [{ q: `Which ${form}s is USCIS approving now?`, a: turnSentence(turn) }] : []),
+  ];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">
@@ -125,7 +131,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <KeepWhole>{`${form} approvals this month`}</KeepWhole>
         </h1>{" "}
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          <KeepWhole>{pace ? `${monthYear(pace.month)}, by the day on USCIS's own notice.` : "By the day on USCIS's own notice."}</KeepWhole>
+          <KeepWhole>{pace ? `How many ${form}s USCIS approved in ${monthYear(pace.month)}, by the day on its own notice.` : `How many ${form}s USCIS approves, by the day on its own notice.`}</KeepWhole>
         </p>
       </header>{" "}
       {stopped ? <PaceNote form={form} pace={stopped} className="mt-6" /> : null}{" "}
@@ -182,6 +188,15 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <SearchParamsBoundary>
             <WeeklyWaits waits={waits} />
           </SearchParamsBoundary>
+        </section>
+      ) : null}{" "}
+      {faqs.length ? (
+        <section aria-labelledby="faq-title" className="mt-12 max-w-3xl">
+          <JsonLdScript schema={getFAQPageSchema(faqs)} />{" "}
+          <h2 id="faq-title" className={SECTION_TITLE}>
+            FAQs
+          </h2>{" "}
+          <FaqList items={faqs} openFirst={false} />
         </section>
       ) : null}{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">

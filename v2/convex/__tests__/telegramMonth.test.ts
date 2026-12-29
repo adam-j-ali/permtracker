@@ -109,7 +109,7 @@ describe("/month", () => {
     await load(t, "2026-09");
     expect(await chatSays(t, "/month I-765 2026-08")).toContain("USCIS has already reached I-765s filed in August 2026");
     expect(await chatSays(t, "/month I-765 2027-03")).toContain("Our sample doesn't hold");
-    for (const bad of ["/month", "/month I-765", "/month 2026-10", "/month N-400 2026-10", "/month I-765 2026-10 2026-11", "/month I-765 2026-13"]) {
+    for (const bad of ["/month", "/month I-765", "/month 2026-10", "/month I-360 2026-10", "/month I-765 2026-10 2026-11", "/month I-765 2026-13"]) {
       expect(await chatSays(t, bad), bad).toBe(FOLLOW_HOW.month);
     }
     expect(await open(t)).toEqual([]);

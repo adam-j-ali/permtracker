@@ -58,12 +58,15 @@ function MonthFollow({
   source,
   className,
   words,
+  intro,
   pageMonth = null,
 }: {
   forms: readonly MonthFollowChoice[];
   source: string;
   className?: string;
   words?: MonthFollowWords;
+  /** The line over the boxes, where a page has something of its own to say. */
+  intro?: string;
   /** The filing month the page is marked at, carried in like one picked on it. */
   pageMonth?: string | null;
 }) {
@@ -141,7 +144,7 @@ function MonthFollow({
     <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} className={cn("print:hidden", className)}>
       <p className="max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${forms.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when our sample shows USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
+          intro ?? words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${forms.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when our sample shows USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
         )}
       </p>{" "}
       <Choices

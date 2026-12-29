@@ -16,6 +16,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
 import { MilitaryLine, monthsOfWork, OfficeWaits } from "@/components/uscis/N400Compare";
 import { N400LineTool } from "@/components/uscis/N400LineTool";
+import { getN400Follow } from "@/lib/db/n400Follow";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400OfficeTable, type N400OfficeRow } from "@/components/uscis/N400OfficeTable";
 import { N400Replays } from "@/components/uscis/N400Replays";
@@ -59,10 +60,11 @@ export const revalidate = 604800;
 const lower = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
 
 export default async function N400ByFieldOfficePage() {
-  const [counts, posted, military] = await Promise.all([
+  const [counts, posted, military, follow] = await Promise.all([
     getN400Counts(),
     getUscisPosted(),
     getN400Military().catch(softFail<Awaited<ReturnType<typeof getN400Military>>>("n400-by-field-office.military", null)),
+    getN400Follow(),
   ]);
   const country = counts ? countryMonths(counts.country) : [];
   const all = counts ? officeQuarters(counts, WHOLE_COUNTRY) : [];
@@ -159,7 +161,7 @@ export default async function N400ByFieldOfficePage() {
         <section id="your-day" className="mt-8 scroll-mt-24">
           <h2 className={SECTION_TITLE}>When will yours be decided?</h2>{" "}
           <div className="mt-4" id="by-zip">
-            <N400LineTool counts={counts} />
+            <N400LineTool counts={counts} follow={follow} />
           </div>
         </section>
       ) : (
@@ -263,6 +265,7 @@ export default async function N400ByFieldOfficePage() {
         <ul className="mt-4 space-y-2">
           {[
             ["/uscis-processing-times/n-400", "Every N-400 time USCIS posts, and its history"],
+            ["/uscis-decisions/n-400", "N-400 approvals this month, day by day"],
             ["/uscis-case-status/n-400", "What each N-400 status means, and how to track yours"],
             ["/tools/n400-early-filing", "The first day you can file the N-400"],
             ["/guides/new-n-400-form", "The new N-400 form"],

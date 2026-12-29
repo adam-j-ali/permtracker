@@ -197,7 +197,10 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
     return { ...asked, question: `How long does a 221(g) take at the ${postNameFromSlug(post)} consulate?`, page: `${postHref(post)}#221g` };
   }
   if (asked?.id === "approvals-this-week") {
-    const named = MONTH_FORMS.filter((f) => text.includes(` i${f.slice(2)} `) || text.includes(` i${f.slice(2)}s `));
+    const named = MONTH_FORMS.filter((f) => {
+      const typed = f.replace("-", "").toLowerCase();
+      return text.includes(` ${typed} `) || text.includes(` ${typed}s `);
+    });
     return named.length === 1 ? { ...asked, question: `Is USCIS approving more ${named[0]}s this week?`, page: `/uscis-decisions/${named[0]!.toLowerCase()}#this-week` } : asked;
   }
   if (!asked || PERM_MONTH_ANSWERS.has(asked.id)) {
