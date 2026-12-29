@@ -2609,5 +2609,10 @@
     "drawing": "card",
     "credit": "Drawing: PERM Tracker",
     "alt": "A green card standing in a holder"
+  },
+  "changelog/a-case-tracker-for-each-uscis-form": {
+    "drawing": "find",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A drawer of folders with a map pin on the green one"
   }
 }

@@ -78,7 +78,7 @@ export function SponsorFinderLoading() {
         <Skeleton className="mt-5 h-11 w-40" />
       </div>
       {/* A screen at least, so what follows the page (the layout's own bands) is never drawn and then pushed down. */}
-      <div className="mt-8 grid min-h-screen content-start gap-2">
+      <div className="mt-8 grid min-h-svh content-start gap-2">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="h-16" />
         ))}
