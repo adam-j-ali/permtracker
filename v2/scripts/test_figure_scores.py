@@ -677,7 +677,7 @@ def main() -> int:
                test_pwd_pending_missing_table, test_receipts_month_read_in_full, test_receipts_month_estimated_from_draws,
                test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
                test_month_end_reading_margins_from_draws, test_month_end_reading_only_from_figures_at_the_month_end,
-               test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once,
+               test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once, test_month_shares_kept_once,
                test_uscis_waits_say_why, test_month_estimates_against_uscis, test_pwd_waiting_counts_what_dols_table_counts,
                test_pwd_day_ends_when_dols_next_day_begins):
         fn()
