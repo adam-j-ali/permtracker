@@ -142,6 +142,22 @@ check("trouble with no source: Under Attack Mode", d.decide({"mode": "off"}, Tru
 check("trouble 5 minutes after the rule: wait", d.decide({"mode": "rule", "since": NOW - 300}, True, S, NOW) == [])
 check("trouble 10 minutes after the rule: Under Attack Mode",
       d.decide({"mode": "rule", "since": NOW - 600}, True, S, NOW)[0][0] == "attack_on")
+check("trouble 10 minutes after a rule that stopped it: wait",
+      d.decide({"mode": "rule", "since": NOW - 600}, True, S, NOW, failed=False) == [])
+
+
+def _busy(ago: int, n: int) -> list[str]:
+    """`n` people shown the busy page `ago` seconds before NOW."""
+    return [bl(NOW - ago, ip=f"203.0.113.{i}") for i in range(n)]
+
+
+# Dec 28 2026: 25 people in the burst's last minute, right after the rule came on, and almost nobody since.
+burst = _busy(590, 25)
+RULE = {"mode": "rule", "since": NOW - 600}
+check("the burst that set the rule off isn't counted against it",
+      d.people_busy(burst, NOW) == 25 and not d.rule_failed(RULE, burst + _busy(300, 2), 0, NOW))
+check("five people refused with the rule settled: it failed", d.rule_failed(RULE, burst + _busy(300, 5), 0, NOW))
+check("a full app with the rule on: it failed", d.rule_failed(RULE, burst, d.FULL_MINUTES, NOW))
 st = {"mode": "attack", "since": NOW - 4000}
 check("calm starts the clock", d.decide(st, False, None, NOW) == [] and st["calmSince"] == NOW)
 check("30 calm minutes: all off", d.decide({"mode": "attack", "calmSince": NOW - 1800}, False, None, NOW) == [("all_off", {})])
@@ -427,7 +443,7 @@ def _episode(t: pathlib.Path, routes) -> tuple[list, list, str, dict]:
     d.Cloudflare = FakeCF
     d.email = lambda state, cfg, subject, text, now=None: mails.append((subject, text))
     d.phone = lambda state, title, message, level: pushes.append((title, level))
-    d.people_busy = lambda lines, now: busy["n"]
+    d.people_busy = lambda lines, now, since=0: busy["n"]
     d.find_source = lambda reqs, now, beacons=None: S
     d.tail_lines = lambda *a, **k: []
     real_time = d.time.time
