@@ -1898,7 +1898,7 @@ const BORDER_WAITS_NOW: RecordSet = {
   sort: { key: "minutes", dir: "desc" },
   lead: ["lane", "minutes", "read_on", "read_hour"],
   source:
-    "From US Customs and Border Protection's border wait times feed, read every 15 minutes: the wait CBP last posted for each lane, with its day and hour. A lane CBP hasn't updated or has closed has no figure, never a zero.",
+    "From US Customs and Border Protection's border wait times feed: the wait CBP last posted for each lane, with its day and hour. A lane CBP hasn't updated or has closed has no figure, never a zero.",
 };
 
 /** The sums behind each usual wait (`border_wait_hours`): by crossing, lane, weekday and hour. */

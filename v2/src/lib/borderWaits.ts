@@ -100,9 +100,9 @@ export function readWords(readAt: string, tz: string): string {
 const CURRENT_HOURS = 2;
 
 export function isCurrent(readAt: string, tz: string, now: Date): boolean {
-  const at = portNow(tz, now);
-  const hours = (Date.parse(`${at.day}T${String(at.hour).padStart(2, "0")}:00:00Z`) - Date.parse(`${readAt}:00:00Z`)) / 3_600_000;
-  return hours <= CURRENT_HOURS;
+  // Both are "YYYY-MM-DDTHH" on the crossing's clock, so the older sorts first.
+  const oldest = portNow(tz, new Date(now.getTime() - CURRENT_HOURS * 3_600_000));
+  return readAt >= `${oldest.day}T${String(oldest.hour).padStart(2, "0")}`;
 }
 
 /**

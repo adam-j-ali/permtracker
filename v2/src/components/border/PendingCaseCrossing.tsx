@@ -16,12 +16,15 @@ export function PendingCaseCrossing() {
             With an I-485 pending, you need advance parole you got before leaving, unless you can come back on a valid H or L visa (a few others can too). Without either, USCIS treats the I-485 as abandoned.
           </KeepWhole>{" "}
           <Link href="/guides/travel-while-i-485-is-pending" className="link">
-            Traveling with an I-485 pending
+            <KeepWhole>{"Traveling with an I-485 pending"}</KeepWhole>
           </Link>
         </li>{" "}
         <li>
-          An expired visa can still get you back from a trip of 30 days or less to Canada or Mexico, when all seven conditions of automatic
-          revalidation are met. Applying for a new visa on the trip ends it. Carry your I-94 on paper and your approval notice.{" "}
+          <KeepWhole>
+            {"An expired visa can still get you back from a trip of 30 days or less to Canada or Mexico, when all " +
+              "seven conditions of automatic revalidation are met. Applying for a new visa on the trip ends it. " +
+              "Carry your I-94 on paper and your approval notice."}
+          </KeepWhole>{" "}
           <Link href="/guides/automatic-visa-revalidation" className="link">
             Automatic visa revalidation
           </Link>

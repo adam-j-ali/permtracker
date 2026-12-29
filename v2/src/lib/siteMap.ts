@@ -292,7 +292,6 @@ export const SECTIONS: DataNavSection[] = [
   // The interview at a consulate, the step its links already read it as and the consulate step's tool (Dec 14 2026,
   // when TPS and DACA joined Other visas).
   s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),
-  s("border-wait-times", "Consulate", "Border wait times", "/border-wait-times"),
   // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
   // Beside why visas are refused: the 3 and 10-year bars are met at the interview, after a person has left.
   t("unlawful-presence", "Consulate", "Unlawful presence calculator", "/tools/unlawful-presence", "Whether the 3 or 10-year bar applies, and when it ends."),
@@ -337,6 +336,8 @@ export const SECTIONS: DataNavSection[] = [
   s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
   s("h4", "Other visas", "H-4 visa and work permit", "/h-4-visa"),
+  // A trip over the land border: the crossing an H-1B or TN worker makes on a visa, so it sits with the other visas.
+  s("border-wait-times", "Other visas", "Border wait times", "/border-wait-times"),
   // Protection and the courts in a group of their own (Dec 14 2026): immigration court, asylum, Temporary Protected
   // Status and DACA, the roads that don't start with an employer or a relative.
   s("immigration-courts", "Asylum, TPS and DACA", "Immigration court backlog", "/immigration-courts"),
