@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import { BAND_OUTLINE, bandPath, PLAIN, type BandShape } from "@/components/data/ringBand";
+import { BAND_OUTLINE, bandPath, type BandShape } from "@/components/data/ringBand";
 import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { shareMark } from "@/components/ui/share-mark";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -14,8 +14,6 @@ export interface RingPart {
   /** A CSS colour: a chart ground (`var(--chart-blue)`), or `var(--primary)` for the reader's own. Left out where the
    *  part carries no meaning a colour should say: it takes the next of `PART_COLORS`. */
   color?: string;
-  /** Time or cases that belong to none of the named parts: drawn on the plain ground. */
-  rest?: boolean;
   /** Under its name in the list: what it holds, a margin, a mark for the reader's own part. */
   note?: ReactNode;
   /** Its own readout, for a part with more to say than its figure and share. */
@@ -43,20 +41,21 @@ export const figuresOf = (parts: readonly Pick<RingPart, "label" | "value">[], s
 
 /**
  * Parts held to what a ring can show: past five, the smallest are one part, named by how many it holds ("3 other
- * stages"), with each one's own figure under it. A plain part (`rest`) goes in it first, or two plain parts would sit
- * side by side.
+ * stages"), with each one's own figure under it.
  */
 export function joinSmallest(parts: readonly RingPart[], noun: string, say?: (value: number) => string): readonly RingPart[] {
   if (parts.length <= MOST_PARTS) return parts;
-  const kept = new Set(parts.filter((p) => !p.rest).sort((a, b) => b.value - a.value).slice(0, MOST_PARTS - 1));
+  const kept = new Set([...parts].sort((a, b) => b.value - a.value).slice(0, MOST_PARTS - 1));
   const joined = parts.filter((p) => !kept.has(p));
+  // A colour no kept part takes: the first of the meaningless ones, by the same order the ring paints them.
+  const taken = new Set(parts.filter((p) => kept.has(p)).map((p, i) => p.color ?? PART_COLORS[i % PART_COLORS.length]));
   return [
     ...parts.filter((p) => kept.has(p)),
     {
       key: "joined",
       label: `${joined.length} other ${noun}`,
       value: joined.reduce((sum, p) => sum + p.value, 0),
-      color: PLAIN,
+      color: PART_COLORS.find((c) => !taken.has(c)) ?? PART_COLORS[0],
       note: figuresOf(joined, say),
     },
   ];
@@ -101,7 +100,7 @@ export function RingChart({
   zeros?: boolean;
   className?: string;
 }): ReactNode {
-  const painted = parts.map((p, i) => ({ ...p, fill: p.rest ? PLAIN : (p.color ?? PART_COLORS[i % PART_COLORS.length]) }));
+  const painted = parts.map((p, i) => ({ ...p, fill: p.color ?? PART_COLORS[i % PART_COLORS.length] }));
   const shown = painted.filter((p) => p.value > 0);
   const total = shown.reduce((sum, p) => sum + p.value, 0);
   if (total === 0) return null;

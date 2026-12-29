@@ -76,8 +76,8 @@ export function DevelopersPanel() {
                 <li key={d.day} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
                   <span className="font-bold">{shortDay(d.day)} </span>{" "}
                   <span className="flex h-4 border-border bg-muted border" aria-hidden="true">
-                    <span className="bg-primary" style={{ width: `${(d.keyed / max) * 100}%` }} />{" "}
-                    <span className="bg-foreground/60" style={{ width: `${((d.mcp + d.extension + d.other) / max) * 100}%` }} />
+                    <span className="bg-chart-green" style={{ width: `${(d.keyed / max) * 100}%` }} />{" "}
+                    <span className="bg-chart-blue" style={{ width: `${((d.mcp + d.extension + d.other) / max) * 100}%` }} />
                   </span>{" "}
                   <span className="tabular-nums">
                     {`${formatInt(n)} (${formatInt(d.keyed)} keyed, ${formatInt(d.mcp)} MCP, ${formatInt(d.extension)} extension) `}
@@ -87,7 +87,7 @@ export function DevelopersPanel() {
             })}
           </ul>
         )}
-        <p className="mt-2 text-sm text-muted-foreground">Green: calls with a key. Grey: the MCP server and the browser extension, which need none. UTC days.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Green: calls with a key. Blue: the MCP server and the browser extension, which need none. UTC days.</p>
       </section>{" "}
 
       <section aria-labelledby="dev-keys">

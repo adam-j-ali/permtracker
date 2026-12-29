@@ -84,7 +84,7 @@ export const CASE_STATUS_MARK: Record<CaseStatusTint, string> = {
   withdrawn: "bg-chart-purple",
   bad: "bg-chart-red",
   aside: "bg-chart-blue",
-  flat: "bg-muted",
+  flat: "bg-chart-sage",
 };
 
 /** A status's colour as a bar: the meaning its soft chip carries, a shade deeper. */

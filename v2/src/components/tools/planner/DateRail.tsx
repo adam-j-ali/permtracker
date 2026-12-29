@@ -42,7 +42,7 @@ export function DateRail({ plan, today, noDateWhy }: { plan: Plan; today: string
                   : !r && !before
                     ? "border-2 border-dashed border-input bg-background"
                     : passed
-                      ? "bg-foreground"
+                      ? "border-2 border-foreground bg-data-good"
                       : "border-2 border-foreground bg-background",
               )}
             />{" "}

@@ -39,8 +39,7 @@ export interface SummaryStep {
 export interface SummaryPart {
   key: string;
   days: number;
-  /** None between two steps. */
-  color: string | null;
+  color: string;
 }
 
 /** One day or two, breaking only around them: after "Since", or at the "to" between the two. */
@@ -148,8 +147,8 @@ export function TimelineSummary({
             {parts.map((p) => (
               <span
                 key={p.key}
-                className={cn("min-w-1 border-r-2 border-foreground last:border-r-0", !p.color && "bg-card")}
-                style={{ flex: `${p.days} 1 0`, ...(p.color ? { background: p.color } : {}) }}
+                className="min-w-1 border-r-2 border-foreground last:border-r-0"
+                style={{ flex: `${p.days} 1 0`, background: p.color }}
               />
             ))}
           </div>{" "}

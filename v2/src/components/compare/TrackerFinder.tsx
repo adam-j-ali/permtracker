@@ -125,7 +125,7 @@ export function TrackerFinder({ rows, picks, noun }: { rows: readonly FinderRow[
                 </span>
               </span>{" "}
               <span className="flex grow items-center px-3 py-2 text-base font-semibold leading-snug">{keepWhole(PICK_LABELS[k])}{" "}</span>{" "}
-              <span aria-hidden="true" className="block h-2 w-full bg-foreground/10">
+              <span aria-hidden="true" className="block h-2 w-full bg-sage">
                 <span className="block h-full bg-chart-blue" style={{ width: `${(n / rows.length) * 100}%` }} />
               </span>
             </button>

@@ -61,17 +61,17 @@ async function programShares(): Promise<RecordShare[]> {
       // before the current one's first, so the three count no case twice.
       n: file && permLive && history ? file.totalCases + permLive.total + history.years.reduce((sum, y) => sum + y.total, 0) : null,
       href: "/perm-cases",
-      swatch: "bg-foreground",
+      swatch: "bg-chart-orange",
     },
     { key: "pwd", label: "Wage requests", prefixes: ["P-100 to P-203"], n: pwd && pwdFile ? pwd.total + pwdFile.rows : null, href: "/pwd-cases", swatch: "bg-stage-pwd" },
-    { key: "lca", label: "H-1B LCAs", prefixes: ["I-200 to I-203"], n: lca && lcaFile ? lca.total + lcaFile.rows : null, href: "/lca-cases", swatch: "text-foreground bg-hatch" },
+    { key: "lca", label: "H-1B LCAs", prefixes: ["I-200 to I-203"], n: lca && lcaFile ? lca.total + lcaFile.rows : null, href: "/lca-cases", swatch: "bg-chart-purple" },
     {
       key: "seasonal",
       label: "H-2A, H-2B and CW-1",
       prefixes: ["H-300", "H-400", "C-500"],
       n: seasonal && seasonalFiles ? seasonal.total + seasonalFiles.reduce((sum, f) => sum + f.summary.rows, 0) : null,
       href: "/seasonal-cases",
-      swatch: "bg-data-none",
+      swatch: "bg-chart-sage",
     },
   ];
 }

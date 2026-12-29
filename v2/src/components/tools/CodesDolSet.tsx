@@ -75,7 +75,7 @@ function Bar({ soc, title, n, total, pay }: { soc?: string; title: string; n: nu
         </p>
       </div>{" "}
       <div aria-hidden="true" className="mt-1.5 h-4 border border-input bg-sage">
-        <div className={cn("h-full", soc ? "bg-data-good-ink" : "bg-muted-foreground")} style={{ width: `${(100 * n) / total}%` }} />
+        <div className={cn("h-full", soc ? "bg-data-good-ink" : "bg-chart-blue")} style={{ width: `${(100 * n) / total}%` }} />
       </div>
     </li>
   );

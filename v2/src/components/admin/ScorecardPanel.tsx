@@ -105,14 +105,14 @@ function CaseStrip({ name, won, lost, ties }: { name: string; won: number; lost:
     return (
       <div role="img" aria-label={label} className="mt-3 flex h-6 w-full max-w-md border-border border">
         <span className="bg-primary" style={{ width: `${(won / total) * 100}%` }} />
-        <span className="bg-muted" style={{ width: `${(ties / total) * 100}%` }} />
+        <span className="bg-chart-blue" style={{ width: `${(ties / total) * 100}%` }} />
         <span className="bg-data-bad-ink" style={{ width: `${(lost / total) * 100}%` }} />
       </div>
     );
   }
   const squares = [
     ...Array.from({ length: won }, () => "bg-primary"),
-    ...Array.from({ length: ties }, () => "bg-muted"),
+    ...Array.from({ length: ties }, () => "bg-chart-blue"),
     ...Array.from({ length: lost }, () => "bg-data-bad-ink"),
   ];
   return (
@@ -127,7 +127,7 @@ function CaseStrip({ name, won, lost, ties }: { name: string; won: number; lost:
 const MARK: Record<RivalReading["leader"], string> = {
   ours: "bg-primary",
   rival: "bg-data-bad-ink",
-  even: "bg-muted",
+  even: "bg-chart-blue",
   none: "bg-muted",
 };
 

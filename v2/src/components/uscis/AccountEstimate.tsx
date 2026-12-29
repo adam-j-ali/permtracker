@@ -55,7 +55,7 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
           <ol className="mt-4 space-y-2" aria-label="The steps, in USCIS's words">
             {e.steps.map((s, i) => (
               <li key={s} className={cn("flex items-start gap-3 text-base", i === at ? "font-semibold" : "text-soft")}>
-                <span aria-hidden="true" className={cn("mt-1.5 size-3 shrink-0 border-2 border-foreground", i === at ? "bg-data-warn" : i < at ? "bg-foreground" : "bg-card")} />
+                <span aria-hidden="true" className={cn("mt-1.5 size-3 shrink-0 border-2 border-foreground", i === at ? "bg-data-warn" : i < at ? "bg-data-good" : "bg-card")} />
                 <span>
                   {s}
                   {i === at ? <span className="font-normal text-soft">: next{e.stepDays ? `, in about ${count(e.stepDays)}` : ""}</span> : null}

@@ -25,13 +25,13 @@ import { CARD_TITLE } from "@/lib/pageTitle";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
-/** Each status in words and in the one status colour code (green good, red off, yellow a check, grey a reading). */
+/** Each status in words and in the one status colour code (green good, red off, yellow a check, blue a reading). */
 const STATUS: Record<ScoreStatus, { label: string; chip: string; dot: string }> = {
   inside: { label: "Inside tolerance", chip: "border-data-good-ink text-data-good-ink", dot: "bg-data-good" },
   outside: { label: "Outside tolerance", chip: "border-data-bad-ink text-data-bad-ink", dot: "bg-data-bad" },
   check: { label: "Needs a check", chip: "border-data-warn-ink text-data-warn-ink", dot: "bg-data-warn" },
-  context: { label: "Wider by design", chip: "border-border text-soft", dot: "bg-muted-foreground" },
-  coverage: { label: "Coverage", chip: "border-border text-soft", dot: "bg-muted-foreground" },
+  context: { label: "Wider by design", chip: "border-border text-soft", dot: "bg-data-info" },
+  coverage: { label: "Coverage", chip: "border-border text-soft", dot: "bg-data-info" },
 };
 
 function StatusChip({ status, covers, nearlyAll }: { status: ScoreStatus; covers: number | null; nearlyAll: boolean }) {
