@@ -44,7 +44,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { replay, type LineReplay } from "@/lib/n400Line";
 import { countryMonths, countsFor, N400_CIVILIAN, newFilerLines, officeQuarters, officeWaits } from "@/lib/n400Offices";
-import { filedMonthWords, growthWords, rankWords } from "@/lib/n400Words";
+import { filedMonthWords, growthWords, postedN400Words, rankWords } from "@/lib/n400Words";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -112,7 +112,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const here = quarters ? officeFormHere(quarters) : null;
 
   const postedDay = posted ? longDate(posted.published) : "";
-  const postedWords = own ? `USCIS posts ${monthsPhrase(own.posted!)} for an N-400 in ${office.name}, as of ${postedDay}.` : null;
+  const postedWords = own ? postedN400Words(own.posted!, office.name, postedDay) : null;
   const frontWords = now ? `It's halfway through people who filed in ${monthYear(now.front)}.` : null;
   const answer = [postedWords, frontWords].filter(Boolean).join(" ");
 
