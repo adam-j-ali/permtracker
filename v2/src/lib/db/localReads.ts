@@ -370,8 +370,11 @@ function pump(pool: Pool): void {
   // A read that turns out slow says so only by still running, so the ones waiting behind it are looked at again.
   if ((pool.queue.length || pool.slots.some(({ jobs }) => jobs.length > 1)) && !pool.look) {
     pool.look = setTimeout(() => {
-      pool.look = null;
-      pump(pool);
+      // After a page held this thread, the answers that came in meanwhile are taken first: they aren't slow reads.
+      setImmediate(() => {
+        pool.look = null;
+        pump(pool);
+      });
     }, SLOW_READ_MS);
     pool.look.unref?.();
   }
