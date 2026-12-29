@@ -5,10 +5,16 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { UscisCaseTimeline, type InquiryRow } from "@/components/tools/UscisCaseTimeline";
+import { UscisCaseTimeline, type FiledWithYou, type InquiryRow } from "@/components/tools/UscisCaseTimeline";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { getSampleMonths } from "@/lib/db/uscisSample";
+import { decidedShares } from "@/lib/monthFollow";
+import { softFail } from "@/lib/softRead";
+import { formPage } from "@/lib/uscisForms";
+import { formMonthPath } from "@/lib/uscisMonthShare";
+import { N400_OFFICES_PATH } from "@/lib/uscisOffices";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { medianCoversWholeForm, medianLineFor, pickMedian } from "@/lib/uscisInquiry";
@@ -87,11 +93,15 @@ const FAQS = [
   },
 ];
 
+/** How far back a receipt date finds its month's decided share: older cases are nearly all decided or long past asking. */
+const SHARE_MONTHS = 48;
+
 export default async function UscisCaseInquiryPage() {
-  const [posted, quarter] = await Promise.all([
+  const [posted, quarter, sample] = await Promise.all([
     getUscisPosted(),
     // Both reads throw when the database can't be read: the page then keeps its last good render for the week.
     getUscisFormQuarter(),
+    getSampleMonths().catch(softFail("tools/uscis-case-inquiry.sampleMonths", null)),
   ]);
   const medians = quarter?.forms ?? [];
   const quarterName = quarter ? quarterLabel(quarter.fy, quarter.quarter) : "";
@@ -113,6 +123,22 @@ export default async function UscisCaseInquiryPage() {
   const formNames: Record<string, string> = {};
   for (const m of medians) if (!formNames[m.form]) formNames[m.form] = m.title.replace(/\s*\([^)]*\)\s*$/, "");
 
+  // Only forms with a page of their own: that page is where a month's answer opens.
+  const filedWithYou: FiledWithYou | null = sample
+    ? {
+        asOf: sample.as_of,
+        forms: Object.fromEntries(
+          [...new Set(rows.map((row) => row.form))].flatMap((form) => {
+            const page = formPage(form.toLowerCase());
+            const shares = page ? decidedShares(sample, form, SHARE_MONTHS) : null;
+            if (!page || !shares?.size) return [];
+            const officesHref = form === "N-400" ? N400_OFFICES_PATH : undefined;
+            return [[form, { shares: Object.fromEntries(shares), monthHref: formMonthPath(page.slug, "{month}"), officesHref }]];
+          }),
+        ),
+      }
+    : null;
+
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -133,7 +159,7 @@ export default async function UscisCaseInquiryPage() {
       <section data-embed="uscis-case-inquiry" className="mt-10">
         {rows.length > 0 && posted ? (
           <SearchParamsBoundary>
-            <UscisCaseTimeline rows={rows} published={posted.published} formNames={formNames} />
+            <UscisCaseTimeline rows={rows} published={posted.published} formNames={formNames} filedWithYou={filedWithYou} />
           </SearchParamsBoundary>
         ) : (
           <p className="object p-5 text-base leading-relaxed sm:p-8">

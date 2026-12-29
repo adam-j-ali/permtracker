@@ -6,7 +6,7 @@ import { useId, useMemo, useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 
 import { expectedStage } from "@convex/lib/expectedStage";
-import { longDate } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { DateInput } from "@/components/forms/DateInput";
 import { CharLimit } from "@/components/ui/char-limit";
@@ -43,6 +43,20 @@ export interface InquiryRow {
   median: { months: number; quarter: string; wholeForm?: boolean } | null;
 }
 
+/** How many of the people who filed in each month are decided now, by form ("64%"), and the day it was counted. */
+export interface FiledWithYou {
+  asOf: string;
+  forms: Readonly<Record<string, FiledForm>>;
+}
+
+export interface FiledForm {
+  shares: Readonly<Record<string, string>>;
+  /** A month's own page, with "{month}" in it. */
+  monthHref: string;
+  /** Where a field office's own line is estimated, for a form that has one. */
+  officesHref?: string;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * The category a form opens on, where the first one USCIS lists isn't one this site's readers hold: the
@@ -73,7 +87,7 @@ const OMBUDSMAN_PAGE = "https://www.dhs.gov/case-assistance";
  * own figures. Then the steps after that day, in order, and a note for a congressional office. Everything typed
  * stays in this browser: the page sends nothing anywhere.
  */
-export function UscisCaseTimeline({ rows, published, formNames }: { rows: InquiryRow[]; published: string; formNames: Record<string, string> }) {
+export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = null }: { rows: InquiryRow[]; published: string; formNames: Record<string, string>; filedWithYou?: FiledWithYou | null }) {
   const ids = { form: useId(), subtype: useId(), office: useId(), receipt: useId(), name: useId(), number: useId(), asked: useId(), ref: useId(), extra: useId() };
   const forms = useMemo(() => [...new Set(rows.map((r) => r.form))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })), [rows]);
   // A link from a form's own page opens on that form (`?form=I-140`). The address is only read: nothing typed here
@@ -96,6 +110,9 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
   const notYet = DATE_RE.test(receipt) && receipt > today;
   const answer: InquiryAnswer | null = row && dated ? inquiryAnswer(receipt, row.requestDate, published, today) : null;
   const canAsk = answer !== null && (answer.kind === "now" || (answer.kind === "default" && answer.now));
+  const filedMonth = receipt.slice(0, 7);
+  const filed = filedWithYou?.forms[form];
+  const filedShare = dated ? filed?.shares[filedMonth] : undefined;
   const formWide = row?.median?.wholeForm ? row.median : null;
   const marks = row && dated ? caseMarks(receipt, row.median && !formWide ? row.median.months : null, row.posted) : null;
   // The day a question opens: the cutoff already behind the case, or the day USCIS's formula gives.
@@ -240,6 +257,22 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
               USCIS posts no time for this one, so its default applies: a case may be asked about once it has been pending six months.
             </Verdict>
           )}
+          {filedWithYou && filed && filedShare ? (
+            <p className="mt-4 text-base leading-relaxed">
+              <b className="font-bold">
+                {filedShare} of the {form}s filed in {monthYear(filedMonth)} are decided now
+              </b>
+              , by our sample of {long(filedWithYou.asOf)}.{" "}
+              <Link href={filed.monthHref.replace("{month}", filedMonth)} className="link">See that month and the ones around it</Link>
+              {filed.officesHref ? (
+                <>
+                  , or{" "}
+                  <Link href={filed.officesHref} className="link">estimate when your field office reaches you</Link>
+                </>
+              ) : null}
+              .
+            </p>
+          ) : null}{" "}
           <p className="mt-3 text-sm text-muted-foreground">
             From USCIS&apos;s posting of {long(published)}. USCIS&apos;s own{" "}
             <a href={USCIS_TIMES} className="link" target="_blank" rel="noopener noreferrer">processing times tool</a>{" "}
