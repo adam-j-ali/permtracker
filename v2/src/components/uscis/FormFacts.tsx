@@ -113,7 +113,7 @@ export function FormFacts({
       {f.change ? (
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           {keepWhole(f.change.words)}{" "}
-          <NewTabLink href={f.change.source}>{keepWhole(f.change.label)}</NewTabLink>
+          <NewTabLink href={f.change.source} inline>{keepWhole(f.change.label)}</NewTabLink>
           {`, read ${formatAsOf(f.change.read)}.`}
         </p>
       ) : null}{" "}
