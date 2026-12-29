@@ -24,6 +24,7 @@ import { CourtHearingsCard } from "./CourtHearingsCard";
 import { O1PeriodNote } from "./O1Note";
 import { AsylumStepWaits } from "./AsylumStepWaits";
 import { RoadStepEstimate } from "./RoadStepEstimate";
+import { WorkPermitCounts } from "./WorkPermitCounts";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -81,6 +82,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
               {s.key === "i751Filed" && s.state === "now" ? <I751WindowNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "o1Period" ? <O1PeriodNote caseData={caseData} client className="mt-3" /> : null}{" "}
               {s.key === "asylum" ? <AsylumStepWaits caseData={caseData} className="mt-4" /> : null}{" "}
+              {s.state !== "ahead" ? <WorkPermitCounts caseData={caseData} step={s.key === "asylum" && caseData.eadFilingDate ? "ead" : s.key} className="mt-3" /> : null}{" "}
               {estimated ? <RoadStepEstimate caseData={caseData} step={estimated} client className="mt-3" /> : null}{" "}
               {askAt === s.key ? <SavedFactAsk uses={["clientEstimates"]} className="mt-3" /> : null}{" "}
               <StepInquiryLines inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)} whose="this" markPrivate className="mt-3" />{" "}

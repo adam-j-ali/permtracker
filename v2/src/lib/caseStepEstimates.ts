@@ -1171,7 +1171,7 @@ function aheadWords(step: EstimateStep, figures: StepFiguresPayload, c: Estimate
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
-export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): StepEstimate[] {
+export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, theirs = false): StepEstimate[] {
   const set = figures.steps[step];
   const words = wordsOf(step, c);
   const { filed, reportedFrom, decided } = caseClock(step, c);
@@ -1213,7 +1213,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "measured",
       label: KIND_LABELS.measured,
       value: formatWholeShare(row.share),
-      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${aheadWords(step, figures, c)}`,
+      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? `, the month ${theirs ? "theirs" : "yours"} was` : ""}, approved so far. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${aheadWords(step, figures, c)}`,
     });
   }
 
@@ -1228,7 +1228,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       note: `${formatInt(r.n)} ${r.n === 1 ? "case" : "cases"} reported in the last 12 months. A figure needs 5.`,
     });
   } else {
-    const yours = reportedFrom && !decided ? ` At the median, yours would be ${words.done} around ${shown(plusDays(reportedFrom, r.median))}.` : "";
+    const yours = reportedFrom && !decided ? ` At the median, ${theirs ? "theirs" : "yours"} would be ${words.done} around ${shown(plusDays(reportedFrom, r.median))}.` : "";
     out.push({
       kind: "community",
       label: KIND_LABELS.community,
@@ -1238,6 +1238,23 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
   }
 
   return out;
+}
+
+/**
+ * What a pending step adds beside its posted time: the share approved of the cases USCIS received in the case's own
+ * month, and how long people's reported cases took. Only the ones there's a figure for; a case with no filing day, or
+ * one already decided, adds none.
+ */
+export function ownStepFigures(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, theirs: boolean): StepEstimate[] {
+  const set = figures.steps[step];
+  if (!set) return [];
+  const { filed, decided } = caseClock(step, c);
+  if (!filed || decided) return [];
+  const has: SourceKind[] = [
+    ...(set.measured?.months.some((m) => m.month === filed.slice(0, 7)) ? (["measured"] as const) : []),
+    ...(set.community?.median != null ? (["community"] as const) : []),
+  ];
+  return stepEstimates(step, figures, c, theirs).filter((e) => has.includes(e.kind));
 }
 
 /**

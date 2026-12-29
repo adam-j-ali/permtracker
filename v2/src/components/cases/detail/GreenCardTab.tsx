@@ -497,7 +497,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
 
       {/* Its figures are employment-based (USCIS's posted time for those I-485s, people's employment timelines), and
           family cases never count in those, so a family case doesn't borrow them. */}
-      {path === "adjustment" && !family ? <StepEstimatesCard caseData={caseData} /> : null}
+      {path === "adjustment" && !family ? <StepEstimatesCard caseData={caseData} permitCounts /> : null}
 
       <PlaceStepsForCase caseData={caseData as unknown as Record<string, unknown>} />
 

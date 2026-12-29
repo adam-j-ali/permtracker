@@ -13,7 +13,7 @@ import type { MyReceiptsPayload } from "@/lib/myReceipts";
 import { receiptRoad } from "@/lib/uscisSteps";
 
 export function ReceiptStanding({ receipt, form, payload }: { receipt: string; form: string; payload: MyReceiptsPayload | null }) {
-  const figures = payload?.figures[receipt];
+  const figures = payload?.figures?.[receipt];
   const road = payload?.roads?.[receipt];
   if (!figures?.cohort && !road) return null;
   return (

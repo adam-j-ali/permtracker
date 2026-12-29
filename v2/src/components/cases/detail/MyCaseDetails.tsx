@@ -149,6 +149,7 @@ import { aheadWords, besideWords } from "@/lib/stepPeers";
 import { Facts, FieldEditor, FieldInput, RECEIPT_FIELDS, shown, Tile, useSaveField } from "./CaseField";
 import { legFields } from "./CaseStep";
 import { StepRfe } from "./StepRfe";
+import { WorkPermitCounts } from "./WorkPermitCounts";
 import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
@@ -915,6 +916,7 @@ function RoadStep({
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
             ) : null}{" "}
+            {fold.key === "ead" && caseData ? <WorkPermitCounts caseData={caseData} step="ead" className="mt-3" /> : null}{" "}
             {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="mt-3" /> : null}{" "}
             {fold.key === "ead" && caseData ? <FilingDeniedNote caseData={caseData} of="ead" className="mt-3" /> : null}{" "}
             {fold.key === "ap" && caseData ? <FilingDeniedNote caseData={caseData} of="ap" className="mt-3" /> : null}
@@ -975,10 +977,11 @@ function RoadStep({
           <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} />
         ))}{" "}
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
-        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
+        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
+        {caseData && step.state !== "ahead" ? <WorkPermitCounts caseData={caseData} step={step.key} className="mt-3" /> : null}{" "}
         {premiumDay.length > 0 ? <Facts caseId={caseId} of={step.title} fields={premiumDay} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-3" /> : null}{" "}
         {compared ? <StepPosted c={compared} sinceFiling={road!.leg.start?.date !== compared.filed} className="mt-5 border-t-2 border-foreground/15 pt-5" /> : null}{" "}
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}

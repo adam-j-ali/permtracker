@@ -4,12 +4,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
+import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { needsStepFigures, roadStepFacts, roadStepLines, roadStepWindow, type WindowStepId } from "@/lib/caseRoadView";
-import { stepDayRows, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
+import { estimateOfStep, needsStepFigures, roadStepFacts, roadStepLines, roadStepWindow, type WindowStepId } from "@/lib/caseRoadView";
+import { ownStepFigures, stepDayRows, type EstimateStep, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
 import { PeerHistogramChart } from "@/components/greenCard/PeerHistogramChart";
 import { formatInt } from "@/lib/format";
 import { peerHistogram } from "@/lib/greenCard/pictures";
@@ -53,10 +55,12 @@ export function RoadStepEstimate({
   // What people reported is for papers filed with an I-485, never an asylum case's that came before it.
   const reported = (REPORTED_AT[step] ?? []).filter((s) => !(s === "ead" && workPermitOnAsylum(caseData)) && !(s === "ap" && travelDocumentOnAsylum(caseData)));
   const rows = stepDayRows(reported, figures, caseData as EstimateCaseDates, readerToday());
+  // Our count of the step's own filing month, and reports where no table above holds them. The I-485 has its own card.
+  const more = figures && step !== "i485" && step !== "visaPetition" ? ownStepFigures(estimateOfStep(caseData, step) as EstimateStep, figures, caseData as EstimateCaseDates, theirs).filter((m) => m.kind !== "community" || rows.length === 0) : [];
   // The N-400's line is the public office page's own, so that page is where to read the rest of it.
   const officePage = figures?.n400Line && step !== "visaPetition" && roadStepWindow(figures, caseData, step)?.basis === "office-line" ? figures.n400Line : null;
   const href = officePage ? n400OfficeHref(officePage.office) : null;
-  if (!line && !fact && !href && rows.length === 0) return null;
+  if (!line && !fact && !href && rows.length === 0 && more.length === 0) return null;
   // The step's own reports as a picture, which says the share in its first line; the other steps keep theirs in words.
   const own = answered && !theirs ? rows.find((r) => r.step === step) : undefined;
   const chart = own ? peerHistogram(own.bins, own.days) : null;
@@ -97,6 +101,15 @@ export function RoadStepEstimate({
             </Link>
           </p>
         </>
+      ) : null}{" "}
+      {more.length > 0 ? (
+        <Fold name="step-figures" summary={more.some((m) => m.kind === "community") ? "Our count of the month, and people's reports" : "Our count of the month it was filed"}>
+          <FigureRow>
+            {more.map((m) => (
+              <Figure key={m.kind} kind={m.kind} label={m.label} value={m.value} note={m.note} />
+            ))}
+          </FigureRow>
+        </Fold>
       ) : null}
     </div>
   );
