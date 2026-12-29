@@ -1,5 +1,6 @@
 {
- "_about": "The US airports CBP publishes passport-control waits for (its list on Dec 29 2026), with the names people use. `words` are other ways people type one. Read by the site; scripts/ingest_airport_waits.py warns about a code this list doesn't have.",
+ "_about": "The US airports CBP publishes passport-control waits for (its list on Dec 29 2026), with the names people use. `words` are other ways people type one. Read by the site; scripts/ingest_airport_waits.py warns about a code this list doesn't have. `metros` are the airports one city's traveller could choose between.",
+ "metros": [["JFK", "EWR"], ["IAD", "BWI"], ["LAX", "SNA", "ONT"], ["SFO", "OAK", "SJC"], ["ORD", "MDW"], ["MIA", "FLL", "PBI"], ["MCO", "SFB"], ["BOS", "PVD"]],
  "airports": [
   {
    "code": "ATL",

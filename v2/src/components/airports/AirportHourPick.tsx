@@ -60,9 +60,9 @@ export function AirportHourPick({ grid, code, usualSpan }: { grid: HourGrid; cod
             </option>
           ))}
         </ChoiceBox>{" "}
-        <ChoiceBox label="Passport" value={who} onChange={(v) => setWho(v as Passport)}>
-          <option value="non">{"Not a US citizen "}</option>
-          <option value="us">{"US citizen "}</option>
+        <ChoiceBox label="US citizen?" value={who} onChange={(v) => setWho(v as Passport)}>
+          <option value="non">{"No "}</option>
+          <option value="us">{"Yes "}</option>
         </ChoiceBox>
       </div>{" "}
       {dated ? (
@@ -116,7 +116,7 @@ function DatedAnswer({ code, date, hour, who, usual, usualSpan }: { code: string
   const answer = hourAnswer(found.held, found.days, hour, who);
   const years = andList([...new Set(found.days.map((d) => d.slice(0, 4)))]);
   const like = found.holiday
-    ? `the ${weekdayWords(weekday).slice(0, -1)} of ${found.holiday} in ${years}`
+    ? `the ${weekdayWords(weekday).slice(0, -1)} around ${found.holiday} in ${years}`
     : `${weekdayWords(weekday)} within ${WINDOW_DAYS} days of ${dayWords(date)} in ${years}`;
   const columns: Column[] = Array.from({ length: 24 }, (_, h) => {
     const a = hourAnswer(found.held, found.days, h, who);

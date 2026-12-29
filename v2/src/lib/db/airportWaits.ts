@@ -41,6 +41,8 @@ const shift = (day: string, days: number): string =>
 
 /** The first day of the newest RECENT_DAYS days, and of the months the hour figures cover. */
 export interface Window {
+  /** The first day held of any airport. */
+  first: string;
   from: string;
   to: string;
   hourMonth: string;
@@ -48,12 +50,15 @@ export interface Window {
 
 export const getAirportWindow = cache(async (): Promise<Window | null> =>
   orNull(async () => {
-    const [r] = await rows<{ day: string | null }>("SELECT MAX(day) day FROM airport_wait_days");
+    // One aggregate to a subquery, so each is read from the end of the day index.
+    const [r] = await rows<{ first: string | null; day: string | null }>(
+      "SELECT (SELECT MIN(day) FROM airport_wait_days) first, (SELECT MAX(day) FROM airport_wait_days) day",
+    );
     if (!r?.day) return null;
     const to = String(r.day);
     const [y, m] = to.split("-").map(Number) as [number, number];
-    const first = new Date(Date.UTC(y, m - HOUR_MONTHS, 1)).toISOString().slice(0, 7);
-    return { from: shift(to, 1 - RECENT_DAYS), to, hourMonth: first };
+    const month = new Date(Date.UTC(y, m - HOUR_MONTHS, 1)).toISOString().slice(0, 7);
+    return { first: String(r.first), from: shift(to, 1 - RECENT_DAYS), to, hourMonth: month };
   }),
 );
 

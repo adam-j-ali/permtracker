@@ -20,6 +20,7 @@ import {
   airportHref,
   airportNamed,
   comparedMonths,
+  NO_GLOBAL_ENTRY_LINE,
   dayWords,
   enoughAverage,
   yearOverYear,
@@ -110,7 +111,7 @@ export default async function AirportWaitsPage() {
     name: "US airport passport control wait times",
     description: DESCRIPTION,
     url: `${SITE_URL}${AIRPORT_WAITS_PATH}`,
-    ...(window ? { dateModified: window.to, temporalCoverage: `2023-05-03/${window.to}` } : {}),
+    ...(window ? { dateModified: window.to, temporalCoverage: `${window.first}/${window.to}` } : {}),
     variableMeasured: ["Average wait of non-US passengers", "Average wait of US citizens", "Longest wait"],
   });
 
@@ -158,6 +159,9 @@ export default async function AirportWaitsPage() {
           <ListPages listId="airport-year-change" total={changed.length} perPage={12} phonePerPage={8} noun="airports" />
         </section>
       ) : null}{" "}
+      <p className="mt-8 max-w-3xl text-base leading-relaxed text-soft">
+        <KeepWhole>{NO_GLOBAL_ENTRY_LINE}</KeepWhole>
+      </p>{" "}
       <p className="mt-8 text-base">
         Coming by road or on foot?{" "}
         <Link href={BORDER_WAITS_PATH} className="link inline-flex min-h-11 items-center">

@@ -31,6 +31,16 @@ export const airportNamed = (a: Airport): string =>
   a.name.endsWith(a.code) ? a.name : a.name.endsWith(")") ? `${a.name}, ${a.code}` : `${a.name} (${a.code})`;
 /** Where it is, naming each place once: "Chicago O'Hare, Illinois", "New York JFK". */
 export const airportPlace = (a: Airport): string => [a.name, ...[a.city, a.state].filter((p) => !a.name.includes(p))].join(", ");
+/** The other airports of the same metro area (`metros` in the registry). */
+export const nearbyAirports = (code: string): Airport[] =>
+  registry.metros
+    .find((metro) => metro.includes(code))
+    ?.filter((other) => other !== code)
+    .flatMap((other) => AIRPORTS.find((a) => a.code === other) ?? []) ?? [];
+
+/** CBP's two passenger figures are by citizenship alone. */
+export const NO_GLOBAL_ENTRY_LINE = "CBP's figures don't show the Global Entry line on its own: they're split into US citizens and everyone else.";
+
 export const airportHref = (code: string): string => `${AIRPORT_WAITS_PATH}/${code.toLowerCase()}`;
 
 /** The days the headline figures cover, and the months the hour and weekday figures do. */
@@ -199,7 +209,7 @@ export function airportAnswer(a: Airport, recent: Sums | null, hours: readonly U
   const wait = recent ? enoughAverage(recent.nonSum, recent.nonPax) : null;
   if (wait === null) return `Too few international flights reached ${a.code} from ${dayWords(from)} to ${dayWords(to)} to say a wait.`;
   const pick = bestAndWorst(hours);
-  const said = `At ${a.code}, non-US passengers waited ${waitWords(wait)} on average from ${dayWords(from)} to ${dayWords(to)}.`;
+  const said = `Passport control at ${a.code} took non-US passengers ${waitWords(wait)} on average from ${dayWords(from)} to ${dayWords(to)}.`;
   if (!pick) return said;
   return `${said} Best hour to land: ${hourWords(pick.best.hour)}, worst: ${hourWords(pick.worst.hour)}.`;
 }
