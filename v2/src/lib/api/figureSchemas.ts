@@ -304,6 +304,26 @@ export const UscisProcessingTimesSchema = z
   .looseObject({
     form: z.string().nullable().describe("The form asked for, or null for every form."),
     office: z.string().nullable().describe("The office asked for, or null for every office."),
+    visa: z.string().nullable().describe("The visa class asked for, or null."),
+    decisions: z
+      .looseObject({
+        quarter: z
+          .looseObject({
+            fiscalYear: count("USCIS's fiscal year."),
+            quarter: count("The quarter, 1 to 4."),
+            approved: count("Approved in that quarter."),
+            denied: count("Denied in that quarter."),
+            approvedShare: z.number().nullable().describe("Approved, of those approved or denied, from 0 to 1."),
+          })
+          .nullable()
+          .describe("USCIS's newest quarter for the form. Null where USCIS splits the form over several lines."),
+        askedForEvidence: z
+          .looseObject({ percent: z.number().describe("The share asked for evidence, in percent."), cases: count("The cases we checked behind it.") })
+          .nullable()
+          .describe("Of the cases of this form we checked while open, how many were asked for evidence."),
+      })
+      .nullable()
+      .describe("How USCIS has been deciding the form asked for. Null without a form, or when it can't be read."),
     postedOn: day("The day USCIS posted its newest times"),
     previousPostedOn: z.string().regex(DAY_RE).nullable().describe("The day of USCIS's posting before the newest, as YYYY-MM-DD, that previousMonths is from."),
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
@@ -1836,3 +1856,83 @@ export const DateAnswerSchema = z
       .describe("For cspa_age: the visa bulletins the answer read."),
   })
   .describe("Dates worked out from the dates a person sent.");
+
+const airportMinutes = {
+  nonUsMinutes: z.number().nullable().describe("Non-US passengers' average wait in minutes. Null when too few passengers, never zero."),
+  usMinutes: z.number().nullable().describe("US citizens' average wait in minutes."),
+  nonUsPassengers: count("Non-US passengers behind the average."),
+};
+
+export const AirportWaitsSchema = z
+  .looseObject({
+    from: day("The first day of the newest weeks"),
+    to: day("The last day CBP's file holds"),
+    airports: z
+      .array(z.looseObject({ code: z.string().describe("The airport's code."), name: z.string().describe("Its name."), city: z.string().describe("City."), state: z.string().describe("State."), url: z.string().describe("The airport's page on PERM Tracker."), ...airportMinutes }))
+      .optional()
+      .describe("Every airport, when none is asked."),
+    airport: z.looseObject({ code: z.string().describe("Code."), name: z.string().describe("Name."), city: z.string().describe("City."), state: z.string().describe("State.") }).optional().describe("The airport asked for."),
+    answer: z.string().optional().describe("The wait in one sentence."),
+    ...Object.fromEntries(Object.entries(airportMinutes).map(([k, v]) => [k, v.optional()])),
+    halfWaited: z.string().nullable().optional().describe("What half the passengers waited, in words."),
+    weekday: z.number().nullable().optional().describe("The day of the week asked, Sunday 0, or null for every day."),
+    hoursSince: day("The first day of the months behind the hours").optional(),
+    byHour: z
+      .array(z.looseObject({ hour: z.number().describe("Arrival hour on the airport's clock, 0 to 23."), nonUsMinutes: z.number().nullable().describe("Non-US passengers' usual wait."), usMinutes: z.number().nullable().describe("US citizens' usual wait.") }))
+      .optional()
+      .describe("The usual wait by arrival hour, only the hours with enough passengers."),
+    bestHour: z.number().nullable().optional().describe("The arrival hour with the shortest usual non-US wait."),
+    worstHour: z.number().nullable().optional().describe("The hour with the longest."),
+    terminals: z.array(z.looseObject({ terminal: z.string().describe("Terminal."), ...airportMinutes })).optional().describe("Each terminal over the newest weeks."),
+    nearby: z.array(z.string()).optional().describe("Codes of airports nearby."),
+  })
+  .describe("CBP's passport control waits at US airports over the newest weeks. CBP's figures; nothing is forecast.");
+
+const followingCode = z.looseObject({
+  code: z.string().describe("The code that came next."),
+  meaning: z.string().nullable().describe("What it usually means."),
+  people: count("People it followed for."),
+  typicalDays: z.number().describe("Typical days between the two."),
+});
+
+export const NextCodesSchema = z
+  .looseObject({
+    form: z.string().nullable().describe("The form asked for, or null."),
+    code: z.string().nullable().describe("The code asked for, or null."),
+    codes: z
+      .array(
+        z.looseObject({
+          form: z.string().describe("The form."),
+          code: z.string().describe("The code in the account."),
+          meaning: z.string().nullable().describe("What the code usually means."),
+          people: count("People who shared this code on this form."),
+          stillNewest: count("Of them, those with nothing newer yet."),
+          answer: z.string().describe("What usually comes next, in a few words."),
+          after: z.array(followingCode).describe("The codes that followed, most common first."),
+          approvalOvercounted: z.boolean().describe("True when an approval code is among them: people post most when it lands, so its count holds too many."),
+        }),
+      )
+      .describe("One row for each form and code with enough people."),
+  })
+  .describe("What came after a USCIS account code, counted from updates people shared.");
+
+export const ImmigrationProgramsSchema = z
+  .looseObject({
+    programs: z
+      .array(
+        z.looseObject({
+          program: z.string().describe("The program's name in addresses."),
+          name: z.string().describe("Its name."),
+          url: z.string().describe("Its page on PERM Tracker."),
+          answer: z.string().describe("Where it stands, in a sentence."),
+          asOf: z.string().nullable().describe("The day that was read, as YYYY-MM-DD."),
+          ceiling: z.number().optional().describe("Refugee admissions: the ceiling for the fiscal year."),
+          years: z.array(z.looseObject({ fiscalYear: count("Fiscal year."), ceiling: z.number().nullable().describe("The year's ceiling."), admitted: count("Refugees admitted."), months: z.array(z.looseObject({ month: z.string().describe("YYYY-MM."), admitted: count("Admitted that month.") })).describe("Month by month.") })).nullable().optional().describe("Refugee admissions by fiscal year."),
+          programs: z.array(z.looseObject({ name: z.string().describe("The parole program."), who: z.string().describe("Who it's for."), newRequests: z.string().describe("New requests."), alreadyParoled: z.string().describe("People already paroled.") })).optional().describe("Parole programs one by one."),
+          questions: z.array(z.looseObject({ q: z.string().describe("Question."), a: z.string().describe("Answer, with its source's day.") })).optional().describe("The page's questions."),
+          sources: z.array(z.looseObject({ label: z.string().describe("Source."), href: z.string().describe("Its address.") })).optional().describe("The official pages."),
+        }),
+      )
+      .describe("The one asked for in full, or the three in short."),
+  })
+  .describe("Where the diversity visa, refugee admissions and humanitarian parole programs stand, each with the day it was read.");

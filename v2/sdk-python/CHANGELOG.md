@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- `airport_waits(airport, weekday)`: passport control waits at US airports, and one airport's usual wait by arrival hour.
+- `programs(program)`: where the diversity visa, refugee admissions and humanitarian parole programs stand.
+- `account_next_codes(form, code)`: what usually came next after a USCIS account code.
+- `processing_times` takes `visa`, and with a form answers how USCIS has been deciding it.
+
 ## 0.9.0
 
 - `border_waits(crossing)`: CBP's waits at the US land crossings with Canada and Mexico.

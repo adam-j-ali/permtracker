@@ -37,6 +37,9 @@ import {
   readTimelines,
   readUscisFilingCharts,
   readBorderWaits,
+  readAirportWaits,
+  readImmigrationPrograms,
+  readNextCodes,
   readN400Offices,
   readUscisAsylum,
   readUscisI130,
@@ -192,6 +195,9 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getVisaBulletin: (a) => readBulletin(str(a.month)),
   getUscisFilingCharts: () => readUscisFilingCharts(),
   getBorderWaits: (a) => readBorderWaits(str(a.crossing)),
+  getAirportWaits: (a) => readAirportWaits(str(a.airport), str(a.weekday)),
+  getImmigrationPrograms: (a) => readImmigrationPrograms(str(a.program)),
+  getAccountNextCodes: (a) => readNextCodes(str(a.form), str(a.code)),
   getCitizenshipWaits: (a) => readN400Offices({ office: str(a.office), filed: str(a.filed) }),
   searchEmployers: (a) => searchEntities("employer", String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
   getEmployer: (a) => (a.time ? readEntity("employer", String(a.slug ?? ""), str(a.time)) : readEntity("employer", String(a.slug ?? ""))),
@@ -227,7 +233,7 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getSixYearLimit: (a) => readH1bLimit({ start: str(a.start), daysOutside: str(a.daysOutside), permFiled: str(a.permFiled) }),
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa), str(a.time)),
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
-  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
+  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office), visa: str(a.visa) }),
   listRecordLists: () => readRecordLists(),
   searchRecords: (a, caller) =>
     searchRecordList(

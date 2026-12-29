@@ -11,6 +11,16 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.34.0",
+    date: "2026-12-29",
+    changes: [
+      "A new endpoint, /uscis/next-codes: after a code in a USCIS account, what usually came next in other people's, with the people and typical days. Assistants get it from get_uscis_figures with about: next_codes.",
+      "A new endpoint, /airport-waits: passport control waits at US airports, and for one airport the usual wait by arrival hour, on one weekday if asked. Assistants get it from get_consulates with airport.",
+      "A new endpoint, /programs: where the diversity visa, refugee admissions and humanitarian parole programs stand, with the day each was read, and refugee admissions against the ceiling. Assistants get it from get_consulates with program.",
+      "/uscis/processing-times takes visa (o1, l1, e2, tn, p1, r1, student, b2 or reentry) for one visa class's posted times, and with form it has a new field, decisions: how many of the form USCIS approved in its newest quarter and how many of the cases we checked were asked for evidence.",
+    ],
+  },
+  {
     version: "1.33.0",
     date: "2026-12-29",
     changes: [

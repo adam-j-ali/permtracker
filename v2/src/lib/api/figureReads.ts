@@ -36,6 +36,31 @@ import {
   type LaneNow,
 } from "@/lib/borderWaits";
 import { getBorderNow, getBorderUsual } from "@/lib/db/borderWaits";
+import { getAirportDetail, getAirportsRecent, getAirportWindow } from "@/lib/db/airportWaits";
+import {
+  AIRPORTS,
+  AIRPORT_WAITS_PATH,
+  airportAnswer,
+  airportBySlug,
+  airportHref,
+  bestAndWorst,
+  enoughAverage,
+  halfWaitedWords,
+  nearbyAirports,
+  usualByHour as airportByHour,
+  type Airport,
+  type Sums,
+} from "@/lib/airportWaits";
+import { NEXT_CODES_DAY, NEXT_CODE_ROWS } from "@/lib/uscis/nextCodes";
+import { accountCode } from "@/lib/uscis/accountCodes";
+import { DV_ANSWER, DV_FAQS, DV_READ_DAY, DV_SOURCES } from "@/lib/diversityVisa";
+import { PAROLE_ANSWER, PAROLE_FAQS, PAROLE_PROGRAMS, PAROLE_READ_DAY, PAROLE_SOURCES } from "@/lib/paroleStatus";
+import { getRefugeeAdmissions } from "@/lib/db/refugees";
+import { monthsReached, nationalityRows, refugeeAnswer, REFUGEE_CEILING, REFUGEE_DETERMINATION, REFUGEE_FAQS, REFUGEE_PAGE, REFUGEE_REPORT_PAGE } from "@/lib/refugees";
+import { VISA_TIME_PAGES } from "@/lib/siteMap";
+import { VISA_CLASS_PAGES, type VisaClassPageDef } from "@/lib/visaClasses";
+import { formFactsOf } from "@/lib/formFacts";
+import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
@@ -105,7 +130,7 @@ import { filedMonthWords, nearlyAllDecided } from "@/lib/n400Words";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
 import { VISA_STATUSES, visaStatusWords, type VisaKind } from "@convex/lib/visaStatus";
 import { FORM_PAGES, medianSentence, type FormPage } from "@/lib/uscisForms";
-import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, getUscisFormRows, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
+import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, getUscisFormQuarter, getUscisFormRows, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
 import {
   getBlockMix,
   getBlockMoves,
@@ -1036,22 +1061,51 @@ async function mediansSaid(page: FormPage | undefined): Promise<string[]> {
   });
 }
 
-export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+/** Each visa class's posted time page, by the name a person gives the class. */
+const VISA_CLASS_ALIASES: Record<string, keyof typeof VISA_TIME_PAGES> = {
+  o1: "o1", o: "o1", l1: "l1", l1a: "l1", l1b: "l1", e2: "e2", e: "e2", e3: "e2", tn: "tn", p1: "p1", p: "p1", r1: "r1", r: "r1",
+  f1: "student", student: "student", b2: "b2", reentry: "reentry", reentrypermit: "reentry",
+};
+export const VISA_CLASS_KEYS = Object.keys(VISA_TIME_PAGES);
+const classPage = (key: keyof typeof VISA_TIME_PAGES): VisaClassPageDef => VISA_CLASS_PAGES.find((d) => d.path === VISA_TIME_PAGES[key].href)!;
+
+/** How USCIS has been deciding one form, the figures a case page folds under its step. */
+async function decisionsOf(form: string) {
+  const { quarter, evidence } = formFactsOf(form, await getUscisFormQuarter(), await getSampleRfe());
+  return {
+    quarter: quarter && {
+      fiscalYear: quarter.fy,
+      quarter: quarter.quarter,
+      approved: quarter.approved,
+      denied: quarter.denied,
+      approvedShare: approvedShareOfDecisions(quarter.approved, quarter.denied),
+    },
+    askedForEvidence: evidence && { percent: evidence.share, cases: evidence.cases },
+  };
+}
+
+export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null; visa?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+  const visaAsked = (args.visa ?? "").slice(0, 20).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  const visaKey = visaAsked ? VISA_CLASS_ALIASES[visaAsked] : undefined;
+  if (visaAsked && !visaKey) return bad(`visa must be one of ${VISA_CLASS_KEYS.join(", ")}.`);
+  const visa = visaKey ? classPage(visaKey) : null;
   const asked = args.form ? formName(args.form) : null;
   if (args.form && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   if (office && !OFFICE_RE.test(office)) return bad("office must be the code USCIS posts an office's times under, like NBC or SCD.");
-  return keep(`posted:${asked ?? ""}:${office}`, async () => {
+  return keep(`posted:${asked ?? ""}:${office}:${visaKey ?? ""}`, async () => {
     const posted = await getUscisPosted();
     if (!posted) return notLoaded("USCIS's posted processing times");
     const forms = [...new Set(posted.newest.map((r) => r.form))].sort();
-    const rows = posted.newest.filter((r) => (!asked || r.form === asked) && (!office || r.office === office));
+    const rows = posted.newest.filter(
+      (r) => (!asked || r.form === asked) && (!office || r.office === office) && (!visa || visa.rows.some((s) => s.posted.form === r.form && s.posted.subtype === r.subtype)),
+    );
     if (rows.length === 0) {
       return {
         ok: false,
         status: 404,
         code: "not_found",
-        message: `USCIS's newest posting has no time${asked ? ` for ${asked}` : ""}${office ? ` at ${office}` : ""}. The forms it posts: ${forms.join(", ")}.`,
+        message: `USCIS's newest posting has no time${visa ? ` for ${visa.name.replace(" processing time", "")}` : ""}${asked ? ` for ${asked}` : ""}${office ? ` at ${office}` : ""}. The forms it posts: ${forms.join(", ")}.`,
         url: `${SITE_URL}/uscis-processing-times`,
       };
     }
@@ -1060,12 +1114,18 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
       : null;
     const page = asked ? FORM_PAGES.find((p) => p.form === asked) : undefined;
     const { unreadable, soft } = partsReader("readUscisProcessingTimes");
-    const [before, howLong] = await Promise.all([soft("previousPosting", getPostedBefore(asked)), soft("howLong", mediansSaid(page))]);
+    const [before, howLong, decisions] = await Promise.all([
+      soft("previousPosting", getPostedBefore(asked)),
+      soft("howLong", mediansSaid(page)),
+      asked && !visa ? soft("decisions", decisionsOf(asked)) : Promise.resolve(null),
+    ]);
     return {
       ok: true,
       data: {
         form: asked,
         office: office || null,
+        visa: visaKey ?? null,
+        decisions,
         postedOn: posted.published,
         previousPostedOn: before?.was ?? null,
         unreadable,
@@ -1089,7 +1149,7 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
       meta: {
         source: `${USCIS}: the processing times page as posted, from the daily copies an open-source project keeps (github.com/jzebedee/uscis).`,
         asOf: posted.published,
-        url: `${SITE_URL}/uscis-processing-times${page ? `/${page.slug}` : ""}`,
+        url: `${SITE_URL}${visa ? visa.path : `/uscis-processing-times${page ? `/${page.slug}` : ""}`}`,
       },
     };
   });
@@ -1503,6 +1563,175 @@ export async function readBorderWaits(crossingInput?: string | null): Promise<Re
       ok: true,
       data,
       meta: { source: BORDER_SOURCE, asOf: portNow("America/New_York", now).day, url: `${SITE_URL}${one ? crossingHref(one.slug) : BORDER_WAITS_PATH}` },
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Airport passport control                                            */
+/* ------------------------------------------------------------------ */
+
+const AIRPORT_SOURCE = "US Customs and Border Protection's Airport Wait Times; the averages are PERM Tracker's, weighted by passengers.";
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/** An airport by its code or its city, as a person would name it. */
+const airportAsked = (asked: string): Airport | undefined =>
+  airportBySlug(asked.toLowerCase()) ?? AIRPORTS.find((a) => a.city.toLowerCase() === asked.toLowerCase());
+
+/** "monday", "mon" or "1" as 1, Sunday 0; null for anything else. */
+function weekdayAsked(input: string): number | null {
+  const s = input.trim().toLowerCase();
+  if (/^[0-6]$/.test(s)) return Number(s);
+  const at = s.length >= 3 ? WEEKDAYS.findIndex((d) => d.startsWith(s)) : -1;
+  return at < 0 ? null : at;
+}
+
+const minutesOf = (sums: Sums) => ({
+  nonUsMinutes: enoughAverage(sums.nonSum, sums.nonPax),
+  usMinutes: enoughAverage(sums.usSum, sums.usPax),
+  nonUsPassengers: sums.nonPax,
+});
+
+/**
+ * How long arriving passengers waited at passport control: every airport's newest weeks, or one airport with its usual
+ * wait by arrival hour, on one weekday if asked. The figures the airport pages draw, under their floors.
+ */
+export async function readAirportWaits(airportInput?: string | null, weekdayInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  // "all" asks for every airport: the assistants' tool needs a value to tell this read from the consulates'.
+  const asked = (airportInput ?? "").slice(0, 40).trim().replace(/^all$/i, "");
+  const one = asked ? airportAsked(asked) : undefined;
+  if (asked && !one) return bad("No airport by that name. Leave airport out for every airport and its code.");
+  const weekday = weekdayInput ? weekdayAsked(weekdayInput) : null;
+  if (weekdayInput && weekday === null) return bad("weekday must be a day of the week, like monday, or 0 (Sunday) to 6.");
+  if (weekday !== null && !one) return bad("weekday needs an airport.");
+  return keep(`airport-waits:${one?.code ?? ""}:${weekday ?? ""}`, async () => {
+    const window = await getAirportWindow();
+    if (!window) return notLoaded("CBP's airport waits");
+    const data: Record<string, unknown> = { from: window.from, to: window.to };
+    if (!one) {
+      const recent = new Map((await getAirportsRecent(window.from)).map((r) => [r.airport, r.sums]));
+      data.airports = AIRPORTS.map((a) => {
+        const sums = recent.get(a.code);
+        return { code: a.code, name: a.name, city: a.city, state: a.state, url: `${SITE_URL}${airportHref(a.code)}`, ...(sums ? minutesOf(sums) : { nonUsMinutes: null, usMinutes: null, nonUsPassengers: 0 }) };
+      });
+    } else {
+      const detail = await getAirportDetail(one.code, window);
+      const hours = airportByHour(detail.hours, weekday ?? undefined);
+      const pick = bestAndWorst(hours);
+      data.airport = { code: one.code, name: one.name, city: one.city, state: one.state };
+      data.answer = airportAnswer(one, detail.recent, airportByHour(detail.hours), window.from, window.to);
+      Object.assign(data, detail.recent ? minutesOf(detail.recent) : { nonUsMinutes: null, usMinutes: null, nonUsPassengers: 0 });
+      data.halfWaited = halfWaitedWords(detail.bands);
+      data.weekday = weekday;
+      data.hoursSince = `${window.hourMonth}-01`;
+      data.byHour = hours.filter((h) => h.non !== null || h.us !== null).map((h) => ({ hour: h.hour, nonUsMinutes: h.non, usMinutes: h.us }));
+      data.bestHour = pick?.best.hour ?? null;
+      data.worstHour = pick?.worst.hour ?? null;
+      data.terminals = detail.terminals.map((t) => ({ terminal: t.name, ...minutesOf(t.sums) }));
+      data.nearby = nearbyAirports(one.code).map((a) => a.code);
+    }
+    return { ok: true, data, meta: { source: AIRPORT_SOURCE, asOf: window.to, url: `${SITE_URL}${one ? airportHref(one.code) : AIRPORT_WAITS_PATH}` } };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* What came after an account code                                     */
+/* ------------------------------------------------------------------ */
+
+const NEXT_CODES_SOURCE = "PERM Tracker's count of the account updates people shared, each person once for each form and pair of codes.";
+
+/** What usually comes next in a USCIS account after a code, as the account reader page's table says it. */
+export async function readNextCodes(formInput?: string | null, codeInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const form = formInput ? formName(formInput) : null;
+  if (formInput && !form) return bad("form must be a USCIS form, like I-485 or I-765.");
+  const code = (codeInput ?? "").slice(0, 12).trim().toUpperCase();
+  if (code && !/^[A-Z0-9]{2,8}$/.test(code)) return bad("code must be an account code, like FTA0.");
+  const rows = NEXT_CODE_ROWS.filter((r) => (!form || r.form === form) && (!code || r.code === code));
+  const url = `${SITE_URL}/uscis-account-reader`;
+  if (rows.length === 0) {
+    const forms = [...new Set(NEXT_CODE_ROWS.map((r) => r.form))];
+    return { ok: false, status: 404, code: "not_found", message: `Too few people have shared that to say what follows. Forms with a count: ${forms.join(", ")}.`, url };
+  }
+  return {
+    ok: true,
+    data: {
+      form,
+      code: code || null,
+      codes: rows.map((r) => ({
+        form: r.form,
+        code: r.code,
+        meaning: accountCode(r.code)?.short ?? null,
+        people: r.people,
+        stillNewest: r.stillNewest,
+        answer: r.lead,
+        after: r.after.map((n) => ({ code: n.code, meaning: accountCode(n.code)?.short ?? null, people: n.people, typicalDays: n.days })),
+        approvalOvercounted: r.overcounted,
+      })),
+    },
+    meta: { source: NEXT_CODES_SOURCE, asOf: NEXT_CODES_DAY, url },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Where the diversity visa, refugee and parole programs stand          */
+/* ------------------------------------------------------------------ */
+
+const PROGRAM_PAGES = {
+  "diversity-visa": { name: "Diversity visa lottery", path: "/diversity-visa" },
+  "refugee-admissions": { name: "Refugee admissions", path: "/refugee-admissions" },
+  "humanitarian-parole": { name: "Humanitarian parole", path: "/humanitarian-parole" },
+} as const;
+export const PROGRAMS = Object.keys(PROGRAM_PAGES) as (keyof typeof PROGRAM_PAGES)[];
+
+/** One program's standing as its page says it, with the day it was read and the official pages behind it. */
+async function programOut(program: keyof typeof PROGRAM_PAGES) {
+  const { name, path } = PROGRAM_PAGES[program];
+  const head = { program, name, url: `${SITE_URL}${path}` };
+  if (program === "diversity-visa") {
+    return { ...head, answer: DV_ANSWER, asOf: DV_READ_DAY, questions: DV_FAQS, sources: Object.values(DV_SOURCES) };
+  }
+  if (program === "humanitarian-parole") {
+    return {
+      ...head,
+      answer: PAROLE_ANSWER,
+      asOf: PAROLE_READ_DAY,
+      programs: PAROLE_PROGRAMS.map((p) => ({ name: p.name, who: p.who, newRequests: p.newRequests.text, alreadyParoled: p.already.text, sources: p.sources })),
+      questions: PAROLE_FAQS,
+      sources: Object.values(PAROLE_SOURCES),
+    };
+  }
+  const doc = await getRefugeeAdmissions();
+  return {
+    ...head,
+    answer: refugeeAnswer(doc),
+    asOf: doc?.asOf ?? null,
+    ceiling: REFUGEE_CEILING,
+    years: doc?.years.map((y) => ({ fiscalYear: y.fy, ceiling: y.ceiling, admitted: y.total, months: monthsReached(y, doc.asOf) })) ?? null,
+    nationalities: doc ? nationalityRows(doc).map(({ name: country, total }) => ({ country, total })) : null,
+    questions: REFUGEE_FAQS,
+    sources: [
+      { label: "The FY2027 determination", href: REFUGEE_DETERMINATION },
+      { label: "USCIS's refugees page", href: REFUGEE_PAGE },
+      { label: "State's Refugee Admissions Report", href: REFUGEE_REPORT_PAGE },
+    ],
+  };
+}
+
+export async function readImmigrationPrograms(programInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  // "all" asks for the three: the assistants' tool needs a value to tell this read from the consulates'.
+  const asked = (programInput ?? "").slice(0, 40).trim().toLowerCase().replace(/^all$/, "");
+  const one = PROGRAMS.find((p) => p === asked);
+  if (asked && !one) return bad(`program must be one of ${PROGRAMS.join(", ")}.`);
+  return keep(`programs:${one ?? ""}`, async () => {
+    const programs = await Promise.all((one ? [one] : PROGRAMS).map(programOut));
+    return {
+      ok: true,
+      data: { programs: one ? programs : programs.map(({ program, name, url, answer, asOf }) => ({ program, name, url, answer, asOf })) },
+      meta: {
+        source: "The State Department's, USCIS's and the Federal Register's own pages, as PERM Tracker read them.",
+        asOf: one ? programs[0]!.asOf : null,
+        url: `${SITE_URL}${PROGRAM_PAGES[one ?? "diversity-visa"].path}`,
+      },
     };
   });
 }
