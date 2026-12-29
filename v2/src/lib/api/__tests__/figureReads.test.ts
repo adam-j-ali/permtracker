@@ -957,15 +957,16 @@ describe("USCIS's own figures", () => {
 
 /* ---------------------------------------------------------------- consulates */
 
+/** 1,000 filed and decided a month; everything ten months old or more is decided, nothing since. */
+const N400_ENDS = ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"];
+const N400_COUNTS = {
+  country: { first: "2024-10", months: Array.from({ length: 26 }, (_, i) => [1_000, 1_000, i < 16 ? 1_000 : 0]) },
+  ends: N400_ENDS,
+  offices: { ALL: N400_ENDS.map(() => [3_000, 3_000, 10_000]), CHI: N400_ENDS.map(() => [300, 300, 1_000]), DAL: N400_ENDS.map(() => [null, 300, 1_000]) },
+};
+
 describe("the N-400 at each field office", () => {
-  // 1,000 filed and decided a month; everything ten months old or more is decided, nothing since.
-  const ENDS = ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"];
-  const COUNTS = {
-    country: { first: "2024-10", months: Array.from({ length: 26 }, (_, i) => [1_000, 1_000, i < 16 ? 1_000 : 0]) },
-    ends: ENDS,
-    offices: { ALL: ENDS.map(() => [3_000, 3_000, 10_000]), CHI: ENDS.map(() => [300, 300, 1_000]), DAL: ENDS.map(() => [null, 300, 1_000]) },
-  };
-  beforeEach(() => void getN400Counts.mockResolvedValue(COUNTS));
+  beforeEach(() => void getN400Counts.mockResolvedValue(N400_COUNTS));
   const data = (r: ReadResult<Record<string, unknown>>) => (r.ok ? r.data : {});
 
   it("says when a filing month is decided at one office, named by its city or its code", async () => {
@@ -1264,7 +1265,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisAdjustments", () => readUscisI485()],
     ["listConsulates", () => readConsulates()],
     ["getBorderWaits", () => readBorderWaits("peace-arch")],
-    ["getCitizenshipWaits", () => readN400Offices({ office: "chicago" })],
+    ["getCitizenshipWaits", () => { getN400Counts.mockResolvedValue(N400_COUNTS); return readN400Offices({ office: "chicago" }); }],
     ["getConsulate", () => readConsulate("mumbai")],
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],
