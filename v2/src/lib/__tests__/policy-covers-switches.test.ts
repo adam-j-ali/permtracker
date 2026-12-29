@@ -381,6 +381,20 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("with the priority date you're waiting on"),
   },
   {
+    name: "CLIENT_ASKS_OPEN (a law firm asks its client for something on a shared case)",
+    // A Convex setting (convex/lib/clientAsks.ts), so the text stays whatever it says.
+    on: true,
+    heading: "A Case a Law Firm Shares With You",
+    says: passage("If your law firm asks you for something on a case it shares with you", "A request is deleted 30 days after you tick it, or when the sharing ends"),
+  },
+  {
+    name: "VISA_WAIT_FOLLOW_OPEN (an email when a consulate's visa interview wait changes)",
+    // A Convex setting (convex/lib/visaWaitFollows.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Email Alerts Without an Account",
+    says: phrase("If you follow a consulate's visa interview wait, we keep your email address, the consulate and visa you follow and the last wait we told you"),
+  },
+  {
     name: "OTHER_ROAD (any other USCIS form tracked as a case of its own)",
     // A Convex setting (convex/lib/roadSwitches.ts), so the text stays whatever it says.
     on: true,

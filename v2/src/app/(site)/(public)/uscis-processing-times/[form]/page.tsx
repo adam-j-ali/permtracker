@@ -122,7 +122,7 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { packQuarters } from "@/lib/quarterPick";
 import { PendingWorkPermits } from "@/components/uscis/PendingWorkPermits";
 import { OptWorkPermits } from "@/components/uscis/OptWorkPermits";
-import { LONG_WAIT_DAYS, OPT_SUBTYPE, i765CategoryCode, i765CategoryName, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
+import { LONG_WAIT_DAYS, OPT_SUBTYPE, i765CategoryName, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
 import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel, quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { FORM_FACES } from "@/lib/uscisFormFaces";
@@ -645,7 +645,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const optNow = optQuarters.at(-1);
   // The category with the most waiting answers for the closed section.
   const topCategory = categoryRows[0];
-  const categoryLine = topCategory && topCategory.pending !== null ? `${formatInt(topCategory.pending)} work permit applications were waiting under ${i765CategoryCode(topCategory.code) ?? topCategory.code} (${i765CategoryName(topCategory.code, topCategory.description)}).` : "USCIS's counts for each eligibility category.";
+  const categoryLine = topCategory && topCategory.pending !== null ? `${formatInt(topCategory.pending)} are waiting in the largest category: ${i765CategoryName(topCategory.code, topCategory.description)}.` : "USCIS's counts for each eligibility category.";
   const optLine = optTimes ? optPostedLine(optTimes.readings) : null;
   const firstCards = pendingNow ? pendingTotals(pendingNow.series["initial-all"]!) : null;
   // This week's approvals against last week's, from the same sample. A failed read loses only that part.

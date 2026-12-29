@@ -445,7 +445,7 @@ ALERTS_KEY = "uscis_watched_alerts"
 WATCHED_ALERTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "watched_alerts.json")
 # The forms with a page here (FORM_FACTS in src/lib/uscisFormFacts.ts; test_uscis_news.py holds the two together), and
 # the two every filer meets: the attorney's notice of appearance and the fee schedule.
-FEED_FORMS = frozenset("""I-140 I-485 I-765 I-131 I-129 I-539 I-130 I-360 I-526 I-824 I-290B I-751 I-90 I-129F N-400 I-821
+FEED_FORMS = frozenset("""I-140 I-485 I-765 I-131 I-129 I-539 I-130 I-192 I-360 I-526 I-824 I-290B I-751 I-90 I-129F N-400 I-821
     I-821D I-129CW I-212 I-407 I-600A I-601 I-612 I-765V I-800A N-600K I-829 I-526E I-601A I-730 I-914 I-918 N-565 N-600
     I-102 I-600 I-800 I-817 I-929 I-956 I-956F G-325A G-28 G-1055 I-589 N-336 N-648""".split())
 FORM_NAME = re.compile(r"^Updates? to (?:the )?Form ([A-Z]{1,4}-\d+[A-Z]*(?: Supplement(?: [A-Z\d]+)?)?)(?=[,.\s]|$)")

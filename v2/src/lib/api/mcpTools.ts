@@ -79,12 +79,8 @@ const RECEIPT_STATUS: AssistantTool = {
   example: { receipt: EXAMPLE_RECEIPT },
 };
 
-/** Every record list's key, USCIS's written once: the tool list has a size limit and this grows with each dataset. */
-function listKeys(): string {
-  const prefix = "uscis-";
-  const keys = RECORD_SETS.map((s) => s.key);
-  return [...keys.filter((k) => !k.startsWith(prefix)), `${prefix}(${keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)).join(", ")})`].join(", ");
-}
+/** What the record lists cover, each shelf once. Their keys stay in the catalogue: the tool list has a size limit, and the lists grow with each dataset. */
+const LISTS_COVER = [...new Set(RECORD_SETS.map((s) => s.shelf))].join("; ");
 
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
@@ -260,7 +256,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "search_records",
     title: "Search the records",
-    description: `Rows or counts from any list here, to filter, rank and compare many. For one current answer, use the tool for it. Without list, the lists and their fields: read that first. Lists, uscis-(a, b) meaning uscis-a and uscis-b: ${listKeys()}.`,
+    description: `Rows or counts from ${RECORD_SETS.length} lists, to filter, rank and compare many. For one current answer, use the tool for it. Without list, every list's key and fields: read that first. They cover: ${LISTS_COVER}.`,
     ops: { listRecordLists: {}, searchRecords: {} },
     pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
     words: {

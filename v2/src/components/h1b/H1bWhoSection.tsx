@@ -92,7 +92,7 @@ export function H1bWhoSection({ annual }: { annual: H1bAnnual }) {
         </a>
         . A petition isn&apos;t a person: an extension or a change of employer is counted too.
         {counted && counted.approved !== approved
-          ? ` The petitions report gives ${formatInt(counted.approved)} approved for fiscal year ${fy} and the report describing the workers gives ${formatInt(approved)}.`
+          ? ` The petitions report gives ${formatInt(counted.approved)} approved for fiscal year ${fy} and the report describing the workers gives ${formatInt(approved)}. The petitions report counts only the first decision on each petition.`
           : ""}
       </p>
     </PageSection>
