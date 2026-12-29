@@ -57,6 +57,7 @@ export function YourGreenCard({
   here = null,
   roadKey = null,
   answerSlot = null,
+  answerPending = false,
   alertsSlot = null,
   compareSlot,
   alertControl,
@@ -70,6 +71,8 @@ export function YourGreenCard({
   alertControl?: (n: HomeNumber) => ReactNode;
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
   answerSlot?: HTMLElement | null;
+  /** The answer's figures are still loading (LaneAnswer keeps its place). */
+  answerPending?: boolean;
   /** The step they're at beside the people in the same step (useHereBeside), once it's read. */
   here?: HereBeside | null;
   /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */
@@ -126,7 +129,7 @@ export function YourGreenCard({
   );
   return (
     <div className="space-y-12">
-      {inCard ? createPortal(<LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} />, answerSlot) : null}{" "}
+      {inCard ? createPortal(<LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} pending={answerPending} />, answerSlot) : null}{" "}
       {inCard && milestone ? <MilestoneCard m={milestone} showNext={false} onClose={close} headingAs={Sub} /> : null}{" "}
       {/* The heading sits with its answer card, closer than the blocks after it. */}
       {headed ? (

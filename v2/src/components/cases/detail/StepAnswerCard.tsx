@@ -6,6 +6,7 @@ import { FoldCaret } from "@/components/data/Fold";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RoadWindow, WindowStepId } from "@/lib/caseRoadView";
 import { stepAnswer, stepWindow } from "@/lib/greenCard/answer";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,11 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
  * (stepAnswer): the days, their bar against today, then the person's days beside people's reports. DOL's steps have
  * their own card (CaseEstimateSection); this is every step USCIS decides. The step's box keeps what the person saved.
  */
+/** The card's place while its figures load, about its own height, so the road under it doesn't move when they land. */
+export function StepAnswerRoom(): ReactNode {
+  return <Skeleton variant="block" className="h-[25rem] sm:h-72" aria-hidden="true" />;
+}
+
 export function StepAnswerCard({
   caseData,
   step,

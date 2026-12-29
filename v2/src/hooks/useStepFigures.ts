@@ -30,7 +30,7 @@ export function useStepFigures(
   office?: string | null,
   /** The case's basis: a family case is dated from family reports, one with no reports held (asylum, TPS...) from none. */
   basis?: unknown,
-): { figures: StepFiguresPayload | null; failed: boolean } {
+): { figures: StepFiguresPayload | null; failed: boolean; /** Asked for and not answered yet: what they draw keeps its place. */ pending: boolean } {
   // The one rule for what a case asks for (stepFiguresQuery), which the Monday email reads too.
   const asked = queryOf(office, basis);
   const [figures, setFigures] = useState<StepFiguresPayload | null>(null);
@@ -51,7 +51,7 @@ export function useStepFigures(
     };
   }, [enabled, asked]);
 
-  return { figures, failed };
+  return { figures, failed, pending: enabled && !figures && !failed };
 }
 
 interface FiguresRow {

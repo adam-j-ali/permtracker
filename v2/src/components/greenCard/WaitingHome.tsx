@@ -38,6 +38,7 @@ import { readerToday } from "@/lib/readerToday";
 import { CaseActions } from "@/components/cases/CaseActions";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardShell";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -71,6 +72,7 @@ export function WaitingHome(): ReactNode {
   // Receipts followed from the case status page, with or without a road: the green card home lists them (Dec 10 2026:
   // two follows were invisible in the app for someone with no road, while their emails kept coming).
   const mine = useQuery(api.caseReceipts.mine);
+  const prefs = useQuery(api.emailPrefs.mine);
   // The visa bulletin read for each case's line: a lane's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
   const dates = datesOf(useQuery(api.dashboard.getDeadlines));
@@ -84,7 +86,8 @@ export function WaitingHome(): ReactNode {
   const [alertsSlot, setAlertsSlot] = useState<HTMLDivElement | null>(null);
   // With the green card home's own comparison on the page, the other roads' cards go under it: one section.
   const [compareSlot, setCompareSlot] = useState<HTMLDivElement | null>(null);
-  if (cases === undefined) return null;
+  // The green card home below draws nothing before these two: with them still out, its answer landed in a page already read.
+  if (cases === undefined || mine === undefined || prefs === undefined) return <DashboardSkeleton />;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
   const visa = visaCaseOf(rows);

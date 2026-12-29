@@ -115,7 +115,7 @@ export function YourGreenCardHome({
   const ownCases = (cases ?? []).filter((c) => !c.isSample);
   const mainOwn = mainCaseOf(ownCases as never);
   const office = mainOwn?.i485FieldOffice ?? null;
-  const { figures: stepFigures } = useStepFigures(timed, typeof office === "string" ? office : null, mainOwn?.caseBasis ?? null);
+  const { figures: stepFigures, pending: answerPending } = useStepFigures(timed, typeof office === "string" ? office : null, mainOwn?.caseBasis ?? null);
   // The dashboard server's figures; the case furthest along asks for its line's people ahead and its consulate.
   const server = useHomeFigures();
   const main = cases ? mainCaseOf(cases) : null;
@@ -184,6 +184,7 @@ export function YourGreenCardHome({
       roadKey={roadKey}
       todaySlot={todaySlot}
       answerSlot={answerSlot}
+      answerPending={answerPending}
       alertsSlot={alertsSlot}
       compareSlot={compareSlot}
       alertControl={(n) => {
@@ -206,10 +207,12 @@ function Tracked({
   roadKey = null,
   todaySlot = null,
   answerSlot = null,
+  answerPending = false,
   alertsSlot = null,
   compareSlot,
   alertControl,
 }: {
+  answerPending?: boolean;
   home: GreenCardHomeData | null;
   alertsSlot?: HTMLElement | null;
   compareSlot?: (el: HTMLDivElement | null) => void;
@@ -250,6 +253,7 @@ function Tracked({
         here={here}
         roadKey={roadKey}
         answerSlot={home.sample === true ? null : answerSlot}
+        answerPending={answerPending}
         alertsSlot={alertsSlot}
         compareSlot={compareSlot}
         alertControl={alertControl}

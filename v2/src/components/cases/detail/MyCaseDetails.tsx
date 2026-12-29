@@ -38,7 +38,7 @@ import type { CaseWithDates } from "@/lib/timeline";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
-import { StepAnswerCard } from "./StepAnswerCard";
+import { StepAnswerCard, StepAnswerRoom } from "./StepAnswerCard";
 import { StepEmail } from "./StepEmail";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { AfterVisaNote } from "./AfterVisaNote";
@@ -235,7 +235,7 @@ export function MyCaseDetails({
   const deadlines = roadDeadlines(caseData, today);
   // When the step they're at is likely decided: the cases list's and the timeline's own estimate. The DOL card draws
   // the PERM's and the wage request's (answer), so the card here draws every other step's.
-  const { window: estimate, figures } = useRoadEstimate(roadData);
+  const { window: estimate, figures, pending } = useRoadEstimate(roadData);
   const dated = estimate && estimate.step !== "perm" && estimate.step !== "pwd" ? estimate : null;
   const datedStep = dated ? road.steps.find((s) => s.state === "now" && s.key === WINDOW_STEP[dated.step]) : undefined;
   const datedLine = dated && datedStep ? roadStepLines(figures, roadData, (d) => longDate(d) ?? d, today)[dated.step] : undefined;
@@ -285,6 +285,8 @@ export function MyCaseDetails({
             started={filedOn(datedStep) ?? road.steps.map(filedOn).find(Boolean) ?? null}
             today={today}
           />
+        ) : pending ? (
+          <StepAnswerRoom />
         ) : null}{" "}
         {road.ask ? (
           <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={journey} onSkip={addSkip} />

@@ -14,6 +14,7 @@ import { WindowBar } from "@/components/data/WindowBar";
 import { buttonVariants } from "@/components/ui/button";
 import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { Skeleton } from "@/components/ui/skeleton";
 import { canAskNow } from "@/lib/caseInquiry";
 import { stepAnswer } from "@/lib/greenCard/answer";
 import { placeWords, type GreenCardHomeData } from "@/lib/greenCard/home";
@@ -29,7 +30,18 @@ export const dolPlace = (data: GreenCardHomeData) => (data.places ?? []).find((p
  * should end, as the largest thing on the page, its bar against today, and the two figures that place them in line.
  * How it was counted, and when USCIS can be asked, wait in folds. Nothing when there's nothing to say.
  */
-export function LaneAnswer({ data, caseId, moved }: { data: GreenCardHomeData; caseId: string | null; moved?: Moved }): ReactNode {
+export function LaneAnswer({
+  data,
+  caseId,
+  moved,
+  pending = false,
+}: {
+  data: GreenCardHomeData;
+  caseId: string | null;
+  moved?: Moved;
+  /** The figures it's worked out from are still loading: with nothing to say yet, it keeps its place. */
+  pending?: boolean;
+}): ReactNode {
   const step = stepAt(data.road) ?? null;
   const a = stepAnswer(data, step);
   const place = dolPlace(data);
@@ -39,6 +51,13 @@ export function LaneAnswer({ data, caseId, moved }: { data: GreenCardHomeData; c
   // The estimate's own sentence is the figure above, so the fold keeps what's under it: what was counted, and when.
   const how = place ? placeWords(place).filter((l) => l !== data.nowLine) : [];
   const placeless = place && !place.ahead && !a ? place.lines[0] : null;
+  if (!a && !place?.ahead && !placeless && pending) {
+    return (
+      <div className="border-t-2 border-foreground px-4 py-5 sm:px-6 sm:py-6" aria-hidden="true">
+        <Skeleton variant="block" className="h-72 sm:h-52" />
+      </div>
+    );
+  }
   if (!a && !place?.ahead && !placeless && inquiries.length === 0) return null;
   const figures = [
     place?.ahead ? { ...place.ahead, moved } : null,

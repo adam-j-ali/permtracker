@@ -111,7 +111,8 @@ export default function AuthenticatedLayout({
           id="main-content"
           // break-words: a long unbroken name, URL or note wraps inside its box
           // instead of pushing past it.
-          className="relative mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-8 break-words"
+          // A screen tall from the first paint: with a page still loading, the footer stood in view and was pushed away.
+          className="relative mx-auto min-h-[calc(100svh-var(--site-header-h))] w-full max-w-[1400px] flex-1 px-4 py-6 break-words sm:px-8 print:min-h-0"
           tabIndex={-1}
         >
           {/* No keyed page transition: it faded the loading skeleton, not the
