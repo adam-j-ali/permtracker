@@ -27,7 +27,10 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/perm-attorneys/browse": ["list of perm law firms"],
   "/perm-by-state": ["perm filings by state"],
   "/perm-by-the-numbers": ["perm statistics"],
-  "/perm-case-status": ["case tracker", "check my case status", "my case status", "case lookup"],
+  "/perm-case-status": [
+    "case tracker", "check my case status", "my case status", "case lookup", "dol case status", "dol status",
+    "dol tracking", "dol case search", "perm filing status",
+  ],
   "/perm-cases": ["perm case search"],
   "/perm-cities": ["perm filings by city", "perm jobs by city"],
   "/perm-countries": ["perm by country"],
@@ -51,6 +54,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/tools/compare-my-offer": ["is my salary at prevailing wage"],
   "/tools/i140-trends": ["i140 approval rate"],
   "/tools/i485-queue-position": ["priority date calculator"],
+  "/tools/wage-levels": ["oflc wage search"],
   "/uscis-case-status": [
     "uscis case status tracker", "uscis case tracker", "uscis case tracking", "uscis receipt tracker",
     "uscis receipt tracking", "uscis receipt number", "uscis receipt number lookup", "uscis receipt status", "receipt tracker",
@@ -63,6 +67,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/visa-bulletin/categories": ["visa bulletin by category"],
   "/visa-bulletin/family": ["f2a priority date"],
   "/visa-issuances": ["visas issued by consulate"],
+  "/visa-wait-times": ["global visa wait times", "us visa wait times", "visa wait times by country"],
 };
 
 /** A line a page names whole is that page's. */

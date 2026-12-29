@@ -40,7 +40,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { FEATURED, WAIT_COLUMNS, cellKey, countryWaits, longestWait, monthSlots, waitBarDays, waitPostCountry, waitWords, workWaits, type WaitCell } from "@/lib/visaWaits";
 import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -191,7 +191,7 @@ export default async function VisaWaitTimesPage() {
       </FigureRow>{" "}
       <PageSection
         id="countries"
-        title="Visa wait times by country" foldOnPhone
+        title="US visa appointment wait times by country" foldOnPhone
         lede="Each country's page sets its consulates side by side. The waits here are the shortest among them."
       >
         <CountryWaitList rows={countries} />
@@ -219,6 +219,13 @@ export default async function VisaWaitTimesPage() {
         <p className="mt-3 text-sm text-soft">
           State counts a month as 30 days and half a month as 15, weekends and holidays included. &ldquo;Under 15 days&rdquo; is
           State&apos;s &ldquo;&lt; 0.5 Month&rdquo;.
+        </p>{" "}
+        <p className="mt-2 text-sm text-soft">
+          Waiting on an <KeepWhole>H-1B</KeepWhole> stamp?{" "}
+          <Link href="/guides/h1b-visa-stamping" className="link">
+            The consular appointment backlog and what to bring
+          </Link>
+          .
         </p>
       </PageSection>{" "}
       {followOpen ? <VisaWaitFollow countries={byCountry(posts)} source="visa-wait-times" className="mt-6 max-w-3xl border-2 border-border bg-card p-5" /> : null}{" "}
@@ -241,7 +248,7 @@ export default async function VisaWaitTimesPage() {
           ) : null}
         </PageSection>
       ) : null}{" "}
-      <PageSection id="every" foldOnPhone title={`Every consulate, every visa (${posts.length})`} lede={`State's table as it stood on ${readingDate}.`}>
+      <PageSection id="every" foldOnPhone title={`Global visa wait times: every consulate (${posts.length})`} lede={`State's table as it stood on ${readingDate}.`}>
         <VisaWaitTable
           followable={followOpen}
           posts={posts.map((p) => ({ post: p, cells: Object.fromEntries(byPost.get(p) ?? []) }))}

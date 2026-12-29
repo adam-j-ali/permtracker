@@ -141,7 +141,11 @@ const FAQS = [
   },
   {
     q: "Where do I find my PERM case number?",
-    a: "On the ETA-9089 filing receipt, and on any status notice DOL sent the employer. Current ones look like G-100-26125-868956. Cases filed in 2022 and 2023 use a shorter form like A-23043-00641. Both work here. The employer's attorney has it if you don't.",
+    a: "On the ETA-9089 filing receipt, and on any status notice DOL sent the employer. Current ones look like G-100-26125-868956. Cases filed in 2022 and 2023 use a shorter form like A-23043-00641. Both work here. Some call it the ETA case number. The employer's attorney has it if you don't.",
+  },
+  {
+    q: "Where can I check a DOL case status?",
+    a: "Here, for PERM, prevailing wage requests, LCAs, H-2A, H-2B and CW-1: type the case number in the box at the top. Without one, search by employer, just under the box. DOL's own case status search is at flag.dol.gov.",
   },
   {
     q: "Is this DOL's official status?",
