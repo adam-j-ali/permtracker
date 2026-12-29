@@ -2,13 +2,14 @@ import "server-only";
 
 import { cache } from "react";
 
-import type { CountryMonth } from "@/lib/n400Line";
+import { QUARTER_MONTHS, type CountryMonth } from "@/lib/n400Line";
 import { packCountry, type N400Counts, type PackedQuarters } from "@/lib/n400Offices";
 import { everyMonth, leadLine } from "@/lib/uscisMonthly";
 import { monthFigures, progressParts } from "@/lib/uscisSample";
 import { rows } from "./client";
 import { getUscisMonthly } from "./uscisMonthly";
 import { getSampleMonths } from "./uscisSample";
+import { shiftMonth } from "@convex/lib/months";
 
 const count = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const both = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a + b);
@@ -32,15 +33,20 @@ async function countryRun(): Promise<CountryMonth[]> {
   return run;
 }
 
-/** Every field office's civilian N-400s by quarter with the country's months, about 1,100 rows by the table's key; null without either. */
+/**
+ * Every field office's civilian N-400s by quarter with the country's months; null without either. The table goes back
+ * past the country's months, and those quarters stay out of what the page carries: the sum can't place them.
+ */
 export const getN400Counts = cache(async (): Promise<N400Counts | null> => {
-  const [country, list] = await Promise.all([
-    countryRun(),
-    rows<Record<string, unknown>>(
-      `SELECT quarter_end, code, civ_received, civ_approved, civ_denied, civ_pending FROM uscis_n400_offices ORDER BY fy, quarter`,
-    ),
-  ]);
-  if (country.length === 0 || list.length === 0) return null;
+  const country = await countryRun();
+  const first = country[0]?.month;
+  if (!first) return null;
+  const list = await rows<Record<string, unknown>>(
+    `SELECT quarter_end, code, civ_received, civ_approved, civ_denied, civ_pending
+       FROM uscis_n400_offices WHERE quarter_end >= ? ORDER BY fy, quarter`,
+    [`${shiftMonth(first, QUARTER_MONTHS - 1)}-01`],
+  );
+  if (list.length === 0) return null;
   const ends = [...new Set(list.map((r) => String(r.quarter_end)))];
   const offices: Record<string, PackedQuarters> = {};
   for (const r of list) {

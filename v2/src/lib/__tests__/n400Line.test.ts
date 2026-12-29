@@ -52,6 +52,11 @@ describe("n400Line", () => {
     expect(rushed).toBeGreaterThan(steady);
   });
 
+  it("leaves out an office's quarters from before the country's months", () => {
+    const older = { end: "2019-06-30", received: 9_000, decided: 9_000, pending: 50_000 };
+    expect(n400Line([older, ...office()], country(), "2026-05-01")).toEqual(n400Line(office(), country(), "2026-05-01"));
+  });
+
   it("gives no month for people nearly all decided already, and none past ten years", () => {
     expect(n400Line(office(), country(), "2025-01-10")!.done).toBe(1);
     const stopped = office({ "2026-09-30": { decided: 3 } });

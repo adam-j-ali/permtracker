@@ -68,7 +68,7 @@ export interface N400Line {
 const YEAR = 12;
 /** Past this the sum says nothing: no office's speed holds for ten years. */
 const REACH_MONTHS = 120;
-const QUARTER_MONTHS = 3;
+export const QUARTER_MONTHS = 3;
 
 const daysIn = (month: string): number => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 const total = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
@@ -110,7 +110,9 @@ function officeMonths(quarters: readonly N400Quarter[], country: readonly Countr
 
   const shares = ordered.flatMap((q) => {
     const last = at(q.end);
-    const span = months.slice(Math.max(0, last - QUARTER_MONTHS + 1), last + 1);
+    // USCIS's office files go back past its monthly report: a quarter the report doesn't cover whole says nothing here.
+    const start = last - QUARTER_MONTHS + 1;
+    const span = start < 0 ? [] : months.slice(start, last + 1);
     if (q.received === null || q.decided === null || span.length < QUARTER_MONTHS) return [];
     const [received, decided] = [total(span.map((m) => m.received)), total(span.map((m) => m.decided))];
     return received > 0 && decided > 0 ? [{ last, received: q.received / received, decided: q.decided / decided }] : [];
