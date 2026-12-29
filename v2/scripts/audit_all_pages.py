@@ -267,6 +267,54 @@ def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     return out
 
 
+# The shared parts that offer a reader something to come back for (an alert, a save, a share, the case box, the next
+# tool) carry this attribute. Put it on the part, never on a page. A link to sign up is one too (a saved case).
+NEXT_STEP_MARK = "data-next-step"
+STEP_SIGNS = (NEXT_STEP_MARK, 'href="/signup')
+
+# Pages that are meant to end without one, and why. A key ending in "/" covers every page under it.
+NO_NEXT_STEP: dict[str, str] = {
+    "/privacy": "a legal page",
+    "/terms": "a legal page",
+    "/api-terms": "a legal page",
+    "/accessibility": "a legal page",
+    "/security": "a legal page: how to report a flaw",
+    "/status": "it says whether the site is up",
+    "/signup": "it is the sign-up form",
+    "/case-search": "it is the search",
+    "/perm-case-status": "it is the lookup; the result carries the alert",
+    "/contact": "its form is the step",
+    "/reviews": "its form is the step",
+    "/email-preferences": "its form is the step",
+    "/app": "installing the app is the step",
+    "/badges": "copying a badge is the step",
+    "/open-data": "downloading a file is the step",
+    "/developers": "getting a free key is the step",
+    "/press": "written for reporters: the figures and the contact are the step",
+}
+
+
+def allowed_without_next_step(path: str) -> bool:
+    return any(path == key or (key.endswith("/") and path.startswith(key)) for key in NO_NEXT_STEP)
+
+
+def missing_next_step(path: str, html: str) -> bool:
+    """Whether nothing inside <main>, after the H1, offers a next step. Scripts are dropped first: the page's data
+    repeats every attribute in text."""
+    if allowed_without_next_step(path):
+        return False
+    body = re.sub(r"<script\b[^>]*>.*?</script>", " ", html, flags=re.S | re.I)
+    main = re.search(r"<main\b.*?</main>", body, re.S)
+    if not main:
+        return True
+    inside = main.group(0)
+    heading = inside.find("</h1>")
+    # A part that waits on a slow read is streamed after </main>, in hidden blocks, and moved into place by the browser.
+    streamed = body.find('<div hidden id="S:', main.end())
+    after = inside[heading + 1:] + (body[streamed:] if streamed >= 0 else "")
+    return not any(sign in after for sign in STEP_SIGNS)
+
+
 def repeated_heads(heads: dict[str, tuple[str, str]]) -> list[str]:
     """A title or description two addresses share: a search result can't tell them apart, and Google writes its own."""
     out: list[str] = []
@@ -334,6 +382,9 @@ def audit(base: str, path: str, lastmod: str | None = None, heads: dict[str, tup
     for hit in prose_em_dashes(html):
         out.append(f"{path}: em-dash in prose -> '{hit}'")
 
+    if missing_next_step(path, html):
+        out.append(f"{path}: no next step after its H1")
+
     if path in DATA_PAGES:
         if EMPTY_STATE in html:
             out.append(f"{path}: RENDERING ITS EMPTY STATE - data pipeline broken")
@@ -361,6 +412,7 @@ FIXES: tuple[tuple[str, str], ...] = (
     (r"^title ", "shorten the title to 60 characters with the brand"),
     (r"description", f"write a meta description of {DESC_MIN} to {DESC_MAX} characters"),
     (r"<h1", "give the page exactly one h1"),
+    (r"^no next step", "end the answer with a shared next step (NextTool or an alert), or list the page in NO_NEXT_STEP"),
     (r"^no canonical", "add alternates.canonical to the page's metadata"),
     (r"^em-dash", "rewrite the sentence without the dash"),
     (r"EMPTY STATE|no live figure", "check the data read behind the page and its ingest, then revalidate it"),

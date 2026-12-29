@@ -5,6 +5,7 @@
  * pictures and full text are on each entry's own page.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { withSocialCard } from "@/lib/socialCard";
@@ -71,7 +72,8 @@ export default function ChangelogPage() {
             corrections page
           </Link>
           .
-        </p>
+        </p>{" "}
+        <NextTool href="/perm-case-alerts">Get case updates by email</NextTool>
       </section>
     </>
   );

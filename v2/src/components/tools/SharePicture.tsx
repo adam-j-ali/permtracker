@@ -92,7 +92,7 @@ export function SharePicture({
   }
 
   return (
-    <div className={className}>
+    <div data-next-step className={className}>
       <TimelinePictureSvg layout={layout} label={alt} className="block h-auto w-full max-w-md border-2 border-border" />{" "}
       {state === "failed" ? (
         <p className="mt-3 text-base">This browser can&apos;t make the picture file. A screenshot of the picture works too.</p>

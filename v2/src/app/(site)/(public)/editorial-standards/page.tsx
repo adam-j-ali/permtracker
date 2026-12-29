@@ -11,6 +11,7 @@
  * capture scripts. Nothing says a person reviewed something they didn't.
  */
 
+import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -181,7 +182,8 @@ export default function EditorialStandardsPage() {
           pays to be shown, ranked or left out.
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">{NOT_LEGAL_SERVICES}</p>
-      </section>
+      </section>{" "}
+      <NextTool href="/perm-case-status">Check your case</NextTool>
     </div>
   );
 }

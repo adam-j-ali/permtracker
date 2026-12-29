@@ -65,7 +65,7 @@ export function EmailField({
  */
 export function AlertNote({ limit, id, className, inAccount = false }: { limit?: string; id?: string; className?: string; inAccount?: boolean }) {
   return (
-    <p id={id} className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
+    <p data-next-step id={id} className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
       {inAccount ? "" : "No account needed. "}You confirm by email first, and every email has a link that turns it off.{limit ? ` ${limit}` : ""}
     </p>
   );

@@ -25,7 +25,7 @@ export function BulletinNextStep({ className }: { className?: string }) {
 export function ConsulateNextStep({ className }: { className?: string }) {
   const links = consulateBoxLinks(usePathname() ?? "");
   return (
-    <section aria-label="Consulates and the National Visa Center" className={cn("object p-5 sm:p-6", className)}>
+    <section data-next-step aria-label="Consulates and the National Visa Center" className={cn("object p-5 sm:p-6", className)}>
       <h2 className={`text-balance ${CARD_TITLE}`}>Waiting on a visa interview?</h2>{" "}
       <p className="mt-2 text-base leading-relaxed">
         Each consulate&apos;s wait for an interview, what people who had theirs report, and the National Visa

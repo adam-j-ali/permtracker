@@ -44,7 +44,7 @@ export function SaveDatesAsCase({ dates, headingId, offer = savedCaseReminders(f
   return (
     // data-embed-hide: inside another site's page the offer would open the
     // app in their frame; the embed's own source line links here instead.
-    <section data-embed-hide aria-labelledby={headingId} className="border-t-2 border-border p-6 sm:p-8">
+    <section data-next-step data-embed-hide aria-labelledby={headingId} className="border-t-2 border-border p-6 sm:p-8">
       <div className="grid grid-cols-1 gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
         <div>
           <h3 id={headingId} className="font-heading text-xl font-bold leading-tight sm:text-2xl">

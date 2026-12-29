@@ -47,7 +47,7 @@ export default function ShareButtons({ title, url, sentence = false }: ShareButt
     "flex size-11 items-center justify-center border-input bg-card transition-[color,background-color,border-color,box-shadow,transform] hover:bg-accent active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border";
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div data-next-step className="flex flex-wrap items-center gap-3">
       <span className="font-heading text-sm font-bold text-muted-foreground">
         Share
       </span>{" "}

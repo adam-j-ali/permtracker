@@ -316,6 +316,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
 
   return (
     <form
+      data-next-step
       ref={formRef}
       method="get"
       action={FIND_PATH}
