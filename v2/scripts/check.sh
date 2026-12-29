@@ -107,6 +107,11 @@ else
   # calendar's mapper and the test holding them on every surface, named after neither, only ran on GitHub.
   names=$(git diff --name-only --diff-filter=d --relative "$base" | grep -E '^(src|convex|emails)/.*\.(ts|tsx)$' | grep -vE '\.test\.|\.stories\.|__tests__/|_generated/|/(page|layout|route|index|types)\.tsx?$' | sed -E 's#.*/([^/]+)\.tsx?$#\1#' | sort -u | paste -sd'|' -)
   [ -z "$names" ] || own=$(printf '%s\n' $own $(grep -rlE "from \"[^\"]*/($names)\"" --include='*.test.ts' --include='*.test.tsx' src convex || true) | sort -u)
+  # And one step further for a changed component: the tests of the components that draw it. A shared chart's column moved
+  # its readout, and the test of a card drawing that chart only ran on GitHub, after the push.
+  drawn=$(git diff --name-only --diff-filter=d --relative "$base" -- src/components | grep -E '\.tsx$' | grep -vE '\.test\.|\.stories\.|__tests__/|/(index|types)\.tsx$' | sed -E 's#.*/([^/]+)\.tsx$#\1#' | sort -u | paste -sd'|' -)
+  users=$([ -z "$drawn" ] || grep -rlE "from \"[^\"]*/($drawn)\"" --include='*.tsx' src | grep -vE '\.test\.|\.stories\.|/(page|layout)\.tsx$' | sed -E 's#.*/([^/]+)\.tsx$#\1#' | sort -u | paste -sd'|' -)
+  [ -z "$users" ] || own=$(printf '%s\n' $own $(grep -rlE "from \"[^\"]*/($users)\"" --include='*.test.tsx' src || true) | sort -u)
   # Every test that lists the source files itself, wherever it lives: found here, so a new one joins by being written.
   # A test that reads the tree through test-utils (which pages read a table, which links exist) counts the same.
   readers=$(grep -rlE 'readdirSync|globSync|git ls-files' --include='*.ts' test-utils | sed -E 's|.*/||; s|\.ts$||' | paste -sd'|' -)
