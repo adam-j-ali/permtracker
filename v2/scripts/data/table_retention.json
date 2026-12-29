@@ -708,6 +708,12 @@
    "by": "src/lib/db/uscisCaseStatus.ts",
    "fresh": "site: USCIS's own answer for one receipt, kept briefly and shown with the time it was asked"
   },
+  "main:uscis_asylum_office_months": {
+   "kind": "record",
+   "rule": "kept: a finished record, one row per asylum office and month (USCIS publishes none after December 2024)",
+   "by": "scripts/ingest_uscis_quarterly.py",
+   "fresh": "dataset:uscis-asylum-office-months"
+  },
   "main:uscis_eb_awaiting_visa": {
    "kind": "record",
    "rule": "kept: the record, one row per USCIS quarter (each quarter rewritten in place); it grows with the source's own activity",

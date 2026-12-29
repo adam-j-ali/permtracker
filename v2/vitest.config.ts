@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The USCIS page readers' year bound, the database client mocked (Dec 29 2026).
+  "src/lib/db/__tests__/uscisQuarterlyYears.test.ts",
   // Listing a relative's case in the chat, the Convex client mocked (Dec 28 2026).
   "src/lib/ai/__tests__/familyActions.test.ts",
   // The API's refusal of a date of birth in an address, server-only mocked (Dec 28 2026).

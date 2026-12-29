@@ -40,6 +40,8 @@ function listed(href: string, paths: Set<string>): boolean {
  * Terms keep (sections 4 and 6); "file" is one of the two downloads; "lookup" answers one case and holds no totals.
  */
 const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | "lookup"> = {
+  // A record that ends in December 2024, searched and downloaded on the site's own search.
+  "uscis-asylum-office-months": "agency",
   "perm-cases": "compilation",
   "pw-disclosure": "compilation",
   "lca-disclosure": "compilation",
