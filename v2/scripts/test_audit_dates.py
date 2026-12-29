@@ -46,6 +46,13 @@ def main() -> int:
     check(any("figures run to" in f for f in ap.check_dates("/x", ran, None)), "figures newer than the page's day are reported")
     check(ap.check_dates("/perm-employers/acme", ran, None) == [], "an employer's page is dated by its own cases")
     check(any("figures run to" in f for f in ap.check_dates("/perm-employers/browse/a", ran, None)), "a list of employers isn't")
+    day_on = WEBPAGE + SHOWN + "<p>Our sample through Oct 17, 2026.</p>"
+    alone = sorted(ap.dated_by_code_alone())
+    check(len(alone) > 50 and "/uscis-rfe-rates" not in alone and "/border-encounters" in alone, "the pages dated by their code alone are read")
+    check(ap.check_dates("/border-encounters", day_on, None) == [], "a build a day behind a page's figures passes")
+    check(any("figures run to" in f for f in ap.check_dates("/border-encounters", day_on, None, live=True)),
+          "on the live site a page dated by its code alone may print no newer figure")
+    check(ap.check_dates("/uscis-rfe-rates", day_on, None, live=True) == [], "a page dated by its source keeps the slack")
     check(ap.check_dates("/", WEBPAGE, None) == [], "the home page may carry its date in structured data alone")
     check(
         any("sitemap says" in f for f in ap.check_dates("/x", WEBPAGE + SHOWN, "2026-06-30")),

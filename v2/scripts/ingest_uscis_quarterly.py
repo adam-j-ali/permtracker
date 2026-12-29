@@ -150,6 +150,8 @@ from lib_gov_data import (  # noqa: E402
     USCIS_CRAWL_DELAY_S, RobotsDisallowed, fetch, log, quarter_end,
 )
 import uscis_asylum  # noqa: E402
+import uscis_i140_places  # noqa: E402
+import uscis_fear  # noqa: E402
 import uscis_i407  # noqa: E402
 import uscis_older  # noqa: E402
 from lib_uscis_sheets import (  # noqa: E402
@@ -183,7 +185,7 @@ from lib_uscis_sheets import (  # noqa: E402
     workbook_sheets,
 )
 from lib_db import (  # noqa: E402
-    Database, et_today, insert_rows, note_pages_changed, query_rows, read_doc, record_run, rows_of, stamp_freshness,
+    Database, et_today, held_as_of, insert_rows, note_pages_changed, query_rows, read_doc, record_run, rows_of, stamp_freshness,
     write_doc,
 )
 
@@ -2107,8 +2109,12 @@ def expiry_month(serial: str, name: str) -> str:
 
     USCIS types "Mar-24" for March 2024, and in seven of its first twelve files Excel took that for March 24 of the
     year it was typed: the cell holds 2024-03-24, and "Feb-27" is held as 2025-02-27. So a day other than the 1st
-    is the year.
+    is the year. The FY2022 and FY2023 csv files write it out, "Mar-24" or "24-Mar".
     """
+    if typed := re.fullmatch(r"(?:(?P<a>[A-Z][a-z]{2})-(?P<b>\d\d)|(?P<c>\d\d)-(?P<d>[A-Z][a-z]{2}))", serial):
+        month = next((n for full, n in MONTHS.items() if full.startswith(typed["a"] or typed["d"])), None)
+        if month:
+            return f"20{typed['b'] or typed['c']}-{month:02d}"
     if not re.fullmatch(r"\d{5}", serial):
         raise Refusal(f"{name}: {serial!r} is not a month")
     d = dt.date(1899, 12, 30) + dt.timedelta(days=int(serial))
@@ -2124,7 +2130,21 @@ def check_expiry_months(months: list[str], listed: Listed) -> None:
         raise Refusal(f"{listed.name}: the expiry months read {months[:3]} to {months[-1:]}, not a run from the quarter's end")
 
 
-def parse_daca_active(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+def parse_older_daca(listed: Listed, rows: list[dict[int, str]]) -> Parsed:
+    """FY2022 and FY2023 came as a csv a table (or a few), each laid out as the workbook's sheets are. The quarter is
+    the day the file prints, since the names mislead (a "FY22" file can be any of the year's quarters).
+    """
+    starts = [i for i, r in enumerate(rows) if norm(r.get(0)).startswith("Count of Active DACA Recipients")]
+    printed = next((d for r in rows[:6] if (d := as_of_date(norm(r.get(0))))), None)
+    if not starts or not printed:
+        raise Refusal(f"{listed.name}: no count of active recipients with its day")
+    end = dt.date.fromisoformat(printed)
+    fy, quarter = end.year + (end.month >= 10), (end.month + 2) % 12 // 3 + 1
+    sections = [(f"table {n + 1}", rows[a:b]) for n, (a, b) in enumerate(zip(starts, [*starts[1:], len(rows)]))]
+    return parse_daca_active(sections, Listed(listed.kind, fy, quarter, listed.name, listed.url), whole=False)
+
+
+def parse_daca_active(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed, *, whole: bool = True) -> Parsed:
     """People with DACA on the quarter's last day, rounded to the ten, each way USCIS counts them."""
     p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
     name, end = listed.name, quarter_end(listed.fy, listed.quarter)
@@ -2177,7 +2197,7 @@ def parse_daca_active(sheets: list[tuple[str, list[dict[int, str]]]], listed: Li
         # Each row is rounded to the ten, so the sum may be off by five a row, plus the few people behind each D.
         # The expiry table sets its total's footnote apart ("TOTAL 1"), so both spellings are the total.
         reconcile_total(p, breakdown, slack=5 * len(got))
-    want = {"expiration_month", "age", *DACA_ACTIVE_TABLES.values()}
+    want = {"expiration_month", "age", *DACA_ACTIVE_TABLES.values()} if whole else set(totals)
     missing = want - set(totals) - ({"metro_area"} if (listed.fy, listed.quarter) in DACA_METRO_FAULT else set())
     # FY2024 Q4's ages total 537,726 where every other table prints it rounded, 537,730.
     if missing or None in totals.values() or max(totals.values()) - min(totals.values()) > 5:
@@ -2412,11 +2432,18 @@ TABLES: dict[str, tuple[str, list[str]]] = {
 
 # Historical records kept in tables of their own, one module each: read with --local only, replaced by their own key
 # (never by quarter), and stamped with the newest period they hold and no age limit, since USCIS adds nothing to them.
-RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum, uscis_i407)}
+RECORD_FAMILIES = {family.KIND: family for family in (uscis_asylum, uscis_fear, uscis_i407, uscis_i140_places)}
 
 
-def records_identify(name: str) -> tuple[str, int, int] | None:
-    return next((got for family in RECORD_FAMILIES.values() if (got := family.identify(name))), None)
+def records_identify(name: str) -> list[tuple[str, int, int]]:
+    """Every record family a file belongs to: a year-to-date workbook carries two families' sheets."""
+    return [got for family in RECORD_FAMILIES.values() if (got := family.identify(name))]
+
+
+def load_key(item: Listed) -> str:
+    """A file's name in the record of what's loaded; a second family read from the same file is kept beside it."""
+    families = records_identify(item.name)
+    return f"{item.name}#{item.kind}" if item.kind in RECORD_FAMILIES and families[0][0] != item.kind else item.name
 
 
 def ensure_tables(db: Database) -> None:
@@ -2503,6 +2530,11 @@ def store(db: Database, p: Parsed) -> int:
         if p.kind in FIGURE_FAMILIES:
             # One table for ten reports: each replaces only its own family's quarter.
             where, args = where + " AND family = ?", [*args, p.kind]
+            if uscis_older.identify(p.name):
+                # An older quarter came a file a table: each replaces only its own.
+                tables = sorted({r["breakdown"] for r in p.rows})
+                where += f" AND breakdown IN ({', '.join('?' for _ in tables)})"
+                args += tables
             named, filled = ["family", *named], [[p.kind, *row] for row in filled]
         db.execute(f"DELETE FROM {table} WHERE {where}", args)
         insert_rows(db, table, named, filled)
@@ -2752,6 +2784,10 @@ def read_ahead(items: list[Listed], read) -> Ahead:
 def parse_older(listed: Listed, blob: bytes) -> Parsed:
     """A file in an older layout (uscis_older). FY2022 and FY2023's all-forms csv is the current layout."""
     path = pathlib.Path(listed.url)
+    if listed.kind == "daca_active":
+        rows = (uscis_older.daca_pdf_rows(uscis_older.pdf_text(path)) if path.suffix.lower() == ".pdf"
+                else csv_rows(blob))
+        return parse_older_daca(listed, rows)
     if listed.kind == "eb_awaiting":
         if path.suffix.lower() == ".pdf":
             raise Refusal(f"{listed.name}: the awaiting-a-visa table is read from its csv only")
@@ -2800,9 +2836,8 @@ def local_listing(directory: pathlib.Path) -> list[Listed]:
     for path in sorted(directory.iterdir()):
         if path.suffix.lower() == ".pdf" and path.stem.lower() in spreadsheets:
             continue
-        ident = identify(path.name) or uscis_older.identify(path.name) or records_identify(path.name)
-        if ident:
-            kind, fy, q = ident
+        ident = identify(path.name) or uscis_older.identify(path.name)
+        for kind, fy, q in [ident] if ident else records_identify(path.name):
             out.append(Listed(kind, fy, q, path.name, str(path)))
     return sort_listed(out)
 
@@ -2895,17 +2930,6 @@ def stamp_moves_forward(held: str | None, run: str) -> bool:
     return held is None or run >= held
 
 
-def held_as_of(db: Database, dataset: str) -> str | None:
-    """The as-of day the health check holds for a dataset, or None when it holds none yet."""
-    try:
-        got = rows_of(db.execute("SELECT as_of FROM data_freshness WHERE dataset = ?", [dataset]))
-    except Exception as exc:  # noqa: BLE001 - only "no such table" is an honest empty
-        if "no such table" in str(exc).lower():
-            return None
-        raise
-    return str(got[0][0]) if got and got[0][0] else None
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--local", help="Parse the quarterly workbooks in this directory instead of discovering")
@@ -2957,18 +2981,18 @@ def main(argv: list[str] | None = None) -> int:
     newest_as_of: dict[str, str] = {}
     forms_cache: dict[tuple[int, int], list[dict]] = {}
     if not args.force:
-        for item in [i for i in listed if i.name not in loads]:
+        for item in [i for i in listed if load_key(i) not in loads]:
             newer = newer_version_held(item.name, loads)
             if newer:
                 log(f"  {item.name}: {newer}, which corrects it, is already loaded; left alone")
                 listed.remove(item)
-    due = [item for item in listed if args.force or item.name not in loads]
+    due = [item for item in listed if args.force or load_key(item) not in loads]
     # The kinds that refuse a lost row are parsed before anything is stored, so each quarter's next one
     # can witness a retirement even in a database that holds no later quarter (drift_witness).
     ahead = read_ahead([item for item in due if item.kind in DRIFT_REFUSES], read)
     for item in listed:
-        if not args.force and item.name in loads:
-            log(f"  {item.name}: already loaded {loads[item.name].get('loadedOn', '')}; skipping")
+        if not args.force and load_key(item) in loads:
+            log(f"  {item.name}: already loaded {loads[load_key(item)].get('loadedOn', '')}; skipping")
             prior = "" if item.kind in RECORD_FAMILIES else quarter_end(item.fy, item.quarter)
             if prior > newest_as_of.get(item.kind, ""):
                 newest_as_of[item.kind] = prior
@@ -2997,7 +3021,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         written += n
         loaded_names.append(item.name)
-        loads[item.name] = {"kind": item.kind, "fy": item.fy, "quarter": item.quarter,
+        loads[load_key(item)] = {"kind": item.kind, "fy": item.fy, "quarter": item.quarter,
                             "rows": n, "asOf": as_of, "loadedOn": et_today()}
         write_doc(db, LOADS_DOC, loads)
         log(f"    stored {n:,} rows")
@@ -3097,7 +3121,10 @@ def newer_printing_held(db: Database, p: Parsed) -> str | None:
         return None
     table = TABLES[p.kind][0] if p.kind in TABLES else {"all_forms": "uscis_form_quarters",
                                                         "i485_offices": "uscis_i485_offices"}[p.kind]
-    held = db.scalar(f"SELECT source_file FROM {table} WHERE fy = ? AND quarter = ? LIMIT 1", [p.fy, p.quarter])
+    # The families share a table, so another family's file says nothing about this one's quarter.
+    family = " AND family = ?" if p.kind in FIGURE_FAMILIES else ""
+    held = db.scalar(f"SELECT source_file FROM {table} WHERE fy = ? AND quarter = ?{family} LIMIT 1",
+                     [p.fy, p.quarter, *([p.kind] if family else [])])
     return str(held) if held and identify(str(held)) else None
 
 

@@ -2293,6 +2293,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Costanera_Center_at_evening.jpg",
     "alt": "Santiago, Chile, at dusk, with its tallest tower in front of the snowy Andes"
   },
+  "guides/n-400-good-moral-character": {
+    "photo": {
+      "file": "craters-of-the-moon-oath-2017.jpg",
+      "focus": [
+        0.62,
+        0.35
+      ]
+    },
+    "credit": "Photo: CratersoftheMoonNPS / Wikimedia Commons, Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Administering_the_oath_(36987622313).jpg",
+    "alt": "A man in a dark suit raises his right hand at a lectern to lead the citizenship oath, and the people in front of him raise theirs"
+  },
   "guides/new-n-400-form": {
     "photo": {
       "file": "lassen-naturalization-stage.jpg",
@@ -2672,5 +2684,10 @@
     "drawing": "map",
     "credit": "Drawing: PERM Tracker",
     "alt": "A folded map with a pin and a route"
+  },
+  "changelog/visa-interview-waits-by-country": {
+    "drawing": "signpost",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A signpost with three arrows"
   }
 }

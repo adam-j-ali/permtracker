@@ -107,6 +107,12 @@ const stamp = (at: number | string | null | undefined): number | null => (Number
 
 const dayOf = (at: number | null): string | null => (at === null ? null : easternDay(at));
 
+/** The newest day among the datasets whose names start with `prefix`. */
+function newestOf(held: Awaited<ReturnType<typeof getFreshness>>, prefix: string): string | null {
+  const days = Object.entries(held).flatMap(([dataset, f]) => (dataset.startsWith(prefix) && f?.asOf ? [f.asOf] : []));
+  return days.sort().at(-1) ?? null;
+}
+
 const text = (v: number | string | null | undefined): string | null => (v ? String(v) : null);
 
 function programsReadAt(json: number | string | null | undefined): Pick<LiveTimes, "pwd" | "lca" | "seasonal"> {
@@ -115,7 +121,7 @@ function programsReadAt(json: number | string | null | undefined): Pick<LiveTime
 }
 
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [own, sweep, corpus, consular, visaWaits, nvc, wageCases, checks] = await Promise.all([
+  const [own, sweep, corpus, consular, visaWaits, nvc, wageCases, debarments, policy, checks] = await Promise.all([
     ownValues(),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
@@ -123,12 +129,14 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
     safely("visaWaits", async () => (await getFreshness())["visa-wait-times"]?.asOf ?? null),
     safely("nvc", async () => (await getFreshness())["nvc-timeframes"]?.asOf ?? null),
     safely("wageCases", async () => (await getFreshness())["whd-cases"]?.asOf ?? null),
+    safely("debarments", async () => (await getFreshness())["debarments"]?.asOf ?? null),
+    safely("policy", async () => newestOf(await getFreshness(), "policy-")),
     safely("checks", getCheckTimes),
   ]);
   const reported = stamp(own.reported);
   const uscisSample = text(own.sampleDay);
   return {
-    sweep, corpus, consular, visaWaits, nvc, wageCases, uscisSample,
+    sweep, corpus, consular, visaWaits, nvc, wageCases, debarments, policy, uscisSample,
     dol: text(own.dol),
     bulletin: dayOf(stamp(own.bulletin)),
     refusals: text(own.refusals),

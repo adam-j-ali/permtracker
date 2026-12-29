@@ -39,7 +39,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { replay, type LineReplay } from "@/lib/n400Line";
 import { countryMonths, countsFor, N400_CIVILIAN, officeQuarters } from "@/lib/n400Offices";
-import { rangeWords } from "@/lib/n400Words";
+import { filedMonthWords } from "@/lib/n400Words";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -131,7 +131,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
     {
       q: `How long does an N-400 take in ${place}?`,
       a: own
-        ? `USCIS posts ${monthsPhrase(own.posted!)} for ${theOffice(office)}, as of ${postedDay}: the time within which it finished 8 in 10 of the citizenship applications it decided lately.${newestMonth ? ` For a case filed in ${monthYear(newestMonth.month)}, the office's own counts point to a decision ${rangeWords(newestMonth.line).replace(/^\w/, (c) => c.toLowerCase())}.` : ""}`
+        ? `USCIS posts ${monthsPhrase(own.posted!)} for ${theOffice(office)}, as of ${postedDay}: the time within which it finished 8 in 10 of the citizenship applications it decided lately.${newestMonth ? ` ${filedMonthWords(newestMonth.line, newestMonth.month)}` : ""}`
         : `USCIS posts no N-400 time for ${theOffice(office)} at the moment. Its quarterly counts are on this page.`,
     },
     ...(now

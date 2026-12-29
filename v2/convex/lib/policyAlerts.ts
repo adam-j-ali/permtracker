@@ -21,6 +21,7 @@ const TYPES: Readonly<Record<string, { group: PolicyGroup; name: string }>> = {
   "OFLC announcement": { group: "agencies", name: "OFLC announcement" },
   "USCIS announcement": { group: "agencies", name: "USCIS announcement" },
   "Policy Manual update": { group: "agencies", name: "USCIS Policy Manual update" },
+  "Policy memorandum": { group: "agencies", name: "USCIS policy memo" },
   "Form update": { group: "agencies", name: "USCIS form update" },
   "DOL news release": { group: "agencies", name: "DOL news release" },
   "DOL OIG release": { group: "agencies", name: "DOL Inspector General release" },
