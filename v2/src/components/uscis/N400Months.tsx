@@ -1,7 +1,7 @@
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { CountryMonth, N400Line, N400Quarter } from "@/lib/n400Line";
-import { n400Line } from "@/lib/n400Line";
+import { estimateN400Line } from "@/lib/n400Line";
 import { nearlyAllDecided, rangeWords } from "@/lib/n400Words";
 import { cn } from "@/lib/utils";
 import { monthYear, shiftMonth } from "@convex/lib/months";
@@ -18,11 +18,11 @@ interface MonthRow {
 /** Each filing month still being decided here, oldest first, worked out for the middle of the month. */
 export function openMonths(quarters: readonly N400Quarter[], country: readonly CountryMonth[]): MonthRow[] {
   const newest = country.at(-1)?.month;
-  const now = newest ? n400Line(quarters, country, `${newest}-15`) : null;
+  const now = newest ? estimateN400Line(quarters, country, `${newest}-15`) : null;
   if (!newest || !now) return [];
   const rows: MonthRow[] = [];
   for (let month = shiftMonth(now.front, -BEFORE_FRONT); month <= newest; month = shiftMonth(month, 1)) {
-    const line = n400Line(quarters, country, `${month}-15`);
+    const line = estimateN400Line(quarters, country, `${month}-15`);
     if (line && !nearlyAllDecided(line)) rows.push({ month, line });
   }
   return rows;

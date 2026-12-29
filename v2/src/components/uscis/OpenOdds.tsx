@@ -7,6 +7,7 @@ import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { HundredPeople } from "@/components/uscis/HundredPeople";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
+import { FILED_PARAM } from "@/lib/filedMonths";
 import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { oddsLine, orderLine, perHundred, spanDays, startMonth, yearApart, type FormOdds, type OddsMonth, type OpenOddsDoc } from "@/lib/openOdds";
 import { formatShareOf } from "@convex/lib/format";
@@ -116,7 +117,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
         />{" "}
         {now.page ? (
           <p className="mt-2 text-base">
-            <Link href={now.page} className="link inline-flex min-h-11 items-center font-semibold">{`How long the ${now.form} takes`}</Link>
+            <Link href={`${now.page}?${FILED_PARAM}=${mine.month}#sample`} className="link inline-flex min-h-11 items-center font-semibold">{`When the ${now.form}s filed in ${month(mine.month)} are decided`}</Link>
           </p>
         ) : null}
       </section>{" "}

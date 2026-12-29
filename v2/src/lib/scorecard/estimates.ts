@@ -15,6 +15,16 @@ export const UNGRADED = {
     href: "/uscis-processing-times/i-140#queue",
     why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our USCIS sample has recorded only since November 29, 2026.",
   },
+  "month-ahead": {
+    name: "How many who filed when you did are decided in the months ahead",
+    href: "/uscis-processing-times/i-485#sample",
+    why: "The pace of the last weeks, carried forward for everyone who filed a form in one month. Each page prints how far off the sum is against the months filed before it. We keep every month's figures from November 30, 2026, so each answer can be graded once its months have passed.",
+  },
+  "n400-line": {
+    name: "When an N-400 is decided, by field office",
+    href: "/n400-by-field-office#checked",
+    why: "Three dates, at three speeds each office has really worked at. The page works out the same sum from past days and prints what it would have said beside what happened.",
+  },
   "uscis-posted": {
     name: "When will USCIS decide my case?",
     href: "/tools/uscis-case-inquiry",
@@ -69,6 +79,8 @@ export const ESTIMATORS: Record<string, Check> = {
   predictBulletinRelease: "daily-sample",
   estimateLevel: "own-page",
   estimateI140Queue: "i140-queue",
+  estimateMonthsAhead: "month-ahead",
+  estimateN400Line: "n400-line",
   estimateLine: "green-card-line",
   estimateScheduling: "consular-interview",
   estimatePending: "your-steps",

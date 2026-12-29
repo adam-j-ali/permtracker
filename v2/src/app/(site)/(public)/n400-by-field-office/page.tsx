@@ -25,7 +25,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getN400Counts } from "@/lib/db/n400Offices";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
-import { n400Line, replay, type LineReplay } from "@/lib/n400Line";
+import { estimateN400Line, replay, type LineReplay } from "@/lib/n400Line";
 import { countryMonths, N400_CIVILIAN, n400Place, officeQuarters, WHOLE_COUNTRY } from "@/lib/n400Offices";
 import { rangeWords } from "@/lib/n400Words";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -73,7 +73,7 @@ export default async function N400ByFieldOfficePage() {
 
   const newest = country.at(-1)?.month;
   const rows: N400OfficeRow[] = FIELD_OFFICES.map((o) => {
-    const line = counts && newest ? n400Line(officeQuarters(counts, o.code), country, `${newest}-15`) : null;
+    const line = counts && newest ? estimateN400Line(officeQuarters(counts, o.code), country, `${newest}-15`) : null;
     const year = line?.speeds.find((s) => s.key === "year");
     return [o.code, o.name, o.state, postedFor.get(o.code) ?? null, line?.front ?? null, line?.waiting ?? null, year ? Math.round(year.perMonth) : null];
   });
