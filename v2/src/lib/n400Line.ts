@@ -1,20 +1,22 @@
 /**
- * When a civilian N-400 filed on one day at one field office comes up, if the office decides cases in the order they
- * were filed: how many are ahead of it, and the day that line clears at three speeds the office has really worked at.
+ * When a civilian N-400 filed on one day at one field office is decided, at three speeds the office has really worked at.
  *
- * Two files of USCIS's own go in: its quarterly N-400 counts by field office (`uscis_n400_offices`) and its monthly
- * report to Congress (`uscis_monthly_forms`, the whole country). A quarter's counts are split into months by the
- * country's, because filings bunch: 169,159 people filed in October 2025 and 41,478 in November. The months since the
- * newest quarter are the country's, at the share the office had of that quarter.
+ * USCIS decides N-400s close to the order they were filed, and our own checks say how close: the share decided falls from
+ * nearly all of an old filing month to almost none of a new one, across about half a year of filings. That falling curve
+ * is the answer's shape. Three counts of USCIS's place it and move it: the months it received and decided for the whole
+ * country (its monthly report), and each office's received, decided and waiting by quarter. The curve sits where the
+ * office's waiting count puts it, then slides along the line as the office decides cases.
  *
- * It's a line's arithmetic, never a promise: USCIS decides some cases early and holds others back (the sample's share
- * by filing month says how many), and an office's speed changes. So the answer is always the three days together, and
- * `replay` runs the same sum from an earlier quarter, which is what shows how far off it can be.
+ * Two checks on Dec 29 2026: the waiting share of each month times USCIS's receipts came to 897,642 against USCIS's own
+ * 898,828 pending; and the filing month each office has half finished, worked out from its counts alone, sat a median
+ * 14.75 months back against the 15.25 USCIS posts for the median office.
+ *
+ * It's never one date: an office's speed changes, and `replay` says how far off the same sum was from an earlier day.
  *
  * Plain module.
  */
 
-import { shiftMonth } from "@convex/lib/months";
+import { ISO_MONTH_RE, monthFromIndex, monthIndex } from "@convex/lib/months";
 
 /** One office's civilian counts for one quarter; a cell USCIS withholds is null. */
 export interface N400Quarter {
@@ -25,153 +27,245 @@ export interface N400Quarter {
   pending: number | null;
 }
 
-/** The whole country's N-400s in one month. */
+/** The whole country's N-400s in one month, and the share of that month's filings decided by now (our checks). */
 export interface CountryMonth {
   month: string;
   received: number;
   decided: number;
+  done: number;
 }
-
-interface FullQuarter {
-  end: string;
-  received: number;
-  decided: number;
-  pending: number;
-}
-
-type OfficeMonth = CountryMonth;
 
 export type SpeedKey = "now" | "year" | "before";
 
 export interface LineSpeed {
   key: SpeedKey;
-  /** Decisions a month. */
+  /** Decisions a month, and the first and last month they were counted over. */
   perMonth: number;
-  /** The first and last month it was measured over. */
   from: string;
   to: string;
-  /** The month the line reaches the filing day at this speed. */
-  reaches: string;
-  /** Months from the last counted day until then. */
-  months: number;
+  /** The month a quarter, half and four in five of those still waiting from the filing day are decided by; null past the sum's reach. */
+  quarter: string | null;
+  half: string | null;
+  most: string | null;
 }
 
 export interface N400Line {
-  /** Cases filed before this one and still waiting at the end of `countedTo`; 0 when the line has passed the day. */
+  /** Cases filed before the day and still waiting at the end of `countedTo`. */
   ahead: number;
-  /** Every civilian case waiting at the office in the newest quarter, and that quarter's last day. */
+  /** Every civilian case waiting here then. */
   waiting: number;
+  /** The filing month this office has half finished. */
+  front: string;
+  /** Of the cases filed here that day, the share decided already. */
+  done: number;
   quarterEnd: string;
-  /** The last month the count carries: USCIS's newest monthly report. */
+  /** The last month counted: USCIS's newest monthly report. */
   countedTo: string;
-  /** Soonest first; empty when the line has passed the day. */
+  /** Soonest first. */
   speeds: LineSpeed[];
 }
 
-/** An average month, in days. */
-const MONTH_DAYS = 30.4375;
 const YEAR = 12;
+/** Past this the sum says nothing: no office's speed holds for ten years. */
+const REACH_MONTHS = 120;
+const QUARTER_MONTHS = 3;
 
 const daysIn = (month: string): number => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
-const sum = (rows: readonly OfficeMonth[], of: "received" | "decided"): number => rows.reduce((n, r) => n + r[of], 0);
-const quarterMonths = (end: string): string[] => [-2, -1, 0].map((d) => shiftMonth(end.slice(0, 7), d));
-const isFull = (q: N400Quarter): q is FullQuarter => q.received !== null && q.decided !== null && q.pending !== null;
+const total = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
+const mean = (xs: readonly number[]): number => total(xs) / xs.length;
 
-/** The newest run of quarters with every count printed and none missing between, oldest first. */
-function unbroken(quarters: readonly N400Quarter[]): FullQuarter[] {
-  const out: FullQuarter[] = [];
-  for (const q of [...quarters].sort((a, b) => b.end.localeCompare(a.end))) {
-    const next = out[0];
-    if (!isFull(q) || (next && shiftMonth(q.end.slice(0, 7), 3) !== next.end.slice(0, 7))) break;
-    out.unshift(q);
-  }
-  return out;
+/** The office month by month over the country's months, and the count waiting at the end of the last one. */
+interface OfficeMonths {
+  first: number;
+  received: number[];
+  decided: number[];
+  done: readonly number[];
+  waiting: number;
+  newest: string;
 }
 
-/** The office month by month, through the country's newest month. Null when a month of the country's is missing. */
-function officeMonths(quarters: readonly FullQuarter[], country: ReadonlyMap<string, CountryMonth>): OfficeMonth[] | null {
-  const out: OfficeMonth[] = [];
-  let share = { received: 0, decided: 0 };
-  for (const q of quarters) {
-    const months = quarterMonths(q.end).map((m) => country.get(m));
-    if (!months.every((m) => m !== undefined)) return null;
-    const [received, decided] = [sum(months, "received"), sum(months, "decided")];
-    if (received === 0 || decided === 0) return null;
-    share = { received: q.received / received, decided: q.decided / decided };
-    out.push(...months.map((m) => ({ month: m.month, received: m.received * share.received, decided: m.decided * share.decided })));
+/** The smallest or largest x in [lo, hi] where the rising `f` reaches `want`. */
+function solve(f: (x: number) => number, want: number, lo: number, hi: number): number {
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) < want) lo = mid;
+    else hi = mid;
   }
-  for (let m = shiftMonth(out.at(-1)!.month, 1); country.has(m); m = shiftMonth(m, 1)) {
-    const { received, decided } = country.get(m)!;
-    out.push({ month: m, received: received * share.received, decided: decided * share.decided });
-  }
-  return out;
-}
-
-/** The month `months` average months after the end of `month`. */
-function monthAfter(month: string, months: number): string {
-  const end = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0);
-  return new Date(end + months * MONTH_DAYS * 86_400_000).toISOString().slice(0, 7);
+  return (lo + hi) / 2;
 }
 
 /**
- * The line in front of a case filed on `filed`. Null when the office's newest quarter is withheld, or there isn't a
- * year of counts to measure a speed on.
+ * Each quarter shared into its months as the country's were, because filings bunch: 169,159 people filed in October 2025
+ * and 41,478 in November. A quarter USCIS withholds, and the months outside the office's quarters, take the nearest
+ * printed quarter's share of the country. Null when the newest four quarters aren't all printed.
  */
-export function n400Line(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): N400Line | null {
-  const run = unbroken(quarters);
-  const newest = run.at(-1);
-  const months = newest && officeMonths(run, new Map(country.map((m) => [m.month, m])));
-  if (!newest || !months || months.length < YEAR) return null;
+function officeMonths(quarters: readonly N400Quarter[], country: readonly CountryMonth[]): OfficeMonths | null {
+  const months = [...country].sort((a, b) => a.month.localeCompare(b.month));
+  const ordered = [...quarters].sort((a, b) => a.end.localeCompare(b.end));
+  const newest = ordered.at(-1);
+  if (!newest || newest.pending === null || months.length < YEAR || !months.every((m) => ISO_MONTH_RE.test(m.month))) return null;
+  const first = monthIndex(months[0]!.month);
+  if (months.some((m, i) => monthIndex(m.month) !== first + i)) return null;
+  const at = (end: string) => monthIndex(end) - first;
 
-  const [filedMonth, quarterMonth, countedTo] = [filed.slice(0, 7), newest.end.slice(0, 7), months.at(-1)!.month];
-  // Of the filing month's cases, the share that came in after this one.
-  const later = (m: OfficeMonth): number =>
-    m.month > filedMonth ? m.received : m.month < filedMonth ? 0 : m.received * (1 - (Number(filed.slice(8, 10)) - 1) / daysIn(m.month));
-  const waitingAtEnd = newest.pending + months.filter((m) => m.month > quarterMonth).reduce((n, m) => n + m.received - m.decided, 0);
-  const ahead = Math.max(0, Math.round(waitingAtEnd - months.reduce((n, m) => n + later(m), 0)));
+  const shares = ordered.flatMap((q) => {
+    const last = at(q.end);
+    const span = months.slice(Math.max(0, last - QUARTER_MONTHS + 1), last + 1);
+    if (q.received === null || q.decided === null || span.length < QUARTER_MONTHS) return [];
+    const [received, decided] = [total(span.map((m) => m.received)), total(span.map((m) => m.decided))];
+    return received > 0 && decided > 0 ? [{ last, received: q.received / received, decided: q.decided / decided }] : [];
+  });
+  const lastFour = Array.from({ length: YEAR / QUARTER_MONTHS }, (_, i) => at(newest.end) - i * QUARTER_MONTHS);
+  if (!lastFour.every((last) => shares.some((s) => s.last === last))) return null;
 
-  const speed = (key: SpeedKey, over: readonly OfficeMonth[]): LineSpeed[] => {
-    const perMonth = sum(over, "decided") / over.length;
-    if (over.length === 0 || perMonth <= 0) return [];
-    const away = ahead / perMonth;
-    return [{ key, perMonth, from: over[0]!.month, to: over.at(-1)!.month, reaches: monthAfter(countedTo, away), months: away }];
+  const shareAt = (i: number) => shares.find((s) => s.last >= i) ?? shares.at(-1)!;
+  const received = months.map((m, i) => m.received * shareAt(i).received);
+  const decided = months.map((m, i) => m.decided * shareAt(i).decided);
+  const since = at(newest.end) + 1;
+  return {
+    first,
+    received,
+    decided,
+    done: months.map((m) => m.done),
+    waiting: newest.pending + total(received.slice(since)) - total(decided.slice(since)),
+    newest: newest.end,
   };
-  const speeds = [
-    ...speed("now", months.filter((m) => quarterMonths(newest.end).includes(m.month))),
-    ...speed("year", months.slice(-YEAR)),
-    ...(months.length >= 2 * YEAR ? speed("before", months.slice(-2 * YEAR, -YEAR)) : []),
-  ];
-  return { ahead, waiting: newest.pending, quarterEnd: newest.end, countedTo, speeds: ahead === 0 ? [] : speeds.sort((a, b) => a.months - b.months) };
+}
+
+/** The curve over the office's own months: the share decided `at` a point of the line, once it has slid by `shift` months. */
+class Curve {
+  private readonly falling: number[];
+  constructor(private readonly o: OfficeMonths) {
+    // Kept falling: a month whose sample is a little ahead of the one before it doesn't turn the line round.
+    let low = 1;
+    this.falling = o.done.map((d) => (low = Math.min(low, d)));
+  }
+
+  private get last() {
+    return this.falling.length - 1;
+  }
+
+  at(x: number): number {
+    if (x <= 0) return this.falling[0]!;
+    // A month nobody has filed in yet: nothing is decided a month past the newest.
+    if (x >= this.last) return this.falling[this.last]! * Math.max(0, this.last + 1 - x);
+    const i = Math.floor(x);
+    return this.falling[i]! + (this.falling[i + 1]! - this.falling[i]!) * (x - i);
+  }
+
+  /** Where on the line the share decided is `share`; null when no part of it is that far along. */
+  where(share: number): number | null {
+    if (share > this.falling[0]!) return null;
+    return solve((x) => -this.at(x), -share, 0, this.last + 1);
+  }
+
+  /** Cases waiting here once the curve has slid by `shift`: more, the further back it sits. */
+  waiting(shift: number): number {
+    return total(this.o.received.map((r, i) => r * (1 - this.at(i + shift))));
+  }
+
+  /** Decisions that go to people who file later, over `months`, while the front reaches this far. */
+  toLater(shift: number, months: number): number {
+    const arriving = mean(this.o.received.slice(-YEAR));
+    let sum = 0;
+    for (let j = 1; j <= Math.min(months, -shift); j++) sum += arriving * this.at(this.last + j + shift);
+    return sum;
+  }
+}
+
+/** Months until the front has moved from `now` to `then`, given the months the office's decisions take to reach a count. */
+function monthsUntil(curve: Curve, waiting: number, then: number, monthsFor: (decisions: number) => number | null): number | null {
+  let months: number | null = monthsFor(Math.max(0, waiting - curve.waiting(then)));
+  // Later filers take a small share of each month, which lengthens it, which lets in a few more.
+  for (let i = 0; i < 8 && months !== null; i++) months = monthsFor(Math.max(0, waiting - curve.waiting(then)) + curve.toLater(then, months));
+  return months;
+}
+
+/** The filing day as a point on the line: a month's middle is its whole number. */
+const pointOf = (o: OfficeMonths, filed: string): number =>
+  monthIndex(filed) - o.first + (Number(filed.slice(8, 10)) - 0.5) / daysIn(filed) - 0.5;
+
+/** Null when the office's last year isn't all printed or there's no year of the country's months. */
+export function n400Line(quarters: readonly N400Quarter[], country: readonly CountryMonth[], filed: string): N400Line | null {
+  const o = officeMonths(quarters, country);
+  if (!o || o.waiting <= 0) return null;
+  const curve = new Curve(o);
+  const lastIndex = o.received.length - 1;
+  const shift = solve((s) => curve.waiting(s), o.waiting, -lastIndex, lastIndex);
+  const x = pointOf(o, filed);
+  const done = curve.at(x + shift);
+  const middle = curve.where(0.5);
+
+  const reached = (share: number, perMonth: number): string | null => {
+    const at = curve.where(done + (1 - done) * share);
+    const months = at === null ? null : monthsUntil(curve, o.waiting, at - x, (n) => n / perMonth);
+    return months === null || months > REACH_MONTHS ? null : monthFromIndex(o.first + lastIndex + Math.ceil(months));
+  };
+  const speed = (key: SpeedKey, from: number, to: number): LineSpeed[] => {
+    const over = o.decided.slice(Math.max(0, from), to);
+    if (from < 0 || over.length === 0) return [];
+    const perMonth = mean(over);
+    if (perMonth <= 0) return [];
+    return [{
+      key, perMonth, from: monthFromIndex(o.first + from), to: monthFromIndex(o.first + to - 1),
+      quarter: reached(0.25, perMonth), half: reached(0.5, perMonth), most: reached(0.8, perMonth),
+    }];
+  };
+  const end = lastIndex + 1;
+  const quarterTo = monthIndex(o.newest) - o.first + 1;
+  const before = total(o.received.map((r, i) => {
+    const share = Math.min(1, Math.max(0, x + 0.5 - i));
+    return r * share * (1 - curve.at(i + shift));
+  }));
+  return {
+    ahead: Math.round(before),
+    waiting: Math.round(o.waiting),
+    front: monthFromIndex(o.first + Math.round((middle ?? 0) - shift)),
+    done,
+    quarterEnd: o.newest,
+    countedTo: monthFromIndex(o.first + lastIndex),
+    speeds: [
+      ...speed("now", quarterTo - QUARTER_MONTHS, quarterTo),
+      ...speed("year", end - YEAR, end),
+      ...speed("before", end - 2 * YEAR, end - YEAR),
+    ].sort((a, b) => b.perMonth - a.perMonth),
+  };
 }
 
 export interface LineReplay {
-  /** The day the sum is run from: a past quarter's last day, for someone who filed that day. */
+  /** A past quarter's last day, for someone who filed that day. */
   on: string;
-  /** Months until the line cleared, as the speed of the year before that day said it would. */
+  /** Months until half of those people were decided, as the speed of the year before said. */
   said: number;
-  /** Months it took; null when it still hadn't cleared by the last counted month. */
+  /** Months it took; null when it still hadn't happened by the last counted month. */
   took: number | null;
   /** Months between that day and the last counted one. */
   since: number;
 }
 
-/** The same sum run from the quarter ending `on`, beside what the office did afterwards. */
+/** The same sum from the quarter ending `on`, beside what the office's own decisions did afterwards. */
 export function replay(quarters: readonly N400Quarter[], country: readonly CountryMonth[], on: string): LineReplay | null {
-  const run = unbroken(quarters);
-  const months = run.length > 0 ? officeMonths(run, new Map(country.map((m) => [m.month, m]))) : null;
-  const then = run.find((q) => q.end === on);
-  const at = months?.findIndex((m) => m.month === on.slice(0, 7)) ?? -1;
-  if (!months || !then || at < YEAR - 1) return null;
-  const pace = sum(months.slice(at - YEAR + 1, at + 1), "decided") / YEAR;
-  if (pace <= 0) return null;
-  const after = months.slice(at + 1);
-  let [left, took]: [number, number | null] = [then.pending, null];
-  for (const [i, m] of after.entries()) {
-    if (m.decided >= left) {
-      took = i + left / m.decided;
-      break;
+  const whole = officeMonths(quarters, country);
+  const then = quarters.find((q) => q.end === on);
+  if (!whole || !then || then.pending === null) return null;
+  const cut = monthIndex(on) - whole.first + 1;
+  if (cut < YEAR || cut > whole.received.length) return null;
+  // Today's curve stood on that day: its shape is the one we've measured.
+  const o: OfficeMonths = { ...whole, received: whole.received.slice(0, cut), decided: whole.decided.slice(0, cut), done: whole.done.slice(-cut), waiting: then.pending };
+  const curve = new Curve(o);
+  const middle = curve.where(0.5);
+  if (middle === null) return null;
+  const pace = mean(o.decided.slice(-YEAR));
+  const after = whole.decided.slice(cut);
+  const real = (n: number): number | null => {
+    let left = n;
+    for (const [i, d] of after.entries()) {
+      if (d >= left) return i + left / d;
+      left -= d;
     }
-    left -= m.decided;
-  }
-  return { on, said: then.pending / pace, took, since: after.length };
+    return null;
+  };
+  const target = middle - (cut - 0.5);
+  const said = pace > 0 ? monthsUntil(curve, o.waiting, target, (n) => n / pace) : null;
+  return said === null ? null : { on, said, took: monthsUntil(curve, o.waiting, target, real), since: after.length };
 }
