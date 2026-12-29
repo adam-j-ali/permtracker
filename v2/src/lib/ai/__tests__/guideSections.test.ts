@@ -7,8 +7,8 @@ import { guideSections } from "../guideSections";
  * so a question that stops finding its guide is answered from memory again.
  */
 const OWNERS: [question: string, article: RegExp][] = [
-  ["Can I travel while my I-485 is pending?", /ead-and-advance-parole-timelines/],
-  ["I'm on H-1B, can I leave the US before my green card is approved?", /ead-and-advance-parole-timelines|priority-date-retrogressed/],
+  ["Can I travel while my I-485 is pending?", /travel-while-i-485-is-pending/],
+  ["I'm on H-1B, can I leave the US before my green card is approved?", /travel-while-i-485-is-pending/],
   ["Does my EAD get an automatic extension?", /ead-renewal-no-automatic-extension/],
   ["What if my priority date retrogresses after I file?", /priority-date-retrogressed-after-filing/],
   ["Can my employer make me pay the PERM attorney fees?", /perm-attorney-fees-employer-must-pay/],
@@ -23,7 +23,9 @@ describe("the assistant's guide sections", () => {
   });
 
   it("carries the exception for someone returning in H-1B or L-1 status", () => {
-    expect(guideSections("Can I travel while my I-485 is pending?").map((s) => s.text).join(" ")).toMatch(/H-1B or L-1 status: The trip doesn't abandon the I-485/);
+    for (const asked of ["Can I travel while my I-485 is pending?", "I'm on H-1B, can I leave the US before my green card is approved?"]) {
+      expect(guideSections(asked).map((s) => s.text).join(" "), asked).toMatch(/In H-1B or L-1 status, you can (?:leave the US and )?come back/);
+    }
   });
 
   it("reads a drawn figure as sentences, never as its code", () => {

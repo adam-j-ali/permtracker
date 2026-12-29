@@ -338,7 +338,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
     // Before any read: a search of the receipts while their indexes aren't built would scan millions of rows.
     const tables = tablesFor(query);
-    const built = await builtFor(query, tables);
+    const built = await sourced(SOURCE_NAMES[tables[0]!], builtFor(query, tables));
     if (tables.includes("uscis_search") && !receiptsBuilt(built?.uscis_search)) return receiptsBeingAdded();
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);

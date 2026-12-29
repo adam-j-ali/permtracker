@@ -75,10 +75,12 @@ took
 echo "== 5/6 eslint on the changed files"
 lintable=$( { git diff --name-only --relative "$base" 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u | grep -E '\.(ts|tsx|mts|cts|mjs|cjs|js|jsx)$' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
 if [ -n "$lintable" ]; then
+  # No cache: a rule that reads the app's folders (no-html-link-for-pages) changes its answer when a page is added, and a
+  # cached pass of an unchanged file hid two errors GitHub then found (Dec 29 2026).
   # --no-warn-ignored: a changed file eslint is told to skip (convex/_generated) is no warning of ours.
   # --max-warnings 0: a warning fails as an error does, as on GitHub (scripts/test_eslint_fails_on_warnings.py).
   # shellcheck disable=SC2086
-  pnpm exec eslint --cache --cache-location node_modules/.cache/eslint --no-warn-ignored --max-warnings 0 $lintable
+  pnpm exec eslint --no-warn-ignored --max-warnings 0 $lintable
 else
   echo "   nothing to lint"
 fi
@@ -112,6 +114,12 @@ else
   drawn=$(git diff --name-only --diff-filter=d --relative "$base" -- src/components | grep -E '\.tsx$' | grep -vE '\.test\.|\.stories\.|__tests__/|/(index|types)\.tsx$' | sed -E 's#.*/([^/]+)\.tsx$#\1#' | sort -u | paste -sd'|' -)
   users=$([ -z "$drawn" ] || grep -rlE "from \"[^\"]*/($drawn)\"" --include='*.tsx' src | grep -vE '\.test\.|\.stories\.|/(page|layout)\.tsx$' | sed -E 's#.*/([^/]+)\.tsx$#\1#' | sort -u | paste -sd'|' -)
   [ -z "$users" ] || own=$(printf '%s\n' $own $(grep -rlE "from \"[^\"]*/($users)\"" --include='*.test.tsx' src || true) | sort -u)
+  # And, when an article changed, the tests of what reads the articles: a rule moved to a new guide, and the assistant's
+  # questions stopped finding it, which only GitHub's run said.
+  if [ -n "$(git diff --name-only --relative "$base" -- content)" ]; then
+    reading=$(grep -rlE 'from "(@/lib|\.|\.\.)/content"' --include='*.ts' src/lib | grep -v __tests__ | sed -E 's#.*/([^/]+)\.ts$#\1#' | sort -u | paste -sd'|' -)
+    [ -z "$reading" ] || own=$(printf '%s\n' $own $(grep -rlE "from \"[^\"]*/($reading)\"" --include='*.test.ts' --include='*.test.tsx' src || true) | sort -u)
+  fi
   # Every test that lists the source files itself, wherever it lives: found here, so a new one joins by being written.
   # A test that reads the tree through test-utils (which pages read a table, which links exist) counts the same.
   readers=$(grep -rlE 'readdirSync|globSync|git ls-files' --include='*.ts' test-utils | sed -E 's|.*/||; s|\.ts$||' | paste -sd'|' -)

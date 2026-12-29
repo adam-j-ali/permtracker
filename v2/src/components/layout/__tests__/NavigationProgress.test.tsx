@@ -1,7 +1,10 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const nav = vi.hoisted(() => ({ pathname: "/uscis-case-status", search: "" }));
+const { nav, HERE } = vi.hoisted(() => {
+  const HERE = "/uscis-case-status";
+  return { HERE, nav: { pathname: HERE, search: "" } };
+});
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(nav.search),
@@ -15,8 +18,8 @@ function page() {
     <div>
       <NavigationProgress />
       <a href="/visa-refusals">Refusals</a>
-      <a href="/uscis-case-status">This page</a>
-      <a href="/uscis-case-status#how">A heading here</a>
+      <a href={HERE}>This page</a>
+      <a href={`${HERE}#how`}>A heading here</a>
       <a href="https://www.uscis.gov/">USCIS</a>
       <a href="/open-data/x.csv" download>
         A file
@@ -41,9 +44,9 @@ function page() {
 describe("NavigationProgress", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    nav.pathname = "/uscis-case-status";
+    nav.pathname = HERE;
     nav.search = "";
-    window.history.replaceState(null, "", "/uscis-case-status");
+    window.history.replaceState(null, "", HERE);
     // jsdom would navigate on a link's default action; the router does that in the app.
     document.addEventListener("click", (e) => e.preventDefault());
   });
