@@ -6,6 +6,7 @@
  * directory (perm_docs['eoir_hearing_links']). No person or case is named.
  */
 import { CrumbData } from "@/components/seo/CrumbData";
+import { courtRankWords } from "@/lib/courtAnswer";
 import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -145,7 +146,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         <PagePicture name="court" />{" "}
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${c.rank === 1 ? `the most of any of the ${courts.length} courts` : `the ${ordinal(c.rank)} most of ${courts.length} courts`}. It decided ${formatInt(decided)} in FY${fy}.`}
+          {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${courtRankWords(c.rank, courts.length, `any of the ${courts.length} courts`)}. It decided ${formatInt(decided)} in FY${fy}.`}
         </p>{" "}
         <CourtContact address={courtAddress(c)} phone={c.phone} className="mt-3 text-base" />{" "}
         <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
@@ -352,10 +353,4 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );
-}
-
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 }
