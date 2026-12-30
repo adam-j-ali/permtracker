@@ -76,7 +76,11 @@ n=$(( $(cat "$WD_ROOT/samples" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$WD_R
 busy=${BUSY:-0}
 [ -n "${CALM_FROM:-}" ] && [ "$n" -ge "$CALM_FROM" ] && busy=0
 i=0
-while [ "$i" -lt "$busy" ]; do i=$((i+1)); echo "$i (tokio) R 0 0 0 0 0 0 0 0 0 0 $((n * ${TICKS:-100})) 0" > "$WD_ROOT/proc/1/task/$i/stat"; done
+while [ "$i" -lt "$busy" ]; do
+  i=$((i+1)); f="$WD_ROOT/proc/1/task/$i/stat"
+  read -r -a was < "$f"
+  echo "$i (tokio) R 0 0 0 0 0 0 0 0 0 0 $((was[13] + ${TICKS:-100})) 0" > "$f"
+done
 echo "write_bytes: $((n * ${WRITTEN:-0}))" > "$WD_ROOT/proc/1/io"
 exit 0
 """
@@ -152,7 +156,7 @@ def stuck_writes() -> None:
         check("the jam's first minutes (5 threads): restarted at the first failed write", got == ["permtracker-db"], str(got))
         said = (root / "journal").read_text()
         check("...after writing down what ran by unit name, and the counters, to the journal",
-              all(w in said for w in ("5 busy threads", "running permtracker-uscis@quarterly.service",
+              all(w in said for w in ("500 ticks of processor, 20% of them one thread's", "running permtracker-uscis@quarterly.service",
                                       "connected permtracker-gsc.service", "counter libsql_server_writes_count 5"))
               and "python3" not in said and "admin-key" not in said, said)
         got = run(root, 1, DB_WRITE="locked", BUSY="53", TICKS="7", WRITTEN=JAM_WRITTEN)
@@ -171,7 +175,9 @@ def stuck_writes() -> None:
         check("the LCA database stuck the same way: restarted at once", got == ["permtracker-db-lca"], str(got))
 
     for name, env in (("a writer that's moving bytes waits", {"BUSY": "6", "WRITTEN": "8388608"}),
-                      ("one busy thread waits", {"BUSY": "1"}),
+                      ("one thread doing the work waits", {"BUSY": "1", "TICKS": "480"}),
+                      ("a healthy day's threads beside a write that waits (12 at work, a fifth of a processor)",
+                       {"BUSY": "12", "TICKS": "8"}),
                       ("signs on the first reading alone aren't enough", {"BUSY": "6", "CALM_FROM": "2"}),
                       ("a write that answers is left alone", {"BUSY": "6", "DB_WRITE": "ok"}),
                       ("an index build on the LCA database moves bytes: no restart",

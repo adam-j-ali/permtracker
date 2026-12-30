@@ -13,8 +13,10 @@
 # failed checks or the 30-minute limit (Dec 30 2026: its writers spun for 19
 # minutes, and again right after a restart). Its signs, after a failed write
 # check, on two 5-second readings in a row: almost nothing reaches the disk while
-# several of sqld's threads use the processor. Bytes moving means a slow writer
-# (an index build), which waits as before. Each database gets at most two such
+# sqld uses over half a processor, shared among its threads. Bytes moving, or one
+# thread doing most of the work, means a slow writer (an index build), which
+# waits as before. Counting busy threads says nothing: a healthy day's readings
+# have 12 threads at work, on a fifth of a processor between them. Each database gets at most two such
 # restarts in 30 minutes; after that only the usual rule, and repairs.log says
 # it stopped. Before any database restart the journal (journalctl -u
 # permtracker-watchdog) gets what was running by unit name alone (never a
@@ -39,12 +41,13 @@ mkdir -p /run/permtracker
 STATE=/run/permtracker/watchdog.state
 LOG=$H/repairs.log
 now=$(date +%s)
-# The signs of a stuck lock, over SAMPLE_S: under FLAT_BYTES written, and at
-# least BUSY_THREADS threads that each used BUSY_TICKS (hundredths of a second).
+# The signs of a stuck lock, over SAMPLE_S: under FLAT_BYTES written, SPIN_TICKS
+# of processor used (hundredths of a second; the jam of Dec 30 used about 420, a
+# healthy reading 84 to 98), and no thread with over TOP_PERCENT of it.
 SAMPLE_S=5
 FLAT_BYTES=1048576
-BUSY_THREADS=4
-BUSY_TICKS=5
+SPIN_TICKS=250
+TOP_PERCENT=60
 STUCK_WINDOW_S=1800
 STUCK_TRIES=2
 
@@ -99,15 +102,15 @@ keep_repairs() { # [line]
 
 signs='' stuck_names=' '
 sample() { # sqld's pid: one reading over SAMPLE_S
-  local wb wb2 before busy
+  local wb wb2 before used top
   wb=$(written "$1"); before=$(ticks "$1")
   sleep "$SAMPLE_S"
   wb2=$(written "$1")
-  busy=$(awk -v least="$BUSY_TICKS" 'NR == FNR { t[$1] = $2; next } ($1 in t) && $2 - t[$1] >= least { n++ } END { print n + 0 }' \
-         <(echo "$before") <(ticks "$1"))
+  read -r used top < <(awk 'NR == FNR { t[$1] = $2; next } ($1 in t) { d = $2 - t[$1]; sum += d; if (d > top) top = d }
+                            END { print sum + 0, sum ? int(100 * top / sum) : 0 }' <(echo "$before") <(ticks "$1"))
   [[ $wb =~ ^[0-9]+$ && $wb2 =~ ^[0-9]+$ ]] || return 1
-  signs="$busy busy threads, $(( (wb2 - wb) / 1024 )) KB written in $SAMPLE_S s"
-  [ $(( wb2 - wb )) -lt "$FLAT_BYTES" ] && [ "$busy" -ge "$BUSY_THREADS" ]
+  signs="$used ticks of processor, $top% of them one thread's, $(( (wb2 - wb) / 1024 )) KB written in $SAMPLE_S s"
+  [ $(( wb2 - wb )) -lt "$FLAT_BYTES" ] && [ "$used" -ge "$SPIN_TICKS" ] && [ "$top" -le "$TOP_PERCENT" ]
 }
 stuck() { # unit
   local pid
