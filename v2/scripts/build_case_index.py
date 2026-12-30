@@ -1226,9 +1226,10 @@ def nights_share(state: dict, name: str) -> int:
 
 
 def run_receipts_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, force: bool = False,
-                         log=print) -> tuple[dict[str, Tally], int]:
+                         log=print) -> tuple[dict[str, Tally], str]:
     """The receipts said to have changed, by key in bounded batches, then this night's share of all of them, so anything
-    missed is caught within ROTATION_NIGHTS. A changed rule file reads all of them, over as many nights as it takes."""
+    missed is caught within ROTATION_NIGHTS. A changed rule file reads all of them, over as many nights as it takes.
+    Answers its tallies, and what's left for the next night in words."""
     began, started = time.monotonic(), int(time.time() * 1000)
     state = read_doc(db, RECEIPT_STATE_KEY) or {}
     for part in ("cursor", "slices", "lap"):
@@ -1238,11 +1239,12 @@ def run_receipts_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: f
     check_room(db)
     fam = families()["uscis"]
     tallies: dict[str, Tally] = {}
-    after, told = "", 0
+    after, told, left = "", 0, ""
     while batch := receipts.waiting(db, started, after, RECEIPT_BATCH):
-        add_tallies(tallies, run_cases(db, batch, dry_run=False, watched_from_ms=watched_from_ms, unknown=unknown))
-        receipts.read_done(db, batch, started)
-        after, told = batch[-1], told + len(batch)
+        add_tallies(tallies, run_cases(db, [r for r, _ in batch], dry_run=False, watched_from_ms=watched_from_ms,
+                                       unknown=unknown))
+        receipts.read_done(db, batch)
+        after, told = batch[-1][0], told + len(batch)
         time.sleep(pause)
     log(f"uscis: {told:,} said to have changed, read by key")
 
@@ -1257,14 +1259,14 @@ def run_receipts_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: f
         while next_part(state, "uscis", read, WHOLE_CHUNK_SLICES).next:
             write_doc(db, RECEIPT_STATE_KEY, state)
             if time.monotonic() - began > RECEIPT_WHOLE_BUDGET_S:
-                log("uscis: the whole read goes on tomorrow night")
+                left = f"stopped at its {RECEIPT_WHOLE_BUDGET_S // 60} minutes, the whole read goes on the next night"
                 break
         else:
             state["whole"] = False
     else:
         next_part(state, "uscis", read, nights_share(state, "uscis"))
     write_doc(db, RECEIPT_STATE_KEY, state)
-    return tallies, 0
+    return tallies, left
 
 
 def run_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, force: bool = False,
@@ -1409,13 +1411,13 @@ def main(argv: list[str] | None = None, db=None) -> int:
     wanted = args.family.split(",") if args.family else list(DEFAULT_FAMILIES)
     if [f for f in wanted if f not in fams]:
         ap.error(f"the families are {', '.join(FAMILY_ORDER)}")
-    moved = 0
+    moved, left = 0, ""
     try:
         if "uscis" in wanted and not args.dry_run:
             receipts.ensure(db)
         if args.nightly and args.family:
-            tallies, moved = run_receipts_nightly(db, watched_from_ms=WATCHED_FROM_MS, unknown=unknown,
-                                                  pause=args.pause, force=args.force)
+            tallies, left = run_receipts_nightly(db, watched_from_ms=WATCHED_FROM_MS, unknown=unknown,
+                                                 pause=args.pause, force=args.force)
         elif args.nightly:
             got = run_nightly(db, watched_from_ms=WATCHED_FROM_MS, unknown=unknown, pause=args.pause, force=args.force)
             if got is None:
@@ -1450,7 +1452,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
     refused = {n: t.refused_deletes for n, t in tallies.items() if t.refused_deletes}
     note = "; ".join(f"{n} {t.built:,} built, {t.written:,} written, {t.deleted:,} deleted" for n, t in tallies.items())
     if not args.dry_run and not args.cases and not args.cases_file:
-        note += f"; {moved:,} moves added"
+        more = left if args.nightly and args.family else f"{moved:,} moves added"
+        note += f"; {more}" if more else ""
     if unknown:
         note += "; words the site doesn't list: " + ", ".join(f"{w} ({c:,})" for w, c in unknown.most_common(8))
     if refused:

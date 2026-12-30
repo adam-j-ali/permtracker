@@ -1005,6 +1005,8 @@ def check_receipts_night() -> None:
         def while_reading(*a, **k):
             time.sleep(0.002)
             m.execute("UPDATE uscis_sample_cases SET form = 'I-765' WHERE receipt = 'TST0000000002'")
+            # A load's saying carries the time it was written, and is seen only once the load commits.
+            m.execute("UPDATE receipt_changes SET at = 1")
             m.commit()
             return real(*a, **k)
 

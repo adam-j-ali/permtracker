@@ -2,10 +2,11 @@
 
 Triggers on the sample's three tables say it, so a change and its saying are one commit whatever wrote it, and a load
 stopped part way leaves nothing unsaid. A receipt is said when a column the index's row is made from differs. The day it
-was last checked isn't one of them: a page reads that from the sample's table as it's shown (src/lib/search/checkedDays.ts),
-so a receipt checked again with the same answer is never said. Nor is a move's decided day, which the row doesn't read.
+was last checked isn't one of them: a page reads that from the sample's table as it's shown (getCheckedDays,
+src/lib/db/uscisSample.ts), so a receipt checked again with the same answer is never said. Nor is a move's decided day, which the row doesn't read.
 
-The night run deletes what it has read, and only what was said before it started, so one said while it reads stays.
+The night run deletes the sayings it read, each by its own time: one said again while it reads stays, even by a load
+whose commit came after the read and whose time is earlier than the run's start.
 """
 from __future__ import annotations
 
@@ -69,22 +70,23 @@ def ensure(db) -> None:
             run_stmts(db, stmts, per_request=len(stmts), one_commit=True)
 
 
-def waiting(db, before_ms: int, after: str, limit: int) -> list[str]:
-    """The next receipts said before `before_ms`, in receipt order after `after`. A table that can't be read raises."""
-    return [str(r[0]) for r in query_rows(
-        db, f"SELECT receipt FROM {TABLE} WHERE receipt > ? AND at < ? ORDER BY receipt LIMIT ?", [after, before_ms, limit])]
+def waiting(db, before_ms: int, after: str, limit: int) -> list[tuple[str, int]]:
+    """The next receipts said before `before_ms` and when, in receipt order after `after`. A table that can't be read
+    raises."""
+    return [(str(r), int(at)) for r, at in query_rows(
+        db, f"SELECT receipt, at FROM {TABLE} WHERE receipt > ? AND at < ? ORDER BY receipt LIMIT ?", [after, before_ms, limit])]
 
 
-def read_done(db, receipts: list[str], before_ms: int) -> None:
-    for i in range(0, len(receipts), DELETE_CHUNK):
-        chunk = receipts[i:i + DELETE_CHUNK]
-        db.execute(f"DELETE FROM {TABLE} WHERE at < ? AND receipt IN ({','.join('?' * len(chunk))})",
-                   [before_ms, *chunk])
+def read_done(db, said: list[tuple[str, int]]) -> None:
+    for i in range(0, len(said), DELETE_CHUNK):
+        chunk = said[i:i + DELETE_CHUNK]
+        db.execute(f"DELETE FROM {TABLE} WHERE (receipt, at) IN (VALUES {','.join(['(?, ?)'] * len(chunk))})",
+                   [v for pair in chunk for v in pair])
 
 
 def forget(db, before_ms: int, batch: int) -> None:
     """A whole read of the receipts covers everything said before it started."""
     after = ""
     while got := waiting(db, before_ms, after, batch):
-        read_done(db, got, before_ms)
-        after = got[-1]
+        read_done(db, got)
+        after = got[-1][0]

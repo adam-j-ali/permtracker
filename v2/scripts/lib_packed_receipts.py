@@ -99,7 +99,7 @@ PACKED_COLUMNS: dict[str, str] = {
     "written": "INTEGER",
 }
 # The checked day's column stays (the site refuses a table without one it expects) and is never written: a page reads
-# that day from the sample's table (src/lib/search/checkedDays.ts).
+# that day from the sample's table (getCheckedDays, src/lib/db/uscisSample.ts).
 WRITTEN_COLUMNS = tuple(c for c in PACKED_COLUMNS if c != "checked")
 # What the view shows beside the words: the packed columns with no name of their own there.
 _BARE = tuple(c for c in PACKED_COLUMNS if c not in UNPACKED)
