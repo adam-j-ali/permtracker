@@ -34,7 +34,7 @@ describe("busiestHalf", () => {
   });
 
   it("prints every column's count while they fit, never a zero, then the tallest's and the last one's", () => {
-    const counts = (n: number[]) => [...render(<DaysColumns bins={{ width: 14, top: 14 * (n.length - 1), counts: n }} />).container.querySelectorAll(".day-count")].map((e) => e.textContent!.trim());
+    const counts = (n: number[]) => [...render(<DaysColumns bins={{ width: 14, top: 14 * (n.length - 1), counts: n }} />).container.querySelectorAll(".day-col")].map((e) => e.textContent!.trim()).filter(Boolean);
     expect(counts([2, 6, 0, 4])).toEqual(["2", "6", "4"]);
     expect(counts([1, 9, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5])).toEqual(["9", "5"]);
     expect(counts([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 9, 5])).toEqual(["9"]);

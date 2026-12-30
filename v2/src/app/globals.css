@@ -2364,10 +2364,11 @@ html.privacy-mask [data-private] ::placeholder {
   .report-rows > tr > td { @apply max-sm:whitespace-nowrap; }
   .report-rows > tr > td:nth-child(n + 4) { @apply hidden sm:table-cell; }
   .report-rows > tr > td:last-child { @apply whitespace-normal pr-0; }
-  .day-col { @apply relative flex h-full flex-1 items-end; }
-  .day-count { @apply absolute -top-6 left-1/2 -translate-x-1/2 font-bold tabular-nums text-foreground; }
-  .day-bar { @apply relative block w-full border-t-2 border-data-info-ink bg-chart-blue; }
-  .day-bar.day-bar-most { @apply bg-data-info; }
+  /* A column of DaysColumns: one element, its bar drawn after its count at --h. The count's line starts 22px above the
+     bar's top, whatever its height. */
+  .day-col { @apply relative flex h-full flex-1 flex-col items-center justify-end whitespace-nowrap font-bold tabular-nums text-foreground; }
+  .day-col-bar::after { content: ""; height: var(--h); margin-top: calc(1.5rem - 2px - 1lh); @apply block w-full shrink-0 border-t-2 border-data-info-ink bg-chart-blue; }
+  .day-col-most::after { @apply bg-data-info; }
   .bar-slot { @apply relative flex h-full items-end; }
   .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }
   .bar-name { @apply block overflow-visible whitespace-nowrap text-center; }
