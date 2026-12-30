@@ -80,7 +80,7 @@ def main() -> int:
     diverged: list[str] = []
     absent = 0
     for r in pre:
-        year_clause, args = "", [r["soc_code"]]
+        year_clause, args = "", [r["soc_code"], r["soc_code"]]
         if r["fiscal_year"] != "all":
             year_clause = " AND fiscal_year = ?"
             args.append(r["fiscal_year"])
@@ -90,7 +90,8 @@ def main() -> int:
             f"""WITH f AS (
                   SELECT wage FROM perm_cases
                    WHERE wage IS NOT NULL AND wage > 0 AND status = 'certified'
-                     AND soc_code = ?{year_clause}
+                     -- The group finds the rows (idx_pc_socg_st_dec); the code itself decides.
+                     AND substr(soc_code, 1, 7) = substr(?, 1, 7) AND soc_code = ?{year_clause}
                 ),
                 c AS (SELECT COUNT(*) AS n FROM f),
                 o AS (SELECT wage, ROW_NUMBER() OVER (ORDER BY wage) AS rn FROM f)

@@ -102,7 +102,7 @@ from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
 from lib_recruitment import recruitment_fields  # noqa: E402
 from lib_db import (  # noqa: E402
-    SLUG_WINDOWS, Database, add_missing_columns, canon, canon_hash, case_update, counted_slices, dicts_of, next_month,
+    LIVE_ROWS_PER_REQUEST, SLUG_WINDOWS, Database, add_missing_columns, canon, canon_hash, case_update, counted_slices, dicts_of, next_month,
     insert_rows, insert_stmts, month_thirds, months_between, nothing_read, record_run, rows_of, run_stmts, slug_window, stmt,
     write_doc,
 )
@@ -751,11 +751,11 @@ def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None,
                 whole.append(t)
             elif stored[1] != extras_of(t):
                 narrow.append(t)
-        stmts = list(insert_stmts("perm_cases_history", COLUMNS, whole))
+        stmts = list(insert_stmts("perm_cases_history", COLUMNS, whole, LIVE_ROWS_PER_REQUEST))
         for i in range(0, len(narrow), NARROW_ROWS):
             stmts.append(case_update("perm_cases_history", "case_number", EXTRA,
                                      [(t[0], *t[CORE:]) for t in narrow[i:i + NARROW_ROWS]]))
-        run_stmts(db, stmts, STMTS_PER_REQUEST)
+        run_stmts(db, stmts, per_request=1)
         written += len(whole) + len(narrow)
         log(f"    FY{fy}: {len(tuples):,} case rows, {len(whole):,} written whole, "
             f"{len(narrow):,} given the later fields only")

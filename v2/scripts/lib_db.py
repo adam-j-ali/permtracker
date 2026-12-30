@@ -25,6 +25,8 @@ from collections.abc import Iterable, Iterator, Sequence
 from itertools import islice
 from zoneinfo import ZoneInfo
 
+from lib_write_lock import write_turn
+
 
 def _lookup(name: str, path: str = ".env.local") -> str | None:
     value = os.environ.get(name)
@@ -64,6 +66,8 @@ DB_SETTINGS = {
     "search_path": ("DATABASE_SEARCH_LOCAL_PATH",),
     "main_file": ("DATABASE_LOCAL_PATH",),
     "lca_file": ("DATABASE_LCA_LOCAL_PATH",),
+    "main_lock": ("DATABASE_WRITE_LOCK",),
+    "lca_lock": ("DATABASE_LCA_WRITE_LOCK",),
 }
 
 # THE H-1B LCA FILINGS LIVE IN A DATABASE FILE OF THEIR OWN (Oct 19 2026). The
@@ -230,6 +234,11 @@ def lit(v):
 def stmt(sql: str, args: list | tuple = ()) -> dict:
     """One Hrana execute request for a pipeline; `args` are plain Python values."""
     return {"type": "execute", "stmt": {"sql": sql, "args": [lit(a) for a in args]}}
+
+
+# A request into a live table with many indexes holds this many rows: each row rewrites every index, Cloudflare ends a
+# request at 100 seconds, and other writers wait out each one. On a busy server 2,000 rows took longer (Dec 30 2026).
+LIVE_ROWS_PER_REQUEST = 200
 
 
 def run_stmts(db: "Database", stmts: Iterable[dict], per_request: int = 200, one_commit: bool = False) -> list[int]:
@@ -700,6 +709,8 @@ def transient_code(err) -> str | None:
 class Database:
     #: A home's database file, where reads are answered from it; see __init__.
     read_files: dict[str, str] = {}
+    #: A home's lock file, held around each write sent to its server; see lib_write_lock.
+    write_locks: dict[str, str] = {}
 
     def __init__(self, url: str | None = None, token: str | None = None,
                  lca_url: str | None = None, search_url: str | None = None, search_path: str | None = None):
@@ -718,6 +729,8 @@ class Database:
         # processor time (Dec 30 2026). Unset (every laptop and runner), or an explicit server, nothing changes.
         self.read_files = ({} if url else {home: path for home in ("main", "lca")
                                            if (path := db_setting(f"{home}_file", required=False))})
+        self.write_locks = ({} if url else {home: path for home in ("main", "lca")
+                                            if (path := db_setting(f"{home}_lock", required=False))})
 
     def _read_file_answer(self, requests: list[dict]) -> dict | None:
         """A read-only pipeline's answer from its database's file, or None to ask sqld."""
@@ -789,6 +802,12 @@ class Database:
             home = fallback.pop() if fallback else "main"
         return self.lca_url if home == "lca" and self.lca_url else self.url
 
+    def _write_lock(self, requests: list[dict], url: str) -> str | None:
+        """The lock file a request waits its turn on: None for a read, or when the setting isn't there."""
+        if not self.write_locks or reads_only(requests) or not any(request_sqls(requests)):
+            return None
+        return self.write_locks.get("lca" if url == self.lca_url else "main")
+
     def pipeline(self, requests: list[dict], *, timeout: int = 180,
                  retries: int = 4, retry_transient: bool = True, wait_when_locked: bool = False):
         """POST one Hrana pipeline, retrying only the transient failures.
@@ -812,6 +831,7 @@ class Database:
             return local
         body = json.dumps({"requests": requests}).encode()
         url = self.url_for(requests)
+        lock = self._write_lock(requests, url)
         last: BaseException | None = None
         attempt, busy = -1, False
         while (attempt := attempt + 1) < (max(retries, BUSY_ATTEMPTS) if busy and retries > 1 else retries):
@@ -827,7 +847,7 @@ class Database:
                 headers={"Authorization": f"Bearer {self.token}",
                          "Content-Type": "application/json"})
             try:
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                with write_turn(lock), urllib.request.urlopen(req, timeout=timeout) as resp:
                     out = json.loads(resp.read())
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 last = e
