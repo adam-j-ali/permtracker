@@ -98,12 +98,13 @@ export function redactIdentifiers(s: string): string {
 }
 
 /**
- * Pages whose address is itself a key: a recruitment record shared by link (src/app/share). Nothing from them goes
- * to PostHog, not even a page view: the address would carry the key, and the page shows a client's applicants.
+ * Pages whose address is itself a key: a recruitment record shared by link (src/app/share), and an app's request to
+ * sign in (/connect-app, which carries the app's one-time values). Nothing from them goes to PostHog, not even a page
+ * view: the address would carry the key, and the page shows a client's applicants or an account's address.
  * instrumentation-client.ts never starts PostHog on one (its flags request carries the address and passes no
  * before_send), and before_send drops any event that names one anyway.
  */
-const PRIVATE_PAGE = /^\/share(?:\/|$)/i;
+const PRIVATE_PAGE = /^\/(?:share|connect-app)(?:\/|$)/i;
 
 /** Whether a page's path is one of those pages. */
 export function isPrivatePath(path: string): boolean {

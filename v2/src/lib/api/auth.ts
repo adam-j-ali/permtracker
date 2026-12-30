@@ -1,6 +1,8 @@
 /**
  * Who is calling: a key's holder, or nobody in particular.
  *
+ * /mcp also takes a connected app's access token (convex/connectorTokens.ts). It's checked, kept and limited exactly
+ * as a key is, against its own Convex function; every other door refuses it as a key that isn't one.
  * A key arrives as `Authorization: Bearer pt_live_...` (or `X-API-Key`, for
  * clients that can only set a custom header). Never in the address: a key in
  * a URL ends up in logs and browser history. A `pt_test_` key is a sandbox
@@ -21,6 +23,7 @@ import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
 import { hashApiKey, parseApiKey } from "@convex/lib/apiKeyFormat";
+import { ACCESS_PREFIX, ACCESS_TOKEN_RE } from "@convex/lib/connectorRules";
 import { apiPlan, isApiScope, withWatchLimit, type ApiPlan, type ApiPlanId, type ApiScope } from "@convex/lib/apiPlans";
 import { checkedLabel } from "@/lib/time";
 
@@ -65,8 +68,15 @@ const MAX_MISSES = 5_000;
 const misses = new Map<string, number>();
 /** Unrecognised keys one address may have checked a minute; past it, refused without asking Convex. */
 export const MISSES_PER_ADDRESS_PER_MINUTE = 20;
+/**
+ * The same for apps' tokens, counted apart and far higher: the assistants call from a few addresses for everybody, and
+ * a token is 256 random bits, so the cost of a dead one is a Convex call and not a guess that might land.
+ */
+export const APP_MISSES_PER_ADDRESS_PER_MINUTE = 600;
 const MAX_ADDRESSES = 10_000;
 const missesByAddress = new Map<string, { start: number; n: number }>();
+/** An app token's refusal, whether it was never issued, has been ended or has run out. */
+export const CONNECTION_ENDED = "This connection has ended. Connect the app again.";
 
 function addressOf(request: Request): string {
   return request.headers.get("x-real-ip")?.trim() || "unknown";
@@ -82,13 +92,15 @@ function rememberMiss(keyHash: string, address: string, now: number): void {
   if (missesByAddress.size > MAX_ADDRESSES) missesByAddress.delete(missesByAddress.keys().next().value!);
 }
 
-function addressIsGuessing(address: string, now: number): boolean {
+function addressIsGuessing(address: string, limit: number, now: number): boolean {
   const seen = missesByAddress.get(address);
-  return !!seen && now - seen.start < 60_000 && seen.n >= MISSES_PER_ADDRESS_PER_MINUTE;
+  return !!seen && now - seen.start < 60_000 && seen.n >= limit;
 }
 
-async function verifyRemote(keyHash: string) {
-  return await fetchQuery(api.apiKeys.verify, { keyHash });
+async function verifyRemote(keyHash: string, appToken: boolean) {
+  return appToken
+    ? await fetchQuery(api.connectorTokens.verify, { tokenHash: keyHash })
+    : await fetchQuery(api.apiKeys.verify, { keyHash });
 }
 
 /** The key the request carries, or null when it carries none. */
@@ -105,12 +117,21 @@ export function presentedKey(request: Request): string | null {
   return header ? header.trim() : null;
 }
 
-export async function authenticate(request: Request, now = Date.now()): Promise<AuthOutcome> {
+export async function authenticate(request: Request, now = Date.now(), { apps = false } = {}): Promise<AuthOutcome> {
   const raw = presentedKey(request);
   if (!raw) return { ok: true, caller: { kind: "anonymous" } };
 
-  const parsed = raw.length <= 100 ? parseApiKey(raw) : null;
+  const appToken = apps && raw.startsWith(ACCESS_PREFIX);
+  const parsed = appToken
+    ? ACCESS_TOKEN_RE.test(raw)
+      ? { key: raw, sandbox: false }
+      : null
+    : raw.length <= 100
+      ? parseApiKey(raw)
+      : null;
+  const ended = { ok: false as const, code: "invalid_key" as const, message: CONNECTION_ENDED };
   if (!parsed) {
+    if (appToken) return ended;
     return {
       ok: false,
       code: "invalid_key",
@@ -119,23 +140,23 @@ export async function authenticate(request: Request, now = Date.now()): Promise<
   }
 
   const keyHash = await hashApiKey(parsed.key);
-  const unknown = { ok: false as const, code: "invalid_key" as const, message: "This key isn't recognised. Make a new one in Settings, under API keys." };
+  const unknown = appToken ? ended : { ok: false as const, code: "invalid_key" as const, message: "This key isn't recognised. Make a new one in Settings, under API keys." };
   const missedAt = misses.get(keyHash);
   if (missedAt !== undefined && now - missedAt <= TTL_MS) return unknown;
   let hit = cache.get(keyHash);
   if (!hit || now - hit.at > TTL_MS) {
-    const address = addressOf(request);
-    if (!hit && addressIsGuessing(address, now)) return unknown;
+    const address = appToken ? `app:${addressOf(request)}` : addressOf(request);
+    if (!hit && addressIsGuessing(address, appToken ? APP_MISSES_PER_ADDRESS_PER_MINUTE : MISSES_PER_ADDRESS_PER_MINUTE, now)) return unknown;
     let value: Verified;
     try {
-      value = await verifyRemote(keyHash);
+      value = await verifyRemote(keyHash, appToken);
     } catch (err) {
       // A key we couldn't check is neither accepted nor called invalid.
       console.error("[apiAuth] verify failed", err instanceof Error ? err.message : err);
       return {
         ok: false,
         code: "key_check_failed",
-        message: "We couldn't check your key just now. Try again in a minute.",
+        message: `We couldn't check your ${appToken ? "connection" : "key"} just now. Try again in a minute.`,
       };
     }
     if (!value) {
@@ -151,10 +172,11 @@ export async function authenticate(request: Request, now = Date.now()): Promise<
 
   const v = hit.value;
   if (!v) return unknown;
+  const expiresAt = typeof v.expiresAt === "number" ? v.expiresAt : null;
+  if (appToken && (v.revoked || (expiresAt !== null && now >= expiresAt))) return ended;
   if (v.revoked) {
     return { ok: false, code: "revoked_key", message: "This key was revoked. Make a new one in Settings, under API keys." };
   }
-  const expiresAt = typeof v.expiresAt === "number" ? v.expiresAt : null;
   if (expiresAt !== null && now >= expiresAt) {
     return {
       ok: false,

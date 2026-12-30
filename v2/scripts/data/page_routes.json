@@ -25,6 +25,7 @@
     "/compare",
     "/compare/[tracker]",
     "/compare/uscis-apps",
+    "/connect-app",
     "/consular-posts",
     "/consular-posts/[post]",
     "/contact",
@@ -197,6 +198,10 @@
     "/~offline"
   ],
   "added": {
+    "/connect-app": {
+      "day": "2026-12-29",
+      "reason": "Whether to let an app that asks use your account: the sign-in an AI assistant opens."
+    },
     "/tools/n400-physical-presence": {
       "day": "2026-12-29",
       "reason": "Have I been in the US enough days for the N-400, and did a long trip break my residence? /tools/n400-early-filing answers the first day the residence itself allows."

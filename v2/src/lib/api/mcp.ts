@@ -66,6 +66,7 @@ import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
 import { countToolCall } from "./toolUsage";
+import { SCOPE } from "@convex/lib/connectorRules";
 import { ANONYMOUS_ACCOUNT, chargeCalls, checkAllowance, countCall, takeMinute } from "./usage";
 
 /** Tool calls a minute from every caller without a key together, in one copy of the site. */
@@ -325,7 +326,26 @@ function outputSchema(ops: readonly EndpointDoc[]): StandardSchemaWithJSON {
   };
 }
 
-export function buildMcpServer(caller: ApiCaller): McpServer {
+/** What each tool says of signing in, while an app can: an account alone, or anyone and an account too. */
+const SIGNED_IN = { type: "oauth2", scopes: [SCOPE] };
+const securitySchemes = (accountOnly: boolean) => (accountOnly ? [SIGNED_IN] : [{ type: "noauth" }, SIGNED_IN]);
+
+/**
+ * A tool's input schema without its `$schema` line, which says the draft a schema is read as anyway. Said on every
+ * tool, it would take the list past its size limit once each also says what it needs of a sign-in.
+ */
+function unlabelled(schema: ReturnType<typeof inputSchema>): StandardSchemaWithJSON {
+  const standard = schema["~standard"];
+  const input: typeof standard.jsonSchema.input = (options) => {
+    const json = standard.jsonSchema.input(options);
+    delete json.$schema;
+    return json;
+  };
+  return { "~standard": { ...standard, jsonSchema: { ...standard.jsonSchema, input } } };
+}
+
+/** `signIn`: apps may sign in (src/lib/connector/open.ts), so the tools say which of them need it. */
+export function buildMcpServer(caller: ApiCaller, signIn = false): McpServer {
   const server = new McpServer(
     { name: "permtracker", title: "PERM Tracker", version: API_VERSION, websiteUrl: "https://permtracker.app/developers" },
     {
@@ -355,10 +375,11 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
       tool.name,
       {
         title: tool.title,
-        description: `${tool.description} Example: ${JSON.stringify(tool.example)}.`,
-        inputSchema: inputSchema(toolParams(tool, ops)),
+        description: `${(signIn && tool.signInDescription) || tool.description} Example: ${JSON.stringify(tool.example)}.`,
+        inputSchema: signIn ? unlabelled(inputSchema(toolParams(tool, ops))) : inputSchema(toolParams(tool, ops)),
         outputSchema: outputSchema(ops),
         annotations: readOnly,
+        ...(signIn ? { _meta: { securitySchemes: securitySchemes(tool.signInDescription !== undefined) } } : {}),
       },
       async (given) => {
         const { id, args } = operationOf(tool, given as ToolArgs);

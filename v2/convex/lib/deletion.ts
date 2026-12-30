@@ -7,6 +7,7 @@
  * @module
  */
 
+import { endConnectedApps } from "./connectorGrants";
 import { dropReminderRetries, dropRetries } from "./alertOutboxStore";
 import { stopListMail, type ListMailStopped } from "./listMailOff";
 import type { MutationCtx } from "../_generated/server";
@@ -381,6 +382,8 @@ export async function purgeAllUserData(
   for (const acct of apiAccounts) {
     await ctx.db.delete(acct._id);
   }
+
+  await endConnectedApps(ctx, userId);
 
   // Browsers signed in to the Chrome extension: their token hashes go with the account.
   const extensionSessions = await ctx.db

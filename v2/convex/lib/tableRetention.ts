@@ -150,6 +150,8 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   apiAccounts: { kind: "account", rule: "deleted with the account" },
   apiKeys: { kind: "account", rule: "deleted when revoked and with the account" },
   extensionSessions: { kind: "account", rule: "one row per browser signed in to the extension; deleted with the account" },
+  connectorGrants: { kind: "account", rule: "deleted by Remove, by ending the account's sessions, with the account, and 60 days after its last use (connectorApps.prune)" },
+  connectorCodes: { kind: "pruned", rule: "single-use codes, deleted a day after their minute (connectorApps.prune) and with the account" },
   extensionReceiptDays: {
     kind: "pruned",
     rule: "a week of day counters, the older ones deleted as a new day's row is made (extensionLink.lookUpReceipt)",

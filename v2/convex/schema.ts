@@ -3646,6 +3646,46 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
+   * Apps a person connected to their account (convex/connectorTokens.ts). Every code and token is kept only as its
+   * SHA-256. `familyHash` names the connection inside its refresh tokens; `appId` names it in the usage counts.
+   */
+  connectorGrants: defineTable({
+    userId: v.id("users"),
+    appId: v.string(),
+    clientId: v.string(),
+    scope: v.string(),
+    resource: v.string(),
+    createdAt: v.number(),
+    familyHash: v.string(),
+    accessHash: v.string(),
+    accessExpiresAt: v.number(),
+    refreshHash: v.string(),
+    refreshExpiresAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_access", ["accessHash"])
+    .index("by_family", ["familyHash"])
+    .index("by_refresh_expiry", ["refreshExpiresAt"]),
+
+  /** A yes not yet traded for tokens: one use, one minute, bound to the app, its address and its PKCE challenge. */
+  connectorCodes: defineTable({
+    userId: v.id("users"),
+    codeHash: v.string(),
+    clientId: v.string(),
+    redirectUri: v.string(),
+    challenge: v.string(),
+    scope: v.string(),
+    resource: v.string(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+    /** The connection this code made, ended if the code comes back. */
+    grantId: v.optional(v.id("connectorGrants")),
+  })
+    .index("by_hash", ["codeHash"])
+    .index("by_user", ["userId"])
+    .index("by_expiry", ["expiresAt"]),
+
+  /**
    * Browsers signed in to the Chrome extension (convex/extensionLink.ts). Only the SHA-256 of a session token is
    * kept; the token itself goes once to the extension that asked, through Chrome's own redirect. Signing out deletes
    * the row, and the next sign-in clears the account's expired ones.

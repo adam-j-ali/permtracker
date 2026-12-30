@@ -38,6 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
+import { ConnectedApps } from "./ConnectedApps";
 import { SettingsCard } from "./SettingsCard";
 import { PagedList } from "@/components/ui/paged-list";
 import { FIELD_BOX } from "@/lib/fieldBox";
@@ -142,6 +143,10 @@ export default function ApiKeysSection() {
   const atLimit = sandbox ? holding(true) >= plan.sandboxKeys : holding(false) >= plan.keys;
   const anyRotating = mine.keys.some((k) => keyState(k, now) === "rotating");
   const perKey = new Map((usage?.byKey ?? []).map((u) => [u.keyId, u]));
+  const lastUsed = (id: string) => {
+    const u = perKey.get(id);
+    return u?.lastAt ? checkedLabel(u.lastAt) : (u?.lastDay ?? null);
+  };
 
   const toggleScope = (s: ApiScope, on: boolean) =>
     setScopes((cur) => (on ? [...new Set([...cur, s])] : cur.filter((x) => x !== s || x === "read")));
@@ -250,7 +255,7 @@ export default function ApiKeysSection() {
           <PagedList listClassName="mb-6 divide-y divide-border border-y-2 border-border" items={mine.keys} noun="keys" label="Your API keys" render={(k) => {
               const u = perKey.get(k.keyId);
               const state = keyState(k, now);
-              const last = u?.lastAt ? checkedLabel(u.lastAt) : u?.lastDay ? u.lastDay : null;
+              const last = lastUsed(k.keyId);
               return (
                 <li key={k.keyId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
@@ -370,6 +375,8 @@ export default function ApiKeysSection() {
           )}
         </form>
       </SettingsCard>
+
+      <ConnectedApps lastUsed={lastUsed} />
 
       <SettingsCard
         title="Connect it"
