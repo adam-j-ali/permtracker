@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { addShiftTarget, noteShift } from "@/lib/shiftTarget";
 
+const moved = (value: number, node: Node) => ({
+  value,
+  hadRecentInput: false,
+  startTime: 4200,
+  sources: [{ node, previousRect: { y: 100 }, currentRect: { y: 340 } }],
+});
+
 describe("what an analytics event says moved", () => {
   it("names the element, never its text, a typed value or an attribute's value", () => {
     const box = document.createElement("input");
@@ -12,15 +19,15 @@ describe("what an analytics event says moved", () => {
     box.setAttribute("data-private", "typed-secret");
     box.setAttribute("aria-label", "typed-secret");
     box.textContent = "typed-secret";
-    noteShift({ value: 0.4, hadRecentInput: false, sources: [{ node: box }] });
+    noteShift(moved(0.4, box));
 
     const event = { event: "$web_vitals", properties: { $web_vitals_CLS_value: 0.4 } as Record<string, unknown> };
     addShiftTarget(event);
-    expect(event.properties.shift_moved).toBe("input#case.field.wide[data-private]");
+    expect(event.properties).toMatchObject({ shift_moved: "input#case.field.wide[data-private]", shift_seconds: 4, shift_down: 240, shift_translated: false });
 
     // An id with a digit in it can name a record.
     box.id = "row-j57a2";
-    noteShift({ value: 0.5, hadRecentInput: false, sources: [{ node: box }] });
+    noteShift(moved(0.5, box));
     addShiftTarget(event);
     expect(event.properties.shift_moved).toBe("input.field.wide[data-private]");
   });

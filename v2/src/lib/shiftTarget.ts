@@ -3,13 +3,18 @@
  * far a page jumped and not what jumped, and its attribution option holds on to page elements, so this keeps a short
  * description of the largest shift's element and nothing else: its tag, id, classes and the names of its `data-`
  * attributes. Never its text, a value or an address, and never an id with a digit in it: those can name a record.
+ * With it, how many seconds after the page opened it moved, how far down (up is negative), and whether the browser was
+ * translating the page: most of these jumps never happen for us, so the event has to say what was different.
  */
 const POOR_SHIFT = 0.1;
 const MAX_CLASSES = 4;
 const MAX_LENGTH = 120;
 
 /** The largest shift seen on this page load that no input explains. */
-let largest: { value: number; moved: string } | null = null;
+let largest: { value: number; moved: string; seconds: number; down: number; translated: boolean } | null = null;
+
+/** The classes Chrome's translation puts on the page while it's on. */
+const TRANSLATED = /\btranslated-(ltr|rtl)\b/;
 
 export function describeElement(el: Element): string {
   const id = el.id && !/\d/.test(el.id) ? `#${el.id}` : "";
@@ -21,14 +26,21 @@ export function describeElement(el: Element): string {
 type Shift = PerformanceEntry & {
   value: number;
   hadRecentInput: boolean;
-  sources?: ReadonlyArray<{ node?: Node | null }>;
+  sources?: ReadonlyArray<{ node?: Node | null; previousRect: Pick<DOMRectReadOnly, "y">; currentRect: Pick<DOMRectReadOnly, "y"> }>;
 };
 
-export function noteShift(entry: Pick<Shift, "value" | "hadRecentInput" | "sources">): void {
+export function noteShift(entry: Pick<Shift, "value" | "hadRecentInput" | "sources" | "startTime">): void {
   if (entry.hadRecentInput || (largest && entry.value <= largest.value)) return;
-  const node = entry.sources?.find((s) => s.node)?.node;
-  const el = node instanceof Element ? node : node?.parentElement;
-  if (el) largest = { value: entry.value, moved: describeElement(el) };
+  const source = entry.sources?.find((s) => s.node);
+  const el = source?.node instanceof Element ? source.node : source?.node?.parentElement;
+  if (!source || !el) return;
+  largest = {
+    value: entry.value,
+    moved: describeElement(el),
+    seconds: Math.round(entry.startTime / 1000),
+    down: Math.round(source.currentRect.y - source.previousRect.y),
+    translated: TRANSLATED.test(document.documentElement.className),
+  };
 }
 
 export function watchShifts(): void {
@@ -38,8 +50,14 @@ export function watchShifts(): void {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-/** Adds `shift_moved` to a page-speed event whose layout shift is over the line. */
+/** Adds `shift_moved` and what's known of the shift to a page-speed event whose layout shift is over the line. */
 export function addShiftTarget(event: { event?: string; properties?: Record<string, unknown> }): void {
   if (event.event !== "$web_vitals" || !largest || !event.properties) return;
-  if (Number(event.properties.$web_vitals_CLS_value) > POOR_SHIFT) event.properties.shift_moved = largest.moved;
+  if (!(Number(event.properties.$web_vitals_CLS_value) > POOR_SHIFT)) return;
+  Object.assign(event.properties, {
+    shift_moved: largest.moved,
+    shift_seconds: largest.seconds,
+    shift_down: largest.down,
+    shift_translated: largest.translated,
+  });
 }
