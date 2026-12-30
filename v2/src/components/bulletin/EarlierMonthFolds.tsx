@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
+
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
-import { Fragment } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures } from "@/components/ui/phone-table";
@@ -45,6 +46,26 @@ export function moveLabel(m: SameMonthMove): string {
     case "unavailable": return "unavailable";
     default: return "not listed";
   }
+}
+
+/**
+ * A row's moves, "2024 +61 days, 2025 held": plain text, each move held whole by its no-break spaces (a span a move
+ * was 1,900 elements on /visa-bulletin, and as many again in the page's data). A move that names a date is wider than
+ * a 320px phone's column, so it alone keeps a span, which `.move-list` lets wrap there.
+ */
+function movesList(moves: readonly SameMonthMove[]): ReactNode[] {
+  const out: ReactNode[] = [];
+  let run = "";
+  moves.forEach((m, i) => {
+    const text = `${m.bulletinMonth.slice(0, 4)} ${moveLabel(m)}`;
+    if (i > 0) run += ", ";
+    if (m.kind === "opened" || m.kind === "retrogressed-from-current") {
+      out.push(run, <span key={m.bulletinMonth}>{text}</span>);
+      run = "";
+    } else run += text.replaceAll(" ", "\u00a0");
+  });
+  out.push(run);
+  return out;
 }
 
 export interface EarlierMonthSection {
@@ -113,16 +134,7 @@ export function EarlierMonthFolds({
                             ) : null}
                           </>
                         );
-                  const moves = r.moves.map((m, i) => (
-                          // Mapped siblings arrive with nothing between them; the
-                          // space is part of each iteration or it does not exist.
-                          // `move-list` (globals.css) keeps each move on one line
-                          // with no class on any of them.
-                          <Fragment key={m.bulletinMonth}>
-                            {i > 0 ? ", " : null}
-                            <span>{m.bulletinMonth.slice(0, 4)} {moveLabel(m)}</span>
-                          </Fragment>
-                        ));
+                  const moves = movesList(r.moves);
                   const ahead = r.ahead ? (
                           <span className="font-mono">{r.ahead.exact ? r.ahead.low.toLocaleString("en-US") : `${r.ahead.low.toLocaleString("en-US")} to ${r.ahead.high.toLocaleString("en-US")}`}</span>
                         ) : (
