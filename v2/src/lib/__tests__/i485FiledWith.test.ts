@@ -4,7 +4,7 @@ import { figuresForCase, type StepFiguresPayload } from "@/lib/caseStepEstimates
 import { cohortOfKind } from "@/lib/myReceipts";
 import { filedWithOf, oddsOfKind, sampleOfKind } from "@/lib/i485FiledWith";
 import { mixesKinds } from "@/lib/i485Kinds";
-import { estimateMonthsAhead, outlookSet, outlookView } from "@/lib/monthAhead";
+import { estimateMonthsAhead, kindSoFar, outlookSet, outlookView } from "@/lib/monthAhead";
 import type { OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
@@ -78,6 +78,17 @@ describe("one kind's figures", () => {
     expect(set.byKind!.i140).toBeNull();
     expect(outlookView(family, month(2))!.headline).toContain("of those filed with an I-130");
     expect(outlookView(set.all!, month(2))!.headline).not.toContain("filed with");
+  });
+
+  it("says how many are decided so far where a kind has no answer ahead", () => {
+    const set = outlookSet(odds, sample, "I-485");
+    expect(set.byKind!.i140).toBeNull();
+    const row = monthProgress(sampleOfKind(sample, "i140")!, "I-485").find((r) => r.month === month(3))!;
+    const said = kindSoFar(set, "i140", month(3))!;
+    expect(said.line).toContain(`${Math.round(100 * (1 - row.open))} of 100 I-485s filed with an I-140 in`);
+    expect(said.rest).not.toBeNull();
+    expect(kindSoFar(set, "i140", "1999-01")).toBeNull();
+    expect(set.soFar!.i130[month(2)]).toBeUndefined();
   });
 
   it("says nothing by kind until a load has told the kinds apart, and nothing by kind on another form", () => {

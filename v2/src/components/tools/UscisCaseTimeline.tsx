@@ -22,7 +22,7 @@ import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { caseMarks, congressNote, decidedByWords, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, postedInSentence, type InquiryAnswer } from "@/lib/uscisInquiry";
 import { formatInt } from "@/lib/format";
 import { caseLead } from "@/lib/caseAnswer";
-import { FiledWithChoice } from "@/components/uscis/OutlookByKind";
+import { FiledWithChoice, KindSoFar } from "@/components/uscis/OutlookByKind";
 import type { FiledWithYou } from "@/lib/filedWithYou";
 import type { FiledWith } from "@/lib/i485FiledWith";
 import type { OutlookSet } from "@/lib/monthAhead";
@@ -237,7 +237,12 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           ) : null}{" "}
           {outlooks?.byKind ? (
             <div className="mt-6">
-              <FiledWithChoice value={filedWith} onChange={setFiledWith} />
+              <FiledWithChoice value={filedWith} onChange={setFiledWith} />{" "}
+              {filedWith && dated && !ours ? (
+                <div aria-live="polite" className="mt-4">
+                  <KindSoFar outlooks={outlooks} kind={filedWith} month={filedMonth} />
+                </div>
+              ) : null}
             </div>
           ) : null}{" "}
           {ours ? <CaseAnswerLead lead={ours} form={form} filed={receipt} office={code} officeHref={officeHref(code)} /> : null}{" "}
