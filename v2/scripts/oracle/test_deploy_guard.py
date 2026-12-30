@@ -150,6 +150,20 @@ def site_ok_with(answers: list[int]) -> tuple[int, int]:
     return r.returncode, calls
 
 
+def healthy_with(broken: str) -> int:
+    """The deploy's own healthy() on a copy where every page answers but `broken` (an address, or nothing)."""
+    stubs = f'curl(){{ for a in "$@"; do last=$a; done; [ "$last" != "http://127.0.0.1:3012{broken}" ]; }}\nsleep(){{ :; }}\n'
+    doors = next(line for line in SCRIPT.read_text().splitlines() if line.startswith("DOORS="))
+    return subprocess.run(["bash", "-c", stubs + doors + "\n" + lifted("doors_open") + lifted("healthy") + "healthy 3012"],
+                          capture_output=True, text=True, timeout=60).returncode
+
+
+def check_healthy() -> None:
+    check(healthy_with("/nowhere") == 0, "a copy whose pages all answer is healthy")
+    for page in ("/api/health", "/perm-queue", "/login", "/signup", "/dashboard"):
+        check(healthy_with(page) != 0, f"a copy that fails {page} never takes traffic")
+
+
 def check_site_ok() -> None:
     rc, calls = site_ok_with([0, 0])
     check(rc == 0 and calls == 2, f"a site that answers passes at once ({rc}, {calls} requests)")
@@ -308,6 +322,7 @@ def main() -> int:
     check_stop()
     check_room()
     check_stamp()
+    check_healthy()
     check_site_ok()
     check_restore()
     if platform.system() != "Linux":

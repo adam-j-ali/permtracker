@@ -74,6 +74,7 @@ try:
 except ImportError:  # the email still goes; the journal says the push couldn't
     phone_push = None
 import site_files
+from front_log import DEFEND_LINE, DEFEND_LOG, NOT_PERSON, SECTION_PATH, page_requests, section_of, tail_lines
 
 
 class _NoList:
@@ -98,7 +99,6 @@ HEALTH = pathlib.Path(os.environ.get("PT_HEALTH_DIR", "/srv/permtracker/health")
 STATE = pathlib.Path(os.environ.get("PT_STATE_DIR", "/var/lib/permtracker-defend")) / "defend.json"
 OFF = HEALTH / "defend.off"
 REPAIRS = HEALTH / "repairs.log"
-DEFEND_LOG = pathlib.Path(os.environ.get("PT_DEFEND_LOG", "/var/log/permtracker-busy/defend.log"))
 BUSY_LOG = pathlib.Path(os.environ.get("PT_BUSY_LOG", "/var/log/permtracker-busy/seen.log"))
 DEPLOYING = HEALTH / "deploying"   # written by permtracker-deploy while it warms and switches
 DEPLOY_GRACE = 1200                # a marker older than this is a deploy that died; ignore it
@@ -132,7 +132,6 @@ EMAILS_PER_DAY = 8
 RULE_REF = "pt-autodefend"
 SECTION_SHARE = 0.60       # one part of the site drawing 60% of the page requests turned away,
 SECTION_MIN = 60           # and at least 60 of them, is challenged on its own
-SECTION_PATH = re.compile(r"/[a-z0-9-]*")
 # Never challenged as a section: what isn't a page a person opens. The site's
 # own scripts fetch /api, other sites frame /embed (a check can't finish in an
 # iframe), and analytics and emailed links can't pass one either.
@@ -153,13 +152,6 @@ WHOLE_NETWORK_NEVER = {
     55836, 45609, 9498, 24560, 4134, 4837, 9808,
 }
 
-STATIC = re.compile(r"^/(_next/|images/|og/|lottie/|about/|agency/|favicon|icon-|apple-touch|badge-72|__pt/|sw\.js|manifest)")
-NOT_PERSON = re.compile(
-    r"bot|crawl|spider|slurp|externalagent|externalhit|fetcher|headless|lighthouse|python|curl|wget|"
-    r"httpclient|java/|go-http|node-fetch|axios|okhttp|scrapy|playwright|puppeteer|phantom", re.I)
-# nginx pt_defend: $msec $status $http_x_pt_asn $http_x_pt_verified_bot "$request_uri" "$http_user_agent"
-# $http_next_router_prefetch (since Oct 20 2026) $pt_audit (since Dec 8 2026; older lines lack one or both)
-DEFEND_LINE = re.compile(r'^(\d+(?:\.\d+)?) (\d{3}) (\S+) (\S+) "([^"]*)" "(.*)"(?: (\S+))?(?: (\S+))?$')
 # A browser running the site's scripts sends analytics beacons; a scraper that
 # only fetches pages sends none. A browser label that sends at least this many
 # beacons per page it asks for is people, and is never challenged as a label
@@ -168,47 +160,6 @@ DEFEND_LINE = re.compile(r'^(\d+(?:\.\d+)?) (\d{3}) (\S+) (\S+) "([^"]*)" "(.*)"
 PEOPLE_BEACON_SHARE = 0.05
 # nginx pt_busy_seen: $time_iso8601 $status $remote_addr $arg_k "$http_user_agent"
 BUSY_LINE = re.compile(r'^(\S+) (\d{3}) (\S+) (\S*) "(.*)"$')
-
-
-def tail_lines(path: pathlib.Path, max_bytes: int = 16 << 20) -> list[str]:
-    """The end of a log (its last 16 MB is several times the 10 minutes read)."""
-    try:
-        with path.open("rb") as f:
-            f.seek(0, os.SEEK_END)
-            size = f.tell()
-            f.seek(max(0, size - max_bytes))
-            data = f.read()
-    except OSError:
-        return []
-    lines = data.decode("utf-8", "replace").splitlines()
-    return lines[1:] if size > max_bytes else lines
-
-
-def page_requests(lines: list[str], since: float) -> list[tuple[float, int, int | None, bool, str, str]]:
-    """(time, status, asn, verified crawler, user agent, path) for each app page since `since`.
-
-    The path is the one the visitor asked for, without its query: nginx logs
-    $request_uri. It logged $uri until Oct 12 2026, which for a turned-away
-    request is the busy page's own /503.html, so every alert named /503.html
-    as the busiest section and no section could ever be found."""
-    out = []
-    for ln in lines:
-        m = DEFEND_LINE.match(ln)
-        if not m:
-            continue
-        t = float(m.group(1))
-        path = m.group(5).split("?", 1)[0]
-        # A pre-load is the browser fetching a link before anyone clicks it;
-        # nginx refuses those past their own cap, and a refused one costs the
-        # reader nothing, so it is neither a page nor a sign the app is full.
-        # Analytics beacons go straight to PostHog and are counted apart.
-        if t < since or STATIC.match(path) or path.startswith("/ingest") or m.group(7) == "1":
-            continue
-        asn = int(m.group(3)) if m.group(3).isdigit() else None
-        # Our own page checks carry the audit key nginx verifies: counted like a verified crawler, never a source.
-        ours = m.group(8) == "1"
-        out.append((t, int(m.group(2)), asn, m.group(4) == "true" or ours, m.group(6), path))
-    return out
 
 
 def beacons_by_label(lines: list[str], since: float) -> Counter:
@@ -255,13 +206,6 @@ def full_minutes(reqs, now: float) -> int:
         if refused >= FULL_MIN and refused >= FULL_SHARE * len(minute):
             n += 1
     return n
-
-
-def section_of(path: str) -> str | None:
-    """The part of the site a path is in ("/perm-employers"), or None for a
-    path that isn't plainly one (the value lands in a Cloudflare expression)."""
-    sec = "/" + path.strip("/").split("/")[0]
-    return sec if SECTION_PATH.fullmatch(sec) else None
 
 
 def find_section(reqs, now: float) -> dict | None:

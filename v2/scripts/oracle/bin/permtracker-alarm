@@ -48,6 +48,12 @@ midnight Eastern and the journal says "not sent".
   page-cache  the page-cache cap has not finished for 2.5 hours
   backup      the nightly backup's last success is over 30 hours old
   db-restarts the watchdog restarted a database twice in 10 minutes, or stopped restarting a stuck one
+  pages       one part of the site answers people with errors (500): at least 5
+              in 10 minutes, from 3 networks, and a fifth of what they asked it
+              for, twice running. On Dec 30 2026 a
+              setting broke the sign-in check on one copy for 70 minutes; every
+              other check asked pages that don't run it, and stayed green. The
+              busy page (503) is the defense's to count, never this
   journal     nothing has reached the journal on disk for an hour. When the
               disk filled on Oct 10 2026, journald fell back to keeping its
               log in memory and stayed there after space came back; the
@@ -104,6 +110,7 @@ try:
 except ImportError:  # the email still goes; main() says the push couldn't
     phone_push = None
 import site_files
+from front_log import DEFEND_LOG, NOT_PERSON, page_requests, section_of, tail_lines
 
 
 class _NoList:
@@ -211,6 +218,12 @@ GAVE_UP_WINDOW_S = 30 * 60
 KEEP = pathlib.Path(os.environ.get("PT_ALARM_KEEP", "/var/lib/permtracker-alarm/alarm.json"))
 KEEP_MAX_S = 6 * 3600
 BOOT_ID = pathlib.Path("/proc/sys/kernel/random/boot_id")
+# A part of the site is failing when this many people's requests to it end in an error in this long, and they are at
+# least this share of them. Over Dec 27 to 30 2026 this line was crossed in the broken 70 minutes alone.
+ERRORS_WINDOW_S = 10 * 60
+ERRORS_MIN = 5
+ERRORS_SHARE = 0.2
+ERRORS_NETWORKS = 3   # and from this many networks: one visitor's own repeated error never wakes anyone
 # What to do, in each alarm's push (a unit's is built in todo_of).
 TODO = {
     "disk": "The page-cache cap was started. If free space keeps falling, follow the runbook's disk steps.",
@@ -220,6 +233,7 @@ TODO = {
     "page-cache": "ssh permtracker, then systemctl status permtracker-prune.",
     "page-cache-blind": "Read the email for the release, then raise the cap's budget or clear that release's pages.",
     "backup": "ssh permtracker, then systemctl status permtracker-backup, and run it by hand once fixed.",
+    "pages": "Open that page. If it began with a release: ssh permtracker, then permtracker-deploy rollback.",
     "journal": "journalctl --flush was run. If this lasts, check the disk.",
     "db-restarts": "ssh permtracker, then journalctl -u permtracker-watchdog for what was running, and stop the job writing.",
 }
@@ -331,10 +345,41 @@ def evaluate(snap: dict, rate: float | None, already_on=()) -> dict[str, str]:
         on["db-restarts"] = "the watchdog stopped restarting a database that is still stuck"
     elif (snap.get("db_restarts") or 0) >= 2:
         on["db-restarts"] = f"the database was restarted {snap['db_restarts']} times in 10 minutes"
+    failing = failing_parts(snap.get("page_errors") or {}, held="pages" in already_on)
+    if failing:
+        on["pages"] = ("in the last 10 minutes "
+                       + "; ".join(f"{part} failed {bad} of {asked} times" for part, bad, asked in failing[:4]))
     if snap.get("uncounted"):
         on["page-cache-blind"] = ("Next holds pages the page-cache cap doesn't count: "
                                   + "; ".join(snap["uncounted"]))
     return on
+
+
+def page_errors(reqs: list, since: float) -> dict[str, tuple[int, int, int]]:
+    """Each part of the site that failed a person since `since`: its errors, its answers, and the networks that met one.
+
+    An error is a 500, the page's own fault: 503 is the busy page (the defense's to count), 502 and 504 are a copy or an
+    outside source not answering (the watchdog's). A path that isn't plainly a part of the site (section_of) is left out:
+    its words come from whoever asked, and the name here is read by the owner."""
+    asked: dict[str, tuple[list[int], set]] = {}
+    for t, status, asn, verified, agent, path in reqs:
+        part = section_of(path)
+        if t < since or verified or not part or NOT_PERSON.search(agent):
+            continue
+        n, networks = asked.setdefault(part, ([0, 0], set()))
+        n[1] += 1
+        if status == 500:
+            n[0] += 1
+            networks.add(asn)
+    return {part: (bad, n, len(networks)) for part, ((bad, n), networks) in asked.items() if bad}
+
+
+def failing_parts(errors: dict[str, tuple[int, int, int]], held: bool) -> list[tuple[str, int, int]]:
+    """The parts failing now, the most errors first. An alarm already on clears only once under half its lines."""
+    half = 0.5 if held else 1
+    return sorted(((part, bad, n) for part, (bad, n, networks) in errors.items()
+                   if bad >= ERRORS_MIN * half and bad >= ERRORS_SHARE * half * n and networks >= ERRORS_NETWORKS * half),
+                  key=lambda p: -p[1])
 
 
 def unit_key(unit: str) -> str:
@@ -346,7 +391,7 @@ def unit_key(unit: str) -> str:
 ROUTE_OF = {
     "disk": "alarm.disk", "disk-crit": "alarm.disk-critical", "memory": "alarm.memory", "backup": "alarm.backup",
     "sampler": "alarm.sampler", "page-cache": "alarm.page-cache", "page-cache-blind": "alarm.page-cache-blind",
-    "journal": "alarm.journal", "db-restarts": "alarm.db-restarts",
+    "journal": "alarm.journal", "db-restarts": "alarm.db-restarts", "pages": "alarm.pages",
 }
 
 
@@ -364,14 +409,14 @@ def route_of(key: str, info: dict[str, dict], runs: dict[str, dict], now: float 
     return "alarm.service"
 
 
-# Alarms read from one reading of the machine, which a build or a backup writing for a few minutes can cross and
-# leave. They start only when the next check reads them too.
-CONFIRM_TWICE = ("disk", "memory")
+# Alarms read from one reading, which a build or a backup writing for a few minutes, or one visitor's burst, can cross
+# and leave. They start only when the next check reads them too.
+CONFIRM_TWICE = ("disk", "memory", "pages")
 
 
 def confirmed(on: dict[str, str], state: dict) -> tuple[dict[str, str], list[str]]:
-    """The alarms that may go out now, and the ones held for the next check's second look. A disk or memory alarm
-    that isn't already on waits one check: Dec 3 to 13 2026, free space sat on the 25 GB line and single 5-minute
+    """The alarms that may go out now, and the ones held for the next check's second look. An alarm of these that
+    isn't already on waits one check: Dec 3 to 13 2026, free space sat on the 25 GB line and single 5-minute
     readings under it sent 16 pushed starts in ten days, eight over within 20 minutes. Under 10 GB free never waits,
     and the low-disk alarm goes with it."""
     shown = set(state.get("alarms") or {}) | set(state.get("phone") or {})
@@ -754,6 +799,7 @@ def snapshot(now: float) -> dict:
         "journal_age_s": journal_age(now),
         "db_restarts": db_restarts(repair_lines(), now),
         "db_gave_up": db_gave_up(repair_lines(), now),
+        "page_errors": page_errors(page_requests(tail_lines(DEFEND_LOG), now - ERRORS_WINDOW_S), now - ERRORS_WINDOW_S),
     }
 
 
@@ -888,6 +934,7 @@ TITLES = {
     "backup": "the nightly backup is late",
     "journal": "the server's log isn't reaching the disk",
     "db-restarts": "the database keeps getting stuck",
+    "pages": "part of the site is answering with errors",
     "page-cache-blind": "the page-cache cap can't see some pages",
 }
 # What each alarm clearing means, said as the good news. The Oct 10 2026 clear
@@ -900,6 +947,7 @@ CLEARED = {
     "backup": "the nightly backup has run",
     "journal": "the server's log is reaching the disk again",
     "db-restarts": "the database hasn't needed another restart",
+    "pages": "every part of the site is answering again",
     "page-cache-blind": "the page-cache cap can see every page again",
 }
 

@@ -20,10 +20,16 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime
+
+for _lib in ("/usr/local/lib/permtracker", str(pathlib.Path(__file__).resolve().parent.parent / "lib")):
+    if _lib not in sys.path:
+        sys.path.append(_lib)
+from front_log import NOT_PERSON
 
 APP = pathlib.Path("/srv/permtracker")
 HERE = APP / "health"
@@ -176,9 +182,6 @@ def active(unit):
 
 
 BUSY_LOG = pathlib.Path("/var/log/permtracker-busy/seen.log")
-# Not people: crawlers and scripts that happen to render pages.
-NOT_PERSON = re.compile(r"bot|crawl|spider|slurp|externalagent|externalhit|fetcher|headless|lighthouse|python|curl|wget|httpclient|java/|go-http|node-fetch|axios|okhttp|scrapy|playwright|puppeteer|phantom",
-                        re.I)
 BUSY_LINE = re.compile(r'^(\S+) (\d{3}) (\S+) (\S*) "(.*)"$')
 
 
