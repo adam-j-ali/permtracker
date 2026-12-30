@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -47,6 +48,7 @@ export async function UscisSampleNow({ form }: { form: string }) {
             : `No month has half its ${withIoeNumbers(`${form}s`)} decided yet, among months with 30 or more cases in our sample.`,
         )}
       </p>{" "}
+      <KindsBreakNote form={form} className="mt-3" />{" "}
       <figcaption className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {keepWhole(
           `From our large sample of USCIS receipts, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. ${IOE_NUMBERS} only.${mix ? ` ${mix}` : ""}`,

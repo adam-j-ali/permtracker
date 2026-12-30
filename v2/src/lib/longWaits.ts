@@ -5,6 +5,7 @@
 import { formatInt, formatPercent } from "@/lib/format";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
 import type { LongWaits as LongWaitsFigure } from "@convex/lib/sampleMonths";
+import { I485_KINDS_LINE, mixesKinds } from "@/lib/i485Kinds";
 
 export const longWaitsShare = (w: LongWaitsFigure) => formatPercent(w.share, 0);
 /** A sampled month makes the total an estimate, and a count to the last case would say more than it knows. */
@@ -16,4 +17,4 @@ export const longWaitsSpan = (months: number) => (months === 12 ? "a year" : mon
 
 export const longWaitsQuestion = (form: string, months = 12) => `How many ${form}s have waited over ${longWaitsSpan(months)}?`;
 export const longWaitsAnswer = (form: string, w: LongWaitsFigure, months = 12) =>
-  `About ${about(w.overYear)} ${withIoeNumbers(`${form}s`)} filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;
+  `About ${about(w.overYear)} ${withIoeNumbers(`${form}s`)} filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.${mixesKinds(form) ? ` ${I485_KINDS_LINE}` : ""}`;

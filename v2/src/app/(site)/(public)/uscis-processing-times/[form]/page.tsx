@@ -146,6 +146,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { longWaits, monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/uscis/LongWaits";
 import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
 import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { waitsOf } from "@/lib/weeklyWaits";
@@ -1498,7 +1499,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                       When the rest are decided
                     </a>
                   ) : null}
-                </p>
+                </p>{" "}
+                <KindsBreakNote form={page.form} month={marked} className="mb-3" />
               </div>
             ) : null}{" "}
             {RECEIPT_JUMP.has(page.form) ? (

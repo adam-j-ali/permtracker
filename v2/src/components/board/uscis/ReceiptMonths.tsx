@@ -7,6 +7,7 @@ import { MonthBlocks, type MonthBlocksMonth } from "@/components/board/uscis/Mon
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NoteBanner } from "@/components/ui/note";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { MonthTable } from "@/components/uscis/MonthTable";
 import type { BoardBar, BoardGrain } from "@/lib/boardMonths";
 import { periodLabel, periodOf } from "@/lib/search/periods";
@@ -90,6 +91,7 @@ export function ReceiptMonths({ forms, blocks, table, today }: ReceiptMonthsProp
           <p>{keepWhole(f.mix)}</p>
         </NoteBanner>
       ) : null}{" "}
+      <KindsBreakNote form={f.form} className="mt-3 max-w-3xl" />{" "}
       <div className="mt-6">
         <MonthBars key={f.form} bars={bars} scheme={schemeFor(f)} />
       </div>{" "}

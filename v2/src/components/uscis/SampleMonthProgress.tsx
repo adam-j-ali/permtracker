@@ -5,6 +5,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { NoteBanner } from "@/components/ui/note";
 import { ReceiptMonthShare, type ReceiptMonthShareProps } from "@/components/uscis/ReceiptMonthShare";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -198,6 +199,7 @@ export function SampleMonthProgress({
           {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
         </NoteBanner>
       ) : null}{" "}
+      <KindsBreakNote form={form} className="mt-4 max-w-3xl" />{" "}
       {opened ? <ol className="mt-5 px-4">{monthRow(opened)}</ol> : null}{" "}
       {columns.length > 1 ? (
         <>
