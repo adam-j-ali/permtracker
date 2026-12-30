@@ -4,6 +4,8 @@
  * and country (they place the person in line), the path once the petition is approved, then the step they're on, its
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
+import type { WindowStepId } from "@/lib/caseRoadView";
+import { WINDOW_STEP } from "./windowStep";
 import { easternDay } from "@convex/lib/time";
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf, recruitmentDaysOf, recruitmentStanding } from "@/lib/perm";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
@@ -214,6 +216,23 @@ const CONSULAR_FIELDS = [
   "nvcDocumentarilyCompleteDate", "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate",
   "visaIssuedDate", "usEntryDate",
 ] as const;
+
+const filedOn = (s: MyRoadStep): string | null => s.dates.find((d) => /FilingDate$/.test(d.field) && d.value)?.value ?? null;
+
+/**
+ * The day a step's wait is counted from: its own filing day, else the newest one before it in the road's order (a
+ * decision is filed in an earlier step). The case page, the calendar and the cases list all say it.
+ */
+export function waitingSince(steps: readonly MyRoadStep[], step: WindowStepId): string | null {
+  const key = WINDOW_STEP[step];
+  const named = steps.findIndex((s) => s.state === "now" && s.key === key);
+  const at = named >= 0 ? named : steps.map((s) => s.state).lastIndexOf("now");
+  const upTo = at >= 0 ? steps.slice(0, at + 1) : [...steps];
+  return upTo.reverse().map(filedOn).find(Boolean) ?? null;
+}
+
+/** Whether a case of the person's own holds nothing that says what it's for: it has no road or step to show yet. */
+export const goalUnknown = (c: CaseLike): boolean => myCaseRoad(c).ask?.kind === "goal";
 
 /**
  * `i485j`: whether a case may keep the I-485's Supplement J receipt yet (I485J_RECEIPTS_OPEN,
@@ -525,7 +544,9 @@ export function myCaseRoad(
 
   // What the case is for comes before anything else on the person's own road while it holds nothing.
   // Any empty case of the person's own: the road, or a second case of their own beside it ("A new case of my own").
-  const needsGoal = (c.ownRoad === true || c.ownCase === true) && !basis && !pick.ebCategory && !steps.some(stepStarted);
+  // An H-1B or a season's own case (caseType) is already what it's for.
+  const greenCard = (c.caseType ?? "green-card") === "green-card" && c.ownVisa !== true;
+  const needsGoal = greenCard && (c.ownRoad === true || c.ownCase === true) && !basis && !pick.ebCategory && !steps.some(stepStarted);
   // DOL's own status can show a PERM certified before the case holds the day it was certified, and that day starts the
   // I-140's 180-day deadline: until the I-140 is filed, it's asked before anything else.
   const needsCertified =

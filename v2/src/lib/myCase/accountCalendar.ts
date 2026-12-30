@@ -10,7 +10,7 @@ import { askLabel } from "@convex/lib/clientAsks";
 import { format, parseISO } from "date-fns";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { caseBasisOf, type CaseBasis } from "@convex/lib/perm/greenCard";
-import { myCaseRoad } from "@/lib/myCase/road";
+import { goalUnknown, myCaseRoad } from "@/lib/myCase/road";
 import { roadCaseOf } from "@/lib/myCase/roadCase";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { toCalendarCaseData, type CalendarQueryRow } from "@/lib/calendar/fromQuery";
@@ -278,7 +278,7 @@ export function calendarCaseWords(rows: readonly AccountCase[]): Map<string, Cal
       if (caseTypeOf(row as Parameters<typeof caseTypeOf>[0]) === "green-card" && caseBasisOf(row as { caseBasis?: CaseBasis }) !== "employment") {
         const now = myCaseRoad(row as Parameters<typeof myCaseRoad>[0]).steps.find((s) => s.state === "now");
         const filed = now?.dates.find((d) => d.label === "Filed")?.value;
-        if (now) words.ownStep = `Now at ${now.title}${filed ? `, filed ${format(parseISO(String(filed)), "MMM d, yyyy")}` : ""}.`;
+        if (now && !goalUnknown(row as Parameters<typeof goalUnknown>[0])) words.ownStep = `Now at ${now.title}${filed ? `, filed ${format(parseISO(String(filed)), "MMM d, yyyy")}` : ""}.`;
       }
       return [String(row._id), words];
     }),

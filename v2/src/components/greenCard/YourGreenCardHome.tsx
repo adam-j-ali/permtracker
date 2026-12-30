@@ -1,5 +1,6 @@
 "use client";
 
+import { goalUnknown } from "@/lib/myCase/road";
 import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
 import { homeStepAsk } from "@/lib/greenCard/stepAsk";
 import { useFirstQuery } from "@/components/app/FirstReads";
@@ -106,7 +107,10 @@ export function useGreenCardHome({
   // Green card roads only: a TPS or DACA road (no green card at its end) is drawn on the journey map and its own page.
   // Every case still names which one each line is for (src/lib/myCase/whose.ts).
   const allCases = useFirstQuery(api.cases.list, {});
-  const cases = enabled ? allCases?.filter((c) => !hasNoGreenCard(c)) : undefined;
+  // A case nobody has said the purpose of has no road or step (goalUnknown): the page asks instead. While one is there,
+  // no sample road stands in for it.
+  const unknown = allCases?.some((c) => c.isSample !== true && goalUnknown(c));
+  const cases = enabled ? allCases?.filter((c) => !hasNoGreenCard(c) && !goalUnknown(c) && !(unknown && c.isSample)) : undefined;
   const mineList = useFirstQuery(api.caseReceipts.mine);
   const list = enabled ? mineList : undefined;
   const prefs = useFirstQuery(api.emailPrefs.mine);

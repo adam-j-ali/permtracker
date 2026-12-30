@@ -16,6 +16,8 @@ interface NewUserEmptyStateProps {
   onAddByNumber?: () => void;
   /** Working on a firm's cases as its colleague: their reminders go to the account holder. */
   colleague?: boolean;
+  /** Someone waiting on their own case, whose menu calls this page "Your cases". */
+  waiting?: boolean;
 }
 
 /**
@@ -23,12 +25,12 @@ interface NewUserEmptyStateProps {
  * (the one lime button), then one case by hand and the import. The three sat in the header beside the title and the
  * panel held a fourth, so a phone squeezed "Cases" against the buttons and broke "0 total cases" over two lines.
  */
-export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNumber, colleague = false }: NewUserEmptyStateProps) {
+export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNumber, colleague = false, waiting = false }: NewUserEmptyStateProps) {
   const own = useSharedCases() ?? [];
   const shared = colleague ? [] : own;
   return (
     <div className="space-y-6">
-      <PageHeading title="Cases" />
+      <PageHeading title={waiting ? "Your cases" : "Cases"} />
       {shared.length > 0 ? <SharedWithYouView items={shared} /> : null}
       <CaseListEmptyState
         type="new-user"

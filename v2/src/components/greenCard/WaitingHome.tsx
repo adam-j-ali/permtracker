@@ -50,6 +50,9 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { RoadAsk } from "./RoadAsk";
+import { HomeGoalCard } from "@/components/cases/GoalAsk";
+import { goalUnknown } from "@/lib/myCase/road";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { RoadAlerts } from "./YourAlerts";
 import { datesOf, SOON_DAYS, YourDates } from "./YourDates";
 
@@ -75,10 +78,13 @@ export function WaitingHome(): ReactNode {
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
   const dates = datesOf(useFirstQuery(api.dashboard.getDeadlines));
   const today = useReaderDay();
-  const cards = useCaseCards(cases ?? NO_CASES, today);
+  const cards = useCaseCards(cases?.filter((c) => !goalUnknown(c)) ?? NO_CASES, today);
   const loading = cases === undefined || mine === undefined || prefs === undefined;
   const follows = (mine?.followed?.length ?? 0) > 0;
-  const rows = (cases ?? NO_CASES).map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
+  const all = (cases ?? NO_CASES).map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
+  // A case nobody has said the purpose of is asked about, never drawn: it has no road or step yet (goalUnknown).
+  const unknown = all.filter((c) => c.isSample !== true && !c.duplicateOf && goalUnknown(c));
+  const rows = all.filter((c) => !goalUnknown(c));
   const visa = visaCaseOf(rows);
   const road = roadCaseOf(rows);
   // A green card case of its own beside the road (an I-140 beside a family I-130, myRoad.add): its own lane.
@@ -157,6 +163,7 @@ export function WaitingHome(): ReactNode {
   const drawnLanes = lanes
     .map((l) => (l.key === String(answerKey) ? { ...l, answer: <div className="empty:hidden" onClickCapture={home.track}>{home.answer}</div> } : l))
     .sort((a, b) => Number(!!b.answer) - Number(!!a.answer));
+  const empty = lanes.length === 0 && unknown.length === 0;
   return (
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
@@ -164,19 +171,22 @@ export function WaitingHome(): ReactNode {
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div>
             <h1 className={APP_PAGE_TITLE}>{WAITING_HOME_NAME}</h1>{" "}
-            {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number. Your road fills in, and we&apos;ll email you when your case moves.</p> : null}
+            {empty ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number. Your road fills in, and we&apos;ll email you when your case moves.</p> : null}
           </div>{" "}
-          {lanes.length > 0 ? <AddCaseButton tour="add-receipt" /> : null}
+          {empty ? null : <AddCaseButton tour="add-receipt" />}
         </header>{" "}
-        {lanes.length === 0 ? shared : null}{" "}
+        {empty ? shared : null}{" "}
         {/* With no case yet, the box itself; after the first, the button above opens the page that holds it. */}
-        {lanes.length === 0 ? (
+        {empty ? (
           <ErrorBoundary fallback={<></>}>
             {/* The road takes the box's place once a number is on it, so what was filled in is said in a toast. */}
             <AddToMyRoad onAdded={(message) => toast.success(message)} />
           </ErrorBoundary>
         ) : null}{" "}
         <div className="empty:hidden" onClickCapture={home.track}>{home.today}</div>{" "}
+        {unknown.map((c) => (
+          <HomeGoalCard key={c._id} caseId={c._id as Id<"cases">} family={!!c.householdRole} />
+        ))}{" "}
         {/* The road first: with one case it's almost surely theirs, and the question under it changes nothing they see. */}
         <JourneyMap lanes={drawnLanes} today={today} />{" "}
         <RoadAsk cases={rows as never} />
@@ -195,7 +205,7 @@ export function WaitingHome(): ReactNode {
       <div className="empty:hidden" onClickCapture={home.track}>{home.alerts}</div>{" "}
       {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
       <ShareMyCasesButton cards={cards} today={today} />{" "}
-      {lanes.length > 0 ? shared : null}
+      {empty ? null : shared}
     </div>
   );
 }
