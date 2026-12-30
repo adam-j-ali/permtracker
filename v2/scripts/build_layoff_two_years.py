@@ -38,8 +38,10 @@ from typing import NamedTuple
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_entity_detail import city_key  # noqa: E402
 from build_h1b_ranks import read_pages  # noqa: E402
+from entity_identity import entity_key  # noqa: E402
 from lib_db import Database, query_rows, record_run, write_doc  # noqa: E402
 from lib_days import month_end, today_et  # noqa: E402
+from lib_warn import legal_name  # noqa: E402
 
 SCRIPT = "build_layoff_two_years.py"
 DOC_KEY = "layoff_two_years"
@@ -159,13 +161,21 @@ def read_places(db: Database) -> Places:
 
 # --- counting ---------------------------------------------------------------------------------------------------------
 
+def family(page: str, names: dict[str, str]) -> str:
+    """One company's pages share this: the legal name its page prints, without a trade name or a trailing "(US)", so
+    a notice linked to "Maplebear dba Instacart" also counts what "Maplebear Inc" filed."""
+    # A page with no printed name stands alone ("/" keeps its slug from reading as a name).
+    return (entity_key(legal_name(names[page])) or "/" + page) if page in names else "/" + page
+
+
 def area_counts(apps: list[tuple[str, str, str]], notices: dict[str, list[dict]], names: dict[str, str]) -> dict:
-    """One area: `apps` is (employer key, printed name, filing day), `notices` the area's notices by employer."""
+    """One area: `apps` is (employer key, printed name, filing day), `notices` the area's notices by family."""
     total: dict[str, list] = {}
     for key, printed, filed in apps:
+        theirs = notices.get(family(key, names), ())
         row = total.setdefault(key, [0, 0, set(), printed])
         row[0] += 1
-        held = [n for n in notices.get(key, ()) if within_window(n["notice_date"], n["effective_date"], filed)]
+        held = [n for n in theirs if within_window(n["notice_date"], n["effective_date"], filed)]
         if held:
             row[1] += 1
             row[2].update(n["id"] for n in held)
@@ -208,7 +218,8 @@ def plan(applications: list[tuple], notices: list[dict], places: Places, page_of
         counties, metros = places.of_notice(n["county"], n["state"])
         placed[n["state"]][0] += 1
         placed[n["state"]][1] += bool(counties)
-        kept.append((page(n["employer_slug"]), n["state"], counties, metros, n))
+        linked = page(n["employer_slug"])  # a notice linked to no page is no company's
+        kept.append((family(linked, names) if linked else "", n["state"], counties, metros, n))
 
     def select(app_match, notice_match) -> dict:
         by: dict[str, list] = defaultdict(list)

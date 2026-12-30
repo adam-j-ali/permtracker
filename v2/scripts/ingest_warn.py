@@ -59,7 +59,9 @@ from lib_db import (  # noqa: E402
     Database, add_missing_columns, note_offline, query_rows, record_run, stamp_freshness, write_doc,
 )
 from lib_gov_data import robots_allowed  # noqa: E402
-from lib_warn import DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable  # noqa: E402
+from lib_warn import (  # noqa: E402
+    FORM_WORD, DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable, printed_names,
+)
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 CA_URL = "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
@@ -467,6 +469,7 @@ def sponsor_matcher(entities) -> Callable[[str], str | None]:
             i += 1
         return best if best and totals[best] >= max(BUSIER_BY * own, BUSY_FLOOR) else hit
 
+    match.exact = held.get  # the key itself: no spacing alias and no busier neighbour
     return match
 
 
@@ -492,8 +495,9 @@ def page_matcher(pairs) -> Callable[[str], str | None]:
 
 
 def match_employers(db: Database, rows: list[dict]) -> int:
-    """Attach a sponsor slug where the normalised name equals a PERM employer's merge key,
-    or failing that, a live-only or no-PERM employer page's own key."""
+    """Attach a sponsor slug where the normalised name equals a PERM employer's merge key, or failing that, a
+    live-only or no-PERM employer page's own key, or failing both, one of the other names the notice prints
+    (`printed_names`)."""
     # Every employer page's key, busiest first, so a notice spelled with the gaps
     # elsewhere ("WAL MART" against "Walmart") still finds its page (Rule D). One
     # read of about 72,000 short rows a week.
@@ -512,16 +516,12 @@ def match_employers(db: Database, rows: list[dict]) -> int:
         other = page_matcher([])
     n = 0
     for r in rows:
-        slug = match(entity_key(r["company"])) or fallback(other, r["company"])
+        # The other names the notice prints are asked last, so they only ever add a link.
+        slug = (match(entity_key(r["company"])) or fallback(other, r["company"])
+                or next((hit for n in printed_names(r["company"]) if (hit := match.exact(entity_key(n)))), None))
         r["employer_slug"] = slug
         n += 1 if slug else 0
     return n
-
-
-# A legal form in the notice's own name: "Visa Inc." names one company,
-# "Visa" a brand that many filers share.
-FORM_WORD = re.compile(r"\b(inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b\.?",
-                       re.I)
 
 
 def fallback(other: Callable[[str], str | None], company: str) -> str | None:

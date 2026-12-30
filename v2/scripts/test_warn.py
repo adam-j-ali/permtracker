@@ -281,6 +281,18 @@ def main() -> int:
     ts = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "lib", "api", "employerLookup.ts")).read()
     for name, val in (("SMALL_EXACT", SMALL_EXACT), ("BUSIER_BY", BUSIER_BY), ("BUSY_FLOOR", BUSY_FLOOR)):
         check(f"export const {name} = {val};" in ts, f"{name} matches the keyless lookup's ({val})", f)
+    # The other names a notice prints: its legal name, a trade name its own words tie to it, no trailing "(US)".
+    from lib_warn import legal_name, printed_names
+    check(printed_names("Maplebear Inc. dba Instacart") == ["Maplebear Inc."], "a bare trade name of another word isn't read", f)
+    for joined in ("Acme, Inc. d/b/a Acme Foods", "Acme, Inc. (DBA Zed LLC)", "Acme, Inc., doing business as Zed Co"):
+        check(len(printed_names(joined)) == 2 and printed_names(joined)[0] == "Acme, Inc.", f"{joined!r} names both", f)
+    for franchise in ("Greenwich Foods, LLC d/b/a McDonald's", "Tides Hospitality, LLC dba Hampton Inn & Suites", "Crews dba Lemonade"):
+        check(len(printed_names(franchise)) == 1, f"{franchise!r}: the brand is someone else's page", f)
+    check(printed_names("Juniper Networks (US)") == ["Juniper Networks"], "a trailing (US) is dropped", f)
+    check(printed_names("Juniper (US) Networks") == [] and printed_names("Sandbar Grill") == [], "nothing else is read into a name", f)
+    check(legal_name("SK hynix NAND Product Solutions Corp. dba Solidigm") == "SK hynix NAND Product Solutions Corp.", "the legal name", f)
+    exact = sponsor_matcher([("zed", "zed", 1), ("zed labs", "zed-labs", 900)]).exact
+    check(exact("zed") == "zed" and exact("zed la") is None, "another printed name takes its exact key, never a busier neighbour", f)
     # The page map's read: only a missing table means "PERM sponsors only".
     import ingest_warn as iw
     real_q = iw.query_rows

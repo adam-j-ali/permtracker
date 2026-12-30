@@ -43,6 +43,11 @@ def main() -> int:
     doc = m.plan(apps, [notice("1", "CA", None), notice("2", "WA", None)], places, {}, {"acme": "Acme"})
     row = doc["areas"][0]["rows"][0]
     check(row[2:6] == [2, 2, 2, 14], "two states add up to one company row", f)
+    # A company's two sponsor pages: the notice linked to one counts for both. A different company's never does.
+    names = {"mb": "Maplebear Inc", "mbi": "Maplebear dba Instacart", "us": "Juniper Networks (US)", "j": "Juniper Networks", "sq": "Juniper Square"}
+    apps = [(k, names[k], "CA", "X", "2025-01-10", "2025-06-01") for k in names]
+    doc = m.plan(apps, [dict(notice("1", "CA", None), employer_slug="mbi"), dict(notice("2", "CA", None), employer_slug="j")], places, {}, names)
+    check(sorted(r[0] for r in doc["areas"][0]["rows"]) == ["j", "mb", "mbi", "us"], "one company's pages share its notices", f)
     print(f"\n{len(f)} failure(s)" if f else "\nALL PASS")
     return 1 if f else 0
 
