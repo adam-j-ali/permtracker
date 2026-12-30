@@ -61,6 +61,8 @@ export function AutoReveal() {
     const picked: HTMLElement[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(TARGETS)) {
       if (el.closest("[data-no-reveal]")) continue;
+      // Not drawn until its fold opens, and asking its size would lay out the hidden contents.
+      if (el.closest("details:not([open]) > :not(summary)")) continue;
       // The outermost target only: a section inside a revealed section moves with it.
       if (picked.some((p) => p.contains(el))) continue;
       const box = el.getBoundingClientRect();
