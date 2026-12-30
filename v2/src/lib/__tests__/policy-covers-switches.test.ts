@@ -108,7 +108,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "OTHER_CASE_OFFICE_OPEN (the field office kept on an N-600 or N-600K case)",
     on: OTHER_CASE_OFFICE_OPEN,
     heading: "Information We Collect",
-    says: phrase("The USCIS field office handling your N-600 or N-600K, if you enter it. We use it only to show you the times USCIS posts for that office"),
+    says: phrase("The USCIS field office handling your N-400, N-600 or N-600K, if you enter it. We use it only to show you the times USCIS posts for that office"),
   },
   {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",
