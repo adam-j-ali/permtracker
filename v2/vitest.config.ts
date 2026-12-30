@@ -171,6 +171,7 @@ const ISOLATED_UNIT_FILES = [
   // The finder's window read and the one function that answers an ask: each stands in for the database (Nov 10 2026).
   "src/lib/db/__tests__/filedWindow.test.ts",
   "src/lib/__tests__/findCase.test.ts",
+  "src/lib/__tests__/first-reads.test.ts",
   // Mocks the database client to answer the day a case's RFI began (Nov 9 2026).
   "src/lib/db/__tests__/rfiEnteredOn.test.ts",
   // Mocks the database client under an employer's wage requests and PERM applications by year (Nov 12 2026).
