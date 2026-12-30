@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.39.0",
+    date: "2026-12-30",
+    changes: [
+      "A decided PERM case that looks mailed in October 2025, while DOL's filing system was closed, has no daysToDecision: DOL's received date is the day it was typed in, months later. Its decision carries a note saying so.",
+    ],
+  },
+  {
     version: "1.38.0",
     date: "2026-12-30",
     changes: [

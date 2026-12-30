@@ -31,6 +31,12 @@ describe("a decided case's own dates", () => {
     expect(t.steps.find((s) => s.key === "filed")?.detail).toBe("49 days after the first day it could be");
   });
 
+  it("never counts a mailed application's filing from the day DOL typed it in", () => {
+    const t = decidedTimeline({ ...BASE, receivedDate: "2026-04-20", mailed: true });
+    expect(t.filedAfterReady).toBeNull();
+    expect(t.steps.find((s) => s.key === "filed")?.label).not.toContain("filed");
+  });
+
   it("dates the wage's last day by the central rule when DOL's file prints none", () => {
     // A March determination runs to June 30 of the same year (calculatePWDExpiration).
     expect(decidedTimeline(BASE).steps.find((s) => s.key === "pwd-expires")?.date).toBe("2025-06-30");
