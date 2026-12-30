@@ -1,4 +1,4 @@
-import { CaseDetailSkeleton } from "./CaseDetailPageClient";
+import { CaseDetailSkeleton } from "./CaseDetailSkeleton";
 
 /**
  * The case page's own loading skeleton, the one the page renders while the
