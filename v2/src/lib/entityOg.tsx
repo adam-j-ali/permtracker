@@ -151,9 +151,13 @@ const pictures = new Map<CardIcon, Promise<CardPicture>>();
 function pictureOf(Icon: CardIcon): Promise<CardPicture> {
   const kept = pictures.get(Icon);
   if (kept) return kept;
-  const drawn = loadCardFonts().then((fonts) => cardPicture(new ImageResponse(cardPictureElement(Icon), { ...CARD, fonts })));
+  const drawn = loadCardFonts()
+    .then((fonts) => cardPicture(new ImageResponse(cardPictureElement(Icon), { ...CARD, fonts })))
+    .catch((e: unknown) => {
+      pictures.delete(Icon);
+      throw e;
+    });
   pictures.set(Icon, drawn);
-  drawn.catch(() => pictures.delete(Icon));
   return drawn;
 }
 
