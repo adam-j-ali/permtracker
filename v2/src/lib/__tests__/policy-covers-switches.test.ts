@@ -105,7 +105,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("You can also share another USCIS form on its own", "counts only in totals and is never listed"),
   },
   {
-    name: "OTHER_CASE_OFFICE_OPEN (the field office kept on an N-600 or N-600K case)",
+    name: "OTHER_CASE_OFFICE_OPEN (the field office kept on an N-400, N-600 or N-600K case)",
     on: OTHER_CASE_OFFICE_OPEN,
     heading: "Information We Collect",
     says: phrase("The USCIS field office handling your N-400, N-600 or N-600K, if you enter it. We use it only to show you the times USCIS posts for that office"),

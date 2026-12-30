@@ -526,6 +526,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"The USCIS field office handling your N-400, N-600 or N-600K, if you enter it. We use it only to show you " +
+                    "the times USCIS posts for that office, to estimate your case's dates and, for an N-400, to link that " +
+                    "office's page on our site"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The receipt number of your own Form I-539, and the days it was filed, its biometrics, any request " +
                     "for evidence and your answer, and its decision, if you enter them, to check its status with USCIS " +
                     "and remind you when an answer is due"}

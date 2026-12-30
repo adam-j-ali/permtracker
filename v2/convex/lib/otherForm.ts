@@ -19,10 +19,10 @@ import { daysBetween } from "./time";
 
 /**
  * Whether a case on a form USCIS posts by field office (other_forms.json `office`: an N-600, an N-600K) asks which office
- * has it and reads that office's posted time. Off until the Privacy Policy names that use of the office
+ * has it and reads that office's posted time. The Privacy Policy names that use of the office
  * (policy-covers-switches.test.ts). While off nothing asks or reads it, and the time is the span across offices.
  */
-export const OTHER_CASE_OFFICE_OPEN = false as boolean;
+export const OTHER_CASE_OFFICE_OPEN = true as boolean;
 
 /** Whether a case on this form asks for its field office; `open` is the switch, passed by a test. */
 export const otherFormAsksOffice = (id: unknown, open: boolean = OTHER_CASE_OFFICE_OPEN): boolean =>
