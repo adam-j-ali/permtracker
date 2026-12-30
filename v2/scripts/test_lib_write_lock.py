@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""One writer at a time: a second waits for the first, never past its limit, and reads take no lock.
+"""One writer at a time: a second waits for the first, never past its limit, reads take no lock, and a slow write names itself.
 
 Run: python3 scripts/test_lib_write_lock.py
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -15,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lib_db import Database, stmt  # noqa: E402
+from lib_db import Database, all_or_nothing, note_slow_write, stmt  # noqa: E402
 from lib_write_lock import write_turn  # noqa: E402
 
 FAILED: list[str] = []
@@ -68,8 +70,28 @@ def which_requests() -> None:
     check("unset means no lock", db._write_lock(write, db.url) is None)
 
 
+def said(requests: list[dict], out: dict | None, seconds: float) -> str:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        note_slow_write(requests, out, seconds)
+    return buf.getvalue()
+
+
+def slow_writes() -> None:
+    write = [all_or_nothing([stmt("INSERT OR REPLACE INTO perm_cases (a) VALUES (?)", [1])]), {"type": "close"}]
+    out = {"results": [{"response": {"result": {"step_results": [None, {"affected_row_count": 200}, None]}}}]}
+    line = said(write, out, 4.2)
+    check("a slow write names its table, rows and seconds", all(w in line for w in ("perm_cases", "200 rows", "4.2 s")))
+    check("and says so when no answer came", "no answer" in said(write, None, 181))
+    check("a quick write says nothing", said(write, out, 1.0) == "")
+    check("a slow read says nothing", said([stmt("SELECT 1 FROM perm_cases")], None, 30) == "")
+    upsert = [stmt("INSERT INTO pwd_cases (a) VALUES (1) ON CONFLICT(a) DO UPDATE SET a = 2")]
+    check("an upsert's SET isn't a table", "wrote pwd_cases," in said(upsert, None, 9))
+
+
 if __name__ == "__main__":
     turns()
     which_requests()
+    slow_writes()
     print(f"{len(FAILED)} failed" if FAILED else "all passed")
     sys.exit(1 if FAILED else 0)
