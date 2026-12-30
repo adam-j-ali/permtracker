@@ -7,6 +7,11 @@ import { parseRangeCoverage } from "@/lib/rangeCoverage";
 import { one } from "./client";
 import { softFail } from "@/lib/softRead";
 
+/** The nightly backtest's stored result, read once a render for the range's record here and the RFI clock. */
+export const estimatorBacktest = cache(async () =>
+  one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'estimator_backtest'"),
+);
+
 /**
  * How often the printed pace range has held, from the nightly backtest's stored
  * result (scripts/backtest_queue.py -> perm_docs['estimator_backtest']).
@@ -15,9 +20,7 @@ import { softFail } from "@/lib/softRead";
  * or judged nothing; never for age (src/lib/rangeCoverage.ts says why).
  */
 export const getRangeCoverage = cache(async (): Promise<RangeCoverage | null> => {
-  const r = await one<{ json: string }>(
-    "SELECT json FROM perm_docs WHERE key = 'estimator_backtest'",
-  ).catch(softFail("rangeCoverage.one", null));
+  const r = await estimatorBacktest().catch(softFail("rangeCoverage.one", null));
   if (!r) return null;
   return parseRangeCoverage(r.json);
 });

@@ -7,11 +7,12 @@ import { parseRfiClock } from "@/lib/rfiClockDoc";
 import { HISTORY_FROM } from "@/lib/statusHistory";
 import { DIRECT_EVENT_SOURCE } from "./rfi";
 import { one } from "./client";
+import { estimatorBacktest } from "./rangeCoverage";
 import { softFail } from "@/lib/softRead";
 
 /** The RFI clock the nightly backtest measures (perm_docs['estimator_backtest'].rfiClock). */
 export const getRfiClock = cache(async (): Promise<RfiClock | null> => {
-  const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'estimator_backtest'").catch(softFail("rfiClock.one", null));
+  const r = await estimatorBacktest().catch(softFail("rfiClock.one", null));
   return r ? parseRfiClock(String(r.json)) : null;
 });
 
