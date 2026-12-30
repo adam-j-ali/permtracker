@@ -11,6 +11,7 @@ import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { OWN_ADDRESS_STARTS_AT_ONCE } from "@convex/lib/ownAddressSwitch";
+import { FIRM_DAY_EMAIL_ON } from "@convex/lib/firmDayEmailSwitch";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
 import { LISTED_SEARCH_OPEN, LISTED_SEARCH_TEXT_LIVE } from "@convex/lib/listedSearchText";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
@@ -579,6 +580,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: OWN_ADDRESS_STARTS_AT_ONCE,
     heading: "Email Alerts Without an Account",
     says: /signed\s+in\s+with\s+a\s+confirmed\s+address\s+and\s+ask\s+to\s+follow\s+something\s+at\s+that\s+same\s+address,\s+it/,
+  },
+  {
+    name: "FIRM_DAY_EMAIL_ON (case updates on, once a day, for a new account that manages cases)",
+    on: FIRM_DAY_EMAIL_ON,
+    heading: "Information We Collect",
+    says: /we\s+email\s+you\s+once\s+a\s+day\s+at\s+most\s+when\s+DOL\s+or\s+USCIS\s+changes\s+a\s+case\s+in\s+your\s+account/,
   },
   {
     name: "ALERT_NEWS_IN_APP (a receipt's change in the app's notifications)",

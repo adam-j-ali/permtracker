@@ -58,6 +58,7 @@ import { DailyReport } from "../DailyReport";
 import { DailyUpdate } from "../DailyUpdate";
 import { DaySevenCheckIn } from "../DaySevenCheckIn";
 import { InquiryReminder } from "../InquiryReminder";
+import { CaseDay } from "../CaseDay";
 import { PremiumReminder } from "../PremiumReminder";
 import { DeadlineDigest } from "../DeadlineDigest";
 import { WhatsNew } from "../WhatsNew";
@@ -301,6 +302,7 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
   ["FollowNews.tsx", "a paused webhook", () => FollowNews(pauseMail("https://hooks.example.com/x", "It answered with an error.", "https://permtracker.app/settings?tab=api-keys"))],
   ["DaySevenCheckIn.tsx", "preview", () => preview(DaySevenCheckIn)],
   ["InquiryReminder.tsx", "preview", () => preview(InquiryReminder)],
+  ["CaseDay.tsx", "preview", () => preview(CaseDay)],
   ["PremiumReminder.tsx", "preview", () => preview(PremiumReminder)],
   [
     "DaySevenCheckIn.tsx",

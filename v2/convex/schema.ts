@@ -211,6 +211,10 @@ export default defineSchema({
     // The notice that NVC has reached a case's own day, its own: absent means on (lib/nvcDayNotice.ts).
     emailDeadlineReminderNvc: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
+    // Case updates once a day instead of at once, when they're on (convex/caseDayEmail.ts).
+    emailStatusUpdatesDaily: v.optional(v.boolean()),
+    // The Eastern day the last of those emails was claimed, so an account gets one a day at most.
+    dayEmailSentOn: v.optional(v.string()),
     /** A client suggests a date for a case the firm shares (suggestedDates.ts): absent means on. */
     emailClientDates: v.optional(v.boolean()),
     /** A law firm asks for something on a case it shares (clientAsks.ts): absent means on. */
@@ -752,6 +756,18 @@ export default defineSchema({
     // Email status
     emailSent: v.boolean(),
     emailSentAt: v.optional(v.number()),
+    // A case change waiting for the account's one email of the day (convex/caseDayEmail.ts), cleared when it's claimed.
+    dayEmailWaiting: v.optional(v.boolean()),
+    dayEmail: v.optional(
+      v.object({
+        previousStatus: v.string(),
+        newStatus: v.string(),
+        changeType: v.union(v.literal("stage"), v.literal("progress")),
+        final: v.boolean(),
+        answerBy: v.optional(v.string()),
+        caseNumber: v.optional(v.string()),
+      }),
+    ),
 
     // Timestamps
     createdAt: v.number(),
@@ -759,7 +775,8 @@ export default defineSchema({
   })
     .index("by_user_id", ["userId"])
     .index("by_user_and_unread", ["userId", "isRead"])
-    .index("by_case_id", ["caseId"]),
+    .index("by_case_id", ["caseId"])
+    .index("by_day_email", ["dayEmailWaiting", "userId"]),
 
   // Chatbot conversation tracking
   conversations: defineTable({

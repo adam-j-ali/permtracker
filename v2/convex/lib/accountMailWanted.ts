@@ -22,6 +22,7 @@ export const clientAsksWanted = (prefs: UserNotificationPrefs, profile: Pick<Doc
 /** By the kind each send names. A kind not here is mail no Settings switch turns off (a deletion's confirmation). */
 export const ACCOUNT_MAIL_RULES: Readonly<Record<string, Rule>> = {
   "notification:status change": (prefs) => shouldSendEmail("status_change", "normal", prefs),
+  "notification:case day": (prefs) => shouldSendEmail("status_change", "normal", prefs),
   "notification:suggested dates": suggestedDatesWanted,
   "notification:client ask": clientAsksWanted,
   "notification:auto-closure": (prefs) => shouldSendEmail("auto_closure", "urgent", prefs),

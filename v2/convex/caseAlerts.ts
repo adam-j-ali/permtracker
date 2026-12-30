@@ -104,6 +104,7 @@
  *   day-7 emails                   60/day   (convex/daySevenEmail.ts, once per account, a week after sign-up)
  *   check-in notes                 80/day   (convex/checkInEmail.ts, every 60 days per active account; 40 a run, Tue-Thu)
  *   what's-new emails              10/day   (convex/whatsNewEmail.ts, once per older account, run by hand; a spent pool waits)
+ *   daily case updates             40/day   (convex/caseDayEmail.ts, one an account a day; a spent pool waits)
  *   premium processing reminders   30/day   (convex/premiumReminders.ts, one per case per event: USCIS's day, a refund owed)
  *   inquiry reminders              40/day   (convex/inquiryReminders.ts, one per account a day; each step told once)
  *   filing month confirmations     30/day   (convex/monthAlerts.ts; a consulate's month too)
@@ -135,8 +136,9 @@
  * case's status change goes at once (IMMEDIATE_KINDS), and everything else
  * waits so one person gets at most one bundled alert email a day.
  *
- * An account's own saved-case mail (convex/notificationActions.ts) has no pool: a status change, an auto-closure, and
- * a client's suggested dates, which go at most once a day for a shared case.
+ * An account's own saved-case mail (convex/notificationActions.ts) has no pool: a status change told at once, an
+ * auto-closure, and a client's suggested dates, which go at most once a day for a shared case. The day's one email of
+ * changes (convex/caseDayEmail.ts) has the pool above.
  *
  * Browser notifications claim no line above: a push spends no email. A
  * receipt's (convex/uscisPushAlerts.ts), a receipt block's
