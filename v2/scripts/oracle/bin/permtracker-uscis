@@ -177,19 +177,16 @@ case "$job" in
     timeout 30m python3 scripts/build_reported_cases.py --from-convex \
       || { rc=1; fail build_reported_cases.py "the reported-cases build after the VisaStats load failed"; } ;;
   # People's own case reports from Reddit, Telegram, WhatsApp and Facebook posts (Facebook's typed in by hand),
-  # prepared where they were read as records (dates and categories only, the author link salted there), then
-  # merged. Any source in the file loads; each replaces only its own rows.
+  # prepared where they were read as records (dates and categories only, the author link salted there). Any source in
+  # the file loads; each replaces only its own rows. The hourly build merges them: a build after every load ran up to
+  # 40 times a day at 2.4 GB of memory each (Dec 30 2026). What's shared on the site itself builds within ten minutes.
   #   sudo -u permtracker permtracker-uscis community-posts /srv/permtracker/inbox/reddit-records.json
   #   sudo -u permtracker permtracker-uscis community-posts /srv/permtracker/inbox/facebook-records.json
   community-posts)
     f="${2:-}"
     if [ -z "$f" ]; then echo "usage: permtracker-uscis community-posts <records.json>"; exit 2; fi
     timeout 10m python3 scripts/ingest_community_posts.py load "$f" \
-      || { rc=1; fail ingest_community_posts.py "the community posts ($f) were refused"; }
-    site_refresh_env
-    convex_export_env
-    timeout 30m python3 scripts/build_reported_cases.py --from-convex \
-      || { rc=1; fail build_reported_cases.py "the reported-cases build after the posts load failed"; } ;;
+      || { rc=1; fail ingest_community_posts.py "the community posts ($f) were refused"; } ;;
   # What people's posts say of their own asylum cases (scripts/lib_asylum_posts.py), for the asylum totals alone: refused
   # until the Privacy Policy's sentence is live. The hourly build reads it at its next run.
   #   sudo -u permtracker permtracker-uscis asylum-posts /srv/permtracker/inbox/asylum-posts.json
