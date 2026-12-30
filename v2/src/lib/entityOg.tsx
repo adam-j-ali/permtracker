@@ -11,7 +11,10 @@
 import { BriefcaseIcon, BuildingsIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 import { ImageResponse } from "next/og";
 
-import { asJpeg, CARD, CARD_COLOR, CARD_FOOT, CARD_MARGIN, CardFooter, cardText, loadCardFonts, TEXT_FACE, Words } from "@/lib/cardKit";
+import {
+  baselineAt, CARD, CARD_COLOR, CARD_FOOT, CARD_MARGIN, CardFooter, cardPicture, cardText, loadCardFonts, placedWords, printedCard, TEXT_FACE,
+  type CardPicture, type PlacedText,
+} from "@/lib/cardKit";
 import type { EntityKind } from "@/lib/entityPayload";
 import { svgMarkup } from "@/lib/svgMarkup";
 
@@ -20,7 +23,7 @@ export const ENTITY_OG_SIZE = CARD;
 /** What the page is, in the words the site's menus use, and the icon the site gives it. */
 type CardIcon = typeof BuildingsIcon;
 
-const KIND: Record<EntityKind, { label: string; Icon: CardIcon }> = {
+export const ENTITY_CARD: Record<EntityKind, { label: string; Icon: CardIcon }> = {
   employer: { label: "Employer", Icon: BuildingsIcon },
   attorney: { label: "Law firm", Icon: ScalesIcon },
   occupation: { label: "Occupation", Icon: BriefcaseIcon },
@@ -112,55 +115,54 @@ function Folder({ Icon }: { Icon: CardIcon }) {
   );
 }
 
-/** The card's layout, apart from rendering, so a test can read every word it holds. */
-export function entityCardElement(kind: EntityKind, rawName: string) {
-  return labelledCardElement(KIND[kind].label, KIND[kind].Icon, rawName);
-}
+/** Where the words go: the column beside the folder. */
+const COLUMN = 1200 - CARD_MARGIN - 12 - 452 - 48 - CARD_MARGIN;
+const LABEL_SIZE = 28;
+const LABEL_LINE = 1.2;
+const NAME_LINE = 1.04;
+/** Between the line saying what the page is and the name under it. */
+const NAME_GAP = 14;
 
-/** The same card for a page that isn't one entity (a state's H-1B employers): a line saying what it is, and a name. */
-export function labelledCardElement(label: string, Icon: CardIcon, rawName: string) {
+/** What a card says and where: what the page is, and its name in the lines that fit, the two centred in the column. */
+export function cardPrint(label: string, rawName: string): PlacedText[] {
   const name = cardName(rawName);
   const size = nameSize(name);
-  const column = 1200 - CARD_MARGIN - 12 - 452 - 48 - CARD_MARGIN;
+  const nameAt = (top: number) => placedWords(name, { size, maxWidth: COLUMN, lineHeight: NAME_LINE, x: CARD_MARGIN, top });
+  const height = LABEL_SIZE * LABEL_LINE + NAME_GAP + nameAt(0).lines * size * NAME_LINE;
+  const top = (CARD.height - CARD_FOOT - height) / 2;
+  return [
+    { text: label, face: "text", size: LABEL_SIZE, tracking: 0, color: CARD_COLOR.softInk, x: CARD_MARGIN, baseline: baselineAt("text", LABEL_SIZE, LABEL_LINE, top) },
+    ...nameAt(top + LABEL_SIZE * LABEL_LINE + NAME_GAP).words,
+  ];
+}
+
+/** Everything on a card but its words: the paper, the folder with the page's icon, and the footer. */
+export function cardPictureElement(Icon: CardIcon) {
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        position: "relative",
-        backgroundColor: CARD_COLOR.paper,
-        color: CARD_COLOR.ink,
-        fontFamily: TEXT_FACE,
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          left: CARD_MARGIN,
-          top: 0,
-          width: column,
-          height: CARD.height - CARD_FOOT,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-        }}
-      >
-        <div style={{ display: "flex", fontSize: 28, fontWeight: 700, color: CARD_COLOR.softInk }}>{label}</div>
-        <Words text={name} size={size} maxWidth={column} style={{ marginTop: 14, lineHeight: 1.04 }} />
-      </div>
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", backgroundColor: CARD_COLOR.paper, fontFamily: TEXT_FACE }}>
       <Folder Icon={Icon} />
       <CardFooter />
     </div>
   );
 }
 
-/** The card for one employer, law firm or occupation page: its kind and its name, and no figure. */
-export async function generateEntityOG(kind: EntityKind, name: string): Promise<Response> {
-  return asJpeg(new ImageResponse(entityCardElement(kind, name), { ...CARD, fonts: await loadCardFonts() }));
+/** Each icon's picture, drawn once a process; one that failed is drawn again for the next card. */
+const pictures = new Map<CardIcon, Promise<CardPicture>>();
+function pictureOf(Icon: CardIcon): Promise<CardPicture> {
+  const kept = pictures.get(Icon);
+  if (kept) return kept;
+  const drawn = loadCardFonts().then((fonts) => cardPicture(new ImageResponse(cardPictureElement(Icon), { ...CARD, fonts })));
+  pictures.set(Icon, drawn);
+  drawn.catch(() => pictures.delete(Icon));
+  return drawn;
 }
 
-/** The labelled card as an image: what the page is and its name, and no figure. */
+/** The card for one employer, law firm or occupation page: its kind and its name, and no figure. */
+export function generateEntityOG(kind: EntityKind, name: string): Promise<Response> {
+  return generateLabelledOG(ENTITY_CARD[kind].label, ENTITY_CARD[kind].Icon, name);
+}
+
+/** The same card for a page that isn't one entity (a state's H-1B employers): a line saying what it is, and a name. */
 export async function generateLabelledOG(label: string, Icon: CardIcon, name: string): Promise<Response> {
-  return asJpeg(new ImageResponse(labelledCardElement(label, Icon, name), { ...CARD, fonts: await loadCardFonts() }));
+  return printedCard(await pictureOf(Icon), cardPrint(label, name));
 }

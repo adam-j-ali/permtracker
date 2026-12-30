@@ -19,7 +19,8 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 
 import { figureRuns, isBareFigure } from "../../../scripts/lib_card_mask.mjs";
-import { balancedWidth, cardText, HEADING_ADVANCE, loadCardFonts } from "@/lib/cardKit";
+import { balancedWidth, cardText, loadCardFonts } from "@/lib/cardKit";
+import GLYPHS from "@/lib/cardGlyphs.json";
 import { getPostBySlug, getPostSlugs } from "@/lib/content";
 import {
   articleCardElement,
@@ -30,8 +31,8 @@ import {
 } from "@/lib/content/og-image";
 import { isWholeHero } from "@/lib/content/wholeHeroes";
 import type { ContentType } from "@/lib/content/types";
-import { entityCardElement, generateEntityOG } from "@/lib/entityOg";
-import { ENTITY_KINDS } from "@/lib/entityPayload";
+import { cardPictureElement, cardPrint, ENTITY_CARD, generateEntityOG } from "@/lib/entityOg";
+import { ENTITY_KINDS, type EntityKind } from "@/lib/entityPayload";
 import { SOCIAL_CARD_MAX_BYTES } from "@/lib/socialCard";
 import { buildFormMonthShare, formMonthCard, formMonthTitle } from "@/lib/uscisMonthShare";
 import { formMonthCardElement, formMonthPictureElement, generateFormMonthCard, renderFormMonthPicture } from "@/lib/uscisMonthShareImage";
@@ -100,10 +101,16 @@ const published = TYPES.flatMap((type) =>
     .filter((p) => p.post.meta.published),
 );
 
+/** Every word an entity card holds: what's printed on it, then its picture's own. */
+const entityTexts = (kind: EntityKind, name: string) => [
+  ...cardPrint(ENTITY_CARD[kind].label, name).map((t) => t.text),
+  ...textsOf(cardPictureElement(ENTITY_CARD[kind].Icon)),
+];
+
 describe("an entity card", () => {
   it("names the kind and the name, and holds no figure", () => {
     for (const kind of ENTITY_KINDS) {
-      const texts = textsOf(entityCardElement(kind, "Acme Widgets LLC"));
+      const texts = entityTexts(kind, "Acme Widgets LLC");
       expect(texts.join(" ")).toContain("Acme Widgets LLC");
       expect(texts[0]).toMatch(/^(Employer|Law firm|Occupation)$/);
       expect(digitsIn(texts), kind).toEqual([]);
@@ -122,10 +129,10 @@ describe("an entity card", () => {
   });
 
   it("keeps a long legal name whole to a word, and draws only what its faces can", () => {
-    const texts = textsOf(entityCardElement("employer", "The Board of Trustees of the Northwind Junior College District, a body having corporate powers"));
+    const texts = entityTexts("employer", "The Board of Trustees of the Northwind Junior College District, a body having corporate powers");
     const name = texts.slice(1, texts.findIndex((t) => t.endsWith("...")) + 1).join(" ");
     expect(name).toBe("The Board of Trustees of the Northwind Junior College District, a body having...");
-    expect(textsOf(entityCardElement("attorney", "Société Lumière – Avocats")).join(" ")).toContain("Societe Lumiere - Avocats");
+    expect(entityTexts("attorney", "Société Lumière – Avocats").join(" ")).toContain("Societe Lumiere - Avocats");
   });
 
   it(
@@ -372,7 +379,7 @@ describe("the card kit", () => {
     };
     const advance = (g: number) => ttf.readUInt16BE(hmtx + Math.min(g, metrics - 1) * 4);
     const fromFont = Array.from({ length: 95 }, (_, i) => advance(glyph(32 + i)));
-    expect(fromFont).toEqual(HEADING_ADVANCE);
+    expect(fromFont).toEqual(GLYPHS.heading.advance);
   });
 });
 
