@@ -23,7 +23,7 @@ export function MovedBlockList({ id, rows }: { id: string; rows: readonly MovedB
         <li key={block} className="flex flex-col gap-1">
           {" "}
           <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row flex-1">
-            <span className="blk-id">{block}</span>{" "}
+            {block}{" "}
             <span className="blk-meta">{`${formatInt(moves)} changed, ${lead}`}</span>
           </Link>{" "}
           <BlockMixBar mix={mixFromCounts(total, counts)} label={`${block}: the ${formatInt(moves)} cases that changed status`} size="sm" />

@@ -64,7 +64,7 @@ export function SliceSteps({
               <li key={p}>
                 {" "}
                 <IntentLink href={`/uscis-receipt-blocks/${p}`} className="blk-row">
-                  <span className="blk-id">{p}</span>{" "}
+                  {p}{" "}
                   {meta ? <span className="blk-meta">{meta}</span> : null}
                 </IntentLink>
               </li>
