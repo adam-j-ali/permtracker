@@ -36,32 +36,45 @@ function cut(shape: Shape, value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).flatMap(([field, v]) => (field in shape ? [[field, cut(shape[field]!, v)]] : [])));
 }
 
-export async function readFirstScreen(queries: Readonly<Record<Side, readonly FunctionReference<"query">[]>>): Promise<FirstReads | null> {
+type Me = { _id?: string } | null | undefined;
+type Profile = (Parameters<typeof sideOf>[0] & { privacyModeEnabled?: boolean }) | null | undefined;
+type Queries = readonly FunctionReference<"query">[];
+
+/** Who's asking, which side they're on, and the answers to that side's queries, by name. */
+async function ownSide(person: Queries, queries: Readonly<Record<Side, Queries>>, going: ReadonlyMap<string, Promise<unknown>>) {
+  const answersTo = (qs: Queries) => Promise.all(qs.map(async (q) => [getFunctionName(q), await going.get(getFunctionName(q))] as const));
+  const who = await answersTo(person);
+  const [me, profile] = who.map(([, value]) => value) as [Me, Profile];
+  const side = sideOf(profile);
+  return { me, profile, side, answers: new Map([...who, ...(await answersTo(queries[side]))]) };
+}
+
+export async function readFirstScreen(queries: Readonly<Record<Side, Queries>>): Promise<FirstReads | null> {
   try {
     // A move inside the app has these already, live: only a loaded document reads them.
     if ((await headers()).get("sec-fetch-dest") !== "document") return null;
     const token = await convexAuthNextjsToken();
     if (!token) return null;
-    // Both sides' queries are asked at once: which side the person is on is only known from the answer.
+    // Both sides' queries are asked at once, since which side the person is on is only known from the answer; only their
+    // own side's are waited for, so a slow or failed one of the other side costs nothing.
     const person = [api.users.currentUser, api.users.currentUserProfile];
-    const all = [...new Map([...person, ...queries.managing, ...queries.waiting].map((q) => [getFunctionName(q), q])).values()];
-    const read = Promise.all(all.map((q) => fetchQuery(q, {}, { token })));
-    const values = await Promise.race([read, new Promise<null>((resolve) => setTimeout(resolve, DEADLINE_MS, null))]);
-    const [me, profile] = (values ?? []) as [{ _id?: string } | null | undefined, (Parameters<typeof sideOf>[0] & { privacyModeEnabled?: boolean }) | null | undefined];
+    const asked = new Map([...person, ...queries.managing, ...queries.waiting].map((q) => [getFunctionName(q), q]));
+    const going = new Map([...asked].map(([name, q]) => [name, fetchQuery(q, {}, { token })]));
+    void Promise.allSettled(going.values());
+    const own = await Promise.race([ownSide(person, queries, going), new Promise<null>((resolve) => setTimeout(resolve, DEADLINE_MS, null))]);
     // A session that ended answers every query empty, which would read as an account with nothing in it. With the
     // account's screen mask on, a browser that hasn't learned of it yet would paint the details bare: it asks itself.
-    if (!values || !me?._id || profile?.privacyModeEnabled) return null;
-    const side = sideOf(profile);
-    const answers = new Map(all.map((q, i) => [getFunctionName(q), values[i]]));
-    const kept = [...person, ...queries[side]].map((q) => {
-      const name = getFunctionName(q);
+    const owner = own?.me?._id;
+    if (!own || !owner || own.profile?.privacyModeEnabled) return null;
+    const { side, answers } = own;
+    const kept = [...answers].map(([name, value]) => {
       const shape = DRAWN[side][name];
       if (shape === undefined) throw new Error(`${name} has no entry in DRAWN.${side}`);
-      return [firstReadKey(name), cut(shape, answers.get(name))] as const;
+      return [firstReadKey(name), cut(shape, value)] as const;
     });
     const reads = Object.fromEntries(kept.filter(([, v]) => (JSON.stringify(v)?.length ?? 0) <= MOST_CHARS));
     const steps = side === "waiting" ? await waitingStepFigures(answers) : null;
-    return { owner: me._id, day: easternDay(), values: { ...reads, ...steps } };
+    return { owner, day: easternDay(), values: { ...reads, ...steps } };
   } catch (error) {
     unstable_rethrow(error);
     console.error("[first reads]", error instanceof Error ? error.message : error);
