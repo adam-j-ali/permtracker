@@ -36,7 +36,7 @@ const BY_SPELLING = {
 } as const;
 
 /** Keyed by the employer's own spellings, in the LCA database. */
-const BY_SPELLING_LCA = { lcaFile: "lca_cases", lcaYears: "lca_cases_years" } as const;
+const BY_SPELLING_LCA = { lcaFile: "lca_cases", lcaHistory: "lca_cases_history", lcaYears: "lca_cases_years" } as const;
 
 /** Keyed by the page's slug. */
 const BY_PAGE = {

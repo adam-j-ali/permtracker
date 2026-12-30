@@ -388,7 +388,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
       record.pwd && match && has("pwdLive") ? searchPwdCases({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
       record.lca && match && has("lcaLive") ? searchLcaCases({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
       record.pwd && match && has("pwdFile") ? searchPwdDeterminations({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
-      record.lca && match && has("lcaFile") ? searchLcaDisclosed({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
+      record.lca && match && (has("lcaFile") || has("lcaHistory")) ? searchLcaDisclosed({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
       record.h2a + record.h2b + record.cw1 > 0 && match
         ? seasonalEmployerCases(match, SEASONAL_CASE_LIMIT).catch(softFail("perm-employers/[slug]/page.seasonalEmployerCases", empty))
         : empty,
@@ -745,7 +745,7 @@ export default async function EmployerPage({
         liveHas("pwdLive") ? searchPwdCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
         liveHas("lcaLive") ? searchLcaCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
         liveHas("pwdFile") ? searchPwdDeterminations({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
-        liveHas("lcaFile") ? searchLcaDisclosed({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
+        liveHas("lcaFile") || liveHas("lcaHistory") ? searchLcaDisclosed({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
         liveHas("lcaFile") || liveHas("lcaOlder") ? getLcaProfile(slug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)) : null,
         liveHas("h1b") ? getUscisH1bRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)) : null,
         liveHas("lottery") ? getEmployerLottery(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)) : null,
@@ -898,7 +898,7 @@ export default async function EmployerPage({
       has("pwdLive") ? searchPwdCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
       has("lcaLive") ? searchLcaCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
       has("pwdFile") ? searchPwdDeterminations({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
-      has("lcaFile") ? searchLcaDisclosed({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
+      has("lcaFile") || has("lcaHistory") ? searchLcaDisclosed({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
       getEmployerPrograms(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerPrograms", null)),
       getEmployerStages().catch(softFail("perm-employers/[slug]/page.getEmployerStages", null)),
       has("debarments") ? debarmentsForSlug(canonicalSlug) : [],
