@@ -30,6 +30,11 @@ A=/srv/permtracker/app
 # WARM_SECONDS, taking a page from each section in turn.
 UNPACK_RECORDS=5000
 WARM_SECONDS=90
+# The two jobs a release leaves behind, deleting old releases and rebuilding the stored documents, are heavy on the
+# disk. Started with the switch, they met every visitor's first page on fresh copies: one answer in five took over 3
+# seconds until the deleting ended (Dec 29 2026). They wait this long.
+PRUNE_AFTER=240
+DOCS_AFTER=480
 cmd="${1:-status}"; set -- $cmd
 action="${1:-status}"; rel="${2:-}"
 # Each slot runs its release TWICE, one copy per CPU (Oct 2 2026): Node builds
@@ -77,6 +82,11 @@ make_room(){
     log "could not make room first (dropping the idle slot's pages failed or ran long); deploying anyway"
   fi
   return 0
+}
+later(){ # $1 seconds, $2 a name for the unit; then systemd-run's own options and the command
+  local wait="$1" name="$2"; shift 2
+  systemd-run --quiet --collect --on-active="$wait" --timer-property=AccuracySec=1s \
+    --unit="permtracker-$name-$(date +%s)" "$@"
 }
 stop_copy(){ # $1 copy. One still holding a long-lived connection (an MCP client's
   # stream) can outlast its 30 s stop and be killed (green2, Oct 27 2026, 11:40 AM
@@ -419,15 +429,14 @@ case "$action" in
     # busy server deleting a release folder (its node_modules and page cache)
     # took 7 minutes after the switch (Oct 8 2026, 2:50 to 2:57 PM EDT), all of
     # it counted as deploy time while the site was already live.
-    systemd-run --quiet --no-block --collect --unit="permtracker-release-prune-$(date +%s)" \
-      -p Nice=15 -p IOSchedulingClass=idle "$(readlink -f "$0")" prune-releases \
+    later "$PRUNE_AFTER" release-prune -p Nice=15 -p IOSchedulingClass=idle "$(readlink -f "$0")" prune-releases \
       || "$(readlink -f "$0")" prune-releases
     # The stored documents (the queue census, the stage figures, the employer map) were built at the end of the
-    # last sweep, by the rules of the release before this one. Rebuild them now from the tables, in the
+    # last sweep, by the rules of the release before this one. Rebuild them from the tables, in the
     # background: it asks DOL nothing, gives way to a sweep that is about to run, and stands down when the builders'
     # code is what the documents were last rebuilt with (permtracker-sweep, docs_after_deploy). Best effort: the site is
     # already live, the next sweep rebuilds them whatever happens here, and a deploy never fails over it.
-    systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
+    later "$DOCS_AFTER" docs-rebuild systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"
     log "deployed $rel" ;;
   unstage)
