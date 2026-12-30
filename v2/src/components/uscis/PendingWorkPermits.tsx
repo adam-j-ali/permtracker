@@ -16,7 +16,7 @@ import { longDate } from "@convex/lib/months";
 
 /** Pending work permits by how long they had waited on each quarter's last day, over the quarters picked. */
 export function PendingWorkPermits({ quarters, search = false }: { quarters: PendingQuarter[]; search?: boolean }) {
-  const { first, newest, pick, set, picked } = useQuarterPick(quarters);
+  const { first, newest, pick, set, picked, held } = useQuarterPick(quarters);
   const [series, setSeries] = useState<string>(PENDING_SERIES[0].key);
   const shown = PENDING_SERIES.find((s) => s.key === series) ?? PENDING_SERIES[0];
   const last = picked.at(-1);
@@ -26,7 +26,7 @@ export function PendingWorkPermits({ quarters, search = false }: { quarters: Pen
   return (
     <div>
       <div className="flex flex-wrap items-end gap-3">
-        <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
+        <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} held={held} usual="Every quarter held" label="Pick the quarters shown" />{" "}
         <ChoiceBox label="Which cards" value={series} onChange={setSeries}>
           {PENDING_SERIES.map((s) => (
             <option key={s.key} value={s.key}>{`${s.label} `}</option>

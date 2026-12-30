@@ -36,7 +36,7 @@ export function OfficeQuartersPick({ quarters, offices }: { quarters: NationalQu
   return (
     <div className="mt-6">
       <h3 className="mb-3 font-heading text-lg font-bold">Add up more than one quarter</h3>{" "}
-      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="The newest quarter, as above" label="Pick the quarters to add up" />{" "}
+      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} held={quarters.map((q) => q[0])} usual="The newest quarter, as above" label="Pick the quarters to add up" />{" "}
       {span ? (
         <div className="mt-4 border-2 border-border bg-card p-4" aria-live="polite">
           {picked.length === 0 ? (

@@ -62,6 +62,7 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
   label = "Time frame",
   usual,
   monthsOnly = false,
+  held,
 }: {
   /** Null shows the section's own standing figures, under the name `usual` gives them. */
   value: V;
@@ -75,12 +76,18 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
   usual?: string;
   /** For data held by the month: the reader's own dates are two months, never two days. */
   monthsOnly?: boolean;
+  /** The months that hold a figure (`YYYY-MM`, oldest first), where not every month does: a report that ends each quarter or year. */
+  held?: readonly string[];
 }) {
   const id = useId();
   const change = onChange as (next: TimeFrame | null) => void;
   const span = timeFrameDays(value ?? { kind: "all" }, today, earliest);
   const thisMonth = monthIndex(today);
-  const months = Array.from({ length: Math.max(1, thisMonth - monthIndex(earliest) + 1) }, (_, i) => monthFromIndex(thisMonth - i));
+  // A month an address names stays listed, so the box shows what is picked.
+  const named = value?.kind === "month" ? [value.month] : value?.kind === "range" ? [span.from.slice(0, 7), span.to.slice(0, 7)] : [];
+  const months = held
+    ? [...new Set([...held, ...named])].sort().reverse()
+    : Array.from({ length: Math.max(1, thisMonth - monthIndex(earliest) + 1) }, (_, i) => monthFromIndex(thisMonth - i));
   // Two months stay in order as two whole months: passing the other edge leaves that one month.
   const setMonth = (edge: "from" | "to", month: string) => {
     const whole = timeFrameDays({ kind: "month", month }, today, earliest);
