@@ -33,4 +33,6 @@ export interface UserSummary {
   role: string | null;
   /** Who the account is for: practice, own case, other, or no role given. */
   audience: Audience;
+  /** How the account found the site, in a sentence (convex/lib/foundUs.ts). */
+  foundUs: string;
 }

@@ -679,6 +679,9 @@ import type * as webhookSweeps from "../webhookSweeps.js";
 import type * as webhooks from "../webhooks.js";
 import type * as welcomeEmail from "../welcomeEmail.js";
 import type * as whatsNewEmail from "../whatsNewEmail.js";
+import type * as foundUs from "../foundUs.js";
+import type * as lib_foundUs from "../lib/foundUs.js";
+import type * as lib_visit from "../lib/visit.js";
 
 import type {
   ApiFromModules,
@@ -779,6 +782,7 @@ declare const fullApi: ApiFromModules<{
   filingWindowRecompute: typeof filingWindowRecompute;
   firmClaims: typeof firmClaims;
   followPushAlerts: typeof followPushAlerts;
+  foundUs: typeof foundUs;
   googleAuth: typeof googleAuth;
   googleCalendarActions: typeof googleCalendarActions;
   googleCalendarSync: typeof googleCalendarSync;
@@ -949,6 +953,7 @@ declare const fullApi: ApiFromModules<{
   "lib/formTimelineSwitches": typeof lib_formTimelineSwitches;
   "lib/format": typeof lib_format;
   "lib/formatDate": typeof lib_formatDate;
+  "lib/foundUs": typeof lib_foundUs;
   "lib/fuzzy": typeof lib_fuzzy;
   "lib/googleHelpers": typeof lib_googleHelpers;
   "lib/googleSecurityToken": typeof lib_googleSecurityToken;
@@ -1271,6 +1276,7 @@ declare const fullApi: ApiFromModules<{
   "lib/visaRefusal": typeof lib_visaRefusal;
   "lib/visaStatus": typeof lib_visaStatus;
   "lib/visaWaitFollows": typeof lib_visaWaitFollows;
+  "lib/visit": typeof lib_visit;
   "lib/waitingCase": typeof lib_waitingCase;
   "lib/waitingSignups": typeof lib_waitingSignups;
   "lib/watchedNumber": typeof lib_watchedNumber;

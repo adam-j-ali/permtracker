@@ -60,6 +60,19 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  // The page prints these from the switch itself, so they're held whether it's on or off.
+  {
+    name: "NEXT_PUBLIC_VISIT_LINKS (a visitor's cookie where the law allows, joined to the account at sign-in)",
+    on: true,
+    heading: "User Identification",
+    says: passage("We use cookies to see how people find and use the site, so we can make it better.", "including the ones from earlier visits", 2000),
+  },
+  {
+    name: "NEXT_PUBLIC_VISIT_LINKS (how an account found the site)",
+    on: true,
+    heading: "How you found us",
+    says: passage("we save with it how you first reached the site", "switching usage analytics off in Settings removes everything but your answer"),
+  },
   {
     name: "FOLLOW_PUSH_ON (browser notifications for a filing month, a posted time and policy changes)",
     on: FOLLOW_PUSH_ON,

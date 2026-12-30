@@ -126,6 +126,23 @@ export function isLinkedSearchMiss(event: { event?: string; properties?: Record<
   return event?.event === "search_miss" && event.properties?.$is_identified !== false;
 }
 
+/**
+ * A missed search from a browser that keeps a cookie, cut loose from it: a later sign-in would otherwise join the words
+ * to the account, and the Privacy Policy says they're never tied to one. Cookie-free events carry no such id.
+ */
+export function detachSearchMiss(
+  event: { event?: string; properties?: Record<string, unknown> } | null | undefined,
+  id: () => string = () => `search-miss-${Math.random().toString(36).slice(2)}`,
+): void {
+  const props = event?.properties;
+  if (event?.event !== "search_miss" || !props || props.distinct_id === "$posthog_cookieless") return;
+  props.distinct_id = id();
+  props.$process_person_profile = false;
+  delete props.$device_id;
+  delete props.$session_id;
+  delete props.$window_id;
+}
+
 /** The event fields that hold a page address. */
 const ADDRESS_FIELDS = [
   "$current_url",
@@ -135,6 +152,10 @@ const ADDRESS_FIELDS = [
   "$initial_current_url",
   "$initial_referrer",
   "$initial_pathname",
+  // A browser that keeps a cookie also sends where its session started, on every event.
+  "$session_entry_url",
+  "$session_entry_referrer",
+  "$session_entry_pathname",
 ] as const;
 
 /**

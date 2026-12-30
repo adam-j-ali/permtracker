@@ -124,7 +124,9 @@ export const setAnalyticsOff = mutation({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
     if (profile) {
-      await ctx.db.patch(profile._id, { analyticsOff: off });
+      // Off also forgets how the browser found the site; the person's own answer to the question stays.
+      const heard = profile.foundUs?.heard;
+      await ctx.db.patch(profile._id, { analyticsOff: off, ...(off ? { foundUs: heard ? { heard } : undefined } : {}) });
       return null;
     }
     const user = await ctx.db.get(userId);

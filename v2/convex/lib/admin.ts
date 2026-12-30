@@ -10,6 +10,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { hasEveryWord } from "./fuzzy";
 import { getCurrentUserId } from "./auth";
 import { audienceOf, type Audience } from "./audience";
+import { foundUsLine } from "./foundUs";
 import { isAddedCase } from "./liveCases";
 import { isCaseOpen } from "./perm/statusTypes";
 
@@ -111,6 +112,8 @@ export type UserSummaryRow = {
   role: string | null;
   /** Who the account is for (convex/lib/audience.ts). */
   audience: Audience;
+  /** How the account found the site, in a sentence (lib/foundUs.ts). */
+  foundUs: string;
 };
 
 export interface AdminDashboardData {
@@ -344,6 +347,7 @@ export async function getAdminDashboardDataHelper(
       lastActivity,
       role,
       audience,
+      foundUs: foundUsLine(profile?.foundUs),
     };
   });
 

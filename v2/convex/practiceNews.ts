@@ -8,6 +8,7 @@ import { internal } from "./_generated/api";
 import { internalAction, internalMutation } from "./_generated/server";
 import { getAdminEmail, getSecurityAlertEmail } from "./lib/admin";
 import { recordError } from "./lib/errorRecording";
+import { foundUsLine, NOT_KNOWN } from "./lib/foundUs";
 import { loggers } from "./lib/logging";
 import { pushPhone, stamp } from "./lib/phonePush";
 import { practiceNews, roleWords } from "./lib/practiceNews";
@@ -69,6 +70,7 @@ export const look = internalMutation({
       company: profile.company ?? "",
       madeAt: user._creationTime,
       google: logins.some((a) => a.provider === "google"),
+      found: foundUsLine(profile.foundUs),
     };
     if (news.account) await ctx.scheduler.runAfter(0, internal.practiceNews.tell, { kind: "account", ...facts });
     if (news.firstCase) await ctx.scheduler.runAfter(0, internal.practiceNews.tell, { kind: "first-case", ...facts });
@@ -85,6 +87,8 @@ export const tell = internalAction({
     company: v.string(),
     madeAt: v.number(),
     google: v.boolean(),
+    // Optional: a look scheduled before the field existed still runs.
+    found: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, a) => {
@@ -96,7 +100,7 @@ export const tell = internalAction({
     await ctx.runAction(internal.notificationActions.sendAdminNotificationEmail, {
       route: isNew ? "notice.attorney-signup" : "notice.attorney-first-case",
       subject: isNew ? `New attorney-side account: ${who}` : `First case added by ${who}`,
-      body: `${person}${isNew ? ` joined as ${who}` : `, ${who}, added their first case`}.\n\n${firm}${joined}`,
+      body: `${person}${isNew ? ` joined as ${who}` : `, ${who}, added their first case`}.\n\n${firm}${joined}\n${a.found ?? NOT_KNOWN}`,
     });
 
     const hour = easternHour(Date.now());
