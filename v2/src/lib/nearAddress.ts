@@ -71,8 +71,11 @@ export function employerKeys(slug: string): string[] {
   if (words.length === 0) return [];
   const spellings = [words];
   if (/^[0-9]$/.test(words.at(-1)!) && words.length > 1) spellings.push(words.slice(0, -1));
+  // "amazoncom", "amazon-com" and "amazon": the map drops ".com" from a name.
   words.forEach((w, i) => {
-    if (w.length > 5 && w.endsWith("com")) spellings.push([...words.slice(0, i), w.slice(0, -3), "com", ...words.slice(i + 1)]);
+    const rest = (word: string[]) => [...words.slice(0, i), ...word, ...words.slice(i + 1)];
+    if (w === "com") spellings.push(rest([]));
+    else if (w.length > 5 && w.endsWith("com")) spellings.push(rest([w.slice(0, -3)]), rest([w.slice(0, -3), "com"]));
   });
   for (let i = 0; i < words.length - 1; i += 1) spellings.push([...words.slice(0, i), words[i]! + words[i + 1]!, ...words.slice(i + 2)]);
   return [...new Set(spellings.slice(0, MAX_SPELLINGS_TRIED).flatMap((s) => [programKey(s.join(" ")), entityKey(s.join(" "))]))].filter(Boolean);

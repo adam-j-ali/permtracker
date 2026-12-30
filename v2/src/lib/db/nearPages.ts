@@ -1,7 +1,9 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { employerKeys } from "@/lib/nearAddress";
-import { isWithheldQuery } from "@/lib/privacy/withheld";
+import { isWithheldQuery, withheldBySlug } from "@/lib/privacy/withheld";
 import { slugify } from "@/lib/entitySlug";
 import { softFail } from "@/lib/softRead";
 import { titleKey } from "@/lib/socTitleKey";
@@ -18,19 +20,21 @@ const DEADLINE_MS = 1_500;
 /** A candidate is one page only: two is two meanings. */
 const only = (found: string[]): string | null => (new Set(found).size === 1 ? found[0]! : null);
 
-/** The employer page a slug with no page of its own means, by the names `employer_page_map` holds. */
-export async function nearEmployerPage(slug: string): Promise<string | null> {
-  if (isWithheldQuery("employer", slug)) return null;
+/**
+ * The employer page a slug with no page of its own means, by the names `employer_page_map` holds. A withheld name
+ * is asked about under every spelling tried, and a withheld page is never the answer.
+ */
+export const nearEmployerPage = cache(async (slug: string): Promise<string | null> => {
   const keys = employerKeys(slug);
-  if (keys.length === 0) return null;
+  if (keys.length === 0 || [slug, ...keys].some((words) => isWithheldQuery("employer", words))) return null;
   const found = await rows<{ page_slug: string }>(
     `SELECT DISTINCT page_slug FROM employer_page_map WHERE key IN (${keys.map(() => "?").join(", ")}) LIMIT 2`,
     keys,
     { deadlineMs: DEADLINE_MS, withheld: "drop" },
   ).catch(softFail("nearEmployerPage", []));
   const page = only(found.map((r) => String(r.page_slug)));
-  return page === slug ? null : page;
-}
+  return page === slug || withheldBySlug("employer", page) ? null : page;
+});
 
 /** A SOC code written in an address ("17-2071", "39-6012.00", "electricians-47-2111"). */
 const CODE_IN_SLUG = /(?<![0-9])([0-9]{2})-?([0-9]{4})(?![0-9])/;
@@ -39,7 +43,7 @@ const CODE_IN_SLUG = /(?<![0-9])([0-9]{2})-?([0-9]{4})(?![0-9])/;
 const CUT_NAME_LENGTH = 40;
 
 /** The occupation page a near name, a code or a job title means. */
-export async function nearOccupationPage(slug: string): Promise<string | null> {
+export const nearOccupationPage = cache(async (slug: string): Promise<string | null> => {
   const read = (where: string, args: string[]) =>
     rows<{ slug: string }>(`SELECT slug FROM perm_entities WHERE kind = 'occupation' AND ${where} LIMIT 2`, args, { deadlineMs: DEADLINE_MS }).then(
       (found) => only(found.map((r) => String(r.slug))),
@@ -58,7 +62,7 @@ export async function nearOccupationPage(slug: string): Promise<string | null> {
   };
   const page = await answer().catch(softFail("nearOccupationPage", null));
   return page === slug ? null : page;
-}
+});
 
 /** The codes employers filed the words of an address under, as a job title. */
 async function filedUnder(slug: string) {

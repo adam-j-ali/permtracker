@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { land } from "../../../test-utils/redirects";
 import { employerKeys, nearAddress, nearPost } from "@/lib/nearAddress";
+import { nearEmployerPage } from "@/lib/db/nearPages";
 import { config as proxyConfig } from "@/proxy";
 
 /**
@@ -13,6 +14,8 @@ import { config as proxyConfig } from "@/proxy";
 vi.hoisted(() => {
   process.env.WITHHELD_EMPLOYERS = "quietfield-labs-inc|Quietfield Labs Inc|An employer";
 });
+const read = vi.hoisted(() => vi.fn<(sql: string, args: string[]) => Promise<{ page_slug: string }[]>>());
+vi.mock("@/lib/db/client", () => ({ rows: read }));
 vi.mock("@sentry/nextjs/config", () => ({ withSentryConfig: (c: unknown) => c }));
 vi.mock("@serwist/next", () => ({ default: () => (c: unknown) => c }));
 vi.mock("@next/bundle-analyzer", () => ({ default: () => (c: unknown) => c }));
@@ -183,11 +186,29 @@ describe("a consulate under a near name", () => {
 
 describe("the keys a near employer name is read under", () => {
   it.each([
-    ["amazoncom-services-llc", "amazon com services"],
+    ["amazoncom-services-llc", "amazon services"],
     ["kobalt-labs-inc", "kobalt labs"],
     ["north-beam-inc", "northbeam"],
     ["wispr-inc-2", "wispr"],
   ])("%s includes %s", (slug, key) => {
     expect(employerKeys(slug)).toContain(key);
+  });
+});
+
+describe("the employer page a near name means", () => {
+  it("is the one page the name's spellings name", async () => {
+    read.mockResolvedValueOnce([{ page_slug: "amazon-com-services-llc" }]);
+    expect(await nearEmployerPage("amazoncom-services-llc")).toBe("amazon-com-services-llc");
+  });
+
+  it("is none for two pages", async () => {
+    read.mockResolvedValueOnce([{ page_slug: "acme-inc" }, { page_slug: "acme-llc" }]);
+    expect(await nearEmployerPage("acme")).toBeNull();
+  });
+
+  it.each(["quietfield-labs", "quietfield-labs-llc", "quiet-field-labs"])("never reads or answers a withheld name: %s", async (asked) => {
+    read.mockClear();
+    read.mockResolvedValueOnce([{ page_slug: "quietfield-labs-inc" }]);
+    expect(await nearEmployerPage(asked)).toBeNull();
   });
 });
