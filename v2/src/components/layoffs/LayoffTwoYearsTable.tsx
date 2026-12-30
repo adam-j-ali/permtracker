@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 
 import { SplitBar } from "@/components/data/FigureVisual";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
@@ -9,7 +9,7 @@ import { useQueryString, writeQuery } from "@/components/ui/pagination";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { FIELD_BOX } from "@/lib/fieldBox";
-import { AREA_PARAM, DEFAULT_AREA, withinShare, type TwoYearArea, type TwoYearRow } from "@/lib/layoffTwoYears";
+import { AREA_PARAM, DEFAULT_AREA, unpackTwoYearRows, withinShare, type PackedTwoYearAreas, type TwoYearArea, type TwoYearRow } from "@/lib/layoffTwoYears";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { formatWholeShare } from "@convex/lib/format";
 import { warnDate, warnStateName } from "@/lib/warnStates";
@@ -82,7 +82,7 @@ const COLUMNS: StatColumn<TwoYearRow>[] = [
   },
 ];
 
-const CSV = (area: TwoYearArea, through: string): CsvSpec<TwoYearRow> => ({
+const CSV = (area: Pick<TwoYearArea, "key">, through: string): CsvSpec<TwoYearRow> => ({
   filename: `perm-within-two-years-of-layoff-notice-${area.key.toLowerCase()}-${through}.csv`,
   header: ["employer", "applications", "within_two_years_of_a_notice", "notices", "jobs_in_notices", "first_notice", "latest_notice", "permtracker_url"],
   row: (r) => [r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[0] ? `${SITE_URL}/perm-employers/${r[0]}` : null],
@@ -95,11 +95,13 @@ const GROUPS: { kind: TwoYearArea["kind"]; label: string }[] = [
   { kind: "metro", label: "Metro areas" },
 ];
 
-const areaLabel = (a: TwoYearArea) => (a.kind === "state" ? warnStateName(a.label) : a.label);
+const areaLabel = (a: Pick<TwoYearArea, "kind" | "label">) => (a.kind === "state" ? warnStateName(a.label) : a.label);
 
-export function LayoffTwoYearsTable({ areas, since, through }: { areas: TwoYearArea[]; since: string; through: string }) {
+export function LayoffTwoYearsTable({ packed, since, through }: { packed: PackedTwoYearAreas; since: string; through: string }) {
+  const { areas } = packed;
   const picked = new URLSearchParams(useQueryString()).get(AREA_PARAM);
   const area = areas.find((a) => a.key === picked) ?? areas.find((a) => a.key === DEFAULT_AREA) ?? areas[0]!;
+  const rows = useMemo(() => unpackTwoYearRows(packed, area.key), [packed, area.key]);
   const share = withinShare(area);
   const selectId = useId();
   const sinceWords = warnDate(since.slice(0, 7), "long");
@@ -146,11 +148,11 @@ export function LayoffTwoYearsTable({ areas, since, through }: { areas: TwoYearA
           />
         </div>
       )}{" "}
-      {area.rows.length > 0 ? (
+      {rows.length > 0 ? (
         <div className="mt-6">
           <FilterableStatTable<TwoYearRow>
             key={area.key}
-            rows={area.rows}
+            rows={rows}
             columns={COLUMNS}
             searchText={(r) => r[1]}
             searchPlaceholder="Search by employer"

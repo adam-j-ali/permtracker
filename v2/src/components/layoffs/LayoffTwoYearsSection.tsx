@@ -3,7 +3,7 @@ import Link from "next/link";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { LayoffTwoYearsTable } from "@/components/layoffs/LayoffTwoYearsTable";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { TWO_YEARS_ID, type TwoYearDoc } from "@/lib/layoffTwoYears";
+import { packTwoYears, TWO_YEARS_ID, type TwoYearDoc } from "@/lib/layoffTwoYears";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -33,7 +33,7 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
         <KeepWhole>{"New York's April to December 2025 notices are in no list or download it offers, so they aren't counted."}</KeepWhole>
       </p>{" "}
       <SearchParamsBoundary>
-        <LayoffTwoYearsTable areas={doc.areas} since={doc.from} through={doc.through} />
+        <LayoffTwoYearsTable packed={packTwoYears(doc.areas)} since={doc.from} through={doc.through} />
       </SearchParamsBoundary>
     </section>
   );
