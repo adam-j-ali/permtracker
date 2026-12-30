@@ -57,6 +57,7 @@ import {
   type BlockMix,
 } from "@/lib/uscisSample";
 import { PagePicture } from "@/components/ui/page-picture";
+import { IntentLink } from "@/components/ui/intent-link";
 
 /** A share as the site prints one, an exact none as "0%". */
 const share = (n: number, total: number) => (n <= 0 || total <= 0 ? "0%" : formatShareOf(n, total));
@@ -156,17 +157,17 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
       <nav aria-label="Wider ranges">
         <ol className="flex flex-wrap items-baseline gap-x-2 text-base">
           <li>
-            <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
               USCIS receipt blocks
-            </Link>
+            </IntentLink>
           </li>{" "}
           {sliceTrail(prefix).map((p) => (
             <li key={p} className="flex items-baseline gap-x-2">
               {" "}
               <span aria-hidden="true">/</span>{" "}
-              <Link href={`/uscis-receipt-blocks/${p}`} className="link inline-flex min-h-11 items-center font-mono">
+              <IntentLink href={`/uscis-receipt-blocks/${p}`} className="link inline-flex min-h-11 items-center font-mono">
                 {p}
-              </Link>
+              </IntentLink>
             </li>
           ))}
         </ol>
@@ -186,7 +187,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         <p className="font-semibold">{coverageWords(slice, coverage)}</p>{" "}
         {slice.block ? (
           <p className="mt-2">
-            <Link href={`/uscis-receipt-blocks/${slice.block}`} className="link inline-flex min-h-11 items-center"><span>See block {slice.block}</span></Link>
+            <IntentLink href={`/uscis-receipt-blocks/${slice.block}`} className="link inline-flex min-h-11 items-center"><span>See block {slice.block}</span></IntentLink>
           </p>
         ) : null}
       </div>{" "}

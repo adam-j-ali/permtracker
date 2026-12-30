@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-
 import { ChartTips } from "@/components/data/ChartTips";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { useBlockForm } from "@/components/uscis/useBlockForm";
 import { formatInt } from "@/lib/format";
@@ -34,7 +33,7 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
           return (
             <li key={r.block}>
               {" "}
-              <Link
+              <IntentLink
                 href={`/uscis-receipt-blocks/${r.block}${hash}`}
                 aria-current={here ? "page" : undefined}
                 className={`block border-2 p-3 hover:bg-tint ${here ? "border-border bg-tint" : "border-transparent"}`}
@@ -55,7 +54,7 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
                     <BlockMixBar mix={mix} label={`${form === "all" ? "Every" : form} case in ${r.block}`} />
                   </span>
                 ) : null}
-              </Link>
+              </IntentLink>
             </li>
           );
         })}
