@@ -751,9 +751,9 @@ def announce_moved(db: Database, table: str, kind: str, sources: list[str]) -> N
 
 def write_diff(db: Database, table: str, cols: list[str], want: list[list],
                limit: int | None = None, moves: str | None = None) -> tuple[int, int, list[str]]:
-    """`moves`: the kind of page this table maps spellings to, told to the case index (announce_moved)."""
     """Bring the table to `want`: removals first, then changed rows, each request small. `limit` caps the rows this
-    run writes and removes; the next run writes what's left, since it writes only what still differs."""
+    run writes and removes; the next run writes what's left, since it writes only what still differs. `moves` is the
+    kind of page this table maps spellings to, told to the case index (announce_moved)."""
     changed, gone = diff(db, table, cols, want)
     if limit is not None:
         gone = gone[:max(0, limit)]

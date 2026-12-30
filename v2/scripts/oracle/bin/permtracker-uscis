@@ -100,8 +100,9 @@ case "$job" in
   # live, one big firm's page build took 21 s on the LCA database. Here, with no tunnel, every firm takes under a
   # minute. It runs after the 4:10 AM sweep has rebuilt the firm map, and writes its own run row.
   # The case index's own database (Dec 2 2026): every 15 minutes, the cases DOL's live record moved in the last two
-  # hours (the overlap makes up a missed run); in the night (2:05, 3:05 and 3:55 AM), what could have changed since
-  # the day before, and a whole read of a family whose DOL file was loaded (build_case_index.py --nightly). Both read the main and LCA databases a slice at a time and write only to the index's
+  # hours (the overlap makes up a missed run); at 5:40 AM, what could have changed
+  # since the day before; at 2:05, 3:05 and 3:55 AM, a whole read of a family whose DOL file was loaded
+  # (build_case_index.py --nightly). Both read the main and LCA databases a slice at a time and write only to the index's
   # own file (DATABASE_SEARCH_LOCAL_PATH, no database server), so neither holds a lock the pages read behind. Each
   # writes its own run row.
   search-catchup) timeout 12m nice -n 5 python3 scripts/build_case_index.py --changed-since-hours 2 || { rc=1; fail "build_case_index.py --changed-since-hours" "exited non-zero or ran past 12m"; } ;;

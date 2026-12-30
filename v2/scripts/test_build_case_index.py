@@ -842,11 +842,12 @@ def check_night_run() -> None:
     bci.eastern_hour = lambda: hour[0]
     bci.SLICE_ROWS, bci.ROTATION_NIGHTS = 2, 3
 
-    def night(at: int = 2) -> None:
+    def night() -> None:
+        """A whole day's runs: the one at 2:05 AM, for what was loaded, and the one at 5:40."""
         day[0] += dt.timedelta(days=1)
-        hour[0] = at
         time.sleep(0.002)   # what was announced is read only when it was said before the run started
-        run(db, "--nightly")
+        for hour[0] in (2, 5):
+            run(db, "--nightly")
 
     def stored(number: str, column: str = "job_title"):
         return db.search.conn.execute(f"SELECT {column} FROM case_search WHERE case_number = ?", [number]).fetchone()[0]
@@ -865,7 +866,8 @@ def check_night_run() -> None:
         night()
         change("G-100-25001-000003", "From a new file")
         said.announce_load(db, "perm_cases")
-        night(9)
+        hour[0], day[0] = 9, day[0] + dt.timedelta(days=1)
+        run(db, "--nightly")
         check("a loaded file's family isn't read whole in the day", stored("G-100-25001-000003"), "Changed quietly")
         hour[0] = 3
         run(db, "--nightly")

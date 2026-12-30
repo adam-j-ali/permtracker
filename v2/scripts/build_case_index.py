@@ -34,7 +34,7 @@ at night with the watchdog's timer stopped. Writes are UPSERTs, so the triggers 
 without telling them). A run that would delete more than half of what a family holds deletes nothing and ends red
 (`--force` deletes). `--from` and `--to` build one part of a family, so a first load can span nights.
 
-`--nightly` reads, once an Eastern day, the cases moved or first shown since the last day's run, what the writers said
+`--nightly` reads, once an Eastern day and from DAY_WORK_FROM, the cases moved or first shown since the last day's run, what the writers said
 (lib_search_changes.py), people's reports whole, and the next 1/ROTATION_NIGHTS of each DOL family, so a change nobody
 announced is found within ROTATION_NIGHTS nights that ran (a family that grew during a lap can take one more). A family
 is read whole the night its DOL file was loaded, or the rules that make a row changed; a whole read starts only before
@@ -1148,6 +1148,7 @@ def changed_since(db, since_ms: int) -> list[str]:
 STATE_KEY = "search_nightly_state"
 ROTATION_NIGHTS = 13
 FULL_START_BEFORE = 4           # Eastern hour; the longest whole read takes about 70 minutes
+DAY_WORK_FROM = 5               # Eastern hour; the 4:10 AM sweep's page moves are written by then
 LOOKBACK_DAYS = 60              # filing days read for numbers a sweep found late
 OVERLAP_MS = 2 * 3600 * 1000
 FIRST_WINDOW_MS = 36 * 3600 * 1000
@@ -1201,7 +1202,7 @@ def run_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, for
     due = set(state.get("due", [])) | set(news.get("file", []))
     if sum(map(len, slugs.values())) > MOVED_SLUGS_MAX:
         due |= set(DOL_FAMILIES)
-    daily = state.get("day") != today.isoformat()
+    daily = state.get("day") != today.isoformat() and eastern_hour() >= DAY_WORK_FROM
     fams = families()
     tallies: dict[str, Tally] = {}
 
