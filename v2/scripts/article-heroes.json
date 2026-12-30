@@ -2784,5 +2784,10 @@
     "drawing": "employer",
     "credit": "Drawing: PERM Tracker",
     "alt": "Two office buildings under a magnifying glass"
+  },
+  "changelog/no-wait-while-figures-refresh": {
+    "drawing": "calculator",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A calculator"
   }
 }
