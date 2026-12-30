@@ -16,6 +16,7 @@ import math
 import os
 import pathlib
 import re
+import sqlite3
 import sys
 import time
 import urllib.error
@@ -61,6 +62,8 @@ DB_SETTINGS = {
     "lca_url": ("DATABASE_LCA_URL",),
     "search_url": ("DATABASE_SEARCH_URL",),
     "search_path": ("DATABASE_SEARCH_LOCAL_PATH",),
+    "main_file": ("DATABASE_LOCAL_PATH",),
+    "lca_file": ("DATABASE_LCA_LOCAL_PATH",),
 }
 
 # THE H-1B LCA FILINGS LIVE IN A DATABASE FILE OF THEIR OWN (Oct 19 2026). The
@@ -696,6 +699,9 @@ def transient_code(err) -> str | None:
 
 
 class Database:
+    #: A home's database file, where reads are answered from it; see __init__.
+    read_files: dict[str, str] = {}
+
     def __init__(self, url: str | None = None, token: str | None = None,
                  lca_url: str | None = None, search_url: str | None = None, search_path: str | None = None):
         self.url = (url or db_setting("url")).replace("libsql://", "https://")
@@ -708,6 +714,29 @@ class Database:
         self.search_url = search.replace("libsql://", "https://") if search else None
         self.search_path = search_path or (db_setting("search_path", required=False) if url is None else None)
         self._search_conn = None
+        # The two databases' own files, on the server that holds them: a read is answered from the file, as the
+        # site's copies do (src/lib/db/localReads.ts). Each request to sqld opens a connection, about 4 ms of its
+        # processor time (Dec 30 2026). Unset (every laptop and runner), or an explicit server, nothing changes.
+        self.read_files = ({} if url else {home: path for home in ("main", "lca")
+                                           if (path := db_setting(f"{home}_file", required=False))})
+
+    def _read_file_answer(self, requests: list[dict]) -> dict | None:
+        """A read-only pipeline's answer from its database's file, or None to ask sqld."""
+        if not self.read_files or not reads_only(requests):
+            return None
+        home = pipeline_home(requests, strict=bool(self.lca_url or self.search_url))
+        if home == "lca" and not self.lca_url:
+            home = "main"
+        path = self.read_files.get(home)
+        if not path:
+            return None
+        from lib_local_db import read_file  # noqa: PLC0415 - lib_local_db imports this module
+        try:
+            return read_file(path, requests)
+        except (RuntimeError, sqlite3.Error, OSError) as e:
+            # The file is there for speed: sqld answers instead, and raises for itself if the statement is wrong.
+            print(f"  [db] the database file couldn't answer ({e}); asking the server", flush=True)
+            return None
 
     def _search_file_answer(self, requests: list[dict]) -> dict | None:
         """The answer from the case index's own file, for a pipeline on the index when the file is set and no server
@@ -778,6 +807,8 @@ class Database:
         if wait_when_locked and sum(r.get("type") != "close" for r in requests) != 1:
             raise ValueError("wait_when_locked is for one statement: the ones before a locked one have already landed")
         local = self._search_file_retried(requests, retries if retry_transient else 1)
+        if local is None:
+            local = self._read_file_answer(requests)
         if local is not None:
             return local
         body = json.dumps({"requests": requests}).encode()
