@@ -72,7 +72,7 @@ const byValue = (selector: string, values: Readonly<Record<string, string>>) =>
 const RECEIPTS = receiptLookupOpen();
 
 const receiptWords = (needs: string) =>
-  `The last status we saw for one USCIS receipt number, and the day. ${needs} For the person's own case, or one whose owner asked, one number and no ranges. It is the last status we saw; USCIS's page is the authority. checked: false means we haven't checked it, not that there's no such case.`;
+  `The last status we saw for one USCIS receipt number, and the day. ${needs} Only for the person's own case, or one whose owner asked: one number, no ranges. USCIS's page is the authority. checked: false means we haven't looked at that number yet.`;
 
 /** One receipt number's last status, for a caller with a key. Offered only while the lookup is open. */
 const RECEIPT_STATUS: AssistantTool = {
@@ -80,9 +80,9 @@ const RECEIPT_STATUS: AssistantTool = {
   title: "Get one receipt number's last status",
   description:
     receiptWords("Needs a free API key."),
-  signInDescription: receiptWords("Needs a sign-in to PERM Tracker, or a free API key."),
+  signInDescription: receiptWords("Needs a PERM Tracker sign-in or a free API key."),
   ops: { getReceiptStatus: {} },
-  words: { receipt: "Three letters and ten digits, one number." },
+  words: { receipt: "Three letters and ten digits." },
   example: { receipt: EXAMPLE_RECEIPT },
 };
 

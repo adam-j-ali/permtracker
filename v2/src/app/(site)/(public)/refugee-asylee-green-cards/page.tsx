@@ -167,9 +167,13 @@ export default async function RefugeeAsyleeGreenCardsPage() {
               label="Green cards approved each month, and how many waited"
               noun="months"
               nameLabel="Month"
-              columns={[...read.groups.map((g) => ({ label: g.name === "People granted asylum" ? "Asylum" : g.name })), { label: "All three waiting", fold: true }]}
+              columns={[
+                ...read.groups.map((g, i) => ({ label: g.name === "People granted asylum" ? "Asylum" : g.name, fold: i === read.groups.length - 1 })),
+                { label: "All three waiting", fold: true },
+              ]}
               rows={years.map(({ month }) => ({
                 name: monthTick(`${month}-01`) ?? month,
+                day: month,
                 figures: [
                   ...read.groups.map((g) => {
                     const n = g.months.find((m) => m.month === month)?.point?.approved ?? null;

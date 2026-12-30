@@ -186,6 +186,8 @@ def run(conf_text: str) -> None:
     # crawler pools (an assistant's notification stream must not hold a render
     # slot for hours, and tool calls are not crawling).
     mcp = proxied.pop("= /mcp", "")
+    # The token calls beside it are one short call each from the assistants' own addresses: the same caps, checked there too.
+    mcp_tokens = proxied.pop("~ ^/mcp/(token|revoke)$", "")
     public = {sel: b for sel, b in proxied.items() if sel not in ("/_next/",)}
 
     # The relay: PostHog's host, looked up at request time, the visitor's own
@@ -531,6 +533,9 @@ def run(conf_text: str) -> None:
     check("/mcp: per-address cap and rate", "pt_perip" in zones_in(mcp, "limit_conn") and "pt_api" in zones_in(mcp, "limit_req"))
     check("/mcp: refusals answer JSON", "error_page 429 @pt_slow_down_api;" in mcp and "error_page 503 @pt_busy_api;" in mcp)
     check("/mcp: streams unbuffered", "proxy_buffering off;" in mcp)
+    check("/mcp/token and /mcp/revoke: /mcp's caps and JSON refusals",
+          zones_in(mcp_tokens, "limit_conn") == zones_in(mcp, "limit_conn") and zones_in(mcp_tokens, "limit_req") == zones_in(mcp, "limit_req")
+          and "error_page 429 @pt_slow_down_api;" in mcp_tokens and "error_page 503 @pt_busy_api;" in mcp_tokens)
 
     # People are SLOWED before they are refused; crawlers are refused at once.
     # Search engines too (Oct 21 2026): Googlebot's bursts ran past the 12 in

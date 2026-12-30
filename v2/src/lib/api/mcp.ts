@@ -298,7 +298,7 @@ function inputSchema(params: readonly ParamDoc[]) {
 /**
  * What a tool answers: where it came from first, so an assistant has what it needs to cite, then the data. The data's
  * own shape is named, by the schema the OpenAPI document publishes in full: written out here, 34 of them made the tool
- * list 160 KB.
+ * list 160 KB. What the first three hold is said once, in the server's instructions.
  *
  * IT DESCRIBES, IT NEVER REFUSES. The server checks a tool's output with this object's `validate`, and a schema
  * that refused would turn a real answer into a failed call the day a read gains a variant. So `validate` passes
@@ -309,9 +309,9 @@ function outputSchema(ops: readonly EndpointDoc[]): StandardSchemaWithJSON {
   const json = {
     type: "object",
     properties: {
-      source: { type: "string", description: "Who published it." },
-      asOf: { type: ["string", "null"], description: "The day it's true for." },
-      page: { type: "string", description: "The page that shows it." },
+      source: { type: "string" },
+      asOf: { type: ["string", "null"] },
+      page: { type: "string" },
       data: { type: "object", description: `${shapes} in /v1/openapi.json, or found: false.` },
     },
     required: ["source", "asOf", "page", "data"],
@@ -356,7 +356,7 @@ export function buildMcpServer(caller: ApiCaller, signIn = false): McpServer {
         "in its sample of USCIS receipt numbers (estimates with a margin) and the step times it watched, the " +
         "timelines people reported (self-reported, family-based ones apart), and how close its estimates land. " +
         "Also dates and deadlines worked out from a person's own dates (not legal advice). " +
-        "Every answer names its source and the page it came from. Estimates are labelled as estimates and make no " +
+        "Every answer names its source, the day it's true for (asOf) and the page that shows it. Estimates are labelled as estimates and make no " +
         "promise. One employer's, law firm's or occupation's record is held by a slug, which a search by name returns.",
       // Every tool takes a few short strings, so a call's arguments never hold
       // more than a handful of keys. Without a cap a 256 KB body of one big
