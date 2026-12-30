@@ -471,15 +471,23 @@ jobs:
         env:
           CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
           CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          BEFORE: ${{ env.SINCE }}
         run: |
           if [ -z "$CF_PURGE_TOKEN" ] || [ -z "$CF_ZONE_ID" ]; then
             echo "::notice::CF_PURGE_TOKEN or CF_ZONE_ID not set: the build before's navigation data stays at Cloudflare up to an hour"; exit 0
           fi
           trap 'echo "::error title=Carried on::the navigation data from the build before stayed at Cloudflare"' ERR
+          # A picture replaced or removed under its name: Cloudflare's resized copies of every picture go too (tag
+          # "img"; nginx drops its own at the switch, bin/permtracker-pictures).
+          TAGS='["rsc"]'
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+             && [ -n "$(git diff --name-only --no-renames --diff-filter=MD "$BEFORE" HEAD -- public/images public/agency public/about)" ]; then
+            TAGS='["rsc","img"]'
+          fi
           # Cloudflare's answer goes to a file and is read as JSON: nothing fetched is run.
           curl -sS --max-time 30 -o "$RUNNER_TEMP/rsc-purge.json" -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
             -H "Authorization: Bearer $CF_PURGE_TOKEN" -H "Content-Type: application/json" \
-            --data '{"tags":["rsc"]}'
+            --data "{\"tags\":$TAGS}"
           python3 -c 'import json,sys
           j = json.load(open(sys.argv[1]))
           print("purge: navigation data from the build before is dropped" if j.get("success") else "::error::purge refused: " + json.dumps(j.get("errors"))[:200])

@@ -129,6 +129,22 @@ to `/usr/local/sbin` while the timer ran `/usr/local/bin` would have kept the ol
 script's old copy in `/var/backups/permtracker-old-scripts/` (root 700), away from the live one: nine
 `*.bak` copies sat on the command path until Oct 18 2026. Git holds every version anyway.
 
+## What nginx keeps itself
+
+Four addresses that say nothing about a visitor are answered from nginx's own store (`permtracker.conf`, the notes above
+the server block; `test_nginx_conf.py`): resized pictures (`/_next/image`, `/var/cache/permtracker-pictures`, at most
+1 GB, so a release no longer resizes them all again), PostHog's settings file, `/api/sweep-stamp` and
+`/api/flag-notice` (`/var/cache/permtracker-small`). `bin/permtracker-pictures` runs from `permtracker-deploy`: at each
+switch it drops the kept sizes of a picture replaced or removed under its name, and after a release it makes the new
+pictures' usual sizes ahead. To install, the script first:
+
+    install -m 755 /srv/permtracker/repo/v2/scripts/oracle/bin/permtracker-pictures /usr/local/bin/
+    cp /srv/permtracker/repo/v2/scripts/oracle/nginx/permtracker.conf /etc/nginx/conf.d/ && nginx -t && systemctl reload nginx
+    install -m 755 /srv/permtracker/repo/v2/scripts/oracle/bin/permtracker-deploy /usr/local/sbin/
+
+Count the reload as taken only when new worker processes appear (above). To empty the pictures' store:
+`find /var/cache/permtracker-pictures -type f -delete`.
+
 ## Deploy, roll back, see the state
 
 Pushing to the deploy branch runs `.github/workflows/oracle-deploy.yml`: build on

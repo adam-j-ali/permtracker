@@ -36,11 +36,16 @@ SITE=(runuser -u permtracker --)
 # WARM_SECONDS, taking a page from each section in turn.
 UNPACK_RECORDS=5000
 WARM_SECONDS=90
+NAMES_SECONDS=60
 # The two jobs a release leaves behind, deleting old releases and rebuilding the stored documents, are heavy on the
 # disk. Started with the switch, they met every visitor's first page on fresh copies: one answer in five took over 3
 # seconds until the deleting ended (Dec 29 2026). They wait this long.
 PRUNE_AFTER=240
 DOCS_AFTER=480
+# Resized pictures nginx keeps: a switch drops the replaced ones and lists the new ones; the new ones are made ahead
+# once the old releases are deleted.
+PICTURES=/usr/local/bin/permtracker-pictures
+PICTURES_AFTER=360
 cmd="${1:-status}"; set -- $cmd
 action="${1:-status}"; rel="${2:-}"
 # Each slot runs its release TWICE, one copy per CPU (Oct 2 2026): Node builds
@@ -142,12 +147,15 @@ switch_to(){ # $1 slot
   fi
   echo "server 127.0.0.1:$p1 $opts;" > /etc/nginx/permtracker-active-w1.conf
   echo "server 127.0.0.1:$p2 $opts;" > /etc/nginx/permtracker-active-w2.conf
+  local was; was=$(readlink -f "$A/live" || true)
   # $A/live points at the serving release: nginx serves its public/ images
   # straight from disk. Renamed into place, so it is never missing mid-switch.
   ln -sfn "$(readlink -f "$A/slots/$1")" "$A/live.next" && mv -T "$A/live.next" "$A/live"
   # Traffic is recorded as moved only once nginx has taken the new upstream.
   reload_nginx
   echo "$1" > $A/active
+  timeout 120 "$PICTURES" switched "$was" "$(readlink -f "$A/live")" \
+    || log "could not drop the replaced pictures nginx keeps (run: $PICTURES switched <old release> <new release>)"
   log "traffic now on $1 ($(readlink $A/slots/$1 | xargs basename)), ports $p1$([ "$p2" != "$p1" ] && echo " and $p2")"
 }
 stamp_shared(){ # $1 a release's .next/static; $2 the shared folder nginx serves build files from
@@ -193,6 +201,16 @@ warm_one(){ # $1 port, $2 path: one page drawn by this release
   done
 }
 export -f warm_one
+warm_names(){ # $1 port: ask until no list of names is still loading, a second apart, for NAMES_SECONDS at most
+  local end=$((SECONDS + NAMES_SECONDS)) left
+  while left=$((end - SECONDS)); [ "$left" -gt 0 ]; do
+    case "$(curl -fsS --max-time "$left" -H "Host: permtracker.app" "http://127.0.0.1:$1/api/suggest?q=microsfot" || true)" in
+      *'"warming":[]'*) return 0 ;;
+    esac
+    sleep 1
+  done
+  log "the search box's name lists were still loading after ${NAMES_SECONDS} s on port $1; the first searches wait for them"
+}
 warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   # Render the core pages on the NEW copy before it takes traffic. A release
   # without the shared page store starts with an empty page cache, so without this the first visitor to every
@@ -218,9 +236,11 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   if [ -z "$paths" ]; then log "warm-up skipped: the new copy served no sitemap paths"; return 0; fi
   [ -f "$first" ] && changed=$(grep -c '^page \|^prefix ' "$first" || true)
   printf '%s\n' "$paths" | timeout "$WARM_SECONDS" xargs -P 2 -I{} bash -c 'warm_one "$@"' _ "$port" {} || true
-  # The search box's name list (298,000 employers) is built by the first search that needs it: on Dec 22 2026 that was
-  # a third of the live copy's work in the minutes after a release. One misspelt name builds it here instead.
-  curl -s -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$port/api/suggest?q=microsfot" || true
+  # The search box's name lists (538,000 names) are loaded by the first searches that need them: on Dec 22 2026 that
+  # was a third of the live copy's work in the minutes after a release, and a reader then waited 10 to 27 s. A misspelt
+  # name loads them here instead. One ask isn't enough: a search of every kind answers after 2 s, naming in "warming"
+  # the lists still loading.
+  warm_names "$port"
   log "warmed up to $(printf '%s\n' "$paths" | wc -l) pages on the new copy, the push's $changed changed pages and families first ($WARM_SECONDS-second budget)"
 }
 mark_deploying(){ # $H/deploying holds the time a release began, and goes when this run ends
@@ -463,6 +483,8 @@ case "$action" in
     # already live, the next sweep rebuilds them whatever happens here, and a deploy never fails over it.
     later "$DOCS_AFTER" docs-rebuild systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"
+    later "$PICTURES_AFTER" pictures-warm -p Nice=15 "$PICTURES" warm \
+      || log "could not queue the new pictures to be made ahead; their first readers make them"
     log "deployed $rel" ;;
   unstage)
     # Idempotent: nothing staged, or a stage of another release, changes nothing.

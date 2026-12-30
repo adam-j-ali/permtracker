@@ -5,8 +5,9 @@ import { liveFlagNotice } from "@/lib/flagNotice";
 import { softFail } from "@/lib/softRead";
 
 /**
- * DOL's current notice on FLAG, or null. Cached five minutes at the edge, so
- * a banner on every public page costs the server one read per five minutes.
+ * DOL's current notice on FLAG, or null. nginx keeps the answer for its
+ * s-maxage, five minutes (scripts/oracle/nginx/permtracker.conf), so a banner
+ * on every public page costs one read per five minutes.
  */
 export const dynamic = "force-dynamic";
 

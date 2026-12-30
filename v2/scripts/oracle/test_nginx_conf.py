@@ -13,9 +13,14 @@ Run: python3 scripts/oracle/test_nginx_conf.py   (exit 1 on any failure)
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import sys
+import tempfile
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -152,6 +157,38 @@ PERSON_CASES = [
 ]
 
 
+def replaced_picture() -> None:
+    """bin/permtracker-pictures at a switch: a picture replaced or removed under its name loses every kept size, the
+    others keep theirs, and new and replaced ones are listed to be made ahead."""
+    loader = SourceFileLoader("pictures_script", str(HERE / "bin" / "permtracker-pictures"))
+    script = module_from_spec(spec_from_loader(loader.name, loader))
+    loader.exec_module(script)
+    with tempfile.TemporaryDirectory() as tmp:
+        old, new, cache = (Path(tmp) / n for n in ("old", "new", "cache"))
+        for release, files in ((old, {"same.webp": b"a", "new-art.webp": b"old", "gone.png": b"g"}),
+                               (new, {"same.webp": b"a", "new-art.webp": b"new", "added.webp": b"n", "added-16x9.webp": b"c"})):
+            (release / "public" / "images").mkdir(parents=True)
+            for name, data in files.items():
+                (release / "public" / "images" / name).write_bytes(data)
+        cache.mkdir()
+        for name in ("same.webp", "new-art.webp", "gone.png"):
+            for width in (640, 1200):
+                (cache / f"{name}-{width}").write_bytes(
+                    f"\x03\x00binary\nKEY: url=%2Fimages%2F{name}&w={width}&q=75|avif\nHTTP/1.1 200 OK\n".encode())
+        script.CACHE, script.TODO = cache, Path(tmp) / "todo"
+        with contextlib.redirect_stdout(io.StringIO()):
+            script.switched(old, new)
+        left = sorted(f.name for f in cache.iterdir())
+        check("replaced picture: its kept sizes and a removed one's go, the rest stay",
+              left == ["same.webp-1200", "same.webp-640"], str(left))
+        todo = sorted(script.TODO.read_text().split())
+        check("replaced picture: it and the new one are made ahead, social cuts aren't",
+              todo == ["images/added.webp", "images/new-art.webp"], str(todo))
+        with contextlib.redirect_stdout(io.StringIO()):
+            script.switched(old, Path(tmp) / "no-such-release")
+        check("replaced picture: a wrong release path drops nothing", len(list(cache.iterdir())) == 2)
+
+
 def run(conf_text: str) -> None:
     conf = strip_comments(conf_text)
     server_start = conf.index("server {")
@@ -180,6 +217,11 @@ def run(conf_text: str) -> None:
     # The analytics relay goes to PostHog, never to the app; internal locations
     # are only reached by nginx itself (the refresh mirror).
     relay = locs.get("^~ /ingest/", "")
+    # The one nested location (PostHog's settings file, checked under "kept answers") is taken off, so the relay's
+    # own directives are what the checks below read.
+    ph_nest = re.search(r"location ~ \^/ingest/array/\[A-Za-z0-9_\]\+/config\$ \{([^}]*)\}", relay)
+    ph = ph_nest.group(1) if ph_nest else ""
+    relay_own = relay.replace(ph_nest.group(0), "") if ph_nest else relay
     # The emailed links, and a saved case's private calendar address (/cal/<token>.ics, convex/calendarFeeds.ts).
     mail_sel = r"~ ^/(prefs(/.*)?|unsubscribe|(queue|case|bulletin|employer|uscis|block|month|posted|policy)-alert/.*|firm-claim/.*|digest/.*|cal/[A-Za-z0-9]+\.ics)$"
     mail = locs.get(mail_sel, "")
@@ -192,12 +234,13 @@ def run(conf_text: str) -> None:
     mcp = proxied.pop("= /mcp", "")
     # The token calls beside it are one short call each from the assistants' own addresses: the same caps, checked there too.
     mcp_tokens = proxied.pop("~ ^/mcp/(token|revoke)$", "")
-    public = {sel: b for sel, b in proxied.items() if sel not in ("/_next/",)}
+    public = {sel: b for sel, b in proxied.items() if sel not in ("/_next/", "= /_next/image")}
 
     # The relay: PostHog's host, looked up at request time, the visitor's own
     # address forwarded, no cookies or credentials, a per-address limit, and
     # never the app's in-flight cap (it does not use the app).
     check("analytics relay exists", bool(relay))
+    relay = relay_own
     check("relay goes to PostHog by variable (looked up per request)",
           "proxy_pass https://$pt_posthog_host;" in relay and "resolver " in relay)
     check("relay forwards the visitor's address", "proxy_set_header X-Forwarded-For $remote_addr;" in relay)
@@ -664,6 +707,63 @@ def run(conf_text: str) -> None:
         b = locs.get(sel, "")
         check(f"{sel}: no limits on files from disk", not zones_in(b, "limit_req") and not zones_in(b, "limit_conn"))
 
+    # WHAT nginx KEEPS (Dec 30 2026): four named addresses and no other, none saying anything about a visitor.
+    stamps = ("= /api/sweep-stamp", "= /api/flag-notice")
+    kept = ("= /_next/image", "^~ /ingest/", *stamps)
+    check("kept answers: only these addresses have a cache",
+          sorted(s for s, b in locs.items() if re.search(r"proxy_cache\s+pt_", b)) == sorted(kept),
+          str([s for s, b in locs.items() if re.search(r"proxy_cache\s+pt_", b)]))
+    check("kept answers: no cache is set for the whole server",
+          re.search(r"^    proxy_cache\b", server, re.M) is None)
+    check("kept answers: in the relay only PostHog's settings file",
+          "proxy_cache pt_small;" in ph and "proxy_cache " not in relay)
+    check("the settings file: not with a query, and never with a cookie, a sign-in or an origin of its own",
+          "proxy_cache_bypass $is_args;" in ph and "proxy_no_cache $is_args $pt_not_ok;" in ph
+          and all(f'proxy_set_header {h} "";' in ph for h in ("Cookie", "Authorization", "Origin", "Referer", "Accept-Encoding")))
+    for sel in ("= /_next/image", *stamps):
+        b = locs.get(sel, "")
+        check(f"{sel}: the app never sees a cookie or a sign-in, so no kept answer can hold one person's",
+              'proxy_set_header Cookie "";' in b and 'proxy_set_header Authorization "";' in b)
+        check(f"{sel}: the app gets the headers the server block gives", all(
+            f"proxy_set_header {h};" in b for h in ("Host $host", "X-Real-IP $remote_addr", "X-Forwarded-For $remote_addr",
+                                                    "X-Forwarded-Proto https", "X-Forwarded-Host $host")))
+        check(f"{sel}: only a 200 is kept", "$pt_not_ok;" in b and "proxy_buffering on;" in b)
+        check(f"{sel}: one maker at a time, the old copy served meanwhile",
+              "proxy_cache_lock on;" in b and "updating" in b and "proxy_cache_background_update on;" in b)
+        check(f"{sel}: no headers of its own, so the server's stay", "add_header" not in b and "proxy_hide_header" not in b)
+    for sel in stamps:
+        b = locs.get(sel, "")
+        check(f"{sel}: every limit /api/ has", all(sorted(zones_in(b, d)) == sorted(zones_in(locs.get("/api/", ""), d))
+                                                   for d in ("limit_req", "limit_conn")))
+        check(f"{sel}: kept as long as the app says, by the path alone",
+              'proxy_cache_key "$uri";' in b and "Cache-Control" not in b and "proxy_cache_valid" not in b)
+    img = locs.get("= /_next/image", "")
+    check("pictures: whole-app cap", "limit_conn pt_app 64;" in img)
+    check("pictures: kept by the address and the kind the browser takes, never its raw Accept line",
+          'proxy_cache_key "$args|$pt_img_kind";' in img and "proxy_set_header Accept $pt_img_accept;" in img
+          and "proxy_ignore_headers Cache-Control Expires Vary;" in img)
+    check("pictures: kept 200s only, in a bounded store",
+          "proxy_cache_valid 200 7d;" in img and "proxy_no_cache $pt_img_unkeyed $pt_img_unmade $pt_not_ok;" in img
+          and re.search(r"proxy_cache_path \S+ levels=1:2 keys_zone=pt_pictures:\S+ max_size=1g inactive=60d", head) is not None)
+    kinds = {"Safari": "image/webp,image/avif,image/jxl,*/*;q=0.5", "an older phone": "image/webp,*/*", "a tool": "*/*", "none": ""}
+    got = {who: eval_map(head, "pt_img_kind", {"http_accept": a}) for who, a in kinds.items()}
+    check("pictures: a browser that takes only JPEG or PNG is never given another's kind",
+          got == {"Safari": "avif", "an older phone": "webp", "a tool": "orig", "none": "orig"}
+          and eval_map(head, "pt_img_accept", {"pt_img_kind": "orig"}) == "image/jpeg,image/png", str(got))
+    unkeyed = lambda a: eval_map(head, "pt_img_unkeyed", {"args": a})
+    ours = "url=%2Fimages%2Fcontent%2Fa.webp&w=640&q=75"
+    check("pictures: the loader's own address is kept, under no other spelling",
+          unkeyed(ours) == "" and all(unkeyed(a) for a in (
+              "URL=%2Fimages%2Fa.webp&" + ours, ours + "&url=%2Fimages%2Fb.webp", "w=640&url=%2Fimages%2Fa.webp&q=75",
+              "url=%2Fapi%2Fx&w=640&q=75", "url=https%3A%2F%2Fexample.com%2Fa.png&w=640&q=75", "")))
+    unmade = lambda kind, typ: eval_map(head, "pt_img_unmade", {"pt_img_kind": kind, "upstream_http_content_type": typ})
+    check("pictures: an original handed back unshrunk is never kept",
+          unmade("avif", "image/avif") == "" and unmade("orig", "image/png") == ""
+          and unmade("avif", "image/webp") == "1" and unmade("webp", "image/png") == "1" and unmade("orig", "image/webp") == "1")
+    check("pictures: every resized picture carries the tag a release can drop at Cloudflare",
+          eval_map(head, "pt_cache_tag", {"pt_cdn_cc": "", "http_rsc": "", "arg__rsc": "", "uri": "/_next/image"}) == "img")
+    replaced_picture()
+
     # A refusal keeps its status (no "=" in error_page) and reaches a page that
     # reloads itself, with Retry-After and no-store. The reload is a script the
     # reader can switch off (WCAG 2.2.1, axe's meta-refresh rule): a meta
@@ -992,6 +1092,15 @@ def probe() -> None:
         "pages tagged with their navigation data": good.replace('"pg:$pt_tag_page";', '"rsc,pg:$pt_tag_page";', 1),
         "private answers tagged": good.replace('"~^[^|]+\\|[^|]+\\|(?<pt_tag_path>', '"~\\|[^|]+\\|(?<pt_tag_path>', 1),
         "pages left without their own tag": good.replace('"pg:$pt_tag_page";', '"";', 1),
+        "a picture's cookie sent to the app": good.replace(
+            'proxy_set_header Cookie "";\n        proxy_set_header Authorization "";\n        proxy_buffering on;\n        proxy_buffers',
+            'proxy_buffering on;\n        proxy_buffers', 1),
+        "pictures kept under the browser's raw Accept line": good.replace('"$args|$pt_img_kind"', '"$args|$http_accept"', 1),
+        "any spelling of a picture's address kept": good.replace('    default 1;\n    "~^url=', '    default "";\n    "~^url=', 1),
+        "an unshrunk original kept": good.replace("$pt_img_unkeyed $pt_img_unmade $pt_not_ok", "$pt_img_unkeyed $pt_not_ok", 1),
+        "a stamp route's errors kept": good.replace("        proxy_no_cache $pt_not_ok;\n", "", 1),
+        "every analytics address kept": good.replace(
+            "        proxy_read_timeout 30s;\n", "        proxy_read_timeout 30s;\n        proxy_cache pt_small;\n", 1),
     }
     global failures
     for name, text in mutations.items():
