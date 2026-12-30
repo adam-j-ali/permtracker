@@ -34,7 +34,7 @@ import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 
 const log = createLogger("DigestSignup");
 
@@ -65,7 +65,7 @@ export const subscribe = internalMutation({
     throttled: v.optional(v.boolean()),
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };

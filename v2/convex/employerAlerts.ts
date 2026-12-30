@@ -63,7 +63,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
-import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
 import {
@@ -331,7 +331,7 @@ export const subscribe = internalMutation({
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };

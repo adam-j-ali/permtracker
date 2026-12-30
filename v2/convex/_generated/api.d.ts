@@ -56,6 +56,7 @@ import type * as caseNotices from "../caseNotices.js";
 import type * as casePushAlerts from "../casePushAlerts.js";
 import type * as casePushAlertsSweep from "../casePushAlertsSweep.js";
 import type * as caseReceipts from "../caseReceipts.js";
+import type * as caseFillFromRecord from "../caseFillFromRecord.js";
 import type * as caseRestore from "../caseRestore.js";
 import type * as cases from "../cases.js";
 import type * as certificationFromDol from "../certificationFromDol.js";
@@ -494,6 +495,7 @@ import type * as lib_receiptReconcileStore from "../lib/receiptReconcileStore.js
 import type * as lib_receiptSlices from "../lib/receiptSlices.js";
 import type * as lib_receiptWatch from "../lib/receiptWatch.js";
 import type * as lib_receiptWords from "../lib/receiptWords.js";
+import type * as lib_recordFill from "../lib/recordFill.js";
 import type * as lib_redactEmails from "../lib/redactEmails.js";
 import type * as lib_reminderDigest from "../lib/reminderDigest.js";
 import type * as lib_reminderRecipientStore from "../lib/reminderRecipientStore.js";
@@ -521,6 +523,7 @@ import type * as lib_roadTrack from "../lib/roadTrack.js";
 import type * as lib_ruleSteps from "../lib/ruleSteps.js";
 import type * as lib_sampleCase from "../lib/sampleCase.js";
 import type * as lib_sampleMonths from "../lib/sampleMonths.js";
+import type * as lib_saveFilled from "../lib/saveFilled.js";
 import type * as lib_savedFactUses from "../lib/savedFactUses.js";
 import type * as lib_savedFilingDay from "../lib/savedFilingDay.js";
 import type * as lib_savedPriorityDate from "../lib/savedPriorityDate.js";
@@ -738,6 +741,7 @@ declare const fullApi: ApiFromModules<{
   casePushAlerts: typeof casePushAlerts;
   casePushAlertsSweep: typeof casePushAlertsSweep;
   caseReceipts: typeof caseReceipts;
+  caseFillFromRecord: typeof caseFillFromRecord;
   caseRestore: typeof caseRestore;
   cases: typeof cases;
   certificationFromDol: typeof certificationFromDol;
@@ -1176,6 +1180,7 @@ declare const fullApi: ApiFromModules<{
   "lib/receiptSlices": typeof lib_receiptSlices;
   "lib/receiptWatch": typeof lib_receiptWatch;
   "lib/receiptWords": typeof lib_receiptWords;
+  "lib/recordFill": typeof lib_recordFill;
   "lib/redactEmails": typeof lib_redactEmails;
   "lib/reminderDigest": typeof lib_reminderDigest;
   "lib/reminderRecipientStore": typeof lib_reminderRecipientStore;
@@ -1203,6 +1208,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ruleSteps": typeof lib_ruleSteps;
   "lib/sampleCase": typeof lib_sampleCase;
   "lib/sampleMonths": typeof lib_sampleMonths;
+  "lib/saveFilled": typeof lib_saveFilled;
   "lib/savedFactUses": typeof lib_savedFactUses;
   "lib/savedFilingDay": typeof lib_savedFilingDay;
   "lib/savedPriorityDate": typeof lib_savedPriorityDate;

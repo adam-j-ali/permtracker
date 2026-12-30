@@ -36,7 +36,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SEND_SPACING_MS } from "./lib/emailLimits";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
-import { ownProvedAccount, startedReply } from "./lib/ownAddress";
+import { ownProvedAccount, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
@@ -322,7 +322,7 @@ export const subscribe = internalMutation({
     accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({ ok: v.boolean(), message: v.string(), started: v.optional(v.boolean()), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
     if (!isFollowable(args.block)) return { ok: false, message: "That isn't a receipt block." };

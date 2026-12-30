@@ -182,7 +182,7 @@ import {
   type MutationCtx,
 } from "./_generated/server";
 import { getCurrentUserId, isEmailVerified } from "./lib/auth";
-import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { ratingLink, ratingsOn } from "./alertRatings";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -431,7 +431,7 @@ export const subscribe = internalMutation({
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
 
     // Shape checks first: they are free, and rejecting here costs an attacker a
@@ -674,7 +674,7 @@ export const subscribeList = internalMutation({
     throttled: v.optional(v.boolean()),
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     // Shape checks first, as in `subscribe`: free, and a refusal here costs no rate-limit row.
     if (!isPlausibleEmail(email)) {

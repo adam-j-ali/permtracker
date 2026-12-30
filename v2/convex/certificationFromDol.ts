@@ -52,10 +52,8 @@ import { longDate } from "./lib/months";
 import { addsRefusals } from "./lib/fillGuard";
 import { calculateI140FilingDeadline, isValidISODate } from "./lib/perm";
 import { easternDay } from "./lib/time";
-import { logUpdate } from "./lib/audit";
-import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
-import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
+import { saveFilled } from "./lib/saveFilled";
 
 const log = createLogger("certificationFromDol");
 
@@ -199,35 +197,18 @@ async function writeDolDay(ctx: MutationCtx, c: Doc<"cases">, day: string): Prom
     return "refused";
   }
 
-  await ctx.db.patch(c._id, {
-    ...dates,
-    eta9089CertificationFrom: "dol" as const,
-    dolCertificationDate: undefined,
-    ...(plan.isOverridden
-      ? {}
-      : { caseStatus: plan.autoStatus.caseStatus, progressStatus: plan.autoStatus.progressStatus }),
-    updatedAt: Date.now(),
-  });
-
-  const after = await ctx.db.get(c._id);
-  if (after) {
-    await logUpdate(ctx, "cases", c._id, c as Record<string, unknown>, after as Record<string, unknown>, undefined, c.userId);
-  }
-  // The I-140's last day is a deadline: the calendar follows it as it follows a saved one.
-  if (c.calendarSyncEnabled !== false) {
-    try {
-      await scheduleCalendarSync(ctx, c.userId, c._id);
-    } catch (error) {
-      log.error("calendar sync not scheduled after DOL's certification day", {
-        resourceId: c._id,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      await recordError(ctx, "mutation", "certificationFromDol.calendar", error, {
-        userId: c.userId,
-        resourceId: c._id.toString(),
-      });
-    }
-  }
+  await saveFilled(
+    ctx,
+    c,
+    {
+      ...dates,
+      eta9089CertificationFrom: "dol" as const,
+      dolCertificationDate: undefined,
+      ...(plan.isOverridden ? {} : { caseStatus: plan.autoStatus.caseStatus, progressStatus: plan.autoStatus.progressStatus }),
+    },
+    // The I-140's last day is a deadline: the calendar follows it as it follows a saved one.
+    { datesChanged: true, source: "certificationFromDol.calendar" },
+  );
   return "filled";
 }
 

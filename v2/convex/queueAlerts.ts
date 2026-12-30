@@ -85,7 +85,7 @@ import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor } from "./lib/newsConsent";
-import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { queueConfirmedWords } from "./lib/queueAlertPages";
 import { createLogger } from "./lib/logging";
 import { connectionThrottleReply } from "./lib/throttleReply";
@@ -209,7 +209,7 @@ export const subscribe = internalMutation({
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
 
     // Shape checks first: they are free, and rejecting here costs an attacker
