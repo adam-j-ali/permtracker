@@ -53,9 +53,18 @@ function oldPages(doc: NextStatusesDoc, own: readonly StatusPage[]): StatusPage[
   });
 }
 
+/** Built once for each document read: a block page asks for one title's address a step at a time. */
+const built = new WeakMap<NextStatusesDoc, readonly StatusPage[]>();
+
 /** Every status with a page: those with their own figures, the most moves first, then the old wordings. */
-export function statusPages(doc: NextStatusesDoc | null): StatusPage[] {
+export function statusPages(doc: NextStatusesDoc | null): readonly StatusPage[] {
   if (!doc) return [];
+  let pages = built.get(doc);
+  if (!pages) built.set(doc, (pages = buildPages(doc)));
+  return pages;
+}
+
+function buildPages(doc: NextStatusesDoc): StatusPage[] {
   const spare = new Set(SAME_STATUS.map((p) => (commoner(doc, p) === p[0] ? p[1] : p[0])));
   const own = USCIS_STATUS_GROUPS.flatMap((group) =>
     group.titles.flatMap((title): StatusPage[] => {

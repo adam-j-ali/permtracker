@@ -19,6 +19,7 @@ import { MS_PER_MINUTE } from "@/lib/time";
 import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseRow, type SliceFigures } from "@/lib/receiptSliceFigures";
 
 import { one, rows } from "./client";
+import { parsedOnce } from "./parsedOnce";
 
 /**
  * The reads behind the receipt-block pages and a receipt's last status (Batch 3): the USCIS sample's figures
@@ -35,9 +36,12 @@ export interface SampleMeta {
   cases: number;
 }
 
-const doc = async <T,>(key: string): Promise<T | null> => {
+/** `kept` parses the text once a process (parsedOnce), for a big document no caller changes. */
+const doc = async <T,>(key: string, kept = false): Promise<T | null> => {
   const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = ?", [key]);
-  return row ? (JSON.parse(String(row.json)) as T) : null;
+  if (!row) return null;
+  const parse = (json: string) => JSON.parse(json) as T;
+  return kept ? parsedOnce(key, String(row.json), parse) : parse(String(row.json));
 };
 
 export const getSampleMeta = cache(async (): Promise<SampleMeta | null> => {
@@ -223,7 +227,7 @@ export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLast
 export const getSampleSteps = cache(async (): Promise<StepTimesDoc | null> => doc<StepTimesDoc>("uscis_sample_steps"));
 
 /** What usually comes next after each status, by form ('uscis_sample_next', the history load); null before the first. */
-export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => doc<NextStatusesDoc>("uscis_sample_next"));
+export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => doc<NextStatusesDoc>("uscis_sample_next", true));
 
 /** How often USCIS meets the premium clock, by form ('uscis_sample_premium', the history load); null before the first. */
 export const getSamplePremium = cache(async (): Promise<PremiumClocksDoc | null> => doc<PremiumClocksDoc>("uscis_sample_premium"));
