@@ -43,7 +43,7 @@ import {
   isLinkedSearchMiss,
   isPrivatePageEvent,
   isPrivatePath,
-  redactEventAddresses,
+  redactEvent,
   scrubClickEvent,
 } from "@/lib/analyticsRedact";
 import { droppedForAllowance, fromAutomatedBrowser, tagSampleRate } from "@/lib/analyticsSample";
@@ -135,7 +135,7 @@ function startPostHog(key: string, country: string | null): void {
       //      a canvas is a GPU readback on the main thread every frame.
       //   2. PRIVACY. /perm-case-status renders a real case number, employer and job title
       //      as on-screen text. The case number is stripped from every event's address
-      //      (redactEventAddresses below) so a person is never linked to an application,
+      //      (redactEvent below) so a person is never linked to an application,
       //      and a replay of that page would put it straight back.
       // before_send drops every recording event too, the second lock.
       disable_session_recording: true,
@@ -172,9 +172,10 @@ function startPostHog(key: string, country: string | null): void {
         // resolves to an employer and a job title, so joined to a PostHog
         // person it links an identified visitor to a specific application.
         //
-        // Redacted here rather than on the page because $current_url is read
-        // from window.location by the SDK: there is no page-local hook. The
-        // event still carries the path, so the page is still measurable.
+        // Redacted here rather than on the page because the SDK reads
+        // window.location itself, into several fields and into the readings
+        // inside a page-speed event: there is no page-local hook. The event
+        // still carries the path, so the page is still measurable.
         // A click that only focused a field or opened a dropdown: its change event says what was chosen.
         if (isFieldFocusClick(event)) return null;
         // An automated browser is no visitor.
@@ -184,7 +185,7 @@ function startPostHog(key: string, country: string | null): void {
         // A sampled event says one in how many was sent, so a count multiplies back.
         tagSampleRate(event);
 
-        redactEventAddresses(event);
+        redactEvent(event);
         // A click's own text and attributes: none from the signed-in app (it can show
         // a client's name), and no case or receipt numbers or addresses from anywhere.
         scrubClickEvent(event.properties);

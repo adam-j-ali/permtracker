@@ -6,7 +6,7 @@ import {
   APP_SEGMENTS,
   isAppPath,
   isFieldFocusClick,
-  redactEventAddresses,
+  redactEvent,
   redactIdentifiers,
   scrubClickEvent,
 } from "../analyticsRedact";
@@ -107,7 +107,7 @@ describe("where a session started", () => {
     const event = {
       properties: { $session_entry_url: "https://permtracker.app/perm-case-status?case=G-100-26001-000001" },
     };
-    redactEventAddresses(event);
+    redactEvent(event);
     expect(event.properties.$session_entry_url).toBe("https://permtracker.app/perm-case-status?case=redacted");
   });
 });

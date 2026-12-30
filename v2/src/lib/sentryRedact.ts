@@ -2,6 +2,7 @@ import type { getClient } from "@sentry/nextjs";
 
 import { hideEmails, redactDeep, redactEmails } from "@convex/lib/redactEmails";
 import { redactNumbers } from "@/lib/analyticsRedact";
+import { mapStrings } from "@/lib/mapStrings";
 
 /**
  * No email address, share link's key, case number or receipt number (scrubPrivate, below) leaves the browser for Sentry.
@@ -47,9 +48,6 @@ export function hideLabels(message: string): string {
   return message.replace(LABEL, "[$1]");
 }
 
-/** How deep an event is walked. Sentry normalises events to a few levels, so nothing it sends is deeper. */
-const SCRUB_DEPTH = 16;
-
 /**
  * No recruitment record's share key reaches Sentry (Nov 20 2026). The page at /share/recruitment/<key> opens to
  * anyone holding the key, and the Privacy Policy says we keep only a one-way hash of it, but an error, a trace or a
@@ -72,30 +70,6 @@ export function scrubPrivate<E>(event: E): E {
  */
 export function scrubLog<L>(log: L): L {
   return mapStrings(log, (text) => hideEmails(redactNumbers(text)));
-}
-
-/** Every string inside `event`, at any depth, passed through `change`, in place. */
-function mapStrings<E>(event: E, change: (text: string) => string): E {
-  const seen = new WeakSet<object>();
-  const walk = (value: unknown, depth: number): unknown => {
-    if (typeof value === "string") return change(value);
-    if (!value || typeof value !== "object" || depth > SCRUB_DEPTH || seen.has(value)) return value;
-    seen.add(value);
-    if (Array.isArray(value)) {
-      for (let i = 0; i < value.length; i++) {
-        const next = walk(value[i], depth + 1);
-        if (next !== value[i]) value[i] = next;
-      }
-    } else {
-      const bag = value as Record<string, unknown>;
-      for (const k of Object.keys(bag)) {
-        const next = walk(bag[k], depth + 1);
-        if (next !== bag[k]) bag[k] = next;
-      }
-    }
-    return value;
-  };
-  return walk(event, 0) as E;
 }
 
 /**
