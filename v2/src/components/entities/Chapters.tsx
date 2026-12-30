@@ -111,8 +111,9 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
     };
   }, [items]);
 
-  // On a phone the bar scrolls sideways: the current part is kept in view.
-  useKeptInRow(listRef, `a[href="#${active}"]`, active);
+  // On a phone the bar scrolls sideways: the current part is kept in view, and above the first part, where none is
+  // current, the row goes back to its start.
+  useKeptInRow(listRef, active ? `a[href="#${active}"]` : "li:first-child a", active);
 
   return (
     <nav
