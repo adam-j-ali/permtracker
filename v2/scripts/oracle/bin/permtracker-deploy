@@ -41,6 +41,10 @@ WARM_SECONDS=90
 # seconds until the deleting ended (Dec 29 2026). They wait this long.
 PRUNE_AFTER=240
 DOCS_AFTER=480
+# Resized pictures nginx keeps: a switch drops the replaced ones and lists the new ones; the new ones are made ahead
+# once the old releases are deleted.
+PICTURES=/usr/local/bin/permtracker-pictures
+PICTURES_AFTER=360
 cmd="${1:-status}"; set -- $cmd
 action="${1:-status}"; rel="${2:-}"
 # Each slot runs its release TWICE, one copy per CPU (Oct 2 2026): Node builds
@@ -142,12 +146,15 @@ switch_to(){ # $1 slot
   fi
   echo "server 127.0.0.1:$p1 $opts;" > /etc/nginx/permtracker-active-w1.conf
   echo "server 127.0.0.1:$p2 $opts;" > /etc/nginx/permtracker-active-w2.conf
+  local was; was=$(readlink -f "$A/live" || true)
   # $A/live points at the serving release: nginx serves its public/ images
   # straight from disk. Renamed into place, so it is never missing mid-switch.
   ln -sfn "$(readlink -f "$A/slots/$1")" "$A/live.next" && mv -T "$A/live.next" "$A/live"
   # Traffic is recorded as moved only once nginx has taken the new upstream.
   reload_nginx
   echo "$1" > $A/active
+  timeout 120 "$PICTURES" switched "$was" "$(readlink -f "$A/live")" \
+    || log "could not drop the replaced pictures nginx keeps (run: $PICTURES switched <old release> <new release>)"
   log "traffic now on $1 ($(readlink $A/slots/$1 | xargs basename)), ports $p1$([ "$p2" != "$p1" ] && echo " and $p2")"
 }
 stamp_shared(){ # $1 a release's .next/static; $2 the shared folder nginx serves build files from
@@ -463,6 +470,8 @@ case "$action" in
     # already live, the next sweep rebuilds them whatever happens here, and a deploy never fails over it.
     later "$DOCS_AFTER" docs-rebuild systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"
+    later "$PICTURES_AFTER" pictures-warm -p Nice=15 "$PICTURES" warm \
+      || log "could not queue the new pictures to be made ahead; their first readers make them"
     log "deployed $rel" ;;
   unstage)
     # Idempotent: nothing staged, or a stage of another release, changes nothing.
