@@ -34,7 +34,7 @@ import {
 import { RECRUITMENT_DAY_LABELS, recruitmentDayLabel } from "@convex/lib/road/recruitmentDays";
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
-import { otherClassesOf, otherDaysOf, otherFormEntry } from "@convex/lib/otherForm";
+import { otherClassesOf, otherDaysOf, otherFormAsksOffice, otherFormEntry } from "@convex/lib/otherForm";
 import { otherCaseForm } from "@convex/lib/perm/greenCard";
 import { isDerivative } from "@convex/lib/derivative";
 import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
@@ -610,11 +610,18 @@ function otherSpec(c: CaseLike): OwnCaseRoad {
   const form = otherCaseForm(c);
   const has = new Set<string>(otherDaysOf(c.otherForm).map((d) => d.field));
   const classes = otherClassesOf(c.otherForm);
+  const askOffice = otherFormAsksOffice(c.otherForm);
   return {
     road: otherRoadOf(c),
     about: () => [["otherForm", "choice", "Form"], ...(classes ? [["otherClass", "choice", "Visa class"] as [string, MyCaseFieldKind, string]] : [])],
     fields: {
-      otherFiled: { numbers: [["otherReceiptNumber", "number", `${form} receipt number`]], dates: [["otherFilingDate", "Filed"]] },
+      otherFiled: {
+        numbers: [
+          ["otherReceiptNumber", "number", `${form} receipt number`],
+          ...(askOffice ? [["i485FieldOffice", "office", "Field office"] as [string, MyCaseFieldKind, string]] : []),
+        ],
+        dates: [["otherFilingDate", "Filed"]],
+      },
       otherBiometrics: { numbers: [], dates: [["otherBiometricsDate", "Appointment"]] },
       otherInterview: { numbers: [], dates: [["otherInterviewDate", "Interview"]] },
       otherDecision: {
@@ -635,6 +642,9 @@ function otherSpec(c: CaseLike): OwnCaseRoad {
         { field: "otherForm", kind: "choice", question: "Which form is it?", help: "The form number is on your receipt notice.", step: null, reached: true },
         { field: "otherReceiptNumber", kind: "number", question: `What's your ${form} receipt number?`, help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: form, reached: picked && early },
         { field: "otherFilingDate", kind: "date", question: `When was your ${form} filed?`, help: "The day on your receipt notice. The days are counted from it.", step: form, reached: picked && early },
+        ...(askOffice
+          ? [{ field: "i485FieldOffice", kind: "office" as const, question: "Which field office has your case?", help: `USCIS posts its ${form} time for each field office. It's the office for your address, and your notices name it.`, step: form, reached: early }]
+          : []),
         { field: "otherBiometricsDate", kind: "date", question: "When is your biometrics appointment?", help: "The day on your appointment notice.", step: "Biometrics", reached: has.has("otherBiometricsDate") && now?.key === "otherBiometrics" },
         { field: "otherInterviewDate", kind: "date", question: "When is your interview?", help: "If you get an interview notice, its day goes here; if not, skip this.", step: "Interview", reached: has.has("otherInterviewDate") && now?.key === "otherInterview" },
       ];

@@ -33,6 +33,7 @@ import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { RETENTION_DAYS } from "@convex/retention";
 import { BALCA_ANSWER_COUNTED } from "@convex/lib/countedFacts";
+import { OTHER_CASE_OFFICE_OPEN } from "@convex/lib/otherForm";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
@@ -102,6 +103,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: OTHER_FORM_TIMELINES_OPEN,
     heading: "Timelines You Share",
     says: passage("You can also share another USCIS form on its own", "counts only in totals and is never listed"),
+  },
+  {
+    name: "OTHER_CASE_OFFICE_OPEN (the field office kept on an N-600 or N-600K case)",
+    on: OTHER_CASE_OFFICE_OPEN,
+    heading: "Information We Collect",
+    says: phrase("The USCIS field office handling your N-600 or N-600K, if you enter it. We use it only to show you the times USCIS posts for that office"),
   },
   {
     name: "PRIORITY_DATE_OPEN (a timeline's priority date, in totals alone)",

@@ -1,5 +1,5 @@
 {
-  "about": "Every other USCIS form that can be shared on its own (OTHER_FORM_TIMELINES_OPEN): the days it asks and, for an I-129 and an I-539, the visa classes. One list for convex/lib/formTimeline.ts, src/lib/formSteps.ts and scripts/lib_reported_summary.py. A class with `as` already has a figure of its own (o1-*, or an I-539 kind of paper), and `approvedStep` names the form's existing approval figure, so neither gets a second one. A form or class with `kind` is a kind of case of its own (convex/lib/roadSwitches.ts), offered instead while that road is open. `posted` is the subtypes of the rows USCIS posts for a form or class (uscis_posted_times): several give their span, and none means no day is given, never another kind's.",
+  "about": "Every other USCIS form that can be shared on its own (OTHER_FORM_TIMELINES_OPEN): the days it asks and, for an I-129 and an I-539, the visa classes. One list for convex/lib/formTimeline.ts, src/lib/formSteps.ts and scripts/lib_reported_summary.py. A class with `as` already has a figure of its own (o1-*, or an I-539 kind of paper), and `approvedStep` names the form's existing approval figure, so neither gets a second one. A form or class with `kind` is a kind of case of its own (convex/lib/roadSwitches.ts), offered instead while that road is open. `office` marks a form USCIS posts by field office, so its case asks which one has it (convex/lib/otherForm.ts OTHER_CASE_OFFICE_OPEN). `posted` is the subtypes of the rows USCIS posts for a form or class (uscis_posted_times): several give their span, and none means no day is given, never another kind's.",
   "dayFigures": {
     "afterBiometricsOn": {"id": "bio", "field": "biometrics", "words": "biometrics"},
     "afterRfeOn": {"id": "rfe", "field": "rfe", "words": "a request for evidence"},
@@ -21,8 +21,8 @@
     {"id": "i829", "form": "I-829", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["148C"]},
     {"id": "n336", "form": "N-336", "dates": ["afterFiledOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"]},
     {"id": "n565", "form": "N-565", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["165"]},
-    {"id": "n600", "form": "N-600", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["161A"]},
-    {"id": "n600k", "form": "N-600K", "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["161B"]}
+    {"id": "n600", "form": "N-600", "office": true, "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["161A"]},
+    {"id": "n600k", "form": "N-600K", "office": true, "dates": ["afterFiledOn", "afterBiometricsOn", "afterRfeOn", "afterInterviewOn", "afterApprovedOn", "afterDeniedOn"], "posted": ["161B"]}
   ],
   "classes": {
     "i129": [
