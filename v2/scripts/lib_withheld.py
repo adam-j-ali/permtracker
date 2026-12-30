@@ -454,16 +454,17 @@ class Matcher:
 def matcher_for(q: Query | None, kind: str, env: dict | None = None, path: str = SERVER_ENV,
                 log: Callable[[str], None] | None = None) -> Matcher:
     """The matcher a builder uses: the settings (env_entries) and, when `q` is given, the aliases and page-map
-    spellings that point at an entry's slugs. Without the settings it matches nothing and `log` hears one line
-    that names no one; the site still masks every spelling it knows (convex/lib/withheldNames.ts)."""
+    spellings that point at an entry's slugs. Without this kind's own setting (an empty one is none, whatever the
+    other holds) it matches nothing, isn't `known`, and `log` hears one line that names no one; the site still masks
+    every spelling it knows (convex/lib/withheldNames.ts)."""
     entries = env_entries(env, path)
-    if entries is None:
+    mine = [e for e in entries or [] if e.kind == kind]
+    if not mine:
         if log:
-            log("withheld: the lists aren't set here, so no older spelling is folded onto a withheld page")
+            log(f"withheld: the {kind} list isn't set here, so no older spelling is folded onto a withheld page")
         return Matcher(None, kind)
-    mine = [e for e in entries if e.kind == kind]
     aliases: dict[str, str] = {}
-    if q is not None and mine:
+    if q is not None:
         slugs = sorted({s for e in mine for s in e.all_slugs()})
         marks = _marks(len(slugs))
         for r in _quiet(q, f"SELECT slug, target_slug FROM perm_entity_alias WHERE kind = ? AND target_slug IN ({marks})",

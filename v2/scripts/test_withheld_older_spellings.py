@@ -136,6 +136,11 @@ kept = {r[0]: r[1] for r in bem.plan(slugs, retired, HELD)[0]}
 check("a retired address of a withheld trade name leads to no one else's page",
       kept["sunny-fruit-dba-pellucid"] != "sunny-fruit-inc", str(kept))
 
+print("a list is known by its own setting")
+FIRMS_ONLY = {"WITHHELD_FIRMS": "example-law|Example Law|Law firm||1||"}
+check("the firms' list alone leaves the employers' unknown",
+      not matcher_for(None, "employer", FIRMS_ONLY).known and matcher_for(None, "firm", FIRMS_ONLY).known)
+
 print("where a builder finds the lists")
 with tempfile.TemporaryDirectory() as tmp:
     env_file = Path(tmp) / "production.env"

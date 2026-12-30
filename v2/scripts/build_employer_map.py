@@ -809,8 +809,11 @@ def main() -> int:
     stored = StoredNames(db)
     slugs = read_sources(db, stored)
     pages = read_pages(db)
-    rows, index_rows, stats = plan(slugs, pages,
-                                  matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "employer", log=log))
+    employers = matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "employer", log=log)
+    if not employers.known:
+        log("FATAL: refused before any write: trade-name joins can't be checked without the withheld list")
+        return 1
+    rows, index_rows, stats = plan(slugs, pages, employers)
     log(f"employer slugs {len(slugs):,}; map rows {len(rows):,}; {stats}")
     withheld = matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "firm", log=log)
     firm_rows, firm_stats = plan_firms(read_firm_sources(db, stored), read_firm_pages(db), withheld)
