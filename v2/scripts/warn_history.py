@@ -27,10 +27,16 @@ from lib_warn import (
 )
 from warn_states import SINCE
 
+# The states whose current file holds only the newest months: their earlier years are here or nowhere.
+STATES = ("CA", "NY")
+# New York's April to December 2025: in neither a list nor a download.
+NY_MISSING = ("2025-04-01", "2025-12-31")
 # Seconds between two files from edd.ca.gov.
 CA_PDF_PAUSE_S = 10
 CA_PDF_LINK = re.compile(r"/warn/[^/]*warn-?report[^/]*\.pdf$", re.I)
 
+# The dashboard New York's current file is read from: every row it gives carries this address.
+NY_PAGE = "https://dol.ny.gov/warn-dashboard"
 NY_LIST_PAGES = (
     "https://dol.ny.gov/2023-warn-notices",
     "https://dol.ny.gov/2024-warn-notices",
@@ -149,11 +155,11 @@ def load_new_york(from_file: str | None = None) -> list[dict]:
     return finish(out, SINCE)
 
 
-def is_history(state: str, source_url: str, ny_page: str) -> bool:
+def is_history(state: str, source_url: str) -> bool:
     """Whether a stored row came from a finished year and not the state's current file."""
     if state == "CA":
         return source_url.lower().endswith(".pdf")
-    return state == "NY" and source_url != ny_page
+    return state == "NY" and source_url != NY_PAGE
 
 
 def _letters(v) -> str:

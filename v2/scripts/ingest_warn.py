@@ -87,7 +87,7 @@ TX_DATA_PAGE = "https://data.texas.gov/d/8w53-c4f6"
 # any view as CSV. Its legacy HTML list (2023 to 2025, a page per notice) is
 # not read.
 NY_CSV = "https://public.tableau.com/views/WorkerAdjustmentRetrainingNotificationWARN/WARN.csv?:showVizHome=no"
-NY_PAGE = "https://dol.ny.gov/warn-dashboard"
+NY_PAGE = warn_history.NY_PAGE
 # Tableau Public's own record of the workbook, which says whether its owner allows downloads ("allowDataAccess").
 # New York switched it off when it republished the dashboard on Nov 27 2026, and the CSV has answered 404 since.
 NY_WORKBOOK = "https://public.tableau.com/profile/api/single_workbook/WorkerAdjustmentRetrainingNotificationWARN"
@@ -676,7 +676,7 @@ def held_rows(db: Database, state: str) -> list[dict]:
 
 
 def is_history(row: dict, state: str) -> bool:
-    return warn_history.is_history(state, str(row.get("source_url") or ""), NY_PAGE)
+    return warn_history.is_history(state, str(row.get("source_url") or ""))
 
 
 def delete_notices(db: Database, ids: list[str]) -> None:

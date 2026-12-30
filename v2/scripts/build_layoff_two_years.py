@@ -9,6 +9,10 @@ employer had filed a layoff notice (WARN) in the same area in the 730 days befor
 WHAT IT IS NOT. A notice rarely lists job titles and layoffs below the WARN thresholds file none, while the proposed
 ban is by job, so no count here says how many applications the rule would stop. Temporary layoffs are left out.
 
+WHICH APPLICATIONS. Only those whose whole two years before are in their state's list of notices: Ohio's starts in
+January 2026, Tennessee's in 2025, some states publish none, and New York's lacks nine months. Counting an application
+nobody could match would read as an employer with no layoffs. A state with no countable filing isn't listed, and is named.
+
 AREAS. A state (the application's worksite state equals the notice's state), and, where a notice's county can be
 placed, the San Francisco Bay Area's nine counties and each metro area with enough applications. A worksite city is
 placed in its county and metro by `city_geo` and `census_counties` (Census); a notice by its printed county, or by the
@@ -42,6 +46,8 @@ from entity_identity import entity_key  # noqa: E402
 from lib_db import Database, query_rows, record_run, write_doc  # noqa: E402
 from lib_days import month_end, today_et  # noqa: E402
 from lib_warn import legal_name  # noqa: E402
+import warn_history  # noqa: E402
+from warn_states import SINCE  # noqa: E402
 
 SCRIPT = "build_layoff_two_years.py"
 DOC_KEY = "layoff_two_years"
@@ -84,6 +90,34 @@ def within_window(notice_date: str | None, effective_date: str | None, filed: st
 def is_temporary(kind: str | None) -> bool:
     """The site's own reading of a notice's kind (src/lib/warnStates.ts)."""
     return "temporar" in (kind or "").lower()
+
+
+class Days(NamedTuple):
+    """The filing days a count covers, both included; `until` None is no end."""
+    since: str
+    until: str | None
+
+    def holds(self, filed: str) -> bool:
+        return self.since <= filed and (self.until is None or filed <= self.until)
+
+
+def days_covered(state: str, listed_from: str | None) -> Days | None:
+    """The filing days from FILED_FROM whose whole window is in the state's list, or None when there are none."""
+    if not listed_from:
+        return None
+    whole = dt.date.fromisoformat(f"{listed_from[:7]}-01") + dt.timedelta(days=WINDOW_DAYS)
+    since = max(FILED_FROM, whole.isoformat())
+    # A window that reaches the missing months can't be counted; one starting after them can, two years later.
+    until = None
+    if state == "NY":
+        until = (dt.date.fromisoformat(warn_history.NY_MISSING[0]) - dt.timedelta(days=1)).isoformat()
+    return Days(since, until) if (until or today_et().isoformat()) >= since else None
+
+
+def narrowest(parts: list[Days]) -> Days:
+    """The filing days every one of an area's states covers."""
+    ends = [p.until for p in parts if p.until]
+    return Days(max(p.since for p in parts), min(ends) if ends else None)
 
 
 # --- places -----------------------------------------------------------------------------------------------------------
@@ -151,6 +185,18 @@ def read_notices(db: Database) -> list[dict]:
         db, f"SELECT {', '.join(cols)} FROM warn_notices WHERE employer_slug IS NOT NULL")]
 
 
+def read_starts(db: Database) -> dict[str, str]:
+    """state -> its earliest notice day since SINCE. A state whose current file holds only the newest months starts with
+    its finished years, and has no start until they're loaded."""
+    first: dict[str, str] = {}
+    for state, url, day in query_rows(
+            db, "SELECT state, source_url, MIN(notice_date) FROM warn_notices WHERE notice_date >= ? GROUP BY 1, 2", [SINCE]):
+        if state in warn_history.STATES and not warn_history.is_history(state, str(url or "")):
+            continue
+        first[state] = min(first.get(state, day), day)
+    return first
+
+
 def read_places(db: Database) -> Places:
     cities = {str(k): (str(c or ""), str(m or "")) for k, c, m in query_rows(
         db, "SELECT city_key, county_name, cbsa_title FROM city_geo WHERE county_name IS NOT NULL")}
@@ -196,19 +242,24 @@ def area_counts(apps: list[tuple[str, str, str]], notices: dict[str, list[dict]]
 
 
 def plan(applications: list[tuple], notices: list[dict], places: Places, page_of: dict[str, str],
-         names: dict[str, str]) -> dict:
-    """The stored document."""
+         names: dict[str, str], starts: dict[str, str]) -> dict:
+    """The stored document. `starts` is `read_starts`' answer."""
     page = lambda slug: page_of.get(str(slug or ""), str(slug or ""))  # noqa: E731
     apps = []  # (employer key, printed name, state, county, metro, filing day)
     through = ""
+    covered = {state: days_covered(state, starts.get(state)) for state in {a[2] for a in applications if a[2]}}
+    uncounted: dict[str, int] = defaultdict(int)
     for slug, printed, state, city, received, decided in applications:
         filed = str(received or "")[:10]
         if not filed or not state:
             continue
+        through = max(through, str(decided or "")[:10])
+        if not (covered[state] and covered[state].holds(filed)):
+            uncounted[state] += 1
+            continue
         key = page(slug) or " ".join(str(printed or "").lower().split())
         county, metro = places.of_application(city, state)
         apps.append((key, " ".join(str(printed or "").split()), state, county, metro, filed))
-        through = max(through, str(decided or "")[:10])
 
     placed = defaultdict(lambda: [0, 0])  # state -> [notices, with a county]
     kept = []
@@ -221,40 +272,42 @@ def plan(applications: list[tuple], notices: list[dict], places: Places, page_of
         linked = page(n["employer_slug"])  # a notice linked to no page is no company's
         kept.append((family(linked, names) if linked else "", n["state"], counties, metros, n))
 
-    def select(app_match, notice_match) -> dict:
+    def select(app_match, notice_match, days: Days) -> dict:
         by: dict[str, list] = defaultdict(list)
         for key, state, counties, metros, n in kept:
             if notice_match(state, counties, metros):
                 by[key].append(n)
-        return area_counts([(a[0], a[1], a[5]) for a in apps if app_match(a)], by, names)
+        return {"since": days.since, "until": days.until,
+                **area_counts([(a[0], a[1], a[5]) for a in apps if app_match(a) and days.holds(a[5])], by, names)}
 
     states = sorted({a[2] for a in apps})
-    areas = [{"key": US_KEY, "kind": "all", "label": "All states, each in its own",
-              **_union([select(lambda a, s=s: a[2] == s, lambda st, c, m, s=s: st == s) for s in states])}]
-    areas.append({"key": BAY_KEY, "kind": "region", "label": "San Francisco Bay Area (nine counties)", **select(
-        lambda a: a[2] == "CA" and a[3] in BAY_AREA, lambda st, c, m: st == "CA" and bool(c & BAY_AREA))})
-
-    for s in states:
-        one = select(lambda a, s=s: a[2] == s, lambda st, c, m, s=s: st == s)
-        if one["within"]:
-            areas.append({"key": s, "kind": "state", "label": s, **one})
+    by_state = {s: select(lambda a, s=s: a[2] == s, lambda st, c, m, s=s: st == s, covered[s]) for s in states}
+    areas = [{"key": US_KEY, "kind": "all", "label": "Every state counted, each in its own",
+              "since": FILED_FROM, "until": None, **_union(list(by_state.values()))}]
+    if "CA" in by_state:
+        areas.append({"key": BAY_KEY, "kind": "region", "label": "San Francisco Bay Area (nine counties)", **select(
+            lambda a: a[2] == "CA" and a[3] in BAY_AREA, lambda st, c, m: st == "CA" and bool(c & BAY_AREA),
+            covered["CA"])})
+    areas += [{"key": s, "kind": "state", "label": s, **one} for s, one in by_state.items() if one["within"]]
 
     metro_states: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for a in apps:
         if a[4]:
             metro_states[a[4]][a[2]] += 1
-    for metro, by_state in sorted(metro_states.items()):
-        count = sum(by_state.values())
+    for metro, counts in sorted(metro_states.items()):
+        count = sum(counts.values())
+        weighty = [s for s, n in counts.items() if n >= STATE_WEIGHT * count]
         if count < METRO_MIN_APPLICATIONS or any(
-                n >= STATE_WEIGHT * count and (not placed[s][0] or placed[s][1] / placed[s][0] < PLACED_SHARE)
-                for s, n in by_state.items()):
+                not placed[s][0] or placed[s][1] / placed[s][0] < PLACED_SHARE for s in weighty):
             continue
-        one = select(lambda a, m=metro: a[4] == m, lambda st, c, ms, m=metro: m in ms)
+        one = select(lambda a, m=metro: a[4] == m, lambda st, c, ms, m=metro: m in ms,
+                     narrowest([covered[s] for s in weighty]))
         if one["within"]:
             areas.append({"key": re.sub(r"[^a-z]+", "-", metro.lower()).strip("-"), "kind": "metro",
                           "label": metro, **one})
 
-    return {"from": FILED_FROM, "through": through, "windowDays": WINDOW_DAYS, "areas": areas}
+    return {"from": FILED_FROM, "through": through, "windowDays": WINDOW_DAYS, "areas": areas,
+            "uncounted": sorted(([s, n] for s, n in uncounted.items()), key=lambda r: (-r[1], r[0]))}
 
 
 def _union(parts: list[dict]) -> dict:
@@ -280,7 +333,7 @@ def _union(parts: list[dict]) -> dict:
 
 def build(db: Database) -> dict:
     page_of, names = read_pages(db)
-    doc = plan(read_applications(db), read_notices(db), read_places(db), page_of, names)
+    doc = plan(read_applications(db), read_notices(db), read_places(db), page_of, names, read_starts(db))
     doc["builtOn"] = today_et().isoformat()
     return doc
 

@@ -2927,7 +2927,7 @@ const TWO_YEAR_FROM =
   "json_extract(r.value, '$[6]') AS first_notice, json_extract(r.value, '$[7]') AS latest_notice " +
   `FROM perm_docs AS d, json_each(d.json, '$.areas') AS a, json_each(a.value, '$.rows') AS r WHERE d.key = '${TWO_YEARS_DOC}') AS two_years`;
 
-const TWO_YEAR_KINDS = { all: "All states", region: "Region", state: "State", metro: "Metro area" } as const;
+const TWO_YEAR_KINDS = { all: "Every state counted", region: "Region", state: "State", metro: "Metro area" } as const;
 
 const LAYOFF_TWO_YEARS: RecordSet = {
   key: "layoff-two-years",
@@ -2943,7 +2943,7 @@ const LAYOFF_TWO_YEARS: RecordSet = {
     { key: "area", label: "State or region", kind: "text", sql: "area" },
     { key: "area_kind", label: "Kind of area", kind: "choice", sql: "area_kind", choices: TWO_YEAR_KINDS },
     count("within_two_years", "Applications within two years", { bands: [1, 2, 10, 100] }),
-    count("applications", "Applications filed since October 2024", { bands: COUNT_BANDS }),
+    count("applications", "Applications counted", { bands: COUNT_BANDS }),
     count("notices", "Layoff notices"),
     count("jobs", "Jobs in the notices"),
     { key: "first_notice", label: "First notice", kind: "date", sql: "first_notice", stored: "either" },
@@ -2955,7 +2955,7 @@ const LAYOFF_TWO_YEARS: RecordSet = {
   sort: { key: "within_two_years", dir: "desc" },
   lead: ["within_two_years", "applications", "area"],
   source:
-    "Decided PERM applications filed since October 2024 whose employer had filed a WARN layoff notice in the same state or area in the 730 days before the filing. A notice rarely lists job titles and small layoffs file none, so this isn't a count of applications DOL's proposed two-year bar would stop.",
+    "Decided PERM applications filed since October 2024 whose employer had filed a WARN layoff notice in the same state or area in the 730 days before the filing. An application is counted only where its state's list of notices covers those days. A notice rarely lists job titles and small layoffs file none, so this isn't a count of applications DOL's proposed two-year bar would stop.",
 };
 
 /** Who USCIS's approved H-1B petitions were for, a row per year, kind and name (perm_docs, scripts/ingest_uscis_h1b_reports.py). */

@@ -25,6 +25,9 @@ export interface TwoYearArea {
   key: string;
   kind: "all" | "region" | "state" | "metro";
   label: string;
+  /** The filing days counted, those whose whole two years before are in the state's list; `until` null is no end. */
+  since: string;
+  until: string | null;
   applications: number;
   within: number;
   companies: number;
@@ -37,6 +40,8 @@ export interface TwoYearDoc {
   through: string;
   windowDays: number;
   areas: TwoYearArea[];
+  /** [state, applications] left out because the state's list doesn't reach two years before them, most first. */
+  uncounted: [string, number][];
 }
 
 /** An area without its rows: what the page carries for every area but the one it opens on, whose rows come with
@@ -48,6 +53,21 @@ export function openingArea(doc: TwoYearDoc): TwoYearArea {
   return doc.areas.find((a) => a.key === DEFAULT_AREA) ?? doc.areas[0]!;
 }
 
+/** The page with an area picked. */
+export const areaAddress = (key: string) => `/layoffs?${AREA_PARAM}=${key}#${TWO_YEARS_ID}`;
+
+/** A state with fewer applications than this isn't compared: a handful of filings moves its share by points. */
+const COMPARED_FROM = 500;
+const COMPARED = 8;
+
+/** The states with the largest shares, first to last. */
+export function busiestStates(doc: TwoYearDoc): TwoYearArea[] {
+  return doc.areas
+    .filter((a) => a.kind === "state" && a.applications >= COMPARED_FROM)
+    .sort((a, b) => b.within / b.applications - a.within / a.applications)
+    .slice(0, COMPARED);
+}
+
 export function summaries(doc: TwoYearDoc): TwoYearSummary[] {
   return doc.areas.map(({ rows: _rows, ...rest }) => rest);
 }
@@ -55,7 +75,7 @@ export function summaries(doc: TwoYearDoc): TwoYearSummary[] {
 /** The doc, or null when it isn't the shape this build reads. */
 export function parseTwoYearDoc(raw: unknown): TwoYearDoc | null {
   const d = raw as Partial<TwoYearDoc> | null;
-  if (!d || typeof d.from !== "string" || typeof d.through !== "string" || !Array.isArray(d.areas) || d.areas.length === 0) return null;
+  if (!d || typeof d.from !== "string" || typeof d.through !== "string" || !Array.isArray(d.areas) || d.areas.length === 0 || !Array.isArray(d.uncounted)) return null;
   return d as TwoYearDoc;
 }
 

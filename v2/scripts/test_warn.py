@@ -382,7 +382,7 @@ def main() -> int:
           "two sites on one day are two notices", f)
     check(wh.doubles([dict(old, effective_date=None, site=None)], [now], cover_key) == {"h"},
           "a list that prints neither agrees with the file", f)
-    check(wh.is_history("CA", "https://edd.ca.gov/x.pdf", "") and not wh.is_history("WA", "https://x/y.pdf", ""),
+    check(wh.is_history("CA", "https://edd.ca.gov/x.pdf") and not wh.is_history("WA", "https://x/y.pdf"),
           "only California's PDFs and New York's lists are finished years", f)
     # The month, industry and state counts the layoffs page reads, on a made-up table.
     import json

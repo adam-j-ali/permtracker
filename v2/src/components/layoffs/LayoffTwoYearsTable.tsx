@@ -61,7 +61,7 @@ const COLUMNS: StatColumn<TwoYearRow>[] = [
   },
   {
     key: "jobs",
-    label: "Jobs in them",
+    label: "Jobs in the notices",
     numeric: true,
     sortValue: (r) => r[5],
     render: (r) => <span className="tabular-nums">{r[5] === null ? "not printed" : formatInt(r[5])}</span>,
@@ -100,6 +100,13 @@ const GROUPS: { kind: TwoYearSummary["kind"]; label: string }[] = [
 
 const areaLabel = (a: Pick<TwoYearSummary, "kind" | "label">) => (a.kind === "state" ? warnStateName(a.label) : a.label);
 
+/** A first of the month reads as its month, any other day as the day. */
+const dayWords = (day: string) => warnDate(day.endsWith("-01") ? day.slice(0, 7) : day, "long");
+
+/** "since October 2024", or "from December 31, 2024 to March 31, 2025" where the state's list has months missing. */
+const filedWhen = (a: Pick<TwoYearSummary, "since" | "until">) =>
+  a.until ? `from ${dayWords(a.since)} to ${warnDate(a.until, "long")}` : `since ${dayWords(a.since)}`;
+
 /** The picked area's rows: the opening area's came with the page, any other's is asked for once it's picked. */
 function useAreaRows(key: string, openingKey: string, openingRows: TwoYearRow[]) {
   const [held, setHeld] = useState<{ key: string; rows: TwoYearRow[] | null; failure: FetchFailure | null }>({ key: openingKey, rows: openingRows, failure: null });
@@ -129,13 +136,12 @@ function useAreaRows(key: string, openingKey: string, openingRows: TwoYearRow[])
   return { rows: current.rows, failure: current.failure, retry };
 }
 
-export function LayoffTwoYearsTable({ areas, openingKey, openingRows, since, through }: { areas: TwoYearSummary[]; openingKey: string; openingRows: TwoYearRow[]; since: string; through: string }) {
+export function LayoffTwoYearsTable({ areas, openingKey, openingRows, through }: { areas: TwoYearSummary[]; openingKey: string; openingRows: TwoYearRow[]; through: string }) {
   const picked = new URLSearchParams(useQueryString()).get(AREA_PARAM);
   const area = areas.find((a) => a.key === picked) ?? areas.find((a) => a.key === openingKey)!;
   const { rows, failure, retry } = useAreaRows(area.key, openingKey, openingRows);
   const share = withinShare(area);
   const selectId = useId();
-  const sinceWords = warnDate(since.slice(0, 7), "long");
   return (
     <div className="mt-4">
       <label htmlFor={selectId} className="block text-sm font-bold">
@@ -167,7 +173,7 @@ export function LayoffTwoYearsTable({ areas, openingKey, openingRows, since, thr
       {share === null ? null : (
         <div className="mt-5 max-w-3xl">
           <p className="text-lg leading-relaxed" data-answer="">
-            <strong>{formatWholeShare(share)}</strong> {`of the ${formatInt(area.applications)} PERM applications in ${areaLabel(area)} filed since ${sinceWords} and decided (${formatInt(area.within)} of them) came from an employer that had filed a layoff notice there in the two years before: ${formatInt(area.companies)} ${area.companies === 1 ? "employer" : "employers"}.`}
+            <strong>{formatWholeShare(share)}</strong> {`of the ${formatInt(area.applications)} PERM applications in ${areaLabel(area)} filed ${filedWhen(area)} and decided (${formatInt(area.within)} of them) came from an employer that had filed a layoff notice there in the two years before: ${formatInt(area.companies)} ${area.companies === 1 ? "employer" : "employers"}.`}
           </p>{" "}
           <SplitBar
             className="mt-3"

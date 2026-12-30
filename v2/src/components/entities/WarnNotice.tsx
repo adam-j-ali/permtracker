@@ -63,7 +63,7 @@ export function WarnNoticeBand({
       ) : null}{" "}
       {twoYears ? (
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">
-          {`${formatInt(twoYears.within)} of its ${formatInt(twoYears.applications)} PERM applications filed since October 2024 and decided came within two years of a notice in the same state.`}{" "}
+          {`${formatInt(twoYears.within)} of its ${formatInt(twoYears.applications)} PERM applications we can check came within two years of a notice in the same state: those filed since October 2024 and decided, in a state whose list of notices goes back far enough.`}{" "}
           <Link href={TWO_YEARS_PATH} className="link">
             Who files after a layoff
           </Link>
