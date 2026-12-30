@@ -252,7 +252,7 @@ describe("saveOnboardingRole", () => {
     expect(profile?.jobTitle).toBe(role);
   });
 
-  it("turns case update emails on for a new account's first choice of the waiting side, and only then", async () => {
+  it("turns case update emails on at a new account's first choice: each change for the waiting side, once a day for practice", async () => {
     const t = createTestContext();
     const read = async (authT: Awaited<ReturnType<typeof createAuthenticatedContext>>) =>
       authT.run(async (ctx) =>
@@ -262,12 +262,13 @@ describe("saveOnboardingRole", () => {
     const waiting = await createAuthenticatedContext(t, "Waiting User");
     await insertProfile(waiting, { emailStatusUpdates: false });
     await waiting.mutation(api.onboarding.saveOnboardingRole, { role: "Waiting on my own case" });
-    expect((await read(waiting))?.emailStatusUpdates).toBe(true);
+    expect(await read(waiting)).toMatchObject({ emailStatusUpdates: true });
+    expect((await read(waiting))?.emailStatusUpdatesDaily).toBeFalsy();
 
     const attorney = await createAuthenticatedContext(t, "Attorney User");
     await insertProfile(attorney, { emailStatusUpdates: false });
     await attorney.mutation(api.onboarding.saveOnboardingRole, { role: "Immigration Attorney" });
-    expect((await read(attorney))?.emailStatusUpdates).toBe(false);
+    expect(await read(attorney)).toMatchObject({ emailStatusUpdates: true, emailStatusUpdatesDaily: true });
 
     // A role already chosen means a change of mind, never a first choice: the setting stays as it is.
     const switching = await createAuthenticatedContext(t, "Switching User");
