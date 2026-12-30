@@ -2,6 +2,9 @@
 Description=PERM Tracker page-cache cap: keep rendered pages inside a disk budget
 [Service]
 Type=oneshot
+# The site's own account: every folder it walks and empties is that account's, so it needs nothing of root's, and a
+# link or a path in its saved list can't reach anything else.
+User=permtracker
 ExecStart=/usr/local/bin/permtracker-prune
 Nice=19
 CPUWeight=10

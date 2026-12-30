@@ -44,7 +44,7 @@ to the rule alone and may not return for three hours.
 WHO HEARS OF IT is set by the routing list (scripts/data/alert_routes.json, through lib/alert_routes.py): a rule on
 one source is defense.rule, Under Attack Mode is defense.attack. Both are the admin page's only, since the defense
 fixes what it acts on and nobody needs to: every change is written to health/repairs.log, which the server's report
-and the admin page show, and kept in health/defend.json. A kind the list sends by email (or phone and email) is told
+and the admin page show, and kept in /var/lib/permtracker-defend/defend.json. A kind the list sends by email (or phone and email) is told
 twice an episode (from its first such action until everything is off again): that action, and one summary when it
 ends, with each time it acted and the source (Nov 2026: switching on and off sent 12 emails in one evening); the
 phone gets the same two pushes (lib/phone_push.py). At most 8 emails and 8 pushes an Eastern day. A list that can't
@@ -73,6 +73,7 @@ try:
     import phone_push
 except ImportError:  # the email still goes; the journal says the push couldn't
     phone_push = None
+import site_files
 
 
 class _NoList:
@@ -93,7 +94,8 @@ except ImportError:  # the journal says why
     ROUTES = _NoList()
 
 HEALTH = pathlib.Path(os.environ.get("PT_HEALTH_DIR", "/srv/permtracker/health"))
-STATE = HEALTH / "defend.json"
+# Its own memory, in a folder only root writes (the unit's StateDirectory).
+STATE = pathlib.Path(os.environ.get("PT_STATE_DIR", "/var/lib/permtracker-defend")) / "defend.json"
 OFF = HEALTH / "defend.off"
 REPAIRS = HEALTH / "repairs.log"
 DEFEND_LOG = pathlib.Path(os.environ.get("PT_DEFEND_LOG", "/var/log/permtracker-busy/defend.log"))
@@ -472,8 +474,7 @@ def note(msg: str) -> None:
     line = f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} defend: {msg}"
     print(line)
     try:
-        with REPAIRS.open("a") as f:
-            f.write(line + "\n")
+        site_files.append(REPAIRS, line + "\n")
     except OSError:
         pass
 
@@ -811,7 +812,7 @@ def main() -> int:
     # minute for three hours). The actions above already happened; losing the
     # state means the next run starts from what Cloudflare says now (reconcile).
     try:
-        HEALTH.mkdir(parents=True, exist_ok=True)
+        STATE.parent.mkdir(parents=True, exist_ok=True)
         tmp = STATE.with_suffix(".tmp")
         tmp.write_text(json.dumps(state))
         tmp.replace(STATE)

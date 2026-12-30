@@ -23,7 +23,7 @@ regresses:
      assistant reads the site to answer someone.
 
 It writes perm_docs['server_perf'] (the morning report's "Page speed"
-section), keeps 30 days of hourly summaries in health/perf.jsonl, and prints a
+section), keeps 30 days of hourly summaries in /var/lib/permtracker-perf/perf.jsonl, and prints a
 one-line verdict. A reading that fails is recorded with its reason, never
 skipped quietly; the job itself fails (and permtracker-alarm emails) only when
 it can't write its report. It never runs during a deploy, never opens a
@@ -51,10 +51,17 @@ import time
 import urllib.request
 from collections import Counter, defaultdict
 
+for _lib in ("/usr/local/lib/permtracker", str(pathlib.Path(__file__).resolve().parent.parent / "lib")):
+    if _lib not in sys.path:
+        sys.path.append(_lib)
+import site_files
+
 APP = pathlib.Path("/srv/permtracker")
 HEALTH = APP / "health"
-HISTORY = HEALTH / "perf.jsonl"
-DB_PREV = HEALTH / "perf-dbstats.json"
+# What only this job reads, in a folder only root writes (the unit's StateDirectory).
+STATE = pathlib.Path(os.environ.get("PT_STATE_DIR", "/var/lib/permtracker-perf"))
+HISTORY = STATE / "perf.jsonl"
+DB_PREV = STATE / "perf-dbstats.json"
 ACCESS = pathlib.Path("/var/log/nginx/access.log")
 DEFEND = pathlib.Path("/var/log/permtracker-busy/defend.log")
 ADMIN_KEY = pathlib.Path("/etc/permtracker/db-admin.env")
@@ -540,7 +547,7 @@ class SourceMaps:
             m = pathlib.Path(path + ".map")
             if m.exists():
                 try:
-                    j = json.loads(m.read_text())
+                    j = json.loads(site_files.read(m))
                     if "mappings" in j:
                         self.cache[path] = (decode_mappings(j["mappings"]), [tidy_source(s) for s in j.get("sources", [])])
                 except (OSError, ValueError, KeyError):
@@ -798,7 +805,7 @@ def eastern_day_bounds(now: float) -> tuple[str, float, float]:
 
 # The Eastern day last counted, so the count runs once a day.
 def assistants_done() -> pathlib.Path:
-    return HEALTH / "assistants-day"
+    return STATE / "assistants-day"
 
 
 def yesterdays_assistants(now: float) -> dict | None:
@@ -817,7 +824,7 @@ def yesterdays_assistants(now: float) -> dict | None:
 
 
 def write_doc(doc: dict, now: float, key: str = "server_perf") -> None:
-    token = (APP / "secrets" / "db_rw.jwt").read_text().strip()
+    token = site_files.read(APP / "secrets" / "db_rw.jwt").strip()
     body = json.dumps({"requests": [
         {"type": "execute", "stmt": {
             "sql": "INSERT OR REPLACE INTO perm_docs (key, json, computed_at) VALUES (?, ?, ?)",
@@ -864,7 +871,23 @@ def data_rule_gaps(expression: str, clause: str, checked: list[str]) -> dict:
 
 
 def data_rule_done() -> pathlib.Path:
-    return HEALTH / "data-rule-day"
+    return STATE / "data-rule-day"
+
+
+# The repository's code is the site account's to write, so it runs as that account and only its answer comes back.
+ROUTES_PROGRAM = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import lib_data_routes as L
+rows = L.checked()
+print(json.dumps([len(rows), [p for r in rows for p in [*r.get("paths", []), *r.get("prefixes", [])]], L.cloudflare_clause()]))
+"""
+
+
+def deployed_routes(scripts: pathlib.Path = REPO_SCRIPTS) -> tuple[int, list[str], str]:
+    """The deployed list's checked routes (how many, their paths and prefixes) and its own rule for the clause."""
+    count, checked, clause = json.loads(site_files.run([sys.executable, "-I", "-B", "-c", ROUTES_PROGRAM, str(scripts)]))
+    return count, checked, clause
 
 
 def check_data_rule(now: float) -> dict | None:
@@ -876,11 +899,7 @@ def check_data_rule(now: float) -> dict | None:
     done = data_rule_done()
     if done.exists() and done.read_text().strip() == day:
         return None
-    sys.path.insert(0, str(REPO_SCRIPTS))
-    import lib_data_routes  # noqa: PLC0415 - the deployed list's own rule for the clause
-
-    routes = lib_data_routes.checked()
-    checked = [p for r in routes for p in [*r.get("paths", []), *r.get("prefixes", [])]]
+    routes, checked, clause = deployed_routes()
     env = read_env(DEFEND_ENV)
     req = urllib.request.Request(
         f"https://api.cloudflare.com/client/v4/zones/{env['CF_ZONE_ID']}/rulesets/phases/http_request_firewall_custom/entrypoint",
@@ -893,7 +912,7 @@ def check_data_rule(now: float) -> dict | None:
     if rule is None:
         return {**base, "ruleFound": False, "ok": False, "missing": checked, "extra": []}
     return {**base, "ruleFound": True, "enabled": rule.get("enabled", True),
-            **data_rule_gaps(rule["expression"], lib_data_routes.cloudflare_clause(), checked)}
+            **data_rule_gaps(rule["expression"], clause, checked)}
 
 
 def main() -> int:
