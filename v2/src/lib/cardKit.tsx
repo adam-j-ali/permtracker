@@ -278,17 +278,21 @@ export function CardFooter({ address = "permtracker.app" }: { address?: string }
 /** JPEG quality for a card: a photograph's card lands near 100 to 200 KB, a flat drawn one far under. */
 const JPEG_QUALITY = 84;
 
-/** A finished picture as the JPEG a link preview is given. Flattened onto paper first: JPEG has no alpha, and a transparent pixel left as is decodes to black. */
-async function jpegCard(picture: Sharp, headers: Headers): Promise<Response> {
-  const jpeg = await picture.flatten({ background: CARD_COLOR.paper }).jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toBuffer();
-  headers.set("Content-Type", SOCIAL_CARD_CONTENT_TYPE);
+/**
+ * A finished picture as the JPEG a link preview is given, with the renderer's own caching header. Flattened onto paper
+ * first: JPEG has no alpha, and a transparent pixel left as is decodes to black. `mozjpeg` takes ten times the
+ * processor to save a sixth of the size: worth it on a photograph's card, not on a flat one.
+ */
+async function jpegCard(picture: Sharp, cache: string | null, mozjpeg: boolean): Promise<Response> {
+  const jpeg = await picture.flatten({ background: CARD_COLOR.paper }).jpeg({ quality: JPEG_QUALITY, mozjpeg }).toBuffer();
+  const headers = new Headers({ "Content-Type": SOCIAL_CARD_CONTENT_TYPE });
+  if (cache) headers.set("Cache-Control", cache);
   return new Response(new Uint8Array(jpeg), { headers });
 }
 
-/** A rendered card (next/og's PNG) as a JPEG, with the renderer's own caching headers. */
+/** A rendered card (next/og's PNG) as a JPEG. */
 export async function asJpeg(png: Response): Promise<Response> {
-  const cache = png.headers.get("cache-control");
-  return jpegCard(sharp(Buffer.from(await png.arrayBuffer())), new Headers(cache ? { "Cache-Control": cache } : {}));
+  return jpegCard(sharp(Buffer.from(await png.arrayBuffer())), png.headers.get("cache-control"), true);
 }
 
 /** A picture drawn once by next/og, and its caching header, for `printedCard` to print many texts on. */
@@ -310,5 +314,5 @@ export async function cardPicture(png: Response): Promise<CardPicture> {
  */
 export async function printedCard({ pixels, cache }: CardPicture, texts: PlacedText[]): Promise<Response> {
   const picture = sharp(pixels, { raw: { width: CARD.width, height: CARD.height, channels: 3 } }).composite([{ input: Buffer.from(textSvg(texts)), top: 0, left: 0 }]);
-  return jpegCard(picture, new Headers(cache ? { "Cache-Control": cache } : {}));
+  return jpegCard(picture, cache, false);
 }
