@@ -8,18 +8,13 @@ import type { SampleCentersDoc } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { PremiumSpeedDoc } from "@/lib/premiumSpeed";
-import type { StepFigure } from "@/lib/reportedSummary";
+import type { CenterSummaries } from "@/lib/db/reportedSummary";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 const NAMES: Record<string, { name: string; prefix: string }> = {
   NSC: { name: "Nebraska Service Center", prefix: "LIN" },
   TSC: { name: "Texas Service Center", prefix: "SRC" },
 };
-
-export interface CenterSummaries {
-  today: string;
-  centers: Record<string, { cases: number; steps: StepFigure[] }>;
-}
 
 /** People's reported times sit behind the same ask as elsewhere, except on a center's own page, where they're the answer. */
 function Ask({ on, first, children }: { on: boolean; first: boolean; children: ReactNode }) {
@@ -64,6 +59,7 @@ export function ServiceCenters({ reports, checks, only, premium = null }: { repo
                       shareHref={shareTimelineHref()}
                       place={`center:${code}`}
                       today={reports!.today}
+                      held={said.held}
                       caption={`I-140 times people reported at the ${place.name}`}
                       rows={rows.map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
                     />

@@ -20,7 +20,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { getNewestReportedSteps } from "@/lib/db/communityReports";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getReportedSummary, stepHeld } from "@/lib/db/reportedSummary";
 import { readRules } from "@/lib/db/rulePipeline";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -186,7 +186,7 @@ export default async function H4VisaPage() {
 
       {reports.length > 0 ? (
         <PageSection id="reported" title="What people reported" lede={`Days from filing to approval in cases people posted publicly or shared here. Self-reported, beside USCIS's figures and never in place of them.`}>
-          <StepFrame today={summary!.today}>
+          <StepFrame today={summary!.today} held={await stepHeld(reports.map((s) => s.id))}>
             <FramedSteps steps={stepNames(reports)} from={{ basis: "employment" }} allHref="/green-card-timelines">
               <StepFigures steps={reports} allHref="/green-card-timelines" />
             </FramedSteps>

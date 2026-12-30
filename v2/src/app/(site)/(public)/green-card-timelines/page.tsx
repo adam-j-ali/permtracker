@@ -57,7 +57,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { STAGE_GROUPS } from "@/lib/stepStages";
-import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces, howSoonHeld } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
 import { howSoonFigure, stepTrend, windowText, type ReportedSummary, type SideFigure } from "@/lib/reportedSummary";
@@ -249,6 +249,7 @@ export default async function GreenCardTimelinesPage() {
   ]);
   const soonStep = summary?.steps.find((s) => s.id === "i485-gc" && s.within);
   // The steps "how soon" can be opened on: none until it's drawn.
+  const soonHeld = soonStep && stepChoices ? await howSoonHeld(soonStep.id, stepChoices.steps) : undefined;
   const pickable = new Set(soonStep && stepChoices ? stepChoices.steps.map((c) => c.id) : []);
   const monthLinks = {
     greenCards: pickable.has("i485-gc") ? howSoonHref("i485-gc", 1) : undefined,
@@ -407,7 +408,7 @@ export default async function GreenCardTimelinesPage() {
                         How soon people got it: the last month, one month, or your own dates.
                       </p>{" "}
                       <SearchParamsBoundary>
-                        <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} />
+                        <HowSoon step={soonStep} figure={howSoonFigure(soonStep)} choices={stepChoices.steps} today={stepChoices.today} held={soonHeld} />
                       </SearchParamsBoundary>
                     </div>
                   </PhonePart>

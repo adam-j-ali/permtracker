@@ -6,7 +6,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 
 /** The busiest groups of a kind, as named bars. */
-export function BusiestList({ label, path, items }: { label: string; path: string; items: { slug: string; label: string; total: number; tip: string }[] }) {
+export function BusiestList({ label, path, query = "", items }: { label: string; path: string; /** The reader's pick, carried to each group's own page ("?fy=2024"). */ query?: string; items: { slug: string; label: string; total: number; tip: string }[] }) {
   const max = Math.max(1, ...items.map((r) => r.total));
   return (
     <ChartTips label={label} className="mt-5">
@@ -20,7 +20,7 @@ export function BusiestList({ label, path, items }: { label: string; path: strin
               className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_5rem] lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)_5rem] [&>*]:min-w-0"
             >
               {/* 44px to tap on a phone, where the name sits alone on its line. */}
-              <Link href={`${path}/${r.slug}`} className="link col-span-2 block break-words py-3 text-sm leading-5 sm:col-span-1 sm:py-0">
+              <Link href={`${path}/${r.slug}${query}`} className="link col-span-2 block break-words py-3 text-sm leading-5 sm:col-span-1 sm:py-0">
                 {keepWhole(r.label)}
               </Link>{" "}
               <span aria-hidden="true" className="block h-5">

@@ -13,7 +13,7 @@ import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTi
 import { StepFigures } from "@/components/community/StepFigures";
 import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
 import { stepNames } from "@/lib/stepTimes";
-import { getEveryPostReports, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
+import { getEveryPostReports, getReportedSummary, getSincePause, stepHeld } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -324,7 +324,7 @@ export default async function ConsularPostsPage() {
               <h2 id="reported-steps-h" className={SECTION_TITLE}>
                 How long the consulate steps took, as people report it
               </h2>{" "}
-              <StepFrame today={summary!.today}>
+              <StepFrame today={summary!.today} held={await stepHeld(consularSteps.map((s) => s.id))}>
                 <FramedSteps steps={stepNames(consularSteps)} from={{ basis: "employment" }} allHref="/green-card-timelines" placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}>
                   <StepFigures
                     steps={consularSteps}

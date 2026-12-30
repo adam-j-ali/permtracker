@@ -12,7 +12,7 @@ const marks = vi.fn(async (_groups: unknown, official: Partial<Record<StepGroup,
   Object.values(official).flatMap((h) => (h.span ? [{ ...h.span, kind: h.kind }] : [])),
 );
 vi.mock("@/lib/db/stepMarks", () => ({ getStepMarks: (g: unknown, o: Partial<Record<StepGroup, OfficialHeadline>>) => marks(g, o) }));
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: () => summary() }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: () => summary(), stepHeld: async () => undefined }));
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() } }));
 
 // vitest.setup.ts stands the section in as nothing for the page tests. This file tests the section itself.

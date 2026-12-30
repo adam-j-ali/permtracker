@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 
-import { Answer, EARLIEST } from "@/components/community/HowSoon";
+import { Answer } from "@/components/community/HowSoon";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { TimeFrameBoxes } from "@/components/ui/time-frame";
+import { heldUrl, useHeldFrames } from "@/hooks/useHeldFrames";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import type { StepTimes } from "@/lib/stepTimes";
+import { EARLIEST, heldChoices, type StepTimes } from "@/lib/stepTimes";
 import { easternDay } from "@/lib/time";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 
@@ -26,18 +27,20 @@ const STEPS: Record<string, { suffix: string; whose: string }> = {
 export function I140OverTime({ category, premium }: { category: string; premium: boolean | undefined }) {
   const [time, setTime] = useState<TimeFrame | null>(null);
   const step = STEPS[category];
-  if (!step) return null;
   const kinds = premium === undefined ? (["premium", "regular"] as const) : premium ? (["premium"] as const) : (["regular"] as const);
+  const ids = step ? kinds.map((kind) => `i140-${kind}${step.suffix}`) : [];
+  const held = useHeldFrames(step ? heldUrl({ steps: ids, basis: "employment" }) : "skip");
+  if (!step) return null;
   return (
     <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 [&>*]:min-w-0">
       <div className="flex flex-wrap items-end gap-3">
-        <TimeFrameBoxes<TimeFrame | null> label="How soon, over" value={time} onChange={setTime} today={easternDay()} earliest={EARLIEST} usual="The figures above" />
+        <TimeFrameBoxes<TimeFrame | null> label="How soon, over" value={time} onChange={setTime} today={easternDay()} earliest={EARLIEST} usual="The figures above" {...heldChoices(held)} />
       </div>{" "}
       {time
-        ? kinds.map((kind) => (
+        ? kinds.map((kind, i) => (
             <Frame
               key={kind}
-              step={`i140-${kind}${step.suffix}`}
+              step={ids[i]!}
               label={`I-140 filed to decided, ${kind === "premium" ? "premium" : "regular"}, ${step.whose}`}
               time={time}
             />

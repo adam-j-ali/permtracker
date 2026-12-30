@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db/uscisPosted", () => ({ getPostedReadings: vi.fn() }));
 vi.mock("@/lib/db/reportedSummary", () => ({
+  stepHeld: async () => undefined,
+  placeHeld: async () => undefined,
+  howSoonHeld: async () => undefined,
   getReportedSummary: vi.fn(),
   getWorkDetailOutcomes: vi.fn(async () => null),
 }));

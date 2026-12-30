@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getPlaceTimes, getStepPlaces, PLACE } from "@/lib/db/reportedSummary";
+import { getPlaceHeld, getPlaceTimes, getStepPlaces, PLACE } from "@/lib/db/reportedSummary";
+import { STEPS_AT_ONCE } from "@/lib/stepTimes";
 import { placeFromKey, stepsAt, type PlaceStanding } from "@/lib/stepPlaces";
 import { parseTimeFrame } from "@/lib/timeFrame";
 
@@ -10,11 +11,12 @@ import { parseTimeFrame } from "@/lib/timeFrame";
  * count. A malformed ask is 400, a place with no cases stored 404, a failed read 503.
  *
  * With `basis` and no `time`, the place's stored figures (a consulate's too: `place=post:mumbai`), which a case's own
- * page shows. The place is all a page sends: never a date, a number or a case. Nobody reporting there is an empty list.
+ * page shows. With `held` and `steps`, which picks of the time frame box have a figure there. The place is all a page sends: never a date, a number or a case. Nobody reporting there is an empty list.
  */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const place = q.get("place") ?? "";
+  if (q.has("held")) return held(place, (q.get("steps") ?? "").split(",").filter(Boolean));
   if (q.has("basis") && !q.has("time")) return standing(place, q.get("basis"));
   const time = parseTimeFrame(q.get("time") || "6");
   if (!PLACE.test(place) || !time) return NextResponse.json({ error: "Pick a place and a time frame." }, { status: 400 });
@@ -22,6 +24,16 @@ export async function GET(req: Request) {
     const got = await getPlaceTimes(place, time);
     if (!got) return NextResponse.json({ error: "No cases are listed there yet." }, { status: 404 });
     return NextResponse.json(got, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } });
+  } catch (e) {
+    console.error("[place-steps] read failed", e);
+    return NextResponse.json({ error: "Those cases couldn't be read, so try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+}
+
+async function held(place: string, steps: string[]) {
+  if (!PLACE.test(place) || steps.length === 0 || steps.length > STEPS_AT_ONCE) return NextResponse.json({ error: "Pick a place and its steps." }, { status: 400 });
+  try {
+    return NextResponse.json(await getPlaceHeld(place, steps), { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } });
   } catch (e) {
     console.error("[place-steps] read failed", e);
     return NextResponse.json({ error: "Those cases couldn't be read, so try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });

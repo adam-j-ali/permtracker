@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
 
-import { EARLIEST } from "@/components/community/HowSoon";
 import { StepFigures } from "@/components/community/StepFigures";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { TimeFrameBoxes } from "@/components/ui/time-frame";
@@ -10,18 +9,21 @@ import { RequestFailed } from "@/components/tools/RequestFailed";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt } from "@/lib/format";
 import type { StepFigure } from "@/lib/reportedSummary";
-import type { StepRowName, StepTimes } from "@/lib/stepTimes";
+import { EARLIEST, heldChoices, type HeldFrames, type StepRowName, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 
 const Frame = createContext<TimeFrame | null>(null);
 
-/** One time frame box for the lists of steps under it: "Recent" (the standing figures) until a reader picks another. */
-export function StepFrame({ today, children }: { today: string; children: ReactNode }) {
+/**
+ * One time frame box for the lists of steps under it: "Recent" (the standing figures) until a reader picks another.
+ * `held` is the picks with a figure under any of those lists.
+ */
+export function StepFrame({ today, held, children }: { today: string; held?: HeldFrames; children: ReactNode }) {
   const [time, setTime] = useState<TimeFrame | null>(null);
   return (
     <Frame.Provider value={time}>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" />
+        <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" {...heldChoices(held)} />
       </div>{" "}
       {children}
     </Frame.Provider>

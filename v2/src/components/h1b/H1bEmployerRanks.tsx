@@ -19,10 +19,10 @@ import {
   LIST_SHOWN,
   NATION,
   parseView,
+  placeHref,
   placeName,
   rankedRows,
   shareWords,
-  stateSlug,
   TOP_SHARE,
   viewQuery,
   willfulShown,
@@ -267,12 +267,7 @@ export function H1bEmployerRanks({
   const cols = columns(by, state === NATION);
   const max = rows.length > 0 ? (by === "lca" ? rows[0]!.lcas : rows[0]!.uscisAppr) : 0;
 
-  const go = (fy: number, nextBy: H1bBasis, nextState = state) => {
-    const base = nextState === NATION ? "/h1b-employers" : `/h1b-employers/${stateSlug(nextState)}`;
-    const href = `${base}${viewQuery(fy, nextBy, summary, nextState)}`;
-    if (base === pathname) router.replace(href, { scroll: false });
-    else pushWithProgress(router, href);
-  };
+  const go = (fy: number, nextBy: H1bBasis) => router.replace(`${pathname}${viewQuery(fy, nextBy, summary, state)}`, { scroll: false });
   const chooseYear = (fy: number) => {
     const y = summary.years.find((x) => x.fy === fy);
     const nextBy = y && !hasBasis(y, by, state) && hasBasis(y, by === "lca" ? "uscis" : "lca", state)
@@ -305,7 +300,7 @@ export function H1bEmployerRanks({
           </label>{" "}
           <label className="block text-sm font-bold">
             Place
-            <select value={state} onChange={(e) => go(year.fy, by, e.target.value)} className={`mt-1 ${FIELD}`}>
+            <select value={state} onChange={(e) => pushWithProgress(router, placeHref(e.target.value, params))} className={`mt-1 ${FIELD}`}>
               <option value={NATION}>Whole country</option>
               {[...states]
                 .sort((a, b) => (US_STATE_NAMES[a] ?? a).localeCompare(US_STATE_NAMES[b] ?? b))

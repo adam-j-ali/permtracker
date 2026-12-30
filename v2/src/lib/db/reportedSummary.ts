@@ -20,8 +20,9 @@ import {
 } from "../reportedSummary";
 import { parseStepPlaces, type StepPlaces } from "../stepPlaces";
 import { STEP_GROUP_NAMES } from "../stepSources";
-import { parseStepDays, STEP_BASES, stepTimes, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
+import { basisFor, heldFrames, parseStepDays, STEP_BASES, stepTimes, type CountedBy, type HeldFrames, type StepDays, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
 import { timeFrameDays, type TimeFrame } from "../timeFrame";
+import { softFail } from "../softRead";
 import { rows } from "./client";
 
 /**
@@ -168,22 +169,44 @@ export const getStepPlaces = async (): Promise<StepPlaces | null> => parseStepPl
 /** A field office, service center or consulate ("office:SFV", "center:NSC", "post:mumbai"). */
 export const PLACE = /^(?:(?:office|center):[A-Z]{3}|post:[a-z0-9-]{2,40})$/;
 
-/**
- * Each step's figure at one place over a picked time frame, from the place's stored cases ("placedays:..."), which hold
- * the publicly listed cases alone; null where none are stored.
- */
-export async function getPlaceTimes(place: string, frame: TimeFrame): Promise<Record<string, StepTimes> | null> {
+/** One place's stored cases, step by step ("placedays:..."): the publicly listed cases alone. */
+async function placeDays(place: string): Promise<Record<string, StepDays> | null> {
   const body = await read(`placedays:${place}`);
   if (!body) return null;
   const d = JSON.parse(body) as { today: string; from: string; steps: Record<string, [number, number][]> };
-  const range = timeFrameDays(frame, d.today, d.from);
-  return Object.fromEntries(Object.entries(d.steps).map(([id, rows]) => [id, stepTimes({ today: d.today, from: d.from, rows }, range)]));
+  return Object.fromEntries(Object.entries(d.steps).map(([id, rows]) => [id, { today: d.today, from: d.from, rows }]));
 }
 
-/** A centers page's stored I-140 rows ("centers"), or null before the build makes them. */
-export async function getCenterSummaries(): Promise<{ today: string; centers: Record<string, { cases: number; steps: StepFigure[] }> } | null> {
+/** Each step's figure at one place over a picked time frame; null where no cases are stored. */
+export async function getPlaceTimes(place: string, frame: TimeFrame): Promise<Record<string, StepTimes> | null> {
+  const stored = await placeDays(place);
+  return stored && Object.fromEntries(Object.entries(stored).map(([id, days]) => [id, stepTimes(days, timeFrameDays(frame, days.today, days.from))]));
+}
+
+/** The picks of a time frame box that have a figure at one place, over the named steps. */
+export async function getPlaceHeld(place: string, steps: readonly string[]): Promise<HeldFrames> {
+  const stored = await placeDays(place);
+  return heldFrames(steps.flatMap((id) => (stored && Object.hasOwn(stored, id) ? stored[id]! : [])));
+}
+
+/** The same over every case of one kind: the picks a box over these steps can offer. */
+export async function getStepHeld(steps: readonly string[], basis: StepBasis, by: CountedBy): Promise<HeldFrames> {
+  const lists = await Promise.all(steps.map(async (step) => parseStepDays(await read(`days:${basis}:${step}`))));
+  return heldFrames(lists.flatMap((l) => l ?? []), by);
+}
+
+/** A centers page's stored I-140 rows ("centers") with each box's picks, or null before the build makes them. */
+export interface CenterSummaries {
+  today: string;
+  centers: Record<string, { cases: number; steps: StepFigure[]; held?: HeldFrames }>;
+}
+
+export async function getCenterSummaries(): Promise<CenterSummaries | null> {
   const body = await read("centers");
-  return body ? JSON.parse(body) : null;
+  if (!body) return null;
+  const d = JSON.parse(body) as CenterSummaries;
+  await Promise.all(Object.entries(d.centers).map(async ([code, c]) => (c.held = await placeHeld(`center:${code}`, c.steps.map((s) => s.id)))));
+  return d;
 }
 
 /** One step's figure over a picked time frame, counted from its stored cases; null for a step with none. */
@@ -191,3 +214,14 @@ export async function getStepTimes(step: string, basis: StepBasis, frame: TimeFr
   const stored = parseStepDays(await read(`days:${basis}:${step}`));
   return stored ? stepTimes(stored, timeFrameDays(frame, stored.today, stored.from), by) : null;
 }
+
+/** What a page hands a time frame box over reported steps; a failed read leaves the box offering every pick. */
+export const stepHeld = (steps: readonly string[], basis: StepBasis = "employment"): Promise<HeldFrames | undefined> =>
+  getStepHeld(steps, basis, "finished").catch(softFail("reportedSummary.stepHeld", undefined));
+
+export const placeHeld = (place: string, steps: readonly string[]): Promise<HeldFrames | undefined> =>
+  getPlaceHeld(place, steps).catch(softFail("reportedSummary.placeHeld", undefined));
+
+/** The same for HowSoon's opening step, over the kind of case it opens on. */
+export const howSoonHeld = (step: string, choices: readonly StepChoice[] | undefined, basis: StepBasis = "employment") =>
+  stepHeld([step], basisFor(choices?.find((c) => c.id === step), basis));

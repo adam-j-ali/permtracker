@@ -273,6 +273,20 @@ export function viewQuery(fy: number, by: H1bBasis, s: H1bSummary, state: string
   return str ? `?${str}` : "";
 }
 
+/**
+ * Another place's page, keeping the year and ranking the reader has set in the address: the place's own default
+ * applies only where they set none. The one address for every way of picking a place.
+ */
+export function placeHref(state: string, params: URLSearchParams): string {
+  const q = new URLSearchParams();
+  for (const key of ["fy", "by"]) {
+    const v = params.get(key);
+    if (v) q.set(key, v);
+  }
+  const base = state === NATION ? "/h1b-employers" : `/h1b-employers/${stateSlug(state)}`;
+  return q.size > 0 ? `${base}?${q}` : base;
+}
+
 export interface H1bMetroYear {
   fy: number;
   /** The year's certified H-1B LCAs, and how many were in a city Census places in a metro area. */

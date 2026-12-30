@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { figureOver, parseStepAsk, STEP_CATEGORIES, stepTimes, type StepDays } from "@/lib/stepTimes";
+import { figureOver, heldChoices, heldFrames, joinHeld, parseStepAsk, STEP_CATEGORIES, stepTimes, type StepDays } from "@/lib/stepTimes";
+import { dayNumber } from "@convex/lib/time";
 import { parseTimeFrame, timeFrameDays, timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 
 import parity from "../../../scripts/data/step_times_parity.json";
@@ -56,5 +57,31 @@ describe("a step's figure over that frame", () => {
     expect(stepTimes(stored, january).n).toBe(2);
     expect(stepTimes(stored, january, "started")).toMatchObject({ n: 1, median: null, within: null });
     expect(stepTimes(stored, { from: "2026-01-12", to: "2026-01-30" }).n).toBe(0);
+  });
+});
+
+describe("the picks a time frame box offers", () => {
+  // Five cases finishing in March 2026 and four in April, of 10 days each, counted from 2019-01-01.
+  const at = (iso: string) => dayNumber(iso) - dayNumber("2019-01-01");
+  const stored: StepDays = {
+    today: "2026-04-30",
+    from: "2019-01-01",
+    rows: [...Array.from({ length: 5 }, () => [at("2026-03-10"), 10] as const), ...Array.from({ length: 4 }, () => [at("2026-04-20"), 10] as const)],
+  };
+
+  it("offers a month and a span only where enough cases fall, and each has a figure", () => {
+    const held = heldFrames([stored]);
+    expect(heldChoices(held).held).toEqual(["2026-03"]);
+    expect(held.spans).toEqual([2, 3, 6, 12]);
+    for (const month of heldChoices(held).held!) {
+      expect(stepTimes(stored, timeFrameDays({ kind: "month", month }, stored.today, stored.from)).median).not.toBeNull();
+    }
+  });
+
+  it("counts by the day started when asked, and joins the lists under one box", () => {
+    // Started 10 days before the end: the five on February 28 and the four on April 10.
+    expect(heldChoices(heldFrames([stored], "started")).held).toEqual(["2026-02"]);
+    const april = heldFrames([{ ...stored, rows: Array.from({ length: 5 }, () => [at("2026-04-20"), 10] as const) }]);
+    expect(heldChoices(joinHeld([heldFrames([stored]), april])).held).toEqual(["2026-03", "2026-04"]);
   });
 });

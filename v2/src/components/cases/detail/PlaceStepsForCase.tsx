@@ -6,6 +6,7 @@ import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { greenCardPathOf } from "@convex/lib/perm";
 import { PlaceSteps } from "@/components/community/PlaceSteps";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { heldUrl, useHeldFrames } from "@/hooks/useHeldFrames";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { formatDays, formatInt } from "@/lib/format";
@@ -77,6 +78,8 @@ export function PlaceStepsForCase({ caseData, className }: { caseData: Record<st
   const use = useSavedFactUse("consulateTimes");
   const place = placeOfCase(caseData, use.on);
   const got = usePublicQuery<PlaceStanding>(place ? `/api/place-steps?${new URLSearchParams({ place: place.key, basis: place.basis })}` : "skip");
+  const frames = !!place && place.basis === "employment" && place.key.startsWith("office:");
+  const held = useHeldFrames(frames ? heldUrl({ steps: place.ids, place: place.key }) : "skip");
   if (!place) return use.ask && placeOfCase(caseData, true) ? <SavedFactAsk uses={["consulateTimes"]} className={className} /> : null;
   const kind = place.basis === "family" ? "family-based" : "employment-based";
   // An answer in another shape is a failed read, never "nobody has reported".
@@ -106,7 +109,8 @@ export function PlaceStepsForCase({ caseData, className }: { caseData: Record<st
           rows={steps}
           today={data!.today}
           caption={`Every step people reported at ${place.where}`}
-          frames={place.basis === "employment" && place.key.startsWith("office:")}
+          frames={frames}
+          held={held}
         />{" "}
         <p className="text-sm text-muted-foreground">
           <KeepWhole>{place.key.startsWith("post:") ? "Every visa category together." : `From ${kind} cases.`}</KeepWhole>{" "}

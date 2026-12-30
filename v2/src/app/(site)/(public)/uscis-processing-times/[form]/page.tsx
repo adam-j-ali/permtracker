@@ -37,7 +37,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { HowSoon } from "@/components/community/HowSoon";
 import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
-import { getAsylumFigures, getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
+import { getAsylumFigures, getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces, howSoonHeld } from "@/lib/db/reportedSummary";
 import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -836,6 +836,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ? getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
       : [],
   ]);
+  const soonHeld = soonFigure ? await howSoonHeld(soonFigure.id, stepChoices?.steps, FAMILY_FORMS.has(page.form) ? "family" : "employment") : undefined;
   const weekSaid = weekAnswer(weeks, page.form);
   const weeklyWaits = waitsOf(weeklyDoc, page.form);
   const pace = paceOf(paceDoc, page.form, easternDay());
@@ -1098,6 +1099,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           basis={FAMILY_FORMS.has(page.form) ? "family" : "employment"}
           figure={howSoonFigure(soonFigure)}
           choices={stepChoices?.steps ?? null}
+          held={soonHeld}
           today={stepChoices?.today ?? easternDay()}
         />
       </SearchParamsBoundary>

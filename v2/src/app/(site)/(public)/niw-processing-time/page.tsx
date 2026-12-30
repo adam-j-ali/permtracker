@@ -14,7 +14,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { HowSoon } from "@/components/community/HowSoon";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
-import { getReportedSummary, getStepChoices, getWorkDetailOutcomes } from "@/lib/db/reportedSummary";
+import { getReportedSummary, getStepChoices, getWorkDetailOutcomes, howSoonHeld } from "@/lib/db/reportedSummary";
 import { WORK_DETAILS_OPEN } from "@/lib/communityTimeline";
 import { getPostedReadings } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
@@ -81,6 +81,7 @@ export default async function NiwProcessingTimePage() {
   const soon = reports.find((s) => withinRows(s).length > 1);
   const stepChoices = soon ? await getStepChoices().catch(softFail("niw-processing-time/page.stepChoices", null)) : null;
   const niwChoices = stepChoices?.steps.filter((c) => (NIW_REPORTED_STEPS as readonly string[]).includes(c.id)) ?? [];
+  const soonHeld = soon ? await howSoonHeld(soon.id, niwChoices) : undefined;
 
   return (
     <PostedTimePage
@@ -116,7 +117,7 @@ export default async function NiwProcessingTimePage() {
               <div id="how-soon" className="mb-8 scroll-mt-24">
                 <h3 className="mb-4 font-heading text-xl font-bold sm:text-2xl">How soon do people get the NIW approved?</h3>{" "}
                 <SearchParamsBoundary>
-                  <HowSoon step={soon} figure={howSoonFigure(soon)} choices={niwChoices} today={stepChoices.today} />
+                  <HowSoon step={soon} figure={howSoonFigure(soon)} choices={niwChoices} today={stepChoices.today} held={soonHeld} />
                 </SearchParamsBoundary>
               </div>
             ) : null}{" "}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getStepTimes } from "@/lib/db/reportedSummary";
+import { getStepHeld, getStepTimes } from "@/lib/db/reportedSummary";
 import { parseStepAsk, STEPS_AT_ONCE, type StepTimes } from "@/lib/stepTimes";
 
 /**
@@ -11,7 +11,8 @@ import { parseStepAsk, STEPS_AT_ONCE, type StepTimes } from "@/lib/stepTimes";
  * failed read 503, never a frame with nobody in it. The cases move once an hour.
  *
  * `?steps=a,b` in place of `step` answers a list of steps at once, {"a": ..., "b": ...}, with no key for a step nobody
- * has reported.
+ * has reported. With `held` as well, the answer is which months and "last so many months" picks have a figure under any
+ * of those steps, for the time frame box above them.
  */
 const KEPT = { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } };
 const unread = (e: unknown) => {
@@ -24,6 +25,7 @@ async function several(q: URLSearchParams) {
   const asks = ids.map((step) => parseStepAsk({ step, basis: q.get("basis"), time: q.get("time"), by: q.get("by") }));
   if (ids.length === 0 || ids.length > STEPS_AT_ONCE || asks.includes(null)) return NextResponse.json({ error: "Pick the steps and a time frame." }, { status: 400 });
   try {
+    if (q.has("held")) return NextResponse.json(await getStepHeld(ids, asks[0]!.basis, asks[0]!.by), KEPT);
     const got = await Promise.all(asks.map((a) => getStepTimes(a!.step, a!.basis, a!.time, a!.by)));
     return NextResponse.json(Object.fromEntries(ids.flatMap((id, i): [string, StepTimes][] => (got[i] ? [[id, got[i]]] : []))), KEPT);
   } catch (e) {

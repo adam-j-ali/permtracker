@@ -1,4 +1,5 @@
 import { IntentLink } from "@/components/ui/intent-link";
+import { joinHeld, type HeldFrames } from "@/lib/stepTimes";
 import type { ReactNode } from "react";
 
 import { Sparkline } from "@/components/data/Sparkline";
@@ -15,7 +16,7 @@ import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
 import { stepNames } from "@/lib/stepTimes";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { getStepMarks } from "@/lib/db/stepMarks";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getReportedSummary, stepHeld } from "@/lib/db/reportedSummary";
 import { getNewestReportedSteps } from "@/lib/db/communityReports";
 import { softFail } from "@/lib/softRead";
 import { cn } from "@/lib/utils";
@@ -157,6 +158,11 @@ export async function StepBothSources({
   // The cases behind these figures, newest first, and the search's filter for all like them: one form's where the
   // steps share one, else the whole reported list. A failed read loses only the table.
   const ids = groups.flatMap((g) => stepsIn(summary.steps, g).map((s) => s.id));
+  // The I-130's steps are family cases; every other group's are employment-based.
+  const basisOf = (g: StepGroup) => (g === "i130" ? "family" : "employment");
+  const held = await Promise.all(
+    (["employment", "family"] as const).map((basis) => stepHeld(groups.filter((g) => basisOf(g) === basis).flatMap((g) => stepsIn(summary.steps, g).map((s) => s.id)), basis)),
+  );
   const forms = [...new Set(reportedSteps.steps.filter((s) => ids.includes(s.id)).map((s) => s.form))];
   const [marks, newest] = await Promise.all([
     getStepMarks(groups, official),
@@ -173,7 +179,7 @@ export async function StepBothSources({
       foldLine={`${measuredAll.length} ${measuredAll.length === 1 ? "step" : "steps"} timed from people's cases, beside each agency's figure.`}
     >
       <SourceSwitch kinds={kinds}>
-        <StepFrame today={summary.today}>
+        <StepFrame today={summary.today} held={held.every((h) => h !== undefined) ? joinHeld(held as HeldFrames[]) : undefined}>
         <div className="@container grid grid-cols-1 gap-10">
           {groups.map((g) => {
             const h = official[g];
@@ -204,7 +210,7 @@ export async function StepBothSources({
                     <Days gate={gate && measured.length > 0} ask={g === keyed}>
                       <FramedSteps
                         steps={stepNames(steps)}
-                        from={{ basis: "employment" }}
+                        from={{ basis: basisOf(g) }}
                         marks={marks}
                         legend={g === keyed}
                         pages={{ id: `${id}-${g}`, noun: `${STEP_GROUP_NAMES[g].replace(/^The /, "")} steps` }}
