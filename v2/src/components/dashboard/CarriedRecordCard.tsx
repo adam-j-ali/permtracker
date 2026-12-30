@@ -11,7 +11,7 @@ import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvide
 import { useCarriedRecord } from "@/hooks/useCarriedDates";
 import { analytics } from "@/lib/analytics";
 import { forgetCarriedRecord } from "@/lib/carriedCase";
-import { dolCarryHref } from "@/lib/dolCarried";
+import { dolCarryHref, type DolCarried } from "@/lib/dolCarried";
 import { toast } from "@/lib/toast";
 import { RoadNumberForm } from "./RoadNumberForm";
 
@@ -23,15 +23,19 @@ import { RoadNumberForm } from "./RoadNumberForm";
  */
 export function CarriedRecordCard() {
   const record = useCarriedRecord();
+  return record ? <Carried record={record} /> : null;
+}
+
+function Carried({ record }: { record: DolCarried }) {
   const onboarding = useOnboardingOptional();
   // A number already on one of their cases was saved another way: nothing to ask.
-  const held = useQuery(api.cases.numbersHeld, record ? {} : "skip");
-  const saved = Boolean(record && held?.includes(record.caseNumber));
+  const held = useQuery(api.cases.numbersHeld, {});
+  const saved = Boolean(held?.includes(record.caseNumber));
   useEffect(() => {
-    if (saved && record) forgetCarriedRecord(record.caseNumber);
+    if (saved) forgetCarriedRecord(record.caseNumber);
   }, [saved, record]);
-  const href = record ? dolCarryHref(record) : null;
-  if (!record || !href || held === undefined || saved || onboarding?.showWizard) return null;
+  const href = dolCarryHref(record);
+  if (!href || held === undefined || saved || onboarding?.showWizard) return null;
   const waiting = onboarding?.side === "waiting";
   const about = [record.employer, record.title].filter(Boolean).join(", ");
   const drop = () => {
