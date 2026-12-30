@@ -734,6 +734,7 @@ def main() -> int:
           and "after_card" not in b.export_lists({"ok": True, "timelines": [], "consular": []}), "its list is read when Convex sends one")
 
     refreshes_owed(check)
+    unchanged_inputs(check)
 
     print(f"{failures} failed")
     return 1 if failures else 0
@@ -776,6 +777,70 @@ def refreshes_owed(check) -> None:
         check(b.build(whole) == 1 and runs[-1] == "failed", "and an hour on, it ends the run red")
     finally:
         lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time, b.read_sources = real
+
+
+def unchanged_inputs(check) -> None:
+    """Nothing changed, nothing done; one input changed, the same tables as a first build of it; and whatever somebody shares
+    or takes back is built by the next ten-minute look."""
+    import argparse
+    import lib_db
+    import lib_policy_feed
+    from lib_sqlite_shim import SqliteTurso
+    now = 1_798_600_000.0
+    runs = []
+    shared = {"timelines": [{"id": "t1", "public": True, "updatedAt": 1, "category": "eb2", "i485FiledOn": "2026-06-12",
+                             "biometricsOn": "2026-07-08"}], "consular": []}
+
+    def database(rows: list[dict]):
+        db = SqliteTurso()
+        db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)")
+        cols = list(sheet_row())
+        db.execute(f"CREATE TABLE community_case_reports ({', '.join(cols)})")
+        for r in rows:
+            db.execute(f"INSERT INTO community_case_reports VALUES ({', '.join('?' * len(cols))})", [r[c] for c in cols])
+        return db
+
+    def stored(db) -> list[str]:
+        out = []
+        for table in ("reported_cases", "reported_steps", "reported_summary"):
+            got = db.execute(f"SELECT * FROM {table}")["response"]["result"]
+            names = [c["name"] for c in got["cols"]]
+            out += sorted(f"{table} {[v for n, v in zip(names, r) if n != 'built_at']}" for r in got["rows"])
+        return out
+
+    real = (lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time)
+    lib_db.record_run = lambda db, script, **kw: runs.append((kw["status"], kw["rows_written"]))
+    lib_policy_feed.expire_policy_page = lambda *a, **k: True
+    b.read_convex, b.time.time = (lambda: json.loads(json.dumps(shared))), lambda: now
+    whole = argparse.Namespace(from_convex=True, if_shared_changed=False, dry_run=False, force=False)
+    ten_minutes = argparse.Namespace(from_convex=False, if_shared_changed=True, dry_run=False, force=False)
+    try:
+        rows = [sheet_row(), sheet_row(row_no=2, receipt_date="2026-05-01")]
+        db = database(rows)
+        lib_db.Database = lambda: db
+        check(b.build(whole) == 0 and runs == [("ok", 3)], f"a first build stores the cases: {runs}")
+        first = stored(db)
+        check(b.build(whole) == 0 and runs[-1] == ("ok", 0) and stored(db) == first, "nothing changed, nothing done")
+        check(b.build(ten_minutes) == 0 and len(runs) == 2, "and the ten-minute look does nothing")
+
+        db.execute("UPDATE community_case_reports SET transfer_date = '2026-09-30' WHERE row_no = 2")
+        check(b.build(whole) == 0 and runs[-1] == ("ok", 3), "one changed row builds")
+        changed = stored(db)
+        fresh = database([rows[0], {**rows[1], "transfer_date": "2026-09-30"}])
+        lib_db.Database = lambda: fresh
+        b.build(whole)
+        check(changed != first and changed == stored(fresh), "to the same tables as a first build of those inputs")
+        lib_db.Database = lambda: db
+
+        shared["timelines"].append({"id": "t2", "public": True, "updatedAt": 2, "category": "eb3", "i485FiledOn": "2026-02-01"})
+        check(b.build(ten_minutes) == 0 and runs[-1] == ("ok", 4), "a timeline just shared is built")
+        before = len(runs)
+        shared["timelines"][1]["public"] = False
+        check(b.build(ten_minutes) == 0 and len(runs) == before + 1, "one made private is built")
+        del shared["timelines"][1]
+        check(b.build(ten_minutes) == 0 and len(runs) == before + 2 and runs[-1] == ("ok", 3), "and so is one deleted")
+    finally:
+        lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time = real
 
 
 if __name__ == "__main__":

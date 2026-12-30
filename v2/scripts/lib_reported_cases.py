@@ -248,13 +248,16 @@ def rank(source: str) -> int:
     return SOURCE_RANK.get(source, SHEET_RANK)
 
 
+KNOWN_FIELDS = frozenset((*FIELDS, *FIGURE_FIELDS, *META_FIELDS))
+
+
 def check_record(r: dict) -> None:
     """Refuse a record the merge can't read, rather than guess at it."""
     if not isinstance(r.get("source"), str) or not SOURCE_RE.match(r["source"]):
         raise ValueError(f"a record needs a source name: {r!r}")
     if not isinstance(r.get("key"), str) or not r["key"]:
         raise ValueError(f"a record needs its key in its source: {r!r}")
-    unknown = set(r) - set(FIELDS) - set(FIGURE_FIELDS) - set(META_FIELDS)
+    unknown = r.keys() - KNOWN_FIELDS
     if unknown:
         raise ValueError(f"fields the merge doesn't know: {sorted(unknown)}")
     for f in (*DATE_FIELDS, *STATUS_FORM_DATES, *OTHER_FORM_DATES):
