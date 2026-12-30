@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { DECISIONS_DATASETS, FILINGS_DATASETS, WAIT_DATASETS } from "@/components/board/perm/datasets";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PlainCaseNextStep } from "@/components/tools/PlainCaseNextStep";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -713,12 +713,12 @@ export async function PermBoard({
                   its disclosure window, against {formatInt(census.pending)} still
                   undecided. Those two figures don&rsquo;t get divided into a wait:
                   new applications keep arriving and DOL reprioritises. The{" "}
-                  <Link
+                  <IntentLink
                     href="/tools/perm-timeline-calculator"
                     className="link"
                   >
                     timeline calculator
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   works from the percentile spread of decided cases instead.
                 </p>
               ) : null}

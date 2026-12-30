@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
@@ -56,9 +56,9 @@ export function FiledMonthRecord({
                   </p>
                 ) : null}{" "}
                 <p>
-                  <Link href={`/tools/uscis-case-inquiry?form=${record.form}`} className="link inline-flex min-h-11 items-center font-bold">
+                  <IntentLink href={`/tools/uscis-case-inquiry?form=${record.form}`} className="link inline-flex min-h-11 items-center font-bold">
                     See the day you can ask USCIS about your case
-                  </Link>
+                  </IntentLink>
                 </p>
               </div>
             ) : null}

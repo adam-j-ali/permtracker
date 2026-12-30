@@ -4,7 +4,7 @@ import { ApprovalBar } from "@/components/home/ApprovalBar";
 import { Fragment, type ReactNode } from "react";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { ABOUT_ONE_LINER } from "@/lib/constants/about";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { MonthBoard } from "@/components/queue/MonthBoard";
@@ -192,13 +192,13 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                 <>
                   DOL is deciding PERM cases filed in{" "}
                   {/* The month is the way to its own page: every day of it, every status, who filed. */}
-                  <Link
+                  <IntentLink
                     href={`/perm-queue/${board!.frontierMonth!.slice(0, 7)}`}
                     className="relative inline-flex items-center gap-2 whitespace-nowrap -my-1 px-2 py-1 text-primary-foreground before:absolute before:inset-x-0 before:bottom-[calc(0.25rem-0.02em)] before:top-[calc(0.25rem+0.06em)] before:-z-10 before:bg-primary before:content-[''] hover:before:bg-primary-hover"
                   >
                     {front}
                     <ArrowRightIcon aria-hidden="true" weight="bold" className="size-[0.7em] shrink-0" />
-                  </Link>
+                  </IntentLink>
                 </>
               ) : wait && wait.days > 0 ? (
                 <>A PERM case takes {aboutMonths(wait.days)}</>
@@ -247,9 +247,9 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                     <dd className="m-0 mt-0.5 font-heading text-[1.75rem] font-bold leading-tight tabular-nums sm:text-[2.25rem]">
                       {f.href ? (
                         // 44px tall to tap on a phone; the negative margin keeps the figure's own line height.
-                        <Link href={f.href} className="-my-2 inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:text-primary-text">
+                        <IntentLink href={f.href} className="-my-2 inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:text-primary-text">
                           {f.value}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         f.value
                       )}
@@ -277,9 +277,9 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                 <h2 className={SECTION_TITLE}>When did you file?</h2>{" "}
                 <p className="mt-1 text-base text-soft">Tap your month: how much DOL has decided, and when it should reach you.</p>{" "}
                 <MonthBoard months={months} earlierHref="/perm-queue#earlier-months" className="mt-6" />{" "}
-                <Link href="/perm-queue" className="link mt-1 inline-flex min-h-11 items-center">
+                <IntentLink href="/perm-queue" className="link mt-1 inline-flex min-h-11 items-center">
                   PERM backlog
-                </Link>
+                </IntentLink>
               </div>
             ) : null}{" "}
             {/* DOL's own approval rate with its count and dates, then our check's newest 30 days,
@@ -289,7 +289,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
               {/* What the site is, in one sentence: search engines read it in the page's opening. */}
               <p className="mt-8 border-t-2 border-border pt-5 text-base leading-normal text-soft">
                 {ABOUT_ONE_LINER} It&apos;s also a free{" "}
-                <Link href="/for-attorneys" className="link">case-management app for attorneys, paralegals and HR teams</Link>.
+                <IntentLink href="/for-attorneys" className="link">case-management app for attorneys, paralegals and HR teams</IntentLink>.
               </p>
             </div>
           </div>

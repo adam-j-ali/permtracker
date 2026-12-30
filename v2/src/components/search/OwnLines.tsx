@@ -8,7 +8,7 @@
  */
 
 import * as React from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { OWN_CASES_HEADING, OWN_CLICK_UNREAD, useOwnNumbers } from "@/components/search/useOwnNumbers";
@@ -100,7 +100,7 @@ export function OwnLineLinks({ className }: { className?: string }) {
       <ul className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
         {lines.map((l) => (
           <li key={`${l.category}|${l.country}|${l.priorityDate ?? ""}`}>
-            <Link
+            <IntentLink
               href={placeInLineHref({ category: l.category, country: l.country, priorityDate: l.priorityDate ?? "" })}
               prefetch={false}
               className={`${OWN_CLICK_UNREAD} object group flex min-h-11 items-start justify-between gap-3 p-3 hover:bg-tint`}
@@ -110,7 +110,7 @@ export function OwnLineLinks({ className }: { className?: string }) {
                 <span className="block text-sm text-soft">{keepWhole(ownLineNote(l))}</span>
               </span>{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text" />
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         ))}
       </ul>

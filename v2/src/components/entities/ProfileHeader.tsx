@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -160,9 +160,9 @@ export function ProfileHeader({
                     <dt className="text-sm text-muted-foreground">{keepWhole(f.label)}</dt>{" "}
                     <dd className="text-base font-semibold [overflow-wrap:anywhere]">
                       {f.href ? (
-                        <Link href={f.href} className="link">
+                        <IntentLink href={f.href} className="link">
                           {f.value}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         f.value
                       )}

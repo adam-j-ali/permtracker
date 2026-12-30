@@ -1992,13 +1992,18 @@ HISTORY_DDL = [
 OFFICE = re.compile(r"^[A-Za-z .,'&()-]{0,80}$")
 
 
-def iter_history(path: str):
-    """Each history row as ((receipt, first_seen, status), row), checked and in order; raises SampleError."""
+def iter_history(path: str, checked: bool = False):
+    """Each history row as ((receipt, first_seen, status), row), checked and in order; raises SampleError. `checked`:
+    a kept copy of a file a load has already checked whole, so its rows are only read."""
     with open_csv(path) as f:
         reader = csv.reader(f)
         head = tuple(next(reader, ()))
         if head != HISTORY_FIELDS:
             raise SampleError(f"sample-history.csv has the columns {list(head)}, not {list(HISTORY_FIELDS)}")
+        if checked:
+            for cells in reader:
+                yield (cells[0], cells[5], cells[2]), tuple(cells)
+            return
         before: tuple = ()
         for i, cells in enumerate(reader, start=2):
             if len(cells) != len(HISTORY_FIELDS):
@@ -2677,7 +2682,7 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
     held = prev_path + ".prev" if prev_path else None
     if prev_path and held and last:
         os.replace(prev_path, held)
-        prev = iter_history(held)
+        prev = iter_history(held, checked=True)
     else:
         prev = table_history(db)
     counts: dict[str, int] = {}

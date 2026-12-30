@@ -2,7 +2,7 @@
 
 import { FILED_PARAM } from "@/lib/filedMonths";
 import { Fragment, useId } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
@@ -113,9 +113,9 @@ export function FiledBars({
           {pages.map((m, i) => (
             <Fragment key={m.month}>
               {/* A phone lists the newest few; the rest stay in the page. */}
-              <Link href={formMonthPath(slug, m.month)} className={cn("link inline-flex min-h-11 items-center", i >= PHONE_LINKS && "max-sm:hidden")}>
+              <IntentLink href={formMonthPath(slug, m.month)} className={cn("link inline-flex min-h-11 items-center", i >= PHONE_LINKS && "max-sm:hidden")}>
                 {monthYear(m.month)}
-              </Link>{" "}
+              </IntentLink>{" "}
             </Fragment>
           ))}
         </p>

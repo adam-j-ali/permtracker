@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 
@@ -91,20 +91,20 @@ export async function DataProvenance({
         ))}
         {fresh.length > named.length ? `, and ${fresh.length - named.length} more sources, each with its date below` : ""}
         {fresh.length > 0 ? ". " : ""}
-        <Link href="/methodology" className="link">
+        <IntentLink href="/methodology" className="link">
           How these figures are counted
-        </Link>
+        </IntentLink>
         . Spotted an error?{" "}
-        <Link href="/contact" className="link">
+        <IntentLink href="/contact" className="link">
           Tell us
-        </Link>
+        </IntentLink>
         .
         {rows.some((r) => inWeeklyDigest(r.dataset)) ? (
           <>
             {" "}
-            <Link href="/perm-case-alerts#digest" className="link">
+            <IntentLink href="/perm-case-alerts#digest" className="link">
               Get the weekly digest by email
-            </Link>
+            </IntentLink>
             .
           </>
         ) : null}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -110,9 +110,9 @@ export function EmployerWait({
             </>
           ) : null}
           {today.casesAhead !== null ? <>, behind {formatInt(today.casesAhead)} cases in the same line as anyone&apos;s</> : null}.{" "}
-          <Link href="/tools/perm-timeline-calculator" className="link">
+          <IntentLink href="/tools/perm-timeline-calculator" className="link">
             Estimate another date
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       <FinePrint summary="How this is counted" className="mt-2">

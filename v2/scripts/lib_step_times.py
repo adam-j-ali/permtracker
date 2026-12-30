@@ -35,6 +35,7 @@ compares with (`reported`), and keeps that module's span limit (MAX_DAYS). Nothi
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import os
 import re
@@ -77,6 +78,7 @@ REPORTED = {
 }
 
 
+@functools.lru_cache(maxsize=1 << 14)  # USCIS has a few hundred titles, asked about on every row of every history
 def step_of(status: str, grp: str) -> str:
     """The step a USCIS title is: the first step whose pattern it matches, else the one its group names."""
     for key, pat in _PATTERNS:
@@ -115,6 +117,7 @@ class Dated:
     since: int | None    # days from its start to our first look at it
 
 
+@functools.lru_cache(maxsize=1 << 16)
 def _mid(a: str, b: str) -> str:
     d = days_between(a, b) or 0
     return (dt.date.fromisoformat(a) + dt.timedelta(days=max(0, d) // 2)).isoformat()

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageSection } from "@/components/data/PageSection";
@@ -47,9 +47,9 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
         rows={courts.map((c) => (
               <tr key={c.code} className="border-b border-border">
                 <th scope="row" className="pr-3 font-normal">
-                  <Link href={courtHref(c)} className="link inline-flex min-h-11 items-center font-semibold">
+                  <IntentLink href={courtHref(c)} className="link inline-flex min-h-11 items-center font-semibold">
                     {c.title}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                 </th>
                 <td className="pr-3 text-right tabular-nums">{formatInt(c.pending)}{" "}</td>
                 <td className="text-right tabular-nums">{grantShare(c.asylum)}</td>
@@ -58,9 +58,9 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
       />
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {`Waiting counts court cases of every kind, not asylum alone. Asylum granted is the share of asylum applications judges decided in FY${doc.fy}; withdrawn and abandoned ones aren't counted. `}
-        <Link href={COURTS_PATH} className="link -my-3 inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={COURTS_PATH} className="link -my-3 inline-flex min-h-11 items-center font-bold">
           Every immigration court
-        </Link>
+        </IntentLink>
       </p>
       <DataProvenance datasets={["eoir-courts"]} ask={false} />
     </PageSection>

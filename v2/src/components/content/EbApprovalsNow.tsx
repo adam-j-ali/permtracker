@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { quarterlyDay } from "@/components/uscis/UscisQuarterlySource";
 import { Fragment } from "react";
 
@@ -30,9 +30,9 @@ export async function EbApprovalsNow({ country }: { country?: string }) {
     return (
       <p>
         <KeepWhole>{"USCIS's I-140 counts are unavailable for the moment. The"}</KeepWhole>{" "}
-        <Link href="/i140-awaiting-visa" className="link">
+        <IntentLink href="/i140-awaiting-visa" className="link">
           <KeepWhole>{"approved I-140s page"}</KeepWhole>
-        </Link>{" "}
+        </IntentLink>{" "}
         carries them.
       </p>
     );

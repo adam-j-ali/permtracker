@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -140,10 +140,10 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
           >
             <PwdDateEstimate data={dayData} filedByDay={queue?.filedByDay ?? []} />
             <p className="mt-4">
-              <Link href="/tools/pwd-calculator" className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+              <IntentLink href="/tools/pwd-calculator" className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
                 The wage request wait calculator
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-              </Link>
+              </IntentLink>
             </p>
           </Tile>
         ) : null}{" "}

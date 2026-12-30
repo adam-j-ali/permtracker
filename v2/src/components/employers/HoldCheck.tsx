@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { EmployerPicker, type PickedEmployer } from "@/components/entities/EmployerPicker";
 import { buttonVariants } from "@/components/ui/button";
@@ -101,9 +101,9 @@ export function HoldCheck({
                 ))}
                 <p className="mt-1.5 text-sm text-muted-foreground">
                   {barred.source ? <>{keepWhole(barred.source)} </> : null}
-                  <Link href="/debarments" className="link">
+                  <IntentLink href="/debarments" className="link">
                     See the lists
-                  </Link>
+                  </IntentLink>
                 </p>
               </div>
             ) : null}
@@ -112,17 +112,17 @@ export function HoldCheck({
       </div>{" "}
       {answer && picked ? (
         <div className="mt-4 flex flex-wrap gap-3 [&>a]:max-w-full [&>a]:whitespace-normal [&>a]:text-center">
-          <Link href={`${entityHref("employer", picked.slug)}#follow`} className={FOLLOW}>
+          <IntentLink href={`${entityHref("employer", picked.slug)}#follow`} className={FOLLOW}>
             {`Follow ${picked.name}`}
-          </Link>{" "}
+          </IntentLink>{" "}
           {answer.kind === "held" ? (
             <>
-              <Link href="/guides/employer-suspended-from-perm" className={QUIET}>
+              <IntentLink href="/guides/employer-suspended-from-perm" className={QUIET}>
                 What a hold means at each stage
-              </Link>{" "}
-              <Link href="/sponsor-finder" className={QUIET}>
+              </IntentLink>{" "}
+              <IntentLink href="/sponsor-finder" className={QUIET}>
                 Find other sponsors
-              </Link>
+              </IntentLink>
             </>
           ) : null}
         </div>

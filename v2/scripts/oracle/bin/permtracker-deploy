@@ -176,9 +176,20 @@ order_paths(){ # $1 the release's warm-first.txt; the usual warm-up paths on std
     printf '%s\n' "$all" | awk -F/ '{ print ++n[$2] "\t" NR "\t" $0 }' | sort -k1,1n -k2,2n | cut -f3-
   } | awk 'NF && !seen[$0]++'
 }
+warm_one(){ # $1 port, $2 path: one page drawn by this release
+  # With the page store shared between releases (page-cache.cjs) the first answer is the last release's page at once,
+  # and this release draws its own behind it. Asking on until that one is there keeps the warm-up at the pace pages are
+  # drawn; without the wait it would queue thousands of them on the copy about to take visitors.
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    [ "$(curl -s -o /dev/null -w '%header{x-nextjs-cache}' --max-time 30 -H "Host: permtracker.app" "http://127.0.0.1:$1$2" || true)" = STALE ] || return 0
+    sleep 1
+  done
+}
+export -f warm_one
 warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
-  # Render the core pages on the NEW copy before it takes traffic. Each release
-  # starts with an empty page cache, so without this the first visitor to every
+  # Render the core pages on the NEW copy before it takes traffic. A release
+  # without the shared page store starts with an empty page cache, so without this the first visitor to every
   # page after a deploy waited for a cold render: 1 to 4.5 s, 152 of 855 pages
   # over a second in our Oct 1 2026 audit. The pages come from the sitemap the
   # copy itself serves, two at a time, for at most WARM_SECONDS; nothing here
@@ -200,8 +211,7 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   paths=$(printf '%s\n' "$paths" | order_paths "$first" || true)
   if [ -z "$paths" ]; then log "warm-up skipped: the new copy served no sitemap paths"; return 0; fi
   [ -f "$first" ] && changed=$(grep -c '^page \|^prefix ' "$first" || true)
-  printf '%s\n' "$paths" | timeout "$WARM_SECONDS" xargs -P 2 -I{} \
-    curl -s -o /dev/null --max-time 30 -H "Host: permtracker.app" "http://127.0.0.1:$port{}" || true
+  printf '%s\n' "$paths" | timeout "$WARM_SECONDS" xargs -P 2 -I{} bash -c 'warm_one "$@"' _ "$port" {} || true
   # The search box's name list (298,000 employers) is built by the first search that needs it: on Dec 22 2026 that was
   # a third of the live copy's work in the minutes after a release. One misspelt name builds it here instead.
   curl -s -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$port/api/suggest?q=microsfot" || true

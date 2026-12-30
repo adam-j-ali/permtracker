@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { Gauge } from "@/components/data/Gauge";
@@ -60,14 +60,14 @@ export function LongWaits({
       <p className="mt-5 text-base font-bold">What you can do</p>{" "}
       <ul className="mt-1">
         <li>
-          <Link href="/tools/uscis-case-inquiry" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/tools/uscis-case-inquiry" className="link inline-flex min-h-11 items-center">
             See the day you can ask USCIS about your case
-          </Link>{" "}
+          </IntentLink>{" "}
         </li>{" "}
         <li>
-          <Link href="/guides/uscis-congressional-inquiry" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/guides/uscis-congressional-inquiry" className="link inline-flex min-h-11 items-center">
             Ask your congressperson&apos;s office to help
-          </Link>{" "}
+          </IntentLink>{" "}
         </li>
       </ul>
     </section>

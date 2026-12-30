@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { TrendChip } from "@/components/data/FigureRow";
 import { Spark } from "@/components/data/FigureVisual";
@@ -116,9 +116,9 @@ export function H1bAnswer({
             How often it does
           </a>
         ) : (
-          <Link href="/premium-processing" className={LINK}>
+          <IntentLink href="/premium-processing" className={LINK}>
             How premium processing works
-          </Link>
+          </IntentLink>
         )}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { formatInt } from "@/lib/format";
@@ -47,14 +47,14 @@ export function RecordShares({ rows, className }: { rows: RecordShare[]; classNa
           <Fragment key={r.key}>
             {" "}
             <li className="min-w-0">
-              <Link href={r.href} className="group block min-h-11 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <IntentLink href={r.href} className="group block min-h-11 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <span className="flex items-center gap-2">
                   <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-input", r.swatch)} />{" "}
                   <span className="text-sm font-semibold underline decoration-1 underline-offset-4 group-hover:decoration-2">{keepWhole(r.label)}</span>
                 </span>{" "}
                 <span className="mt-0.5 block font-heading text-xl font-bold tabular-nums">{r.n === null ? "Not counted now" : formatInt(r.n)}</span>{" "}
                 <span className="block font-mono text-sm text-muted-foreground">{keepWhole(r.prefixes.join(", "))}</span>
-              </Link>
+              </IntentLink>
             </li>
           </Fragment>
         ))}

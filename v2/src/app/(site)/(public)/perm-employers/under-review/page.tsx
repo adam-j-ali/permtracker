@@ -2,7 +2,7 @@ import type { FigureSpec } from "@/lib/shareSpecs";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -192,9 +192,9 @@ function OctoberSuspensions() {
         />
       </div>{" "}
       <p className="mt-3 text-base">
-        <Link href="/guides/employer-suspended-from-perm" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/guides/employer-suspended-from-perm" className="link inline-flex min-h-11 items-center">
           What a suspension means for a case, stage by stage
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );
@@ -282,9 +282,9 @@ export default async function EmployersUnderReviewPage() {
             </span>{" "}
             <span className="min-w-0">
               {m.slug ? (
-                <Link href={entityHref("employer", m.slug)} className="link">
+                <IntentLink href={entityHref("employer", m.slug)} className="link">
                   {m.name}
-                </Link>
+                </IntentLink>
               ) : (
                 <span className="font-bold">{m.name}</span>
               )}
@@ -324,9 +324,9 @@ export default async function EmployersUnderReviewPage() {
             The employer census hasn&apos;t been written yet, or it&apos;s more than
             eight days old.
             Until then the{" "}
-            <Link href="/perm-rfi-audit" className="link">
+            <IntentLink href="/perm-rfi-audit" className="link">
               stage pages
-            </Link>{" "}
+            </IntentLink>{" "}
             carry the same cases one stage at a time.
           </p>{" "}
           <OctoberSuspensions />
@@ -346,22 +346,22 @@ export default async function EmployersUnderReviewPage() {
               </p>{" "}
               <div className="mt-5 flex flex-wrap gap-3 [&>a]:max-w-full [&>a]:whitespace-normal [&>a]:text-center">
                 {followFirst?.slug ? (
-                  <Link href={`${entityHref("employer", followFirst.slug)}#follow`} className={BUTTON}>
+                  <IntentLink href={`${entityHref("employer", followFirst.slug)}#follow`} className={BUTTON}>
                     {`Follow ${followFirst.name}`}
-                  </Link>
+                  </IntentLink>
                 ) : null}{" "}
-                <Link href="/perm-case-status" className={QUIET_BUTTON}>
+                <IntentLink href="/perm-case-status" className={QUIET_BUTTON}>
                   Check my case
-                </Link>{" "}
-                <Link href="/guides/perm-application-on-hold-meaning" className={QUIET_BUTTON}>
+                </IntentLink>{" "}
+                <IntentLink href="/guides/perm-application-on-hold-meaning" className={QUIET_BUTTON}>
                   What &ldquo;on hold&rdquo; means
-                </Link>{" "}
-                <Link href="/guides/employer-suspended-from-perm" className={QUIET_BUTTON}>
+                </IntentLink>{" "}
+                <IntentLink href="/guides/employer-suspended-from-perm" className={QUIET_BUTTON}>
                   If your employer was suspended
-                </Link>{" "}
-                <Link href="/sponsor-finder" className={QUIET_BUTTON}>
+                </IntentLink>{" "}
+                <IntentLink href="/sponsor-finder" className={QUIET_BUTTON}>
                   Find other sponsors
-                </Link>
+                </IntentLink>
               </div>{" "}
               {/* The newest move as one line for a group chat, its day and this page typed out. */}
               <ShareLine
@@ -405,9 +405,9 @@ export default async function EmployersUnderReviewPage() {
                             margin, so a one-line name sits as close to the line under it as a two-line name does. */}
                         <span className="block font-bold [overflow-wrap:anywhere]">
                           {r.slug ? (
-                            <Link href={entityHref("employer", r.slug)} className="link max-sm:-my-3 max-sm:block max-sm:py-3">
+                            <IntentLink href={entityHref("employer", r.slug)} className="link max-sm:-my-3 max-sm:block max-sm:py-3">
                               {r.name}
-                            </Link>
+                            </IntentLink>
                           ) : (
                             r.name
                           )}
@@ -431,9 +431,9 @@ export default async function EmployersUnderReviewPage() {
               <ListPages listId="held-employers" total={held.length} perPage={held.length} phonePerPage={5} paramKey="held" noun="employers" />{" "}
               <p className="mt-4 max-w-3xl text-base leading-relaxed">
                 What the status means for one case, and what to do while it waits:{" "}
-                <Link href="/guides/perm-application-on-hold-meaning" className="link font-bold">
+                <IntentLink href="/guides/perm-application-on-hold-meaning" className="link font-bold">
                   what &ldquo;on hold&rdquo; means
-                </Link>
+                </IntentLink>
                 .
               </p>
             </section>
@@ -488,9 +488,9 @@ export default async function EmployersUnderReviewPage() {
                   <dt className="font-heading text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{formatInt(n)}</dt>{" "}
                   <dd className="text-base leading-snug">
                     {hasStagePage(status) ? (
-                      <Link href={`/perm-rfi-audit/${stageSlug(status)}`} className="link inline-flex min-h-11 items-center sm:min-h-0">
+                      <IntentLink href={`/perm-rfi-audit/${stageSlug(status)}`} className="link inline-flex min-h-11 items-center sm:min-h-0">
                         {keepWhole(stageMeta(status).label)}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       stageMeta(status).label
                     )}
@@ -522,9 +522,9 @@ export default async function EmployersUnderReviewPage() {
                   <span className="font-mono text-sm text-muted-foreground">{i + 1}</span>{" "}
                   <span>
                     {r.slug ? (
-                      <Link href={entityHref("employer", r.slug)} className="link">
+                      <IntentLink href={entityHref("employer", r.slug)} className="link">
                         {r.name}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       <span className="font-bold">{r.name}</span>
                     )}{" "}
@@ -547,13 +547,13 @@ export default async function EmployersUnderReviewPage() {
                   <span className="flex flex-col items-end">
                     <span className="font-heading text-lg font-bold tabular-nums">{formatShare(r.share)}</span>{" "}
                     {r.slug ? (
-                      <Link
+                      <IntentLink
                         href={`${entityHref("employer", r.slug)}#follow`}
                         className="link inline-flex min-h-[44px] items-center text-sm"
                         aria-label={`Follow ${r.name}`}
                       >
                         Follow
-                      </Link>
+                      </IntentLink>
                     ) : null}
                   </span>
                 </li>
@@ -569,9 +569,9 @@ export default async function EmployersUnderReviewPage() {
               {formatInt(doc.employers.length)} employers. Search by name, sort any column, or
               download the table. Each name opens the employer&apos;s page. To see the
               cases themselves, open the{" "}
-              <Link href={caseSearchHref({ stage: searchStageSlug(HOLD_STATUS) ?? "" })} className="link">
+              <IntentLink href={caseSearchHref({ stage: searchStageSlug(HOLD_STATUS) ?? "" })} className="link">
                 case search with a stage selected
-              </Link>{" "}
+              </IntentLink>{" "}
               and type the employer.
             </p>{" "}
             <div className="mt-5">
@@ -598,9 +598,9 @@ export default async function EmployersUnderReviewPage() {
             <p className="mt-3 text-base leading-relaxed text-soft">
               This site&apos;s record of status changes began on {longDate(doc.logFrom ?? "2026-08-27")}, so a
               hold already in place then reads &ldquo;since before&rdquo; that date.{" "}
-              <Link href="/perm-decision-activity" className="link">
+              <IntentLink href="/perm-decision-activity" className="link">
                 Decision activity
-              </Link>{" "}
+              </IntentLink>{" "}
               shows each day&apos;s changes since.
             </p>
           </section>

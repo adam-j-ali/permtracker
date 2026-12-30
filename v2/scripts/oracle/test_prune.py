@@ -135,6 +135,56 @@ with tempfile.TemporaryDirectory() as tmp:
     finally:
         prune.APP, prune.HEALTH, prune.BUDGET, prune.TIGHT, prune.FREE_FLOOR, prune.disk_free = saved
 
+# The folder every release shares (page-cache.cjs): capped as one more live folder, whichever release drew the pages,
+# with the whole budget once the live copies keep none of their own, and never touched when a deploy makes room.
+with tempfile.TemporaryDirectory() as tmp:
+    app = pathlib.Path(tmp) / "app"
+    for rel in ("a", "a.w2", "b"):
+        (app / "releases" / rel / ".next" / "server").mkdir(parents=True)
+        (app / "releases" / rel / "server.js").write_text("")
+    (app / "slots").mkdir()
+    for slot, rel in (("blue", "a"), ("blue2", "a.w2"), ("green", "b")):
+        (app / "slots" / slot).symlink_to(app / "releases" / rel)
+    (app / "active").write_text("blue")
+    drawn = {}
+    for i in range(6):
+        drawn[i] = app / "page-cache" / ("blue", "green")[i % 2] / f"route-cache/APP_PAGE/h/$/p{i}.zst"
+        drawn[i].parent.mkdir(parents=True, exist_ok=True)
+        drawn[i].write_bytes(b"z" * 1000)
+        _os.utime(drawn[i], (1000 + i, 1000 + i))
+    half, fresh = drawn[0].parent / "old.tmp", drawn[0].parent / "new.tmp"
+    for litter in (half, fresh):
+        litter.write_bytes(b"z")
+    _os.utime(half, (1000, 1000))
+    refreshed = app / "page-cache/refreshed/blue.jsonl"
+    refreshed.parent.mkdir()
+    refreshed.write_text("[1]\n")
+    saved = (prune.APP, prune.HEALTH, prune.LEDGER, prune.BUDGET, prune.TIGHT, prune.FREE_FLOOR, prune.KEEP_FREE, prune.disk_free, sys.argv)
+    try:
+        prune.APP, prune.HEALTH, prune.LEDGER = str(app), str(pathlib.Path(tmp) / "prune.json"), str(pathlib.Path(tmp) / "pages.json")
+        prune.TIGHT = {"live": 0, "standby": 0, "old": 0}
+        prune.FREE_FLOOR = prune.KEEP_FREE = 0
+        prune.disk_free = lambda: 1000 * prune.GB
+        prune.BUDGET = {"live": 9000, "standby": 0, "old": 0}
+        sys.argv = ["prune", "--standby-only"]
+        prune.main()
+        check("a deploy making room leaves the shared pages alone", all(p.exists() for p in drawn.values()))
+        sys.argv = ["prune"]
+        for _ in range(2):      # the second run reads the first one's list
+            prune.BUDGET = {"live": 4000, "standby": 0, "old": 0}
+            prune.main()
+        report = {r["release"]: r for r in _json.loads(pathlib.Path(prune.HEALTH).read_text())["releases"]}
+        check("the shared folder keeps its budget's worth, the least used gone first, across both slots",
+              [i for i, p in drawn.items() if p.exists()] == [2, 3, 4, 5] and report["page-cache"]["pages"] == 4, str(report))
+        check("a half-written page goes after an hour; one being written and the refresh lists stay",
+              not half.exists() and fresh.exists() and refreshed.exists())
+        prune.BUDGET, prune.disk_free = {"live": 60 * prune.GB, "standby": 0, "old": 0}, lambda: 10 * prune.GB
+        prune.main()
+        budget = {r["release"]: r["budgetGB"] for r in _json.loads(pathlib.Path(prune.HEALTH).read_text())["releases"]}
+        check("live copies that keep no pages leave the shared folder all the room", budget["page-cache"] == 10.0, str(budget))
+    finally:
+        prune.APP, prune.HEALTH, prune.LEDGER, prune.BUDGET, prune.TIGHT, prune.FREE_FLOOR, prune.KEEP_FREE, prune.disk_free, sys.argv = saved
+
 # The budgets fit the disk (Nov 5 2026): every cache at its budget leaves KEEP_FREE free.
 G = prune.GB
 b, f = prune.fit(prune.BUDGET, 100 * G, 10 * G, 2, 2)

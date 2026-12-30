@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { DidYouMean } from "@/components/search/DidYouMean";
@@ -940,12 +940,12 @@ export function ChangeFeedBrowser({
                 These four arrive with the quarterly disclosure file, and the
                 dates you picked are inside it, so they&apos;re filterable and
                 sortable here and on the{" "}
-                <Link
+                <IntentLink
                   href="/perm-cases"
                   className="link"
                 >
                   decided case browser
-                </Link>
+                </IntentLink>
                 .
               </>
             ) : (
@@ -955,12 +955,12 @@ export function ChangeFeedBrowser({
                 status. The four below arrive only when the case is published in
                 a quarterly file. Pick a date inside the published range and
                 they switch on, or use the{" "}
-                <Link
+                <IntentLink
                   href="/perm-cases"
                   className="link"
                 >
                   decided case browser
-                </Link>
+                </IntentLink>
                 .
               </>
             )}

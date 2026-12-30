@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows } from "@/components/data/BarRows";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -58,9 +58,9 @@ export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: Decis
         <KeepWhole>{`From our large sample of USCIS receipts. ${LETTERS_CAUTION}`}</KeepWhole>
       </p>{" "}
       <p>
-        <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center font-bold">
           Which USCIS office has your case
-        </Link>
+        </IntentLink>
       </p>
       </SectionFold>
     </section>

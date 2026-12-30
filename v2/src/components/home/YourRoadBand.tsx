@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BellRingingIcon, CalendarCheckIcon, PathIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -78,9 +79,9 @@ export function YourRoadBand() {
             </Link>{" "}
             <p className="text-base">
               Have one?{" "}
-              <Link href="/login" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/login" className="link inline-flex min-h-11 items-center">
                 Sign in
-              </Link>
+              </IntentLink>
             </p>
           </div>
         </div>{" "}

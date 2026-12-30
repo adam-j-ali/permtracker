@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { getBlockFiguresFor, getBlockMix } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -26,9 +26,9 @@ export async function QueuedBlockLine({ receipt }: { receipt: string }) {
   return (
     <p className="mt-3 max-w-2xl text-base leading-relaxed">
       {`Block ${block}${received ? `, received about ${receivedSpan(received)}` : ""}: our sample has checked ${formatInt(mix.total)} cases there, ${formatInt(count("approved"))} approved and ${formatInt(count("waiting") + count("rfe"))} still open, as of ${formatAsOf(rows.as_of) ?? rows.as_of}.`}{" "}
-      <Link href={`/uscis-receipt-blocks/${block}`} className="link inline-flex min-h-11 items-center font-semibold">
+      <IntentLink href={`/uscis-receipt-blocks/${block}`} className="link inline-flex min-h-11 items-center font-semibold">
         See the block
-      </Link>
+      </IntentLink>
     </p>
   );
 }

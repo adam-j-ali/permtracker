@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { LiveEmployerHit } from "@/lib/entityPayload";
 import { formatInt } from "@/lib/format";
@@ -58,12 +58,12 @@ export function LiveOnlyEmployerResults({
           // next one's name for anything walking the DOM.
           <Fragment key={h.slug}>{" "}
           <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5">
-            <Link
+            <IntentLink
               href={entityHref("employer", h.slug)}
               className="link"
             >
               {h.name}
-            </Link>{" "}
+            </IntentLink>{" "}
             <span className="ml-auto whitespace-nowrap font-mono text-sm tabular-nums text-muted-foreground">
               {formatInt(h.cases)} live {h.cases === 1 ? "case" : "cases"}
               {h.pending > 0 ? `, ${formatInt(h.pending)} waiting` : ""}
@@ -79,12 +79,12 @@ export function LiveOnlyEmployerResults({
       <p className="mt-4 border-t-2 border-border pt-3 text-sm leading-relaxed text-muted-foreground">
         Name search here matches from the START of the name, so a word from the
         middle finds nothing. If you have the case number,{" "}
-        <Link
+        <IntentLink
           href="/perm-case-status"
           className="link"
         >
           look the case up directly
-        </Link>
+        </IntentLink>
         .
       </p>
     </section>

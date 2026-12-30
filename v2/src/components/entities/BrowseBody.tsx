@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -196,12 +196,12 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
           All {formatInt(total)} {cfg.plural} with a page of their own, grouped by the
           first letter of the name DOL prints. {bucketLabel(busiest)} is the
           biggest group at {formatInt(counts[busiest] ?? 0)}. The ranked table on the{" "}
-          <Link
+          <IntentLink
             href={cfg.base}
             className="link"
           >
             main page
-          </Link>{" "}
+          </IntentLink>{" "}
           sorts the same set by volume.
         </p>{" "}
         {/* The two A to Z indexes of jobs answer different starts: DOL's occupation (its SOC code) here, the title on
@@ -209,9 +209,9 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
         {kind === "occupation" ? (
           <p className="mt-3 text-base">
             Have the title from a job offer instead?{" "}
-            <Link href="/soc-codes/browse" className="link">
+            <IntentLink href="/soc-codes/browse" className="link">
               Browse job titles A to Z
-            </Link>
+            </IntentLink>
           </p>
         ) : null}
       </header>
@@ -270,12 +270,12 @@ export async function BrowseTeaser({
       <h2 className={SECTION_TITLE}>Browse A to Z</h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">
         {formatInt(total)} {cfg.plural} with a page of their own, by first letter. The{" "}
-        <Link
+        <IntentLink
           href={browseHref(cfg.base)}
           className="link"
         >
           full A to Z index
-        </Link>{" "}
+        </IntentLink>{" "}
         gives the count behind each letter.
       </p>
       <BrowseStrip base={cfg.base} counts={counts} className="mt-5" />
@@ -326,9 +326,9 @@ export async function BrowseLetterBody({
         {bucketTotal === 1 && busiest ? (
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             The one {cfg.singular} here is{" "}
-            <Link href={`${cfg.base}/${busiest.slug}`} className="link">
+            <IntentLink href={`${cfg.base}/${busiest.slug}`} className="link">
               {busiest.name}
-            </Link>{" "}
+            </IntentLink>{" "}
             with {formatInt(busiest.total)} {busiest.total === 1 ? cfg.unit.replace(/s$/, "") : cfg.unit}. The name is DOL&apos;s own
             spelling from the disclosure files.
           </p>
@@ -336,12 +336,12 @@ export async function BrowseLetterBody({
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             {formatInt(bucketTotal)} of the {formatInt(total)} {cfg.plural} with a page
             here, {pct(bucketTotal, total)}% of them. The busiest is{" "}
-            <Link
+            <IntentLink
               href={`${cfg.base}/${busiest.slug}`}
               className="link"
             >
               {busiest.name}
-            </Link>{" "}
+            </IntentLink>{" "}
             with {formatInt(busiest.total)} {cfg.unit}, and the smallest carry{" "}
             {formatInt(smallest)}. Every name is DOL&apos;s own spelling from the
             disclosure files.
@@ -378,9 +378,9 @@ export async function BrowseLetterBody({
             <p className="mt-3 max-w-3xl border-l-4 border-primary bg-sage px-4 py-3 text-base text-soft">
               This letter holds {formatInt(bucketTotal)} {cfg.plural}, and the list stops at {formatInt(shown)}. The other{" "}
               {formatInt(bucketTotal - shown)} still have their own pages.{" "}
-              <Link href={cfg.base} className="link">
+              <IntentLink href={cfg.base} className="link">
                 Search {cfg.plural} by name
-              </Link>{" "}
+              </IntentLink>{" "}
               to go straight to one.
             </p>
           ) : null}
@@ -402,12 +402,12 @@ export async function BrowseLetterBody({
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             The{" "}
-            <Link
+            <IntentLink
               href={cfg.base}
               className="link"
             >
               ranked table
-            </Link>{" "}
+            </IntentLink>{" "}
             searches every {cfg.singular} by name.
           </p>
         </div>
@@ -417,12 +417,12 @@ export async function BrowseLetterBody({
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             A{" "}
-            <Link
+            <IntentLink
               href="/perm-case-status"
               className="link"
             >
               case lookup
-            </Link>{" "}
+            </IntentLink>{" "}
             reads DOL&apos;s live record for one case, which is a different and
             fresher source than the counts on this page.
           </p>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PlusCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { UnlessOwnCase } from "@/components/tools/OwnCaseSwap";
@@ -18,9 +18,9 @@ export function AddToMyCases({ record }: { record: DolCarried }) {
       <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
         <PlusCircleIcon aria-hidden="true" className="size-5 shrink-0 text-primary-text" />{" "}
         {/* Never pre-loaded: a signed-out reader's is only a redirect to sign-in, 6,200 times a day (Dec 28 2026). */}
-        <Link href={href} prefetch={false} className="link -my-2 inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href={href} prefetch={false} className="link -my-2 inline-flex min-h-11 items-center font-semibold">
           Add to my cases
-        </Link>{" "}
+        </IntentLink>{" "}
         <span className="text-muted-foreground">Keep it with its deadlines in a free account, filled from DOL&apos;s record.</span>
       </p>
     </UnlessOwnCase>

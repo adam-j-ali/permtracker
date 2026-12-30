@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nodeFs } from "next/dist/server/lib/node-fs-methods";
 import { getRouteCacheKey } from "next/dist/server/lib/route-cache-key";
 
@@ -35,93 +35,223 @@ const ENTRIES = {
   PAGES: { kind: "PAGES", html: "<p>old router</p>", pageData: { a: [1, null] }, headers: HEADERS, status: 404 },
 };
 
-let dist: string;
-const key = (kind: string, page = "/perm-employers/acme") => getRouteCacheKey(page, { kind, sourceRoute: "/perm-employers/[slug]/page" } as never);
-const files = () => fs.readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((f) => fs.statSync(path.join(dist, f)).isFile());
+type Release = { copy?: string; build?: number; env?: Record<string, string> };
 
-/** The module as a server started with the switch on or off loads it. */
-function cache(packed: boolean): Cache {
-  process.env.PAGE_CACHE_PACKED = packed ? "1" : "";
+let root: string;
+let kept: string;
+const distOf = (build: number) => path.join(root, `release-${build}`, ".next/server");
+const key = (kind: string, page = "/perm-employers/acme") => getRouteCacheKey(page, { kind, sourceRoute: "/perm-employers/[slug]/page" } as never);
+const files = (dir: string) =>
+  fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => fs.statSync(path.join(dir, f)).isFile()) : [];
+
+/** The module as a copy of one release loads it; `copy: ""` is a server without the shared folder. */
+function cache({ copy = "blue", build = 1, env = {} }: Release = {}): Cache {
+  const dist = distOf(build);
+  fs.mkdirSync(dist, { recursive: true });
+  fs.writeFileSync(path.join(dist, "../BUILD_ID"), `build-${build}`);
+  fs.utimesSync(path.join(dist, "../BUILD_ID"), build * 1000, build * 1000);
+  fs.writeFileSync(path.join(dist, "../required-server-files.json"), JSON.stringify({ config: { deploymentId: `release-${build}` } }));
+  for (const [name, value] of Object.entries({ PAGE_CACHE_DIR: copy && kept, PAGE_CACHE_COPY: copy, WITHHELD_FIRMS: "a", ...env })) vi.stubEnv(name, value);
   delete load.cache[MODULE];
   const PageCache = load(MODULE);
   return new PageCache({ fs: nodeFs, flushToDisk: true, serverDistDir: dist, revalidatedTags: [] });
 }
 
+const save = (from: Cache, data: object | null = ENTRIES.APP_PAGE, k = key("APP_PAGE")) => from.set(k, data, { ...CTX, cacheControl: CACHE_CONTROL });
+const read = (from: Cache, k = key("APP_PAGE")) => from.get(k, { ...CTX, kind: "APP_PAGE" });
+const soon = () => new Promise((done) => setTimeout(done, 5));
+
 beforeEach(() => {
-  dist = fs.mkdtempSync(path.join(os.tmpdir(), "page-cache-"));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "page-cache-"));
+  kept = path.join(root, "kept");
 });
 
 afterEach(() => {
-  delete process.env.PAGE_CACHE_PACKED;
-  fs.rmSync(dist, { recursive: true, force: true });
+  vi.unstubAllEnvs();
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 describe("the packed page cache", () => {
   it.each(Object.entries(ENTRIES))("gives an entry of kind %s back as Next's own disk read does", async (kind, data) => {
     const k = key(kind);
-    await new NextCache({ fs: nodeFs, flushToDisk: true, serverDistDir: dist, revalidatedTags: [] }).set(k, data, { ...CTX, cacheControl: CACHE_CONTROL });
-    const theirs: Entry = await new NextCache({ fs: nodeFs, flushToDisk: true, serverDistDir: dist, revalidatedTags: [] }).get(k, { ...CTX, kind });
-    fs.rmSync(path.join(dist, "route-cache"), { recursive: true });
+    const plain = () => new NextCache({ fs: nodeFs, flushToDisk: true, serverDistDir: distOf(0), revalidatedTags: [] });
+    await plain().set(k, data, { ...CTX, cacheControl: CACHE_CONTROL });
+    const theirs: Entry = await plain().get(k, { ...CTX, kind });
 
-    await cache(true).set(k, data, { ...CTX, cacheControl: CACHE_CONTROL });
-    expect(files()).toEqual([`${k.slice(1)}.zst`]);
-    const ours = await cache(true).get(k, { ...CTX, kind });
+    await save(cache(), data, k);
+    expect(files(kept)).toEqual([`blue${k}.zst`]);
+    const ours = await cache().get(k, { ...CTX, kind });
     expect(ours?.value).toEqual(theirs.value);
     expect(ours?.cacheControl).toEqual(theirs.cacheControl);
     expect(Math.abs((ours?.lastModified ?? 0) - (theirs.lastModified ?? 0))).toBeLessThan(60_000);
   });
 
-  it("draws a page again once its tag is refreshed", async () => {
-    const k = key("APP_PAGE");
-    await cache(true).set(k, ENTRIES.APP_PAGE, { ...CTX, cacheControl: CACHE_CONTROL });
-    const ctx = { ...CTX, kind: "APP_PAGE" };
-    expect(await cache(true).get(k, ctx)).not.toBeNull();
-    await new Promise((done) => setTimeout(done, 5));
-    await cache(true).revalidateTag(TAG);
-    expect(await cache(true).get(k, ctx)).toBeNull();
+  it("draws a page again once it's refreshed", async () => {
+    await save(cache());
+    expect(await read(cache())).not.toBeNull();
+    await soon();
+    await cache().revalidateTag(TAG);
+    expect(await read(cache())).toBeNull();
+  });
+
+  it("remembers a refresh after the copy restarts, for a drawn page and for one the build wrote", async () => {
+    // What a restart loses: the pages in memory and Next's own list of refreshes.
+    const restarted = (): Cache => {
+      const { tagsManifest } = load("next/dist/server/lib/incremental-cache/tags-manifest.external");
+      tagsManifest.clear();
+      NextCache.memoryCache = undefined;
+      return cache();
+    };
+    await save(cache());
+    await soon();
+    await cache({ copy: "blue2" }).revalidateTag(TAG);
+    await soon();
+    expect(await read(restarted())).toBeNull();
+    await save(cache());
+    expect(await read(restarted())).not.toBeNull();
   });
 
   it("serves the build's own page until a newer one is packed, and never copies or changes it", async () => {
-    const page = "/perm-queue";
     const owner = { kind: "APP_PAGE", sourceRoute: "/perm-queue/page" };
-    const k = getRouteCacheKey(page, owner as never);
-    fs.mkdirSync(path.join(dist, "app"), { recursive: true });
-    fs.writeFileSync(path.join(dist, "app/perm-queue.html"), "built");
-    fs.writeFileSync(path.join(dist, "app/perm-queue.rsc"), "built data");
-    fs.writeFileSync(path.join(dist, "app/perm-queue.meta"), JSON.stringify({ headers: {}, routeCache: { key: k, owner, isFallback: false } }));
-    const before = files().sort();
-    const ctx = { ...CTX, kind: "APP_PAGE" };
-    expect((await cache(true).get(k, ctx))?.value?.html).toBe("built");
-    expect(files().sort()).toEqual(before);
-    await cache(true).set(k, { ...ENTRIES.APP_PAGE, html: "newer" }, { ...CTX, cacheControl: CACHE_CONTROL });
-    expect((await cache(true).get(k, ctx))?.value?.html).toBe("newer");
-    expect(fs.readFileSync(path.join(dist, "app/perm-queue.html"), "utf8")).toBe("built");
+    const k = getRouteCacheKey("/perm-queue", owner as never);
+    const app = path.join(distOf(1), "app");
+    fs.mkdirSync(app, { recursive: true });
+    fs.writeFileSync(path.join(app, "perm-queue.html"), "built");
+    fs.writeFileSync(path.join(app, "perm-queue.rsc"), "built data");
+    fs.writeFileSync(path.join(app, "perm-queue.meta"), JSON.stringify({ headers: {}, routeCache: { key: k, owner, isFallback: false } }));
+    // An earlier release's page never stands in front of this build's own.
+    await save(cache({ copy: "green", build: 0 }), { ...ENTRIES.APP_PAGE, html: "earlier" }, k);
+    expect((await read(cache(), k))?.value?.html).toBe("built");
+    expect(files(app)).toHaveLength(3);
+    await save(cache(), { ...ENTRIES.APP_PAGE, html: "newer" }, k);
+    expect((await read(cache(), k))?.value?.html).toBe("newer");
+    expect(fs.readFileSync(path.join(app, "perm-queue.html"), "utf8")).toBe("built");
   });
 
   it("counts a file it can't read as a page not kept", async () => {
-    const k = key("APP_PAGE");
-    await cache(true).set(k, ENTRIES.APP_PAGE, { ...CTX, cacheControl: CACHE_CONTROL });
-    const file = path.join(dist, `${k}.zst`);
+    await save(cache());
+    const file = path.join(kept, `blue${key("APP_PAGE")}.zst`);
     const whole = fs.readFileSync(file);
     for (const bytes of [Buffer.alloc(0), whole.subarray(0, 40), Buffer.from("not packed")]) {
       fs.writeFileSync(file, bytes);
-      expect(await cache(true).get(k, { ...CTX, kind: "APP_PAGE" })).toBeNull();
+      expect(await read(cache())).toBeNull();
     }
   });
 
-  it("can be switched either way under a running release", async () => {
-    const k = key("APP_PAGE");
-    const ctx = { ...CTX, kind: "APP_PAGE" };
-    await cache(true).set(k, { ...ENTRIES.APP_PAGE, html: "packed" }, { ...CTX, cacheControl: CACHE_CONTROL });
-    expect((await cache(false).get(k, ctx))?.value?.html).toBe("packed");
-    await cache(false).set(k, { ...ENTRIES.APP_PAGE, html: "plain" }, { ...CTX, cacheControl: CACHE_CONTROL });
-    expect(files().some((f) => f.endsWith(".zst"))).toBe(false);
-    expect((await cache(true).get(k, ctx))?.value?.html).toBe("plain");
+  it("is Next's own cache on a server without the shared folder", async () => {
+    await save(cache({ copy: "" }));
+    expect(files(kept)).toEqual([]);
+    expect(files(distOf(1)).some((f) => f.endsWith(".html"))).toBe(true);
   });
 
   it("leaves fallback shells and stored reads to Next", async () => {
-    await cache(true).set(key("APP_PAGE"), ENTRIES.APP_PAGE, { ...CTX, isFallback: true, cacheControl: CACHE_CONTROL });
-    expect(files().some((f) => f.endsWith(".zst"))).toBe(false);
-    expect(files().some((f) => f.endsWith(".html"))).toBe(true);
+    await cache().set(key("APP_PAGE"), ENTRIES.APP_PAGE, { ...CTX, isFallback: true, cacheControl: CACHE_CONTROL });
+    expect(files(kept)).toEqual([]);
+    expect(files(distOf(1)).some((f) => f.endsWith(".html"))).toBe(true);
+  });
+});
+
+describe("a page an earlier release drew", () => {
+  const next: Release = { copy: "green", build: 2 };
+
+  it("is served once as stale, under its own release's id, while this release draws its own", async () => {
+    await save(cache());
+    const page = await read(cache(next));
+    expect(page?.value?.html).toBe(ENTRIES.APP_PAGE.html);
+    expect(page!.lastModified! + CACHE_CONTROL.revalidate * 1000).toBeLessThan(Date.now());
+    // Next adds these after its own stamp: a browser running release 2 sees both ids and loads the page whole.
+    expect(page?.value?.headers).toEqual({ ...HEADERS, "x-nextjs-deployment-id": "release-1" });
+    expect(page?.value?.segmentData).toBeUndefined();
+    await save(cache(next), { ...ENTRIES.APP_PAGE, html: "redrawn" });
+    expect((await read(cache(next)))?.value).toMatchObject({ html: "redrawn", headers: HEADERS });
+    expect((await read(cache()))?.value?.html).toBe(ENTRIES.APP_PAGE.html);
+  });
+
+  it("isn't stored as this release's when drawing it again fails", async () => {
+    await save(cache());
+    await save(cache(next), (await read(cache(next)))!.value);
+    expect(files(kept)).toEqual([`blue${key("APP_PAGE")}.zst`]);
+  });
+
+  it("is never handed back to an earlier release", async () => {
+    await save(cache(next));
+    expect(await read(cache())).toBeNull();
+  });
+
+  it.each([
+    ["the withheld names changed", { WITHHELD_FIRMS: "a,b" }],
+    ["a list of withheld names was added", { WITHHELD_EMPLOYERS: "c" }],
+  ])("is never shown once %s, on this release or the same one restarted", async (_, env) => {
+    await save(cache());
+    expect(await read(cache({ ...next, env }))).toBeNull();
+    expect(await read(cache({ env }))).toBeNull();
+  });
+
+  it("is never shown once its page was refreshed, on whichever copy", async () => {
+    await save(cache());
+    await soon();
+    await cache({ copy: "blue2" }).revalidateTag(TAG);
+    expect(await read(cache(next))).toBeNull();
+    // A refresh list that can't be read counts as a refresh.
+    fs.writeFileSync(path.join(kept, "refreshed/blue2.jsonl"), "broken\n");
+    expect(await read(cache(next))).toBeNull();
+  });
+
+  it("starts a broken refresh list again, refusing every page drawn before", async () => {
+    await save(cache());
+    fs.mkdirSync(path.join(kept, "refreshed"));
+    fs.writeFileSync(path.join(kept, "refreshed/green.jsonl"), '[1,"_N_T_/x');
+    await soon();
+    await cache(next).revalidateTag("_N_T_/perm-employers/other");
+    expect(fs.readFileSync(path.join(kept, "refreshed/green.jsonl"), "utf8").trim().split("\n")).toHaveLength(2);
+    expect(await read(cache(next))).toBeNull();
+    await soon();
+    await save(cache());
+    expect(await read(cache(next))).not.toBeNull();
+  });
+
+  it("isn't shown when a refresh couldn't be written down, and the refresh still happens", async () => {
+    await save(cache());
+    fs.writeFileSync(path.join(kept, "refreshed"), "a file where the folder goes");
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const later = cache(next);
+    await save(later, ENTRIES.APP_PAGE, key("APP_PAGE", "/perm-employers/own"));
+    await soon();
+    await later.revalidateTag(TAG);
+    expect(said).toHaveBeenCalledOnce();
+    said.mockRestore();
+    expect(await read(later, key("APP_PAGE", "/perm-employers/own"))).toBeNull();
+    fs.rmSync(path.join(kept, "refreshed"));
+    expect(await read(later)).toBeNull();
+  });
+
+  it("is still shown when another page was refreshed", async () => {
+    await save(cache());
+    await soon();
+    await cache().revalidateTag("_N_T_/perm-employers/other");
+    expect(await read(cache(next))).not.toBeNull();
+  });
+
+  it.each([
+    ["it answered 404", { ...ENTRIES.APP_PAGE, status: 404 }],
+    ["it forwarded", { ...ENTRIES.APP_PAGE, status: 308 }],
+  ])("isn't shown when %s", async (_, data) => {
+    await save(cache(), data);
+    expect(await read(cache(next))).toBeNull();
+  });
+
+  it("isn't shown after three days", async () => {
+    await save(cache());
+    const real = performance.now.bind(performance);
+    const later = vi.spyOn(performance, "now").mockImplementation(() => real() + 3 * 86_400_000 + 60_000);
+    expect(await read(cache(next))).toBeNull();
+    later.mockRestore();
+    expect(await read(cache(next))).not.toBeNull();
+  });
+
+  it("goes with the page when nothing is there any more", async () => {
+    await save(cache());
+    await save(cache(next), null);
+    expect(files(kept)).toEqual([]);
   });
 });

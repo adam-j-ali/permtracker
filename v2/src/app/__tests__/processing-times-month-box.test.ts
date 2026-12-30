@@ -51,7 +51,7 @@ describe("the processing times, the board's wait section", () => {
     expect(times).toContain("const embedCode = embedDef ? embedSnippet(embedDef, SITE_URL) : null;");
     expect(times).toMatch(/<div data-embed-hide id="on-your-page"[^>]*>\s*<p[^>]*>\s*<span[^>]*>To show it on your own page:<\/span>/);
     expect(times).toContain('<CopyButton text={embedCode} label="Copy the code" />');
-    expect(times).toContain('<Link href="/badges#embed-perm-processing-times" className="link">');
+    expect(times).toContain('<IntentLink href="/badges#embed-perm-processing-times" className="link">');
   });
 
   it("gives every embed's card an address of its own on the embeds page", () => {

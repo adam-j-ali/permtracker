@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FlapWord } from "@/components/home/FlapBoard";
 import { cn } from "@/lib/utils";
@@ -25,23 +25,23 @@ export function CTASection({ lead = "lookup" }: { lead?: "lookup" | "app" }) {
           Both free. The lookup needs no account, and the app takes a few minutes to set up.
         </p>{" "}
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
+          <IntentLink
             href="/perm-case-status"
             className={cn(ink, lead === "lookup" ? "bg-primary-foreground text-[var(--primary)] hover:opacity-90" : "hover:bg-primary-foreground/10")}
           >
             Check my case
-          </Link>{" "}
-          <Link
+          </IntentLink>{" "}
+          <IntentLink
             href={lead === "app" ? "/signup?side=managing" : "/signup"}
             className={cn(ink, lead === "app" ? "bg-primary-foreground text-[var(--primary)] hover:opacity-90" : "hover:bg-primary-foreground/10")}
           >
             Start tracking cases
-          </Link>
+          </IntentLink>
         </div>{" "}
         <p className="mt-5 text-sm">
-          <Link href="/today" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          <IntentLink href="/today" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
             Or browse the case data, no account needed
-          </Link>
+          </IntentLink>
         </p>
       </div>
     </section>

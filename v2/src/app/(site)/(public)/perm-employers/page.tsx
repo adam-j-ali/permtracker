@@ -9,7 +9,7 @@
 
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -135,12 +135,12 @@ export default async function PermEmployersPage() {
         .filter(Boolean)
         .join("\n")}
       className="grid grid-cols-1 pb-2 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center sm:gap-3 sm:pb-0">
-      <Link
+      <IntentLink
         href={entityHref("employer", e.slug)}
         className="link flex min-h-[44px] min-w-0 items-center text-sm"
       >
         <span className="min-w-0 break-words">{e.name}</span>
-      </Link>
+      </IntentLink>
       <div className="flex min-w-0 items-center gap-2">
         <div
           aria-hidden="true"
@@ -188,14 +188,14 @@ export default async function PermEmployersPage() {
             footer={
               <>
                 Have a case number?{" "}
-                <Link href="/perm-case-status" className="link">
+                <IntentLink href="/perm-case-status" className="link">
                   Look the case up
-                </Link>{" "}
+                </IntentLink>{" "}
                 <span className="mt-2 block">
                   Looking for sponsors for a job?{" "}
-                  <Link href="/sponsor-finder" className="link">
+                  <IntentLink href="/sponsor-finder" className="link">
                     Find a green card sponsor
-                  </Link>
+                  </IntentLink>
                 </span>
               </>
             }
@@ -294,9 +294,9 @@ export default async function PermEmployersPage() {
           <p className="text-lg text-muted-foreground">
             The employer aggregates land with the quarterly disclosure ingest.
             Until then, the{" "}
-            <Link href="/perm-queue#wait" className="link">
+            <IntentLink href="/perm-queue#wait" className="link">
               processing times page
-            </Link>{" "}
+            </IntentLink>{" "}
             carries the live queue.
           </p>
         </section>
@@ -307,26 +307,26 @@ export default async function PermEmployersPage() {
           <h2 className="font-heading text-lg font-bold">Is your employer on the list?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Their volume doesn’t change your place in line. The{" "}
-            <Link href="/tools/perm-timeline-calculator" className="link">
+            <IntentLink href="/tools/perm-timeline-calculator" className="link">
               decision estimator
-            </Link>{" "}
+            </IntentLink>{" "}
             takes your filing month.
           </p>
         </div>
         <div >
           <h2 className="font-heading text-lg font-bold">Running your firm&apos;s cases?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            <Link href="/perm-wages" className="link">
+            <IntentLink href="/perm-wages" className="link">
               Wages by occupation
-            </Link>
+            </IntentLink>
             ,{" "}
-            <Link href="/perm-by-state" className="link">
+            <IntentLink href="/perm-by-state" className="link">
               volume by state
-            </Link>
+            </IntentLink>
             , and every figure&apos;s recipe in the{" "}
-            <Link href="/methodology" className="link">
+            <IntentLink href="/methodology" className="link">
               methodology
-            </Link>
+            </IntentLink>
             .
           </p>
         </div>

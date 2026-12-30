@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, ScalesIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -133,9 +133,9 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
                   {"A second I-140 in the other category can be filed on the same certified PERM when the job's " +
                     "requirements support it, and it keeps the original priority date under 8 CFR 204.5(e)."}
                 </KeepWhole>{" "}
-                <Link href="/guides/eb2-vs-eb3-perm" className="link">
+                <IntentLink href="/guides/eb2-vs-eb3-perm" className="link">
                   <KeepWhole>{"EB-2 vs EB-3 on a PERM"}</KeepWhole>
-                </Link>{" "}
+                </IntentLink>{" "}
                 covers what decides the category and what a downgrade keeps.
               </p>{" "}
               <p>
@@ -160,9 +160,9 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
               <li>People who leave the line. Nobody publishes how many, so nobody is taken out.</li>{" "}
               <li>
                 Each count is worked out the same way as{" "}
-                <Link href="/tools/i485-queue-position#people-ahead" className="link">
+                <IntentLink href="/tools/i485-queue-position#people-ahead" className="link">
                   the green card line
-                </Link>
+                </IntentLink>
                 , which shows the method and where each part comes from.
               </li>
             </ul>
@@ -405,13 +405,13 @@ function LineCard({
         </p>
       ) : null}{" "}
       {result.kind === "estimate" ? (
-        <Link
+        <IntentLink
           href={href}
           className="link mt-4 inline-flex min-h-[44px] items-center gap-2"
         >
           Where they sit in {LINE_NAME[line]}
           <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        </IntentLink>
       ) : null}
     </section>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { exampleCard, pictureAlt } from "@/lib/timelinePicture";
@@ -30,9 +30,9 @@ export function TimelinePictureLink({ note, className }: { note?: string; classN
         </p>{" "}
         {note ? <p className="mt-2 max-w-prose text-base leading-relaxed text-soft">{note} </p> : null}{" "}
         <p className="mt-4">
-          <Link href="/uscis-account-reader#picture" className={buttonVariants({ variant: "outline" })}>
+          <IntentLink href="/uscis-account-reader#picture" className={buttonVariants({ variant: "outline" })}>
             Make my picture
-          </Link>
+          </IntentLink>
         </p>
       </div>
     </section>

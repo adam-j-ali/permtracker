@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -168,9 +168,9 @@ export function EmployerFollow({
           />{" "}
           {/* For the reader who is here for work: what the tick box is for, on its own page. */}
           <p className="mt-3 text-sm print:hidden">
-            <Link href="/for-employers" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/for-employers" className="link inline-flex min-h-11 items-center">
               PERM tracking for HR and legal teams
-            </Link>
+            </IntentLink>
           </p>
         </div>
       </div>

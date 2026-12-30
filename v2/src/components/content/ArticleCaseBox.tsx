@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FindBox } from "@/components/search/FindBox";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
@@ -65,9 +65,9 @@ function TopLinks({ question, links }: { question: string; links: { href: string
       <ul className="flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="link inline-flex min-h-[44px] items-center text-base font-bold">
+            <IntentLink href={l.href} className="link inline-flex min-h-[44px] items-center text-base font-bold">
               {l.label}
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { ListPages } from "@/components/ui/list-pages";
@@ -39,9 +39,9 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
     return (
       <p>
         The live figures are unavailable for the moment. The{" "}
-        <Link href="/perm-rfi-audit#step-by-step" className="link">
+        <IntentLink href="/perm-rfi-audit#step-by-step" className="link">
           RFI, audit and appeal page
-        </Link>{" "}
+        </IntentLink>{" "}
         carries what our record holds.
       </p>
     );
@@ -109,9 +109,9 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
             A request already waiting when our record began isn&apos;t timed, because its start isn&apos;t known.
           </p>{" "}
           <p className="mt-3">
-            <Link href="/perm-rfi-audit/reconsideration-appeals" className="link">
+            <IntentLink href="/perm-rfi-audit/reconsideration-appeals" className="link">
               Every request waiting now, and every one answered since then
-            </Link>
+            </IntentLink>
             , with how long each waited.
           </p>
         </div>

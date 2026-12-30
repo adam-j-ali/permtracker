@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useMemo, useRef, useState } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -309,9 +309,9 @@ export function FilingsExplorer({
                 {paged.shown.map((r, i) => (
                   <tr key={r.day} className={`border-b border-border max-sm:align-top ${paged.hide(i) ?? ""}`}>
                     <td className="py-2 max-sm:w-full">
-                      <Link href={dayHref(r.day, program)} className="link inline-flex min-h-11 items-center whitespace-nowrap">
+                      <IntentLink href={dayHref(r.day, program)} className="link inline-flex min-h-11 items-center whitespace-nowrap">
                         {(weekdayName(r.day) ?? "").slice(0, 3)} {shortDate(r.day)}
-                      </Link>{" "}
+                      </IntentLink>{" "}
                       <FoldedFigures
                         items={[
                           { key: "fileOnly", label: "Only in DOL's files", value: formatInt(r.fileOnly) },

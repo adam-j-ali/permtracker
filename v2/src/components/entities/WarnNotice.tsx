@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { WarnNotice as Notice } from "@/lib/db/warn";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
@@ -53,9 +53,9 @@ export function WarnNoticeBand({
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Notices of a mass layoff or closing filed with the state under the WARN Act, as the state printed them,
         matched to this sponsor by name.{" "}
-        <Link href="/guides/employer-layoffs-and-your-perm" className="link">
+        <IntentLink href="/guides/employer-layoffs-and-your-perm" className="link">
           What a layoff means for a PERM
-        </Link>
+        </IntentLink>
         .
       </p>{" "}
       {filed && counts ? (
@@ -64,9 +64,9 @@ export function WarnNoticeBand({
       {twoYears ? (
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">
           {`${formatInt(twoYears.within)} of its ${formatInt(twoYears.applications)} PERM applications we can check came within two years of a notice in the same state: those filed since October 2024 and decided, in a state whose list of notices goes back far enough.`}{" "}
-          <Link href={TWO_YEARS_PATH} className="link">
+          <IntentLink href={TWO_YEARS_PATH} className="link">
             Who files after a layoff
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       <ul className="mt-4 divide-y divide-border/40 border-t border-border/40">

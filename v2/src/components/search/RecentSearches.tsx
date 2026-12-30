@@ -26,7 +26,7 @@
 
 import * as React from "react";
 import { flushSync } from "react-dom";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ClockCounterClockwiseIcon, FolderUserIcon } from "@phosphor-icons/react";
 
 import {
@@ -422,10 +422,10 @@ export function RecentSearchesField({
                       {label}
                     </a>
                   ) : (
-                    <Link href={s.href} prefetch={false} data-recent-search="" onClick={(e) => pick(e, s)} className={cn(ROW, OWN_CLICK_UNREAD)}>
+                    <IntentLink href={s.href} prefetch={false} data-recent-search="" onClick={(e) => pick(e, s)} className={cn(ROW, OWN_CLICK_UNREAD)}>
                       {label}
                       <LinkPending className="ml-auto" />
-                    </Link>
+                    </IntentLink>
                   )}{" "}
                 </li>
               );

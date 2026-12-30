@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -29,7 +29,7 @@ export function HeroSteps({ className }: { className?: string }) {
         {HERO_STEPS.map((s) => (
           <Fragment key={s.href}>
             <li>
-              <Link href={s.href} className={cn(choiceVariants({ on: false }), "w-full gap-2 px-2 font-semibold sm:w-auto sm:px-4")}>
+              <IntentLink href={s.href} className={cn(choiceVariants({ on: false }), "w-full gap-2 px-2 font-semibold sm:w-auto sm:px-4")}>
                 {/* One child for the name, so the chip's own gap never opens it up. */}
                 <span>
                   {s.before ? <span className="hidden sm:inline">{s.before}</span> : null}
@@ -38,7 +38,7 @@ export function HeroSteps({ className }: { className?: string }) {
                   {s.after ? <span className="hidden sm:inline">{s.after}</span> : null}
                 </span>
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-              </Link>
+              </IntentLink>
             </li>{" "}
           </Fragment>
         ))}

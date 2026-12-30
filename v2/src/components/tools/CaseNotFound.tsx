@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -275,12 +275,12 @@ export function CaseNotFound({
             ) : null}
 
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <Link href={`/perm-queue/${cohort.month}`} className="link">
+              <IntentLink href={`/perm-queue/${cohort.month}`} className="link">
                 {`The full split for ${month(cohort.month)}`}
-              </Link>{" "}
-              <Link href="/perm-queue#wait" className="link">
+              </IntentLink>{" "}
+              <IntentLink href="/perm-queue#wait" className="link">
                 Get told when DOL reaches that month
-              </Link>
+              </IntentLink>
             </p>
           </Fold>
         ) : null}

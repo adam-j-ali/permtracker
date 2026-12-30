@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { LEGACY_KEY, STOP_PATHS, browserAlertPlace, keyFor, startBrowserAlert, stopBrowserAlert } from "@/lib/browserAlerts";
@@ -117,9 +117,9 @@ export function BrowserPushAlert({ subscribePath, stopPath, fields, summary, exp
           <p className="mt-2 max-w-2xl text-sm leading-relaxed">
             On an iPhone or iPad, add PERM Tracker to your home screen first: tap Share, then Add to Home Screen.
             Open it from there, come back to this page and turn notifications on.{" "}
-            <Link href="/app#iphone" className="link font-semibold">
+            <IntentLink href="/app#iphone" className="link font-semibold">
               Each step, with pictures
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {state.kind === "on" || state.kind === "off" ? (

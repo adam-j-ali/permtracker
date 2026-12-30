@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -59,9 +59,9 @@ export function FiguresTable({
         <tr key={r.note ?? r.name}>
           <th scope="row" className="max-sm:align-top">
             {r.href ? (
-              <Link href={r.href} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={r.href} className="link inline-flex min-h-11 items-center">
                 {keepWhole(r.name)}
-              </Link>
+              </IntentLink>
             ) : r.day ? (
               <span className="whitespace-nowrap">{r.name}</span>
             ) : (

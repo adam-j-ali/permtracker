@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import {
   CATEGORIES,
@@ -260,9 +260,9 @@ export interface ThirtyDayLinks {
 
 const linked = (href: string | undefined, words: string) =>
   href ? (
-    <Link href={href} className="link">
+    <IntentLink href={href} className="link">
       {words}
-    </Link>
+    </IntentLink>
   ) : (
     words
   );
@@ -458,9 +458,9 @@ export function AccountCodes({
         <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
           How many {where} report each code, and what it means. A code shows here once {METRIC_MIN_N} timelines report
           it, and a code is never a decision.{" "}
-          <Link href="/uscis-account-reader#codes" className="link">
+          <IntentLink href="/uscis-account-reader#codes" className="link">
             Look up any code
-          </Link>
+          </IntentLink>
         </span>
       </figcaption>{" "}
       <ChartTips label="Account codes people reported" className="mt-3">

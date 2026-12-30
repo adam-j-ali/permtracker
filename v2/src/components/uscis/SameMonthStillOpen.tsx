@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { formatMonth } from "@/lib/dolFormat";
@@ -37,9 +37,9 @@ export async function SameMonthStillOpen({ form, month }: { form: string; month:
         {`, as of ${longDate(doc.as_of) ?? doc.as_of}. It's a sample of ${withIoeNumbers("cases")}, not every case, and USCIS doesn't decide in filing order.`}
       </p>{" "}
       <p className="mt-2 text-base">
-        <Link href="/uscis-processing-times/i-130#sample" className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href="/uscis-processing-times/i-130#sample" className="link inline-flex min-h-11 items-center font-semibold">
           <KeepWhole>{"Every filing month for the I-130"}</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

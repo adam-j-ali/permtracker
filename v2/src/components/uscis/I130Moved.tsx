@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -67,16 +67,16 @@ export function I130Moved({ move }: { move: I130Move }) {
       </p>{" "}
       <ul className="mt-1">
         <li>
-          <Link href="#offices" className="link inline-flex min-h-11 items-center">Find your office&apos;s count</Link>{" "}
+          <IntentLink href="#offices" className="link inline-flex min-h-11 items-center">Find your office&apos;s count</IntentLink>{" "}
         </li>{" "}
         <li>
-          <Link href="/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers" className="link inline-flex min-h-11 items-center">USCIS told me two different places</Link>{" "}
+          <IntentLink href="/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers" className="link inline-flex min-h-11 items-center">USCIS told me two different places</IntentLink>{" "}
         </li>{" "}
         <li>
-          <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Get an email when your case changes</Link>{" "}
+          <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Get an email when your case changes</IntentLink>{" "}
         </li>{" "}
         <li>
-          <Link href="/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer" className="link inline-flex min-h-11 items-center">Waited too long? Where a demand letter goes</Link>{" "}
+          <IntentLink href="/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer" className="link inline-flex min-h-11 items-center">Waited too long? Where a demand letter goes</IntentLink>{" "}
         </li>
       </ul>
     </section>

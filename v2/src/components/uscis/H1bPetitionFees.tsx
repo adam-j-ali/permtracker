@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -46,12 +46,12 @@ export function H1bPetitionFees() {
         <li>
           <b>Before a lottery case:</b>{" "}
           {`${formatDollars(S.h1bRegistration)} to register each worker in the `}
-          <Link href="/h1b-lottery-odds" className="link"><KeepWhole>H-1B lottery</KeepWhole></Link>.
+          <IntentLink href="/h1b-lottery-odds" className="link"><KeepWhole>H-1B lottery</KeepWhole></IntentLink>.
         </li>{" "}
         <li>
           <b>If the employer wants a faster answer:</b>{" "}
           {`${formatDollars(S.i907I129)} for `}
-          <Link href="/premium-processing" className="link">premium processing</Link>.
+          <IntentLink href="/premium-processing" className="link">premium processing</IntentLink>.
         </li>{" "}
         <li>
           <b>The $100,000 payment:</b>{" "}
@@ -61,9 +61,9 @@ export function H1bPetitionFees() {
         </li>
       </ul>{" "}
       <p className="mt-3 text-base">
-        <Link href="/tools/job-change-check#h1b-transfer" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/tools/job-change-check#h1b-transfer" className="link inline-flex min-h-11 items-center">
           <KeepWhole>Changing H-1B employers, step by step</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>{" "}
       <FinePrint summary="Where these come from" className="mt-2">
         <p>

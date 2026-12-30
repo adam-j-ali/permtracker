@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -121,9 +121,9 @@ export function PlaceSteps({
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {`People's own reports. ${time ? "A picked time frame counts the listed cases that finished a step in it." : "Recent means the last 6 months, or 12 where marked."} `}
         {shareHref ? (
-          <Link href={shareHref} className="link inline-flex min-h-11 items-center">
+          <IntentLink href={shareHref} className="link inline-flex min-h-11 items-center">
             Add your dates
-          </Link>
+          </IntentLink>
         ) : null}
       </p>
     </div>

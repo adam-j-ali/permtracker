@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL, cutoffLabel } from "@/lib/bulletinNext";
@@ -43,9 +43,9 @@ export async function BulletinRowsNow({
     return (
       <p>
         The newest bulletin&apos;s dates can&apos;t be shown here for the moment.{" "}
-        <Link href="/visa-bulletin" className="link">
+        <IntentLink href="/visa-bulletin" className="link">
           The visa bulletin page
-        </Link>{" "}
+        </IntentLink>{" "}
         has them.
       </p>
     );
@@ -60,9 +60,9 @@ export async function BulletinRowsNow({
       {/* Above the box, never a caption inside it: the button that scrolls the table stood on the link. */}
       <p className="pb-2 text-sm text-muted-foreground">
         {title} in the{" "}
-        <Link href="/visa-bulletin" className="link">
+        <IntentLink href="/visa-bulletin" className="link">
           {month} visa bulletin
-        </Link>
+        </IntentLink>
         , the newest this site holds.
       </p>{" "}
       <ScrollBox cue label={`${title} in the ${month} visa bulletin`} className="overscroll-x-none">

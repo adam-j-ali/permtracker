@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { formatWholeShare } from "@/lib/format";
 
@@ -73,9 +73,9 @@ export function PwdLikelySection({
                 {past.slice(0, 6).map((p) => (
                   <tr key={p.caseNumber} className="border-b border-border/50">
                     <td className="p-2">
-                      <Link href={`/perm-case-status?case=${encodeURIComponent(p.caseNumber)}`} className={ROW_LINK}>
+                      <IntentLink href={`/perm-case-status?case=${encodeURIComponent(p.caseNumber)}`} className={ROW_LINK}>
                         {formatDay(p.determinedOn) ?? p.caseNumber}
-                      </Link>{" "}
+                      </IntentLink>{" "}
                     </td>
                     <td className="p-2">{p.socCode ? <SocCodeLink code={p.socCode} /> : "Not given"}{" "}</td>
                     <td className="p-2">{`${p.level ? `Level ${p.level}` : "Not given"} `}</td>
@@ -128,9 +128,9 @@ export function PwdLikelySection({
         </div>
       ) : soc ? (
         <p className="mt-5 text-base">
-          <Link href={toolHref} className="link font-bold inline-flex min-h-11 items-center">
+          <IntentLink href={toolHref} className="link font-bold inline-flex min-h-11 items-center">
             See DOL&apos;s four wages for the code in the job&apos;s area
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       {soc && seed && seedDegree ? (

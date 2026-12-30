@@ -3,7 +3,7 @@
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CircleNotchIcon } from "@phosphor-icons/react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { CaseSearchBox } from "./CaseSearchBox";
 import { cn } from "@/lib/utils";
@@ -424,9 +424,9 @@ export function MasterSearch({
               {path !== SEARCH_PATH ? (
                 <>
                   {" "}
-                  <Link href={SEARCH_PATH} className="link">
+                  <IntentLink href={SEARCH_PATH} className="link">
                     Search every case
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   lists every program&apos;s cases once the list is back.
                 </>
               ) : null}
@@ -451,7 +451,7 @@ export function MasterSearch({
           <ul className="mt-2 flex flex-wrap gap-2">
             {EXAMPLES.map((e) => (
               <li key={e.href}>
-                <Link
+                <IntentLink
                   href={e.href}
                   onClick={(ev) => {
                     ev.preventDefault();
@@ -461,7 +461,7 @@ export function MasterSearch({
                   className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-sm hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {keepWhole(e.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>
@@ -770,9 +770,9 @@ export function MasterSearch({
           {everyProgram ? (
             <p className="mt-4 text-base leading-relaxed text-soft">
               Looking for everything one employer has filed?{" "}
-              <Link href={everyProgram} className="link">
+              <IntentLink href={everyProgram} className="link">
                 Search every DOL program at once
-              </Link>{" "}
+              </IntentLink>{" "}
               {keepWhole("for the PERM, the wage request, the LCA and any H-2A, H-2B or CW-1 filing side by side.")}
             </p>
           ) : null}{" "}

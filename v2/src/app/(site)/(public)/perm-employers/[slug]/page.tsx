@@ -21,7 +21,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import ShareButtons from "@/components/content/ShareButtons";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
 import { realCities } from "@/lib/facetClean";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -1248,9 +1248,9 @@ export default async function EmployerPage({
                 Its newest filings
               </h3>{" "}
               {byName ? (
-                <Link href={byName} className={`${ROW_LINK} text-sm font-semibold`}>
+                <IntentLink href={byName} className={`${ROW_LINK} text-sm font-semibold`}>
                   Every filing in the case search
-                </Link>
+                </IntentLink>
               ) : null}
             </div>{" "}
             <FilingRows
@@ -1304,9 +1304,9 @@ export default async function EmployerPage({
         dek={
           <>
             Among {formatInt(kindTotal)} sponsors.{" "}
-            <Link href={BASE} className="link">
+            <IntentLink href={BASE} className="link">
               The full ranking
-            </Link>
+            </IntentLink>
           </>
         }
       >
@@ -1356,9 +1356,9 @@ export default async function EmployerPage({
                   note={
                     <>
                       The employers filing the most PERM cases for{" "}
-                      <Link href={entityHref("occupation", similar.occupation.slug)} className="link">
+                      <IntentLink href={entityHref("occupation", similar.occupation.slug)} className="link">
                         {keepWhole(similar.occupation.label)}
-                      </Link>
+                      </IntentLink>
                       , its main job.
                     </>
                   }
@@ -1637,12 +1637,12 @@ export default async function EmployerPage({
                   Subtracting one from the other gives a number that means
                   nothing.{topState ? ` The worksite on most of these is ${topState.label}.` : ""}{" "}
                   Where the queue stands overall is on the{" "}
-                  <Link
+                  <IntentLink
                     href="/perm-queue#wait"
                     className="link"
                   >
                     processing times page
-                  </Link>
+                  </IntentLink>
                   .
                 </>
               ),

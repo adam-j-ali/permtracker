@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
@@ -240,9 +240,9 @@ export function SampleMonthProgress({
         {keepWhole(
           paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Only ${which} are in these months. ${note ? `${note} ` : ""}From our large sample of USCIS receipts, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
         )}{" "}
-        <Link href="/uscis-receipt-blocks" className="link font-bold">
+        <IntentLink href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block
-        </Link>
+        </IntentLink>
       </p>{" "}
       <FinePrint summary="How these are counted" className="mt-1">
         <p>{keepWhole(paper?.how ?? "A month checked number by number is a full count. The rest are estimated from a random sample, with the range it allows.")}</p>{" "}

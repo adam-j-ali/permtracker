@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -73,9 +73,9 @@ function BesideTable({ title, when, names, got, evidence, sampled = false }: { t
               note={
                 <span className="block text-sm font-normal text-soft">
                   of cases,{" "}
-                  <Link href="/uscis-rfe-rates" className="link">
+                  <IntentLink href="/uscis-rfe-rates" className="link">
                     any time
-                  </Link>
+                  </IntentLink>
                 </span>
               }
             />

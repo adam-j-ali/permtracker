@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { normaliseReceipt, RECEIPT_TEXT_MAX } from "@/lib/uscis/receipt";
@@ -103,9 +103,9 @@ export function SavedReceipts({ current }: { current: string | null }) {
             <Fragment key={s.receipt}>
               {" "}
               <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <Link href={`/uscis-case-status?receipt=${encodeURIComponent(s.receipt)}`} className={LINK}>
+                <IntentLink href={`/uscis-case-status?receipt=${encodeURIComponent(s.receipt)}`} className={LINK}>
                   {s.receipt}
-                </Link>{" "}
+                </IntentLink>{" "}
                 {s.label ? <span className="text-base text-soft">{keepWhole(s.label)}</span> : null}{" "}
                 <button
                   type="button"

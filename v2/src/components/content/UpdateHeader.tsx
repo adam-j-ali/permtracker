@@ -5,6 +5,7 @@
  */
 
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BoldPicture, pictureGround } from "@/components/ui/bold-picture";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
@@ -29,9 +30,9 @@ export function UpdateHeader({ meta, picture }: { meta: PostMeta; picture: BoldP
             </Link>
           ) : null}{" "}
           <p className="mt-6 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            <Link href="/editorial-standards" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/editorial-standards" className="link inline-flex min-h-11 items-center">
               {meta.author}
-            </Link>{" "}
+            </IntentLink>{" "}
             <span>
               <time dateTime={meta.date}>{longDate(meta.date)}</time>
               {revised ? (

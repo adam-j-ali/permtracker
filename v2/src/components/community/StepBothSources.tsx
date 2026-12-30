@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { Sparkline } from "@/components/data/Sparkline";
@@ -65,9 +65,9 @@ export function AgencyFigure({ g, h, here, linkText }: { g?: StepGroup; h: Offic
           {h.href === here ? null : (
             <>
               <br />
-              <Link href={h.href} className="link">
+              <IntentLink href={h.href} className="link">
                 <KeepWhole>{link ?? h.label}</KeepWhole>
-              </Link>
+              </IntentLink>
             </>
           )}
         </>
@@ -238,9 +238,9 @@ export async function StepBothSources({
                         ) : null}{" "}
                         {measured.length ? null : (
                           <p className="mt-3 text-base">
-                            <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
+                            <IntentLink href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
                               Add your own dates
-                            </Link>
+                            </IntentLink>
                           </p>
                         )}
                       </FramedSteps>
@@ -269,12 +269,12 @@ export async function StepBothSources({
           {/* Every section of people's figures offers a way in (Dec 8 2026: only a step with too few reports did). */}
           {/* On a phone the links sit as one group with the table's own link above them. */}
           <p data-source-kind="community" className={cn("flex flex-wrap gap-x-6 text-base", newest.length > 0 && "max-sm:-mt-8")}>
-            <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
               Every step, from every source
-            </Link>{" "}
-            <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
+            </IntentLink>{" "}
+            <IntentLink href={shareTimelineHref()} className="link inline-flex min-h-11 items-center font-bold">
               Add your own dates
-            </Link>
+            </IntentLink>
           </p>
         </div>
         </StepFrame>

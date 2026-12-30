@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { formatInt } from "@/lib/format";
@@ -32,9 +32,9 @@ export function MonthToday({ reading, month, label, now }: { reading: TodaySoFar
                 {"href" in c && c.href ? (
                   <>
                     {". "}
-                    <Link href={c.href} className="link -my-3 inline-flex min-h-11 items-center">
+                    <IntentLink href={c.href} className="link -my-3 inline-flex min-h-11 items-center">
                       That day&apos;s cases
-                    </Link>
+                    </IntentLink>
                   </>
                 ) : null}
               </dd>

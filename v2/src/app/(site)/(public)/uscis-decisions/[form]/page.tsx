@@ -10,6 +10,7 @@ import { ShareFormDates } from "@/components/community/ShareFormDates";
 import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 
 import { api } from "@convex/_generated/api";
@@ -147,9 +148,9 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
       ) : (
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
           The month has just begun, so there are too few approvals to count.{" "}
-          <Link href="/uscis-decisions" className="link">
+          <IntentLink href="/uscis-decisions" className="link">
             See the last days, case by case
-          </Link>
+          </IntentLink>
           .
         </p>
       )}{" "}
@@ -162,9 +163,9 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <Link href={trackerHref(form) ?? "/uscis-case-status"} className={`${NEXT} bg-primary text-primary-foreground`}>
             Check my receipt
           </Link>{" "}
-          <Link href={`/uscis-processing-times/${slug}`} className={`${NEXT} bg-card hover:bg-tint`}>
+          <IntentLink href={`/uscis-processing-times/${slug}`} className={`${NEXT} bg-card hover:bg-tint`}>
             <KeepWhole>{`How long an ${form} takes`}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>{" "}
         {follow ? (
           <MonthFollowForm forms={[follow]} source="uscis-month-so-far" className="mt-6 border-2 border-border bg-card p-5" />
@@ -213,9 +214,9 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           {`We count ${COUNTED_CASES}. We count an approval on the day its notice gives. We don't check every case, and the newest days are still filling. USCIS reports its own total for a month about three weeks after it ends.`}
         </p>{" "}
         <p className="mt-2 text-base">
-          <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
             See each day&apos;s decisions, case by case
-          </Link>
+          </IntentLink>
         </p>
       </section>{" "}
       <DataProvenance datasets={postedDecidedData ? ["uscis-sample", "uscis-posted-times"] : ["uscis-sample"]} className="mt-10" />

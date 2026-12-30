@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CircleNotchIcon } from "@phosphor-icons/react";
 
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
@@ -128,10 +128,10 @@ export function DidYouMean({
           <React.Fragment key={`${s.href ?? ""}|${s.label}`}>
             <li>
               {s.href ? (
-                <Link href={s.href} className={chip}>
+                <IntentLink href={s.href} className={chip}>
                   {keepWhole(s.label)}{" "}
                   {s.note ? <span className="whitespace-nowrap text-sm font-normal text-muted-foreground"><KeepWhole>{s.note}</KeepWhole></span> : null}
-                </Link>
+                </IntentLink>
               ) : (
                 <button type="button" onClick={s.onPick} className={chip}>
                   {keepWhole(s.label)}{" "}

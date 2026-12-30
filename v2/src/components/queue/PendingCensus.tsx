@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { formatInt } from "@/lib/format";
@@ -95,9 +95,9 @@ export function PendingCensus({
                   <tr key={s.status} className="border-b-2 border-border">
                     <td className="py-2 pr-4 text-base text-soft">
                       {href ? (
-                        <Link href={href} className="link inline-flex min-h-11 items-center">
+                        <IntentLink href={href} className="link inline-flex min-h-11 items-center">
                           {prettyStatus(s.status)}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         prettyStatus(s.status)
                       )}{" "}

@@ -8,7 +8,7 @@
  */
 
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { sparkInk } from "@/lib/figureTrend";
 import { formatApprovalRate, formatDays, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -475,9 +475,9 @@ export function wageIsTheJobLimit({
         against the field and no percentile is given for it: that
         comparison would rank occupation mix and call it pay. Wages by
         occupation are on the{" "}
-        <Link href="/perm-wages" className="link">
+        <IntentLink href="/perm-wages" className="link">
           wages page
-        </Link>
+        </IntentLink>
         .
       </>
     ),
@@ -493,7 +493,7 @@ export function UnpublishedFilingsNote({ subject }: { subject: string }) {
   return (
     <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
       {`Filings newer than DOL's last published file can't be attributed to this ${subject} until DOL publishes them. The `}
-      <Link href="/perm-cases#live" className="link">live list</Link>
+      <IntentLink href="/perm-cases#live" className="link">live list</IntentLink>
       {" on the case search page carries them by employer."}
     </p>
   );

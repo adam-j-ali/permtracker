@@ -2,7 +2,7 @@ import { Fragment, type CSSProperties } from "react";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { isWholeHero, WHOLE_HERO_GROUND } from "@/lib/content/wholeHeroes";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -102,25 +102,25 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
             <Fragment key={p.slug}>
               {" "}
               <li className="border-b-2 border-border">
-                <Link
+                <IntentLink
                   href={`/${p.type}/${p.slug}`}
                   className="flex min-h-11 items-center gap-2 py-2 text-base font-semibold hover:underline"
                 >
                   <span className="min-w-0 lg:motion-safe:line-clamp-2">{keepWhole(p.meta.title)}</span>{" "}
                   <ArrowRightIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-primary-text" />
-                </Link>
+                </IntentLink>
               </li>
             </Fragment>
           ))}
         </ul>{" "}
         <div className="mt-auto pt-6">
-          <Link
+          <IntentLink
             href={`/${type}?topic=${topic.id}#articles`}
             className={buttonVariants({ variant: "outline" })}
           >
             All {count} {noun}
             <span className="sr-only"> in {keepWhole(topic.label)}</span>
-          </Link>
+          </IntentLink>
         </div>
       </div>{" "}
       {/* The newest article's own picture. */}

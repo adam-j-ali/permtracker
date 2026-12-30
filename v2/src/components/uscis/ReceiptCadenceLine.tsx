@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 /**
  * How often a receipt's status is checked, wherever one is shown: the sample's pace, the public page's lag behind the
@@ -20,9 +20,9 @@ export function ReceiptCadenceLine({
     <div className={className}>
       <p>The public Case Status page can lag your notice. A followed receipt&apos;s change is emailed, usually within the hour.</p>{" "}
       {offer ? (
-        <Link href={followHref} className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={followHref} className="link inline-flex min-h-11 items-center font-bold">
           {followWords}
-        </Link>
+        </IntentLink>
       ) : null}
     </div>
   );

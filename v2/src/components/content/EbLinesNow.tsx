@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { Eb2VsEb3 } from "@/components/tools/Eb2VsEb3";
 import { getLineSnapshot } from "@/lib/db/greenCardLine";
@@ -18,9 +18,9 @@ export async function EbLinesNow({ country = "india" }: { country?: CountryKey }
     return (
       <p>
         The live comparison is unavailable for the moment. The{" "}
-        <Link href="/tools/eb2-vs-eb3" className="link">
+        <IntentLink href="/tools/eb2-vs-eb3" className="link">
           <KeepWhole>{"EB-2 or EB-3 tool"}</KeepWhole>
-        </Link>{" "}
+        </IntentLink>{" "}
         carries the same figures.
       </p>
     );

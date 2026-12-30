@@ -442,7 +442,11 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     prem, first, route = step["premium"], step.get("from_first"), step.get("route")
     cats = step.get("categories")
     out = []
+    to = step["to"]
     for c in cases:
+        # Most cases never reached this step, and nothing below counts one without its end day: the cheapest test first.
+        if not c.get(to):
+            continue
         if cats and c.get("category") not in cats:
             continue
         infer = INFER_REGULAR.get(step.get("infer_regular"))

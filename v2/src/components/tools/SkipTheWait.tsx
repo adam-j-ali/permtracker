@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, LightningIcon } from "@phosphor-icons/react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -65,13 +65,13 @@ export function SkipTheWait({ from, wait, className }: { from: SkipFrom; wait?: 
             </p>
           </div>
         </div>{" "}
-        <Link
+        <IntentLink
           href={`/tools/which-green-card?from=${from}`}
           onClick={() => analytics.capture("skip_wait_open", { from })}
           className={cn(buttonVariants(), "h-auto min-h-11 whitespace-normal py-2 text-left")}
         >
           See which green card fits <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-        </Link>
+        </IntentLink>
       </div>
     </aside>
   );

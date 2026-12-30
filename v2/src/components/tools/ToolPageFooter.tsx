@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 
 import { upperFirst } from "@/lib/format";
@@ -47,7 +47,7 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
           <ul className={cn("mt-6 grid gap-x-8 gap-y-6", COLUMNS[Math.min(reading.length, MAX_CARDS)])}>
             {reading.slice(0, MAX_CARDS).map((r) => (
               <li key={r.href} className="flex">
-                <Link
+                <IntentLink
                   href={r.href}
                   className="group flex w-full flex-col border-t-2 border-[var(--object-border)] p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border-2 shadow-hard hover:border-primary hover:shadow-hard-lg active:shadow-hard-sm bg-card transition-[color,background-color,border-color,box-shadow,transform]"
                 >
@@ -63,23 +63,23 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
                   <span className="mt-1.5 text-base leading-relaxed text-soft">
                     {keepWhole(upperFirst(r.note))}
                   </span>
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>{" "}
           {guide || reading.length > MAX_CARDS ? (
             <p className="mt-4 flex flex-wrap gap-x-8">
               {guide ? (
-                <Link href={guide.href} className={LINE_LINK}>
+                <IntentLink href={guide.href} className={LINE_LINK}>
                   {guide.href.startsWith("/blog/") ? "The article: " : "The guide: "}
                   {keepWhole(guide.label)}
-                </Link>
+                </IntentLink>
               ) : null}{" "}
               {reading.slice(MAX_CARDS).map((r) => (
                 <Fragment key={r.href}>
-                  <Link href={r.href} className={LINE_LINK}>
+                  <IntentLink href={r.href} className={LINE_LINK}>
                     {keepWhole(r.label)}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                 </Fragment>
               ))}
             </p>

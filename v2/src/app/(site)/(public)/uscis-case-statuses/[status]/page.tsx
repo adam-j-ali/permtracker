@@ -1,6 +1,6 @@
 import { cache, Fragment } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { NextTool } from "@/components/tools/NextTool";
@@ -136,9 +136,9 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
         </p>{" "}
         {group.guide ? (
           <p className="mt-1 text-base">
-            <Link href={group.guide.href} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={group.guide.href} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{group.guide.title}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         <NextTool href="/uscis-case-status">Check my receipt</NextTool>{" "}
@@ -162,9 +162,9 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
               : `We saw no case leave this wording in the last ${formatDays(doc.days)}.`,
           )}{" "}
           {keepWhole("The figures below are for the current wording, ")}
-          <Link href={`${INDEX}/${statusAnchor(stand.title)}`} className="link font-bold">
+          <IntentLink href={`${INDEX}/${statusAnchor(stand.title)}`} className="link font-bold">
             {keepWhole(`“${stand.title}”`)}
-          </Link>
+          </IntentLink>
           {", not this one."}
         </p>
       ) : null}{" "}
@@ -213,9 +213,9 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
                         <NextList entry={f} />{" "}
                         {slug ? (
                           <p className="mt-2 text-base">
-                            <Link href={`/uscis-processing-times/${slug}`} className="link inline-flex min-h-11 items-center">
+                            <IntentLink href={`/uscis-processing-times/${slug}`} className="link inline-flex min-h-11 items-center">
                               <KeepWhole>{`${f.form} processing time`}</KeepWhole>
-                            </Link>
+                            </IntentLink>
                           </p>
                         ) : null}
                       </div>
@@ -264,16 +264,16 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
           {siblings.map((p) => (
             <Fragment key={p.slug}>
               <li>
-                <Link href={`${INDEX}/${p.slug}`} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={`${INDEX}/${p.slug}`} className="link inline-flex min-h-11 items-center">
                   {keepWhole(p.title)}
-                </Link>
+                </IntentLink>
               </li>{" "}
             </Fragment>
           ))}
           <li>
-            <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
               Every USCIS case status
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </section>{" "}

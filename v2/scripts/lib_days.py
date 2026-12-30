@@ -7,6 +7,7 @@ scripts/data/day_cases.json. A stamp isn't a day: pass its first ten characters.
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import re
 from zoneinfo import ZoneInfo
 
@@ -20,7 +21,13 @@ def _day(value: object) -> dt.date | None:
         return None
     if isinstance(value, dt.date):
         return value
-    if not isinstance(value, str) or not _DAY_SHAPE.fullmatch(value):
+    return _written_day(value) if isinstance(value, str) else None
+
+
+# A history file names a few thousand days tens of millions of times: each is read once.
+@functools.lru_cache(maxsize=1 << 16)
+def _written_day(value: str) -> dt.date | None:
+    if not _DAY_SHAPE.fullmatch(value):
         return None
     try:
         return dt.date.fromisoformat(value)

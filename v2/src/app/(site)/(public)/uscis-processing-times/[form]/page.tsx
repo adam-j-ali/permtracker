@@ -19,7 +19,7 @@ import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { GavelIcon, HourglassMediumIcon, SealCheckIcon, TrayIcon, UsersIcon } from "@phosphor-icons/react/ssr";
@@ -642,10 +642,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const i407 = i407ByOffice(i407Rows);
   const longView = formYears && hasLongView(formYears) ? formYears : null;
   const yearsFaq = longView ? yearsAnswer(longView, `${page.form}s`, "USCIS") : null;
-  // The I-140 queue's own count, for its closed line: the same read the section makes. A failed read loses only the line.
-  const queue = page.form === "I-140" ? await getI140Snapshot(86400).catch(softFail("uscis-processing-times/[form]/page.queueLine", null)) : null;
-  // How many business days a premium I-140 takes, for its one line. A failed read loses only the line.
-  const premiumSpeed = page.form === "I-140" ? await getPremiumSpeed().catch(softFail("uscis-processing-times/[form]/page.premiumSpeed", null)) : null;
   const newestBacklog = backlogRows.at(-1)?.asOf;
   const owed = backlogRows.filter((r) => r.asOf === newestBacklog && r.measure === "net_backlog" && r.form === page.form && r.value !== null);
   const pending = packPendingDays(pendingRows);
@@ -657,22 +653,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const categoryLine = topCategory && topCategory.pending !== null ? `${formatInt(topCategory.pending)} are waiting in the largest category: ${i765CategoryName(topCategory.code, topCategory.description)}.` : "USCIS's counts for each eligibility category.";
   const optLine = optTimes ? optPostedLine(optTimes.readings) : null;
   const firstCards = pendingNow ? pendingTotals(pendingNow.series["initial-all"]!) : null;
-  // This week's approvals against last week's, from the same sample. A failed read loses only that part.
-  const weeks = sample ? await getTwoWeeks().catch(softFail("uscis-processing-times/[form]/page.weeks", null)) : null;
-  const weekSaid = weekAnswer(weeks, page.form);
-  // How long each week's approvals had waited: for the forms whose sample matches USCIS's own quarters.
-  const weeklyWaits = waitsOf(await getWeeklyWaits().catch(softFail("uscis-processing-times/[form]/page.waits", null)), page.form);
-  // Whether USCIS has stopped or slowed on this form, or just started again.
-  const pace = paceOf(await getFormPace().catch(softFail("uscis-processing-times/[form]/page.pace", null)), page.form, easternDay());
-  // What became of each filing month, for the two forms asked about by it. A failed read loses only that part.
-  const filedDoc = isFiledForm(page.form) ? await getFiledMonths().catch(softFail("uscis-processing-times/[form]/page.filed", null)) : null;
-  const filed = filedRecord(filedDoc, sample, page.form);
-  // How each filing month empties out, week by week. A failed read loses only that part.
-  const monthEmpties = sample ? monthLinesOf(await getMonthLines().catch(softFail("uscis-processing-times/[form]/page.monthLines", null)), page.form) : null;
-  // The edition USCIS takes, from its list of form updates; without it, the one read by hand, with its own day.
-  const editions = await getFormEditions().catch(softFail("uscis-processing-times/[form]/page.formEditions", null));
-  // The same decisions over any time a reader picks, beside the week's comparison.
-  const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
   // A closed part's line holds its answer: the wait for the decision or the approval, else no line.
@@ -689,16 +669,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // Which filing month USCIS has reached, answered under the lead as well as in the sample's section below.
   const byMonth = sample ? monthReached(monthProgress(sample, page.form)) : null;
   const waitedLong = sample ? longWaits(sample, page.form) : null;
-  const openOdds = await getOpenOdds().catch(softFail("uscis-processing-times/[form]/page.odds", null));
-  const odds = formOdds(openOdds, page.form);
-  const outlooks = outlookSet(openOdds, sample, page.form);
-  const outlook = outlooks.all;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
   // A step too few people reported is named with its count, never left out.
   const drawnSteps = [...reportedSteps, ...sideSteps].filter((st) => st.median !== null);
   const thinSteps = [...reportedSteps, ...sideSteps].filter((st) => st.median === null);
-  const marks = reportedSteps.length ? await getStepMarks([...new Set(reportedSteps.map((s) => s.group))]) : [];
   const month = leadLine(monthly, page.form);
   const monthRows = month && monthly ? recentMonths(monthly, month, 12) : [];
   const monthNow = monthRows[0]?.point ?? null;
@@ -754,74 +729,128 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The I-129 page is titled and searched for the H-1B, and the form's median covers every kind of petition on it, so its
   // first screen leads with the H-1B's posted times. A shared month's page is about every I-129 filed that month.
   const h1b = page.form === "I-129" && !marked ? h1bTimes(posted, easternDay()) : null;
-  const h1bHistories = h1b
-    ? await Promise.all(
-        h1b.rows.map((r) =>
-          r.office ? getPostedHistory(page.form, r.subtype, r.office).catch(softFail<[string, number][]>("uscis-processing-times/[form]/page.h1bHistory", [])) : [],
-        ),
-      )
-    : [];
   // USCIS's posted time at every posting since the first, one row at a time: the rows the bars list, opening on the one
   // the page leads with. The hand-read I-140 figures are newer than any posting held, so no line is drawn beside them.
   const choices = fresh && !i140Read ? postedChoices(fresh, postedForms, busiest) : [];
   const start = startRow(choices, key ? { form: page.form, subtype: key.time.subtype, office: key.time.code } : null, page.lines[0]?.factsheet);
-  const startPoints = start
-    ? await getPostedHistory(start.choice.form, start.choice.subtype, start.office).catch(
-        softFail<[string, number][]>("uscis-processing-times/[form]/page.startHistory", []),
-      )
-    : [];
+  // Every read below needs only the figures above, so they're asked together: read one after another, each waited
+  // its turn on a busy copy of the site, about 25 of them on the I-485 page. A failed read loses only its own part.
+  const ownForm = openForms().find((f) => f.form === page.form)?.id;
+  const asylumShared = page.form === "I-589" && ASYLUM_TIMELINES_OPEN;
+  const placeIds = placeStepsOf(page.form);
+  const soon = SOON_STEP[page.form];
+  const soonFigure = soon ? reportedSteps.find((st) => st.id === soon.step) : undefined;
+  const [
+    // The I-140 queue's own count, for its closed line: the same read the section makes.
+    queue,
+    // How many business days a premium I-140 takes, for its one line.
+    premiumSpeed,
+    // This week's approvals against last week's, from the same sample.
+    weeks,
+    // How long each week's approvals had waited: for the forms whose sample matches USCIS's own quarters.
+    weeklyDoc,
+    // Whether USCIS has stopped or slowed on this form, or just started again.
+    paceDoc,
+    // What became of each filing month, for the two forms asked about by it.
+    filedDoc,
+    // How each filing month empties out, week by week.
+    monthLinesDoc,
+    // The edition USCIS takes, from its list of form updates; without it, the one read by hand, with its own day.
+    editions,
+    // The same decisions over any time a reader picks, beside the week's comparison.
+    overTime,
+    openOdds,
+    marks,
+    h1bHistories,
+    startPoints,
+    // Whether the form's decisions page sets this posted time beside what became of each filing month.
+    thenAndNow,
+    // The I-140's Nebraska and Texas centers stopped posting times of their own: said with the day, from the postings
+    // held for the EB-2 row (every employment category moved on the same days).
+    movedOffices,
+    // The I-140 at each service center, people's reports and our receipt checks.
+    centerReports,
+    centerChecks,
+    // Asylum in immigration court, for the one form USCIS posts no time for.
+    courtDoc,
+    // The asylum offices' own record by year, on the I-589 page.
+    asylumMonths,
+    fearMonths,
+    annualFear,
+    // What people's shared asylum timelines add up to.
+    asylumFigures,
+    // The timelines of this form people shared on its own.
+    formList,
+    // This form's steps, place by place.
+    stepPlaces,
+    // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
+    postedPair,
+    // Where the waiting I-130s are held, and the quarter they left the service centers.
+    i130Where,
+    stepChoices,
+    // The cases behind those figures: the newest finished steps, as posted.
+    newestSteps,
+  ] = await Promise.all([
+    page.form === "I-140" ? getI140Snapshot(86400).catch(softFail("uscis-processing-times/[form]/page.queueLine", null)) : null,
+    page.form === "I-140" ? getPremiumSpeed().catch(softFail("uscis-processing-times/[form]/page.premiumSpeed", null)) : null,
+    sample ? getTwoWeeks().catch(softFail("uscis-processing-times/[form]/page.weeks", null)) : null,
+    getWeeklyWaits().catch(softFail("uscis-processing-times/[form]/page.waits", null)),
+    getFormPace().catch(softFail("uscis-processing-times/[form]/page.pace", null)),
+    isFiledForm(page.form) ? getFiledMonths().catch(softFail("uscis-processing-times/[form]/page.filed", null)) : null,
+    sample ? getMonthLines().catch(softFail("uscis-processing-times/[form]/page.monthLines", null)) : null,
+    getFormEditions().catch(softFail("uscis-processing-times/[form]/page.formEditions", null)),
+    sample ? getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null,
+    getOpenOdds().catch(softFail("uscis-processing-times/[form]/page.odds", null)),
+    reportedSteps.length ? getStepMarks([...new Set(reportedSteps.map((r) => r.group))]) : [],
+    h1b
+      ? Promise.all(
+          h1b.rows.map((r) =>
+            r.office ? getPostedHistory(page.form, r.subtype, r.office).catch(softFail<[string, number][]>("uscis-processing-times/[form]/page.h1bHistory", [])) : [],
+          ),
+        )
+      : [],
+    start
+      ? getPostedHistory(start.choice.form, start.choice.subtype, start.office).catch(
+          softFail<[string, number][]>("uscis-processing-times/[form]/page.startHistory", []),
+        )
+      : [],
+    isMonthForm(page.form) ? getPostedDecided(page.form).catch(softFail("uscis-processing-times/[form]/page.postedDecided", null)) : null,
+    page.form === "I-140"
+      ? getPostedReadings("I-140", "136A-E21")
+          .then((r) => officeMove(officeTimes(r.readings, r.newest)))
+          .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
+      : null,
+    page.form === "I-140" ? getCenterSummaries().catch(softFail("uscis-processing-times/[form]/page.centers", null)) : null,
+    page.form === "I-140" ? getSampleCenters().catch(softFail("uscis-processing-times/[form]/page.sampleCenters", null)) : null,
+    page.form === "I-589" ? getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null,
+    page.form === "I-589" ? getAsylumMonths().catch(softFail("uscis-processing-times/[form]/page.asylumMonths", [])) : [],
+    page.form === "I-589" ? getFearMonths().catch(softFail("uscis-processing-times/[form]/page.fearMonths", [])) : [],
+    page.form === "I-589" ? getAnnualFearYears().catch(softFail("uscis-processing-times/[form]/page.annualFear", [])) : [],
+    asylumShared ? getAsylumFigures().catch(softFail("uscis-processing-times/[form]/page.asylumFigures", null)) : null,
+    ownForm ? queryStatic(api.communityTimelines.afterCard, { form: ownForm }, revalidate).catch(softFail("uscis-processing-times/[form]/page.formTimelines", null)) : null,
+    placeIds.length ? getStepPlaces().catch(softFail("uscis-processing-times/[form]/page.stepPlaces", null)) : null,
+    i140Read ? null : getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)),
+    page.form === "I-130" ? getI130Where().catch(softFail("uscis-processing-times/[form]/page.i130Where", [])) : null,
+    soonFigure ? getStepChoices().catch(softFail("uscis-processing-times/step-choices", null)) : null,
+    reportedSteps.length > 0 || sideSteps.length > 0
+      ? getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
+      : [],
+  ]);
+  const weekSaid = weekAnswer(weeks, page.form);
+  const weeklyWaits = waitsOf(weeklyDoc, page.form);
+  const pace = paceOf(paceDoc, page.form, easternDay());
+  const filed = filedRecord(filedDoc, sample, page.form);
+  const monthEmpties = sample ? monthLinesOf(monthLinesDoc, page.form) : null;
+  const odds = formOdds(openOdds, page.form);
+  const outlooks = outlookSet(openOdds, sample, page.form);
+  const outlook = outlooks.all;
   // A row posted once has no line to draw.
   const startLine = fresh && start && startPoints.length > 1 ? postedLine(fresh, choices, start.choice, start.office, startPoints) : null;
   const keyHistory = key && start?.choice.subtype === key.time.subtype && start.office === key.time.code ? startPoints : [];
   const keyYear = yearChange(keyHistory);
-  // Whether the form's decisions page sets this posted time beside what became of each filing month.
-  const thenAndNow = isMonthForm(page.form)
-    ? await getPostedDecided(page.form).catch(softFail("uscis-processing-times/[form]/page.postedDecided", null))
-    : null;
-  // The I-140's Nebraska and Texas centers stopped posting times of their own: said with the day, from the postings
-  // held for the EB-2 row (every employment category moved on the same days).
-  const movedOffices =
-    page.form === "I-140"
-      ? await getPostedReadings("I-140", "136A-E21")
-          .then((r) => officeMove(officeTimes(r.readings, r.newest)))
-          .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
-      : null;
-  // The I-140 at each service center, people's reports and our receipt checks. A failed read loses only its part.
-  const [centerReports, centerChecks] =
-    page.form === "I-140"
-      ? await Promise.all([
-          getCenterSummaries().catch(softFail("uscis-processing-times/[form]/page.centers", null)),
-          getSampleCenters().catch(softFail("uscis-processing-times/[form]/page.sampleCenters", null)),
-        ])
-      : [null, null];
-  // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
-  const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
-  // The asylum offices' own record by year, on the I-589 page. A failed read loses only its two sections.
-  const [asylumMonths, fearMonths, annualFear] = page.form === "I-589"
-    ? await Promise.all([
-        getAsylumMonths().catch(softFail("uscis-processing-times/[form]/page.asylumMonths", [])),
-        getFearMonths().catch(softFail("uscis-processing-times/[form]/page.fearMonths", [])),
-        getAnnualFearYears().catch(softFail("uscis-processing-times/[form]/page.annualFear", [])),
-      ])
-    : [[], [], []];
-  // What people's shared asylum timelines add up to. A failed read loses only its figures.
-  const asylumShared = page.form === "I-589" && ASYLUM_TIMELINES_OPEN;
-  const asylumFigures = asylumShared ? await getAsylumFigures().catch(softFail("uscis-processing-times/[form]/page.asylumFigures", null)) : null;
-  // The timelines of this form people shared on its own. A failed read loses only their list.
-  const ownForm = openForms().find((f) => f.form === page.form)?.id;
-  const formList = ownForm
-    ? await queryStatic(api.communityTimelines.afterCard, { form: ownForm }, revalidate).catch(softFail("uscis-processing-times/[form]/page.formTimelines", null))
-    : null;
-  // This form's steps, place by place. A failed read loses only that section.
-  const placeIds = placeStepsOf(page.form);
-  const stepPlaces = placeIds.length
-    ? await getStepPlaces().catch(softFail("uscis-processing-times/[form]/page.stepPlaces", null))
-    : null;
+  const moves = i140Read ? null : postedMoves(postedPair);
   const places = stepPlaces ? packStepPlaces(stepPlaces, placeIds, FAMILY_FORMS.has(page.form) ? "family" : "employment") : null;
-  // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
-  const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
-  // Where the waiting I-130s are held, and the quarter they left the service centers.
-  const i130Moved = page.form === "I-130" ? i130Move(await getI130Where().catch(softFail("uscis-processing-times/[form]/page.i130Where", []))) : null;
+  const i130Moved = i130Where ? i130Move(i130Where) : null;
   const movedNow = i130Moved?.quarters.at(-1);
   const movedLine = movedNow ? `${formatPercent(movedNow.field / movedNow.total, 0)} of waiting I-130s were at field offices on ${formatAsOf(movedNow.quarterEnd) ?? movedNow.quarterEnd}.` : undefined;
   // What someone who filed the marked month reads under its count: whether premium cases are in it, what people who
@@ -839,9 +868,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {isI130 ? <I130CategoryNote /> : null}{" "}
       {categories.length > 0 && posted ? (
         <p>
-          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link inline-flex min-h-11 items-center font-bold">
             When you can ask USCIS about yours
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </>
@@ -923,9 +952,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <WeeklyWaits waits={weeklyWaits} heading={sampleShown ? "h3" : "h2"} />{" "}
         {page.form === "I-821D" ? (
           <p className="mt-3">
-            <Link href="/daca#approvals" className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href="/daca#approvals" className="link inline-flex min-h-11 items-center font-bold">
               Which filing months these came from, and how your own week is doing
-            </Link>
+            </IntentLink>
           </p>
         ) : null}
       </SearchParamsBoundary>
@@ -985,16 +1014,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         ) : null}{" "}
         {isMonthForm(page.form) ? (
           <p className="mt-4 text-base">
-            <Link href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{`${page.form} approvals this month, and which filing months they came from`}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {odds ? (
           <p className="text-base">
-            <Link href={`${OPEN_ODDS_PATH}?form=${page.form}`} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={`${OPEN_ODDS_PATH}?form=${page.form}`} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{`${bestLine(odds)}. See your own month`}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {sample && waitedLong ? (
@@ -1061,9 +1090,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // I-140 dates, and the page offered none), and on a form shared on its own whether or not anyone has yet.
   const reads = (page.form === "I-140" && summary !== null) || reportedSteps.some((st) => st.median !== null);
   const shareYours = reads || summary ? <ShareFormDates form={page.form} /> : null;
-  const soon = SOON_STEP[page.form];
-  const soonFigure = soon ? reportedSteps.find((st) => st.id === soon.step) : undefined;
-  const stepChoices = soonFigure ? await getStepChoices().catch(softFail("uscis-processing-times/step-choices", null)) : null;
   const howSoon =
     soon && soonFigure && withinRows(soonFigure).length > 1 ? (
       <SearchParamsBoundary>
@@ -1087,10 +1113,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-140" && howSoon && soonFigure && soonFigure.median !== null && soonFigure.windowDays
       ? `Without premium, half of EB-2 and EB-3 cases were decided in ${formatInt(soonFigure.median)} days or less, from ${formatInt(soonFigure.n)} people's own dates in the last ${soonFigure.windowDays > 200 ? 12 : 6} months.`
       : null;
-  // The cases behind those figures: the newest finished steps, as posted. A failed read loses only the table.
-  const newestSteps = reportedSteps.length > 0 || sideSteps.length > 0
-    ? await getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
-    : [];
   const stepRows = <ReportedStepRows rows={newestSteps} name={page.form} all={{ form: page.form }} />;
   const howSoonLine =
     soonFigure?.median != null ? `Half of ${formatInt(soonFigure.n)} cases took ${formatDays(soonFigure.median)} or less.` : undefined;
@@ -1146,24 +1168,24 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {page.form === "I-485" ? (
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
               Each step explained:{" "}
-              <Link href="/guides/i485-timeline-each-step" className="link">
+              <IntentLink href="/guides/i485-timeline-each-step" className="link">
                 <KeepWhole>{"the I-485 timeline"}</KeepWhole>
-              </Link>
+              </IntentLink>
               ,{" "}
-              <Link href="/guides/i485-transferred-to-field-office" className="link">
+              <IntentLink href="/guides/i485-transferred-to-field-office" className="link">
                 a transfer to a field office
-              </Link>{" "}
+              </IntentLink>{" "}
               and{" "}
-              <Link href="/guides/i485-interview-to-green-card" className="link">
+              <IntentLink href="/guides/i485-interview-to-green-card" className="link">
                 the wait after the interview
-              </Link>
+              </IntentLink>
               .
             </p>
           ) : page.form === "I-765" || page.form === "I-131" ? (
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
-              <Link href="/guides/ead-and-advance-parole-timelines" className="link">
+              <IntentLink href="/guides/ead-and-advance-parole-timelines" className="link">
                 <KeepWhole>{"The work permit and travel document while an I-485 is pending"}</KeepWhole>
-              </Link>
+              </IntentLink>
               , from USCIS&apos;s figures and these.
             </p>
           ) : null}
@@ -1338,9 +1360,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {placesHere.map((o, i) => (
               <span key={o.href}>
                 {i > 0 ? ", " : ""}
-                <Link href={o.href} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={o.href} className="link inline-flex min-h-11 items-center">
                   {o.name}
-                </Link>
+                </IntentLink>
               </span>
             ))}
             .
@@ -1360,9 +1382,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         ))}{" "}
         {thenAndNow ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
-            <Link href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
               <span>{POSTED_DECIDED_TITLE}</span>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
@@ -1370,7 +1392,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
         </div>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></Link>
+          <IntentLink href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></IntentLink>
         </p>{" "}
         <FinePrint summary={rows.length > 0 ? "How these differ from the median, and their source" : "What these are, and their source"} className="mt-1">
           <p>
@@ -1601,9 +1623,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Your receipt read on USCIS&apos;s own Case Status page.{" "}
-            <Link href="/uscis-decisions" className="link">
+            <IntentLink href="/uscis-decisions" className="link">
               Every case our sample saw decided each day
-            </Link>
+            </IntentLink>
             .
           </p>
         </>
@@ -1634,9 +1656,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <KeepWhole>
             {"An H-1B “transfer” is a new employer's own I-129. USCIS posts no transfer time, so if it asks to extend your stay in the US, read the extension of stay time."}
           </KeepWhole>{" "}
-          <Link href="/tools/job-change-check#h1b-transfer" className="link font-bold">
+          <IntentLink href="/tools/job-change-check#h1b-transfer" className="link font-bold">
             <KeepWhole>H-1B transfer checklist</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       {h4 && fresh ? (
@@ -1762,9 +1784,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {counted ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">
               <KeepWhole>{counted.text}</KeepWhole>{" "}
-              <Link href={counted.href} className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href={counted.href} className="link inline-flex min-h-11 items-center font-bold">
                 <KeepWhole>{counted.link}</KeepWhole>
-              </Link>
+              </IntentLink>
             </p>
           ) : null}{" "}
           {sampleSection}{" "}
@@ -1852,9 +1874,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PageSection foldOnPhone id="taking-long" title={slow.q}>
               <p className="max-w-3xl text-base leading-relaxed">
                 <KeepWhole>{slow.a}</KeepWhole>{" "}
-                <Link href="/tools/uscis-case-inquiry" className="link">
+                <IntentLink href="/tools/uscis-case-inquiry" className="link">
                   Find the day you can ask
-                </Link>
+                </IntentLink>
                 .
               </p>
             </PageSection>
@@ -1964,9 +1986,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   <KeepWhole>
                     {`USCIS's net backlog of ${page.form}s on ${longDate(owed[0]!.asOf)}: ${backlogWords(owed)}, cases pending past its target time.`}
                   </KeepWhole>{" "}
-                  <Link href="/uscis-processing-times#backlog" className="link font-semibold">
+                  <IntentLink href="/uscis-processing-times#backlog" className="link font-semibold">
                     Every form&apos;s backlog
-                  </Link>
+                  </IntentLink>
                 </p>
               ) : null}{" "}
               </ShutOnWide>{" "}
@@ -2043,9 +2065,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                       heldQuarters,
                     )}
                   />{" "}
-                  <Link href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+                  <IntentLink href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
                     {keepWhole(`Every ${page.form} quarter in the search`)}
-                  </Link>
+                  </IntentLink>
                 </div>
               </PhonePart>
             </div>
@@ -2076,12 +2098,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <OptWorkPermits quarters={optQuarters} search={searchOn()} />
               </SearchParamsBoundary>{" "}
               <p className="mt-3 flex max-w-3xl flex-wrap gap-x-6 text-base leading-relaxed">
-                <Link href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
+                <IntentLink href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
                   <span>The OPT tracker</span>
-                </Link>{" "}
-                <Link href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
+                </IntentLink>{" "}
+                <IntentLink href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
                   <span>Premium processing for OPT and STEM OPT</span>
-                </Link>
+                </IntentLink>
               </p>
             </PageSection>
           ) : null}{" "}
@@ -2192,9 +2214,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 monthRows,
               )}
             />{" "}
-            <Link href={searchRows("uscis-monthly-forms", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={searchRows("uscis-monthly-forms", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
               {keepWhole(`Every ${page.form} month in the search`)}
-            </Link>
+            </IntentLink>
           </div>{" "}
           {page.form === "I-485" && monthly.newest ? (
             <ScrollBox cue label={`Every I-485 basis in ${monthWords(monthly.newest)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
@@ -2238,9 +2260,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </ScrollBox>
           ) : null}{" "}
           {page.form === "I-485" ? (
-            <Link href="/refugee-asylee-green-cards" className="link mt-2 inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href="/refugee-asylee-green-cards" className="link mt-2 inline-flex min-h-11 items-center font-semibold">
               Refugee, asylum and Cuban cases, month by month
-            </Link>
+            </IntentLink>
           ) : null}{" "}
           <FinePrint summary="What the average means, and its source" className="mt-3">
           <p>
@@ -2378,9 +2400,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {isI140 ? (
               <>
                 , and{" "}
-                <Link href="/uscis-processing-times" className="link">
+                <IntentLink href="/uscis-processing-times" className="link">
                   the hub
-                </Link>{" "}
+                </IntentLink>{" "}
                 <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
               </>
             ) : (
@@ -2448,9 +2470,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ].map((l) => (
             <Fragment key={l.href}>
               <li>
-                <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                   {keepWhole(l.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}
@@ -2460,9 +2482,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {others.map((p) => (
             <Fragment key={p.slug}>
               <li>
-                <Link href={`/uscis-processing-times/${p.slug}`} className="form-chip">
+                <IntentLink href={`/uscis-processing-times/${p.slug}`} className="form-chip">
                   {p.form}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}

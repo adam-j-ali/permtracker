@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
@@ -30,9 +30,9 @@ export async function UscisSampleNow({ form }: { form: string }) {
     return (
       <p className="my-6 text-base text-muted-foreground">
         {keepWhole(`Our sample's ${form} figures can't be read right now. They're on the `)}
-        <Link href={`/uscis-processing-times/${page.slug}`} className="link font-bold">
+        <IntentLink href={`/uscis-processing-times/${page.slug}`} className="link font-bold">
           {keepWhole(`${form} processing times`)}
-        </Link>{" "}
+        </IntentLink>{" "}
         page.
       </p>
     );
@@ -53,9 +53,9 @@ export async function UscisSampleNow({ form }: { form: string }) {
         {keepWhole(
           `From our large sample of USCIS receipts, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. ${IOE_NUMBERS} only.${mix ? ` ${mix}` : ""}`,
         )}{" "}
-        <Link href={href} className="link">
+        <IntentLink href={href} className="link">
           {keepWhole(`Every filing month for the ${form}`)}
-        </Link>
+        </IntentLink>
         .
       </figcaption>
     </figure>

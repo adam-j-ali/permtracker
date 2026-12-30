@@ -72,20 +72,24 @@ async function precomputedLines(slug: string): Promise<Partial<Record<Program, F
     `SELECT program, filings, certified, first_decided, last_decided, employers FROM ${PRECOMPUTED} WHERE page_slug = ?`,
     [slug],
   );
+  const lines = got.filter(
+    (r): r is typeof r & { program: Program } => Number(r.filings) > 0 && (r.program === "lca" || r.program === "pwd" || r.program === "seasonal"),
+  );
+  // Every line's employers are linked together: asked line by line, each took its own five reads.
+  const listed = lines.map((r) => JSON.parse(r.employers) as { slug: string | null; name: string; n: number }[]);
+  const linked = await keepLinkableSlugs(listed.flat().map((e) => ({ employerSlug: e.slug, name: e.name, n: e.n })));
   const out: Partial<Record<Program, FirmProgramLine>> = {};
-  for (const r of got) {
-    const filings = Number(r.filings);
-    if (!filings || (r.program !== "lca" && r.program !== "pwd" && r.program !== "seasonal")) continue;
-    const listed = JSON.parse(r.employers) as { slug: string | null; name: string; n: number }[];
-    const linked = await keepLinkableSlugs(listed.map((e) => ({ employerSlug: e.slug, name: e.name, n: e.n })));
+  let at = 0;
+  lines.forEach((r, i) => {
+    const own = linked.slice(at, (at += listed[i]!.length));
     out[r.program] = {
-      filings,
+      filings: Number(r.filings),
       certified: r.certified === null || r.certified === undefined ? null : Number(r.certified),
       firstDecided: r.first_decided ? String(r.first_decided).slice(0, 10) : null,
       lastDecided: r.last_decided ? String(r.last_decided).slice(0, 10) : null,
-      employers: linked.map((e) => ({ name: e.name, slug: e.employerSlug, filings: e.n })),
+      employers: own.map((e) => ({ name: e.name, slug: e.employerSlug, filings: e.n })),
     };
-  }
+  });
   return out;
 }
 
@@ -141,8 +145,7 @@ async function line(table: "lca_cases" | "pwd_cases" | "seasonal_cases", slugs: 
  * saved into it as "this firm files no H-1B LCAs".
  */
 export const getFirmPrograms = cache(async (slug: string): Promise<FirmPrograms | null> => {
-  const slugs = await firmSlugs(slug);
-  const nightly = await precomputedLines(slug);
+  const [slugs, nightly] = await Promise.all([firmSlugs(slug), precomputedLines(slug)]);
   if (nightly) {
     const { lca = null, pwd = null, seasonal = null } = nightly;
     if (!lca && !pwd && !seasonal) return null;

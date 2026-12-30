@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { StepFigures } from "@/components/community/StepFigures";
 import { getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
@@ -53,9 +53,9 @@ export async function ReportedStepsNow({
     return (
       <p className="my-6 text-base text-muted-foreground">
         The figures people reported can&apos;t be read right now. They&apos;re on the{" "}
-        <Link href="/green-card-timelines" className="link font-bold">
+        <IntentLink href="/green-card-timelines" className="link font-bold">
           green card timelines
-        </Link>{" "}
+        </IntentLink>{" "}
         page.
       </p>
     );
@@ -66,13 +66,13 @@ export async function ReportedStepsNow({
       <StepFigures steps={chosen} />{" "}
       <figcaption className="mt-3 text-sm text-muted-foreground">
         {`Self-reported, from ${formatInt(got.cases)} cases people posted publicly or shared on PERM Tracker, each person once. Each step counts the cases that finished it in its window.`}{" "}
-        <Link href="/green-card-timelines" className="link">
+        <IntentLink href="/green-card-timelines" className="link">
           Every step, from every source
-        </Link>
+        </IntentLink>
         {" or "}
-        <Link href={shareTimelineHref()} className="link">
+        <IntentLink href={shareTimelineHref()} className="link">
           add your own dates
-        </Link>
+        </IntentLink>
         .
       </figcaption>
     </figure>

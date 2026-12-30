@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -52,12 +52,12 @@ export function PendingLeaderboard({
       >
         <div className="grid grid-cols-1 gap-x-4 gap-y-1 [&>*]:min-w-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] sm:items-baseline">
           <p className="text-sm font-bold leading-snug">
-            <Link
+            <IntentLink
               href={entityHref("employer", l.slug)}
               className="link inline-flex min-h-11 items-center"
             >
               {l.name}
-            </Link>
+            </IntentLink>
           </p>{" "}
           <p className="font-mono text-sm tabular-nums text-muted-foreground">
             <span className="font-bold text-foreground">{formatInt(l.pending)}</span> of{" "}

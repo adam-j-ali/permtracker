@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FORM_FACES, trackerHref, trackerName, TRACKER_FORMS } from "@/lib/uscisFormFaces";
@@ -14,10 +14,10 @@ export function TrackerGrid({ current, className = "" }: { current?: string; cla
       <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 [&>*]:min-w-0">
         {TRACKER_FORMS.filter((f) => f !== current).map((f) => (
           <li key={f}>
-            <Link href={trackerHref(f)!} className="flex h-full min-h-11 flex-col border-2 border-border bg-card px-3 py-2 hover:border-foreground hover:bg-tint">
+            <IntentLink href={trackerHref(f)!} className="flex h-full min-h-11 flex-col border-2 border-border bg-card px-3 py-2 hover:border-foreground hover:bg-tint">
               <span className="text-base font-bold leading-snug">{keepWhole(trackerName(f))}</span>{" "}
               <span className="text-sm text-soft max-sm:hidden">{keepWhole(FORM_FACES[f]!.called)}</span>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         ))}
       </ul>

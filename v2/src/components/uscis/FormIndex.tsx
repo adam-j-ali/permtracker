@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
@@ -69,7 +69,7 @@ export function FormIndex({ forms }: { forms: ReadonlyArray<FormRow> }) {
                   return (
                     <Fragment key={form}>
                       <li>
-                        <Link
+                        <IntentLink
                           href={`/uscis-processing-times/${f.slug}`}
                           prefetch={false}
                           className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -86,7 +86,7 @@ export function FormIndex({ forms }: { forms: ReadonlyArray<FormRow> }) {
                               <span className="block text-sm text-soft">{f.figure.says}</span>
                             </span>
                           ) : null}
-                        </Link>
+                        </IntentLink>
                       </li>{" "}
                     </Fragment>
                   );

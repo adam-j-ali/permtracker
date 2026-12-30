@@ -26,7 +26,7 @@ import {
   getI140ProcessingTime,
   type I140Category,
 } from "@/lib/processing-times/i140ProcessingTimes";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { Label } from "@/components/ui/label";
 import { CaveatFold } from "@/components/ui/note";
@@ -216,9 +216,9 @@ export function I140QueueEstimator({
               <KeepWhole>{"Half of every I-140 decided in "}</KeepWhole>{quarterlyMedian.quarterLabel} took less
               {quarterlyMedian.completed !== null ? `, over ${quarterlyMedian.completed.toLocaleString("en-US")} decisions` : ""}.
               This is one median across every subtype. The figure beside it covers 80% of cases, per subtype.{" "}
-              <Link href="/uscis-processing-times" className="link">
+              <IntentLink href="/uscis-processing-times" className="link">
                 Every form&apos;s median
-              </Link>
+              </IntentLink>
               .
             </p>
           </div>

@@ -5,7 +5,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { dolShareWhen, dolStatusSpec } from "@/lib/shareSpecs";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DolUnanswered } from "@/components/tools/DolUnanswered";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
@@ -115,9 +115,9 @@ function periodPhrase(begin: string | null, end: string | null): string | null {
 /** A case number as a link to its own page, in the mono face. */
 function caseLink(n: string | null | undefined): ReactNode {
   return n ? (
-    <Link href={caseHref(n)} className="link inline-flex min-h-11 items-center font-mono">
+    <IntentLink href={caseHref(n)} className="link inline-flex min-h-11 items-center font-mono">
       {n}
-    </Link>
+    </IntentLink>
   ) : null;
 }
 
@@ -210,9 +210,9 @@ function SeasonalDetails({
             raw: true,
             value:
               firmLinked && record?.attorneySlug ? (
-                <Link href={entityHref("attorney", record.attorneySlug)} className="link">
+                <IntentLink href={entityHref("attorney", record.attorneySlug)} className="link">
                   {firm}
-                </Link>
+                </IntentLink>
               ) : (
                 firm
               ),
@@ -272,9 +272,9 @@ async function pagesFor(employerSlugs: (string | null | undefined)[], firmSlug: 
 function employerValue(name: string | null, page: string | null): ReactNode {
   if (!name) return "Not given";
   return page ? (
-    <Link href={entityHref("employer", page)} className="link">
+    <IntentLink href={entityHref("employer", page)} className="link">
       {name}
-    </Link>
+    </IntentLink>
   ) : (
     name
   );
@@ -578,7 +578,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         />{" "}
         {entry ? (
           <p className="mt-4 text-sm">
-            <Link href={`/perm-case-statuses#h2-${statusAnchor(entry.status)}`} className="link inline-flex min-h-11 items-center"><span>What &ldquo;{prettyStatus(entry.status)}&rdquo; means, the rule behind it, and how many cases carry it</span></Link>
+            <IntentLink href={`/perm-case-statuses#h2-${statusAnchor(entry.status)}`} className="link inline-flex min-h-11 items-center"><span>What &ldquo;{prettyStatus(entry.status)}&rdquo; means, the rule behind it, and how many cases carry it</span></IntentLink>
           </p>
         ) : null}
       </PageSection>{" "}

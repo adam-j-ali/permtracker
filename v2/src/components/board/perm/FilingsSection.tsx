@@ -13,7 +13,7 @@
  */
 
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { FoldedFigures } from "@/components/ui/phone-table";
@@ -122,9 +122,9 @@ export async function FilingsSection() {
             <p className="mt-2 text-lg font-bold">{t.claim}</p>{" "}
             {t.sub ? <p className="mt-1 text-base text-soft">{t.sub}</p> : null}{" "}
             {t.href ? (
-              <Link href={t.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 text-base font-semibold">
+              <IntentLink href={t.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 text-base font-semibold">
                 See each case
-              </Link>
+              </IntentLink>
             ) : null}
           </div>
         ))}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, type ReactNode } from "react";
 
 import { SortMark } from "@/components/ui/sort-mark";
@@ -51,7 +51,7 @@ export function ServerSortHead({
           return (
             <Fragment key={c.key}>
               <th scope="col" aria-sort={on ? (desc ? "descending" : "ascending") : "none"} className={cn("px-4 py-0 font-semibold", c.className)}>
-                <Link
+                <IntentLink
                   href={href(c.key, pressed(c, sort, desc))}
                   rel="nofollow"
                   scroll={false}
@@ -62,7 +62,7 @@ export function ServerSortHead({
                 >
                   {c.label}
                   <SortMark dir={on ? (desc ? "desc" : "asc") : null} />
-                </Link>{" "}
+                </IntentLink>{" "}
               </th>
             </Fragment>
           );
@@ -101,7 +101,7 @@ export function ServerSortChoices({
           return (
             <li key={c.key}>
               {" "}
-              <Link
+              <IntentLink
                 href={href(c.key, pressed(c, sort, desc))}
                 rel="nofollow"
                 scroll={false}
@@ -111,7 +111,7 @@ export function ServerSortChoices({
                 {c.label}
                 {on ? <span className="sr-only">{desc ? ", descending" : ", ascending"}</span> : null}
                 <SortMark dir={on ? (desc ? "desc" : "asc") : null} />
-              </Link>
+              </IntentLink>
             </li>
           );
         })}

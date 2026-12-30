@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { FinePrint } from "@/components/data/FinePrint";
@@ -189,9 +189,9 @@ export function CaseEstimatePanel({
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           {`How these dates have done: in a test on ${track.decided.toLocaleString("en-US")} cases DOL decided between ${fmtDate(track.from)} and ${fmtDate(track.to)}, ${formatShareOf(track.within7Share, 1)} were decided within a week of the date this method gave them.`}{" "}
           {pastTrack(est.estimatedDate, track) ? "This date is further ahead than any of those, so that check can't say how close it will be. " : null}
-          <Link href="/estimate-scorecard" className="link">
+          <IntentLink href="/estimate-scorecard" className="link">
             How we check
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       <FinePrint summary="How this is worked out" className="mt-4">
@@ -209,8 +209,8 @@ export function CaseEstimatePanel({
         ))}{" "}
         <p>
           Every model and its spread, side by side, is on{" "}
-          <Link href="/tools/perm-timeline-calculator">the processing time calculator</Link>, and how each
-          is computed on <Link href="/methodology">the methodology page</Link>.
+          <IntentLink href="/tools/perm-timeline-calculator">the processing time calculator</IntentLink>, and how each
+          is computed on <IntentLink href="/methodology">the methodology page</IntentLink>.
         </p>
       </FinePrint>
     </PageSection>

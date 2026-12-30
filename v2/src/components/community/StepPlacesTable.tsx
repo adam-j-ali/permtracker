@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
-import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { formatInt } from "@/lib/format";
@@ -97,9 +96,9 @@ export function StepPlacesTable({ data, start }: { data: PackedStepPlaces; start
         <KeepWhole>
           {"Self-reported, over the cases that finished the step in the last 6 months, or 12 when 6 hold too few. A place with fewer than 5 is listed with its count and no wait."}
         </KeepWhole>{" "}
-        <Link href={step.search} className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={step.search} className="link inline-flex min-h-11 items-center font-bold">
           Filter by category, country or month
-        </Link>
+        </IntentLink>
       </p>
     </>
   );

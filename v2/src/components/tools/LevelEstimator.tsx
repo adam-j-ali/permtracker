@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import {
@@ -185,9 +185,9 @@ export function LevelEstimator({
                 </ol>{" "}
                 <p className="mt-4 text-sm text-muted-foreground">
                   {`An estimate by DOL's own written method. On ${ESTIMATE_ACCURACY.tested.toLocaleString("en-US")} of DOL's PERM wage decisions from ${ESTIMATE_ACCURACY.period}, it matched DOL's level ${formatShare(ESTIMATE_ACCURACY.exact)} of the time and came within one level ${formatShare(ESTIMATE_ACCURACY.withinOne)} of the time. DOL also reads the job's duties, which can move it.`}{" "}
-                  <Link href="/guides/how-dol-sets-a-prevailing-wage" className="link">
+                  <IntentLink href="/guides/how-dol-sets-a-prevailing-wage" className="link">
                     How DOL sets a prevailing wage
-                  </Link>
+                  </IntentLink>
                 </p>{" "}
                 <NextTool href="/tools/pwd-calculator">See how long the wage request takes</NextTool>
               </>

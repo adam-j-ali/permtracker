@@ -1,5 +1,5 @@
 import { FlaskIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
@@ -25,9 +25,9 @@ export function SandboxLookup({ typed }: { typed: string }) {
         <span>
           <b className="font-bold">This browser is on USCIS&apos;s test system.</b> Only you see this, and its answers
           aren&apos;t stored.{" "}
-          <Link href="/admin/uscis-calls" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/admin/uscis-calls" className="link inline-flex min-h-11 items-center">
             See the calls, or switch back
-          </Link>
+          </IntentLink>
         </span>
       </p>{" "}
       <div className="mt-6 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">

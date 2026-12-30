@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { sparkInk } from "@/lib/figureTrend";
@@ -59,9 +59,9 @@ export function IndexFigures({ figures, className }: { figures: IndexFigure[]; c
           label={f.label}
           value={
             f.href ? (
-              <Link href={f.href} className="link -my-2.5 inline-flex min-h-11 items-center">
+              <IntentLink href={f.href} className="link -my-2.5 inline-flex min-h-11 items-center">
                 {f.value}
-              </Link>
+              </IntentLink>
             ) : (
               f.value
             )

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -88,9 +88,9 @@ export function Tile({
       )}{" "}
       {more ? (
         <p className="mt-4">
-          <Link href={more.href} className="link inline-flex min-h-[44px] items-center text-base font-semibold">
+          <IntentLink href={more.href} className="link inline-flex min-h-[44px] items-center text-base font-semibold">
             {keepWhole(more.label)}
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       {action ? <div className="mt-5">{action}</div> : null}

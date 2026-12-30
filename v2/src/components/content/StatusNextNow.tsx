@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SplitStrip } from "@/components/uscis/NextStatuses";
@@ -41,9 +41,9 @@ export async function StatusNextNow({ status }: { status: string }) {
     return (
       <p className="my-6 text-base text-muted-foreground">
         {"What came next can't be read right now. It's on "}
-        <Link href={href} className="link font-bold">
+        <IntentLink href={href} className="link font-bold">
           {keepWhole(`the page for “${status}”`)}
-        </Link>
+        </IntentLink>
         .
       </p>
     );
@@ -81,9 +81,9 @@ export async function StatusNextNow({ status }: { status: string }) {
       </ol>{" "}
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         {`${formatInt(entry.moves)} cases, ${formatAsOf(doc.from) ?? doc.from} to ${formatAsOf(doc.as_of) ?? doc.as_of}.`}{" "}
-        <Link href={href} className="link relative after:absolute after:inset-x-0 after:-inset-y-3">
+        <IntentLink href={href} className="link relative after:absolute after:inset-x-0 after:-inset-y-3">
           See your form&apos;s own
-        </Link>
+        </IntentLink>
       </p>
     </figure>
   );

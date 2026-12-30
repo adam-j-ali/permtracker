@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
@@ -253,9 +253,9 @@ export function ChartTips({
                 Open {shown.name}
               </a>
             ) : (
-              <Link href={shown.href} tabIndex={-1} className="chart-tip-open">
+              <IntentLink href={shown.href} tabIndex={-1} className="chart-tip-open">
                 Open {shown.name}
-              </Link>
+              </IntentLink>
             )
           ) : shown.pinned === "touch" && onOpen ? (
             <button type="button" tabIndex={-1} className="chart-tip-open" onClick={() => open(activeRef.current)}>

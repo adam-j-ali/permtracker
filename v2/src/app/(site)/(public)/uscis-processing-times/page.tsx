@@ -23,7 +23,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { searchOn } from "@/lib/search/switch";
@@ -292,11 +292,11 @@ export default async function UscisProcessingTimesPage() {
                 {leadForms.map((f) => (
                   <Fragment key={f.form}>
                     <li className="border-b-2 border-r-2 border-border bg-card">
-                      <Link href={`/uscis-processing-times/${f.slug}`} prefetch={false} className="flex h-full min-h-16 flex-col px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                      <IntentLink href={`/uscis-processing-times/${f.slug}`} prefetch={false} className="flex h-full min-h-16 flex-col px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                         <span className="whitespace-nowrap font-mono text-sm">{f.form}</span>{" "}
                         <span className="whitespace-nowrap font-heading text-base font-bold leading-snug tabular-nums">{f.figure.text}</span>{" "}
                         <span className="text-sm leading-snug text-soft">{f.figure.says}</span>
-                      </Link>
+                      </IntentLink>
                     </li>{" "}
                   </Fragment>
                 ))}
@@ -548,9 +548,9 @@ export default async function UscisProcessingTimesPage() {
                                     <td className="px-4 py-1.5 font-mono font-bold max-sm:align-top min-[360px]:max-sm:w-1/2">
                                       {/* A form with no page of its own opens its quarters in the search. */}
                                       {searchOn() && !FORM_PAGES.some((f) => f.form === r.form) ? (
-                                        <Link href={searchRows("uscis-form-quarters", { form: r.form })} className={cn(ROW_LINK, "whitespace-nowrap")}>
+                                        <IntentLink href={searchRows("uscis-form-quarters", { form: r.form })} className={cn(ROW_LINK, "whitespace-nowrap")}>
                                           {r.form}
-                                        </Link>
+                                        </IntentLink>
                                       ) : (
                                         r.form
                                       )}{" "}
@@ -583,9 +583,9 @@ export default async function UscisProcessingTimesPage() {
                                                 its DACA page
                                               </a>{" "}
                                               says (last updated January 24, 2025).{" "}
-                                              <Link href="/daca" className="link">
+                                              <IntentLink href="/daca" className="link">
                                                 When to file a DACA renewal
-                                              </Link>
+                                              </IntentLink>
                                               .
                                             </>
                                           ) : (
@@ -636,54 +636,54 @@ export default async function UscisProcessingTimesPage() {
         <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/tools/uscis-case-inquiry" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/tools/uscis-case-inquiry" className="link inline-flex min-h-11 items-center">
               Your own case on the calendar, and the day you can ask USCIS
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/guides/uscis-processing-times-median-vs-80-percent" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/guides/uscis-processing-times-median-vs-80-percent" className="link inline-flex min-h-11 items-center">
               Median or 80 percent: which USCIS processing time is which
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/premium-processing" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/premium-processing" className="link inline-flex min-h-11 items-center">
               Premium processing by form: days, fee and refund
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/tools/which-uscis-form" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/tools/which-uscis-form" className="link inline-flex min-h-11 items-center">
               Which form do I need
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/uscis-filing-fees" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-filing-fees" className="link inline-flex min-h-11 items-center">
               What USCIS charges to file each form
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/uscis-form-editions" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-form-editions" className="link inline-flex min-h-11 items-center">
               Which form edition USCIS takes
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-485 by field office"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/green-card-timelines" className="link inline-flex min-h-11 items-center">
               Timelines people shared, by step and by office
-            </Link>
+            </IntentLink>
           </li>{" "}
           <li>
-            <Link href={shareTimelineHref({ route: null, basis: "employment" })} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={shareTimelineHref({ route: null, basis: "employment" })} className="link inline-flex min-h-11 items-center">
               Add your dates to those timelines
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </section>

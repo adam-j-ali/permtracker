@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { formatMonth } from "@/lib/dolFormat";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -19,15 +20,7 @@ const FIRST = 5;
  */
 
 
-function monthYear(iso: string | null): string | null {
-  const m = iso ? /^(\d{4})-(\d{2})/.exec(iso) : null;
-  if (!m) return null;
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
+const monthYear = (iso: string | null): string | null => formatMonth(iso?.slice(0, 7));
 
 function Column({ label, noun, line }: { label: string; noun: string; line: FirmProgramLine }) {
   const from = monthYear(line.firstDecided);

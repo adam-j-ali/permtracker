@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { LiveTag } from "@/components/data/LiveTag";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -147,9 +147,9 @@ export async function MasterSearchPage() {
             <p>
               A DOL case number opens that case&apos;s page, which asks DOL live and shows each source side by side. A
               USCIS receipt opens the{" "}
-              <Link href="/uscis-case-status" className="link">
+              <IntentLink href="/uscis-case-status" className="link">
                 receipt lookup
-              </Link>
+              </IntentLink>
               : receipts aren&apos;t listed here. Every filter, sort and view is in the page&apos;s address, so copying it
               shares exactly this search.
             </p>
