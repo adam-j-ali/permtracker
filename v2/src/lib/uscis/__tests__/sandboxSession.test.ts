@@ -292,7 +292,7 @@ describe("the wiring", () => {
     const imports = [...page.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
     expect(imports).toEqual([
       "@phosphor-icons/react/ssr",
-      "next/link",
+      "@/components/ui/intent-link",
       "@/components/tools/UscisReceiptForm",
       "@/components/tools/UscisStatusResult",
       "@/lib/uscis/receipt",
