@@ -21,6 +21,7 @@ import { IOE_NUMBERS } from "@convex/lib/receiptWords";
 import { SITE_URL } from "@/lib/constants/site";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
+import { I485_KINDS_LINE, mixesKinds } from "@/lib/i485Kinds";
 import { lineSeries, quarterSlots, slotShort, type FormPage, type FormQuarterRow } from "@/lib/uscisForms";
 import { isCurrent, paperOffice, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
@@ -156,6 +157,8 @@ export interface FormMonthShare {
   basis: string;
   /** For a form whose months mix kinds: that they do, and the page's figures for one kind (`sampleMix`). */
   mix: SampleMix | null;
+  /** For an I-485 month from the break on: that many of its open cases are refugee, asylum and Cuban (lib/i485Kinds). */
+  kinds: string | null;
   /** The page marked at this month. */
   path: string;
   url: string;
@@ -205,7 +208,8 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
     : `Counted over ${cases}, a sample, as of ${day}.`;
   const path = formMonthPath(slug, row.month);
   const url = `${SITE_URL}${path}`;
-  const mixLines = mix ? [mix.note, mix.premium, mix.pointer].filter((l): l is string => Boolean(l)) : [];
+  const kinds = mixesKinds(form, row.month) ? I485_KINDS_LINE : null;
+  const mixLines = [mix?.note, mix?.premium, mix?.pointer, kinds].filter((l): l is string => Boolean(l));
 
   return {
     form,
@@ -219,6 +223,7 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
     range,
     basis,
     mix,
+    kinds,
     path,
     url,
     address: `permtracker.app${path}`,
@@ -229,6 +234,7 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
       mix?.note,
       mix?.premium,
       mix?.short,
+      kinds,
       "permtracker.app",
     ]
       .filter(Boolean)

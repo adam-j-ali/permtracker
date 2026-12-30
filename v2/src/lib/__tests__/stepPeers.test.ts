@@ -1,3 +1,4 @@
+import { I485_KINDS_LINE } from "@/lib/i485Kinds";
 import { describe, expect, it } from "vitest";
 
 import { petitionPostedKey, petitionPostedRow } from "../caseInquiry";
@@ -190,7 +191,7 @@ it("reads the filing month's share for the case's own form", () => {
   expect(monthStanding("perm", { eta9089FilingDate: "2025-10-04" }, { corpus, figures: null })).toBeNull();
   // Our sample's month: an answer is an approval or a denial, and an answer kept from before the open share was sent says nothing.
   const sampled = (open?: number) => ({ steps: { i485: { measured: { asOf: "2026-12-25", months: [{ month: "2026-06", counted: 38248, share: 0.32, low: 0.31, high: 0.33, open }] } } } }) as never;
-  expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled(0.6) })).toEqual({ who: "I-485s with IOE numbers filed in June 2026", share: 0.4, approved: 0.32, counted: 38248, whole: false });
+  expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled(0.6) })).toEqual({ who: "I-485s with IOE numbers filed in June 2026", share: 0.4, approved: 0.32, counted: 38248, whole: false, note: I485_KINDS_LINE });
   expect(monthStanding("adjustment", { i485FilingDate: "2026-06-22" }, { figures: sampled() })).toBeNull();
 });
 

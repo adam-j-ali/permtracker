@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { filedBefore, FILED_BEFORE_FORMS, roughCount } from "@/lib/filedBefore";
@@ -69,6 +70,7 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
           {`USCIS doesn't decide in filing order, so this isn't your place in line. It counts every kind of ${form}, as of the end of ${monthYear(r.asOf)}.`}
         </KeepWhole>
       </p>{" "}
+      <KindsBreakNote form={form} className="mt-3" />{" "}
       <details className="group/fold mt-2">
         <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold gap-1.5">How it&apos;s worked out{" "}<FoldCaret /></summary>{" "}
         <p className="text-base leading-relaxed">

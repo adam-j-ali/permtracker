@@ -2,6 +2,7 @@
  * Where a receipt stands among the cases USCIS received the same month, in a sentence (ReceiptFigures.cohort): said on
  * the home's peer line and on a case's own receipt, so the two never differ.
  */
+import { I485_KINDS_LINE, mixesKinds } from "@/lib/i485Kinds";
 import type { ReceiptFigures, ShownStatus } from "@/lib/myReceipts";
 import { progressShare } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
@@ -23,5 +24,5 @@ export const standingOf = (shown: Pick<ShownStatus, "grp" | "status">): PeerStan
 /** The month's line for a receipt. `form` names the month's cases. */
 export function receiptMonthLine(cohort: NonNullable<ReceiptFigures["cohort"]>, form: string, standing: PeerStanding | null): string {
   const month = monthYear(cohort.month) ?? cohort.month;
-  return `${progressShare(cohort.decided, cohort.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - cohort.decided, cohort.counted)}`;
+  return `${progressShare(cohort.decided, cohort.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - cohort.decided, cohort.counted)}${mixesKinds(form, cohort.month) ? ` ${I485_KINDS_LINE}` : ""}`;
 }

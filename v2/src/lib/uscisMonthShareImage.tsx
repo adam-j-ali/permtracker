@@ -136,6 +136,8 @@ export async function generateFormMonthCard(card: FormMonthCard): Promise<Respon
 export function formMonthPictureElement(share: FormMonthShare) {
   const fractions = Object.fromEntries(share.parts.map((p) => [p.key, p.fraction]));
   const mix = share.mix;
+  // A line under the basis takes room, from a mixed form's note or an I-485 month's.
+  const noted = Boolean(mix || share.kinds);
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", backgroundColor: CARD_COLOR.paper, color: CARD_COLOR.ink, fontFamily: TEXT_FACE }}>
       <div
@@ -150,11 +152,11 @@ export function formMonthPictureElement(share: FormMonthShare) {
           justifyContent: "center",
         }}
       >
-        <Words text={share.title} size={mix ? 46 : 50} maxWidth={COLUMN} style={{ lineHeight: 1.06 }} />
-        <div style={{ display: "flex", marginTop: mix ? 24 : 32 }}>
-          <Bar fractions={fractions} height={mix ? 56 : 64} />
+        <Words text={share.title} size={noted ? 46 : 50} maxWidth={COLUMN} style={{ lineHeight: 1.06 }} />
+        <div style={{ display: "flex", marginTop: noted ? 24 : 32 }}>
+          <Bar fractions={fractions} height={noted ? 56 : 64} />
         </div>
-        <div style={{ display: "flex", marginTop: mix ? 24 : 32 }}>
+        <div style={{ display: "flex", marginTop: noted ? 24 : 32 }}>
           {share.parts.map((p) => (
             <div key={p.key} style={{ display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, paddingRight: 16 }}>
               <div style={{ display: "flex", alignItems: "center" }}>
@@ -185,13 +187,14 @@ export function formMonthPictureElement(share: FormMonthShare) {
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", marginTop: mix ? 18 : 26, fontSize: mix ? 19 : 21, fontWeight: 500, color: CARD_COLOR.softInk }}>{share.basis}</div>
-        {mix ? (
+        <div style={{ display: "flex", marginTop: noted ? 18 : 26, fontSize: noted ? 19 : 21, fontWeight: 500, color: CARD_COLOR.softInk }}>{share.basis}</div>
+        {noted ? (
           // What the month mixes, on an ink rule so it reads as part of the figure, never as fine print.
           <div style={{ display: "flex", flexDirection: "column", marginTop: 12, paddingLeft: 14, borderLeft: `4px solid ${CARD_COLOR.ink}` }}>
-            <div style={{ display: "flex", fontSize: 19, fontWeight: 700, lineHeight: 1.3 }}>{mix.note}</div>
-            {mix.premium ? <div style={{ display: "flex", marginTop: 4, fontSize: 19, fontWeight: 500, lineHeight: 1.3 }}>{PREMIUM_SHORT}</div> : null}
-            {mix.short ? <div style={{ display: "flex", marginTop: 4, fontSize: 19, fontWeight: 500, lineHeight: 1.3 }}>{mix.short}</div> : null}
+            {share.kinds ? <div style={{ display: "flex", fontSize: 19, fontWeight: 700, lineHeight: 1.3 }}>{share.kinds}</div> : null}
+            {mix ? <div style={{ display: "flex", fontSize: 19, fontWeight: 700, lineHeight: 1.3 }}>{mix.note}</div> : null}
+            {mix?.premium ? <div style={{ display: "flex", marginTop: 4, fontSize: 19, fontWeight: 500, lineHeight: 1.3 }}>{PREMIUM_SHORT}</div> : null}
+            {mix?.short ? <div style={{ display: "flex", marginTop: 4, fontSize: 19, fontWeight: 500, lineHeight: 1.3 }}>{mix.short}</div> : null}
           </div>
         ) : null}
       </div>

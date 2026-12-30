@@ -5,6 +5,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { FiledBars } from "@/components/uscis/FiledBars";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
@@ -161,6 +162,7 @@ export function WhoseTurnNow({
       <p className="mt-4 text-sm text-muted-foreground">
         {`From ${formatInt(turn.counted)} approved cases whose filing month we know. Every kind of ${form} is counted together, so a busy filing month has more approvals. The newest ${FILED_BARS} months are shown one by one, and everything older is the first column.`}
       </p>{" "}
+      <KindsBreakNote form={form} className="mt-4" />{" "}
       {share && pace ? (
         <ShareLine
           quiet

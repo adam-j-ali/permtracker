@@ -233,6 +233,7 @@ export const ReceiptMonthsSchema = z
           .describe("One receipt month's figures for the form."),
       )
       .describe("Every receipt month the sample counted the form, newest first."),
+    note: z.string().optional().describe("Sent for the I-485: what to read into months from March 2025 on, which hold many more refugee, asylum and Cuban cases."),
     waitingOverAYear: z
       .looseObject({
         cases: count("Cases with IOE numbers filed over a year ago and still open, an estimate."),
