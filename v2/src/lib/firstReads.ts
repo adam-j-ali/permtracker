@@ -21,6 +21,7 @@ import { homeStepAsk, stepFiguresKey } from "@/lib/greenCard/stepAsk";
 import { firstReadKey, type FirstReads } from "@/lib/firstReadKey";
 import { sideOf, type Side } from "@/lib/audience";
 import { DRAWN, type Shape } from "@/lib/firstReadFields";
+import { softFail } from "@/lib/softRead";
 
 /** Past this the page is left to the browser's own queries, so a slow read never holds the page back. */
 const DEADLINE_MS = 800;
@@ -79,7 +80,8 @@ async function waitingStepFigures(answers: ReadonlyMap<string, unknown>): Promis
   if (!ask.timed) return {};
   const params = new URLSearchParams(ask.query);
   const figures = await Promise.race([
-    readStepFigures(stepFiguresRequest({ office: params.get("office"), basis: params.get("basis"), form: null, class: null })),
+    // A read that fails costs these figures alone, never the person's own first reads.
+    readStepFigures(stepFiguresRequest({ office: params.get("office"), basis: params.get("basis"), form: null, class: null })).catch(softFail("first-reads.steps", null)),
     new Promise<null>((resolve) => setTimeout(resolve, STEP_DEADLINE_MS, null)),
   ]);
   return figures ? { [stepFiguresKey(ask.query)]: figures } : {};
