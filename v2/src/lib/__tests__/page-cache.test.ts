@@ -48,7 +48,8 @@ const files = (dir: string) =>
 function cache({ copy = "blue", build = 1, env = {} }: Release = {}): Cache {
   const dist = distOf(build);
   fs.mkdirSync(dist, { recursive: true });
-  fs.writeFileSync(path.join(dist, "../BUILD_ID"), `build-${build}`);
+  // The same for every release, as Next writes it once a site names its releases itself.
+  fs.writeFileSync(path.join(dist, "../BUILD_ID"), "build-of-every-release");
   fs.utimesSync(path.join(dist, "../BUILD_ID"), build * 1000, build * 1000);
   fs.writeFileSync(path.join(dist, "../required-server-files.json"), JSON.stringify({ config: { deploymentId: `release-${build}` } }));
   for (const [name, value] of Object.entries({ PAGE_CACHE_DIR: copy && kept, PAGE_CACHE_COPY: copy, WITHHELD_FIRMS: "a", ...env })) vi.stubEnv(name, value);
@@ -185,6 +186,14 @@ describe("a page an earlier release drew", () => {
     await save(cache());
     await save(cache(next), (await read(cache(next)))!.value);
     expect(files(kept)).toEqual([`blue${key("APP_PAGE")}.zst`]);
+  });
+
+  it("is never taken for this release's own, in the same half of the store two releases on", async () => {
+    await save(cache());
+    restart();
+    const page = await read(cache({ copy: "blue", build: 3 }));
+    expect(page?.value?.headers).toMatchObject({ "x-nextjs-deployment-id": "release-1" });
+    expect(String(page?.value?.rscData)).toBe('0:{"b":"release-1"}\n');
   });
 
   it("is never handed back to an earlier release", async () => {

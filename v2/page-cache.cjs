@@ -88,14 +88,15 @@ function packedFile(slot, key) {
 let build;
 
 /**
- * This build: its name, when it was made (a page is only handed on forwards, never back from a release still being
- * checked) and the id its answers carry. Read once: Next makes a cache for every request.
+ * This build: when it was made (a page is only handed on forwards, never back from a release still being checked) and
+ * its release's id, which its answers carry. Next gives every build of a site with such an id the same BUILD_ID, so the
+ * release's id alone says whose page it is. Read once: Next makes a cache for every request.
  */
 function buildOf(serverDistDir) {
   if (build) return build;
   const file = path.join(serverDistDir, "..", "BUILD_ID");
   const { config } = JSON.parse(fs.readFileSync(path.join(serverDistDir, "..", "required-server-files.json"), "utf8"));
-  build = { id: fs.readFileSync(file, "utf8").trim(), at: Math.floor(fs.statSync(file).mtimeMs), deployment: config.deploymentId };
+  build = { at: Math.floor(fs.statSync(file).mtimeMs), deployment: config.deploymentId };
   return build;
 }
 
@@ -287,7 +288,7 @@ class PageCache extends FileSystemCache {
   async drawnHere(key, ctx) {
     if (!FileSystemCache.memoryCache?.get(key)) {
       const page = await readPacked(SLOT, key);
-      if (page?.build.id === this.build.id) {
+      if (page && page.build.deployment === this.build.deployment) {
         FileSystemCache.memoryCache?.set(key, page.entry);
         return areTagsExpired(tagsOf(page.entry), page.entry.lastModified) ? null : page.entry;
       }
