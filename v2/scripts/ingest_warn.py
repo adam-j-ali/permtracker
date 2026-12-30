@@ -52,6 +52,7 @@ from collections import Counter
 from collections.abc import Callable
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import warn_history  # noqa: E402
 import warn_states  # noqa: E402
 from entity_identity import SpacedKeyMap, entity_key, program_key  # noqa: E402
 from lib_db import (  # noqa: E402
@@ -662,10 +663,58 @@ def prune_plan(held: list[tuple[str, str, str]], rows: list[dict]) -> tuple[list
     return sorted(i for i, _, _ in in_range if i not in ids), coverage
 
 
+def held_rows(db: Database, state: str) -> list[dict]:
+    """A state's stored notices, as much of each as telling two files' copies apart needs."""
+    cols = ("id", "company", "notice_date", "employer_slug", "source_url", "effective_date", "site")
+    try:
+        found = query_rows(db, f"SELECT {', '.join(cols)} FROM warn_notices WHERE state = ?", [state])
+    except RuntimeError as exc:
+        if "no such table" not in str(exc).lower():
+            raise
+        return []
+    return [dict(zip(cols, r)) for r in found]
+
+
+def is_history(row: dict, state: str) -> bool:
+    return warn_history.is_history(state, str(row.get("source_url") or ""), NY_PAGE)
+
+
+def delete_notices(db: Database, ids: list[str]) -> None:
+    for i in range(0, len(ids), 200):
+        chunk = ids[i:i + 200]
+        db.execute(f"DELETE FROM warn_notices WHERE id IN ({','.join('?' * len(chunk))})", chunk)
+
+
+def drop_doubled_history(db: Database, rows: list[dict], state: str, moved: Counter | None = None) -> int:
+    """A notice the current file holds is kept once: the finished year's copy of it goes."""
+    history = [h for h in held_rows(db, state) if is_history(h, state)]
+    ids = warn_history.doubles(history, rows, cover_key)
+    if not ids:
+        return 0
+    if moved is not None:
+        for h in history:
+            if h["id"] in ids and h["employer_slug"]:
+                moved[str(h["employer_slug"])] += 1
+    delete_notices(db, sorted(ids))
+    log(f"{state}: dropped {len(ids)} finished-year rows the current file also holds")
+    return len(ids)
+
+
+def not_already_held(db: Database, rows: list[dict], state: str) -> list[dict]:
+    """A finished year's rows, without any the current file has already stored."""
+    current = [h for h in held_rows(db, state) if not is_history(h, state)]
+    ids = warn_history.doubles(rows, current, cover_key)
+    if ids:
+        log(f"{state}: {len(ids)} finished-year rows left out, held from the current file")
+    return [r for r in rows if r["id"] not in ids]
+
+
 def prune(db: Database, rows: list[dict], state: str, moved: Counter | None = None) -> int:
-    """Delete the notices a snapshot load no longer lists; `moved` counts the pages they leave, as in write()."""
-    found = query_rows(db, "SELECT id, company, notice_date, employer_slug FROM warn_notices WHERE state = ?", [state])
-    held = [tuple(r[:3]) for r in found]
+    """Delete the notices a snapshot load no longer lists; `moved` counts the pages they leave, as in write().
+
+    Finished years are another source's rows: a current file never prunes them."""
+    found = [h for h in held_rows(db, state) if not is_history(h, state)]
+    held = [(h["id"], h["company"], h["notice_date"]) for h in found]
     stale, coverage = prune_plan(held, rows)
     if not stale:
         if coverage < PRUNE_MIN_COVERAGE:
@@ -674,12 +723,10 @@ def prune(db: Database, rows: list[dict], state: str, moved: Counter | None = No
         return 0
     if moved is not None:
         gone = set(stale)
-        for r in found:
-            if r[0] in gone and r[3]:
-                moved[str(r[3])] += 1
-    for i in range(0, len(stale), 200):
-        chunk = stale[i:i + 200]
-        db.execute(f"DELETE FROM warn_notices WHERE id IN ({','.join('?' * len(chunk))})", chunk)
+        for h in found:
+            if h["id"] in gone and h["employer_slug"]:
+                moved[str(h["employer_slug"])] += 1
+    delete_notices(db, stale)
     log(f"{state}: pruned {len(stale)} rows the source no longer lists (coverage {coverage:.0%})")
     return len(stale)
 
@@ -777,7 +824,8 @@ def _texas_sheets(this_year: int | None) -> tuple[list[dict], list[str]]:
 
 
 STATES: dict[str, dict] = {
-    "ca": {"name": "California", "page": CA_PAGE, "days": 21, "load": lambda f: parse_california(open(f, "rb").read() if f else fetch(CA_URL))},
+    "ca": {"name": "California", "page": CA_PAGE, "days": 21, "load": lambda f: parse_california(open(f, "rb").read() if f else fetch(CA_URL)),
+           "history": warn_history.load_california},
     # Texas is dated by its newest notice from either source. Its budget is
     # the longest wait between two notices from July 2024 (19 days), plus the
     # Archive's longest gap between captures of the spreadsheet since August
@@ -789,7 +837,7 @@ STATES: dict[str, dict] = {
     # "Date Posted": it posts notices about two months after their notice
     # date, so a notice-date stamp would never read fresh.
     "ny": {"name": "New York", "page": NY_PAGE, "days": 21, "snapshot": True, "stamp": "posted_date",
-           "load": lambda f: load_new_york(f)},
+           "load": lambda f: load_new_york(f), "history": warn_history.load_new_york},
     "wa": {"name": "Washington", "page": WA_PAGE, "days": 21, "load": lambda f: load_washington(f)},
     # Every other state that publishes its notices for a script to read.
     **warn_states.STATES,
@@ -841,14 +889,14 @@ def stamp_date(d: str) -> str:
 OFFLINE: dict[str, str] = {}
 
 
-def load_state(st: str, from_file: str | None) -> tuple[list[dict], str]:
+def load_state(st: str, from_file: str | None, read: str = "load") -> tuple[list[dict], str]:
     """One state's rows and how the read went: "ok"; "none" when the state's own
     search says it has nothing in the window; "down" when its site was down or
     refusing (its freshness row is the alarm); "failed" when the read broke or
     found nothing, which is ours to fix. One state's trouble never costs the others."""
     name = STATES[st]["name"]
     try:
-        rows = STATES[st]["load"](from_file)
+        rows = STATES[st][read](from_file)
     except NoneSince as e:
         log(f"{name}: {e}; nothing to write")
         return [], "none"
@@ -940,11 +988,16 @@ def main() -> int:
     ap.add_argument("--runner", choices=["all", "github", "server"], default="all",
                     help="only the states read where this runs (a state's \"runner\", github unless it says server)")
     ap.add_argument("--from-file", help="parse this file instead of fetching; needs --state")
+    ap.add_argument("--history", action="store_true",
+                    help="load the finished years a state no longer prints in its current file (--state ca or ny); "
+                         "once, never on a schedule")
     ap.add_argument("--detail-cap", type=int, default=warn_states.JC_DETAIL_CAP,
                     help="notice pages a job-center state may ask for in this run")
     a = ap.parse_args()
     if a.from_file and a.state == "all":
         ap.error("--from-file needs one --state")
+    if a.history and not STATES.get(a.state, {}).get("history"):
+        ap.error("--history needs --state " + " or ".join(st for st, v in STATES.items() if v.get("history")))
     warn_states.JC_DETAIL_CAP = a.detail_cap
     started = time.time()
     wanted = list(STATES) if a.state == "all" else [a.state]
@@ -954,6 +1007,8 @@ def main() -> int:
     # each other in the health check, and only a run of every state stamps the dataset-wide row.
     script = ("ingest_warn.py" if a.runner != "server" else "ingest_warn.py:server") if a.state == "all" \
         else f"ingest_warn.py:{a.state}"
+    if a.history:
+        script = f"ingest_warn.py:{a.state}-history"
     every_state = a.state == "all" and a.runner != "server"
     db = None if a.parse_only else Database()
     warn_states.HELD["lookup"] = held_lookup(db) if db is not None else None
@@ -963,7 +1018,7 @@ def main() -> int:
     quiet: list[str] = []         # the state answered that it has nothing in the window
     for st in wanted:
         t0 = time.time()
-        rows, outcome = load_state(st, a.from_file)
+        rows, outcome = load_state(st, a.from_file, "history" if a.history else "load")
         if outcome != "ok":
             {"down": unreachable, "failed": failed, "none": quiet}[outcome].append(st)
             continue
@@ -997,7 +1052,14 @@ def main() -> int:
     written = pruned = 0
     moved: Counter = Counter()
     for st, rows in parsed.items():
+        if a.history:
+            rows = parsed[st] = not_already_held(db, rows, st.upper())
         written += write(db, rows, st.upper(), moved)
+        if not a.history and STATES[st].get("history"):
+            pruned += drop_doubled_history(db, rows, st.upper(), moved)
+        # Finished years are loaded once, so they stamp nothing: the state's row stays dated by its current file.
+        if a.history:
+            continue
         if STATES[st].get("snapshot"):
             pruned += prune(db, rows, st.upper(), moved)
         # One freshness row per state, stamped only when that state wrote, so
