@@ -5,14 +5,14 @@ import { cache } from "react";
 import { one, rows } from "./client";
 import { beforeFirstLoad } from "./firstLoad";
 import { isWithheldQuery, withheldBySlug } from "../privacy/withheld";
-import { newestAnswer, parseLayoffDoc, type EmployerLayoffAnswer, type LayoffDoc } from "@/lib/layoffDisclosures";
+import { LAYOFF_DOC, newestAnswer, parseLayoffDoc, type EmployerLayoffAnswer, type LayoffDoc } from "@/lib/layoffDisclosures";
 
 /**
  * perm_docs['layoff_disclosures'], as build_layoff_disclosures.py writes it. A
  * failed read throws, so the page keeps its last good render; no doc yet is null.
  */
 export const getLayoffDisclosures = cache(async (): Promise<LayoffDoc | null> => {
-  const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'layoff_disclosures'");
+  const r = await one<{ json: string }>(`SELECT json FROM perm_docs WHERE key = '${LAYOFF_DOC}'`);
   const doc = r ? parseLayoffDoc(JSON.parse(String(r.json))) : null;
   if (!doc) return null;
   // Stored at the last PERM load, so a name withheld since then is left out of its lists here.

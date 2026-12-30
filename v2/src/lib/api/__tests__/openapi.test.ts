@@ -208,7 +208,7 @@ describe("every operation is described in full", () => {
 
   it("says who may call each one: a key by default, none for the keyless four", () => {
     const keyless = ops.filter(({ op }) => (op as unknown as { security?: unknown[] }).security?.length === 0).map(({ op }) => op.operationId).sort();
-    expect(keyless).toEqual(["getHealth", "lookupAnswer", "lookupEmployer", "lookupSoc"]);
+    expect(keyless).toEqual(["getHealth", "lookupAnswer", "lookupEmployer", "lookupSoc", "lookupUscisForm"]);
     expect(Object.keys(doc.components.securitySchemes).sort()).toEqual(["apiKeyHeader", "bearer"]);
   });
 

@@ -38,6 +38,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   lookupEmployer: { js: "lookupEmployer", py: "lookup_employer" },
   lookupSoc: { js: "lookupSoc", py: "lookup_soc" },
   lookupAnswer: { js: "lookupAnswer", py: "lookup_answer" },
+  lookupUscisForm: { js: "uscisForm", py: "uscis_form" },
   getReceiptBlocks: { js: "receiptBlocks", py: "receipt_blocks" },
   getReceiptBlock: { js: "receiptBlock", py: "receipt_block" },
   getCases: { js: "cases", py: "cases" },

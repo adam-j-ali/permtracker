@@ -46,6 +46,17 @@ const N400_DAY: ResultLink = { href: "/tools/n400-early-filing", label: "Your fi
 
 export const START = "goal";
 
+/** The day USCIS's pages for every result were read. */
+export const CHOOSER_READ = "2026-12-26";
+
+export const CHOOSER_LIMITS = [
+  "Whether you qualify. A form being the right one doesn't mean USCIS will approve it.",
+  "Every exception. The form's instructions have them, and an attorney can read yours.",
+] as const;
+
+/** The note on who to ask, saying "attorney" once. */
+export const attorneyNote = (why: string) => (why.includes("attorney") ? why : `${why} An attorney can check yours.`);
+
 export const QUESTIONS: readonly Question[] = [
   {
     id: "goal",

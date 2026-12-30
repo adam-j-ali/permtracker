@@ -9,10 +9,8 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
-import { PRESENCE_STOPS, unlawfulPresence, type PresenceInput, type PresenceResult, type PresenceStop } from "@/lib/unlawfulPresence";
-import { longDate, weekdayName } from "@convex/lib/months";
+import { PRESENCE_NOTES, PRESENCE_STOPS, presenceAnswer, unlawfulPresence, type PresenceInput, type PresenceStop } from "@/lib/unlawfulPresence";
 
 /**
  * Whether the 3 or 10-year unlawful presence bar applies, from two dates. The rules, their sources and what gets no
@@ -20,7 +18,6 @@ import { longDate, weekdayName } from "@convex/lib/months";
  * these" as an answer, before any date shows. Nothing typed here leaves the reader's browser.
  */
 
-const dated = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
 const TICK_ROW =
   "flex min-h-11 cursor-pointer items-center gap-3 border-2 border-foreground bg-card px-3 py-2 text-base hover:bg-accent has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:checked]:hover:bg-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2";
 const TICK = "size-5 shrink-0 accent-primary-foreground";
@@ -34,50 +31,6 @@ const LEFT = [
   { value: "no", label: "No" },
   { value: "yes", label: "Yes" },
 ] as const;
-
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
-/** The verdict in one line, then what it means. */
-function answer(r: PresenceResult, left: string | null): { verdict: string; more: string[] } | null {
-  if (r.kind === "error") return null;
-  if (r.kind === "attorney") return { verdict: "Ask an immigration attorney. We can't give you a date.", more: r.why };
-  if (r.kind === "close")
-    return {
-      verdict: `Too close to ${r.line} to call. Ask an immigration attorney.`,
-      more: [`We count ${days(r.days)}. The rules don't say whether your last day counts, and USCIS's own examples differ by a day or two.`],
-    };
-  if (r.kind === "none")
-    return left
-      ? { verdict: "From these dates, neither bar applies.", more: [`We count ${days(r.days)} of unlawful presence. The 3-year bar takes more than 180.`] }
-      : {
-          verdict: r.days === 0 ? "You have no unlawful presence yet, from these dates." : `You have ${days(r.days)} of unlawful presence so far.`,
-          more: [
-            `It passes 180 days on ${dated(r.passes180)}. Leaving after that brings the 3-year bar.`,
-            "Don't plan to the last day: USCIS's own examples count a day or two differently.",
-          ],
-        };
-  if (r.through === null)
-    return {
-      verdict: `Leaving the US now would bring the ${r.years}-year bar.`,
-      more: [
-        `We count ${days(r.days)} of unlawful presence so far. The ${r.years} years start the day you leave, even on advance parole.`,
-        ...(r.years === 3 ? [`From about ${longDate(r.oneYear)}, it would be 10 years.`] : []),
-        "Talk to an immigration attorney before you leave. Some people can ask for a waiver first, on Form I-601A.",
-      ],
-    };
-  return r.over
-    ? {
-        verdict: `The ${r.years}-year bar ended on ${longDate(r.through)}.`,
-        more: [`We count ${days(r.days)} of unlawful presence. This stay no longer bars you, unless you applied before that day.`],
-      }
-    : {
-        verdict: `The ${r.years}-year bar applies through ${longDate(r.through)}.`,
-        more: [
-          `We count ${days(r.days)} of unlawful presence. Until then, you'd need a waiver for a visa, for entry or for a green card.`,
-          "The years keep running wherever you are. An application you file before they end stays barred, even if it's decided later.",
-        ],
-      };
-}
 
 export function UnlawfulPresenceCalculator() {
   const ids = { from: useId(), fromHint: useId(), left: useId(), list: useId() };
@@ -94,7 +47,7 @@ export function UnlawfulPresenceCalculator() {
   const worked = unlawfulPresence({ cameIn, from, left, stops, today });
   // A date's own mistake is said at once; an answer waits for the list.
   const r = worked?.kind === "error" || checked ? worked : null;
-  const said = r ? answer(r, left) : null;
+  const said = r ? presenceAnswer(r, left) : null;
 
   const ruler =
     r?.kind === "bar" && r.through !== null && left
@@ -197,16 +150,7 @@ export function UnlawfulPresenceCalculator() {
         <DateRuler className="mt-6" from={null} to={null} fromLabel="From" toLabel="Until" emptyHint={worked ? "Answer the list above" : "Enter your dates"} />
       )}{" "}
       <div className="mt-4">
-        <RuleNotes
-          items={[
-            "INA 212(a)(9)(B)(i)(I): more than 180 days but less than 1 year of unlawful presence, then leaving, bars a person for 3 years from the day they left.",
-            "INA 212(a)(9)(B)(i)(II): one year or more bars a person for 10 years from the day they left.",
-            "INA 212(a)(9)(C): more than 1 year in all, over any number of stays, then coming back or trying to without being admitted, is a permanent bar. After 10 years outside the US, a person can ask permission to apply again.",
-            "USCIS Policy Manual, volume 8, part O, chapter 5: the 3 and 10-year bars count one stay at a time, from April 1, 1997 on.",
-            "USCIS Policy Manual, volume 8, part O, chapter 6: the 3 or 10 years start the day a person leaves and run without a break, in or out of the US.",
-            "Adjudicator's Field Manual, chapter 40.9.2(b)(1)(E): after an I-94 with an end date, the count starts the next day.",
-          ]}
-        />
+        <RuleNotes items={[...PRESENCE_NOTES]} />
       </div>
     </div>
   );

@@ -12,12 +12,23 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { ANNUAL_FEE, ASYLUM_RULES, COURT_ANNUAL_FEE, FEE_PENALTIES_ON_HOLD, annualFeeDue, asylumClock, clockDays, renewFrom } from "@/lib/asylumClock";
+import { ASYLUM_RULES, COURT_ANNUAL_FEE, annualFeeDue, asylumClock, renewFrom } from "@/lib/asylumClock";
+import {
+  ANNUAL_FEE_DUE_LEAD,
+  ANNUAL_FEE_DUE_TAIL,
+  ASYLUM_CLOCK_NOTES,
+  RESTARTS,
+  USCIS_CLOCK,
+  clockMarks,
+  datedDay,
+  renewalWords,
+  runningLines,
+  stoppedWords,
+  type DayLine,
+} from "@/lib/asylumClockWords";
 import { asylumCourtClock } from "@/lib/asylumCourtClock";
 import { readerToday } from "@/lib/readerToday";
-import { daysBetween } from "@/lib/time";
 import { asylumCourtProblems } from "@convex/lib/asylumCourt";
-import { longDate, weekdayName } from "@convex/lib/months";
 
 /**
  * The asylum work permit clock: when Form I-765 may be filed and a card issued. The rules and their sources are in
@@ -26,7 +37,6 @@ import { longDate, weekdayName } from "@convex/lib/months";
  */
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const dated = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
 const INPUT =
   "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
@@ -51,20 +61,31 @@ const RECOMMENDED = [
 type Where = (typeof WHERE)[number]["value"];
 type Reading = (typeof READING)[number]["value"];
 
-/** What restarts a stopped clock, in each office's own words (the USCIS notice of 8/2026; EOIR OPPM 25-01). */
-const RESTARTS: Record<Where, string> = {
-  uscis:
-    "A clock USCIS stopped for a delay you caused restarts when you go to the appointment it was waiting for: the rescheduled " +
-    "fingerprint visit or interview, or the interview at your new asylum office. A missed decision pick-up stays stopped until " +
-    "your first immigration court hearing.",
-  court:
-    "A court clock stopped at a hearing restarts at your next hearing, if the reason the judge records for that hearing is one " +
-    "that runs the clock. A delay caused by the government or the court runs it; asking for more time to prepare, or to find a " +
-    "lawyer, stops it.",
-};
+/** One sentence, its day in bold. */
+function Sentence({ line }: { line: DayLine }) {
+  return (
+    <>
+      <KeepWhole>{line.lead}</KeepWhole>
+      {line.day ? <b className="font-bold">{datedDay(line.day)}</b> : null}
+      {line.tail ? <KeepWhole>{line.tail}</KeepWhole> : null}
+    </>
+  );
+}
 
-const USCIS_CLOCK =
-  "USCIS's Case Status Online, with your I-589 receipt number, says whether the clock is stopped, and the days on it when it stopped.";
+function Renewal({ words: { head, body } }: { words: { head: string | null; body: string } }) {
+  return (
+    <p className="mt-3 text-base leading-relaxed">
+      {head ? (
+        <>
+          <b className="font-bold">
+            <KeepWhole>{head}</KeepWhole>
+          </b>{" "}
+        </>
+      ) : null}
+      <KeepWhole>{body}</KeepWhole>
+    </p>
+  );
+}
 
 export function AsylumClockCalculator() {
   const ids = { filed: useId(), filedHint: useId(), days: useId(), ends: useId(), endsHint: useId() };
@@ -117,10 +138,7 @@ export function AsylumClockCalculator() {
   const feeDue = ok ? annualFeeDue(filed, today) : null;
   const renewal = DATE_RE.test(cardEnds) ? renewFrom(cardEnds) : null;
   const error = problem ?? r?.error;
-  // Day 150 and day 180. Once passed, the day is known only where nothing ever stopped the clock since the filing day.
-  const neverStopped = !!ok?.running && ok.days === daysBetween(filed, today);
-  const reached = ok?.running && (neverStopped || ok.daysToCard > 0) ? clockDays(ok, today) : null;
-  const applyOn = !reached ? null : reached.applyOn >= today && ok?.canApplyNow ? today : neverStopped || reached.applyOn > today ? reached.applyOn : null;
+  const { applyOn, cardOn } = ok ? clockMarks(filed, ok, today) : { applyOn: null, cardOn: null };
   const noDayYet = !DATE_RE.test(filed)
     ? "Enter your filing date"
     : error
@@ -207,7 +225,7 @@ export function AsylumClockCalculator() {
         className="mt-6"
         remind="Asylum work permit"
         from={ok ? filed : null}
-        to={reached?.cardOn ?? null}
+        to={cardOn}
         fromLabel="Filed"
         toLabel="A card can be issued from"
         today={today}
@@ -220,43 +238,19 @@ export function AsylumClockCalculator() {
         {!courtClock && ok?.running ? (
           <div className="mt-4 space-y-2 text-base leading-relaxed">
             <p>
-              <KeepWhole>{`Your clock is at ${ok.days} days. `}</KeepWhole>
-              {ok.canApplyNow ? (
-                <KeepWhole>{"You can file Form I-765 for a work permit now."}</KeepWhole>
-              ) : (
-                <>
-                  <KeepWhole>{"You can file Form I-765 from "}</KeepWhole>
-                  <b className="font-bold">{dated(ok.applyOn ?? today)}</b>
-                  <KeepWhole>{`, in ${ok.daysToApply} days.`}</KeepWhole>
-                </>
-              )}
+              {runningLines(ok, today)[0].map((l) => (
+                <Sentence key={l.lead} line={l} />
+              ))}
             </p>{" "}
             <p>
-              {ok.daysToCard === 0 ? (
-                <KeepWhole>
-                  {`The 180 days have run, so USCIS can issue the card, and has ${ASYLUM_RULES.decideWithinDays} days to decide once the I-765 is filed.`}
-                </KeepWhole>
-              ) : (
-                <>
-                  <KeepWhole>{"USCIS can issue the card from "}</KeepWhole>
-                  <b className="font-bold">{dated(ok.cardOn ?? today)}</b>
-                  <KeepWhole>{`, if the clock keeps running: ${ok.daysToCard} days from today.`}</KeepWhole>
-                </>
-              )}
+              <Sentence line={runningLines(ok, today)[1]} />
             </p>
           </div>
         ) : null}{" "}
         {!courtClock && ok && !ok.running ? (
           <div className="mt-4 space-y-2 text-base leading-relaxed">
             <p>
-              <KeepWhole>
-                {ok.daysToCard === 0
-                  ? `Your clock stopped at ${ok.days} days, past the 180. USCIS can issue the card once it decides the I-765.`
-                  : `Your clock is stopped at ${ok.days} days. Once it restarts, ` +
-                    (ok.daysToApply === 0
-                      ? `you can file Form I-765 at once, and a card can be issued ${ok.daysToCard} days later.`
-                      : `it's ${ok.daysToApply} days to filing Form I-765 and ${ok.daysToCard} to a card.`)}
-              </KeepWhole>
+              <KeepWhole>{stoppedWords(ok)}</KeepWhole>
             </p>{" "}
             <p className="text-soft">{RESTARTS[where]}</p>
           </div>
@@ -272,12 +266,9 @@ export function AsylumClockCalculator() {
             </span>
           ) : (
             <span>
-              <KeepWhole>{"The annual asylum fee next falls due on "}</KeepWhole>
-              <b className="font-bold">{dated(feeDue)}</b>
-              <KeepWhole>
-                {`, if the application is still pending: $${ANNUAL_FEE.dollars} in fiscal year ${ANNUAL_FEE.fiscalYear}, paid by the principal applicant ` +
-                  `only. USCIS sends a notice, and you have ${ASYLUM_RULES.feeNoticeDays} days from its date to pay. ${FEE_PENALTIES_ON_HOLD}`}
-              </KeepWhole>
+              <KeepWhole>{ANNUAL_FEE_DUE_LEAD}</KeepWhole>
+              <b className="font-bold">{datedDay(feeDue)}</b>
+              <KeepWhole>{ANNUAL_FEE_DUE_TAIL}</KeepWhole>
             </span>
           )}
         </p>
@@ -291,35 +282,11 @@ export function AsylumClockCalculator() {
           </p>
         </div>{" "}
         <div aria-live="polite">
-          {renewal ? (
-            <p className="mt-3 text-base leading-relaxed">
-              {cardEnds < today ? (
-                <KeepWhole>{`This card ended on ${dated(cardEnds)}. A renewal doesn't extend it, so working again waits for the new card, unless your status itself lets you work.`}</KeepWhole>
-              ) : (
-                <>
-                  <b className="font-bold">
-                    <KeepWhole>{renewal <= today ? "You can file the renewal now." : `USCIS suggests filing the renewal from ${dated(renewal)}.`}</KeepWhole>
-                  </b>{" "}
-                  <KeepWhole>
-                    {`${renewal <= today ? `USCIS suggests filing up to ${ASYLUM_RULES.renewWithinDays} days before the card ends.` : `That's ${ASYLUM_RULES.renewWithinDays} days before the card ends.`} A renewal doesn't extend the card, so it's good through ${dated(cardEnds)}.`}
-                  </KeepWhole>
-                </>
-              )}
-            </p>
-          ) : null}
+          {renewal ? <Renewal words={renewalWords(cardEnds, renewal, today)} /> : null}
         </div>
       </div>{" "}
       <div className="mt-4">
-        <RuleNotes
-          items={[
-            `8 CFR 208.7(a)(1)(i): Form I-765 may be filed no earlier than ${ASYLUM_RULES.applyAfterDays} days after a complete asylum application is received. An application rejected as incomplete never starts the clock.`,
-            `8 CFR 208.7(a)(1)(v): USCIS has ${ASYLUM_RULES.decideWithinDays} days to decide the I-765, and no card is issued before ${ASYLUM_RULES.cardAfterDays} days after the asylum application was filed.`,
-            "8 CFR 208.7(a)(2): any delay you ask for or cause isn't counted, a missed fingerprint appointment without good cause included. A missed interview or hearing can bar a work permit unless you show exceptional circumstances (8 CFR 208.7(a)(4)).",
-            "The clock counts calendar days. Neither the regulation nor USCIS says calendar or business days in so many words.",
-            "A 365-day wait was proposed on Feb 23, 2026 (91 FR 8616). It isn't final, so the 150 and 180 days still apply.",
-            `The annual asylum fee: 91 FR 22952 (Apr 29, 2026) and 8 CFR 208.3(c)(6). The $${ANNUAL_FEE.dollars} is USCIS's figure for fiscal year ${ANNUAL_FEE.fiscalYear} (91 FR 62540, ${longDate(ANNUAL_FEE.setOn)}). The penalties for not paying are on hold: Venezuelan Association of Massachusetts v. USCIS, 1:26-cv-13038 (D. Mass. Aug 5, 2026).`,
-          ]}
-        />
+        <RuleNotes items={[...ASYLUM_CLOCK_NOTES]} />
       </div>
     </div>
   );

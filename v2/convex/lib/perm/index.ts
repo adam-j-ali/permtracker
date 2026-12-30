@@ -285,6 +285,7 @@ export {
   type RetentionInput,
   type RetentionResult,
   // Changing jobs or losing one: the law in one place, and the check that applies it
+  JOB_CHANGE_LIMIT,
   JOB_CHANGE_RULES,
   GRACE_PERIOD_DAYS,
   ruleLine,

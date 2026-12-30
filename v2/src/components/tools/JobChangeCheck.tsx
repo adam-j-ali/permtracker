@@ -13,6 +13,7 @@ import {
 
 import {
   checkJobChange,
+  JOB_CHANGE_LIMIT,
   JOB_CHANGE_RULES,
   RETENTION_DAYS,
   type JobChangeAnswer as Answer,
@@ -255,8 +256,7 @@ export function JobChangeCheck({ className }: { className?: string }) {
       <div className="flex items-start gap-3 border-b-2 border-border bg-muted/40 p-4 sm:px-8">
         <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{" "}
         <p className="text-base leading-relaxed">
-          This matches your answers against the regulations&apos; own text. It isn&apos;t legal advice. USCIS decides on the
-          evidence whether a job is similar or a withdrawal came in time, and an immigration attorney reads that evidence.
+          {JOB_CHANGE_LIMIT}
         </p>
       </div>
 

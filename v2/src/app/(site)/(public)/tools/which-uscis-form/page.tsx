@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
-import { FormChooser, type FormInfo } from "@/components/tools/FormChooser";
+import { FormChooser } from "@/components/tools/FormChooser";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { CaveatFold } from "@/components/ui/note";
 import { PagePicture } from "@/components/ui/page-picture";
-import { FEE_GROUPS } from "@/lib/filingFees";
+import { CHOOSER_LIMITS } from "@/lib/formChooser";
+import { FORM_INFO } from "@/lib/formInfo";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
-import { feeWords } from "@/lib/uscisFormFacts";
 
 /** "Which USCIS form do I need": the rules are src/lib/formChooser.ts, the fees src/lib/filingFees.ts. */
 
@@ -26,15 +26,6 @@ export const metadata: Metadata = withSocialCard({
 
 export const dynamic = "force-static";
 
-const INFO: FormInfo = Object.fromEntries(
-  FEE_GROUPS.flatMap((g) => g.rows)
-    .filter((r) => r.href)
-    .map((r) => [
-      r.form,
-      { href: r.href!, fee: [...r.lines.map((l) => (l.what ? `${l.what}: ${feeWords(l)}.` : `${feeWords(l)}.`)), ...(r.plus ? [r.plus] : [])] },
-    ]),
-);
-
 export default function WhichUscisFormPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -48,13 +39,14 @@ export default function WhichUscisFormPage() {
       </header>
 
       <section className="mt-8" data-answer="">
-        <FormChooser info={INFO} />
+        <FormChooser info={FORM_INFO} />
       </section>
 
       <CaveatFold title="What this can't tell you" className="mt-12">
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
-          <li>Whether you qualify. A form being the right one doesn&apos;t mean USCIS will approve it.</li>{" "}
-          <li>Every exception. The form&apos;s instructions have them, and an attorney can read yours.</li>
+          {CHOOSER_LIMITS.map((limit) => (
+            <li key={limit}>{limit}{" "}</li>
+          ))}
         </ul>
       </CaveatFold>
 

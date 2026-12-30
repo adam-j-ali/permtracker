@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional, Sequence
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated",
                   "receipt.status_changed", "receipt_block.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
@@ -286,6 +286,11 @@ class PermTracker:
         numbers. No key needed."""
         return self.get("/lookup/answer", {"q": q}, needs_key=False)
 
+    def uscis_form(self, step: str = "goal") -> Answer:
+        """Which USCIS form to file, one question at a time: "goal" to start, then the step of the option that's
+        theirs. No key needed."""
+        return self.get("/lookup/form", {"step": step}, needs_key=False)
+
     def receipt_blocks(self, form: Optional[str] = None, near: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares in every online receipt block (IOE and five digits) that
         PERM Tracker's sample counts, each with a 95% margin. I-485 unless form says. near (a block)
@@ -362,7 +367,7 @@ class PermTracker:
     def calculate_date(self, calculation: str, **dates: object) -> Answer:
         """A filing date or deadline from your own dates, by the site's calculator rules: perm_filing, pwd_validity,
         perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing, citizenship_trips,
-        work_permit_extension, annual_asylum_fee or cspa_age. dates takes that calculation's parameters, such as
+        work_permit_extension, annual_asylum_fee, asylum_clock, unlawful_presence, job_change or cspa_age. dates takes that calculation's parameters, such as
         determined="2026-03-10". cspa_age takes a date of birth, so its dates go in a POST's body, never the address.
         A calculated estimate, not legal advice."""
         if calculation == "cspa_age":

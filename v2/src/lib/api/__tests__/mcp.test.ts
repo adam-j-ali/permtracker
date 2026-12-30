@@ -525,6 +525,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "search_groups",
       "get_group",
       "get_cases",
+      "lookup_uscis_form",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

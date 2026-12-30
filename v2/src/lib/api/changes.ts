@@ -11,6 +11,15 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.38.0",
+    date: "2026-12-30",
+    changes: [
+      "/dates/{calculation} has three more: asylum_clock (the asylum work permit clock), unlawful_presence (the 3 and 10-year bars) and job_change (what a layoff or a move does to a green card case). Assistants get them from calculate_date.",
+      "A new endpoint, /lookup/form: which USCIS form to file, one question at a time. No key needed. Assistants get it from look_up, what=uscis_form.",
+      "Two new record lists, layoff-years and layoff-employers: what employers answered to the layoff question on their PERM applications.",
+    ],
+  },
+  {
     version: "1.37.0",
     date: "2026-12-30",
     changes: [

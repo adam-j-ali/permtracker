@@ -37,7 +37,9 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
+import { HEARINGS_MAX_LENGTH } from "./checkCalculations";
 import { CSPA_FIELDS, DATE_CALCULATION_NAMES, TRIPS_MAX_LENGTH } from "./dateCalculations";
+import { STEP_MAX } from "./formReads";
 import { API_CHANGES } from "./changes";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
@@ -91,6 +93,7 @@ import {
   EntitySchema,
   EntitySearchSchema,
   AnswerLookupSchema,
+  UscisFormStepSchema,
   EstimateSchema,
   ExportSchema,
   HealthSchema,
@@ -1001,7 +1004,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/dates/{calculation}",
     summary: "Work out a filing date or deadline from your dates",
     description:
-      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), days in the US against the N-400's rules from trips abroad (citizenship_trips), a work permit's automatic extension (work_permit_extension) or the next annual asylum fee (annual_asylum_fee). A child's age under the Child Status Protection Act (cspa_age) takes a date of birth, so it's sent as a POST to /dates/cspa_age. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
+      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), days in the US against the N-400's rules from trips abroad (citizenship_trips), a work permit's automatic extension (work_permit_extension), the next annual asylum fee (annual_asylum_fee), the asylum work permit clock (asylum_clock), unlawful presence and the 3 and 10-year bars (unlawful_presence) or what changing jobs or a layoff does to a green card case (job_change). A child's age under the Child Status Protection Act (cspa_age) takes a date of birth, so it's sent as a POST to /dates/cspa_age. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
     example: "/dates/pwd_validity?determined=2026-03-10",
     params: [
       { name: "calculation", in: "path", required: true, description: "Which date to work out.", enum: [...DATE_CALCULATION_NAMES], example: "pwd_validity" },
@@ -1015,9 +1018,9 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "mailed", in: "query", required: false, apiOnly: true, description: "yes if USCIS mailed the notice, no if it posted it to the online account, for uscis_rfe.", example: "yes", enum: ["yes", "no"] },
       { name: "requestedStart", in: "query", required: false, apiOnly: true, description: "The H-1B start date the petition asks for, for cap_gap.", example: "2027-10-01", format: "date" },
       { name: "approvedStart", in: "query", required: false, apiOnly: true, description: "The approved petition's start date, for cap_gap.", example: "2027-10-01", format: "date" },
-      { name: "filed", in: "query", required: false, apiOnly: true, description: "The day the H-1B petition was filed (cap_gap) or the day USCIS received the I-589 (annual_asylum_fee).", example: "2027-04-15", format: "date" },
+      { name: "filed", in: "query", required: false, apiOnly: true, description: "The day the H-1B petition was filed (cap_gap) or the day USCIS or the court received the I-589 (annual_asylum_fee, asylum_clock).", example: "2027-04-15", format: "date" },
       { name: "optEnds", in: "query", required: false, apiOnly: true, description: "The last day of the OPT work authorization, for cap_gap.", example: "2027-06-30", format: "date" },
-      { name: "cardExpires", in: "query", required: false, apiOnly: true, description: "The date printed on the card: the conditional green card (i751_window), green card (green_card_renewal) or work permit (work_permit_extension).", example: "2027-06-30", format: "date" },
+      { name: "cardExpires", in: "query", required: false, apiOnly: true, description: "The date printed on the card: the conditional green card (i751_window), green card (green_card_renewal) or work permit (work_permit_extension, asylum_clock).", example: "2027-06-30", format: "date" },
       { name: "residentSince", in: "query", required: false, apiOnly: true, description: "The Resident since date on the green card, for citizenship_early_filing.", example: "2022-03-10", format: "date" },
       { name: "basis", in: "query", required: false, apiOnly: true, description: "five_years, or married_three_years, for citizenship_early_filing.", example: "five_years", enum: ["five_years", "married_three_years"] },
       { name: "marriedOn", in: "query", required: false, apiOnly: true, description: "The wedding day, for married_three_years.", example: "2022-01-05", format: "date" },
@@ -1028,6 +1031,27 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "renewalReceived", in: "query", required: false, apiOnly: true, description: "The Received Date on the renewal receipt. Leave out when no renewal was filed.", example: "2025-09-10", format: "date" },
       { name: "sameCategory", in: "query", required: false, apiOnly: true, description: "no when the renewal is in a different category from the card.", example: "yes", enum: ["yes", "no"] },
       { name: "i94Until", in: "query", required: false, apiOnly: true, description: "The I-94's end date, for A17, A18 and C26.", example: "2026-08-31", format: "date" },
+      { name: "where", in: "query", required: false, apiOnly: true, description: "Where the I-589 was first filed, for asylum_clock. uscis when left out.", example: "uscis", enum: ["uscis", "court"] },
+      { name: "daysSoFar", in: "query", required: false, apiOnly: true, description: "The days on the clock as USCIS or the court gives them while it runs, for asylum_clock.", example: 90, type: "integer", minimum: 0, maximum: 999999 },
+      { name: "stoppedAt", in: "query", required: false, apiOnly: true, description: "The days on the clock when it stopped, for asylum_clock.", example: 120, type: "integer", minimum: 0, maximum: 999999 },
+      { name: "recommendedApproval", in: "query", required: false, apiOnly: true, description: "yes when USCIS sent a notice of recommended approval, for asylum_clock.", example: "no", enum: ["yes", "no"] },
+      { name: "hearings", in: "query", required: false, apiOnly: true, description: "Each court hearing as day:adjournment code, comma-separated, to count a court case from them, for asylum_clock.", example: "2025-06-01:02,2025-09-01:45", maxLength: HEARINGS_MAX_LENGTH },
+      { name: "decided", in: "query", required: false, apiOnly: true, description: "The day the immigration judge decided the case, for asylum_clock.", example: "2026-02-01", format: "date" },
+      { name: "remanded", in: "query", required: false, apiOnly: true, description: "The day a higher court sent the case back, for asylum_clock.", example: "2026-09-01", format: "date" },
+      { name: "cameIn", in: "query", required: false, apiOnly: true, description: "How they last came in, for unlawful_presence: dated (an I-94 with an end date), ds (D/S or none) or uninspected.", example: "dated", enum: ["dated", "ds", "uninspected"] },
+      { name: "from", in: "query", required: false, apiOnly: true, description: "The I-94's end date, or the day they came in without being inspected, for unlawful_presence.", example: "2025-03-02", format: "date" },
+      { name: "left", in: "query", required: false, apiOnly: true, description: "The day they left the US, or no while still here, for unlawful_presence.", example: "no", maxLength: 10 },
+      { name: "noneOfThese", in: "query", required: false, apiOnly: true, description: "yes when none of the facts that stop or move the count is true (the error message lists them), else no, for unlawful_presence.", example: "yes", enum: ["yes", "no"] },
+      { name: "stage", in: "query", required: false, apiOnly: true, description: "How far the green card case has gone with this employer, for job_change.", example: "i140-approved", enum: ["none", "pwd", "perm-filed", "perm-certified", "i140-pending", "i140-approved", "i140-denied"] },
+      { name: "i140Approved", in: "query", required: false, apiOnly: true, description: "The I-140's approval date, or under-180 or 180-plus days ago, for job_change.", example: "180-plus", maxLength: 10 },
+      { name: "withdrawn", in: "query", required: false, apiOnly: true, description: "Whether the employer withdrew the I-140, for job_change.", example: "no", enum: ["no", "yes", "unsure"] },
+      { name: "withdrawnLate", in: "query", required: false, apiOnly: true, description: "Whether by then it had been approved 180 days or the I-485 pending 180 days, for job_change.", example: "unsure", enum: ["no", "yes", "unsure"] },
+      { name: "i485", in: "query", required: false, apiOnly: true, description: "The I-485's state, for job_change.", example: "none", enum: ["none", "pending", "denied"] },
+      { name: "i485Filed", in: "query", required: false, apiOnly: true, description: "The day USCIS received the I-485, or under-180 or 180-plus days ago, for job_change.", example: "under-180", maxLength: 10 },
+      { name: "status", in: "query", required: false, apiOnly: true, description: "The status now, for job_change: h1b, grace-other (L-1, O-1, TN, E or H-1B1), ead-only or other.", example: "h1b", enum: ["h1b", "grace-other", "ead-only", "other"] },
+      { name: "reason", in: "query", required: false, apiOnly: true, description: "Why the job is ending, for job_change.", example: "laid-off", enum: ["laid-off", "choice"] },
+      { name: "lastDay", in: "query", required: false, apiOnly: true, description: "The last paid day of the job, for job_change.", example: "2026-12-01", format: "date" },
+      { name: "newJob", in: "query", required: false, apiOnly: true, description: "What the new job is, for job_change.", example: "same-similar", enum: ["same-similar", "different", "none-yet"] },
       { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: TRIPS_MAX_LENGTH + 100 },
     ],
     counted: true,
@@ -1426,6 +1450,32 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       },
     },
     tool: { title: "Find the page that answers a question" },
+  },
+  {
+    id: "lookupUscisForm",
+    tag: "Lookups",
+    path: "/lookup/form",
+    summary: "Find which USCIS form to file",
+    description:
+      "Which USCIS form to file for a green card, work permit, travel, status, citizenship, asylum, TPS, DACA or an appeal, one question at a time, as /tools/which-uscis-form asks them. Start with step=goal, then send the step of the option that's theirs until a result comes: the form, who files it, its fee and USCIS's own page. It can't tell whether they qualify. No key, under the same shared limits as the employer lookup.",
+    example: "/lookup/form?step=goal",
+    params: [{ name: "step", in: "query", required: false, description: "goal to start, then the step of an option.", example: "goal", maxLength: STEP_MAX }],
+    counted: false,
+    keyless: true,
+    response: {
+      schema: UscisFormStepSchema,
+      schemaName: "UscisFormStep",
+      example: {
+        step: "work",
+        question: "Is your green card application (I-485) pending?",
+        options: [{ label: "Yes", step: "r-ead-485" }, { label: "No", step: "r-ead-other" }],
+        result: null,
+        limits: ["Whether you qualify. A form being the right one doesn't mean USCIS will approve it."],
+        read: "2026-12-26",
+      },
+      meta: { source: "USCIS's page or instructions for each form, and its fee schedule", asOf: "2026-12-26", url: "https://permtracker.app/tools/which-uscis-form" },
+    },
+    tool: { title: "Find which USCIS form to file" },
   },
   {
     id: "exportRecords",

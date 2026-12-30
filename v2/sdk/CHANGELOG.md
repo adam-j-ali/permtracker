@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- `uscisForm(step)`: which USCIS form to file, one question at a time.
+- `calculateDate("asylum_clock" | "unlawful_presence" | "job_change", ...)`: the asylum work permit clock, the 3 and 10-year bars, and what a layoff or a move does to a green card case.
+- `records("layoff-years")` and `records("layoff-employers")`: what employers answered to the PERM layoff question.
+
 ## 0.11.0
 
 - `processingTimes` takes `zip` and `state` for the USCIS offices that serve a place, and with a form answers its edition and filing fees.

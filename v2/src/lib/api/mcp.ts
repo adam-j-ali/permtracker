@@ -65,6 +65,7 @@ import { lookUpReceipt } from "./receiptStatus";
 import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
+import { readUscisForm } from "./formReads";
 import { countToolCall } from "./toolUsage";
 import { SCOPE } from "@convex/lib/connectorRules";
 import { ANONYMOUS_ACCOUNT, chargeCalls, checkAllowance, countCall, takeMinute } from "./usage";
@@ -227,6 +228,7 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   lookupEmployer: (a) => lookupEmployer(String(a.name ?? "")),
   lookupSoc: (a) => lookupSoc(String(a.q ?? "")),
   lookupAnswer: (a) => lookupAnswer(String(a.q ?? "")),
+  lookupUscisForm: (a) => readUscisForm(String(a.step ?? "")),
   getReceiptBlocks: (a) => readReceiptBlocks(str(a.form), str(a.near)),
   getReceiptBlock: (a) => readReceiptBlock(String(a.block ?? ""), str(a.form)),
   getReceiptMonths: (a) => readReceiptMonths(str(a.form)),
