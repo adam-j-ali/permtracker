@@ -17,6 +17,9 @@ export interface WhatsNewProps {
   baseUrl?: string;
 }
 
+/** Each picture's width over its height. The .jpg files of the same names stay: emails already sent point at them. */
+const SCREEN_SHAPE = { road: 880 / 515, deadlines: 880 / 627 } as const;
+
 export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: WhatsNewProps) {
   const start = WHATS_NEW_START[side][started ? "started" : "new"];
   const items = WHATS_NEW[side];
@@ -32,7 +35,7 @@ export function WhatsNew({ side, name, started, stopUrl, baseUrl = SITE_URL }: W
       <Para>{`Hi ${name},`}</Para>
       <PartTitle>{start.title}</PartTitle>
       <Para>{start.words}</Para>
-      <Screen src={`${SITE_URL}/images/email/whats-new-${start.screen}.jpg`} alt={start.alt} href={href} />
+      <Screen src={`${SITE_URL}/images/email/whats-new-${start.screen}.png`} shape={SCREEN_SHAPE[start.screen]} alt={start.alt} href={href} />
       <MainButton href={href}>{start.button}</MainButton>
       <PartTitle>{WHATS_NEW_MORE}</PartTitle>
       <ItemList items={items.map((i) => ({ picture: `${SITE_URL}/images/email/${i.drawing}.png`, title: i.name, body: i.words, href: `${baseUrl}${i.path}` }))} />

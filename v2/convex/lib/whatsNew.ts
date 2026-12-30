@@ -16,7 +16,7 @@ export const WHATS_NEW_AFTER_DAYS = 14;
 
 export const WHATS_NEW_SUBJECT = "New since you joined PERM Tracker";
 
-/** Where the email starts: the person's own case or cases, one real screen (public/images/email/whats-new-<screen>.jpg) and the one button. */
+/** Where the email starts: the person's own case or cases, one real screen (public/images/email/whats-new-<screen>.png) and the one button. */
 export interface WhatsNewStart {
   title: string;
   words: string;

@@ -185,12 +185,14 @@ export function ItemList({ items }: { items: readonly { mark?: string; picture?:
   );
 }
 
-/** One real screen, linked, as wide as the email's text. The file is twice the width it's shown at (1104 pixels). */
-export function Screen({ src, alt, href }: { src: string; alt: string; href: string }) {
+const SCREEN_WIDTH = 552;
+
+/** One real screen, linked, as wide as the email's text. `shape` is its width over its height: with no height a phone holds a square until it loads. */
+export function Screen({ src, shape, alt, href }: { src: string; shape: number; alt: string; href: string }) {
   return (
     <Section style={styles.screenRow}>
       <Link href={href}>
-        <Img src={src} alt={alt} width={552} style={styles.screen} />
+        <Img src={src} alt={alt} width={SCREEN_WIDTH} height={Math.round(SCREEN_WIDTH / shape)} style={styles.screen} />
       </Link>
     </Section>
   );
