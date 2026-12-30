@@ -32,6 +32,8 @@ export interface SeriesDef {
   key: string;
   label: string;
   look: "blue" | "yellow" | "purple" | "green";
+  /** A line worked out for dates that haven't come: dashed, and its mark hollow. */
+  ahead?: true;
 }
 
 const LINE: Record<SeriesDef["look"], { ink: string; mark: string }> = {
@@ -74,8 +76,8 @@ const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFra
 /** An amount short enough for its place: from `from` up it reads "98.3K", under it in full. The hover and the table always give it whole. */
 const short = (n: number, from: number) => (n >= from ? compact.format(n) : n.toLocaleString("en-US"));
 
-function Mark({ look, className }: { look: SeriesDef["look"]; className?: string }) {
-  return <span aria-hidden="true" className={cn("block size-3 border-2 border-foreground bg-current", LINE[look].ink, LINE[look].mark, className)} />;
+function Mark({ look, ahead, className }: Pick<SeriesDef, "look" | "ahead"> & { className?: string }) {
+  return <span aria-hidden="true" className={cn("block size-3 border-2", LINE[look].ink, LINE[look].mark, ahead ? "border-current bg-card" : "border-foreground bg-current", className)} />;
 }
 
 export function SeriesLines({
@@ -140,7 +142,7 @@ export function SeriesLines({
                 on ? "border-foreground bg-card" : "border-border bg-muted text-muted-foreground",
               )}
             >
-              <Mark look={s.look} className={on ? undefined : "opacity-40"} /> {s.label}
+              <Mark look={s.look} ahead={s.ahead} className={on ? undefined : "opacity-40"} /> {s.label}
               {on ? <CheckIcon weight="bold" aria-hidden="true" className="size-4" /> : null}
             </button>
           );
@@ -160,7 +162,7 @@ export function SeriesLines({
           {shown.map((s) => (
             <div key={s.key} className="border-t border-foreground/20">
               <span className="flex h-9 items-center">
-                <Mark look={s.look} />
+                <Mark look={s.look} ahead={s.ahead} />
               </span>
             </div>
           ))}
@@ -179,6 +181,7 @@ export function SeriesLines({
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="3"
+                    strokeDasharray={s.ahead ? "7 5" : undefined}
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
                     className={LINE[s.look].ink}
@@ -190,7 +193,7 @@ export function SeriesLines({
                   const v = p.values[s.key];
                   return v === null || v === undefined || !hasMark(i, s.key) ? null : (
                     <span key={`${p.key}-${s.key}`} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(v)}%` }}>
-                      <Mark look={s.look} />
+                      <Mark look={s.look} ahead={s.ahead} />
                     </span>
                   );
                 }),

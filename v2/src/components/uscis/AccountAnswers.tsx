@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 /** The edge by what it means for the person: something to do, good news, bad news, or nothing. */
 const EDGE: Record<AskKind, string> = {
-  evidence: "border-l-data-warn bg-tint",
-  appointment: "border-l-data-warn bg-tint",
+  evidence: "border-l-data-warn bg-data-warn/15",
+  appointment: "border-l-data-warn bg-data-warn/15",
   approved: "border-l-data-good bg-soft-good",
   denied: "border-l-data-bad",
   watch: "border-l-foreground",
@@ -31,7 +31,7 @@ function Answer({ question, headline, className, children }: { question: string;
 /**
  * The questions a person opens their case with, answered before its details: does USCIS want something from me, is my
  * wait normal, and when can I ask. `group` is what we hold on everyone who filed the same month; without it the first
- * stands alone.
+ * stands alone. Its links never load ahead: a page fetched before a tap would tell our server which form was pasted.
  */
 export function AccountAnswers({ c, today, group }: { c: PastedCase; today: string; group: GroupFigures | null }) {
   const ask = uscisAsks(c, today);
@@ -50,8 +50,8 @@ export function AccountAnswers({ c, today, group }: { c: PastedCase; today: stri
             {wait.ahead ? ` ${wait.ahead}` : null}
           </p>{" "}
           <p className="m-0 mt-1 flex flex-wrap gap-x-5">
-            <Link href={wait.href} className="link inline-flex min-h-11 items-center">{wait.linkWords}</Link>{" "}
-            <Link href={`/tools/uscis-case-inquiry?form=${c.form}`} className="link inline-flex min-h-11 items-center">When can you ask USCIS?</Link>
+            <Link href={wait.href} prefetch={false} className="link inline-flex min-h-11 items-center">{wait.linkWords}</Link>{" "}
+            <Link href={`/tools/uscis-case-inquiry?form=${c.form}`} prefetch={false} className="link inline-flex min-h-11 items-center">When can you ask USCIS?</Link>
           </p>
         </Answer>
       ) : null}

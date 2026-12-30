@@ -406,9 +406,9 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
        FROM ${table}
-      WHERE code = ? AND fy >= ?
+      WHERE code = ?
       ORDER BY fy, quarter`,
-    [code, PAGES_FROM_FY],
+    [code],
   );
   return {
     newest: { fy: Number(head.fy), quarter: Number(head.quarter) },

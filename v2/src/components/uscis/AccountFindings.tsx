@@ -50,7 +50,7 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
       {name ? (
         <Fact label="Your case is at">
           {href ? (
-            <Link href={href} className="link">
+            <Link href={href} prefetch={false} className="link">
               {name}
             </Link>
           ) : (
@@ -71,7 +71,7 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
           {c.touched.silent ? (
             <span className="block text-sm font-normal text-soft">
               Newer than its last update below:{" "}
-              <Link href="/guides/uscis-silent-updates" className="link">
+              <Link href="/guides/uscis-silent-updates" prefetch={false} className="link">
                 a silent update
               </Link>
               . Something changed, and USCIS doesn&apos;t say what.

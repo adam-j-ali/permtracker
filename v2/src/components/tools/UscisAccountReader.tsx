@@ -225,7 +225,7 @@ export function UscisAccountReader({ help, group = null }: { help?: React.ReactN
                 {canShare ? (
                   <p className="mt-2 text-sm text-muted-foreground">
                     Add to my timeline fills the form below, with no name and no receipt number, and{" "}
-                    <Link href="/green-card-timelines" className="link">
+                    <Link href="/green-card-timelines" prefetch={false} className="link">
                       each timeline is checked before it shows
                     </Link>
                     .

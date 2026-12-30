@@ -8,7 +8,7 @@ import { LineChart } from "@/components/numbers/LineChart";
 import { NoteBanner } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { officeFormFigures, type OfficeFormFigure, type OfficeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
+import { approvalPaceWords, officeFormFigures, type OfficeFormFigure, type OfficeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { monthYear } from "@convex/lib/months";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -98,6 +98,7 @@ export function OfficeFormSection({
     );
   }
   const { now, before } = here;
+  const pace = approvalPaceWords(now, history);
   return (
     <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className={SECTION_TITLE}>
@@ -123,6 +124,11 @@ export function OfficeFormSection({
           </Fragment>
         ))}
       </FigureRow>{" "}
+      {pace ? (
+        <p className="mt-4 max-w-3xl text-lg leading-relaxed">
+          <KeepWhole>{pace}</KeepWhole>
+        </p>
+      ) : null}{" "}
       <OfficeHistory title={title} office={office} history={history} />{" "}
       {children}{" "}
       <FinePrint summary="What these counts mean, and their source" className="mt-3">
