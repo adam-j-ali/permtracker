@@ -8,16 +8,20 @@ import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { TimelinePictureSvg } from "@/components/tools/TimelinePictureSvg";
 import { TimelinePictures } from "@/components/tools/TimelinePictures";
 import { Button } from "@/components/ui/button";
+import { ChoiceBox } from "@/components/ui/time-frame";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { AccountAnswerLinks } from "@/components/uscis/AccountAnswerLinks";
 import { AccountFindings } from "@/components/uscis/AccountFindings";
 import { AccountInput } from "@/components/uscis/AccountInput";
+import { InsideAppLine } from "@/components/uscis/InsideAppLine";
 import type { TimelineInput } from "@/lib/communityTimeline";
 import { easternDay } from "@/lib/time";
 import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePicture";
 import { layoutPicture } from "@/lib/timelinePictureLayout";
 import { andList } from "@/lib/describe";
+import { accountExamples } from "@/lib/uscis/accountExamples";
 import { timelineFrom } from "@/lib/uscis/accountReader";
+import type { GroupFigures } from "@/lib/uscis/accountWait";
 import type { PasteSource } from "@/lib/uscis/pastedAnswers";
 import { PASTED_SAVE_PATH, PASTED_SIGN_IN_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
 import { detailWords } from "@/lib/uscis/pastedDetails";
@@ -58,9 +62,6 @@ function foundLine(cases: number, updates: number): string {
   return updates === 0 ? c : `${updates} ${updates === 1 ? "update" : "updates"} on ${c}`;
 }
 
-/** Made-up updates for the example: an I-485 on its usual way, one line an update, as a case page copies. */
-const EXAMPLE_PASTE = "I-485  IAF  03/04/2026\nI-485  FTA0  04/01/2026\nI-485  FTA1  06/09/2026\nI-485  FTA0  08/18/2026";
-
 /** A step's number and title: the two are a sequence, so they're numbered. */
 function StepTitle({ id, n, children }: { id: string; n: number; children: React.ReactNode }) {
   return (
@@ -80,15 +81,20 @@ const EXAMPLE = exampleCard();
 const EXAMPLE_LAYOUT = layoutPicture(EXAMPLE);
 const EXAMPLE_ALT = pictureAlt(EXAMPLE);
 
-/** `help`: what to do when a USCIS page doesn't open or looks strange, drawn under the first step. */
-export function UscisAccountReader({ help }: { help?: React.ReactNode }) {
+/**
+ * `help`: what to do when a USCIS page doesn't open or looks strange, drawn under the first step. `group`: what we hold
+ * on everyone who filed the same month, by form, so a case's wait is set beside it with nothing asked of a server.
+ */
+export function UscisAccountReader({ help, group = null }: { help?: React.ReactNode; group?: GroupFigures | null }) {
   const uid = useId();
   const today = easternDay();
   const [sources, setSources] = useState<PasteSource[]>([]);
   const [noRoom, setNoRoom] = useState(false);
   const [prefill, setPrefill] = useState<TimelineInput | null>(null);
   const reading = useMemo(() => readPaste(sources, today), [sources, today]);
-  const isExample = sources.length === 1 && sources[0]!.text === EXAMPLE_PASTE;
+  const examples = useMemo(() => accountExamples(today), [today]);
+  const example = sources.length === 1 ? examples.find((e) => e.text === sources[0]!.text) : undefined;
+  const isExample = !!example;
   const updates = reading.cases.reduce((n, c) => n + c.updates.length, 0);
   // A picture per form, made in this tab from the reading: never the receipt number, never anything sent.
   const pictures = useMemo(() => picturesFromAccount(reading.cases, today), [reading, today]);
@@ -113,6 +119,7 @@ export function UscisAccountReader({ help }: { help?: React.ReactNode }) {
           <StepTitle id={`${uid}-get-h`} n={1}>
             Open your case at USCIS
           </StepTitle>{" "}
+          <InsideAppLine />{" "}
           <div className="mt-4">
             <AccountAnswerLinks />
           </div>{" "}
@@ -140,13 +147,27 @@ export function UscisAccountReader({ help }: { help?: React.ReactNode }) {
             />
           </div>{" "}
           {sources.length === 0 || isExample ? (
-            <button
-              type="button"
-              className="link mt-2 inline-flex min-h-11 items-center text-base font-semibold"
-              onClick={() => setSources(isExample ? [] : [{ name: null, text: EXAMPLE_PASTE }])}
-            >
-              {isExample ? "Clear the example" : "See an example first"}
-            </button>
+            <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
+              <ChoiceBox
+                roomy
+                label="See an example"
+                value={example?.key ?? ""}
+                onChange={(key) => {
+                  const picked = examples.find((e) => e.key === key);
+                  setSources(picked ? [{ name: null, text: picked.text }] : []);
+                }}
+              >
+                <option value="">{"Pick one "}</option>
+                {examples.map((e) => (
+                  <option key={e.key} value={e.key}>{`${e.label} `}</option>
+                ))}
+              </ChoiceBox>{" "}
+              {isExample ? (
+                <button type="button" className="link inline-flex min-h-11 items-center text-base font-semibold" onClick={() => setSources([])}>
+                  Clear the example
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </section>
       </div>{" "}
@@ -166,7 +187,7 @@ export function UscisAccountReader({ help }: { help?: React.ReactNode }) {
               ) : null}
             </div>{" "}
             <div className="mt-4">
-              <AccountFindings found={reading.found} today={today} />
+              <AccountFindings found={reading.found} today={today} group={group} />
             </div>{" "}
             {canSave || canShare ? (
               <div id={`${uid}-keep`} className="mt-8 scroll-mt-28 border-2 border-foreground bg-card p-4 sm:p-5">

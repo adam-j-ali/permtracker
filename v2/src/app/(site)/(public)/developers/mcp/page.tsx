@@ -54,7 +54,7 @@ const connectGuides = (receiptNote: string) => [
       "Open claude.ai/customize/connectors.",
       "Choose Add, then Add custom connector.",
       "Type PERM Tracker as the name and paste the address below. Choose Continue if you see it.",
-      "Leave sign-in off (No sign-in), choose Add, then Connect if it asks.",
+      "Keep the sign-in Claude picks and choose Add. If it shows Connect, choose that, sign in to PERM Tracker and press Allow.",
       "In a chat, turn PERM Tracker on and ask.",
     ],
     paste: MCP_URL,
@@ -64,7 +64,11 @@ const connectGuides = (receiptNote: string) => [
   {
     name: "Claude Code",
     where: "In your terminal.",
-    steps: ["Run this command.", "Start Claude Code and type /mcp to see that permtracker is connected."],
+    steps: [
+      "Run this command.",
+      "Start Claude Code and type /mcp to see that permtracker is connected.",
+      "To use your own account, pick permtracker there, sign in, and press Allow.",
+    ],
     paste: `claude mcp add --transport http permtracker ${MCP_URL}`,
     key: `Add --header "Authorization: Bearer YOUR_KEY" to the end of that command${receiptNote}.`,
     docs: "https://code.claude.com/docs/en/mcp",
@@ -87,11 +91,11 @@ claude plugin install permtracker@permtracker`,
     steps: [
       "Open chatgpt.com/plugins and choose the plus button, then Add custom MCP server.",
       "Type PERM Tracker as the name and paste the address below as the server URL.",
-      "Choose no sign-in, read the warning, and agree.",
+      "Choose OAuth to sign in with your PERM Tracker account, or no sign-in to go without one. Read the warning, and agree.",
       "Choose Create as a plugin. In a new chat, type @ and pick PERM Tracker.",
     ],
     paste: MCP_URL,
-    key: "ChatGPT has no place to enter one, so it uses the shared limit.",
+    key: "ChatGPT has no place to enter one. Sign in instead, or it uses the shared limit.",
     docs: "https://developers.openai.com/plugins/deploy/connect-chatgpt",
   },
   {
@@ -126,9 +130,10 @@ export default function McpServerPage() {
   const plan = API_PLANS.plus;
   const receiptNote = receiptLookupOpen() ? ", except to look up a receipt number" : "";
   const faqs = [
-    { q: "Do I need a key?", a: `No${receiptNote}. A free key gives your assistant its own limits instead of the shared one.` },
+    { q: "Do I need a key?", a: "No. Looking up a USCIS receipt needs your account, though: sign in from the app and press Allow, or use a free key. Either one also gives your assistant its own limits instead of the shared one." },
     { q: "Is it free?", a: "Yes, with and without a key." },
-    { q: "Can it change anything?", a: "No. Every tool only reads." },
+    { q: "Can it change anything?", a: "No. Every tool only reads public records and USCIS receipt statuses, never your saved cases." },
+    { q: "How do I disconnect an app?", a: "Open Settings, then API keys, and remove it under Connected apps." },
     { q: "Which assistants work?", a: "Claude on the web, desktop and phone, Claude Code, ChatGPT, Cursor and VS Code are shown here. Any assistant that connects to a remote MCP server over HTTP can use the same address." },
   ];
 
@@ -159,7 +164,8 @@ export default function McpServerPage() {
           Connect it
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          Pick the app you use. No key is needed. If you have one, each card says where it goes, and{" "}
+          Pick the app you use. No key is needed. In Claude, Claude Code and ChatGPT you can sign in with your PERM Tracker
+          account, with no key to copy. If you have a key, each card says where it goes, and{" "}
           <Link href="/settings?tab=api-keys" className="link">
             you can make a free key in Settings
           </Link>
