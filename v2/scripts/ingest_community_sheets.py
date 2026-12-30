@@ -545,19 +545,15 @@ def ensure_table(db) -> None:
 
 
 def write(db, sheet: dict, rows: list[dict], force: bool = False) -> int:
-    """Replace one sheet's rows: the new ones in first, then the stored rows past the new count out."""
-    from lib_db import query_rows, stmt
+    """Make one sheet's rows these, writing only what differs."""
+    from lib_db import query_rows
+    from lib_reference import sync_rows
     stored = int(query_rows(db, f"SELECT count(*) FROM {TABLE} WHERE source = ?", [sheet["key"]])[0][0] or 0)  # nosemgrep
     if stored and len(rows) < stored * KEEP_SHARE and not force:
         raise Refused(f"{len(rows)} cases against {stored} stored: more than half gone, so the stored copy stays "
                       f"(run with --force once the sheet is checked)")
-    stamp = int(time.time() * 1000)
-    placeholders = ", ".join("?" * len(COLUMNS))
-    reqs = [stmt(f"INSERT OR REPLACE INTO {TABLE} ({', '.join(COLUMNS)}) VALUES ({placeholders})",  # nosemgrep
-                 [*(r[c] for c in COLUMNS[:-1]), stamp]) for r in rows]
-    reqs.append(stmt(f"DELETE FROM {TABLE} WHERE source = ? AND row_no > ?", [sheet["key"], len(rows)]))  # nosemgrep
-    for i in range(0, len(reqs), 200):
-        db.pipeline(reqs[i:i + 200])
+    sync_rows(db, TABLE, ("source", "row_no"), COLUMNS[:-1], [[r[c] for c in COLUMNS[:-1]] for r in rows],
+              scope_sql="source = ?", scope_args=(sheet["key"],), stamp_col=COLUMNS[-1])
     return len(rows)
 
 

@@ -369,20 +369,22 @@ def load_protection(db, records: list[dict], force: bool = False) -> int:
     return replace(db, protection_posts.TABLE, protection_posts.COLUMNS, records, force)
 
 
+READ_PAGE = 5_000
+
+
 def replace(db, table: str, columns: tuple[str, ...], records: list[dict], force: bool = False) -> int:
-    """Replace each source's rows with these, refusing a source that lost more than half its stored rows."""
-    from lib_db import query_rows, stmt
-    stamp = int(time.time() * 1000)
+    """Make each source's rows these, writing only what differs, refusing a source that lost more than half its stored
+    rows. Two records of one key are one row, the later."""
+    from lib_db import query_rows
+    from lib_reference import sync_rows
+    cols = ["source", "key", *(c for c in columns if c not in ("source", "key"))]
     for source in sorted({r["source"] for r in records}):
-        mine = [r for r in records if r["source"] == source]
+        mine = {r["key"]: r for r in records if r["source"] == source}
         stored = int(query_rows(db, f"SELECT count(*) FROM {table} WHERE source = ?", [source])[0][0] or 0)  # nosemgrep
         if stored and len(mine) < stored * KEEP_SHARE and not force:
             raise RuntimeError(f"{source}: {len(mine)} records against {stored} stored, more than half gone")
-        sql = f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}, fetched_at) VALUES ({', '.join('?' * (len(columns) + 1))})"  # nosemgrep
-        reqs = [stmt(sql, [*(r.get(c) for c in columns), stamp]) for r in mine]
-        reqs.append(stmt(f"DELETE FROM {table} WHERE source = ? AND fetched_at < ?", [source, stamp]))  # nosemgrep
-        for i in range(0, len(reqs), 200):
-            db.pipeline(reqs[i:i + 200])
+        sync_rows(db, table, ("source", "key"), cols, [[r.get(c) for c in cols] for r in mine.values()],
+                  scope_sql="source = ?", scope_args=(source,), read_page=READ_PAGE, stamp_col="fetched_at")
     return len(records)
 
 

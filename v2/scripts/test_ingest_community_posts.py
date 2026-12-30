@@ -7,39 +7,13 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
-import sqlite3
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ingest_community_posts as icp  # noqa: E402
 import lib_reported_cases as rc  # noqa: E402
-
-
-class SqliteDb:
-    """Enough of lib_db.Database for load(): execute and pipeline on a real SQLite, values as Hrana carries them."""
-
-    def __init__(self):
-        self.conn = sqlite3.connect(":memory:")
-
-    def _run(self, sql: str, args: list) -> dict:
-        cur = self.conn.execute(sql, args)
-        rows = cur.fetchall()
-        self.conn.commit()
-
-        def enc(v):
-            return {"type": "null"} if v is None else {"type": "integer" if isinstance(v, int) else "text", "value": str(v)}
-        return {"response": {"result": {"cols": [{"name": d[0]} for d in (cur.description or [])],
-                                        "rows": [[enc(v) for v in r] for r in rows]}}}
-
-    def execute(self, sql: str, args=None) -> dict:
-        return self._run(sql, list(args or []))
-
-    def pipeline(self, reqs, **_) -> dict:
-        def dec(a):
-            return None if a["type"] == "null" else int(a["value"]) if a["type"] == "integer" else a["value"]
-        return {"results": [self._run(r["stmt"]["sql"], [dec(a) for a in r["stmt"]["args"]]) for r in reqs]}
+from lib_sqlite_shim import SqliteTurso  # noqa: E402
 
 
 def row(**f) -> dict:
@@ -284,7 +258,7 @@ def main() -> int:
 
     # A sheet's new version replaces the last one's rows, so no one is counted twice across versions; across sources,
     # the merge joins a sheet's row to the same person's post.
-    db = SqliteDb()
+    db = SqliteTurso()
     icp.ensure_table(db)
 
     def sheet_row(key: str, receipt: str, bio: str, interview: str | None = None) -> dict:
@@ -304,7 +278,6 @@ def main() -> int:
                                                  sheet_row("2", "2026-02-02", "2026-03-03", "2026-09-09"),
                                                  sheet_row("3", "2026-06-01", "2026-07-01"),
                                                  sheet_row("4", "2026-04-01", "2026-05-01", "2026-08-08"))]
-    time.sleep(0.01)  # a later load is a later stamp: the rows it doesn't rewrite are the ones it removes
     icp.load(db, v2)
     stored = db.conn.execute(f"SELECT key, as_of, i485_receipt, interview FROM {icp.TABLE} WHERE source = ? ORDER BY key",
                              ["tampa-whatsapp-sheet"]).fetchall()

@@ -59,6 +59,13 @@ def main() -> int:
     check("leaving exactly what was asked for",
           db.conn.execute("SELECT count(*) FROM t WHERE yr = 2024").fetchone()[0], 10)
 
+    db.execute("CREATE TABLE s (k TEXT PRIMARY KEY, v TEXT, at INTEGER NOT NULL)")
+    sync_rows(db, "s", ("k",), ("k", "v"), [("a", "1"), ("b", "1")], stamp_col="at")
+    db.execute("UPDATE s SET at = 1")
+    got = sync_rows(db, "s", ("k",), ("k", "v"), [("a", "1"), ("b", "2")], stamp_col="at")
+    check("the time a row was written is no change, and only a row written gets a new one",
+          (got["written"], [a == 1 for (a,) in db.conn.execute("SELECT at FROM s ORDER BY k")]), (1, [True, False]))
+
     check("an unseen digest is not seen", seen_before(db, "rec", "abc"), False)
     keep_record(db, "rec", "abc", rows=3)
     check("a kept digest is seen", seen_before(db, "rec", "abc"), True)

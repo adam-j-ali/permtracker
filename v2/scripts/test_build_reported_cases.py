@@ -823,6 +823,10 @@ def unchanged_inputs(check) -> None:
         check(b.build(whole) == 0 and runs[-1] == ("ok", 0) and stored(db) == first, "nothing changed, nothing done")
         check(b.build(ten_minutes) == 0 and len(runs) == 2, "and the ten-minute look does nothing")
 
+        db.execute("DELETE FROM community_case_reports WHERE row_no = 1")
+        db.execute(f"INSERT INTO community_case_reports VALUES ({', '.join('?' * len(rows[0]))})", list(rows[0].values()))
+        check(b.build(whole) == 0 and runs[-1] == ("ok", 0), "the same rows written again in another order build nothing")
+
         db.execute("UPDATE community_case_reports SET transfer_date = '2026-09-30' WHERE row_no = 2")
         check(b.build(whole) == 0 and runs[-1] == ("ok", 3), "one changed row builds")
         changed = stored(db)

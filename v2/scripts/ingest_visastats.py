@@ -170,17 +170,13 @@ def ensure_tables(db) -> None:
 
 
 def write(db, table: str, fields: tuple[str, ...], rows: list[dict], force: bool = False) -> int:
-    """Replace a table's rows: the new ones in first, then the stored ones past the new count out."""
-    from lib_db import query_rows, stmt
+    """Make a table's rows these, writing only what differs."""
+    from lib_db import query_rows
+    from lib_reference import sync_rows
     stored = int(query_rows(db, f"SELECT count(*) FROM {table}")[0][0] or 0)  # nosemgrep
     if stored and len(rows) < stored * KEEP_SHARE and not force:
         raise Refused(f"{table}: {len(rows)} rows against {stored} stored, more than half gone: the stored copy stays")
-    stamp = int(time.time() * 1000)
-    sql = f"INSERT OR REPLACE INTO {table} ({', '.join(fields)}, fetched_at) VALUES ({', '.join('?' * (len(fields) + 1))})"  # nosemgrep
-    reqs = [stmt(sql, [*(r[f] for f in fields), stamp]) for r in rows]
-    reqs.append(stmt(f"DELETE FROM {table} WHERE row_no > ?", [len(rows)]))  # nosemgrep
-    for i in range(0, len(reqs), 200):
-        db.pipeline(reqs[i:i + 200])
+    sync_rows(db, table, ("row_no",), fields, [[r[f] for f in fields] for r in rows], stamp_col="fetched_at")
     return len(rows)
 
 

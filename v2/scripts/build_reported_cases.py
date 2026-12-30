@@ -810,11 +810,13 @@ def read_sources(db, shared: dict[str, list[dict]] | None = None) -> dict[str, l
     """Every source's rows; `shared` is what read_convex sent, for the server's run."""
     from lib_db import query_dicts
     out: dict[str, list[dict]] = dict(shared or {})
-    for name, table in (("sheets", "community_case_reports"), ("visastats", "community_i140_reports"),
-                        ("posts", "community_post_reports")):
+    for name, table, key in (("sheets", "community_case_reports", "source, row_no"),
+                             ("visastats", "community_i140_reports", "row_no"),
+                             ("posts", "community_post_reports", "source, key")):
         if table_exists(db, table):
-            # Typed: libSQL hands integers back as strings, and "0" is true in Python.
-            out[name] = query_dicts(db, f"SELECT * FROM {table}", typed=True)  # nosemgrep: a constant table name
+            # Typed: libSQL hands integers back as strings, and "0" is true in Python. In key order: a row written again
+            # moves to the table's end, and the same rows in another order would read as new ones (inputs_digest).
+            out[name] = query_dicts(db, f"SELECT * FROM {table} ORDER BY {key}", typed=True)  # nosemgrep: constant names
     return out
 
 
@@ -823,7 +825,7 @@ def read_asylum_posts(db) -> list[dict]:
     from lib_db import query_dicts
     if not asylum_posts.OPEN or not table_exists(db, asylum_posts.TABLE):
         return []
-    return query_dicts(db, f"SELECT {', '.join(asylum_posts.COLUMNS)} FROM {asylum_posts.TABLE}")  # nosemgrep: constant names
+    return query_dicts(db, f"SELECT {', '.join(asylum_posts.COLUMNS)} FROM {asylum_posts.TABLE} ORDER BY source, key")  # nosemgrep: constant names
 
 
 def _fingerprint(r: dict) -> str:
@@ -916,7 +918,7 @@ def read_protection_posts(db) -> list[dict]:
     from lib_db import query_dicts
     if not protection_posts.OPEN or not table_exists(db, protection_posts.TABLE):
         return []
-    return query_dicts(db, f"SELECT {', '.join(protection_posts.COLUMNS)} FROM {protection_posts.TABLE}")  # nosemgrep: constant names
+    return query_dicts(db, f"SELECT {', '.join(protection_posts.COLUMNS)} FROM {protection_posts.TABLE} ORDER BY source, key")  # nosemgrep: constant names
 
 
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,

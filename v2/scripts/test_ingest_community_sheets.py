@@ -64,33 +64,23 @@ def main() -> int:
     except cs.Refused as e:
         check("approval_date" in str(e), "a sheet whose columns changed is refused, naming the missing one")
 
-    class FakeDb:
-        def __init__(self, stored: int):
-            self.stored, self.sent = stored, []
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    cs.ensure_table(db)
 
-        def execute(self, sql, args=None):
-            return {"rows": [[self.stored]]}
+    def held() -> list[tuple]:
+        return db.conn.execute(f"SELECT source, row_no, fetched_at FROM {cs.TABLE} ORDER BY row_no").fetchall()
 
-        def pipeline(self, reqs, **_):
-            self.sent.extend(reqs)
-
-    import lib_db
-    real_query = lib_db.query_rows
-    lib_db.query_rows = lambda db, sql, args=None: [[db.stored]]
+    more = [{**rows[0], "row_no": len(rows) + i} for i in range(1, 2 * len(rows) + 1)]
+    cs.write(db, SHEET, rows + more)
+    whole = held()
     try:
-        db = FakeDb(stored=10)
-        try:
-            cs.write(db, SHEET, rows)
-            check(False, "a sheet that lost more than half its stored rows is refused, and nothing is sent")
-        except cs.Refused:
-            check(not db.sent, "a sheet that lost more than half its stored rows is refused, and nothing is sent")
-        db = FakeDb(stored=4)
         cs.write(db, SHEET, rows)
-        sqls = [r["stmt"]["sql"] for r in db.sent]
-        check(sqls[-1].startswith("DELETE") and all(s.startswith("INSERT") for s in sqls[:-1]),
-              "the new rows go in before the old ones past them come out")
-    finally:
-        lib_db.query_rows = real_query
+        check(False, "a sheet that lost more than half its stored rows is refused, and nothing is written")
+    except cs.Refused:
+        check(held() == whole, "a sheet that lost more than half its stored rows is refused, and nothing is written")
+    cs.write(db, SHEET, rows + more[:-1])
+    check(held() == whole[:-1], "a row gone from the sheet is taken out, and the rows that stayed the same aren't written")
 
     # Sheets with many tabs, an office column and their own words (Nov 19 2026). Made-up rows in the real layouts.
     def tab(*lines: str) -> bytes:

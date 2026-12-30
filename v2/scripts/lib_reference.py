@@ -28,6 +28,9 @@ from lib_db import (Database, canon_hash, insert_stmts, query_rows, read_doc, ru
                        write_doc)
 
 
+MAX_VARIABLES = 32_000   # SQLite takes 32,766 in one statement
+
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -76,6 +79,7 @@ def sync_rows(
     per_request: int = 4,
     pause_s: float = 0.0,
     read_page: int = 0,
+    stamp_col: str = "",
 ) -> dict[str, int]:
     """Make `table` (or the slice `scope_sql` selects) hold exactly `rows`.
 
@@ -85,7 +89,8 @@ def sync_rows(
     between write requests: a long backfill must not crowd the site's reads
     (a history load stalled the database on Oct 3 2026). `read_page` reads the
     held rows that many at a time in key order, for a table one response can't
-    carry (libSQL answers RESPONSE_TOO_LARGE).
+    carry (libSQL answers RESPONSE_TOO_LARGE). `stamp_col`: a column given the
+    time a row was written, never compared.
     """
     nkey = len(key_cols)
     assert list(cols[:nkey]) == list(key_cols), "key columns must lead `cols`"
@@ -102,7 +107,10 @@ def sync_rows(
             changed.append(r)
     gone = [k for k in current if k not in wanted]
 
-    statements = list(insert_stmts(table, cols, changed, per_stmt))
+    if stamp_col:
+        now = int(time.time() * 1000)
+        cols, changed = [*cols, stamp_col], [[*r, now] for r in changed]
+    statements = list(insert_stmts(table, cols, changed, min(per_stmt, MAX_VARIABLES // len(cols))))
     for i in range(0, len(statements), per_request):
         run_stmts(db, statements[i:i + per_request], per_request)
         if pause_s and i + per_request < len(statements):
