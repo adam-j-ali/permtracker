@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 /** Run by hand (`npx convex run`), or kept for tabs opened before a release. */
 const BY_HAND: Record<string, string> = {
+  "caseFillFromRecord:countFillable": "counts, and writes nothing, what our record would fill on saved cases",
   "abuseDetection:checkEmailSuspension": "asked by sign-in pages opened on earlier releases",
   "calendarFeeds:serveFeed": "served by convex/http.ts, which imports it",
   "caseRestore:fromDeletedCopy": "puts a deleted case's facts back on request",
