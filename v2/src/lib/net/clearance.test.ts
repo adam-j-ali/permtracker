@@ -207,4 +207,30 @@ describe("remembering", () => {
     await vi.advanceTimersByTimeAsync(CLEARANCE_KEPT_MS * 2);
     expect(runs).toHaveLength(2);
   });
+
+  it("runs the check as soon as the piece mounts, for a page that asked first", async () => {
+    const release = holdClearance();
+    const { host, runs } = manualHost();
+    off = registerClearanceHost(host);
+    expect(runs.map((r) => r.mode)).toEqual(["background"]);
+    release();
+  });
+
+  it("runs nothing on mounting when no page has asked", () => {
+    const { host, runs } = manualHost();
+    off = registerClearanceHost(host);
+    expect(runs).toHaveLength(0);
+  });
+
+  it("runs the check again on the next piece when the one running it goes, as on the way from the site into the app", async () => {
+    const release = holdClearance();
+    const first = manualHost();
+    const leave = registerClearanceHost(first.host);
+    leave();
+    first.runs[0]!.settle("unavailable");
+    const second = manualHost();
+    off = registerClearanceHost(second.host);
+    await vi.waitFor(() => expect(second.runs).toHaveLength(1));
+    release();
+  });
 });

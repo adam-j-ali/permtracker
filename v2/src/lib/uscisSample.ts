@@ -216,12 +216,14 @@ export function approvalsStopAfter(series: readonly SeriesPoint[]): string | nul
   return null;
 }
 
+/** The blocks holding cases, listed once for each document read: it tallies every block's forms. */
+const heldBlocks = new WeakMap<SampleBlocksDoc, string[]>();
+
 /** The blocks either side of `block` that hold cases, in its own run of numbers (an online block's never a paper one). */
 export function neighbours(doc: SampleBlocksDoc, block: string): { before: string | null; after: string | null } {
-  return neighboursIn(
-    Object.keys(doc.by_block).filter((b) => blockForms(doc.by_block[b] ?? {}).length > 0),
-    block,
-  );
+  let held = heldBlocks.get(doc);
+  if (!held) heldBlocks.set(doc, (held = Object.keys(doc.by_block).filter((b) => blockForms(doc.by_block[b] ?? {}).length > 0)));
+  return neighboursIn(held, block);
 }
 
 /** The nearest of `blocks` either side of `block`, in its own run of numbers. */
@@ -249,18 +251,38 @@ export function topForms(doc: SampleBlocksDoc, n = 5): string[] {
   return topFormsIn(doc.by_block, n);
 }
 
+/** As many columns as a narrow phone holds with a figure over each. */
+const CHART_COLUMNS = 10;
+
 /**
- * One block on the approval chart, packed: the block, its sampled cases and those approved. The chart is drawn in the
- * browser, so every point travels in the page's data: named keys on ~1,500 points were 181 KB of the receipt blocks page
- * (Dec 1 2026, over its 1.5 MB budget).
+ * One column of the approval chart: the first and last of its neighbouring blocks, their sampled cases and those
+ * approved. The chart is drawn in the browser, so its figures travel in the page's data: they're pooled here, since a
+ * point for each of 821 blocks was 40 KB of every block page.
  */
-export type PackedPoint = [block: string, counted: number, count: number];
+export type PackedRun = [block: string, last: string, counted: number, count: number];
 
 export interface ChartSeries {
   form: string;
   /** The last block with an approval in the sample, or null. */
   stopAfter: string | null;
-  points: PackedPoint[];
+  /** How many neighbouring blocks a column holds, at most. */
+  perColumn: number;
+  runs: PackedRun[];
+}
+
+/** Runs of neighbouring blocks, pooled: their cases added up, so each block is in one column. */
+function pooled(points: readonly SeriesPoint[], size: number): PackedRun[] {
+  const out: PackedRun[] = [];
+  for (let i = 0; i < points.length; i += size) {
+    const run = points.slice(i, i + size);
+    out.push([
+      run[0]!.block,
+      run[run.length - 1]!.block,
+      run.reduce((n, p) => n + p.counted, 0),
+      run.reduce((n, p) => n + p.approved.count, 0),
+    ]);
+  }
+  return out;
 }
 
 /** What the approval chart draws for each form: one point per block and where approvals stop. I-485 leads when held. */
@@ -268,11 +290,8 @@ export function chartSeries(doc: SampleBlocksDoc, forms: readonly string[]): Cha
   const ordered = forms.includes("I-485") ? ["I-485", ...forms.filter((f) => f !== "I-485")] : [...forms];
   return ordered.map((form) => {
     const series = blockSeries(doc, form).filter((p) => numbersFollowDates(p.block));
-    return {
-      form,
-      stopAfter: approvalsStopAfter(series),
-      points: series.map((p): PackedPoint => [p.block, p.counted, p.approved.count]),
-    };
+    const perColumn = Math.max(1, Math.ceil(series.length / CHART_COLUMNS));
+    return { form, stopAfter: approvalsStopAfter(series), perColumn, runs: pooled(series, perColumn) };
   });
 }
 
@@ -682,6 +701,23 @@ export const NOT_UPDATED_LABEL = "Not updated by USCIS";
 function mixForForm(form: string, mix: BlockMix): BlockMix {
   if (!decidedOn(form)) return mix;
   return { ...mix, groups: mix.groups.map((g) => (g.key === "waiting" ? { ...g, label: NOT_UPDATED_LABEL } : g)) };
+}
+
+/**
+ * A choice as the blocks either side carry it to the browser, where five blocks' choices for every form travel in the
+ * page's data: the form, the total, the groups' counts, and the parts of "Other outcomes" where it holds more than one.
+ */
+export type PackedChoice = [key: string, total: number, counts: number[], otherParts?: [string, number][]];
+
+export function packChoice({ key, mix }: BlockFormChoice): PackedChoice {
+  const parts = mix.groups.find((g) => g.key === "other")?.parts ?? [];
+  return parts.length > 1 ? [key, mix.total, mixCounts(mix), parts] : [key, mix.total, mixCounts(mix)];
+}
+
+/** The mix a large bar draws from a packed choice, its waiting group named as the form's card names it. */
+export function unpackMix([key, total, counts, otherParts = []]: PackedChoice): BlockMix {
+  const mix = mixForForm(key, mixFromCounts(total, counts));
+  return { ...mix, groups: mix.groups.map((g) => (g.key === "other" ? { ...g, parts: otherParts } : g)) };
 }
 
 /** A block's choices for its card: every form together first, then each form with BLOCK_FORM_MIN cases, most first. */

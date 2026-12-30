@@ -11,30 +11,11 @@ import { wilsonInterval } from "@convex/lib/wilson";
 
 const noSubscribe = () => () => {};
 
-/** As many columns as a narrow phone holds with a figure over each. */
-const COLUMNS = 10;
-
 interface Run {
   block: string;
   last: string;
   counted: number;
   count: number;
-}
-
-/** Runs of neighbouring blocks, pooled: their cases added up, so each block is in one column. */
-function pooled(points: ChartSeries["points"]): Run[] {
-  const size = Math.max(1, Math.ceil(points.length / COLUMNS));
-  const out: Run[] = [];
-  for (let i = 0; i < points.length; i += size) {
-    const run = points.slice(i, i + size);
-    out.push({
-      block: run[0]![0],
-      last: run[run.length - 1]![0],
-      counted: run.reduce((n, p) => n + p[1], 0),
-      count: run.reduce((n, p) => n + p[2], 0),
-    });
-  }
-  return out;
 }
 
 const per100 = (r: Run) => (r.counted > 0 ? Math.round((r.count / r.counted) * 100) : 0);
@@ -64,13 +45,12 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
   const live = useSyncExternalStore(noSubscribe, () => true, () => false);
   const s = series.find((x) => x.form === form) ?? series[0];
   if (!s) return null;
-  const runs = pooled(s.points);
+  const runs = s.runs.map(([block, last, counted, count]): Run => ({ block, last, counted, count }));
   const mine = highlight ? runs.find((r) => highlight >= r.block && highlight <= r.last) : undefined;
   const shares = runs.map(per100);
-  const size = Math.max(1, Math.ceil(s.points.length / COLUMNS));
   const margin = marginPoints(runs);
   const label = `${s.form}: of every 100 sampled cases, how many are approved, by receipt block`;
-  const stopped = s.stopAfter && s.stopAfter !== s.points[s.points.length - 1]?.[0] ? s.stopAfter : null;
+  const stopped = s.stopAfter && s.stopAfter !== runs[runs.length - 1]?.last ? s.stopAfter : null;
   return (
     <div>
       {series.length > 1 ? (
@@ -115,7 +95,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
         <span>{runs[runs.length - 1]!.last}</span>
       </div>{" "}
       <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-        {`${size > 1 ? `Each column is up to ${size} neighbouring blocks together. ` : "Each column is one block. "}A figure is within about ${margin} ${margin === 1 ? "point" : "points"} of the real share, 95 times in 100.${
+        {`${s.perColumn > 1 ? `Each column is up to ${s.perColumn} neighbouring blocks together. ` : "Each column is one block. "}A figure is within about ${margin} ${margin === 1 ? "point" : "points"} of the real share, 95 times in 100.${
           stopped ? ` Our sample saw no approvals after block ${stopped}.` : ""
         } Blocks that start IOE8 or IOE9 are left out, because their numbers aren't in date order.`}
       </p>{" "}

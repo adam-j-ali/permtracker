@@ -89,7 +89,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { CaseDetailSkeleton } from "./CaseDetailSkeleton";
-import { holdClearance } from "@/lib/net/clearance";
+import { useClearanceNow } from "@/hooks/useClearanceFor";
 import { whenIdle } from "@/lib/whenIdle";
 
 // ============================================================================
@@ -881,8 +881,7 @@ export function CaseDetailPageClient({ params }: CaseDetailPageProps) {
   // Fetch case data
   const caseData = useQuery(api.cases.get, { id: caseId });
 
-  // The step figures sit behind Cloudflare's browser check: run it beside the case's read, not after it.
-  useEffect(() => holdClearance(), []);
+  useClearanceNow();
 
   // A link that names a section fetches its script beside the case's read.
   const tab = useSearchParams().get("tab");

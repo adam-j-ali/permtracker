@@ -2,7 +2,7 @@
 /**
  * The receipt blocks pages draw a chart point per block and a bar per row of their long lists, so each one's markup is
  * multiplied by hundreds, in the HTML and again in the page's data (Dec 1 2026: the list page was 1.64 MB, over its
- * 1.5 MB budget). The chart takes packed points and pools them into ten columns; a small bar's groups carry only their length and
+ * 1.5 MB budget). The chart takes its columns already pooled; a small bar's groups carry only their length and
  * fill.
  */
 import { render } from "@testing-library/react";
@@ -11,14 +11,15 @@ import { describe, expect, it } from "vitest";
 
 import { BlockApprovalChart } from "../BlockApprovalChart";
 import { BlockMixBar } from "../BlockMixBar";
+import type { PackedRun } from "@/lib/uscisSample";
 
 describe("the approval chart's columns", () => {
-  const points: [string, number, number][] = Array.from({ length: 24 }, (_, i) => [
-    `IOE09${String(100 + i)}`, 20, 10,
-  ]);
-  const series = [{ form: "I-485", stopAfter: null, points }];
+  const block = (i: number) => `IOE09${100 + i}`;
+  // Eight columns of three blocks.
+  const runs: PackedRun[] = Array.from({ length: 8 }, (_, i) => [block(i * 3), block(i * 3 + 2), 60, 30]);
+  const series = [{ form: "I-485", stopAfter: null, perColumn: 3, runs }];
 
-  it("pools neighbouring blocks into no more than ten, marks the reader's, and keeps tips out of the HTML", () => {
+  it("marks the reader's column and keeps tips out of the HTML", () => {
     const chart = <BlockApprovalChart series={series} highlight="IOE09104" />;
     expect(renderToStaticMarkup(chart)).not.toContain("data-tip");
     const { container } = render(chart);
@@ -29,9 +30,10 @@ describe("the approval chart's columns", () => {
   });
 
   it("opens a block's page where a column is that block alone", () => {
-    const { container } = render(<BlockApprovalChart series={[{ form: "I-485", stopAfter: null, points: points.slice(0, 3) }]} />);
+    const alone: PackedRun[] = [0, 1, 2].map((i) => [block(i), block(i), 20, 10]);
+    const { container } = render(<BlockApprovalChart series={[{ form: "I-485", stopAfter: null, perColumn: 1, runs: alone }]} />);
     expect([...container.querySelectorAll("[data-href]")].map((e) => e.getAttribute("data-href"))).toEqual(
-      points.slice(0, 3).map((p) => `/uscis-receipt-blocks/${p[0]}`),
+      alone.map(([b]) => `/uscis-receipt-blocks/${b}`),
     );
   });
 });
