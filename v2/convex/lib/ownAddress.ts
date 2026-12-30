@@ -4,7 +4,8 @@
  * Any other address takes the confirmation email, so nobody can sign a stranger up.
  *
  * Every sign-up mutation asks here, so no form has a rule of its own. A call made for a signed-in account carries its
- * identity; a call made for an account by another door (the browser extension's token, an API key) names it.
+ * identity; the browser extension, connected by somebody signed in, names it. An API key isn't a signed-in person: its
+ * follows take the confirmation email, as the API's documents say.
  */
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
