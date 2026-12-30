@@ -287,10 +287,19 @@ describe("NotificationPreferencesSection", () => {
       );
 
       // Sub-toggles should be disabled when email notifications are off
-      const statusToggle = screen.getAllByRole("switch").find(toggle =>
-        toggle.getAttribute("id") === "email-status-updates"
-      );
-      expect(statusToggle).toBeDisabled();
+      const digest = screen.getAllByRole("switch").find((toggle) => toggle.getAttribute("id") === "email-weekly-digest");
+      expect(digest).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Once a day" })).toBeDisabled();
+    });
+
+    it("saves how often a case's changes are emailed", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<NotificationPreferencesSection profile={defaultProfile} userEmail={TEST_EMAIL} />);
+
+      await user.click(screen.getByRole("button", { name: "Once a day" }));
+      await waitFor(() => {
+        expect(mockUpdateProfile).toHaveBeenCalledWith({ emailStatusUpdates: true, emailStatusUpdatesDaily: true });
+      });
     });
 
     it("calls updateProfile when master toggle changed", async () => {

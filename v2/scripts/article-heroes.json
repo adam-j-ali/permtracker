@@ -2739,5 +2739,10 @@
     "drawing": "belongings",
     "credit": "Drawing: PERM Tracker",
     "alt": "A box of desk belongings: a plant, a mug and files"
+  },
+  "changelog/one-email-a-day-for-case-changes": {
+    "drawing": "practice",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open briefcase holding case files"
   }
 }

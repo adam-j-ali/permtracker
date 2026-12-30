@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { I485_KINDS_LINE } from "@/lib/i485Kinds";
 import { petitionPostedKey, petitionPostedRow } from "@/lib/caseInquiry";
 
 import { h1bFollowKey } from "@convex/lib/h1bFollow";
@@ -188,7 +189,7 @@ describe("people like you, from the receipt's own month", () => {
       today: TODAY,
     })!;
     expect(h.peers).toMatchObject({
-      line: "38% of the I-485s with IOE numbers filed in May 2026 are decided. Yours is among the 62% still waiting.",
+      line: `38% of the I-485s with IOE numbers filed in May 2026 are decided. Yours is among the 62% still waiting. ${I485_KINDS_LINE}`,
       share: 0.38,
       standing: "waiting",
       href: "/uscis-processing-times/i-485",
