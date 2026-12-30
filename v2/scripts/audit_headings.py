@@ -228,8 +228,9 @@ def page_paths(base: str) -> list[str]:
     locs: list[str] = []
     for child in children:
         xml = fetch(child)
-        if xml:
-            locs += re.findall(r"<loc>([^<]+)</loc>", xml)
+        if xml is None:
+            sys.exit(f"FAIL: the sitemap file {child} couldn't be read, so its pages weren't checked.")
+        locs += re.findall(r"<loc>([^<]+)</loc>", xml)
     paths = sorted({re.sub(r"^https?://[^/]+", "", u) or "/" for u in locs})
 
     kept, seen, sizes = [], collections.Counter(), collections.Counter()

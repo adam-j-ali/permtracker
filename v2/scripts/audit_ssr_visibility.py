@@ -96,7 +96,9 @@ def sitemap_urls(base: str) -> list[str]:
     if urls and all(u.rstrip("/").endswith(".xml") for u in urls):
         out: list[str] = []
         for child in urls:
-            _, cb = fetch(on_base(child, base))
+            status, cb = fetch(on_base(child, base))
+            if status != 200:
+                sys.exit(f"FATAL: the sitemap file {child} returned {status}, so its pages weren't checked.")
             out.extend(re.findall(r"<loc>([^<]+)</loc>", cb))
         urls = out
     return sorted(set(urls))

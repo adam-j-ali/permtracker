@@ -73,20 +73,7 @@ WORD = re.compile(r"[A-Za-z0-9]")
 
 # Public pages only. The authenticated app is behind a login and is never
 # crawled, so it is deliberately out of scope.
-#
-# THIS LIST IS A FALLBACK, NOT THE SUBJECT. It covered 21 URLs while the site
-# served 298, so the sweep reported "0 glued pairs" over a site with 1,006 of
-# them - a checker that cannot see its subject reads exactly like a pass. The
-# sitemap is the authority now; this list is only used when the sitemap
-# cannot be fetched.
-FALLBACK_PAGES = [
-    "/", "/today", "/tools/perm-timeline-calculator", "/tools/pwd-calculator",
-    "/tools/perm-deadline-calculator", "/uscis-processing-times/i-140",
-    "/tools/i485-queue-position", "/tools/green-card-timeline",
-    "/blog", "/tutorials", "/guides", "/changelog",
-    "/resources", "/faq", "/login", "/signup", "/privacy", "/terms",
-    "/security", "/contact",
-]
+# The pages come from the sitemap alone: one that can't be read ends the run red, never on a shorter list.
 
 # Asserted present on every page. A sweep that silently stops matching reports
 # everything as fixed, so it has to prove it can still see its subject.
@@ -105,6 +92,14 @@ def _fetch(url: str) -> str:
     )
     with audit_urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
+
+
+def _listing(url: str) -> str:
+    """A sitemap file. Its pages can't be checked without it, so an unread one ends the run."""
+    try:
+        return _fetch(url)
+    except Exception as exc:  # noqa: BLE001 - whatever went wrong, the run says which file and stops
+        raise SystemExit(f"FAILED: {url} couldn't be read, so its pages weren't checked ({type(exc).__name__}: {exc})") from exc
 
 
 def sitemap_paths(base: str) -> list[str]:
@@ -130,11 +125,7 @@ def sitemap_paths(base: str) -> list[str]:
     fetches nothing.
     """
     root = base.rstrip("/")
-    try:
-        body = _fetch(root + "/sitemap.xml")
-    except Exception as exc:  # noqa: BLE001 - the fallback list is scanned, and the run says why
-        print(f"sitemap unread: {type(exc).__name__}: {exc}")
-        return []
+    body = _listing(root + "/sitemap.xml")
 
     def paths_in(doc: str) -> list[str]:
         return [
@@ -147,10 +138,7 @@ def sitemap_paths(base: str) -> list[str]:
 
     out: list[str] = []
     for child in paths_in(body):
-        try:
-            out.extend(paths_in(_fetch(root + child)))
-        except Exception as exc:  # noqa: BLE001 - the other files' pages are still scanned, and the run names this one
-            print(f"sitemap file unread, its pages left out: {child} ({type(exc).__name__}: {exc})")
+        out.extend(paths_in(_listing(root + child)))
     return out
 
 
@@ -231,10 +219,9 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=1, help="pages fetched at once, against a local copy only")
     args = ap.parse_args()
 
-    all_pages = sitemap_paths(args.sitemap_base or args.base) or FALLBACK_PAGES
+    all_pages = sitemap_paths(args.sitemap_base or args.base)
     if not all_pages:
         raise SystemExit("FATAL: no URLs to scan; the audit can see nothing")
-    print(f"urls from   : {'sitemap' if len(all_pages) > len(FALLBACK_PAGES) else 'fallback list'}")
 
     if args.per_shape > 0:
         pages, sizes = sample_by_shape(all_pages, args.per_shape)
@@ -294,6 +281,9 @@ def main() -> int:
         print(f"reads that failed (warning, not a failure): {len(reads_failed)} page(s): {', '.join(reads_failed[:10])}")
     if scanned == 0 or blind:
         print("FAILED: the sweep could not see its subject.")
+        return 1
+    if scanned < len(pages):
+        print(f"FAILED: {len(pages) - scanned} page(s) couldn't be read, so they weren't checked.")
         return 1
     return 1 if total or garbled else 0
 
