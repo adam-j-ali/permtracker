@@ -300,6 +300,7 @@ export function ResultsList({
   busy = false,
   socNames = {},
   phoneMax,
+  per = 10,
 }: {
   rows: SearchCase[];
   sort: Sort;
@@ -309,6 +310,8 @@ export function ResultsList({
   socNames?: Record<string, string>;
   /** A server-drawn page is the wide screen's 25: a phone shows this many until its own page arrives. */
   phoneMax?: number;
+  /** The rows the page being read will hold: the outline drawn while it loads is that long. */
+  per?: number;
 }) {
   /** One field's sort button: a press sorts by it, a second press the other way. Its state is said, not only drawn. */
   const button = (column: Column, label: string, numeric = false) => {
@@ -352,7 +355,7 @@ export function ResultsList({
 
   // A first search, with nothing to show yet: the list's own outline (a card each on a phone, the table's rows on a
   // wide screen) rather than an empty space: a first search never shows a blank wait.
-  if (busy && rows.length === 0) return <ResultsSkeleton />;
+  if (busy && rows.length === 0) return <ResultsSkeleton per={per} phoneMax={phoneMax} />;
 
   // A new search over an old answer: the old rows stay, dimmed, until the new ones replace them.
   return (
@@ -532,22 +535,26 @@ export function ResultsList({
 }
 
 
-/** The results' outline while a first search loads: six cards on a phone, ten table rows on a wide screen. */
-export function ResultsSkeleton() {
+/**
+ * The results' outline while a first search loads: a card each on a phone and a row each on a wide screen, as many and
+ * as tall as the page that replaces it, so what follows the list isn't on screen only to be pushed off it.
+ */
+export function ResultsSkeleton({ per, phoneMax }: { per: number; phoneMax?: number }) {
+  const rows = Array.from({ length: per }, (_, i) => i);
   return (
     <div role="status" aria-label="Loading the matching cases">
       <ul className="grid gap-3 sm:hidden">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <li key={i}>
-            <Skeleton className="h-[5.5rem]" />
+        {rows.map((i) => (
+          <li key={i} className={cn(phoneMax !== undefined && i >= phoneMax && "hidden")}>
+            <Skeleton className="h-[13.75rem]" />
           </li>
         ))}
       </ul>{" "}
       <div className="hidden sm:block">
-        <Skeleton variant="line" className="h-10 border-b-2 border-foreground/40" />
+        <Skeleton variant="line" className="h-36 border-b-2 border-foreground/40" />
         <div className="mt-1 grid gap-1">
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
-            <Skeleton key={i} className="h-12" />
+          {rows.map((i) => (
+            <Skeleton key={i} className="h-[8.25rem]" />
           ))}
         </div>
       </div>

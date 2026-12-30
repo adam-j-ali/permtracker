@@ -567,6 +567,9 @@ export function FilterableStatTable<T>({
     : serverList
       ? csvCapNote(serverAnswer ? serverAnswer.matched : serverList.listTotal)
       : csvCapNote(visible.length);
+  // The note is as wide as the longest it can say: the toolbar wraps by width, so a note that came and went
+  // with a search moved the button, and everything under it, onto another line.
+  const csvNoteRoom = !csv ? null : csvCapNote(serverList ? serverList.listTotal : corpusSize);
 
   const activeFacets = facets.filter((f) => facetValues[f.key]);
 
@@ -697,9 +700,9 @@ export function FilterableStatTable<T>({
           {" "}
           {csv ? (
             <div className="flex flex-col items-start gap-1 justify-self-start">
-              {csvNote ? (
-                <p id={csvNoteId} className="text-sm text-muted-foreground">
-                  {csvNote}
+              {csvNoteRoom ? (
+                <p id={csvNoteId} aria-hidden={csvNote ? undefined : true} className={cn("text-sm text-muted-foreground", !csvNote && "invisible")}>
+                  {csvNote ?? csvNoteRoom}
                 </p>
               ) : null}{" "}
               <button
@@ -721,7 +724,8 @@ export function FilterableStatTable<T>({
 
         {/* Status. Never let a filtered count read as the whole corpus, and
             never let a partial dataset read as a complete answer. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* As tall as the "Load all" button, which leaves while the list loads. */}
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-3">
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
             {firstLoading || nameAwaited ? (
               fullListFloor !== undefined ? (

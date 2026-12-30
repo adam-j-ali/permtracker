@@ -83,6 +83,8 @@ export function StatusMix({
         <p className="mt-2 text-sm text-soft">
           {`${formatShareOf(pickedTotal, whole)} of the ${formatInt(whole)} cases the other filters match.`}
         </p>
+      ) : picked.length > 0 && loading ? (
+        <Skeleton variant="line" className="mt-2 h-5 w-72 max-w-full" />
       ) : null}{" "}
       {loading && shown.length === 0 ? (
         <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">

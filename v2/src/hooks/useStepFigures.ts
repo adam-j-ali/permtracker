@@ -6,9 +6,20 @@ import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
 import { dataFetch } from "@/lib/net/dataFetch";
 
+/** The requests on their way, so a case page's many cards asking the same thing at once send it once. */
+const asking = new Map<string, Promise<StepFiguresPayload>>();
+
+function readStepFigures(query: string): Promise<StepFiguresPayload> {
+  const running = asking.get(query);
+  if (running) return running;
+  const sent = fetchStepFigures(query).finally(() => asking.delete(query));
+  asking.set(query, sent);
+  return sent;
+}
+
 /** One request's figures, whole: a field picked by hand here was one a reader never got (the card in the mail and the
  * H-1B waits went missing that way). `query` is stepFiguresQuery's answer as the address carries it. */
-async function readStepFigures(query: string): Promise<StepFiguresPayload> {
+async function fetchStepFigures(query: string): Promise<StepFiguresPayload> {
   const r = await dataFetch(query ? `/api/step-estimates?${query}` : "/api/step-estimates");
   if (!r.ok) throw new Error(`step estimates ${r.status}`);
   const { ok: _ok, ...body } = (await r.json()) as Partial<StepFiguresPayload> & { ok?: unknown };
