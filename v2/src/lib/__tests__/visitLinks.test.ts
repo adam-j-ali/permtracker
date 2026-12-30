@@ -84,6 +84,12 @@ describe("keeping and dropping the cookie", () => {
     expect(window.localStorage.getItem(FOUND_US_KEY)).toBeNull();
   });
 
+  it("forgets the note at sign-out", () => {
+    noteVisit("2026-12-12", LANDING);
+    analytics.reset();
+    expect(window.localStorage.getItem(FOUND_US_KEY)).toBeNull();
+  });
+
   it("forgets the note when analytics is switched off", () => {
     noteVisit("2026-12-12", LANDING);
     analytics.visitorOptOut();
@@ -118,6 +124,52 @@ describe("a missed search from a browser that keeps a cookie", () => {
     const event = { event: "search_miss", properties: { distinct_id: "abc", $device_id: "abc", $session_id: "s", query: "acme" } };
     detachSearchMiss(event, () => "one-off");
     expect(event.properties).toEqual({ distinct_id: "one-off", $process_person_profile: false, query: "acme" });
+  });
+
+  it("lets through nothing that names a browser, a visit or a person, whatever the SDK adds", () => {
+    const event: Parameters<typeof detachSearchMiss>[0] = {
+      event: "search_miss",
+      properties: {
+        token: "phc",
+        kind: "words",
+        query: "acme",
+        $lib: "web",
+        $host: "permtracker.app",
+        $insert_id: "i",
+        $time: 1,
+        distinct_id: "abc",
+        $device_id: "abc",
+        $user_id: "abc",
+        $anon_distinct_id: "abc",
+        $session_id: "s",
+        $window_id: "w",
+        $pageview_id: "p",
+        $prev_pageview_id: "q",
+        $current_url: "https://permtracker.app/x",
+        $session_entry_url: "https://permtracker.app/y",
+        $initial_referrer: "https://www.google.com/",
+        $set: { a: 1 },
+        $set_once: { b: 2 },
+        $something_new: "abc",
+      },
+      $set: { a: 1 },
+      $set_once: { b: 2 },
+    };
+    detachSearchMiss(event, () => "one-off");
+    expect(event).toEqual({
+      event: "search_miss",
+      properties: {
+        token: "phc",
+        kind: "words",
+        query: "acme",
+        $lib: "web",
+        $host: "permtracker.app",
+        $insert_id: "i",
+        $time: 1,
+        distinct_id: "one-off",
+        $process_person_profile: false,
+      },
+    });
   });
 
   it("is left alone when the browser is cookie-free", () => {

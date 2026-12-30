@@ -2,7 +2,14 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { APP_SEGMENTS, isAppPath, isFieldFocusClick, redactIdentifiers, scrubClickEvent } from "../analyticsRedact";
+import {
+  APP_SEGMENTS,
+  isAppPath,
+  isFieldFocusClick,
+  redactEventAddresses,
+  redactIdentifiers,
+  scrubClickEvent,
+} from "../analyticsRedact";
 
 const CHAIN_APP =
   'button.btn:text="Open case for Jane Client"attr__aria-label="Jane Client, Acme Inc"nth-child="2"nth-of-type="1";' +
@@ -86,6 +93,16 @@ describe("click events never carry a client's details or a filing's identifiers"
     );
     expect(routes.length).toBeGreaterThan(3);
     expect([...APP_SEGMENTS].sort()).toEqual(routes.sort());
+  });
+});
+
+describe("where a session started", () => {
+  it("has its case number taken out with the visit-link switch off, where signed-in browsers keep a cookie today", () => {
+    const event = {
+      properties: { $session_entry_url: "https://permtracker.app/perm-case-status?case=G-100-26001-000001" },
+    };
+    redactEventAddresses(event);
+    expect(event.properties.$session_entry_url).toBe("https://permtracker.app/perm-case-status?case=redacted");
   });
 });
 

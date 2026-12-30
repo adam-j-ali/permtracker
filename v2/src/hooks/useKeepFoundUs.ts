@@ -11,7 +11,7 @@ import { api } from "@convex/_generated/api";
 import type { Doc } from "@convex/_generated/dataModel";
 import { isNewAccount } from "@convex/lib/visit";
 import { analyticsOffHere } from "@/lib/analytics";
-import { visitRecord } from "@/lib/foundUs";
+import { markVisitSent, visitRecord } from "@/lib/foundUs";
 import { inBackground } from "@/lib/saveGuard";
 import { captureError } from "@/lib/sentry";
 import { VISIT_LINKS_ON } from "@/lib/visitLinks";
@@ -29,6 +29,9 @@ export function useKeepFoundUs(
     const record = visitRecord();
     if (!record) return;
     tried.current = true;
-    inBackground(saveVisit(record)).catch((error) => captureError(error, { operation: "useKeepFoundUs" }));
+    // A failed save keeps the note for the next load.
+    inBackground(saveVisit(record))
+      .then(markVisitSent)
+      .catch((error) => captureError(error, { operation: "useKeepFoundUs" }));
   }, [profile, isExcluded, saveVisit, linksOn]);
 }

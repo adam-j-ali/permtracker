@@ -185,6 +185,7 @@ function identify(
  * counting until someone signs in again.
  */
 function reset(): void {
+  forgetVisit();
   whenAnalyticsReady(() => {
     try {
       posthog.reset();
