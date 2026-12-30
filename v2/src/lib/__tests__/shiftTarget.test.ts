@@ -23,7 +23,7 @@ describe("what an analytics event says moved", () => {
 
     const event = { event: "$web_vitals", properties: { $web_vitals_CLS_value: 0.4 } as Record<string, unknown> };
     addShiftTarget(event);
-    expect(event.properties).toMatchObject({ shift_moved: "input#case.field.wide[data-private]", shift_seconds: 4, shift_down: 240, shift_translated: false });
+    expect(event.properties).toMatchObject({ shift_moved: "input#case.field.wide[data-private]", shift_seconds: 4, shift_down: 240, shift_page: "/", shift_translated: false });
 
     // An id with a digit in it can name a record.
     box.id = "row-j57a2";

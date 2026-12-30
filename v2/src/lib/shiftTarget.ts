@@ -2,16 +2,17 @@
  * Which element moved, for a page whose layout shift is over the line Google calls good. PostHog's own reading says how
  * far a page jumped and not what jumped, and its attribution option holds on to page elements, so this keeps a short
  * description of the largest shift's element and nothing else: its tag, id, classes and the names of its `data-`
- * attributes. Never its text, a value or an address, and never an id with a digit in it: those can name a record.
- * With it, how many seconds after the page opened it moved, how far down (up is negative), and whether the browser was
- * translating the page: most of these jumps never happen for us, so the event has to say what was different.
+ * attributes. Never its text or a value, and never an id with a digit in it: those can name a record.
+ * With it, how many seconds after the page opened it moved, how far down (up is negative), which page the visitor was on
+ * by then (the reading itself is filed under the page they landed on), and whether the browser was translating it: most
+ * of these jumps never happen for us, so the event has to say what was different.
  */
 const POOR_SHIFT = 0.1;
 const MAX_CLASSES = 4;
 const MAX_LENGTH = 120;
 
 /** The largest shift seen on this page load that no input explains. */
-let largest: { value: number; moved: string; seconds: number; down: number; translated: boolean } | null = null;
+let largest: { value: number; moved: string; seconds: number; down: number; page: string; translated: boolean } | null = null;
 
 /** The classes Chrome's translation puts on the page while it's on. */
 const TRANSLATED = /\btranslated-(ltr|rtl)\b/;
@@ -39,6 +40,7 @@ export function noteShift(entry: Pick<Shift, "value" | "hadRecentInput" | "sourc
     moved: describeElement(el),
     seconds: Math.round(entry.startTime / 1000),
     down: Math.round(source.currentRect.y - source.previousRect.y),
+    page: window.location.pathname,
     translated: TRANSLATED.test(document.documentElement.className),
   };
 }
@@ -58,6 +60,7 @@ export function addShiftTarget(event: { event?: string; properties?: Record<stri
     shift_moved: largest.moved,
     shift_seconds: largest.seconds,
     shift_down: largest.down,
+    shift_page: largest.page,
     shift_translated: largest.translated,
   });
 }
