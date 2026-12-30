@@ -4,6 +4,7 @@
 Run: python3 scripts/test_hand_typed_filing_day.py
 """
 import pathlib
+import sqlite3
 import sys
 import tempfile
 import zipfile
@@ -26,7 +27,19 @@ def workbook(path: pathlib.Path) -> None:
         z.writestr("xl/worksheets/sheet1.xml", f'<worksheet xmlns="{ns}"><sheetData>{rows}</sheetData></worksheet>')
 
 
+# DOL's stamp for a case it typed in is midnight Eastern, written three ways; an online filing has a real time of day.
+STAMPS = {"typed": "2025-10-09T04:00:00", "typed-z": "2025-10-28T04:00:00Z", "typed-ms": "2025-11-20T05:00:00.00Z",
+          "online": "2025-10-28T14:04:00Z"}
+
+
 def main() -> int:
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE s (n TEXT, submitted_date TEXT)")
+    con.executemany("INSERT INTO s VALUES (?, ?)", STAMPS.items())
+    typed = {n for (n,) in con.execute(f"SELECT n FROM s WHERE {perm.TYPED_BY_HAND}")}
+    if typed != {"typed", "typed-z", "typed-ms"}:
+        print(f"FAIL: read as typed in by hand: {sorted(typed)}")
+        return 1
     acc = perm.empty_totals()
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "PERM_Disclosure_Data_FY2026_Q4.xlsx"

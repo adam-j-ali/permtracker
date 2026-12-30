@@ -250,10 +250,11 @@ def masker_keys(text: str, trade: bool = True) -> list[str]:
     No refusal of Rule F applies: those decide which pages are joined, never what is hidden.
     """
     plain = unslug(readable(text))
-    first, *rest = TRADE_WORDS.split(plain)
-    forms = [plain, first, tidy_name(first)]
-    if trade:
-        forms += [form for part in rest for form in (part, tidy_name(part))]
+    parts = TRADE_WORDS.split(plain)
+    forms = [plain]
+    for part in parts if trade else parts[:1]:
+        tidy = tidy_name(part)
+        forms += [part, tidy, _US_INSIDE.sub("", tidy)]
     return list(dict.fromkeys(k for k in (program_key(text), *map(entity_key, forms)) if k))
 
 

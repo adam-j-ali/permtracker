@@ -162,10 +162,12 @@ export function hasTradeName(value: string): boolean {
  */
 export function maskerKeys(raw: string, trade = true): string[] {
   const plain = unslug(readable(raw));
-  const [first = "", ...rest] = plain.split(TRADE_WORDS);
-  const forms = [plain, first, tidyName(first)];
-  if (trade) forms.push(...rest.flatMap((part) => [part, tidyName(part)]));
-  return [...new Set([programKey(raw), ...forms.map(entityKey)].filter(Boolean))];
+  const parts = plain.split(TRADE_WORDS);
+  const forms = (trade ? parts : parts.slice(0, 1)).flatMap((part) => {
+    const tidy = tidyName(part);
+    return [part, tidy, tidy.replace(US_INSIDE, "")];
+  });
+  return [...new Set([programKey(raw), entityKey(plain), ...forms.map(entityKey)].filter(Boolean))];
 }
 
 /**
