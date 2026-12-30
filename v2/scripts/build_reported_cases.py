@@ -26,6 +26,7 @@ import re
 import sys
 import tempfile
 import time
+from pathlib import Path
 from typing import NamedTuple
 
 import lib_asylum_posts as asylum_posts
@@ -661,8 +662,9 @@ def post_record(row: dict) -> dict:
     return out
 
 
-def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
-    """Merge every source's rows. `sources`: "sheets", "visastats" and "posts", each a list of stored rows."""
+def records_of(sources: dict[str, list[dict]]) -> tuple[list[dict], int]:
+    """Every source's rows as merge records, and how many were left out. `sources`: "sheets", "visastats" and "posts",
+    each a list of stored rows."""
     makers = {"sheets": sheet_record, "visastats": visastats_record, "posts": post_record,
               "timelines": timeline_record, "consular": consular_record, "app": app_record,
               "after_card": form_record}
@@ -683,6 +685,15 @@ def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
                 left_out += 1
                 continue
             records.append(r)
+    return records, left_out
+
+
+def build_cases(sources: dict[str, list[dict]]) -> tuple[list[dict], dict]:
+    """Merge every source's rows."""
+    return merge_records(*records_of(sources))
+
+
+def merge_records(records: list[dict], left_out: int) -> tuple[list[dict], dict]:
     cases = rc.merge(records)
     # A single step read from a post, with no later post to join it: stored, never listed and in no count or wait.
     posted = {(r["source"], r["key"]) for r in records if r["source"] in rc.POSTED_SOURCES}
@@ -771,7 +782,40 @@ def read_convex() -> dict[str, list[dict]]:
     return export_lists(convex_call("/reported-export"))
 
 
+# What the last good build read and when: a run whose inputs are the same as that build's does nothing.
 SHARED_DOC = "reported_cases_shared"
+# The ten-minute runs join a change that only adds something into one build at most this often. Anything taken back
+# (hidden, deleted, made private, a value changed) is built at once.
+JOIN_SECONDS = 30 * 60
+# The lists whose items people see one by one. A saved case or a form shared on its own only counts in totals.
+SHOWN_LISTS = ("timelines", "consular", "reports")
+
+
+def shown_facts(shared: dict[str, list[dict]]) -> list[str]:
+    """A short hash of each value each shared item shows (not when it was last saved), so a later run can tell something
+    added from something taken back. An item with no id is one value."""
+    from lib_db import canon_hash
+    facts = []
+    for name in SHOWN_LISTS:
+        for item in shared.get(name) or []:
+            held = {k: v for k, v in item.items() if k != "updatedAt" and v is not None}
+            pairs = [(item["id"], k, v) for k, v in held.items()] if "id" in item else [(held,)]
+            facts += [canon_hash([name, json.dumps(p, sort_keys=True, default=str)]) for p in pairs]
+    return sorted(facts)
+
+
+def code_stamp() -> str:
+    """A fingerprint of the scripts and their data files: new code builds again though its inputs are the same."""
+    here = Path(__file__).resolve().parent
+    files = sorted([p for p in here.glob("*.py") if not p.name.startswith("test_")] + list(here.glob("data/*.json")))
+    digest = hashlib.sha256()
+    for p in files:
+        digest.update(p.name.encode() + b"\0" + p.read_bytes())
+    return digest.hexdigest()
+
+
+def inputs_digest(*parts) -> str:
+    return hashlib.sha256(json.dumps([code_stamp(), *parts], sort_keys=True, default=str).encode()).hexdigest()
 
 
 def shared_digest(shared: dict[str, list[dict]]) -> str:
@@ -1008,20 +1052,44 @@ def main() -> int:
         return build(a)
 
 
+def stamp(db, line: str) -> None:
+    from lib_db import stamp_freshness
+    stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
+                    cadence="hourly", note=line, max_age_days=3)
+
+
+def nothing_to_build(db, started: float, line: str | None) -> int:
+    """A run that reads the same things as the last build: it asks again for any pages still owed a refresh. `line`: the
+    last build's, for a whole run, which also says the dataset is current; None for a ten-minute look."""
+    from lib_db import read_doc, record_run
+    note, late = "nothing it reads changed since the last build", False
+    owed = read_doc(db, OWED_DOC)
+    if owed:
+        note, late = refresh_pages(db, [], [])
+    if line is not None:
+        stamp(db, line)
+    if owed or line is not None:
+        record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=0, note=note, started_at=started)
+    return int(late)
+
+
 def build(a: argparse.Namespace) -> int:
     started = time.time()
-    from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc
+    from lib_db import Database, read_doc, record_run, write_doc
     db = Database()
     try:
         shared = read_convex() if a.from_convex or a.if_shared_changed else None
         digest = shared_digest(shared) if shared is not None else ""
-        if a.if_shared_changed and (read_doc(db, SHARED_DOC) or {}).get("digest") == digest:
-            print("nothing shared on the site changed since the last build", flush=True)
-            if not read_doc(db, OWED_DOC):
-                return 0
-            note, late = refresh_pages(db, [], [])
-            record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=0, note=note, started_at=started)
-            return int(late)
+        last = (read_doc(db, SHARED_DOC) or {}) if not a.dry_run else {}
+        if a.if_shared_changed:
+            why = None
+            if last.get("digest") == digest:
+                why = "nothing shared on the site changed since the last build"
+            elif "shown" in last and time.time() - last["built"] < JOIN_SECONDS and set(last["shown"]) <= set(shown_facts(shared)):
+                why = "only additions since a build minutes ago: they join the next one"
+            if why:
+                print(why, flush=True)
+                return nothing_to_build(db, started, None)
         sources = read_sources(db, shared)
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
@@ -1041,18 +1109,31 @@ def build(a: argparse.Namespace) -> int:
         # when Convex wasn't read at all: read and with no asylum list, asylum timelines are closed, and the totals go.
         keep = ((() if reports is not None else ("reports:", SINCE_PAUSE)) + (() if events is not None else (ACCOUNT_CODES,))
                 + (() if details is not None else (DETAIL_TOTALS,)) + (() if shared is not None else (ASYLUM_TOTALS,)))
-        cases, counts = build_cases(sources)
+        silent = sheet_silent_events(sources.get("sheets") or [])
+        from lib_db import et_today
+        today = dt.date.fromisoformat(et_today())
+        records, left_out = records_of(sources)
+        asylum_said, protection_said = read_asylum_posts(db), read_protection_posts(db)
+        # Everything the outputs are made from. The day is one of them (the figures look back from it), so the first run
+        # of each day builds whatever else is the same.
+        inputs = inputs_digest(today, records, left_out, reports, details, events, silent, asylum, listed, columns,
+                               asylum_said, protection_said)
+        kept = {"digest": digest or last.get("digest"), "shown": shown_facts(shared) if shared is not None else last.get("shown")}
+        if not a.dry_run and not a.force and last.get("inputs") == inputs:
+            print("nothing this list is made from changed since the last build", flush=True)
+            write_doc(db, SHARED_DOC, {**last, **kept})
+            return nothing_to_build(db, started, last["line"])
+        cases, counts = merge_records(records, left_out)
         if events is not None:
             events = events_by_person(events, cases)
-        silent = events_by_person(sheet_silent_events(sources.get("sheets") or []), cases)
+        silent = events_by_person(silent, cases)
         line = (f"{counts['cases']} cases ({counts['people']} people) from {counts['records']} records: "
                 f"{counts['merged']} merged across sources, {counts['likely']} likely repeats joined, "
                 f"{counts['possible_dupes']} possible repeats kept apart, {counts['left_out']} rows left out, "
                 f"{counts['lone']} single steps held")
         print(line, flush=True)
         if a.dry_run:
-            from lib_db import et_today
-            bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
+            bodies = summary_rows(cases, today, reports, events, silent, details)
             whole = json.loads(bodies["all"])
             print(f"summaries: {len(bodies)} ({sum(k.startswith('office:') for k in bodies)} offices, "
                   f"{sum(k.startswith('post:') for k in bodies)} consulates, "
@@ -1060,25 +1141,25 @@ def build(a: argparse.Namespace) -> int:
             for f in whole["steps"] + whole["side"]:
                 print(f"  {f['label']}: n={f['n']} window={f['windowDays']} median={f['median']} before={f['before']}", flush=True)
             return 0
+        # Forgotten before the first write, so a build that stops partway is done again.
+        write_doc(db, SHARED_DOC, {**last, "inputs": None})
         ensure_table(db)
         built = int(time.time() * 1000)
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
-        from lib_db import et_today
-        steps.write_steps(db, steps.step_rows(cases, dt.date.fromisoformat(et_today())))
+        steps.write_steps(db, steps.step_rows(cases, today))
         if listed is not None:
             lib_listed_timelines.write(db, columns, listed)
         elif shared is not None:  # the site sends none while the search is closed: nothing stays behind
             lib_listed_timelines.drop(db)
         # Posts about TPS or DACA join the totals alone, after the rows are written: they are never a case of their own.
-        posted = protection_posts.counted(cases, read_protection_posts(db))
-        bodies = summary_rows(cases + posted, dt.date.fromisoformat(et_today()), reports, events, silent, details)
+        posted = protection_posts.counted(cases, protection_said)
+        bodies = summary_rows(cases + posted, today, reports, events, silent, details)
         if asylum is not None:
             import lib_reported_summary as rs
-            totals = rs.asylum_view(asylum_posts.joined(asylum, read_asylum_posts(db)), dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))
+            totals = rs.asylum_view(asylum_posts.joined(asylum, asylum_said), today, stored_summary(db, ASYLUM_TOTALS))
             bodies[ASYLUM_TOTALS] = json.dumps(totals, sort_keys=True, separators=(",", ":"))
         moved = write_summaries(db, bodies, keep=keep)
-        stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",
-                        cadence="hourly", note=line, max_age_days=3)
+        stamp(db, line)
         notes = [line] if reports is not None else [line, "Convex sent no consulate reports: their figures kept"]
         offices = sorted(changed.offices | {k.split(":", 1)[1] for k in moved if k.startswith("office:")})
         posts = refreshed_posts(moved, bodies)
@@ -1086,8 +1167,7 @@ def build(a: argparse.Namespace) -> int:
         if changed.anything or offices or moved or read_doc(db, OWED_DOC):
             note, late = refresh_pages(db, offices, posts)
             notes.append(note)
-        if digest:
-            write_doc(db, SHARED_DOC, {"digest": digest})
+        write_doc(db, SHARED_DOC, {**kept, "inputs": inputs, "line": line, "built": int(time.time())})
         record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
         return int(late)
     except Exception as e:  # noqa: BLE001
