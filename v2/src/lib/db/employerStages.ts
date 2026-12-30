@@ -2,8 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 
-import { parseEmployerStagesDoc, type EmployerStagesDoc } from "../employerStages";
+import { EMPLOYER_STAGES_MAX_AGE_MS, parseEmployerStagesDoc, type EmployerStagesDoc } from "../employerStages";
 import { one } from "./client";
+import { parsedOnce } from "./parsedOnce";
 
 /**
  * The per-employer stage census the sweep writes into
@@ -20,5 +21,9 @@ export const getEmployerStages = cache(async (): Promise<EmployerStagesDoc | nul
     ["employer_stages"],
   );
   if (!r) return null;
-  return parseEmployerStagesDoc(String(r.json), Number(r.computed_at) || 0, Date.now());
+  const computedAt = Number(r.computed_at) || 0;
+  const now = Date.now();
+  // Checking 190 KB of rows cost 1 to 2 ms a build. The kept answer still has its age asked each time.
+  const read = parsedOnce("employer_stages", String(r.json), (json) => parseEmployerStagesDoc(json, computedAt, now));
+  return now - computedAt > EMPLOYER_STAGES_MAX_AGE_MS ? null : read;
 });

@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { EoirJudgesDoc } from "@/lib/eoirJudges";
 
 import { one } from "./client";
+import { parsedOnce } from "./parsedOnce";
 
 /**
  * perm_docs['eoir_judges'], as scripts/ingest_eoir_courts.py writes it beside the courts' each month. A failed read
@@ -13,6 +14,8 @@ import { one } from "./client";
 export const getEoirJudges = cache(async (): Promise<EoirJudgesDoc | null> => {
   const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'eoir_judges'");
   if (!r) return null;
-  const d = JSON.parse(String(r.json)) as EoirJudgesDoc;
-  return d && Array.isArray(d.judges) ? d : null;
+  return parsedOnce("eoir_judges", String(r.json), (json) => {
+    const d = JSON.parse(json) as EoirJudgesDoc;
+    return d && Array.isArray(d.judges) ? d : null;
+  });
 });
