@@ -5,8 +5,8 @@
       Run at every switch of traffic (permtracker-deploy). A picture replaced or removed under its name has its kept
       sizes deleted, so the next reader gets the release's own; new and replaced pictures are listed for `warm`.
   permtracker-pictures warm
-      Makes the listed pictures' usual sizes ahead of their first reader, one at a time through nginx, never while
-      the server is busy, and for a few minutes at most.
+      Makes the listed pictures' usual sizes ahead of their first reader, one at a time through nginx, resting longer
+      than it works, and for a few minutes at most.
 """
 from __future__ import annotations
 
@@ -30,10 +30,8 @@ SHARE_CUT = re.compile(r"-(1x1|4x3|16x9)\.\w+$")
 # The widths asked for most, counted in the front log on Dec 30 2026.
 WIDTHS = (640, 1200, 1920)
 WARM_SECONDS = 300
-# A 2-core server: above this one-minute load, warming waits.
-BUSY_LOAD = 1.5
-BUSY_WAIT_SECONDS = 15
-BETWEEN_SECONDS = 1
+# After each picture, a rest this many times as long as it took: an eighth of the 2-core server at most.
+REST_TIMES = 3
 # nginx writes its key in a small header at the top of each cache file.
 HEAD_BYTES = 4096
 
@@ -109,15 +107,14 @@ def warm() -> None:
     deadline = time.monotonic() + WARM_SECONDS
     made = failed = 0
     for name, width in wanted:
-        while os.getloadavg()[0] > BUSY_LOAD and time.monotonic() < deadline:
-            time.sleep(BUSY_WAIT_SECONDS)
-        if time.monotonic() >= deadline:
+        began = time.monotonic()
+        if began >= deadline:
             break
         if make(name, width):
             made += 1
         else:
             failed += 1
-        time.sleep(BETWEEN_SECONDS)
+        time.sleep(REST_TIMES * (time.monotonic() - began))
     TODO.unlink(missing_ok=True)
     print(f"pictures: {made} of {len(wanted)} sizes made ahead, {failed} refused")
 
