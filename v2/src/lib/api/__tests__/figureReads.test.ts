@@ -266,7 +266,7 @@ const PREMIUM_DOC = {
   ],
 };
 const MOVES = [{ on_day: "2026-11-24", form: "I-485", to_grp: "approved", n: 2 }];
-/** A block's stored counts (perm_docs 'uscis_sample_block_mix'), as getBlockMix reads them: form by form, by status. */
+/** A block's stored counts (uscis_sample_block_rows), as getBlockMix reads them: form by form, by status. */
 const mixRow = (grp: string, status: string, n: number) => ({ grp, status, n });
 const MIX = {
   as_of: "2026-11-25",

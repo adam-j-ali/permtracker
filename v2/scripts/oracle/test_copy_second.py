@@ -35,8 +35,8 @@ for path, body in files.items():
 # An old second copy is replaced, not merged into.
 (second / "stale").mkdir(parents=True)
 
-# ionice is Linux's; here it only passes the command on, as it does there.
-script = "ionice(){ shift; \"$@\"; }\n" + lifted("copy_second") + f'copy_second "{rel}" "{second}"\n'
+# runuser is root's; here it only passes the command on, as ionice does.
+script = "runuser(){ shift 3; \"$@\"; }\nSITE=(runuser -u permtracker --)\nionice(){ shift; \"$@\"; }\n" + lifted("copy_second") + f'copy_second "{rel}" "{second}"\n'
 done = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
 check(done.returncode == 0, "copy_second runs", done.stderr.strip())
 

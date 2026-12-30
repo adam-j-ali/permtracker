@@ -47,6 +47,7 @@ import time
 from itertools import islice
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib_db import VALUE_LIMIT  # noqa: E402
 
 SCRIPT = "ingest_uscis_sample.py"
 DATASET = "uscis-sample"
@@ -1030,10 +1031,10 @@ def write_block_rows(db, as_of: str, kinds: dict[str, dict], prune: bool = True)
             db.execute("DELETE FROM uscis_sample_block_rows WHERE kind = ? AND as_of <> ?", [kind, as_of])
 
 
-# SQLite refuses a value over 5,000,000 bytes ("string or blob too big"), and a refused document fails the whole load:
-# the paper blocks' document reached 4,739,629 bytes on Dec 1 2026. Past this size a document is stored without its
-# by_block, which the pages read from each block's own row (uscis_sample_block_rows), written first.
-DOC_SLIM_AT = 4_500_000
+# The paper blocks' document reached 4,739,629 bytes on Dec 1 2026, and one over the database's limit (lib_db.VALUE_LIMIT)
+# fails the whole load. Past this size a document is stored without its by_block, which the pages read from each
+# block's own row (uscis_sample_block_rows), written first.
+DOC_SLIM_AT = VALUE_LIMIT * 9 // 10
 
 
 def fit_doc(key: str, doc: dict) -> dict:
@@ -1099,7 +1100,9 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
     if eb is not None:
         write_doc(db, "uscis_sample_eb_split", {"as_of": figures["as_of"], "by_block": eb})
     if mix is not None:
-        write_doc(db, "uscis_sample_block_mix", {"as_of": figures["as_of"], "by_block": mix})
+        # Its day alone: the counts are the rows written above. With every block in it the document passed SQLite's value
+        # limit on Dec 30 2026 (4.9 MB the night before), and the load stopped there.
+        write_doc(db, "uscis_sample_block_mix", {"as_of": figures["as_of"], "blocks": len(mix)})
     if reached is not None:
         write_doc(db, "uscis_sample_reached", {"as_of": figures["as_of"], "forms": reached})
 

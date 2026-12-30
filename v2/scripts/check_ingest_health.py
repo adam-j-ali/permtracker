@@ -30,7 +30,7 @@ import pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib_flag_serials import code_to_date  # noqa: E402
-from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, query_rows, rows_of  # noqa: E402
+from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, VALUE_LIMIT, Database, query_rows, rows_of  # noqa: E402
 import lca_numbers  # noqa: E402
 from build_lca_years import fiscal_year_of  # noqa: E402
 
@@ -645,6 +645,19 @@ DOC_FLOORS = {"eb_split": 40, "quarter_report": 30, "filing_months": 40, "entity
 POINTER_DOCS = {"quarter_report": "key", "filing_months": "key"}
 
 
+def check_doc_sizes(db) -> None:
+    """Warn for a stored document near the largest value the database takes: past it, the load that writes it stops."""
+    warn_at = VALUE_LIMIT * 8 // 10
+    try:
+        big = query_rows(db, "SELECT key, length(CAST(json AS BLOB)) AS n FROM perm_docs WHERE n > ? ORDER BY n DESC", [warn_at])
+    except Exception as e:  # noqa: BLE001 - said, and the documents' own check goes on
+        print(f"  document sizes unreadable: {str(e)[:120]}")
+        return
+    for key, size in big:
+        print(f"::warning::{key} is {int(size):,} bytes, and the database takes {VALUE_LIMIT:,} in one value: "
+              "split it into rows before the load that writes it stops")
+
+
 def check_precomputed_docs(db) -> int:
     """Fail when a doc the read layer depends on has gone missing or stale.
 
@@ -709,6 +722,7 @@ def check_precomputed_docs(db) -> int:
     if bad:
         print("  A doc missing or stale means its page is running the query the "
               "doc exists to replace. Rebuild it before the next deploy.")
+    check_doc_sizes(db)
     return bad
 
 

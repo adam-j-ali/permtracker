@@ -177,6 +177,8 @@ def reads_only(requests: list[dict]) -> bool:
 
 # A write this long holds up every other writer (sqld takes a transaction away at 5 s) and names itself in the job's log.
 SLOW_WRITE_S = 3.0
+# The largest value sqld stores, in bytes; one more answers "string or blob too big" and the write fails.
+VALUE_LIMIT = 5_000_000
 # The table a writing statement writes.
 _WRITTEN = re.compile(r"\b(?:INTO|UPDATE|DELETE\s+FROM|ALTER\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|"
                       r"CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?\w+\s+ON)\s+(?!SET\b)([A-Za-z_]\w*)", re.I)

@@ -165,6 +165,17 @@ def main() -> int:
           health.check_precomputed_docs(
               type("Boom", (), {"execute": lambda *a, **k: (_ for _ in ()).throw(
                   RuntimeError("no such table"))})()) == 1)
+    # A document over the database's limit stops the load that writes it (Dec 30 2026), so one near it is named first.
+    from lib_sqlite_shim import SqliteTurso
+    sized = SqliteTurso()
+    sized.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    for key, size in (("grown", health.VALUE_LIMIT * 9 // 10), ("small", 20_000)):
+        sized.execute("INSERT INTO perm_docs VALUES (?, ?, 0)", [key, "x" * size])
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        health.check_doc_sizes(sized)
+    check("a document near the database's largest value is a warning that names it, a small one isn't",
+          "::warning::grown is 4,500,000 bytes" in (got := buf.getvalue()) and "small" not in got)
     # A DOC NOBODY READS IS A CHECK THAT CAN ONLY CRY WOLF. If the reader is
     # deleted and the key stays here, the sweep goes red forever for a page
     # that no longer depends on it - the fastest way to teach someone to skim

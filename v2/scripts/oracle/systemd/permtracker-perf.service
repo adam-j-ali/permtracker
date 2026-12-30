@@ -3,6 +3,8 @@ Description=PERM Tracker page speed: what each page costs the server, and which 
 After=permtracker-db.service
 [Service]
 Type=oneshot
+# Its history and last readings, in a folder only root writes.
+StateDirectory=permtracker-perf
 # Root: it reads nginx's logs (adm), signals the live copy to open its
 # inspector, and reads the database's admin key. It yields to visitors: lowest
 # CPU and disk weight, idle disk class, and a memory ceiling (a profile and the

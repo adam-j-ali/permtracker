@@ -376,6 +376,8 @@ def test_data_rule() -> None:
     got = perf.data_rule_gaps(retired, clause, checked)
     check("a route the list dropped shows as extra, once, without its slash", got["extra"] == ["/api/old-route"], str(got))
     check("the rule is found by a route the list checks", f'"{perf.DATA_RULE_ANCHOR}"' in clause)
+    # The deployed list's own code, run as the site's account on the server: the same answers as imported here.
+    check("the deployed list is read by running it", perf.deployed_routes(HERE.parent) == (len(routes), checked, clause))
 
 
 if __name__ == "__main__":

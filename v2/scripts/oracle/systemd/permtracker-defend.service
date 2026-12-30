@@ -2,6 +2,8 @@
 Description=PERM Tracker automatic defense: Cloudflare up when people are turned away, down when calm
 [Service]
 Type=oneshot
+# Its memory, in a folder only root writes.
+StateDirectory=permtracker-defend
 # Runs every minute; a hung Cloudflare call stops here instead of piling up.
 TimeoutStartSec=50s
 Nice=5

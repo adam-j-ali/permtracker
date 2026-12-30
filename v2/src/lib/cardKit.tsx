@@ -309,8 +309,8 @@ export async function cardPicture(png: Response): Promise<CardPicture> {
 
 /**
  * Texts printed on a picture already drawn, as a JPEG. next/og lays out and draws a whole card on the thread that
- * answers visitors (0.5 s on the server, for each of 10,000 employer cards crawlers asked for in a night, Dec 30 2026);
- * this is sharp's work alone, off that thread.
+ * answers visitors (0.5 s on the server a card, Dec 30 2026), and crawlers ask for each employer's card once, so a kept
+ * copy helps nobody; this is sharp's work alone, off that thread.
  */
 export async function printedCard({ pixels, cache }: CardPicture, texts: PlacedText[]): Promise<Response> {
   const picture = sharp(pixels, { raw: { width: CARD.width, height: CARD.height, channels: 3 } }).composite([{ input: Buffer.from(textSvg(texts)), top: 0, left: 0 }]);
