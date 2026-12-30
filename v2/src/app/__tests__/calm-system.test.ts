@@ -182,7 +182,7 @@ describe("token contrast", () => {
   const light = block(":root");
   const dark = { ...light, ...block(".dark") };
   const SURFACES = ["background", "card", "muted", "tint"];
-  const TEXT = ["foreground", "soft-foreground", "muted-foreground", "primary-text", "data-warn-ink", "data-bad-ink", "data-info-ink"];
+  const TEXT = ["foreground", "soft-foreground", "muted-foreground", "primary-text", "data-warn-ink", "data-bad-ink", "data-info-ink", "destructive-text"];
 
   for (const [theme, t] of [["light", light], ["dark", dark]] as const) {
     it(`${theme}: every text colour reads at 4.5:1 or better on every surface`, () => {

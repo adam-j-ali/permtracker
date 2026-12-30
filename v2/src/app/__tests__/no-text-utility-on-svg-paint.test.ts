@@ -8,7 +8,7 @@ import { join } from "node:path";
  * globals.css deliberately remaps two utilities to their text-safe variants:
  *
  *     .text-primary     { color: var(--primary-text) }      #1D8229
- *     .text-destructive { color: var(--destructive-text) }   #E30000 / #FF4747
+ *     .text-destructive { color: var(--destructive-text) }   #D40000 / #FF4747
  *
  * That is correct for text, where the brand lime #2ECC40 measures ~2.1:1 on
  * the page and fails 4.5:1. It is wrong for a graphic, where the brand colour

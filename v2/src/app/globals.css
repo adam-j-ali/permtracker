@@ -191,8 +191,8 @@
      them gives 3.22:1 and 3.52:1, both under the floor - which is why
      this mirrors --primary-on-ink rather than reusing --data-bad-ink. */
   --data-bad-on-ink: #E05A44;
-  /* 4.51:1 on #FAFAFA; --destructive stays the brighter fill colour. */
-  --destructive-text: #E30000;
+  /* 4.86:1 on the tint and over 4.5 on the case folder; --destructive stays the brighter fill colour. */
+  --destructive-text: #D40000;
   /* Text-safe stage variants; the bare tokens are fills. */
   --stage-pwd-ink: #0065FD;
   --stage-recruitment-ink: #9333EA;
