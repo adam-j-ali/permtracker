@@ -37,7 +37,7 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
-import { CSPA_FIELDS, DATE_CALCULATION_NAMES } from "./dateCalculations";
+import { CSPA_FIELDS, DATE_CALCULATION_NAMES, TRIPS_MAX_LENGTH } from "./dateCalculations";
 import { API_CHANGES } from "./changes";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
@@ -1022,13 +1022,13 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "basis", in: "query", required: false, apiOnly: true, description: "five_years, or married_three_years, for citizenship_early_filing.", example: "five_years", enum: ["five_years", "married_three_years"] },
       { name: "marriedOn", in: "query", required: false, apiOnly: true, description: "The wedding day, for married_three_years.", example: "2022-01-05", format: "date" },
       { name: "filingOn", in: "query", required: false, apiOnly: true, description: "The day you'll file the N-400, for citizenship_trips.", example: "2027-03-10", format: "date" },
-      { name: "trips", in: "query", required: false, apiOnly: true, description: "Each trip abroad as day left:day back, comma-separated, for citizenship_trips.", example: "2025-06-01:2025-06-20,2026-01-05:2026-01-12", maxLength: 2000 },
+      { name: "trips", in: "query", required: false, apiOnly: true, description: "Each trip abroad as day left:day back, comma-separated, for citizenship_trips.", example: "2025-06-01:2025-06-20,2026-01-05:2026-01-12", maxLength: TRIPS_MAX_LENGTH },
       { name: "spouseCitizenSince", in: "query", required: false, apiOnly: true, description: "The day the spouse became a citizen, if after the wedding.", example: "2023-02-01", format: "date" },
       { name: "category", in: "query", required: false, apiOnly: true, description: "The code on the renewal receipt, like C09, for work_permit_extension.", example: "C09", maxLength: 8 },
       { name: "renewalReceived", in: "query", required: false, apiOnly: true, description: "The Received Date on the renewal receipt. Leave out when no renewal was filed.", example: "2025-09-10", format: "date" },
       { name: "sameCategory", in: "query", required: false, apiOnly: true, description: "no when the renewal is in a different category from the card.", example: "yes", enum: ["yes", "no"] },
       { name: "i94Until", in: "query", required: false, apiOnly: true, description: "The I-94's end date, for A17, A18 and C26.", example: "2026-08-31", format: "date" },
-      { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: 2000 },
+      { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: TRIPS_MAX_LENGTH + 100 },
     ],
     counted: true,
     response: { schema: DateAnswerSchema, schemaName: "DateAnswer", ...sample("/dates/pwd_validity?determined=2026-03-10", { calculation: "pwd_validity" }) },

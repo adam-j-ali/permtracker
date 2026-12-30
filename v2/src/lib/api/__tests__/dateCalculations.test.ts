@@ -181,6 +181,25 @@ describe("the date calculations behind /v1/dates and calculate_date", () => {
     expect(no.ok ? "" : no.message).toContain(c.refused[1]);
   });
 
+  it("refuses trips and filing days the count can't answer", () => {
+    const base = { filingOn: "2027-03-10", basis: "five_years" };
+    const said = (values: Record<string, string>) => {
+      const r = run("citizenship_trips", { ...base, ...values });
+      return r.ok ? "" : r.message;
+    };
+    expect(said({ trips: "2027-03-01:9999-01-01" })).toContain("back from by filingOn");
+    expect(said({ filingOn: "1949-12-31" })).toContain("Send filingOn");
+    expect(said({ filingOn: "2036-12-29" })).toContain("Send filingOn");
+    expect(said({ filingOn: "2036-12-28" })).toBe("");
+    const trips = (n: number) => Array.from({ length: n }, (_, i) => {
+      const day = new Date(Date.UTC(2022, 3, 1 + i * 3)).toISOString().slice(0, 10);
+      return `${day}:${day}`;
+    }).join(",");
+    expect(said({ trips: trips(100) })).toBe("");
+    expect(said({ trips: trips(101) })).toContain("at most 100 trips");
+    expect(said({ trips: "x".repeat(5000) })).toContain("at most 100 trips");
+  });
+
   it("names whatever the CSPA age turns on that wasn't sent, and assumes none of it", () => {
     for (const name of Object.keys(child)) {
       const r = run("cspa_age", { ...child, [name]: "" });

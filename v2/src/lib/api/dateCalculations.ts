@@ -122,8 +122,17 @@ const on = (label: string, date: string, detail: string | null = null): DatedDay
 /** Whether a calculation reads the visa bulletin archive, so the caller reads it first. */
 export const needsBulletins = (calculation: string) => calculation === "cspa_age";
 
+/** The most trips one call reads, and the characters they take at "2024-01-05:2024-03-01," each. */
+const MAX_TRIPS = 100;
+export const TRIPS_MAX_LENGTH = MAX_TRIPS * 22;
+/** The filing days the trip count answers: from this one to this many years after today. */
+const EARLIEST_FILING_DAY = "1950-01-01";
+const FILING_YEARS_AHEAD = 10;
+
 /** "2024-01-05:2024-03-01,2025-02-01:2025-02-20": each trip's day left and day back. */
 function readTrips(sent: string): Trip[] {
+  const tooMany = `Send at most ${MAX_TRIPS} trips: those inside the years before you file are the ones that count.`;
+  if (sent.length > TRIPS_MAX_LENGTH) throw new Unreadable(tooMany);
   const trips = sent
     .split(",")
     .map((t) => t.trim())
@@ -135,6 +144,7 @@ function readTrips(sent: string): Trip[] {
       }
       return { left, returned };
     });
+  if (trips.length > MAX_TRIPS) throw new Unreadable(tooMany);
   if (overlappingTrips(trips)) throw new Unreadable("Two of those trips overlap. Check the dates.");
   return trips;
 }
@@ -307,14 +317,21 @@ export const DATE_CALCULATIONS = {
     rules: N400_TRIP_RULES,
     source: "Worked out from the dates sent, by INA 316(a) and 319(a) and the USCIS Policy Manual, Volume 12",
     takes: ["filingOn", "basis", "trips"],
-    work: (a) => {
+    work: (a, today) => {
       const basis = a.text("basis");
       if (basis !== "five_years" && basis !== "married_three_years") {
         throw new Unreadable("Send basis: five_years, or married_three_years for the three-year rule through a U.S. citizen spouse.");
       }
       const path = basis === "married_three_years" ? "three" : "five";
       const filingOn = a.day("filingOn", "the day you'll file the N-400");
+      const latest = `${Number(today.slice(0, 4)) + FILING_YEARS_AHEAD}${today.slice(4)}`;
+      if (filingOn < EARLIEST_FILING_DAY || filingOn > latest) {
+        throw new Unreadable(`Send filingOn, the day you'll file, between ${long(EARLIEST_FILING_DAY)} and ${long(latest)}.`);
+      }
       const trips = readTrips(a.text("trips"));
+      if (trips.some((t) => t.returned > filingOn)) {
+        throw new Unreadable("Send only trips you'll be back from by filingOn, or a later filingOn.");
+      }
       const r = n400TripsCheck({ path, filingOn, trips });
       const broken = r.trips.filter((t) => t.verdict === "breaks");
       const presumed = r.trips.filter((t) => t.verdict === "presumed");
