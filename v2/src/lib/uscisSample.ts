@@ -216,12 +216,14 @@ export function approvalsStopAfter(series: readonly SeriesPoint[]): string | nul
   return null;
 }
 
+/** The blocks holding cases, listed once for each document read: it tallies every block's forms. */
+const heldBlocks = new WeakMap<SampleBlocksDoc, string[]>();
+
 /** The blocks either side of `block` that hold cases, in its own run of numbers (an online block's never a paper one). */
 export function neighbours(doc: SampleBlocksDoc, block: string): { before: string | null; after: string | null } {
-  return neighboursIn(
-    Object.keys(doc.by_block).filter((b) => blockForms(doc.by_block[b] ?? {}).length > 0),
-    block,
-  );
+  let held = heldBlocks.get(doc);
+  if (!held) heldBlocks.set(doc, (held = Object.keys(doc.by_block).filter((b) => blockForms(doc.by_block[b] ?? {}).length > 0)));
+  return neighboursIn(held, block);
 }
 
 /** The nearest of `blocks` either side of `block`, in its own run of numbers. */
