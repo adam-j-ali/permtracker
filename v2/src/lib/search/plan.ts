@@ -229,6 +229,12 @@ export interface ListShape {
   within?: string;
   /** Receipts read in their numbers' order: the index of a form or status group picked alone holds them so, and leads. */
   byNumber?: boolean;
+  /**
+   * Receipts with a dated decision are the way in, and every filter but a block a test on them: few have one (292,000 of
+   * 37 million on Dec 30 2026), and one form's own index opened every receipt of the form for its day (I-485s by month
+   * decided, over 2.5 s live; 0.08 s).
+   */
+  byDecision?: boolean;
 }
 
 /** A state, occupation or visa search matching more cases than this reads in date order (planAttributeCount). */
@@ -753,7 +759,7 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   // days, or of a few months, leads and the four are tested on what it holds (Dec 27 2026, live: a month's I-130s
   // counted through the form, past 5 s; Dec 30: the I-485s that moved in a week, past 20). A block's numbers are the
   // narrower way in.
-  const held = plus || ((dayRanges.length > 0 || shortMonths) && !q.blocks.length) ? "+" : "";
+  const held = plus || ((dayRanges.length > 0 || shortMonths || shape?.byDecision) && !q.blocks.length) ? "+" : "";
   const parts: string[] = [];
   const args: Arg[] = [];
   const refused: string[] = [];
@@ -776,7 +782,7 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   const mixed = (values: readonly unknown[]) => (shape?.byNumber && values.length > 1 && !stretch ? "+" : held);
   /** The received months, from the first one's first day to the second's last. */
   const inFiledMonths = () => {
-    const lead = listed || shape?.within !== "filed" ? `${plus}filed` : "filed";
+    const lead = shape?.byDecision ? `${held}filed` : listed || shape?.within !== "filed" ? `${plus}filed` : "filed";
     if (from) add(`${lead} >= ?`, firstDay(from));
     if (to) add(`${lead} < ?`, dayAfter(to));
   };
@@ -1793,7 +1799,8 @@ export function planSeries(asked: SearchQuery, grain: Grain, lens: Lens, table: 
       args,
     };
   }
-  const where = whereOf(q, table, undefined, datesLead(q, table) ? { datesFirst: true, broadWords: false } : undefined);
+  const byDecision = table === "uscis_receipts" && lens === "decided";
+  const where = whereOf(q, table, undefined, byDecision || datesLead(q, table) ? { datesFirst: !byDecision, broadWords: false, byDecision } : undefined);
   const column = lens === "filed" ? "filed_on" : "decided_on";
   const dated = `${table === "uscis_receipts" ? lens : column} IS NOT NULL`;
   const clause = where.clause ? `${where.clause} AND ${dated}` : `WHERE ${dated}`;
