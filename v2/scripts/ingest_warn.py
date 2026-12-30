@@ -685,21 +685,6 @@ def delete_notices(db: Database, ids: list[str]) -> None:
         db.execute(f"DELETE FROM warn_notices WHERE id IN ({','.join('?' * len(chunk))})", chunk)
 
 
-def drop_doubled_history(db: Database, rows: list[dict], state: str, moved: Counter | None = None) -> int:
-    """A notice the current file holds is kept once: the finished year's copy of it goes."""
-    history = [h for h in held_rows(db, state) if is_history(h, state)]
-    ids = warn_history.doubles(history, rows, cover_key)
-    if not ids:
-        return 0
-    if moved is not None:
-        for h in history:
-            if h["id"] in ids and h["employer_slug"]:
-                moved[str(h["employer_slug"])] += 1
-    delete_notices(db, sorted(ids))
-    log(f"{state}: dropped {len(ids)} finished-year rows the current file also holds")
-    return len(ids)
-
-
 def not_already_held(db: Database, rows: list[dict], state: str) -> list[dict]:
     """A finished year's rows, without any the current file has already stored."""
     current = [h for h in held_rows(db, state) if not is_history(h, state)]
@@ -1055,8 +1040,6 @@ def main() -> int:
         if a.history:
             rows = parsed[st] = not_already_held(db, rows, st.upper())
         written += write(db, rows, st.upper(), moved)
-        if not a.history and STATES[st].get("history"):
-            pruned += drop_doubled_history(db, rows, st.upper(), moved)
         # Finished years are loaded once, so they stamp nothing: the state's row stays dated by its current file.
         if a.history:
             continue

@@ -18,8 +18,8 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
         Two years after a layoff: who files
       </h2>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed">
-        DOL has proposed that an employer couldn&apos;t file a PERM application for two years after laying off anyone in
-        the same or a similar job in the same area. It&apos;s a proposed rule (
+        DOL has proposed that an employer couldn&apos;t file a PERM application for two years after laying off any U.S.
+        worker in the same or a similar job in the same area. It&apos;s a proposed rule (
         <NewTabLink inline href="https://www.federalregister.gov/citation/91-FR-73916">
           91 FR 73916
         </NewTabLink>

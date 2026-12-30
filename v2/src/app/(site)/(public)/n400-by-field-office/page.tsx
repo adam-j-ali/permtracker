@@ -241,7 +241,7 @@ export default async function N400ByFieldOfficePage() {
                 <KeepWhole>{`${growthWords(now.line, "USCIS") ?? ""} ${formatInt(growing)} of ${lines.size} field offices took in more than they decided.`}</KeepWhole>
               </p>
             ) : null}{" "}
-            {now ? <LineMonths months={officeMonthly(all, country)} line={now.line} place={n400Place(WHOLE_COUNTRY)} /> : null}
+            {now ? <LineMonths months={officeMonthly(all, country)} line={now.line} place={n400Place(WHOLE_COUNTRY)} national /> : null}
           </section>
         </PhonePart>
       ) : null}{" "}

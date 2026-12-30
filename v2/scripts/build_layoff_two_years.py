@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Who filed a PERM application within two years of a layoff notice: `/layoffs`.
 
-THE QUESTION. DOL proposes (91 FR 73916, proposed 20 CFR 656.13(e)(1)) that an employer that laid off anyone in the
-same or a similar job in the same area couldn't file a PERM application for two years. DOL says it doesn't have the
+THE QUESTION. DOL proposes (91 FR 73916, proposed 20 CFR 656.13(e)(1)) that an employer that laid off any U.S. worker in
+the same or a similar job in the same area couldn't file a PERM application for two years. DOL says it doesn't have the
 numbers. This counts the nearest thing public data holds: decided PERM applications filed since October 2024 whose
 employer had filed a layoff notice (WARN) in the same area in the 730 days before the filing.
 
@@ -15,8 +15,8 @@ placed in its county and metro by `city_geo` and `census_counties` (Census); a n
 city it prints where the state gives cities. A metro is shown only when nearly every notice of the states it draws on
 can be placed, so a metro's count is never short because of where a notice was printed.
 
-FILING DAY. The received day in DOL's file, except for applications mailed while FLAG's filing system was closed in
-October 2025, which DOL typed in months later (`filing_day`).
+FILING DAY. The received day as stored: the PERM loader writes the real filing day for applications mailed while
+DOL's filing system was closed in October 2025.
 
 Stored in perm_docs['layoff_two_years']; ingest_warn.py rebuilds it after every layoff-notice load.
 
@@ -59,26 +59,6 @@ US_KEY = "us"
 
 def log(msg: str) -> None:
     print(f"[layoff-two-years] {msg}", flush=True)
-
-
-# --- the mailed applications ----------------------------------------------------------------------------------------
-# DOL's filing system was closed Oct 1 to 30 2025; what was mailed from Oct 1 to Nov 2 counts as filed on its
-# postmark day but is typed in months later, so the received day is wrong for it. The job order gives it away: no
-# online filing may start one more than 180 days before the day it files. Swap for lib_mailed_cases when it lands.
-MAILED_FILED = "2025-10-17"
-MAILED_ORDER_FROM, MAILED_ORDER_TO = "2025-04-01", "2025-10-03"
-EXTENSION_FROM, EXTENSION_TO = "2025-11-03", "2025-12-05"
-MAILED_GAP, EXTENSION_GAP = 180, 215
-
-
-def filing_day(received: str, job_order_start: str | None) -> str:
-    """The day an application counts as filed: the received day, or the postmark month's middle for a mailed one."""
-    if not job_order_start or not MAILED_ORDER_FROM <= job_order_start <= MAILED_ORDER_TO:
-        return received
-    gap = (dt.date.fromisoformat(received) - dt.date.fromisoformat(job_order_start)).days
-    mailed = (received > EXTENSION_TO and gap > MAILED_GAP) or (
-        EXTENSION_FROM <= received <= EXTENSION_TO and gap > EXTENSION_GAP)
-    return MAILED_FILED if mailed else received
 
 
 # --- the window ------------------------------------------------------------------------------------------------------
@@ -152,13 +132,13 @@ def months_from(start: str, end: str) -> list[tuple[str, str]]:
 
 
 def read_applications(db: Database) -> list[tuple]:
-    """(employer_slug, employer_name, state, worksite_city, received_date, job_order_start) of every decided
+    """(employer_slug, employer_name, state, worksite_city, received_date, decision_date) of every decided
     application received since FILED_FROM, a decision month at a time (one short read each, on the decision index)."""
     out: list[tuple] = []
     for lo, hi in months_from(FILED_FROM, today_et().isoformat()):
         out.extend(tuple(r) for r in query_rows(
-            db, "SELECT employer_slug, employer_name, state, worksite_city, received_date, job_order_start, "
-                "decision_date FROM perm_cases INDEXED BY idx_pc_decision "
+            db, "SELECT employer_slug, employer_name, state, worksite_city, received_date, decision_date "
+                "FROM perm_cases INDEXED BY idx_pc_decision "
                 "WHERE decision_date >= ? AND decision_date < ? AND received_date >= ?", [lo, hi, FILED_FROM]))
     return out
 
@@ -206,16 +186,15 @@ def area_counts(apps: list[tuple[str, str, str]], notices: dict[str, list[dict]]
 
 
 def plan(applications: list[tuple], notices: list[dict], places: Places, page_of: dict[str, str],
-         names: dict[str, str], *, filing_days: bool = True) -> dict:
-    """The stored document. `filing_days=False` counts by DOL's received day alone, for comparison."""
+         names: dict[str, str]) -> dict:
+    """The stored document."""
     page = lambda slug: page_of.get(str(slug or ""), str(slug or ""))  # noqa: E731
     apps = []  # (employer key, printed name, state, county, metro, filing day)
     through = ""
-    for slug, printed, state, city, received, order, decided in applications:
-        received = str(received or "")[:10]
-        if not received or not state:
+    for slug, printed, state, city, received, decided in applications:
+        filed = str(received or "")[:10]
+        if not filed or not state:
             continue
-        filed = filing_day(received, str(order)[:10] if order else None) if filing_days else received
         key = page(slug) or " ".join(str(printed or "").lower().split())
         county, metro = places.of_application(city, state)
         apps.append((key, " ".join(str(printed or "").split()), state, county, metro, filed))

@@ -31,16 +31,10 @@ def main() -> int:
     check(not w("2023-10", None, "2025-10-01"), "a month reaching before the window does not", f)
     check(m.is_temporary("Layoff Temporary") and m.is_temporary("Temporary Closure"), "temporary notices are left out", f)
     check(not m.is_temporary("Layoff Permanent") and not m.is_temporary(None), "permanent and unsaid ones are not", f)
-    check(m.filing_day("2026-03-02", "2025-05-01") == "2025-10-17", "a job order 305 days old means mailed in October", f)
-    check(m.filing_day("2025-11-20", "2025-05-01") == "2025-11-20", "inside the extension a gap of 203 days is normal", f)
-    check(m.filing_day("2025-12-02", "2025-04-10") == "2025-10-17", "past 215 days inside it is not", f)
-    check(m.filing_day("2026-03-02", "2025-11-01") == "2026-03-02", "a job order after the shutdown is an online filing", f)
-    check(m.filing_day("2026-03-02", None) == "2026-03-02", "no job order, no claim", f)
-
     # A temporary notice never counts, and a company with rows in two states is one company.
     places = m.Places({}, {})
-    apps = [("acme", "Acme", "CA", "X", "2025-01-10", None, "2025-06-01"),
-            ("acme", "Acme", "WA", "Y", "2025-01-10", None, "2025-06-01")]
+    apps = [("acme", "Acme", "CA", "X", "2025-01-10", "2025-06-01"),
+            ("acme", "Acme", "WA", "Y", "2025-01-10", "2025-06-01")]
     notice = lambda i, st, kind: {"id": i, "employer_slug": "acme", "state": st, "county": None,  # noqa: E731
                                   "notice_date": "2024-05-01", "effective_date": None, "employees": "7", "kind": kind}
     doc = m.plan(apps, [notice("1", "CA", "Layoff Temporary"), notice("2", "WA", "Layoff")], places, {}, {"acme": "Acme"})

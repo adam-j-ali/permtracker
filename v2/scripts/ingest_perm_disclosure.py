@@ -313,7 +313,7 @@ from lib_gov_data import (  # noqa: E402
 )
 from lib_soc import canonical_soc, job_name, most_filed  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
-from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, stamp_freshness  # noqa: E402
+from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, query_rows, stamp_freshness  # noqa: E402
 
 # How old the newest quarter may get before the next is late: lib_db.QUARTERLY_FILE_MAX_AGE_DAYS, the one number
 # every dataset built from a DOL quarterly file carries (DOL posts all its quarterly files together).
@@ -699,12 +699,63 @@ def percentile(values: list[int], p: float) -> int | None:
     return round(s[lo] + (s[hi] - s[lo]) * (k - lo))
 
 
+# DOL's case status service stamps a case DOL typed in by hand with a day and no time: midnight Eastern, in UTC.
+TYPED_BY_HAND = "substr(submitted_date, 11) IN ('T04:00:00', 'T05:00:00')"
+
+
+def hand_typed_filing_days(db: Database) -> dict[str, str]:
+    """The filing day of each PERM application DOL typed in by hand, by case number.
+
+    An application mailed to DOL counts as filed on its postmark day (over a thousand were mailed while FLAG was closed,
+    October 1 to 30, 2025), but the disclosure file prints the day DOL typed it in, up to ten months later, so the middle
+    wait of those read as 162 days when it was 309. The case status service keeps the real day (lib_flag_serials.queue_date).
+    The stamp marked all 1,131 such cases in the file and none of the other 339,000 filed since June 2023 (Dec 30 2026).
+    """
+    return {str(n): str(day) for n, day in query_rows(
+        db, f"SELECT case_number, filing_date FROM perm_case_status WHERE filing_date IS NOT NULL AND {TYPED_BY_HAND}")}
+
+
+def empty_totals() -> dict:
+    """What parse_file adds every file's rows into."""
+    return {
+        "cohorts": defaultdict(list),
+        "clearance": Counter(),
+        "frontier": defaultdict(Counter),
+        "byState": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": []}),
+        "stateMonths": defaultdict(lambda: [0, 0, 0]),
+        "bySoc": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "titles": Counter()}),
+        "byEmployer": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": ""}),
+        "byAttorney": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": "", "state": ""}),
+        # Denial-risk dimensions. Each holds [decided, denied].
+        "riskWage": defaultdict(lambda: [0, 0]),
+        "riskYear": defaultdict(lambda: [0, 0]),
+        "riskFlags": defaultdict(lambda: [0, 0]),
+        "riskEmployed": defaultdict(lambda: [0, 0]),
+        "riskByYear": defaultdict(year_counts),
+        # Every certified wage, for the national percentile ladder.
+        "allWages": [],
+        # Certified wages per (partition key, fiscal year), for the salary
+        # explorer. Keyed by year so a five-year ingest does not pool a 2022
+        # salary with a 2026 one and call the result a market rate; the
+        # pooled "all" row is derived from these at the end rather than
+        # accumulated separately.
+        "wageCells": {
+            "occupation": defaultdict(list),
+            "state": defaultdict(list),
+            "occupationState": defaultdict(list),
+        },
+        # The audit trail for the outlier policy. Counted, never inferred.
+        "wageReasons": Counter(),
+    }
+
+
 def parse_file(
     path: str,
     seen: set[str],
     acc: dict,
     cases: "CaseWriter | None" = None,
     dump_header: bool = False,
+    filed: dict[str, str] | None = None,
 ) -> int:
     """Stream one workbook into `acc`. Returns the count of new cases.
 
@@ -712,7 +763,10 @@ def parse_file(
     written to it, one JSON line each. That is a superset of the work either
     way, so the case artifact costs one extra `json.dumps` per row and no
     second pass over 1.2 GB of XML.
+
+    `filed` holds the filing days the file gets wrong (hand_typed_filing_days).
     """
+    filed = filed or {}
     z = zipfile.ZipFile(path)
 
     shared = read_shared_strings(z)
@@ -793,7 +847,7 @@ def parse_file(
             case_no = (rec.get("case") or "").strip()
             if not case_no or case_no in seen:
                 continue
-            received = to_iso(rec.get("received", ""))
+            received = filed.get(case_no) or to_iso(rec.get("received", ""))
             decided = to_iso(rec.get("decision", ""))
             if not received or not decided:
                 continue
@@ -1469,42 +1523,18 @@ def main() -> int:
     if args.files is None and args.since_fy is None:
         args.files = DEFAULT_FILE_COUNT
 
+    # Read before the files, so a run that can't reach the database stops before the downloads.
+    db = None if args.dump_header else Database()
+    filed = hand_typed_filing_days(db) if db else {}
+    log(f"{len(filed):,} applications DOL typed in by hand take their filing day from its case status service")
+
     if args.local:
         files = [(os.path.basename(p), p) for p in args.local]
         log(f"Using {len(files)} local file(s)")
     else:
         files = discover_files(args.files, args.since_fy)
 
-    acc = {
-        "cohorts": defaultdict(list),
-        "clearance": Counter(),
-        "frontier": defaultdict(Counter),
-        "byState": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": []}),
-        "stateMonths": defaultdict(lambda: [0, 0, 0]),
-        "bySoc": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "titles": Counter()}),
-        "byEmployer": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": ""}),
-        "byAttorney": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": "", "state": ""}),
-        # Denial-risk dimensions. Each holds [decided, denied].
-        "riskWage": defaultdict(lambda: [0, 0]),
-        "riskYear": defaultdict(lambda: [0, 0]),
-        "riskFlags": defaultdict(lambda: [0, 0]),
-        "riskEmployed": defaultdict(lambda: [0, 0]),
-        "riskByYear": defaultdict(year_counts),
-        # Every certified wage, for the national percentile ladder.
-        "allWages": [],
-        # Certified wages per (partition key, fiscal year), for the salary
-        # explorer. Keyed by year so a five-year ingest does not pool a 2022
-        # salary with a 2026 one and call the result a market rate; the
-        # pooled "all" row is derived from these at the end rather than
-        # accumulated separately.
-        "wageCells": {
-            "occupation": defaultdict(list),
-            "state": defaultdict(list),
-            "occupationState": defaultdict(list),
-        },
-        # The audit trail for the outlier policy. Counted, never inferred.
-        "wageReasons": Counter(),
-    }
+    acc = empty_totals()
     seen: set[str] = set()
     cases = CaseWriter(args.cases_out) if args.cases_out else None
 
@@ -1524,7 +1554,7 @@ def main() -> int:
                 with open(path, "wb") as fh:
                     fh.write(data)
                 log(f"  {len(data) / 1e6:.1f} MB")
-            parse_file(path, seen, acc, cases, args.dump_header)
+            parse_file(path, seen, acc, cases, args.dump_header, filed)
             if args.dump_header:
                 return 0
 
@@ -1599,7 +1629,6 @@ def main() -> int:
     # This run's own freshness row, which the site's provenance lines render
     # and the health check alerts on; a row no run refreshes would freeze and
     # end in a false alarm.
-    db = Database()
     stamp_freshness(db, "perm-cases",
                     as_of=str(db.scalar("SELECT max(decision_date) FROM perm_cases"))[:10],
                     source="DOL quarterly disclosure files (flag.dol.gov)", cadence="Quarterly",

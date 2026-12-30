@@ -2746,13 +2746,13 @@
     "alt": "A wooden crate of apples"
   },
   "changelog/n-400-field-office-month-by-month": {
-    "drawing": "employer",
+    "drawing": "certificate",
     "credit": "Drawing: PERM Tracker",
-    "alt": "Two office buildings under a magnifying glass"
+    "alt": "A framed certificate with a green ribbon"
   },
   "changelog/uscis-account-page-answers-first": {
-    "drawing": "practice",
+    "drawing": "plug",
     "credit": "Drawing: PERM Tracker",
-    "alt": "An open briefcase holding case files"
+    "alt": "A plug going into a socket"
   }
 }
