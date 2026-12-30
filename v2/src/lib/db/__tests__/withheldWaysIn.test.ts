@@ -58,6 +58,7 @@ entity("attorney", "quill-harbor-lawyers-guild", "Quill & Harbor Lawyers Guild",
 sql.exec(`
   CREATE TABLE perm_live_recent (case_number TEXT, filing_date TEXT, status TEXT, is_final INTEGER, employer_name TEXT,
     employer_slug TEXT, job_title TEXT, decided_seen TEXT);
+  CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target_slug TEXT);
   CREATE TABLE perm_live_only_index (slug TEXT, name TEXT, cases INTEGER, rank INTEGER);
   INSERT INTO perm_live_recent VALUES ('G-100-26001-000001','2026-05-01','ANALYST REVIEW',0,'Marlow & Finch Foods','marlow-finch-foods','Food Scientist',NULL);
   INSERT INTO perm_live_recent VALUES ('G-100-26001-000002','2026-05-02','ANALYST REVIEW',0,'Marlow & Finch Foods Guild','marlow-finch-foods-guild','Food Scientist',NULL);

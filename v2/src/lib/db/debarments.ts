@@ -146,6 +146,16 @@ export function phase(d: Debarment, today: string): DebarmentPhase {
   return today <= d.endDate ? "in-force" : "ended";
 }
 
+/** The condition that finds a sponsor's entries by its name stem, or null when the slug has none. */
+export function debarmentsWhere(slug: string): { where: string; args: string[] } | null {
+  const stem = debarmentStem(slug);
+  if (!stem) return null;
+  return {
+    where: "((entity_slug >= ? AND entity_slug < ?) OR entity_slug = ?) AND off_list_since IS NULL",
+    args: [stem, stem.slice(0, -1) + String.fromCharCode(stem.charCodeAt(stem.length - 1) + 1), slug],
+  };
+}
+
 /**
  * A failed read throws, never answers "no debarment": the pages that ask keep
  * a render for up to 30 days, and a debarred employer shown as clean for a
@@ -158,12 +168,11 @@ export function phase(d: Debarment, today: string): DebarmentPhase {
  * "acme-staffing-of-texas".
  */
 export const debarmentsForSlug = cache(async (slug: string): Promise<Debarment[]> => {
-  const stem = debarmentStem(slug);
-  if (!stem) return [];
+  const by = debarmentsWhere(slug);
+  if (!by) return [];
   const r = await rows<DbRow>(
-    `SELECT ${COLS} FROM debarments INDEXED BY debarments_slug ` +
-      `WHERE ((entity_slug >= ? AND entity_slug < ?) OR entity_slug = ?) AND off_list_since IS NULL ORDER BY start_date DESC`,
-    [stem, stem.slice(0, -1) + String.fromCharCode(stem.charCodeAt(stem.length - 1) + 1), slug],
+    `SELECT ${COLS} FROM debarments INDEXED BY debarments_slug WHERE ${by.where} ORDER BY start_date DESC`,
+    by.args,
   );
   return r.map(toRow).filter((x): x is Debarment => x !== null);
 });

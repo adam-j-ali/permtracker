@@ -197,16 +197,8 @@ export async function getEmployerLiveChangedWindow(chunk: number, size: number):
 
 /** One published employer's newest live change, or null (none, or the column isn't there yet). */
 export async function getEmployerLiveChanged(slug: string): Promise<string | null> {
-  try {
-    const got = await one<{ live_changed: string | null }>(
-      "SELECT live_changed FROM perm_entities WHERE kind = 'employer' AND slug = ?",
-      [slug],
-    );
-    return got?.live_changed ? String(got.live_changed) : null;
-  } catch (e) {
-    if (/no such column/i.test(String(e))) return null;
-    throw e;
-  }
+  const got = await entityRecord("employer", slug);
+  return got?.live_changed ? String(got.live_changed) : null;
 }
 
 export async function getEntitySlugWindow(
@@ -294,15 +286,26 @@ export async function countLiveOnlyRanks(): Promise<number> {
   return r?.n ?? 0;
 }
 
+type EntityRecord = EntityDbRow & { merge_key: string | null; live_changed?: string | null; absorbed: number } & Record<string, unknown>;
+
+/**
+ * One published entity's whole row, with how many spellings it absorbed: one read a page, shared by everything that
+ * asks about the same entity (its figures, its name variants, its waits and its newest change).
+ */
+export const entityRecord = cache(async (kind: EntityKind, slug: string): Promise<EntityRecord | null> =>
+  one<EntityRecord>(
+    "SELECT e.*, (SELECT COUNT(*) FROM perm_entity_alias a WHERE a.kind = e.kind AND a.target_slug = e.slug) AS absorbed " +
+      "FROM perm_entities e WHERE e.kind = ? AND e.slug = ?",
+    [kind, slug],
+  ),
+);
+
 /** One entity by slug. `null` means no such page, which callers turn into a 404. */
 export async function getEntityBySlug(
   kind: EntityKind,
   slug: string,
 ): Promise<EntityRow | null> {
-  const r = await one<EntityDbRow>(
-    `SELECT ${ENTITY_COLS} FROM perm_entities WHERE kind = ? AND slug = ?`,
-    [kind, slug],
-  );
+  const r = await entityRecord(kind, slug);
   return r ? toEntityRow(r) : null;
 }
 

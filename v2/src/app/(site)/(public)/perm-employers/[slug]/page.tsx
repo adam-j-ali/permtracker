@@ -59,7 +59,7 @@ import {
   entityMetadata,
   entityStaticParams,
 } from "@/lib/entityPage";
-import { employerHistoryCases, employerYears, historyMakeup, workerFacets } from "@/lib/db/employerHistory";
+import { employerHistoryCases, employerYears, historyMakeup, workerFacets, type WorkerFacet, type WorkerFacetRow } from "@/lib/db/employerHistory";
 import { lcaYears } from "@/lib/db/lcaYears";
 import { getDisclosureSummary, getEmployerLiveChanged, getFreshness, liveOnlyLastChanged } from "@/lib/db/publicData";
 import { getDateSources } from "@/lib/db/dateSources";
@@ -129,6 +129,7 @@ import { unifiedRows } from "@/lib/flagMerge";
 import { liveEmployerRecord } from "@/lib/db/liveEmployers";
 import { getEmployerPrograms } from "@/lib/db/employerPrograms";
 import { employerMatch, pageForSpelling } from "@/lib/db/employerSlugs";
+import { employerHeld } from "@/lib/db/employerHeld";
 import { getSponsorProfile } from "@/lib/db/sponsorIndex";
 import { SponsorProfile } from "@/components/entities/SponsorProfile";
 import { getEmployerStages } from "@/lib/db/employerStages";
@@ -210,6 +211,8 @@ import { getFAQPageSchema } from "@/lib/structuredData";
  * few weeks late is invisible, and a quarter that must show sooner belongs to
  * on-demand revalidation, not to a timer.
  */
+/** A sponsor with no worker facts. */
+const NO_WORKERS: Partial<Record<WorkerFacet, WorkerFacetRow[]>> = {};
 /** Newest live filings shown on the page; the case search holds the rest. */
 const RECENT_LIVE_SHOWN = 8;
 /** One look for a part of a chapter that stands as its own box. */
@@ -376,32 +379,33 @@ function fileYearPartial(asOf: string | null): boolean {
 
 async function OtherEmployerPage({ slug, record }: { slug: string; record: OtherEmployerRecord }) {
   const match = await employerMatch(slug);
+  const has = await employerHeld(slug);
   const empty = { cases: [], more: false };
   const [programs, fresh, wageLive, lcaLive, wageDets, lcaDets, seasonal, lcaProfile, uscisH1b, lottery, debarments, warn, whd, starts, lcaYearRows, uscisH2a] =
     await Promise.all([
       getEmployerPrograms(slug).catch(softFail("perm-employers/[slug]/page.getEmployerPrograms", null)),
       getFreshness(),
-      record.pwd && match ? searchPwdCases({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
-      record.lca && match ? searchLcaCases({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
-      record.pwd && match ? searchPwdDeterminations({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
-      record.lca && match ? searchLcaDisclosed({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
+      record.pwd && match && has("pwdLive") ? searchPwdCases({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
+      record.lca && match && has("lcaLive") ? searchLcaCases({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
+      record.pwd && match && has("pwdFile") ? searchPwdDeterminations({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
+      record.lca && match && (has("lcaFile") || has("lcaHistory")) ? searchLcaDisclosed({ text: record.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
       record.h2a + record.h2b + record.cw1 > 0 && match
         ? seasonalEmployerCases(match, SEASONAL_CASE_LIMIT).catch(softFail("perm-employers/[slug]/page.seasonalEmployerCases", empty))
         : empty,
-      record.lca ? getLcaProfile(slug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)) : null,
-      getUscisH1bRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)),
-      getEmployerLottery(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)),
+      record.lca && (has("lcaFile") || has("lcaOlder")) ? getLcaProfile(slug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)) : null,
+      has("h1b") ? getUscisH1bRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)) : null,
+      has("lottery") ? getEmployerLottery(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)) : null,
       // No catch: a failed read must fail the render (the last good page
       // stays), not cache a month of "no debarment, no layoffs".
-      debarmentsForSlug(slug),
-      warnForSlug(slug),
-      whdForSlug(slug),
+      has("debarments") ? debarmentsForSlug(slug) : [],
+      has("warn") ? warnForSlug(slug) : [],
+      has("whd") ? whdForSlug(slug) : null,
       // Its wage requests by year, beside the PERM applications it never filed. A failure only drops the table.
       record.pwd ? getEmployerStarts(slug).catch(softFail("perm-employers/[slug]/page.getEmployerStarts", null)) : null,
       // Its H-1B LCAs by fiscal year, FY2008 on: an employer whose LCAs are all in DOL's older files has only these
       // and its newest filings to show. A failure only drops the chart.
-      record.lca ? lcaYears(slug).catch(softFail("perm-employers/[slug]/page.lcaYears", [])) : [],
-      getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
+      record.lca && has("lcaYears") ? lcaYears(slug).catch(softFail("perm-employers/[slug]/page.lcaYears", [])) : [],
+      has("h2a") ? getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)) : null,
     ]);
   const related = await getRelatedEmployers(slug).catch(softFail("perm-employers/[slug]/page.getRelatedEmployers", null));
   const lines = programs ? [programs.pwd, programs.lca, programs.seasonal] : [];
@@ -480,7 +484,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
             <LcaYears years={lcaYearRows} className="mt-8" newestPartial={fileYearPartial(fresh["lca-disclosure"]?.asOf ?? null)} />
           </>
         }
-        openings={<><CareersLink slug={slug} match={match} />{" "}<JobOpenings slug={slug} match={match} revalidate={revalidate} />{" "}<SeasonalOpenings slug={slug} match={match} readOn={fresh["seasonal-postings"]?.asOf ?? null} /></>}
+        openings={<><CareersLink slug={slug} match={has("careers") ? match : null} />{" "}<JobOpenings slug={slug} match={has("jobs") ? match : null} revalidate={revalidate} />{" "}<SeasonalOpenings slug={slug} match={has("seasonalPostings") ? match : null} readOn={fresh["seasonal-postings"]?.asOf ?? null} /></>}
         seasonalCases={seasonal.cases}
         seasonalMore={seasonal.more}
         seasonalAsOf={fresh["seasonal-status"]?.asOf ?? null}
@@ -728,6 +732,7 @@ export default async function EmployerPage({
     // No catch: an unreadable map must fail the render (the last good page
     // stays), not cache a month of an employer with no other programs.
     const liveMatch = await employerMatch(slug);
+    const liveHas = await employerHeld(slug);
     const liveLate = await getEmployerLate(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
     const [fresh, liveStages, liveWait, fieldWait, filedToday, liveSeasonal, wageLive, lcaLive, wageDets, lcaDets, lcaProfile, uscisH1b, lottery, liveDebarments, liveWarn, liveWhd, liveStarts, liveMakeup, uscisH2a] =
       await Promise.all([
@@ -736,22 +741,22 @@ export default async function EmployerPage({
         getEmployerWait(slug).catch(softFail("perm-employers/[slug]/page.getEmployerWait", { n: 0, p25: null, p50: null, p75: null })),
         getFieldWait().catch(softFail("perm-employers/[slug]/page.getFieldWait", null)),
         getFiledTodayEstimate().catch(softFail("perm-employers/[slug]/page.getFiledTodayEstimate", null)),
-        searchSeasonalCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchSeasonalCases", [])),
-        searchPwdCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])),
-        searchLcaCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])),
-        searchPwdDeterminations({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])),
-        searchLcaDisclosed({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])),
-        getLcaProfile(slug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)),
-        getUscisH1bRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)),
-        getEmployerLottery(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)),
-        debarmentsForSlug(slug),
-        warnForSlug(slug),
-        whdForSlug(slug),
+        liveHas("seasonalLive") ? searchSeasonalCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchSeasonalCases", [])) : [],
+        liveHas("pwdLive") ? searchPwdCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
+        liveHas("lcaLive") ? searchLcaCases({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
+        liveHas("pwdFile") ? searchPwdDeterminations({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
+        liveHas("lcaFile") || liveHas("lcaHistory") ? searchLcaDisclosed({ text: live.record.name, match: liveMatch, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
+        liveHas("lcaFile") || liveHas("lcaOlder") ? getLcaProfile(slug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)) : null,
+        liveHas("h1b") ? getUscisH1bRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)) : null,
+        liveHas("lottery") ? getEmployerLottery(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)) : null,
+        liveHas("debarments") ? debarmentsForSlug(slug) : [],
+        liveHas("warn") ? warnForSlug(slug) : [],
+        liveHas("whd") ? whdForSlug(slug) : null,
         // Its wage requests and PERM applications by year. A failure only drops the table.
         getEmployerStarts(slug).catch(softFail("perm-employers/[slug]/page.getEmployerStarts", null)),
         // What its FY2008 to FY2023 decided cases were made of. No catch, as with the published page.
-        historyMakeup("employer", slug),
-        getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
+        liveHas("makeup") ? historyMakeup("employer", slug) : null,
+        liveHas("h2a") ? getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)) : null,
       ]);
     const liveWeek = await getEmployerWeek(slug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
     const liveMonths = await getEmployerMonths(slug).catch(softFail("perm-employers/[slug]/page.getEmployerMonths", null));
@@ -787,9 +792,9 @@ export default async function EmployerPage({
               <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
               <H1bLotteryHistory years={lottery} />{" "}
               {lcaLive.length + lcaDets.length > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
-              <CareersLink slug={slug} match={liveMatch} />{" "}
-              <JobOpenings slug={slug} match={liveMatch} revalidate={revalidate} />{" "}
-              <SeasonalOpenings slug={slug} match={liveMatch} readOn={fresh["seasonal-postings"]?.asOf ?? null} />{" "}
+              <CareersLink slug={slug} match={liveHas("careers") ? liveMatch : null} />{" "}
+              <JobOpenings slug={slug} match={liveHas("jobs") ? liveMatch : null} revalidate={revalidate} />{" "}
+              <SeasonalOpenings slug={slug} match={liveHas("seasonalPostings") ? liveMatch : null} readOn={fresh["seasonal-postings"]?.asOf ?? null} />{" "}
               <SeasonalFilings name={live.record.name} rows={liveSeasonal} className="mt-8" />{" "}
               <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} className="mt-8" />{" "}
               <HistoryMakeup makeup={liveMakeup} subject="employer" />
@@ -862,6 +867,8 @@ export default async function EmployerPage({
   // the LCA panel and the lists below all read the same rows.
   // No catch, for the reason at the live-only branch's call.
   const match = await employerMatch(canonicalSlug);
+  // Which of the records below hold anything for this employer: a part with nothing isn't read.
+  const has = await employerHeld(canonicalSlug);
   const [stats, dist, near, pending, facets, variants, absorbed, freshness, recentLive, wageLive, lcaLive, wageDets, lcaDets, programs, stagesDoc, debarments, warn, empWait, fieldWait, filedToday, years, historyCases, workers, seasonalRows, lcaProfile, uscisH1b, lottery, sponsor, pwdLinks, size, acwia, whd, osha, samRows, taaRows, pppRows, layoffAnswer, lcaYearRows, starts, makeup, coverage, uscisH2a] =
     await Promise.all([
       getDisclosureSummary(),
@@ -888,32 +895,32 @@ export default async function EmployerPage({
       // check (status, pending included) and DOL's quarterly file (decided,
       // with the wage). Read over the employer's own spellings, indexed, five
       // each; merged newest-first below.
-      searchPwdCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])),
-      searchLcaCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])),
-      searchPwdDeterminations({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])),
-      searchLcaDisclosed({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])),
+      has("pwdLive") ? searchPwdCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdCases", [])) : [],
+      has("lcaLive") ? searchLcaCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaCases", [])) : [],
+      has("pwdFile") ? searchPwdDeterminations({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchPwdDeterminations", [])) : [],
+      has("lcaFile") || has("lcaHistory") ? searchLcaDisclosed({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchLcaDisclosed", [])) : [],
       getEmployerPrograms(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerPrograms", null)),
       getEmployerStages().catch(softFail("perm-employers/[slug]/page.getEmployerStages", null)),
-      debarmentsForSlug(canonicalSlug),
-      warnForSlug(canonicalSlug),
+      has("debarments") ? debarmentsForSlug(canonicalSlug) : [],
+      has("warn") ? warnForSlug(canonicalSlug) : [],
       getEmployerWait(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerWait", { n: 0, p25: null, p50: null, p75: null })),
       getFieldWait().catch(softFail("perm-employers/[slug]/page.getFieldWait", null)),
       getFiledTodayEstimate().catch(softFail("perm-employers/[slug]/page.getFiledTodayEstimate", null)),
       // FY2008 onward, and the newest FY2008 to FY2023 cases: one PK read and one
       // indexed read (scripts/ingest_perm_history.py writes both tables).
       employerYears(canonicalSlug),
-      employerHistoryCases(canonicalSlug, 25),
-      workerFacets("employer", canonicalSlug),
+      has("historyCases") ? employerHistoryCases(canonicalSlug, 25) : [],
+      has("workers") ? workerFacets("employer", canonicalSlug) : NO_WORKERS,
       // H-2A, H-2B and CW-1, live record and quarterly file together: the
       // band shows only when the sponsor has any.
-      searchSeasonalCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchSeasonalCases", [])),
+      has("seasonalLive") ? searchSeasonalCases({ text: row.name, match, limit: 5 }).catch(softFail("perm-employers/[slug]/page.searchSeasonalCases", [])) : [],
       // What the LCAs were for (new hires vs transfers, OES level, Section H),
       // over the same spellings as the program ledger.
-      getLcaProfile(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)),
+      has("lcaFile") || has("lcaOlder") ? getLcaProfile(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getLcaProfile", null)) : null,
       // What USCIS then decided on the H-1B petitions (its Employer Data Hub).
-      getUscisH1bRecord(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)),
+      has("h1b") ? getUscisH1bRecord(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getUscisH1bRecord", null)) : null,
       // Lottery registrations FY2021 to FY2024 (USCIS's FOIA release).
-      getEmployerLottery(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)),
+      has("lottery") ? getEmployerLottery(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerLottery", null)) : null,
       // Each part of its record ranked against other sponsors (sponsor_index).
       getSponsorProfile(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getSponsorProfile", null)),
       // Wage determination to PERM filing, from the two files joined (perm_pwd_stats).
@@ -921,30 +928,30 @@ export default async function EmployerPage({
       // What it put on its newest application: headcount and founding year. A failure only drops the fact.
       getEmployerSize(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerSize", null)),
       // Its own answer to DOL on ACWIA (cap_exempt_employers): the cap-exempt note. A failure only drops the note's basis.
-      getAcwiaAnswer(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getAcwiaAnswer", null)),
+      has("acwia") ? getAcwiaAnswer(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getAcwiaAnswer", null)) : null,
       // DOL's Wage and Hour cases matched to this sponsor. No catch, as with debarments and layoffs.
-      whdForSlug(canonicalSlug),
+      has("whd") ? whdForSlug(canonicalSlug) : null,
       // OSHA's inspections matched to this sponsor (published sponsors only: the join needs a PERM record).
-      oshaForSlug(canonicalSlug),
+      has("osha") ? oshaForSlug(canonicalSlug) : null,
       // SAM.gov's exclusions matched to this sponsor by name and city. No catch, as with debarments.
-      samExclusionsForSlug(canonicalSlug),
+      has("sam") ? samExclusionsForSlug(canonicalSlug) : [],
       // DOL's Trade Adjustment Assistance petitions matched by name and city (FY2013 to June 2022). No catch.
-      taaForSlug(canonicalSlug),
+      has("taa") ? taaForSlug(canonicalSlug) : [],
       // SBA's PPP loans matched by name and city (2020 and 2021). No catch.
-      pppForSlug(canonicalSlug),
+      has("ppp") ? pppForSlug(canonicalSlug) : [],
       // Its own answers to Form 9089's layoff question on its newest decided year. No catch, as with layoffs.
       getEmployerLayoffAnswer(canonicalSlug),
       // Its H-1B LCAs by fiscal year, FY2008 on (lca_cases_years, one indexed read). No catch, as with layoffs.
-      lcaYears(canonicalSlug),
+      has("lcaYears") ? lcaYears(canonicalSlug) : [],
       // Its wage requests beside its PERM applications, by the year it filed each. A failure only drops the table.
       getEmployerStarts(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerStarts", null)),
       // What its FY2008 to FY2023 cases were made of, with their own total (perm_history_entity_facets, one PK read).
       // No catch, as with the years: a failed read keeps the last good page.
-      historyMakeup("employer", canonicalSlug),
+      has("makeup") ? historyMakeup("employer", canonicalSlug) : null,
       // Whether the state facets hold every state yet (the builders' markers, one point read). A failure only drops
       // the map.
       stateFacetCoverage().catch(softFail("perm-employers/[slug]/page.stateFacetCoverage", NO_COVERAGE)),
-      getUscisH2aRecord(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
+      has("h2a") ? getUscisH2aRecord(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)) : null,
     ]);
   // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
   // failure only drops them: the figure row then shows the all-years median as before.
@@ -1416,9 +1423,9 @@ export default async function EmployerPage({
         {programs && programs.lca.published + (programs.lca.pending ?? 0) > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
         {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
             for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
-        <CareersLink slug={canonicalSlug} match={match} />{" "}
-        <JobOpenings slug={canonicalSlug} match={match} revalidate={revalidate} />{" "}
-        <SeasonalOpenings slug={canonicalSlug} match={match} readOn={freshness["seasonal-postings"]?.asOf ?? null} />{" "}
+        <CareersLink slug={canonicalSlug} match={has("careers") ? match : null} />{" "}
+        <JobOpenings slug={canonicalSlug} match={has("jobs") ? match : null} revalidate={revalidate} />{" "}
+        <SeasonalOpenings slug={canonicalSlug} match={has("seasonalPostings") ? match : null} readOn={freshness["seasonal-postings"]?.asOf ?? null} />{" "}
         {hasNewest ? (
           <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
             <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Its newest wage requests and LCAs" className="" level={3} />{" "}

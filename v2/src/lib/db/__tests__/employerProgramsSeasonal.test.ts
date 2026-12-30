@@ -17,6 +17,8 @@ vi.mock("../client", () => ({
   rows: (sql: string, args?: unknown[]) => (sql.includes("seasonal_cases_profile") ? stored(sql, args) : spellings(sql, args)),
   exec: vi.fn(),
 }));
+// Every record holds something here: what a part with nothing skips is employerHeld.test.ts's.
+vi.mock("../employerHeld", () => ({ employerHeld: vi.fn(async () => () => true) }));
 vi.mock("../employerSlugs", () => ({
   employerMatch: vi.fn(async () => ({
     where: "employer_slug >= ? AND employer_slug < ?",
