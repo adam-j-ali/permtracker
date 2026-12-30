@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAST_FILINGS_NOTE } from "@/lib/pastFilingsNote";
 
@@ -13,9 +12,9 @@ export function PastFilingsNote() {
     <>
       <KeepWhole>{PAST_FILINGS_NOTE}</KeepWhole>{" "}
       <span className="max-sm:mt-1 max-sm:block">Leaving this employer, or laid off?</span>{" "}
-      <Link href="/tools/job-change-check" className="link">
+      <IntentLink href="/tools/job-change-check" className="link">
         See what happens to your green card case
-      </Link>
+      </IntentLink>
       .
     </>
   );

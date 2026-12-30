@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -37,9 +36,9 @@ export function DecisionTable({
 }) {
   const number = (r: ShownDecision) =>
     r.block ? (
-      <Link href={`/uscis-receipt-blocks/${r.block}`} className="link py-3 font-mono font-semibold sm:py-0">
+      <IntentLink href={`/uscis-receipt-blocks/${r.block}`} className="link py-3 font-mono font-semibold sm:py-0">
         {r.shown}
-      </Link>
+      </IntentLink>
     ) : (
       <span className="font-mono font-semibold">{r.shown}</span>
     );

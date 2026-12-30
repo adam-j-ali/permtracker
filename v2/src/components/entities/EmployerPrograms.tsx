@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { breakdownParts, holdSincePhrase, type EmployerStageRow } from "@/lib/employerStages";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PROGRAM_TITLE } from "@/lib/changeProgram";
@@ -13,6 +11,7 @@ import {
   type ProgramLine,
 } from "@/lib/employerPrograms";
 import { formatDollars, formatInt, formatShare } from "@/lib/format";
+import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
@@ -135,17 +134,17 @@ export function EmployerPrograms({
               parts.length ? `: ${parts.join(", ")}` : ""
             }.${since ? ` The hold, from this site's daily record: ${since}.` : ""}`;
           })()}{" "}
-          <Link href="/perm-employers/under-review" className="link">
+          <IntentLink href="/perm-employers/under-review" className="link">
             Where that sits among every employer
-          </Link>
+          </IntentLink>
           .
         </p>
       ) : null}{" "}
       {searchHref ? (
         <p className="mt-3 text-sm">
-          <Link href={searchHref} className="link font-semibold inline-flex min-h-11 items-center">
+          <IntentLink href={searchHref} className="link font-semibold inline-flex min-h-11 items-center">
             Every case across these programs, in the case search
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       <FinePrint summary="How these are counted" className="mt-1">

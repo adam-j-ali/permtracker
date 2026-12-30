@@ -20,6 +20,7 @@ import { DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { buttonVariants } from "@/components/ui/button";
+import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionsByDay } from "@/components/uscis/DecisionsByDay";
@@ -119,9 +120,9 @@ const CHOICE = "inline-flex min-h-11 items-center gap-2 border-2 px-3 text-base 
 
 function Choice({ href, picked, children }: { href: string; picked: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} aria-current={picked ? "true" : undefined} className={`${CHOICE} ${picked ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card hover:bg-tint"}`}>
+    <IntentLink href={href} aria-current={picked ? "true" : undefined} className={`${CHOICE} ${picked ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card hover:bg-tint"}`}>
       {children}
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -225,7 +226,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 return (
                   <li key={t.group}>
                   {" "}
-                    <Link
+                    <IntentLink
                       href={href({ group: t.group })}
                       aria-current={picked ? "true" : undefined}
                       className={`block h-full border-2 p-2.5 sm:p-4 ${picked ? "border-foreground bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--foreground)]" : "border-border bg-card hover:bg-tint"}`}
@@ -235,7 +236,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                         {t.word}
                       </span>{" "}
                       <span className="mt-1 block font-mono text-2xl font-bold tabular-nums sm:text-4xl">{formatInt(n)}</span>
-                    </Link>
+                    </IntentLink>
                   </li>
                 );
               })}

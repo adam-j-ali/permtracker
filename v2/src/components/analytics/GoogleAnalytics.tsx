@@ -9,10 +9,10 @@
  * With the visit-link switch on (src/lib/visitConsent.ts) the one question covers PostHog's cookie too, so it's asked
  * even without the measurement ID and a yes starts both.
  */
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { IntentLink } from "@/components/ui/intent-link";
 import { analytics, analyticsOffHere } from "@/lib/analytics";
 import { isPrivatePath } from "@/lib/analyticsRedact";
 import { trueReferrer } from "@/lib/cameFrom";
@@ -117,9 +117,9 @@ export function GoogleAnalytics() {
           {VISIT_LINKS_ON
             ? "We use cookies to see how people find and use the site, so we can make it better."
             : "Count this visit with Google Analytics? It sets cookies so we can see how people find the site."}{" "}
-          <Link href="/privacy#product-analytics" className="link">
+          <IntentLink href="/privacy#product-analytics" className="link">
             Privacy Policy
-          </Link>
+          </IntentLink>
         </p>{" "}
         <div className="flex shrink-0 gap-2">
           <button
