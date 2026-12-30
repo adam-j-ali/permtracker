@@ -9,6 +9,7 @@
     "/f-1-change-of-status-processing-time": "/visa-processing-times",
     "/humanitarian-parole": "/tps",
     "/refugee-admissions": "/tps",
+    "/refugee-asylee-green-cards": "/tps",
     "/diversity-visa": "/visa-issuances",
     "/l-1-visa-processing-time": "/visa-processing-times",
     "/p-1-visa-processing-time": "/visa-processing-times",

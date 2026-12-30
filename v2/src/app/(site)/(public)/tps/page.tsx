@@ -530,7 +530,11 @@ export default async function TpsPage() {
         <Link href="/refugee-admissions" className="link">
           how many refugees have been admitted
         </Link>{" "}
-        this year.
+        this year. If you came as a refugee or have asylum, see{" "}
+        <Link href="/refugee-asylee-green-cards" className="link">
+          how many green cards USCIS approves
+        </Link>{" "}
+        each month.
       </p>{" "}
       <ToolPageFooter
         guide={{ href: "/guides/re-registering-for-tps", label: "Re-registering for TPS" }}

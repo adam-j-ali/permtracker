@@ -263,5 +263,12 @@
   "green card lottery": "/diversity-visa",
   "dv 2027": "/diversity-visa",
   "uscis parole": "/humanitarian-parole",
-  "refugee ceiling": "/refugee-admissions"
+  "refugee ceiling": "/refugee-admissions",
+  "refugee green card": "/refugee-asylee-green-cards",
+  "refugee green card processing time": "/refugee-asylee-green-cards",
+  "asylee green card": "/refugee-asylee-green-cards",
+  "asylum green card processing time 2026": "/refugee-asylee-green-cards",
+  "cuban adjustment act": "/refugee-asylee-green-cards",
+  "ajuste cubano": "/refugee-asylee-green-cards",
+  "refugee i-485 hold": "/refugee-asylee-green-cards"
 }
