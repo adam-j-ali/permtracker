@@ -111,6 +111,14 @@ const eslintConfig = defineConfig([
       "security/detect-unsafe-regex": "off",
     },
   },
+  {
+    // Next loads its page cache as a CommonJS module, and every path it opens is one Next itself builds from the cache key.
+    files: ["page-cache.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+      "security/detect-non-literal-fs-filename": "off",
+    },
+  },
   // Tools a person runs on their own machine, or CI runs on the repository:
   // the build, capture and audit scripts, the extension's store pictures, and
   // the SDK's command line. Every path they open is built from their own

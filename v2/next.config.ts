@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import { type SentryBuildOptions, withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
@@ -180,6 +181,8 @@ const nextConfig: NextConfig = {
   // runs them before every push. Every other build still checks.
   typescript: { ignoreBuildErrors: process.env.BUILD_SKIPS_TYPECHECK === "1" },
   output: "standalone",
+  // Next's own page cache with each rendered page packed into one file (page-cache.cjs says why). A dev copy keeps Next's.
+  ...(process.env.NODE_ENV === "production" ? { cacheHandler: path.join(process.cwd(), "page-cache.cjs") } : {}),
   deploymentId: process.env.DEPLOYMENT_ID || undefined,
   /*
    * Prerender budget per page, up from the 60s default. A degraded database
