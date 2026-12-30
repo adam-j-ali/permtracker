@@ -158,6 +158,8 @@ import { taaForSlug } from "@/lib/db/taaPetitions";
 import { PaycheckProtection } from "@/components/entities/PaycheckProtection";
 import { pppForSlug } from "@/lib/db/pppLoans";
 import { WarnNoticeBand } from "@/components/entities/WarnNotice";
+import { getLayoffTwoYears } from "@/lib/db/layoffTwoYears";
+import { employerTwoYears } from "@/lib/layoffTwoYears";
 import { UnpublishedEmployer } from "@/components/entities/UnpublishedEmployer";
 import { OtherEmployer } from "@/components/entities/OtherEmployer";
 import { seasonalEmployerCases } from "@/lib/db/seasonalEmployers";
@@ -433,7 +435,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
           <>
             <EnforcementNotice slug={slug} />{" "}
             <DebarmentNotice rows={debarments} pageName={record.name} today={easternDay()} />{" "}
-            <WarnNoticeBand slug={slug} rows={warn} pageName={record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+            <WarnNoticeBand slug={slug} rows={warn} pageName={record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} twoYears={await twoYearsOf(slug)} />{" "}
             <WageHourCases summary={whd} pageName={record.name} />{" "}
             <RelatedEmployers related={related} className="mt-6" />
           </>
@@ -697,6 +699,12 @@ function newestOf(a: string | null, b: string | null): string | null {
 /** No state map until a marker can be read: a facet of the busiest six would draw every other state as a zero. */
 const NO_COVERAGE: StateFacetCoverage = { current: false, history: false };
 
+/** This employer's line in the two-year layoff count; a failed read only drops the line. */
+async function twoYearsOf(slug: string) {
+  const doc = await getLayoffTwoYears().catch(softFail("perm-employers/[slug]/page.getLayoffTwoYears", null));
+  return doc ? employerTwoYears(doc, slug) : null;
+}
+
 export default async function EmployerPage({
   params,
 }: {
@@ -761,7 +769,7 @@ export default async function EmployerPage({
             <>
               <EnforcementNotice slug={slug} />{" "}
               <DebarmentNotice rows={liveDebarments} pageName={live.record.name} today={easternDay()} />{" "}
-              <WarnNoticeBand slug={slug} rows={liveWarn} pageName={live.record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+              <WarnNoticeBand slug={slug} rows={liveWarn} pageName={live.record.name} filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} twoYears={await twoYearsOf(slug)} />{" "}
               <WageHourCases summary={liveWhd} pageName={live.record.name} />
             </>
           }
@@ -1558,7 +1566,7 @@ export default async function EmployerPage({
           {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className={hasMatched ? "mb-6" : ""} /> : null}{" "}
           {hasMatched ? (
             <PhonePart title="The records that match it">
-              <WarnNoticeBand slug={canonicalSlug} rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+              <WarnNoticeBand slug={canonicalSlug} rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} twoYears={await twoYearsOf(canonicalSlug)} />{" "}
               <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
               <SafetyInspections slug={canonicalSlug} summary={osha} pageName={row.name} level={3} />{" "}
               <FederalExclusions rows={samRows} pageName={row.name} />{" "}

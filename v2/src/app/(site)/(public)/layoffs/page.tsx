@@ -7,6 +7,9 @@ import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 
 import { getFreshness } from "@/lib/db/publicData";
+import { getLayoffTwoYears } from "@/lib/db/layoffTwoYears";
+import { LayoffTwoYearsSection } from "@/components/layoffs/LayoffTwoYearsSection";
+import { TWO_YEARS_PATH } from "@/lib/layoffTwoYears";
 import { matchedWarn, warnFiled, warnIndustries, warnSponsorGroups, warnTotals } from "@/lib/db/warn";
 import { packGroups, packNotices } from "@/lib/warnPack";
 import { FILED_CAVEAT, filedThroughLine, type WarnFiled } from "@/lib/warnFiled";
@@ -63,6 +66,7 @@ export default async function LayoffsPage() {
   const [matched, groups, totals, industries, freshness] = await Promise.all([matchedWarn(), warnSponsorGroups(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
   const asOf = freshness["warn-notices"]?.asOf ?? null;
   const filed = await warnFiled().catch(softFail("layoffs/page.warnFiled", null));
+  const twoYears = await getLayoffTwoYears().catch(softFail("layoffs/page.getLayoffTwoYears", null));
   // The answer: sponsors' notices dated in the newest month held. A date still ahead isn't the newest month.
   const thisMonth = easternDay().slice(0, 7);
   const newestMonth = groups.map((g) => g.month.slice(0, 7)).filter((m) => m <= thisMonth).sort().at(-1) ?? null;
@@ -98,7 +102,14 @@ export default async function LayoffsPage() {
             filing as the state printed it.
           </p>
         </MoreText>{" "}
-        <NextTool href="/tools/job-change-check">What a layoff does to my green card</NextTool>
+        <NextTool href="/tools/job-change-check">What a layoff does to my green card</NextTool>{" "}
+        {twoYears ? (
+          <p className="mt-3">
+            <Link href={TWO_YEARS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+              Who filed PERM within two years of a layoff
+            </Link>
+          </p>
+        ) : null}
       </header>
 
       <section className="mt-8" data-answer="" aria-label="The notices held">
@@ -164,6 +175,8 @@ export default async function LayoffsPage() {
         </PhonePart>
       ) : null}{" "}
 
+      {twoYears ? <LayoffTwoYearsSection doc={twoYears} /> : null}{" "}
+
       <section className="mt-10 max-w-3xl">
         <h2 className={SECTION_TITLE}>Laid off on a work visa: up to 60 days</h2>{" "}
         <FactRows
@@ -209,7 +222,9 @@ export default async function LayoffsPage() {
           <p className="mt-3 text-base leading-relaxed text-soft">
             A new notice can take longer to show here for some states: about a day for Louisiana and Texas, about a month
             for Missouri and Nevada, and a few months for New Mexico. Texas&apos;s
-            open data portal, last updated in July 2026, fills in its earlier years.
+            open data portal, last updated in July 2026, fills in its earlier years. California&apos;s earlier years come from the
+            yearly PDFs on its WARN page, and New York&apos;s from the lists it printed for 2023, 2024 and January to March
+            2025, which give no worker count.
           </p>{" "}
           <p className="mt-3 text-base leading-relaxed text-soft">
             Three states aren&apos;t read, because none publishes a list. Arkansas keeps its notices confidential under

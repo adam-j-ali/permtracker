@@ -565,6 +565,7 @@ PRECOMPUTED_DOCS = {
     # The month counts a reader picks on /perm-by-the-numbers, rebuilt on each Eastern day's first pass.
     "warn_industry_months": (3, "the layoff notices by industry on /layoffs"),
     "warn_filed_since": (3, "the PERM cases an employer filed since its layoff notice"),
+    "layoff_two_years": (3, "who filed a PERM within two years of a layoff notice, on /layoffs"),
     "group_years": (120, "the fiscal year pick on the city, industry and country lists"),
     "filing_months": (2, "the month picker on /perm-by-the-numbers"),
     "pwd_wait_trend": (3, "the wage-request page's monthly wait"),
@@ -630,7 +631,7 @@ PRECOMPUTED_DOCS = {
 # names it, never a failure; once stored, it's held to its age like the rest.
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
                              "uscis_filed_months", "uscis_decision_letters", "uscis_open_odds",
-                             "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed", "warn_filed_since",
+                             "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed", "warn_filed_since", "layoff_two_years",
                              "step_waits", "i485_releases", "recruitment_waits"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).

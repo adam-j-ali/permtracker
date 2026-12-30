@@ -36,6 +36,7 @@ import urllib.request
 from html.parser import HTMLParser
 from typing import NamedTuple
 
+from entity_identity import entity_key
 from lib_gov_data import BROWSER_HEADERS, RobotsDisallowed, fetch as gov_fetch, robots_allowed
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -723,3 +724,43 @@ def pdf_tables(data: bytes) -> list[list[list[str | None]]]:
         for page in pdf.pages:
             out.extend(page.extract_tables())
     return out
+
+
+# A legal form in the notice's own name: "Visa Inc." names one company,
+# "Visa" a brand that many filers share.
+FORM_WORD = re.compile(r"\b(inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b\.?",
+                       re.I)
+
+# "Maplebear Inc. dba Instacart": the notice states both names.
+TRADE_WORDS = re.compile(r"[\s,(]+(?:d\s*/\s*b\s*/\s*a|dba|doing business as)\b[\s:)]*", re.I)
+US_TAIL = re.compile(r"\s*\((?:US|USA|U\.S\.)\)$", re.I)
+
+
+# Read by hand (Dec 30 2026): a legal name whose sponsor page can't be told to be the company in the notice.
+UNCONFIRMED_NAMES = frozenset({"rimini", "fsc", "compass health", "crestview management"})
+
+
+def _tidy(name: str) -> str:
+    name = name.strip(" ,")
+    if name.count(")") > name.count("("):  # the bracket that closed "(dba Y)"
+        name = name.rstrip(")").strip()
+    return US_TAIL.sub("", name).strip(" ,")
+
+
+def legal_name(name: str) -> str:
+    """The name without a trade name ("X dba Y" is X) or a trailing "(US)"."""
+    return _tidy(TRADE_WORDS.split(name)[0])
+
+
+def printed_names(company: str) -> list[str]:
+    """The other names a notice itself prints: its legal name, and the trade name of "X dba Y" where the notice's own
+    words tie it to the same company (it carries a legal form, or begins with X's first word). A bare trade name is
+    often a brand someone else files under (a franchise's "dba McDonald's"), and a wrong match says a company laid
+    people off when it didn't."""
+    parts = TRADE_WORDS.split(company)
+    names = [legal_name(company)]
+    if len(parts) == 2:
+        trade = _tidy(parts[1])
+        if FORM_WORD.search(trade) or entity_key(trade).split()[:1] == entity_key(names[0]).split()[:1]:
+            names.append(trade)
+    return [n for n in names if n and n != company and entity_key(n) not in UNCONFIRMED_NAMES]
