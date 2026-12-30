@@ -308,6 +308,7 @@ from entity_identity import entity_key, identity_aliases  # noqa: E402
 
 from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_load_guard import Fingerprint  # noqa: E402
+from lib_mailed_cases import MAILED_MONTH, is_mailed  # noqa: E402
 from lib_gov_data import (  # noqa: E402
     SPREADSHEET_NS, column_index, fetch, log, read_shared_strings,
 )
@@ -804,9 +805,13 @@ def parse_file(
 
             seen.add(case_no)
             kept += 1
-            acc["cohorts"][received[:7]].append(days)
+            # DOL typed a mailed application in months after it was filed: its wait isn't known, so no speed figure counts it.
+            if is_mailed(received, to_iso(rec.get("job_order_start") or "")):
+                days = None
+            timed = [] if days is None else [days]
+            acc["cohorts"][received[:7]].extend(timed)
             acc["clearance"][decided[:7]] += 1
-            acc["frontier"][decided[:7]][received[:7]] += 1
+            acc["frontier"][decided[:7]][received[:7] if timed else MAILED_MONTH] += 1
 
             # The analytical dimensions. Aggregate-only; no row survives.
             outcome = norm_status(rec.get("status", ""))
@@ -818,7 +823,7 @@ def parse_file(
                 acc["stateMonths"][(state, decided[:7])][("certified", "denied", "withdrawn").index(outcome)] += 1
                 st = acc["byState"][state]
                 st[outcome] += 1
-                st["days"].append(days)
+                st["days"].extend(timed)
                 if wage is not None:
                     st["wages"].append(wage)
             soc = canonical_soc(rec.get("soc_code"))
@@ -826,7 +831,7 @@ def parse_file(
             if outcome and soc:
                 so = acc["bySoc"][soc]
                 so[outcome] += 1
-                so["days"].append(days)
+                so["days"].extend(timed)
                 if wage is not None:
                     so["wages"].append(wage)
                 if soc_name:
@@ -877,7 +882,7 @@ def parse_file(
             if outcome and attorney and attorney.lower() not in ("n/a", "na", "none"):
                 at = acc["byAttorney"][attorney.upper()]
                 at[outcome] += 1
-                at["days"].append(days)
+                at["days"].extend(timed)
                 if wage is not None:
                     at["wages"].append(wage)
                 if not at["name"]:
@@ -890,7 +895,7 @@ def parse_file(
             if outcome and employer:
                 em = acc["byEmployer"][employer.upper()]
                 em[outcome] += 1
-                em["days"].append(days)
+                em["days"].extend(timed)
                 if wage is not None:
                     em["wages"].append(wage)
                 if not em["name"]:

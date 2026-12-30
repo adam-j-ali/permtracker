@@ -2,6 +2,7 @@ import { LiveTag } from "@/components/data/LiveTag";
 import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { checkStamp } from "@/lib/live";
+import { MAILED_NOTE, wasMailed } from "@/lib/mailedApplication";
 import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
@@ -635,7 +636,8 @@ function Answer({
       />
     ) : null;
 
-  const span = isFinal && status ? decidedSpan(filingDate, decided?.decisionDate, seenFinal?.day) : null;
+  const mailed = decided ? wasMailed(decided) : false;
+  const span = isFinal && status && !mailed ? decidedSpan(filingDate, decided?.decisionDate, seenFinal?.day) : null;
   const sourceBits = [
     // A decided case: DOL's own day is in the sentence above, or the day our check first saw it stands here.
     isFinal && decided?.decisionDate
@@ -726,7 +728,7 @@ function Answer({
       ) : (
         <>This case is in DOL&apos;s records.</>
       )}{" "}
-      {filingDate && !span ? (
+      {mailed ? <>{keepWhole(MAILED_NOTE)}</> : filingDate && !span ? (
         <>
           It was filed {formatAsOf(filingDate)}
           {elapsed !== null && !isFinal ? <>, {daysAgo(elapsed)}</> : null}.
