@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
 import { Fragment } from "react";
 import { ClipboardTextIcon, CurrencyDollarIcon } from "@phosphor-icons/react/ssr";
@@ -132,9 +132,9 @@ export function DolDaysBoard({
         </>
       ) : more ? (
         <p className="mt-3 text-base">
-          <Link href={more.href} className="link inline-flex min-h-11 items-center">
+          <IntentLink href={more.href} className="link inline-flex min-h-11 items-center">
             {keepWhole(more.label)}
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </section>

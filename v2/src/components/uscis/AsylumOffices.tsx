@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -40,9 +40,9 @@ export function AsylumOffices({ quarter, granted, refused, completed }: { quarte
         <KeepWhole>
           {"Since July 28, 2026, an asylum officer can send a case to a judge without interviewing the person first, cases already waiting included. "}
         </KeepWhole>
-        <Link href="/guides/asylum-sent-to-court-without-an-interview" className="link">
+        <IntentLink href="/guides/asylum-sent-to-court-without-an-interview" className="link">
           What the rule changes, and what you can still send
-        </Link>
+        </IntentLink>
       </CaveatBox>{" "}
       <h3 className="mt-6 font-heading text-lg font-bold">The asylum offices</h3>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -67,9 +67,9 @@ export function AsylumOffices({ quarter, granted, refused, completed }: { quarte
         </p>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           The receipt number USCIS mailed you also shows the case&apos;s status{" "}
-          <Link href="/uscis-case-status" className="link">
+          <IntentLink href="/uscis-case-status" className="link">
             in our receipt lookup
-          </Link>
+          </IntentLink>
           .
         </p>{" "}
         <p className="max-w-3xl text-base leading-relaxed text-soft">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 
 import { StageTag } from "@/components/data/ExpectedSign";
@@ -17,9 +17,9 @@ export function SampleAnswer({ sample, waiting }: { sample: HomeSample; /** Ever
     <div className="mt-6 border-t-2 border-border pt-4" data-answer="">
       <p className="text-sm text-soft">
         If you filed in{" "}
-        <Link href={`/perm-queue/${month}`} className="link whitespace-nowrap">
+        <IntentLink href={`/perm-queue/${month}`} className="link whitespace-nowrap">
           {`mid-${formatMonth(month)}`}
-        </Link>
+        </IntentLink>
         , you&apos;d see
       </p>{" "}
       {ahead !== null ? (

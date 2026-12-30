@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { NameVariant } from "@/lib/db/entityDetail";
 import { cn } from "@/lib/utils";
@@ -92,7 +92,7 @@ export function NameSpellings({
             {variants.map((v) => (
               <Fragment key={v.slug}>{" "}
                 <li >
-                  <Link
+                  <IntentLink
                     href={`${hrefBase}/${v.slug}`}
                     className={cn(
                       "flex min-h-[44px] flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5",
@@ -105,7 +105,7 @@ export function NameSpellings({
                     <span className="font-mono text-sm tabular-nums text-muted-foreground">
                       {formatInt(v.total)} filing{v.total === 1 ? "" : "s"}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               </Fragment>
             ))}
@@ -113,12 +113,12 @@ export function NameSpellings({
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             {formatInt(residue)} filing{residue === 1 ? "" : "s"} sit on those pages
             rather than this one. The{" "}
-            <Link
+            <IntentLink
               href="/methodology"
               className="link"
             >
               methodology
-            </Link>{" "}
+            </IntentLink>{" "}
             has the rule that decides which spellings merge.
           </p>
         </>

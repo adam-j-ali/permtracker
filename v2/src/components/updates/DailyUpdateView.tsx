@@ -1,7 +1,7 @@
 import type { FigureSpec } from "@/lib/shareSpecs";
 import { LiveTag } from "@/components/data/LiveTag";
 import { LinePicture } from "@/components/tools/LinePicture";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, EnvelopeSimpleIcon, HandPalmIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -386,9 +386,9 @@ export function DailyUpdateView({
             DOL issued <b className="font-semibold">{formatInt(wage.certified)}</b> {wage.certified === 1 ? "wage determination" : "wage determinations"}
             {wage.certifiedCore ? <>, 8 in 10 of them on requests filed between {daySpan(wage.certifiedCore.from, wage.certifiedCore.to)}</> : null}
             {wage.asked > 0 ? <>, and asked for more on {formatInt(wage.asked)}</> : null}.{" "}
-            <Link href={`/perm-decision-activity?day=${day}&program=pwd#day`} className="link">
+            <IntentLink href={`/perm-decision-activity?day=${day}&program=pwd#day`} className="link">
               Every wage request DOL moved that day
-            </Link>
+            </IntentLink>
           </p>
         </PageSection>
       ) : null}{" "}
@@ -404,26 +404,26 @@ export function DailyUpdateView({
               {longDate(nextDay)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
             </PendingLink>
           ) : null}{" "}
-          <Link href="/perm-queue#decisions" className="link inline-flex min-h-11 items-center sm:ml-auto">
+          <IntentLink href="/perm-queue#decisions" className="link inline-flex min-h-11 items-center sm:ml-auto">
             Every day, and DOL&apos;s pace over time
-          </Link>{" "}
+          </IntentLink>{" "}
           {/* The other daily page: the wage request, PERM, the petition and the bulletin, side by side. */}
-          <Link href="/today" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/today" className="link inline-flex min-h-11 items-center">
             Where every step stands today
-          </Link>
+          </IntentLink>
         </div>{" "}
         {earlier.length > 0 ? (
           <ul className="mt-4 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-5 [&>*]:min-w-0">
             {earlier.map((d) => (
               <li key={d.date}>
-                <Link href={dayHref(d.date)} className="day-tile">
+                <IntentLink href={dayHref(d.date)} className="day-tile">
                   <span className="block text-sm text-soft">
                     {weekdayName(d.date)?.slice(0, 3)}, {shortDate(d.date)}
                   </span>{" "}
                   <span className="block font-heading text-lg font-bold tabular-nums">
                     {formatInt(d.certified)} <span className="text-sm font-normal text-soft">certified</span>
                   </span>
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>

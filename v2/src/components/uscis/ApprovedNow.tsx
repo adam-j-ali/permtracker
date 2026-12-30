@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -58,12 +58,12 @@ export function ApprovedNow({ month, forms, className }: { month: string; forms:
         />{" "}
         <p className="mt-3 text-sm text-soft">{`From ${formatInt(now.counted)} approved cases whose filing month we know.`}</p>{" "}
         <p className="mt-1 flex flex-wrap gap-x-6">
-          <Link href={now.href} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-bold">
+          <IntentLink href={now.href} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-bold">
             <KeepWhole>{`Find your month among the ${now.form}s`}</KeepWhole>
-          </Link>{" "}
-          <Link href="/uscis-decisions" prefetch={false} className="link inline-flex min-h-11 items-center text-base">
+          </IntentLink>{" "}
+          <IntentLink href="/uscis-decisions" prefetch={false} className="link inline-flex min-h-11 items-center text-base">
             Every form, day by day
-          </Link>
+          </IntentLink>
         </p>
       </div>
     </section>

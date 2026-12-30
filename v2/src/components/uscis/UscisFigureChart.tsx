@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
@@ -90,9 +90,9 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   // The count itself opens the rows it was read from, where there's no chart to click.
   const counted = (p: FigurePoint, key: string) =>
     kind === "table" && p.cells[key]?.href ? (
-      <Link href={p.cells[key]!.href!} className="link inline-flex min-h-11 items-center">
+      <IntentLink href={p.cells[key]!.href!} className="link inline-flex min-h-11 items-center">
         {text(p, key)}
-      </Link>
+      </IntentLink>
     ) : (
       text(p, key)
     );

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
 
 import { LiveTag } from "@/components/data/LiveTag";
@@ -171,9 +171,9 @@ export function PermPulse({ days, checkedAt, showLink = true, variant = "band", 
 
       {showLink ? (
         <p className="mt-2">
-          <Link href="/perm-decision-activity" className="link inline-flex min-h-11 items-center">
+          <IntentLink href="/perm-decision-activity" className="link inline-flex min-h-11 items-center">
             Every day, and every case that moved
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </div>

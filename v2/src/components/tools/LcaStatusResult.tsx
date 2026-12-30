@@ -3,7 +3,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { dolShareWhen, dolStatusSpec } from "@/lib/shareSpecs";
 import { SITE_URL } from "@/lib/constants/site";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DolUnanswered } from "@/components/tools/DolUnanswered";
 import { lookupLcaCaseOutcome, lookupLcaDisclosed, lookupLcaRecord, type LcaDisclosedRow, type LcaRecordDetail } from "@/lib/db/lcaCasesTypes";
@@ -81,9 +81,9 @@ function AfterLca({ caseNumber, status, begins }: { caseNumber: string; status: 
             : []),
         ].map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={l.href} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{l.label}</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         ))}
       </ul>
@@ -93,9 +93,9 @@ function AfterLca({ caseNumber, status, begins }: { caseNumber: string; status: 
 
 function employerLink(name: string | null) {
   return name ? (
-    <Link href={`/lca-cases?q=${encodeURIComponent(name)}`} className="link">
+    <IntentLink href={`/lca-cases?q=${encodeURIComponent(name)}`} className="link">
       {name}
-    </Link>
+    </IntentLink>
   ) : (
     "Not given"
   );
@@ -170,9 +170,9 @@ function Disclosed({ d, detail }: { d: LcaDisclosedRow; detail: LcaRecordDetail 
                   label: "Law firm",
                   raw: true,
                   value: firm.slug ? (
-                    <Link href={`/perm-attorneys/${firm.slug}`} className="link">
+                    <IntentLink href={`/perm-attorneys/${firm.slug}`} className="link">
                       {firm.name}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     firm.name
                   ),
@@ -190,9 +190,9 @@ function Disclosed({ d, detail }: { d: LcaDisclosedRow; detail: LcaRecordDetail 
                   label: "Wage request it cites",
                   raw: true,
                   value: (
-                    <Link href={caseHref(wageRequest)} className="link font-mono">
+                    <IntentLink href={caseHref(wageRequest)} className="link font-mono">
                       {wageRequest}
-                    </Link>
+                    </IntentLink>
                   ),
                 },
               ]
@@ -305,9 +305,9 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
           DOL&apos;s case status page
         </a>
         , or find it by employer on the{" "}
-        <Link href="/lca-cases" className="link">
+        <IntentLink href="/lca-cases" className="link">
           LCA search
-        </Link>
+        </IntentLink>
         .
       </AnswerPanel>
     );

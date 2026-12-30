@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useState, useSyncExternalStore } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -225,9 +225,9 @@ function MonthTable({
           <tr key={b.key}>
             <th scope="row">
               {b.href ? (
-                <Link href={b.href} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={b.href} className="link inline-flex min-h-11 items-center">
                   {b.label}
-                </Link>
+                </IntentLink>
               ) : (
                 b.label
               )}

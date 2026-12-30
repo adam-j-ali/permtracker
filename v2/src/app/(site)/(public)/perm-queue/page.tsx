@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CitedBy } from "@/components/press/CitedBy";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import type { Metadata } from "next";
@@ -56,12 +56,12 @@ export default async function PermQueuePage() {
           {/* The stories that used these figures sit just under the board's sources. */}
           <CitedBy path="/perm-queue" />{" "}
           <p className="mt-6">
-            <Link
+            <IntentLink
               href="/guides/reading-the-perm-data#how-much-is-still-waiting-and-how-fast-dol-is-clearing-it"
               className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4"
             >
               How to read the count of PERM cases still waiting
-            </Link>
+            </IntentLink>
           </p>{" "}
           <div className="mt-8">
             <ShareButtons title="PERM backlog and processing times" url="/perm-queue" />

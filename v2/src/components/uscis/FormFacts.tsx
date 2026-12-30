@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -58,9 +58,9 @@ export function FormFacts({
               </NewTabLink>
             </dd>{" "}
             <dd>
-              <Link href="/uscis-filing-fees" className="link inline-flex min-h-11 items-center text-base">
+              <IntentLink href="/uscis-filing-fees" className="link inline-flex min-h-11 items-center text-base">
                 Every form&apos;s fee, side by side
-              </Link>
+              </IntentLink>
             </dd>
           </div>
         ) : null}{" "}
@@ -73,9 +73,9 @@ export function FormFacts({
               {edition.note ?? "As printed at the foot of each page of the form and its instructions."}
             </dd>{" "}
             <dd>
-              <Link href={`/uscis-form-editions#${formAnchor(form)}`} className="link inline-flex min-h-11 items-center text-base">
+              <IntentLink href={`/uscis-form-editions#${formAnchor(form)}`} className="link inline-flex min-h-11 items-center text-base">
                 Is yours still accepted?
-              </Link>
+              </IntentLink>
             </dd>
           </div>
         ) : null}{" "}

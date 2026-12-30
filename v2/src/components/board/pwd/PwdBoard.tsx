@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { SectionNext } from "@/components/board/perm/BoardParts";
@@ -295,9 +295,9 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                 <ul className="flex flex-wrap gap-x-5">
                   {summary.byMonth.map((m) => (
                     <li key={m.month}>
-                      <Link href={`/pwd-cases/${m.month}`} className="link inline-flex min-h-11 items-center">
+                      <IntentLink href={`/pwd-cases/${m.month}`} className="link inline-flex min-h-11 items-center">
                         {formatMonth(m.month) ?? m.month}
-                      </Link>{" "}
+                      </IntentLink>{" "}
                     </li>
                   ))}
                 </ul>
@@ -348,17 +348,17 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
               DOL sets one of four levels for the job&apos;s occupation and area.{" "}
-              <Link href="/tools/wage-levels" className="link font-bold">
+              <IntentLink href="/tools/wage-levels" className="link font-bold">
                 See the four wages and the level your job will likely get
-              </Link>
+              </IntentLink>
               , by DOL&apos;s own method.{" "}
-              <Link href="/guides/how-dol-sets-a-prevailing-wage" className="link">
+              <IntentLink href="/guides/how-dol-sets-a-prevailing-wage" className="link">
                 How DOL sets a prevailing wage
-              </Link>{" "}
+              </IntentLink>{" "}
               explains each step, and{" "}
-              <Link href="/tools/pwd-validity" className="link">
+              <IntentLink href="/tools/pwd-validity" className="link">
                 how long a determination lasts
-              </Link>{" "}
+              </IntentLink>{" "}
               once it&apos;s issued.
             </p>
             </PhonePart>

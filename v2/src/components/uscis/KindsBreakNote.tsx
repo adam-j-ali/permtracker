@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NoteBanner } from "@/components/ui/note";
@@ -10,9 +10,9 @@ export function KindsBreakNote({ form, month, className }: { form: string; month
   return (
     <NoteBanner alert className={className}>
       <p>{keepWhole(I485_KINDS_NOTE)}</p>{" "}
-      <Link href={HUMANITARIAN_PATH} className="link inline-flex min-h-11 items-center font-semibold">
+      <IntentLink href={HUMANITARIAN_PATH} className="link inline-flex min-h-11 items-center font-semibold">
         {HUMANITARIAN_NAME}
-      </Link>
+      </IntentLink>
     </NoteBanner>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { cell, countWords, shareApproved, shareSentence } from "@/components/uscis/figurePoints";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -25,9 +25,9 @@ const NOUNS: Record<Exclude<HumanitarianFamily, "sij">, { noun: string; together
 const Unread = ({ href, page }: { href: string; page: string }) => (
   <p className="my-4 text-base text-muted-foreground">
     {"USCIS's counts can't be read right now. They're on "}
-    <Link href={href} className="link font-bold">
+    <IntentLink href={href} className="link font-bold">
       {keepWhole(page)}
-    </Link>
+    </IntentLink>
     .
   </p>
 );
@@ -37,9 +37,9 @@ function Sentence({ text, asOf, href, more }: { text: string; asOf: string | nul
     <p className="my-4 text-base leading-relaxed">
       <span className="font-semibold">{keepWhole(text)}</span>{" "}
       {asOf ? keepWhole(`From USCIS's report through ${asOf}. `) : null}
-      <Link href={href} className="link">
+      <IntentLink href={href} className="link">
         {keepWhole(more)}
-      </Link>
+      </IntentLink>
       .
     </p>
   );

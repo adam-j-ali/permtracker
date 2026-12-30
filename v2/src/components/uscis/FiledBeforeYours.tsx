@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -78,9 +78,9 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
             {`USCIS reports how many ${form}s are pending each month and how many it received. We take off the later ones still open, using the share our sample of receipts finds open in each filing month. To check it, we work out how many have been open over six months the same way: about ${roughCount(r.check.ours)}, where USCIS's own count is ${roughCount(r.check.uscis)}.${r.fewerThan ? " Past a year back it's only a ceiling." : ""}`}
           </KeepWhole>
         </p>{" "}
-        <Link href={`/uscis-processing-times/${form.toLowerCase()}`} className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href={`/uscis-processing-times/${form.toLowerCase()}`} className="link inline-flex min-h-11 items-center font-semibold">
           <KeepWhole>{`Every filing month for the ${form}`}</KeepWhole>
-        </Link>
+        </IntentLink>
       </details>
     </section>
   );

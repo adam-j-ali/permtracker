@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { StageClosingBox, StageRoad } from "@/components/tools/StageNextStep";
 import { PAST_PERM, STAGE_LINKS, type Stage } from "@/lib/stageLinks";
@@ -26,17 +26,17 @@ export default function ContentCTA({ stage = "perm", url = "" }: { stage?: Stage
         <StageClosingBox stage={stage} source="article-end" />{" "}
         <p className="mt-4 text-base text-soft">
           Rather not keep checking?{" "}
-          <Link href={alert.href} className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href={alert.href} className="link inline-flex min-h-11 items-center font-semibold">
             {alert.label}
-          </Link>
+          </IntentLink>
         </p>{" "}
         <StageRoad stage={stage} pathname={url} className="mt-10" alertSaid />{" "}
         {PAST_PERM.has(stage) ? null : (
           <p className="mt-6 text-base text-soft">
             File PERM cases for clients or your company?{" "}
-            <Link href="/for-attorneys" className="link">
+            <IntentLink href="/for-attorneys" className="link">
               See the free deadline tracker
-            </Link>
+            </IntentLink>
             .
           </p>
         )}{" "}
@@ -44,9 +44,9 @@ export default function ContentCTA({ stage = "perm", url = "" }: { stage?: Stage
             the step's own box above stays the article's one box. */}
         <p className="mt-4 text-base text-soft">
           Every Tuesday: where DOL&apos;s queue stands, what the visa bulletin moved and the rules on their way.{" "}
-          <Link href="/perm-case-alerts#digest" className="link">
+          <IntentLink href="/perm-case-alerts#digest" className="link">
             Get the weekly digest by email
-          </Link>
+          </IntentLink>
           .
         </p>
       </div>

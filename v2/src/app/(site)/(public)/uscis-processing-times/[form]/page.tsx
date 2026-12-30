@@ -19,7 +19,7 @@ import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { GavelIcon, HourglassMediumIcon, SealCheckIcon, TrayIcon, UsersIcon } from "@phosphor-icons/react/ssr";
@@ -839,9 +839,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {isI130 ? <I130CategoryNote /> : null}{" "}
       {categories.length > 0 && posted ? (
         <p>
-          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link inline-flex min-h-11 items-center font-bold">
             When you can ask USCIS about yours
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </>
@@ -923,9 +923,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <WeeklyWaits waits={weeklyWaits} heading={sampleShown ? "h3" : "h2"} />{" "}
         {page.form === "I-821D" ? (
           <p className="mt-3">
-            <Link href="/daca#approvals" className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href="/daca#approvals" className="link inline-flex min-h-11 items-center font-bold">
               Which filing months these came from, and how your own week is doing
-            </Link>
+            </IntentLink>
           </p>
         ) : null}
       </SearchParamsBoundary>
@@ -985,16 +985,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         ) : null}{" "}
         {isMonthForm(page.form) ? (
           <p className="mt-4 text-base">
-            <Link href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{`${page.form} approvals this month, and which filing months they came from`}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {odds ? (
           <p className="text-base">
-            <Link href={`${OPEN_ODDS_PATH}?form=${page.form}`} className="link inline-flex min-h-11 items-center font-bold">
+            <IntentLink href={`${OPEN_ODDS_PATH}?form=${page.form}`} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{`${bestLine(odds)}. See your own month`}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {sample && waitedLong ? (
@@ -1146,24 +1146,24 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {page.form === "I-485" ? (
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
               Each step explained:{" "}
-              <Link href="/guides/i485-timeline-each-step" className="link">
+              <IntentLink href="/guides/i485-timeline-each-step" className="link">
                 <KeepWhole>{"the I-485 timeline"}</KeepWhole>
-              </Link>
+              </IntentLink>
               ,{" "}
-              <Link href="/guides/i485-transferred-to-field-office" className="link">
+              <IntentLink href="/guides/i485-transferred-to-field-office" className="link">
                 a transfer to a field office
-              </Link>{" "}
+              </IntentLink>{" "}
               and{" "}
-              <Link href="/guides/i485-interview-to-green-card" className="link">
+              <IntentLink href="/guides/i485-interview-to-green-card" className="link">
                 the wait after the interview
-              </Link>
+              </IntentLink>
               .
             </p>
           ) : page.form === "I-765" || page.form === "I-131" ? (
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
-              <Link href="/guides/ead-and-advance-parole-timelines" className="link">
+              <IntentLink href="/guides/ead-and-advance-parole-timelines" className="link">
                 <KeepWhole>{"The work permit and travel document while an I-485 is pending"}</KeepWhole>
-              </Link>
+              </IntentLink>
               , from USCIS&apos;s figures and these.
             </p>
           ) : null}
@@ -1338,9 +1338,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {placesHere.map((o, i) => (
               <span key={o.href}>
                 {i > 0 ? ", " : ""}
-                <Link href={o.href} className="link inline-flex min-h-11 items-center">
+                <IntentLink href={o.href} className="link inline-flex min-h-11 items-center">
                   {o.name}
-                </Link>
+                </IntentLink>
               </span>
             ))}
             .
@@ -1360,9 +1360,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         ))}{" "}
         {thenAndNow ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
-            <Link href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={`/uscis-decisions/${page.slug}#${POSTED_DECIDED_ID}`} className="link inline-flex min-h-11 items-center">
               <span>{POSTED_DECIDED_TITLE}</span>
-            </Link>
+            </IntentLink>
           </p>
         ) : null}{" "}
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
@@ -1370,7 +1370,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
         </div>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></Link>
+          <IntentLink href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></IntentLink>
         </p>{" "}
         <FinePrint summary={rows.length > 0 ? "How these differ from the median, and their source" : "What these are, and their source"} className="mt-1">
           <p>
@@ -1601,9 +1601,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Your receipt read on USCIS&apos;s own Case Status page.{" "}
-            <Link href="/uscis-decisions" className="link">
+            <IntentLink href="/uscis-decisions" className="link">
               Every case our sample saw decided each day
-            </Link>
+            </IntentLink>
             .
           </p>
         </>
@@ -1634,9 +1634,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <KeepWhole>
             {"An H-1B “transfer” is a new employer's own I-129. USCIS posts no transfer time, so if it asks to extend your stay in the US, read the extension of stay time."}
           </KeepWhole>{" "}
-          <Link href="/tools/job-change-check#h1b-transfer" className="link font-bold">
+          <IntentLink href="/tools/job-change-check#h1b-transfer" className="link font-bold">
             <KeepWhole>H-1B transfer checklist</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       {h4 && fresh ? (
@@ -1762,9 +1762,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {counted ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">
               <KeepWhole>{counted.text}</KeepWhole>{" "}
-              <Link href={counted.href} className="link inline-flex min-h-11 items-center font-bold">
+              <IntentLink href={counted.href} className="link inline-flex min-h-11 items-center font-bold">
                 <KeepWhole>{counted.link}</KeepWhole>
-              </Link>
+              </IntentLink>
             </p>
           ) : null}{" "}
           {sampleSection}{" "}
@@ -1852,9 +1852,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PageSection foldOnPhone id="taking-long" title={slow.q}>
               <p className="max-w-3xl text-base leading-relaxed">
                 <KeepWhole>{slow.a}</KeepWhole>{" "}
-                <Link href="/tools/uscis-case-inquiry" className="link">
+                <IntentLink href="/tools/uscis-case-inquiry" className="link">
                   Find the day you can ask
-                </Link>
+                </IntentLink>
                 .
               </p>
             </PageSection>
@@ -1964,9 +1964,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   <KeepWhole>
                     {`USCIS's net backlog of ${page.form}s on ${longDate(owed[0]!.asOf)}: ${backlogWords(owed)}, cases pending past its target time.`}
                   </KeepWhole>{" "}
-                  <Link href="/uscis-processing-times#backlog" className="link font-semibold">
+                  <IntentLink href="/uscis-processing-times#backlog" className="link font-semibold">
                     Every form&apos;s backlog
-                  </Link>
+                  </IntentLink>
                 </p>
               ) : null}{" "}
               </ShutOnWide>{" "}
@@ -2043,9 +2043,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                       heldQuarters,
                     )}
                   />{" "}
-                  <Link href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+                  <IntentLink href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
                     {keepWhole(`Every ${page.form} quarter in the search`)}
-                  </Link>
+                  </IntentLink>
                 </div>
               </PhonePart>
             </div>
@@ -2076,12 +2076,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <OptWorkPermits quarters={optQuarters} search={searchOn()} />
               </SearchParamsBoundary>{" "}
               <p className="mt-3 flex max-w-3xl flex-wrap gap-x-6 text-base leading-relaxed">
-                <Link href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
+                <IntentLink href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
                   <span>The OPT tracker</span>
-                </Link>{" "}
-                <Link href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
+                </IntentLink>{" "}
+                <IntentLink href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
                   <span>Premium processing for OPT and STEM OPT</span>
-                </Link>
+                </IntentLink>
               </p>
             </PageSection>
           ) : null}{" "}
@@ -2192,9 +2192,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 monthRows,
               )}
             />{" "}
-            <Link href={searchRows("uscis-monthly-forms", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={searchRows("uscis-monthly-forms", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
               {keepWhole(`Every ${page.form} month in the search`)}
-            </Link>
+            </IntentLink>
           </div>{" "}
           {page.form === "I-485" && monthly.newest ? (
             <ScrollBox cue label={`Every I-485 basis in ${monthWords(monthly.newest)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
@@ -2238,9 +2238,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </ScrollBox>
           ) : null}{" "}
           {page.form === "I-485" ? (
-            <Link href="/refugee-asylee-green-cards" className="link mt-2 inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href="/refugee-asylee-green-cards" className="link mt-2 inline-flex min-h-11 items-center font-semibold">
               Refugee, asylum and Cuban cases, month by month
-            </Link>
+            </IntentLink>
           ) : null}{" "}
           <FinePrint summary="What the average means, and its source" className="mt-3">
           <p>
@@ -2378,9 +2378,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {isI140 ? (
               <>
                 , and{" "}
-                <Link href="/uscis-processing-times" className="link">
+                <IntentLink href="/uscis-processing-times" className="link">
                   the hub
-                </Link>{" "}
+                </IntentLink>{" "}
                 <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
               </>
             ) : (
@@ -2448,9 +2448,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ].map((l) => (
             <Fragment key={l.href}>
               <li>
-                <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <IntentLink href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
                   {keepWhole(l.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}
@@ -2460,9 +2460,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {others.map((p) => (
             <Fragment key={p.slug}>
               <li>
-                <Link href={`/uscis-processing-times/${p.slug}`} className="form-chip">
+                <IntentLink href={`/uscis-processing-times/${p.slug}`} className="form-chip">
                   {p.form}
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             </Fragment>
           ))}

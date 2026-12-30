@@ -1,7 +1,7 @@
 import { FinePrint } from "@/components/data/FinePrint";
 import { LiveTag } from "@/components/data/LiveTag";
 import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 
@@ -84,12 +84,12 @@ export function ReceiptStatusCard({
           against your notice.
         </p>{" "}
         <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
-          <Link
+          <IntentLink
             href="#watch"
             className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
           >
             Email me when it&apos;s in
-          </Link>{" "}
+          </IntentLink>{" "}
           {external}
         </p>
         <ReceiptQueuedRefresh />
@@ -123,9 +123,9 @@ export function ReceiptStatusCard({
       {elsewhere ? (
         <p className="mt-3 max-w-2xl border-l-4 border-foreground pl-3 text-base leading-relaxed">
           {keepWhole(elsewhere)}{" "}
-          <Link href="/uscis-case-status" className="font-bold underline underline-offset-2 hover:text-primary">
+          <IntentLink href="/uscis-case-status" className="font-bold underline underline-offset-2 hover:text-primary">
             Look up that receipt
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       {todo ? (
@@ -151,19 +151,19 @@ export function ReceiptStatusCard({
         </div>
       </dl>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
-        <Link
+        <IntentLink
           href={meaningHref ?? (title ? statusPath(title) : "/uscis-case-statuses")}
           className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
         >
           What this status means
-        </Link>{" "}
+        </IntentLink>{" "}
         {ahead(seen) ? (
-          <Link
+          <IntentLink
             href={pdHref()}
             className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
           >
             How far people with your priority date have got
-          </Link>
+          </IntentLink>
         ) : null}{" "}
         {external}
       </p>{" "}

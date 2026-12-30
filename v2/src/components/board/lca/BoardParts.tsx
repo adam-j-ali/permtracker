@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   CalendarCheckIcon,
   CalendarPlusIcon,
@@ -94,9 +94,9 @@ export function LcaNowStrip({ working, reading, waiting, wait, filed, file, week
               {today.last ? (
                 <>
                   {" "}
-                  <Link href="#days" className="link -my-3 inline-flex min-h-11 items-center">
+                  <IntentLink href="#days" className="link -my-3 inline-flex min-h-11 items-center">
                     {today.last}
-                  </Link>
+                  </IntentLink>
                 </>
               ) : null}
             </>
@@ -130,9 +130,9 @@ export function LcaNowStrip({ working, reading, waiting, wait, filed, file, week
           icon={<TimerIcon weight="bold" className={ICON} />}
           value={`${wait.workdays} working ${wait.workdays === 1 ? "day" : "days"}`}
           note={
-            <Link href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
+            <IntentLink href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
               How long LCAs take
-            </Link>
+            </IntentLink>
           }
         />
       ) : null}{" "}

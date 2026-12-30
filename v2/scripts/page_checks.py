@@ -160,7 +160,9 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         {"key": "axe", "title": "Accessibility (axe, WCAG AA)", "cmd": ["node", "scripts/audit_axe.mjs", base, *swept, *workers], "limit": 900},
         {"key": "phone", "title": "Phone widths (overflow, text size, tap size, split names)", "cmd": ["node", "scripts/phone_sweep.mjs", base, *swept, *workers], "limit": 900,
          # A page with nothing wrong prints a line too; the report keeps the lines with findings.
-         "clean": r"overflow=0px\s+(past=0\s+)?small=0\s+taps=0(\s+covered=0)?(\s+split=0)?(\s+pieces=0)?(\s+\([\d.]+ s\))?\s*$"},
+         "clean": r"overflow=0px\s+(past=0\s+)?small=0\s+taps=0(\s+covered=0)?(\s+split=0)?(\s+pieces=0)?(\s+preload=\d+)?(\s+\([\d.]+ s\))?\s*$",
+         # A page whose links pre-load too many others: named in the report though the check passes.
+         "warn": r"^warn: ", "report_warns": True},
         # Taps every bar, point and ring at a phone's width and reads back what each one says.
         {"key": "touch", "title": "Charts and folds by touch", "cmd": ["node", "scripts/touch_walk.mjs", "--quick", base, *TOUCHED], "limit": 900,
          "clean": r"\bfaults=0\b"},

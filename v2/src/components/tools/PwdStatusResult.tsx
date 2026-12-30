@@ -1,6 +1,6 @@
 import { LinePicture } from "@/components/tools/LinePicture";
 import { dolStatusSpec } from "@/lib/shareSpecs";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { PwdLikelySection } from "@/components/tools/PwdLikelySection";
@@ -158,9 +158,9 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
                   label: "Law firm",
                   raw: true,
                   value: d.attorneySlug ? (
-                    <Link href={`/perm-attorneys/${d.attorneySlug}`} className="link">
+                    <IntentLink href={`/perm-attorneys/${d.attorneySlug}`} className="link">
                       {d.attorneyName}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     d.attorneyName
                   ),
@@ -178,9 +178,9 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
           <ul className="mt-1 space-y-1">
             {perms.map((p) => (
               <li key={p.caseNumber}>
-                <Link href={`/perm-case-status?case=${encodeURIComponent(p.caseNumber)}`} className="link inline-flex min-h-11 items-center font-mono">
+                <IntentLink href={`/perm-case-status?case=${encodeURIComponent(p.caseNumber)}`} className="link inline-flex min-h-11 items-center font-mono">
                   {p.caseNumber}
-                </Link>{" "}
+                </IntentLink>{" "}
                 <span className="text-soft">
                   {prettyStatus(p.status.toUpperCase())}
                   {p.decisionDate ? `, ${formatDay(p.decisionDate)}` : ""}
@@ -195,9 +195,9 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           The PERM must be filed, or recruitment started, before the determination expires. Every later date is
           arithmetic on this one, and the{" "}
-          <Link href="/tools/perm-deadline-calculator" className="link">
+          <IntentLink href="/tools/perm-deadline-calculator" className="link">
             deadline calculator
-          </Link>{" "}
+          </IntentLink>{" "}
           works them out.
         </p>
       ) : null}
@@ -310,9 +310,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
                 label: "Employer",
                 raw: true,
                 value: disclosed.employerName ? (
-                  <Link href={`/pwd-cases?q=${encodeURIComponent(disclosed.employerName)}`} className="link">
+                  <IntentLink href={`/pwd-cases?q=${encodeURIComponent(disclosed.employerName)}`} className="link">
                     {disclosed.employerName}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   "Not given"
                 ),
@@ -361,9 +361,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             DOL&apos;s own case status page
           </a>
           , or find it by employer on the{" "}
-          <Link href="/pwd-cases" className="link">
+          <IntentLink href="/pwd-cases" className="link">
             wage request search
-          </Link>
+          </IntentLink>
           .
         </AnswerPanel>
         {followBox()}
@@ -524,9 +524,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           ) : (
             <p className="text-base text-soft">
               DOL&apos;s current queue position didn&apos;t load. The{" "}
-              <Link href="/tools/pwd-calculator" className="link">
+              <IntentLink href="/tools/pwd-calculator" className="link">
                 PWD queue calculator
-              </Link>{" "}
+              </IntentLink>{" "}
               has it.
             </p>
           )}{" "}
@@ -556,9 +556,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           {dated ? (
             <p className="mt-2 text-base leading-relaxed text-soft">
               Past ones are graded on the{" "}
-              <Link href="/estimate-scorecard" className="link">
+              <IntentLink href="/estimate-scorecard" className="link">
                 estimate scorecard
-              </Link>
+              </IntentLink>
               .
             </p>
           ) : null}{" "}
@@ -585,9 +585,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             ) : null}{" "}
             <p>
               An estimate only. It assumes DOL keeps clearing requests at its recent rate. The{" "}
-              <Link href="/tools/pwd-calculator" className="link">
+              <IntentLink href="/tools/pwd-calculator" className="link">
                 PWD queue calculator
-              </Link>{" "}
+              </IntentLink>{" "}
               shows the same figures for any month.
             </p>
           </FinePrint>
@@ -601,9 +601,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
               label: "Employer",
               raw: true,
               value: row.employerName ? (
-                <Link href={`/pwd-cases?q=${encodeURIComponent(row.employerName)}`} className="link">
+                <IntentLink href={`/pwd-cases?q=${encodeURIComponent(row.employerName)}`} className="link">
                   {row.employerName}
-                </Link>
+                </IntentLink>
               ) : (
                 "Not given"
               ),
@@ -617,9 +617,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
                 filed && filedDay && !notPerm ? (
                   <>
                     {filed}{" "}
-                    <Link href={`/pwd-cases?filed=${filedDay}`} className="link inline-flex min-h-11 items-center">
+                    <IntentLink href={`/pwd-cases?filed=${filedDay}`} className="link inline-flex min-h-11 items-center">
                       Requests filed the same day
-                    </Link>
+                    </IntentLink>
                   </>
                 ) : (
                   (filed ?? "Unknown")
@@ -651,9 +651,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           <p className="max-w-2xl text-base leading-relaxed text-soft">
             With the wage set, the employer recruits, then files the PERM. That gets its own G- case number. Once
             filed, the{" "}
-            <Link href="/perm-cases" className="link">
+            <IntentLink href="/perm-cases" className="link">
               PERM case search
-            </Link>{" "}
+            </IntentLink>{" "}
             finds it by employer, usually within a day.
           </p>
         </PageSection>

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { statusMeaning } from "@/lib/caseStatusVocabulary";
@@ -258,12 +258,12 @@ export function UnpublishedEmployer({
           <h2 className="font-heading text-lg font-bold">Your case is with them?</h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             The{" "}
-            <Link
+            <IntentLink
               href="/perm-case-status"
               className="link"
             >
               case-number lookup
-            </Link>{" "}
+            </IntentLink>{" "}
             reads DOL live and can set an alert for the next change.
           </p>
         </div>
@@ -271,12 +271,12 @@ export function UnpublishedEmployer({
           <h2 className="font-heading text-lg font-bold">Where the queue stands</h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             DOL works one national queue, oldest first, whoever filed the case.{" "}
-            <Link
+            <IntentLink
               href="/perm-queue#wait"
               className="link"
             >
               Processing times
-            </Link>{" "}
+            </IntentLink>{" "}
             covers the whole of it.
           </p>
         </div>

@@ -3,6 +3,7 @@
 import { handEmailOver } from "@/lib/auth/handedEmail";
 import { rememberCarriedNumber, roadAuthHref, type CarriedNumber } from "@/lib/carriedCase";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,7 @@ export function AccountOffer({ email, carry = null, quiet = false, className }: 
         </Link>{" "}
         <span className="text-soft">
           Or{" "}
-          <Link
+          <IntentLink
             href={roadAuthHref("/login", carry)}
             onClick={() => {
               handOver();
@@ -47,7 +48,7 @@ export function AccountOffer({ email, carry = null, quiet = false, className }: 
             className="underline underline-offset-4"
           >
             sign in
-          </Link>{" "}
+          </IntentLink>{" "}
           if you have an account.
         </span>
       </div>
@@ -58,14 +59,14 @@ export function AccountOffer({ email, carry = null, quiet = false, className }: 
       <span className="text-soft">
         Keep every receipt, case and step in one place, with this email.{" "}
       </span>{" "}
-      <Link href="/signup" onClick={handOver} className={cn(buttonVariants({ variant: quiet ? "outline" : "default" }), "min-h-11")}>
+      <IntentLink href="/signup" onClick={handOver} className={cn(buttonVariants({ variant: quiet ? "outline" : "default" }), "min-h-11")}>
         Make a free account
-      </Link>{" "}
+      </IntentLink>{" "}
       <span className="text-soft">
         Or{" "}
-        <Link href="/login" onClick={handOver} className="underline underline-offset-4">
+        <IntentLink href="/login" onClick={handOver} className="underline underline-offset-4">
           sign in
-        </Link>{" "}
+        </IntentLink>{" "}
         if you have one.
       </span>
     </div>

@@ -10,7 +10,7 @@
  */
 
 import * as React from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { HOME_FAQS, type HomeFaqItem } from "./faqData";
@@ -105,13 +105,13 @@ export function FAQSection() {
           <h2 id="faq-h" className={BAND_TITLE}>
             Questions about PERM Tracker
           </h2>{" "}
-          <Link
+          <IntentLink
             href="/faq"
             className="link mt-4 inline-flex min-h-11 items-center gap-2"
           >
             FAQs
             <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
-          </Link>
+          </IntentLink>
         </div>{" "}
         <div className="flex flex-col gap-2">
           {HOME_FAQS.map((item, index) => (

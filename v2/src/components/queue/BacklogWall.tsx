@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -151,9 +151,9 @@ export function BacklogWall({
                           {anomaly ? (
                             <AnomalyMark label={label} anomaly={anomaly} noteId={noteAnchors?.[m.month]} />
                           ) : null}{" "}
-                          <Link href={`/perm-queue/${m.month}`} className="wall-month inline-flex min-h-11 items-center text-soft hover:text-primary">
+                          <IntentLink href={`/perm-queue/${m.month}`} className="wall-month inline-flex min-h-11 items-center text-soft hover:text-primary">
                             {formatMonthShort(m.month) ?? m.month}
-                          </Link>
+                          </IntentLink>
                         </span>{" "}
                       </th>
                       <td className="pr-2 text-right font-bold">{formatInt(m.pending)}{" "}</td>
@@ -280,7 +280,7 @@ function MonthRow({
         {anomaly ? (
           <AnomalyMark label={label} anomaly={anomaly} noteId={noteId} />
         ) : null}{" "}
-        <Link
+        <IntentLink
           href={`/perm-queue/${month.month}`}
           className={cn(
             "wall-month hover:text-primary",
@@ -288,7 +288,7 @@ function MonthRow({
           )}
         >
           {short}
-        </Link>
+        </IntentLink>
       </span>{" "}
       {outline === undefined ? (
         <StageBar stages={stages} scale={scale} tipHeading={`${label}, ${decided} decided`} />
@@ -369,13 +369,13 @@ function AnomalyMark({
   const icon = <WarningIcon className="h-4 w-4" weight="fill" aria-hidden="true" />;
   if (noteId) {
     return (
-      <Link
+      <IntentLink
         href={`#${noteId}`}
         className="flex min-h-11 w-5 shrink-0 items-center justify-center text-data-warn-ink hover:text-primary"
         aria-label={`${measured}. Read why.`}
       >
         {icon}
-      </Link>
+      </IntentLink>
     );
   }
   return (

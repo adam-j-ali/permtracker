@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ExpectedSign, stageFill } from "@/components/data/ExpectedSign";
@@ -125,16 +125,16 @@ export function PwdDateEstimate({
       {data.tested ? (
         <p className="mt-4 text-base leading-relaxed text-soft">
           {pwdTestedLine(data.tested)}{" "}
-          <Link href="/estimate-scorecard" className="link">
+          <IntentLink href="/estimate-scorecard" className="link">
             How we check
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       <p className="mt-4 text-sm text-muted-foreground">
         It&apos;s an estimate from DOL&apos;s recent pace. It isn&apos;t a promise. Have the number?{" "}
-        <Link href="/perm-case-status" className="link">
+        <IntentLink href="/perm-case-status" className="link">
           Check the request itself
-        </Link>
+        </IntentLink>
         .
       </p>
     </div>

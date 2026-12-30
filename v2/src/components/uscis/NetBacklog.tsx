@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -97,9 +97,9 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
                 <tr key={`${r.form}|${r.title}`} className="border-t border-border">
                   <th scope="row" className="px-2 sm:px-3 py-2 font-semibold sm:whitespace-nowrap">
                     {pages[r.form] ? (
-                      <Link href={pages[r.form]!} className="link inline-flex min-h-11 items-center">
+                      <IntentLink href={pages[r.form]!} className="link inline-flex min-h-11 items-center">
                         {r.form}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       keepWhole(r.form)
                     )}{" "}

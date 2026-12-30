@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PROGRAM_LABEL, isActive, phase, type Debarment } from "@/lib/db/debarments";
 import { debarredDays, debarredFrom } from "@/lib/debarred";
@@ -73,9 +73,9 @@ export function DebarmentNotice({
       </ul>{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         Matched on the normalised name, so read the listed name against this page&apos;s.{" "}
-        <Link href="/debarments" className="link">
+        <IntentLink href="/debarments" className="link">
           Every list, with DOL&apos;s originals
-        </Link>
+        </IntentLink>
         .
       </p>
     </aside>

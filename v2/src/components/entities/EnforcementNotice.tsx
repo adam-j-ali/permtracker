@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ProhibitIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
 import { formatInt } from "@/lib/format";
@@ -66,9 +66,9 @@ export function EnforcementNotice({ slug, className = "mt-8" }: { slug: string; 
         ))}
       </ol>{" "}
       <p className="mt-3 text-sm">
-        <Link href={`/debarments/settlements#${actions[0]!.id}`} className="link inline-flex min-h-11 items-center sm:min-h-0">
+        <IntentLink href={`/debarments/settlements#${actions[0]!.id}`} className="link inline-flex min-h-11 items-center sm:min-h-0">
           Every settlement and suspension, with DOL&apos;s record beside each
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

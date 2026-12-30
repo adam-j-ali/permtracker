@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FormEndingsTable } from "@/components/uscis/FormEndingsTable";
 import { headingBand } from "@/components/uscis/statusBand";
@@ -103,9 +103,9 @@ export default async function UscisCaseStatusesPage() {
   const titled = (t: string) => {
     const href = statusHref(nextDoc, t);
     return href ? (
-      <Link href={href} className="link inline-flex min-h-11 items-center">
+      <IntentLink href={href} className="link inline-flex min-h-11 items-center">
         {keepWhole(t)}
-      </Link>
+      </IntentLink>
     ) : (
       keepWhole(t)
     );
@@ -129,15 +129,15 @@ export default async function UscisCaseStatusesPage() {
           </KeepWhole>
         </p>{" "}
         <p className="mt-4 text-base">
-          <Link href="/uscis-case-status" className="link font-bold">
+          <IntentLink href="/uscis-case-status" className="link font-bold">
             Look up a receipt&apos;s status
-          </Link>{" "}
+          </IntentLink>{" "}
           <span className="text-soft">and get an email when it changes.</span>
         </p>{" "}
         <p className="mt-2 text-base">
-          <Link href="/guides/what-uscis-case-statuses-mean" className="link">
+          <IntentLink href="/guides/what-uscis-case-statuses-mean" className="link">
             How to read a USCIS case status
-          </Link>{" "}
+          </IntentLink>{" "}
           <span className="text-soft">explains why statuses read the way they do and what one can&apos;t tell you.</span>
         </p>
       </header>{" "}
@@ -265,12 +265,12 @@ export default async function UscisCaseStatusesPage() {
           <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
           <I130CategoryNote className="mt-3" />{" "}
           <p className="mt-3 text-base">
-            <Link href={trackerHref("I-130")!} className="link inline-flex min-h-11 items-center">
+            <IntentLink href={trackerHref("I-130")!} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"I-130 case status"}</KeepWhole>
-            </Link>{" "}
-            <Link href="/uscis-processing-times/i-130" className="link ml-6 inline-flex min-h-11 items-center">
+            </IntentLink>{" "}
+            <IntentLink href="/uscis-processing-times/i-130" className="link ml-6 inline-flex min-h-11 items-center">
               <KeepWhole>{"I-130 processing time"}</KeepWhole>
-            </Link>
+            </IntentLink>
           </p>
           </SectionFold>
         </section>
@@ -287,9 +287,9 @@ export default async function UscisCaseStatusesPage() {
               <StatusPath steps={r.steps} label={`${r.title}, step by step`} />{" "}
               {trackerHref(r.form) ? (
                 <p className="mt-3 text-base">
-                  <Link href={trackerHref(r.form)!} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={trackerHref(r.form)!} className="link inline-flex min-h-11 items-center">
                     <KeepWhole>{`${r.form} case status`}</KeepWhole>
-                  </Link>
+                  </IntentLink>
                 </p>
               ) : null}
               </SectionFold>
@@ -306,22 +306,22 @@ export default async function UscisCaseStatusesPage() {
         </p>{" "}
         <ul className="mt-1 space-y-1">
           <li>
-            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Look up a receipt, and get an email when it changes</Link>{" "}
+            <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Look up a receipt, and get an email when it changes</IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href="/tps" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/tps" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"TPS: each country's dates, and the I-821 decisions"}</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href="/uscis-processing-times/i-589" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/uscis-processing-times/i-589" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-589: USCIS's figures and the immigration courts'"}</KeepWhole>
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>{" "}
           <li>
-            <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center">
+            <IntentLink href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center">
               When you can file for a work permit: the asylum clock
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         </ul>
       </section>{" "}
@@ -396,9 +396,9 @@ export default async function UscisCaseStatusesPage() {
         </div>
       ) : null}
       <p className="mt-8 text-base">
-        <Link href="/guides/what-uscis-case-statuses-mean" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/guides/what-uscis-case-statuses-mean" className="link inline-flex min-h-11 items-center">
           Guide: what USCIS case statuses mean
-        </Link>
+        </IntentLink>
       </p>{" "}
       {/* The shared end of a data page: an email or a free account. */}
       <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />

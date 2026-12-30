@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -95,13 +95,13 @@ export function FilingsSearch({ what, fixed, ask, jobs = [], employers = [], sta
               <Fragment key={c.href}>
                 {" "}
                 <li className="min-w-0 max-w-full">
-                  <Link
+                  <IntentLink
                     href={c.href}
                     className="inline-flex min-h-11 max-w-full flex-wrap items-baseline gap-x-2 max-sm:h-full max-sm:w-full max-sm:content-center gap-y-0.5 border-2 border-border bg-tint px-3 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] hover:border-foreground focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="min-w-0">{keepWhole(c.label)}</span>{" "}
                     <span className="shrink-0 font-mono tabular-nums text-muted-foreground">{formatInt(c.n)}</span>
-                  </Link>
+                  </IntentLink>
                 </li>
               </Fragment>
             ))}

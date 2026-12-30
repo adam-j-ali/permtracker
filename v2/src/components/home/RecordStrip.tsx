@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { DatabaseIcon } from "@phosphor-icons/react/ssr";
 
 import { TrendChip } from "@/components/data/FigureRow";
@@ -83,9 +83,9 @@ export function RecordStrip({
               {f.value.toLocaleString("en-US")}
             </dt>{" "}
             <dd className="text-base leading-snug">
-              <Link href={f.href} className="link inline-flex min-h-11 items-center sm:min-h-0">
+              <IntentLink href={f.href} className="link inline-flex min-h-11 items-center sm:min-h-0">
                 {keepWhole(f.label)}
-              </Link>
+              </IntentLink>
               {f.trend ? (
                 <>
                   {" "}

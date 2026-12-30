@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ChatDotsIcon, StarHalfIcon, StarIcon } from "@phosphor-icons/react/ssr";
 
 import { APP_RATING, shouldAdvertiseRating, type RatingFields } from "@/lib/structuredData";
@@ -74,14 +74,14 @@ export function ReviewsLine({
           ) : null}
         </div>{" "}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Link href="/reviews?from=home#write" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <IntentLink href="/reviews?from=home#write" className={buttonVariants({ variant: "outline", size: "lg" })}>
             <ChatDotsIcon className="size-4" aria-hidden="true" />
             Leave a review
-          </Link>{" "}
+          </IntentLink>{" "}
           {advertise && count > 0 ? (
-            <Link href="/reviews#said" className="link inline-flex min-h-11 items-center text-base">
+            <IntentLink href="/reviews#said" className="link inline-flex min-h-11 items-center text-base">
               {`See all ${count} ${count === 1 ? "review" : "reviews"}`}
-            </Link>
+            </IntentLink>
           ) : null}
         </div>
       </div>{" "}

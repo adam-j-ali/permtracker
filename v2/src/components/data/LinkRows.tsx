@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -22,13 +22,13 @@ export function LinkRows({ rows, names = false, className }: { rows: readonly Li
       {rows.map((r) => (
         <Fragment key={r.href}>
           <li>
-            <Link href={r.href} className="group/row flex min-h-14 items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <IntentLink href={r.href} className="group/row flex min-h-14 items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="min-w-0">
                 <span className="block text-base font-bold [overflow-wrap:anywhere] group-hover/row:underline" {...(names ? { translate: "no" as const } : {})}>{keepWhole(r.title)}</span>{" "}
                 {r.note ? <span className="block text-base text-soft">{keepWhole(r.note)}</span> : null}
               </span>{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 text-primary-text" />
-            </Link>
+            </IntentLink>
           </li>{" "}
         </Fragment>
       ))}

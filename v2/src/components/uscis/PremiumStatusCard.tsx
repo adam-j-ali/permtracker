@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
@@ -92,12 +92,12 @@ export function PremiumStatusCard({
       ) : null}{" "}
       {slug ? (
         <p className="mt-1 text-sm">
-          <Link
+          <IntentLink
             href={`/uscis-processing-times/${slug}#premium-sample`}
             className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
           >
             {keepWhole(`How often USCIS meets the ${clock?.form} premium clock`)}
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </section>

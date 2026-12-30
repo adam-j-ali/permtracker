@@ -4,6 +4,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { checkStamp } from "@/lib/live";
 import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedTimeline } from "@/components/tools/DecidedTimeline";
 import { DolRecheck } from "@/components/tools/DolRecheck";
@@ -1285,13 +1286,13 @@ function StatusExplainer({
           <span className="inline-flex min-h-11 items-center text-muted-foreground">No published definition</span>
         )}{" "}
         {hasStagePage(meaning.status) ? (
-          <Link href={`/perm-rfi-audit/${stageSlug(meaning.status)}`} className="link inline-flex min-h-11 items-center">
+          <IntentLink href={`/perm-rfi-audit/${stageSlug(meaning.status)}`} className="link inline-flex min-h-11 items-center">
             How long cases wait at this status
-          </Link>
+          </IntentLink>
         ) : null}{" "}
-        <Link href={`/perm-case-statuses#${statusAnchor(meaning.status)}`} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={`/perm-case-statuses#${statusAnchor(meaning.status)}`} className="link inline-flex min-h-11 items-center">
           Every status, side by side
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );
@@ -1342,7 +1343,7 @@ function CohortQueues({
         />
       </FinePrint>
       <p className="mt-4 text-sm">
-        <Link href={`/perm-queue/${month}`} className="link inline-flex min-h-11 items-center"><span>The full split for {label}</span></Link>
+        <IntentLink href={`/perm-queue/${month}`} className="link inline-flex min-h-11 items-center"><span>The full split for {label}</span></IntentLink>
       </p>
     </div>
   );
@@ -1358,9 +1359,9 @@ function Neighbours({ months, month }: { months: readonly CohortMonth[]; month: 
       </p>{" "}
       <CohortNeighbours months={months} subjectMonth={month} className="mt-5" />{" "}
       <p className="mt-4 text-sm">
-        <Link href="/perm-queue" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/perm-queue" className="link inline-flex min-h-11 items-center">
           Every filing month
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );
@@ -1469,12 +1470,12 @@ function EmployerRecord({
               one.
             </>
           )}{" "}
-          <Link
+          <IntentLink
             href={entityHref("employer", employer.slug)}
             className="link"
           >
             Everything published about {employer.name}
-          </Link>
+          </IntentLink>
           .
         </p>
       </div>
@@ -1495,17 +1496,17 @@ export function WontSay({ isFinal }: { isFinal: boolean }) {
             <b className="font-semibold text-foreground">A guaranteed decision date.</b> The estimate is a
             statistic, and audits and appeals take cases out of order. Every model side by side is on
             the{" "}
-            <Link href="/tools/perm-timeline-calculator" className="link">
+            <IntentLink href="/tools/perm-timeline-calculator" className="link">
               processing time calculator
-            </Link>
+            </IntentLink>
             .
           </li>{" "}
           <li>
             <b className="font-semibold text-foreground">How likely this case is to be certified.</b> One odds
             figure would claim more than the data can support. The measured rates, factor by factor, are on the{" "}
-            <Link href="/perm-denial-risk" className="link">
+            <IntentLink href="/perm-denial-risk" className="link">
               denial-rate page
-            </Link>
+            </IntentLink>
             .
           </li>
         </>
@@ -1513,9 +1514,9 @@ export function WontSay({ isFinal }: { isFinal: boolean }) {
         <li>
           <b className="font-semibold text-foreground">What happens next for this case.</b> PERM is the first of
           three stages, and DOL publishes nothing about the next two against a case number. The{" "}
-          <Link href="/tools/green-card-timeline" className="link">
+          <IntentLink href="/tools/green-card-timeline" className="link">
             green card timeline
-          </Link>{" "}
+          </IntentLink>{" "}
           covers the stages after this one.
         </li>
       )}{" "}
@@ -1555,9 +1556,9 @@ export function PermJobRecord({ detail, state }: { detail: PermCaseDetail; state
             label: "Its wage request",
             raw: true,
             value: (
-              <Link href={`/perm-case-status?case=${encodeURIComponent(detail.pwdNumber)}`} className="link font-mono">
+              <IntentLink href={`/perm-case-status?case=${encodeURIComponent(detail.pwdNumber)}`} className="link font-mono">
                 {detail.pwdNumber}
-              </Link>
+              </IntentLink>
             ),
           },
         ]
@@ -1577,9 +1578,9 @@ export function PermJobRecord({ detail, state }: { detail: PermCaseDetail; state
             label: "Law firm",
             raw: true,
             value: detail.attorneySlug ? (
-              <Link href={`/perm-attorneys/${detail.attorneySlug}`} className="link">
+              <IntentLink href={`/perm-attorneys/${detail.attorneySlug}`} className="link">
                 {detail.attorneyName}
-              </Link>
+              </IntentLink>
             ) : (
               detail.attorneyName
             ),

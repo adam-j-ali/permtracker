@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowDownIcon, ArrowRightIcon, BellSimpleIcon, CalculatorIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 
 import { choiceVariants } from "@/components/ui/choice";
@@ -54,10 +55,10 @@ function OtherWaysIn({ month }: { month: string | null }) {
         </li>
       ) : null}{" "}
       <li>
-        <Link href="/signup?side=waiting" className={way}>
+        <IntentLink href="/signup?side=waiting" className={way}>
           <UserPlusIcon className="size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />
           <span>Keep your dates in a free account</span>
-        </Link>
+        </IntentLink>
       </li>
     </ul>
   );
@@ -100,9 +101,9 @@ function Arrow() {
 
 function PageLink({ page }: { page: SitePage }) {
   return (
-    <Link href={page.href} className="link inline-flex min-h-[44px] items-center font-bold">
+    <IntentLink href={page.href} className="link inline-flex min-h-[44px] items-center font-bold">
       <KeepWhole>{page.name}</KeepWhole>
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -157,11 +158,11 @@ export function StageRoad({ stage, pathname, className, alertSaid = false }: { s
         <ul className="mt-4 flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
           {more.map((m) => (
             <li key={m.href}>
-              <Link href={m.href} className="link inline-flex min-h-[44px] items-center gap-2 text-base">
+              <IntentLink href={m.href} className="link inline-flex min-h-[44px] items-center gap-2 text-base">
                 {m.icon === "tool" ? <CalculatorIcon className="size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" /> : null}
                 {m.icon === "alert" ? <BellSimpleIcon className="size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" /> : null}
                 <KeepWhole>{m.name}</KeepWhole>
-              </Link>{" "}
+              </IntentLink>{" "}
             </li>
           ))}
         </ul>

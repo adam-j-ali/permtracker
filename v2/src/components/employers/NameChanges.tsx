@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { longDate } from "@convex/lib/months";
@@ -15,9 +15,9 @@ export function NameChanges({ slug, className }: { slug: string; className?: str
     <ul className={cn("space-y-2 text-base", className)}>
       {changes.map((c) => {
         const link = (
-          <Link href={entityHref("employer", c.slug)} className="link font-semibold" translate="no">
+          <IntentLink href={entityHref("employer", c.slug)} className="link font-semibold" translate="no">
             {keepWhole(c.name)}
-          </Link>
+          </IntentLink>
         );
         // A name ending "Inc." already carries the sentence's period.
         const stop = c.name.endsWith(".") ? "" : ".";

@@ -18,7 +18,8 @@
  * second click on a slow link is harmless, a link you cannot click is not.
  */
 
-import Link, { useLinkStatus } from "next/link";
+import { useLinkStatus } from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef, ComponentProps, createContext, useContext } from "react";
 import { CircleNotchIcon } from "@phosphor-icons/react";
@@ -129,7 +130,7 @@ function NavLinkSpinner({
   );
 }
 
-type NavLinkProps = ComponentProps<typeof Link> & {
+type NavLinkProps = ComponentProps<typeof IntentLink> & {
   /** Show loading spinner during navigation */
   showLoading?: boolean;
   /** Additional class for the loading spinner */
@@ -199,7 +200,7 @@ export function NavLink({
   };
 
   return (
-    <Link
+    <IntentLink
       href={href}
       className={className}
       onClick={handleClick}
@@ -238,6 +239,6 @@ export function NavLink({
       ) : (
         children
       )}
-    </Link>
+    </IntentLink>
   );
 }

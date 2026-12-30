@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -246,9 +246,9 @@ export function ReportedI140({
       )}{" "}
       {share ? (
         <p className="mt-4 text-base">
-          <Link href={shareTimelineHref({ basis: "employment", route: null })} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={shareTimelineHref({ basis: "employment", route: null })} className="link inline-flex min-h-11 items-center font-bold">
             <KeepWhole>{"Add your own I-140 dates"}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </PageSection>

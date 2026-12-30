@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, CalendarCheckIcon, CheckCircleIcon, HourglassMediumIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 import { Fragment, type ReactNode } from "react";
 
@@ -77,9 +77,9 @@ export function lastFigure(
     note: (
       <>
         {/* The tap area reaches 44px around the words, so a link on two lines keeps its own height. */}
-        <Link href={link.href} className="link relative inline-block after:absolute after:inset-x-0 after:-inset-y-3">
+        <IntentLink href={link.href} className="link relative inline-block after:absolute after:inset-x-0 after:-inset-y-3">
           {link.text}
-        </Link>
+        </IntentLink>
         {closed ? <>{" "}<span className="mt-1 block">{closed}</span></> : null}
       </>
     ),
@@ -183,9 +183,9 @@ export function NowStrip({ working, reading, now, waiting, wait, weekBefore, rec
           icon={<TimerIcon weight="bold" className="text-primary-text" />}
           value={wait.headline.replace(/^about /, "")}
           note={
-            <Link href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
+            <IntentLink href="#wait" className="link -my-3 inline-flex min-h-11 items-center">
               How long PERM takes
-            </Link>
+            </IntentLink>
           }
         />
       ) : null}
@@ -208,10 +208,10 @@ export function SectionNext({ steps, label = "Next steps" }: { steps: readonly N
           <Fragment key={s.href}>
             {" "}
             <li>
-              <Link href={s.href} className={cn(choiceVariants({ on: false }), "h-full w-full gap-2 py-2 font-semibold sm:w-auto")}>
+              <IntentLink href={s.href} className={cn(choiceVariants({ on: false }), "h-full w-full gap-2 py-2 font-semibold sm:w-auto")}>
                 <span>{keepWhole(s.label)}</span>
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-              </Link>
+              </IntentLink>
             </li>
           </Fragment>
         ))}

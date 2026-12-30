@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { pageItems } from "@/lib/pageItems";
 
@@ -43,10 +43,10 @@ export function ServerPager({
           <ul className="flex flex-wrap items-center gap-2">
             <li>
               {page > 1 ? (
-                <Link href={href(page - 1, per)} className={`${box} border-border bg-card`} rel="prev">
+                <IntentLink href={href(page - 1, per)} className={`${box} border-border bg-card`} rel="prev">
                   <CaretLeftIcon aria-hidden="true" weight="bold" className="size-4" />
                   Previous
-                </Link>
+                </IntentLink>
               ) : null}
             </li>{" "}
             {pageItems(page, pageCount).map((item, i) =>
@@ -58,23 +58,23 @@ export function ServerPager({
               ) : (
                 <li key={item}>
                   {" "}
-                  <Link
+                  <IntentLink
                     href={href(item, per)}
                     aria-current={item === page ? "page" : undefined}
                     aria-label={`Page ${item.toLocaleString("en-US")}`}
                     className={`${box} ${item === page ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card"}`}
                   >
                     {item.toLocaleString("en-US")}
-                  </Link>
+                  </IntentLink>
                 </li>
               ),
             )}{" "}
             <li>
               {page < pageCount ? (
-                <Link href={href(page + 1, per)} className={`${box} border-border bg-card`} rel="next">
+                <IntentLink href={href(page + 1, per)} className={`${box} border-border bg-card`} rel="next">
                   Next
                   <CaretRightIcon aria-hidden="true" weight="bold" className="size-4" />
-                </Link>
+                </IntentLink>
               ) : null}
             </li>
           </ul>
@@ -86,13 +86,13 @@ export function ServerPager({
           {perOptions.map((n) => (
             <Fragment key={n}>
               {" "}
-              <Link
+              <IntentLink
                 href={href(1, n)}
                 aria-current={n === per ? "true" : undefined}
                 className={`${box} ${n === per ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card"}`}
               >
                 {n}
-              </Link>
+              </IntentLink>
             </Fragment>
           ))}
         </nav>

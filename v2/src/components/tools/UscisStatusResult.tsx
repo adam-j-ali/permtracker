@@ -4,7 +4,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { receiptStatusSpec } from "@/lib/shareSpecs";
 import { SITE_URL } from "@/lib/constants/site";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useEffect, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { EASTERN_TIMEZONE } from "@/lib/time";
@@ -246,9 +246,9 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
           Your USCIS online account also logs updates that leave the status as it is, each with a short code like FTA0.
           Paste what your account shows and see each update by date and what its code is known to mean.
         </p>{" "}
-        <Link href="/uscis-account-reader" className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href="/uscis-account-reader" className="link mt-1 inline-flex min-h-11 items-center font-semibold">
           Read your account&apos;s updates
-        </Link>
+        </IntentLink>
       </div>{" "}
 
       <p className="border-t-2 border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">

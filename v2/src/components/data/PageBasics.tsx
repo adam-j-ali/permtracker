@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -57,9 +57,9 @@ function whyMissing(why: ReactNode): BasicsEntry {
       <>
         {why}{" "}
         Have the number? The{" "}
-        <Link href="/perm-case-status" className={link}>
+        <IntentLink href="/perm-case-status" className={link}>
           case lookup
-        </Link>{" "}
+        </IntentLink>{" "}
         asks DOL live, so it finds a case this list doesn&apos;t hold yet, and
         a mistyped number is worth checking first.
       </>
@@ -88,9 +88,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           A PERM filing must offer at least the prevailing wage DOL determines
           for the job and place, so these figures show what sponsorship
           actually pays by occupation. The{" "}
-          <Link href="#explore" className={link}>
+          <IntentLink href="#explore" className={link}>
             filters on this page
-          </Link>{" "}
+          </IntentLink>{" "}
           break the same data down by state and year.
         </>
       ),
@@ -128,9 +128,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           The firm named on a PERM filing represents the employer. It doesn&apos;t
           represent the worker, which is why applicants so often hear nothing. Your case
           number still works without them:{" "}
-          <Link href="/perm-case-status" className={link}>
+          <IntentLink href="/perm-case-status" className={link}>
             check it yourself
-          </Link>
+          </IntentLink>
           , free.
         </>
       ),
@@ -168,9 +168,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           front of the queue, the filing month DOL is working now, comes from
           the same record: DOL stopped printing that month on October 31, 2026. DOL&apos;s
           own figures, the average days to a decision, are under{" "}
-          <Link href="/perm-queue#wait" className={link}>
+          <IntentLink href="/perm-queue#wait" className={link}>
             how long PERM takes
-          </Link>
+          </IntentLink>
           .
         </>
       ),
@@ -182,9 +182,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           A request for information, an audit or a hold takes a case out of
           filing order into its own slower queue, so every month keeps a tail
           of open cases after DOL moves on. That split is measured on the{" "}
-          <Link href="/perm-rfi-audit" className={link}>
+          <IntentLink href="/perm-rfi-audit" className={link}>
             RFI and audits page
-          </Link>
+          </IntentLink>
           .
         </>
       ),
@@ -209,9 +209,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           Decided ones: everything DOL has published in its quarterly
           disclosure files, FY2024 to FY2026. A case still pending has no
           disclosure row yet. For those,{" "}
-          <Link href="/perm-case-status" className={link}>
+          <IntentLink href="/perm-case-status" className={link}>
             the case status page
-          </Link>{" "}
+          </IntentLink>{" "}
           reads the live per-case feed instead.
         </>
       ),
@@ -269,9 +269,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           the number before. A pending record can&apos;t show the wage itself,
           because DOL publishes that only when the case reaches a quarterly
           disclosure file. Look one up on{" "}
-          <Link href="/perm-case-status" className={link}>
+          <IntentLink href="/perm-case-status" className={link}>
             case status
-          </Link>
+          </IntentLink>
           .
         </>
       ),
@@ -283,13 +283,13 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           DOL publishes the filing month it&apos;s currently working rather than an
           average wait, and it runs two separate queues: one for jobs priced
           from the OEWS survey and a slower one for everything else. The{" "}
-          <Link href="/tools/pwd-calculator" className={link}>
+          <IntentLink href="/tools/pwd-calculator" className={link}>
             wage-request calculator
-          </Link>{" "}
+          </IntentLink>{" "}
           reads today&apos;s published position and estimates from it, and{" "}
-          <Link href="/perm-queue#wait" className={link}>
+          <IntentLink href="/perm-queue#wait" className={link}>
             processing times
-          </Link>{" "}
+          </IntentLink>{" "}
           carries DOL&apos;s own figure with the date it published it.
         </>
       ),
@@ -337,9 +337,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           The wage an employer offered for a specific job at a specific
           worksite, published within months rather than years, which makes it
           the freshest public read on what a sponsor pays. A{" "}
-          <Link href="/perm-cases" className={link}>
+          <IntentLink href="/perm-cases" className={link}>
             PERM filing
-          </Link>{" "}
+          </IntentLink>{" "}
           is the permanent-residence route and takes far longer to appear. The
           two answer different questions about the same employer.
         </>
@@ -393,9 +393,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "(H-2A) or 10 (H-2B) to send a corrected application. Accepted, pending recruitment means DOL " +
               "accepted it and the employer is now recruiting U.S. workers before the decision. The"}
           </KeepWhole>{" "}
-          <Link href="/perm-case-statuses" className={link}>
+          <IntentLink href="/perm-case-statuses" className={link}>
             status dictionary
-          </Link>{" "}
+          </IntentLink>{" "}
           lists every one, with the rule behind it.
         </>
       ),
@@ -469,9 +469,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           Both live here, and they&apos;re different things. The timeline tools
           estimate from measured queues and say so, with their spread shown.
           The{" "}
-          <Link href="/tools/perm-deadline-calculator" className={link}>
+          <IntentLink href="/tools/perm-deadline-calculator" className={link}>
             deadline calculator
-          </Link>{" "}
+          </IntentLink>{" "}
           computes the regulatory dates themselves (20 CFR 656), which
           aren&apos;t estimates at all.
         </>
@@ -487,9 +487,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           clock. There you get the count DOL does publish and what&apos;s
           missing, instead of a confident wrong number. Public estimators
           can differ by months on the same filing date:{" "}
-          <Link href="/methodology" className={link}>
+          <IntentLink href="/methodology" className={link}>
             how we compute ours, and why they differ
-          </Link>
+          </IntentLink>
           .
         </>
       ),
@@ -520,9 +520,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "months for an advanced-degree professional to nearly three years for extraordinary ability, because " +
               "it measures the slow tail. The"}
           </KeepWhole>{" "}
-          <Link href="/uscis-processing-times/i-140#queue" className={link}>
+          <IntentLink href="/uscis-processing-times/i-140#queue" className={link}>
             <KeepWhole>{"I-140 queue page"}</KeepWhole>
-          </Link>{" "}
+          </IntentLink>{" "}
           shows how many are pending in each category.
         </>
       ),
@@ -536,9 +536,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "family-based and 27.8 for asylum-based, in USCIS's own quarterly data. Where a case is decided " +
               "matters too: the"}
           </KeepWhole>{" "}
-          <Link href="/i485-by-field-office" className={link}>
+          <IntentLink href="/i485-by-field-office" className={link}>
             <KeepWhole>{"I-485 by field office"}</KeepWhole>
-          </Link>{" "}
+          </IntentLink>{" "}
           page shows each office&apos;s pile.
         </>
       ),
@@ -560,9 +560,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           DACA is{" "}
-          <Link href="/uscis-processing-times#daca" className={link}>
+          <IntentLink href="/uscis-processing-times#daca" className={link}>
             <KeepWhole>{"Form I-821D"}</KeepWhole>
-          </Link>
+          </IntentLink>
           <KeepWhole>
             {", in the Humanitarian table under every form USCIS reports, and its work permit is with the I-765 " +
               "lines. Both pending counts include first-time requests, which USCIS accepts but doesn't process."}
@@ -579,9 +579,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           If USCIS schedules an interview, it&apos;s usually at the office that
           covers where you live, but USCIS also moves cases between offices.
           Your transfer or interview notice names yours.{" "}
-          <Link href="/guides/i485-transferred-to-field-office" className={link}>
+          <IntentLink href="/guides/i485-transferred-to-field-office" className={link}>
             What a transfer means
-          </Link>
+          </IntentLink>
           .
         </>
       ),
@@ -595,9 +595,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             : "USCIS publishes the count every quarter, and the newest is at the top of this page.")}{" "}
           Your place inside that pile by
           priority date is on{" "}
-          <Link href="/tools/i485-queue-position#i485-ahead" className={link}>
+          <IntentLink href="/tools/i485-queue-position#i485-ahead" className={link}>
             your place in the green card line
-          </Link>
+          </IntentLink>
           , from USCIS&apos;s monthly inventory.
         </>
       ),
@@ -636,14 +636,14 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             : "USCIS counts approved petitions for India-born beneficiaries in EB-2 every quarter, before dependents, and the newest count is at the top of this page.")}{" "}
           USCIS publishes the count. It doesn&apos;t publish a wait in years.
           The{" "}
-          <Link href="/tools/i485-queue-position#people-ahead" className={link}>
+          <IntentLink href="/tools/i485-queue-position#people-ahead" className={link}>
             green card line
-          </Link>{" "}
+          </IntentLink>{" "}
           divides it by last year&apos;s green cards, and how the cutoff has
           actually moved is on the{" "}
-          <Link href="/visa-bulletin" className={link}>
+          <IntentLink href="/visa-bulletin" className={link}>
             visa bulletin page
-          </Link>
+          </IntentLink>
           .
         </>
       ),
@@ -713,9 +713,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "alone, with nothing like them for the I-140 or the I-485. For those forms its quarterly data gives " +
               "approvals, denials and how long decisions took, on the"}
           </KeepWhole>{" "}
-          <Link href="/uscis-processing-times" className={link}>
+          <IntentLink href="/uscis-processing-times" className={link}>
             USCIS processing times
-          </Link>{" "}
+          </IntentLink>{" "}
           page.
         </>
       ),
@@ -733,13 +733,13 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "then the I-485 adjustment of status once a visa number is available. Each gets its own receipt " +
               "number. The"}
           </KeepWhole>{" "}
-          <Link href="/uscis-processing-times/i-140#queue" className={link}>
+          <IntentLink href="/uscis-processing-times/i-140#queue" className={link}>
             <KeepWhole>{"I-140 queue"}</KeepWhole>
-          </Link>{" "}
+          </IntentLink>{" "}
           and{" "}
-          <Link href="/tools/i485-queue-position#i485-ahead" className={link}>
+          <IntentLink href="/tools/i485-queue-position#i485-ahead" className={link}>
             green card line
-          </Link>{" "}
+          </IntentLink>{" "}
           pages read USCIS&apos;s published figures for those stages.
         </>
       ),

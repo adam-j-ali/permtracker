@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -68,9 +68,9 @@ export function UscisStatusAlso({ live = false }: { live?: boolean } = {}) {
       ) : null}{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
-        <Link href="/perm-case-status" className={LINK}>
+        <IntentLink href="/perm-case-status" className={LINK}>
           PERM case page
-        </Link>
+        </IntentLink>
         .
       </p>
     </>

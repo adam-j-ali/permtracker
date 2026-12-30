@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { openForms } from "@convex/lib/formTimeline";
 import { shareTimelineHref, type TimelineRoad } from "@convex/lib/timelineShareRoads";
@@ -58,16 +58,16 @@ export function ShareFormDates({
         {ask.greenCard ? (
           <>
             {" On a green card case? "}
-            <Link href={shareTimelineHref()} className="link">
+            <IntentLink href={shareTimelineHref()} className="link">
               Add it to that timeline
-            </Link>
+            </IntentLink>
           </>
         ) : form === "I-129F" ? (
           <>
             <KeepWhole>{" Had the K-1 interview? "}</KeepWhole>
-            <Link href="/consular-posts" className="link">
+            <IntentLink href="/consular-posts" className="link">
               Add it on your consulate&apos;s page
-            </Link>
+            </IntentLink>
           </>
         ) : null}
       </p>{" "}

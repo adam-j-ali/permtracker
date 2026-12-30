@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -15,9 +15,9 @@ export function NumberMonthLine({ split, label, className }: { split: NumberMont
       {named.map((m, i) => (
         <Fragment key={m.month}>
           {i > 0 ? (named.length === split.awayTo.length ? " and " : ", ") : null}
-          <Link href={`/perm-queue/${m.month}`} className="link">
+          <IntentLink href={`/perm-queue/${m.month}`} className="link">
             {formatMonth(m.month) ?? m.month}
-          </Link>
+          </IntentLink>
           {` (${formatInt(m.n)})`}
         </Fragment>
       ))}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FoldCaret } from "@/components/data/Fold";
 import { AroundMap } from "@/components/uscis/AroundMap";
@@ -89,25 +89,25 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
       {block ? (
         <p className="mt-4 text-base leading-relaxed">
           This number sits in block <span className="font-mono font-bold">{block}</span>.{" "}
-          <Link href={`/uscis-receipt-blocks/${block}`} className="link">
+          <IntentLink href={`/uscis-receipt-blocks/${block}`} className="link">
             See how cases in block {block} are moving
-          </Link>
+          </IntentLink>
           {listHref && around.length > 0 ? (
             <>
               {" "}
               or{" "}
-              <Link href={listHref} className="link">
+              <IntentLink href={listHref} className="link">
                 each number checked in it
-              </Link>
+              </IntentLink>
             </>
           ) : null}
           .
         </p>
       ) : null}{" "}
       <p className="mt-1 text-base leading-relaxed">
-        <Link href="/guides/which-uscis-office-has-your-case#what-the-letters-on-your-receipt-number-say" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/guides/which-uscis-office-has-your-case#what-the-letters-on-your-receipt-number-say" className="link inline-flex min-h-11 items-center">
           What the three letters on your receipt number say
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

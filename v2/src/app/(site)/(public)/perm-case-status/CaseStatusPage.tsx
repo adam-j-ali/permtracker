@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getPermLine } from "@/lib/db/permLine";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -261,9 +261,9 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
             <b className="font-semibold">Holding a USCIS receipt number?</b><KeepWhole>{" Three letters and ten digits, like EAC3512345678, is USCIS's record of the I-140 or I-485. DOL's PERM record uses a different number, and the USCIS receipt has its own page."}</KeepWhole>
           </p>{" "}
           <p className="mt-3">
-            <Link href="/uscis-case-status" className={buttonVariants({ variant: "outline" })}>
+            <IntentLink href="/uscis-case-status" className={buttonVariants({ variant: "outline" })}>
               Check a USCIS receipt instead
-            </Link>
+            </IntentLink>
           </p>
         </div>
       ) : null}

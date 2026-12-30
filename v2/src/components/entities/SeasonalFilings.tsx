@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { FlagCaseRow } from "@/lib/db/flagCases";
 import { seasonalForm } from "@/lib/seasonalForms";
@@ -41,12 +41,12 @@ export function SeasonalFilings({
         }))}
       />{" "}
       <p className="mt-3 text-sm">
-        <Link
+        <IntentLink
           href={`/seasonal-cases?q=${encodeURIComponent(name)}`}
           className="link inline-flex min-h-11 items-center"
         >
           <KeepWhole>{"All H-2A, H-2B and CW-1 filings by this employer"}</KeepWhole>
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { EbSplit } from "@/components/queue/EbSplit";
 import { getEbSplit } from "@/lib/db/ebSplit";
@@ -15,9 +15,9 @@ export async function EbSplitNow() {
     return (
       <p>
         The live split is unavailable for the moment.{" "}
-        <Link href="/perm-queue" className="link">
+        <IntentLink href="/perm-queue" className="link">
           The PERM queue page
-        </Link>{" "}
+        </IntentLink>{" "}
         carries it.
       </p>
     );

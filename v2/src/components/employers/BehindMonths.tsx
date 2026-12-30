@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { ListPages } from "@/components/ui/list-pages";
@@ -37,9 +37,9 @@ export function BehindMonths({ behind }: { behind: Behind }) {
                   <span className="min-w-0">
                     <span className="block font-bold [overflow-wrap:anywhere]">
                       {r.slug ? (
-                        <Link href={entityHref("employer", r.slug)} className="link max-sm:-my-3 max-sm:block max-sm:py-3">
+                        <IntentLink href={entityHref("employer", r.slug)} className="link max-sm:-my-3 max-sm:block max-sm:py-3">
                           {r.name}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         r.name
                       )}

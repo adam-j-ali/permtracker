@@ -1,7 +1,7 @@
 "use client";
 
 import { MonthRows } from "@/components/community/MonthRows";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -127,9 +127,9 @@ export function HowSoon({
           </p>
         )}
       </div>{" "}
-      <Link href="/uscis-case-status" className="link mt-1 inline-flex min-h-11 items-center font-bold">
+      <IntentLink href="/uscis-case-status" className="link mt-1 inline-flex min-h-11 items-center font-bold">
         Get an email when yours changes
-      </Link>
+      </IntentLink>
     </div>
   );
 }

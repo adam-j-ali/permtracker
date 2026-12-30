@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { PlusIcon, XIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -286,13 +286,13 @@ export function AccountUpdates({ uid, form, set }: { uid: string; form: Timeline
       <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
         Each time your online account showed a new date: the day, the form it was on, and the code, if you saw one. Skip any
         you aren&apos;t sure of.{" "}
-        <Link href="/uscis-account-reader#codes" className="link">
+        <IntentLink href="/uscis-account-reader#codes" className="link">
           What each code means
-        </Link>
+        </IntentLink>
         . Or paste your account&apos;s data into the{" "}
-        <Link href="/uscis-account-reader" className="link">
+        <IntentLink href="/uscis-account-reader" className="link">
           account reader
-        </Link>{" "}
+        </IntentLink>{" "}
         and it fills these in, in your browser.
       </p>{" "}
       {events.map((e, i) => {
@@ -890,9 +890,9 @@ export function Contacts({ uid, form, set }: { uid: string; form: TimelineInput;
       <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
         A service request, an Emma chat, a call, a congressional inquiry, the Ombudsman or an expedite request, each with
         its day. It shows how many people got a green card after each one.{" "}
-        <Link href="/guides/uscis-congressional-inquiry" className="link">
+        <IntentLink href="/guides/uscis-congressional-inquiry" className="link">
           When a congressional inquiry helps
-        </Link>
+        </IntentLink>
         .
       </p>{" "}
       {list.map((c, i) => {
@@ -1001,9 +1001,9 @@ export function ShowOnBoard({ form, set, kept, formName }: { form: TimelineInput
       </label>{" "}
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Either way, once we&apos;ve checked it, your dates count toward the anonymous {formName ? "totals" : "medians"} on the{" "}
-        <Link href={formName ? `/uscis-processing-times/${formName.toLowerCase()}` : "/green-card-timelines"} className="link">
+        <IntentLink href={formName ? `/uscis-processing-times/${formName.toLowerCase()}` : "/green-card-timelines"} className="link">
           {formName ? keepWhole(formName) : "green card timelines"}
-        </Link>{" "}
+        </IntentLink>{" "}
         page. {kept}
       </p>{" "}
       <RowSays form={form} />

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { longDate } from "@convex/lib/months";
 import { getRecruitmentSummary } from "@/lib/db/recruitment";
@@ -19,9 +19,9 @@ export async function RecruitmentNow() {
   });
   const first = doc?.lead.firstStep;
   const page = (
-    <Link href="/perm-recruitment" className="link">
+    <IntentLink href="/perm-recruitment" className="link">
       PERM recruitment
-    </Link>
+    </IntentLink>
   );
   if (!doc || !first) return <>The {page} page shows how far ahead of filing employers start.</>;
   return (

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ABOUT_ONE_LINER, SABRINA } from "@/lib/constants/about";
 import type { RecordFigure } from "@/lib/recordCounts";
@@ -43,9 +43,9 @@ export function AboutSection({
           <p className="mt-4 text-base leading-relaxed text-soft sm:text-lg">
             PERM Tracker was founded by {SABRINA.name}, an immigration attorney. PERM Tracker isn&apos;t affiliated
             with any law firms, and nothing on the site constitutes legal advice.{" "}
-            <Link href="/about" className="link">
+            <IntentLink href="/about" className="link">
               More about us
-            </Link>
+            </IntentLink>
           </p>
         </div>{" "}
         <div className="mt-12">
@@ -58,9 +58,9 @@ export function AboutSection({
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
           You can also ask Claude or ChatGPT with our data, for example &ldquo;Which PERM filing month is DOL reviewing
           now?&rdquo;{" "}
-          <Link href="/developers" className="link">
+          <IntentLink href="/developers" className="link">
             Connect an assistant to our data
-          </Link>
+          </IntentLink>
         </p>
       </div>
     </section>
