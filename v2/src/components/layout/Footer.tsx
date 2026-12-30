@@ -51,6 +51,7 @@ const SOCIAL_ICONS = {
   tiktok: TiktokLogoIcon,
 } as const;
 
+/** The colour the footer's controls share. */
 const LINK = "text-soft transition-colors hover:text-foreground";
 
 /** The four agencies most figures come from, each linked to its own site. */
@@ -101,11 +102,11 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
             // Folded on a phone, so the three columns don't run for screens; open from 640px up.
             <nav key={col.title} aria-label={col.title} className="border-b border-border sm:border-b-0">
               <PhoneFold plain title={<span className="font-heading text-base font-bold text-foreground">{keepWhole(col.title)}</span>}>
-                <ul className="pb-2 sm:mt-2 sm:pb-0">
+                <ul className="pb-2 text-base sm:mt-2 sm:pb-0">
                   {col.pages.map((p) => (
                     <li key={p.href}>
-                      <IntentLink href={p.href} className={`flex min-h-11 items-center py-2.5 text-base ${LINK}`}>
-                        <span className="hover-underline">{p.name}</span>
+                      <IntentLink href={p.href} className="foot-link">
+                        {p.name}
                       </IntentLink>{" "}
                     </li>
                   ))}
@@ -121,8 +122,8 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
           <span className="text-muted-foreground">Data from</span>{" "}
           {SOURCE_SITES.map((src) => (
             <Fragment key={src.href}>
-              <a href={src.href} target="_blank" rel="noopener noreferrer" className={`flex min-h-11 items-center ${LINK}`}>
-                <span className="hover-underline">{src.name}</span>
+              <a href={src.href} target="_blank" rel="noopener noreferrer" className="foot-link">
+                {src.name}
               </a>{" "}
             </Fragment>
           ))}
@@ -133,8 +134,8 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
           <nav aria-label="Legal" className="flex flex-wrap gap-x-6 text-sm">
             {(app ? [...APP_FOOTER, ...FOOTER_LEGAL] : FOOTER_LEGAL).map((p) => (
               <Fragment key={p.href}>
-                <IntentLink href={p.href} className={`flex min-h-11 items-center ${LINK}`}>
-                  <span className="hover-underline">{p.name}</span>
+                <IntentLink href={p.href} className="foot-link">
+                  {p.name}
                 </IntentLink>{" "}
               </Fragment>
             ))}
