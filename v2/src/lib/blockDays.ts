@@ -44,9 +44,16 @@ export function packApprovalDays(
   return { from, to, byForm };
 }
 
+/** A packed block's dates, worked out once: a page reads every form's days several times over. */
+const datesOf = new WeakMap<ApprovalDays, string[]>();
+
 /** One form's days, oldest first, as the sentence and the charts take them; empty when the block has none to show. */
 export function formDays(packed: ApprovalDays | null | undefined, form: string): ApprovalDay[] {
-  return (packed?.byForm[form] ?? []).map((n, i) => [addDaysToISO(packed!.from, i), n] as const);
+  const counts = packed?.byForm[form];
+  if (!packed || !counts) return [];
+  let dates = datesOf.get(packed);
+  if (!dates) datesOf.set(packed, (dates = counts.map((_, i) => addDaysToISO(packed.from, i))));
+  return counts.map((n, i) => [dates[i]!, n] as const);
 }
 
 /** The newest APPROVAL_DAYS of them and the day they run to; null when fewer days than that can be counted. */
