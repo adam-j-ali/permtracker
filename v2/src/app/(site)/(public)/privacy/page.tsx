@@ -34,6 +34,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { FIRM_DAY_EMAIL_ON } from "@convex/lib/firmDayEmailSwitch";
 import { OWN_ADDRESS_STARTS_AT_ONCE } from "@convex/lib/ownAddressSwitch";
 
 // Force static generation for instant loading
@@ -131,6 +132,14 @@ export default function PrivacyPage() {
                 account holding cases goes unused for 60 days, and to send occasional
                 product updates you can turn off (see Product Update Emails below)
               </li>{" "}
+              {FIRM_DAY_EMAIL_ON ? (
+                <li>
+                  {"If you manage cases, " +
+                    "we email you once a day at most when DOL or USCIS changes a case in your account, listing that " +
+                    "day's changes. It's on for new accounts that manage cases; choose \"Right away\", \"Once a day\" " +
+                    "or \"Off\" in Settings, under Notifications."}
+                </li>
+              ) : null}{" "}
               <li>
                 <strong>Name</strong>: from Google if you sign in with Google,
                 or typed at sign-up, where it’s optional
