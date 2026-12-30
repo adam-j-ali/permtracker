@@ -648,10 +648,13 @@ def report_row(row: dict) -> dict:
     }
 
 
+#: What a stored post carries of a merge record.
+POSTED_COLUMNS = frozenset((*rc.FIELDS, *rc.META_FIELDS, *rc.POST_FORM_FIELDS))
+
+
 def post_record(row: dict) -> dict:
     """A Reddit, Telegram or Facebook report (community_post_reports) is stored in the merge's own shape."""
-    known = (*rc.FIELDS, *rc.META_FIELDS, *rc.POST_FORM_FIELDS)
-    out = {k: v for k, v in row.items() if k in known and v is not None}
+    out = {k: v for k, v in row.items() if v is not None and k in POSTED_COLUMNS}
     for k in ("checked", "shows", "visa_available"):
         if k in out:
             out[k] = bool(int(out[k]))
@@ -804,20 +807,21 @@ def _fingerprint(r: dict) -> str:
     return "\x1e".join(canon(r.get(c)) for c in COLUMNS if c != "built_at")
 
 
-def office_digests(rows: list[dict]) -> dict[str, str]:
-    """A fingerprint of each office's shown cases, to refresh only the offices that changed."""
+def office_digests(rows: list[dict], prints: list[str] | None = None) -> dict[str, str]:
+    """A fingerprint of each office's shown cases, to refresh only the offices that changed. `prints`: each row's own,
+    when the caller has them."""
     from lib_db import canon_hash
     per: dict[str, list[str]] = {}
-    for r in rows:
+    for r, p in zip(rows, prints or map(_fingerprint, rows)):
         if r.get("office") and int(r.get("shows") or 0):
-            per.setdefault(r["office"], []).append(_fingerprint(r))
+            per.setdefault(r["office"], []).append(p)
     return {o: canon_hash(sorted(v)) for o, v in per.items()}
 
 
-def list_digest(rows: list[dict]) -> str:
+def list_digest(rows: list[dict], prints: list[str] | None = None) -> str:
     """A fingerprint of every shown case, office or not: the overview and the I-140 page read the whole list."""
     from lib_db import canon_hash
-    return canon_hash(sorted(_fingerprint(r) for r in rows if int(r.get("shows") or 0)))
+    return canon_hash(sorted(p for r, p in zip(rows, prints or map(_fingerprint, rows)) if int(r.get("shows") or 0)))
 
 
 class Changes(NamedTuple):
@@ -838,20 +842,22 @@ def write(db, rows: list[dict], force: bool = False) -> Changes:
     if stored and len(rows) < stored * KEEP_SHARE and not force:
         raise RuntimeError(f"{len(rows)} cases against {stored} stored, more than half gone: the stored list stays")
     stored_rows = query_dicts(db, f"SELECT * FROM {TABLE}")  # nosemgrep
-    before, before_all = office_digests(stored_rows), list_digest(stored_rows)
-    held = {r["case_id"]: _fingerprint(r) for r in stored_rows}
+    # One fingerprint a row, both sides: working it out is a fifth of a build, so never twice for the same row.
+    was, now = [_fingerprint(r) for r in stored_rows], [_fingerprint(r) for r in rows]
+    before, before_all = office_digests(stored_rows, was), list_digest(stored_rows, was)
+    held = {r["case_id"]: p for r, p in zip(stored_rows, was)}
     ids = {r["case_id"] for r in rows}
     stamp = rows[0]["built_at"] if rows else int(time.time() * 1000)
     sql = f"INSERT OR REPLACE INTO {TABLE} ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})"  # nosemgrep
-    reqs = [stmt(sql, [r[c] for c in COLUMNS]) for r in rows if held.get(r["case_id"]) != _fingerprint(r)]
+    reqs = [stmt(sql, [r[c] for c in COLUMNS]) for r, p in zip(rows, now) if held.get(r["case_id"]) != p]
     reqs += [stmt(f"DELETE FROM {TABLE} WHERE case_id = ?", [cid]) for cid in held if cid not in ids]  # nosemgrep
     if rows:
         reqs.append(stmt(f"UPDATE {TABLE} SET built_at = ? WHERE case_id = ?", [stamp, rows[0]["case_id"]]))  # nosemgrep
     for i in range(0, len(reqs), 200):
         db.pipeline(reqs[i:i + 200])
-    after = office_digests(rows)
+    after = office_digests(rows, now)
     return Changes({o for o in set(before) | set(after) if before.get(o) != after.get(o)},
-                   before_all != list_digest(rows))
+                   before_all != list_digest(rows, now))
 
 
 SUMMARY_TABLE = "reported_summary"

@@ -8,6 +8,7 @@ lib_reported_summary.spans, the one rule every other figure over these reports u
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import os
 import re
@@ -105,8 +106,13 @@ def derived(case: dict) -> dict:
 
 def _defs(step: dict) -> list[dict]:
     """The figures' own definitions of this step, premium ones first."""
-    same = [d for d in (*rs.STEPS, *rs.SIDE_STEPS) if d["from"] == step["from"] and d["to"] == step["to"]
-            and bool(d.get("denied")) == bool(step.get("denied"))]
+    return _defs_between(step["from"], step["to"], bool(step.get("denied")))
+
+
+@functools.cache
+def _defs_between(start: str, end: str, denied: bool) -> list[dict]:
+    same = [d for d in (*rs.STEPS, *rs.SIDE_STEPS) if d["from"] == start and d["to"] == end
+            and bool(d.get("denied")) == denied]
     return sorted(same, key=lambda d: d["premium"] is None)
 
 
@@ -144,7 +150,7 @@ def step_rows(cases: list[dict], today: dt.date) -> list[dict]:
         done: set[tuple[str, str]] = set()
         for step in STEPS:
             pair = (step["from"], step["to"])
-            if pair in done:
+            if pair in done or not whole.get(step["to"]):
                 continue
             got = timed(whole, step)
             if not got or got[0] > today:
