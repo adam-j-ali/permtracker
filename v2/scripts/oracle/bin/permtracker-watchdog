@@ -11,13 +11,14 @@
 #
 # A write lock sqld will never give up is restarted at once, not after three
 # failed checks or the 30-minute limit (Dec 30 2026: its writers spun for 19
-# minutes, and again right after a restart). Its signs, read over 5 s when a
-# write check fails: almost nothing reaches the disk while several of sqld's
-# threads use the processor. Bytes moving means a slow writer, which waits as
-# before; one busy thread is an index build. The alarm says when a database is
-# restarted twice in 10 minutes.
-# Before any database restart, health/db-restarts.log gets what was running by
-# unit name alone (never a command line) and sqld's own counters.
+# minutes, and again right after a restart). Its signs, after a failed write
+# check, on two 5-second readings in a row: almost nothing reaches the disk while
+# several of sqld's threads use the processor. Bytes moving means a slow writer
+# (an index build), which waits as before. Each database gets at most two such
+# restarts in 30 minutes; after that only the usual rule, and repairs.log says
+# it stopped. Before any database restart the journal (journalctl -u
+# permtracker-watchdog) gets what was running by unit name alone (never a
+# command line) and sqld's own counters.
 #
 # While a deploy runs, the web copies and nginx are not checked: the deploy
 # starts, warms and checks its own copies and rolls back on a failure, and its
@@ -31,11 +32,12 @@ H=/srv/permtracker/health
 # disk is full. On Oct 10 2026 a full disk refused this file every run, the
 # count restarted at zero each time, and no piece could reach the three
 # failed checks a restart needs. A reboot clears /run, which only resets the
-# counts. The repairs log stays on disk (best effort).
+# counts. The repairs log stays on disk (best effort). It's in the site
+# account's folder, so this job writes it as that account (keep_repairs): a link
+# planted there must never lead root's writes to another file.
 mkdir -p /run/permtracker
 STATE=/run/permtracker/watchdog.state
 LOG=$H/repairs.log
-RAN=$H/db-restarts.log
 now=$(date +%s)
 # The signs of a stuck lock, over SAMPLE_S: under FLAT_BYTES written, and at
 # least BUSY_THREADS threads that each used BUSY_TICKS (hundredths of a second).
@@ -43,8 +45,11 @@ SAMPLE_S=5
 FLAT_BYTES=1048576
 BUSY_THREADS=4
 BUSY_TICKS=5
+STUCK_WINDOW_S=1800
+STUCK_TRIES=2
 
-declare -A fails last
+# tries: when each database was restarted for a stuck lock; gave: when that was last given up.
+declare -A fails last tries gave
 # shellcheck disable=SC1090
 [ -f "$STATE" ] && source "$STATE"
 
@@ -83,21 +88,46 @@ written() { sed -n 's/^write_bytes: //p' "/proc/$1/io" 2>/dev/null; }
 # Each thread's processor time, user and system, in ticks.
 ticks() { awk '{ s = $0; sub(/^.*\) /, "", s); split(s, a, " "); print FILENAME, a[12] + a[13] }' "/proc/$1/task/"*/stat 2>/dev/null; }
 
+# The week's repairs, and one more when given.
+keep_repairs() { # [line]
+  runuser -u permtracker -- bash -c '
+    umask 022
+    rm -f "$1.tmp"
+    { { [ ! -f "$1" ] || awk -v c="$2" "\$1 >= c" "$1"; } && { [ -z "$3" ] || echo "$3"; }; } > "$1.tmp" && mv -fT "$1.tmp" "$1"
+  ' keep_repairs "$LOG" "$(date -u -d '7 days ago' +%FT%TZ)" "${1:-}" || echo "repairs.log was not written: ${1:-}"
+}
+
 signs='' stuck_names=' '
-stuck() { # unit
-  local pid wb wb2 before busy
-  pid=$(systemctl show "$1" -p MainPID --value)
-  [[ $pid =~ ^[1-9][0-9]*$ ]] || return 1
-  wb=$(written "$pid"); before=$(ticks "$pid")
+sample() { # sqld's pid: one reading over SAMPLE_S
+  local wb wb2 before busy
+  wb=$(written "$1"); before=$(ticks "$1")
   sleep "$SAMPLE_S"
-  wb2=$(written "$pid")
+  wb2=$(written "$1")
   busy=$(awk -v least="$BUSY_TICKS" 'NR == FNR { t[$1] = $2; next } ($1 in t) && $2 - t[$1] >= least { n++ } END { print n + 0 }' \
-         <(echo "$before") <(ticks "$pid"))
+         <(echo "$before") <(ticks "$1"))
   [[ $wb =~ ^[0-9]+$ && $wb2 =~ ^[0-9]+$ ]] || return 1
   signs="$busy busy threads, $(( (wb2 - wb) / 1024 )) KB written in $SAMPLE_S s"
   [ $(( wb2 - wb )) -lt "$FLAT_BYTES" ] && [ "$busy" -ge "$BUSY_THREADS" ]
 }
+stuck() { # unit
+  local pid
+  pid=$(systemctl show "$1" -p MainPID --value)
+  [[ $pid =~ ^[1-9][0-9]*$ ]] && sample "$pid" && sample "$pid"
+}
 is_stuck() { [[ $stuck_names == *" $1 "* ]]; }
+# A stuck database is marked for a restart now, unless it has had its tries.
+judge_stuck() { # name, unit
+  local n=$1 t kept='' count=0
+  for t in ${tries[$n]:-}; do
+    if [ $(( now - t )) -lt "$STUCK_WINDOW_S" ]; then kept+="$t "; count=$(( count + 1 )); fi
+  done
+  tries[$n]=$kept
+  if [ "$count" -lt "$STUCK_TRIES" ]; then stuck_names+="${n}_write "
+  elif [ $(( now - ${gave[$n]:-0} )) -ge "$STUCK_WINDOW_S" ]; then
+    keep_repairs "$(date -u +%FT%TZ) ${n}_write: stopped restarting $2 at once: still stuck after $count restarts in 30 minutes"
+    gave[$n]=$now
+  fi
+}
 
 # The units running, the ones connected to the database, and its counters.
 what_ran() { # name, port, admin port
@@ -122,7 +152,7 @@ check_db() { # name, port, unit
   db_ok "$p" && note "$n" 1 || note "$n" 0
   # Only when reads answer: a database that is down entirely is the read check's case.
   if [ "${fails[$n]}" = 0 ]; then db_write_ok "$p" && note "${n}_write" 1 || note "${n}_write" 0; else fails[${n}_write]=0; fi
-  if [ "${fails[${n}_write]}" -gt 0 ] && stuck "$unit"; then stuck_names+="${n}_write "; fi
+  if [ "${fails[${n}_write]}" -gt 0 ] && stuck "$unit"; then judge_stuck "$n" "$unit"; fi
 }
 check_db db 8080 permtracker-db
 lca_on=0
@@ -156,11 +186,12 @@ repair() { # name, unit
   [ "${fails[$n]:-0}" -ge "$(need "$n")" ] || return 0
   if ! is_stuck "$n" && [ $(( now - ${last[$n]:-0} )) -lt 1800 ]; then return 0; fi
   case "$n" in
-    db|db_write) what_ran "$n" 8080 9097 >> "$RAN" 2>/dev/null || true ;;
-    db_lca|db_lca_write) what_ran "$n" 8082 9098 >> "$RAN" 2>/dev/null || true ;;
+    db|db_write) what_ran "$n" 8080 9097 || true ;;
+    db_lca|db_lca_write) what_ran "$n" 8082 9098 || true ;;
   esac
   systemctl restart "$unit"
-  echo "$(date -u +%FT%TZ) $n: restarted $unit after ${fails[$n]} failed checks" >> "$LOG" 2>/dev/null || true
+  keep_repairs "$(date -u +%FT%TZ) $n: restarted $unit after ${fails[$n]} failed checks"
+  if is_stuck "$n"; then tries[${n%_write}]+=" $now"; fi
   last[$n]=$now; fails[$n]=0
 }
 # One restart covers both checks, so a stuck write never restarts a database
@@ -182,14 +213,5 @@ repair nginx nginx
 repair tunnel cloudflared
 
 # Keep a week of repairs; the file cannot grow past that.
-if [ -f "$LOG" ]; then
-  cutoff=$(date -u -d '7 days ago' +%FT%TZ)
-  awk -v c="$cutoff" '$1 >= c' "$LOG" > "$LOG.tmp" 2>/dev/null && mv "$LOG.tmp" "$LOG"
-  rm -f "$LOG.tmp"
-  chmod 644 "$LOG" 2>/dev/null || true
-fi
-if [ -f "$RAN" ]; then
-  tail -n 300 "$RAN" > "$RAN.tmp" 2>/dev/null && mv "$RAN.tmp" "$RAN"
-  chmod 644 "$RAN" 2>/dev/null || true
-fi
-{ declare -p fails; declare -p last; } > "$STATE"
+if [ -f "$LOG" ]; then keep_repairs; fi
+{ declare -p fails; declare -p last; declare -p tries; declare -p gave; } > "$STATE"

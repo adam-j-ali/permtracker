@@ -150,6 +150,10 @@ check("database restarts in the last 10 minutes are counted, nothing else", alar
 check("two of them are an alarm, one isn't",
       "db-restarts" in alarm.evaluate(healthy(db_restarts=2), None)
       and "db-restarts" not in alarm.evaluate(healthy(db_restarts=1), None))
+_gave = [f"{_iso(1200)} db_write: stopped restarting permtracker-db at once: still stuck after 2 restarts in 30 minutes"]
+check("the watchdog giving up is an alarm for half an hour, and isn't counted as a restart",
+      alarm.db_gave_up(_gave, _now) and not alarm.db_gave_up(_gave, _now + 900) and alarm.db_restarts(_gave, _now) == 0
+      and "db-restarts" in alarm.evaluate(healthy(db_gave_up=True), None))
 check("no system journal on disk at all is an alarm", "journal" in alarm.evaluate(healthy(journal_age_s=None), None))
 import tempfile as _tf, os as _os, time as _t
 with _tf.TemporaryDirectory() as d:

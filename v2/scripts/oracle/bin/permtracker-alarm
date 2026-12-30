@@ -47,7 +47,7 @@ midnight Eastern and the journal says "not sent".
   sampler     the health sampler has written nothing for 30 minutes
   page-cache  the page-cache cap has not finished for 2.5 hours
   backup      the nightly backup's last success is over 30 hours old
-  db-restarts the watchdog restarted a database twice in 10 minutes
+  db-restarts the watchdog restarted a database twice in 10 minutes, or stopped restarting a stuck one
   journal     nothing has reached the journal on disk for an hour. When the
               disk filled on Oct 10 2026, journald fell back to keeping its
               log in memory and stayed there after space came back; the
@@ -203,6 +203,7 @@ RETRY_MIN_MEM_MB = 1024
 REPAIRS = "health/repairs.log"
 # A database restarted twice this close together is stuck again as fast as the watchdog frees it.
 RESTARTS_WINDOW_S = 10 * 60
+GAVE_UP_WINDOW_S = 30 * 60
 # A copy of this job's memory on disk, read only when /run is empty after a restart. Dec 13 2026, 1:30 AM EST: the
 # Sunday restart emptied /run, and the disk alarm on since Dec 11 emailed and pushed as new at 1:33 AM. Writing the
 # copy is best effort: a full disk leaves the copy old and changes nothing else.
@@ -219,7 +220,7 @@ TODO = {
     "page-cache-blind": "Read the email for the release, then raise the cap's budget or clear that release's pages.",
     "backup": "ssh permtracker, then systemctl status permtracker-backup, and run it by hand once fixed.",
     "journal": "journalctl --flush was run. If this lasts, check the disk.",
-    "db-restarts": "ssh permtracker, then read health/db-restarts.log for what was running, and stop the job writing.",
+    "db-restarts": "ssh permtracker, then journalctl -u permtracker-watchdog for what was running, and stop the job writing.",
 }
 
 DRY_RUN = "--dry-run" in sys.argv
@@ -325,7 +326,9 @@ def evaluate(snap: dict, rate: float | None, already_on=()) -> dict[str, str]:
         if age is None or age > limit:
             when = "never" if age is None else f"{age / 3600:.1f} hours ago"
             on[key] = f"{what} last finished {when}"
-    if (snap.get("db_restarts") or 0) >= 2:
+    if snap.get("db_gave_up"):
+        on["db-restarts"] = "the watchdog stopped restarting a database that is still stuck"
+    elif (snap.get("db_restarts") or 0) >= 2:
         on["db-restarts"] = f"the database was restarted {snap['db_restarts']} times in 10 minutes"
     if snap.get("uncounted"):
         on["page-cache-blind"] = ("Next holds pages the page-cache cap doesn't count: "
@@ -749,6 +752,7 @@ def snapshot(now: float) -> dict:
         "backup_age_s": age_of(APP / "backups" / "LAST_OK", now),
         "journal_age_s": journal_age(now),
         "db_restarts": db_restarts(repair_lines(), now),
+        "db_gave_up": db_gave_up(repair_lines(), now),
     }
 
 
@@ -765,6 +769,12 @@ def db_restarts(lines: list[str], now: float) -> int:
             continue
         n += 0 <= now - at < RESTARTS_WINDOW_S
     return n
+
+
+def db_gave_up(lines: list[str], now: float) -> bool:
+    """The watchdog has stopped restarting a stuck database at once (it said so in the last half hour)."""
+    since = datetime.fromtimestamp(now - GAVE_UP_WINDOW_S, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return any(" stopped restarting permtracker-db" in line and line >= since for line in lines)
 
 
 def repair_lines() -> list[str]:
