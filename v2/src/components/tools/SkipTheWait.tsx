@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import type { QuizDoor } from "@convex/lib/quizResults";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
-/** Where the door sits: the page's own wait, or dead end, it offers a way past. One list with the quiz's count of where it was opened. */
-export type SkipFrom = QuizDoor;
+/** Where the box sits: the page's own wait, or dead end, it offers a way past. A case's answer holds the link alone, in a fold. */
+export type SkipFrom = Exclude<QuizDoor, "case">;
 
 const COPY: Record<SkipFrom, { title: string; lead: (wait?: string) => string; body: string }> = {
   perm: {
@@ -39,7 +39,25 @@ const COPY: Record<SkipFrom, { title: string; lead: (wait?: string) => string; b
     lead: () => "This company filed no PERM in the last 12 months.",
     body: "The NIW and EB-1A need no employer and no PERM: some people can petition for themselves.",
   },
+  month: {
+    title: "Try another way while you wait?",
+    lead: () => "The NIW and EB-1A let some people petition for themselves, with no employer.",
+    body: "Filing one doesn't stop your PERM.",
+  },
 };
+
+/** The way into the quiz, counted with the page it was opened from. */
+export function QuizDoorLink({ from, className }: { from: QuizDoor; className?: string }) {
+  return (
+    <IntentLink
+      href={`/tools/which-green-card?from=${from}`}
+      onClick={() => analytics.capture("skip_wait_open", { from })}
+      className={cn(buttonVariants(), "h-auto min-h-11 whitespace-normal py-2 text-left", className)}
+    >
+      See which green card fits <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
+    </IntentLink>
+  );
+}
 
 /**
  * The "skip the wait?" door, where a page shows a wait or an employer that stopped filing: into the green card quiz (/tools/which-green-card), whose
@@ -65,13 +83,7 @@ export function SkipTheWait({ from, wait, className }: { from: SkipFrom; wait?: 
             </p>
           </div>
         </div>{" "}
-        <IntentLink
-          href={`/tools/which-green-card?from=${from}`}
-          onClick={() => analytics.capture("skip_wait_open", { from })}
-          className={cn(buttonVariants(), "h-auto min-h-11 whitespace-normal py-2 text-left")}
-        >
-          See which green card fits <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-        </IntentLink>
+        <QuizDoorLink from={from} />
       </div>
     </aside>
   );

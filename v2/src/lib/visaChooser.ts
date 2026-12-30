@@ -74,6 +74,20 @@ const OTHER_ROADS: Record<Exclude<Sponsor, "employer">, OtherRoad> = {
   },
 };
 
+/** A work visa whose own definition the same answer meets. It isn't a green card, so it's never one of the fits. */
+export interface WorkVisa {
+  title: string;
+  note: string;
+  next: { href: string; label: string };
+}
+
+/** O-1A asks for the same standing as EB-1A: the small percentage at the very top of the field (8 CFR 214.2(o)(3)(ii)). */
+const O1: WorkVisa = {
+  title: "A work visa could fit too: O-1",
+  note: "You said you're one of the top people in your field, which is what the O-1 asks for as well. It's a temporary work visa, for up to three years at a time, and a US employer or an agent files it for you. It isn't a green card, and a green card petition doesn't count against it.",
+  next: { href: "/o1-visa-processing-time", label: "How long an O-1 takes" },
+};
+
 const ORDER: CategoryCode[] = ["EB1A", "EB1B", "EB1C", "EB2", "EB2NIW", "EB3", "EW3"];
 
 /** Every code the quiz can name, in its order: the anonymous count of results accepts only these (convex/lib/quizResults.ts). */
@@ -114,7 +128,7 @@ const FIT: Record<CategoryCode, Omit<Fit, "why">> = {
   },
 };
 
-export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[]; road: OtherRoad | null } {
+export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[]; road: OtherRoad | null; workVisa: WorkVisa | null } {
   const fits: Fit[] = [];
   const notes: string[] = [];
   const add = (code: CategoryCode, why: string) => fits.push({ ...FIT[code], why });
@@ -165,7 +179,7 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[]; ro
   const road = a.sponsor === "employer" || (a.sponsor === "self" && fits.length > 0) ? null : OTHER_ROADS[a.sponsor];
 
   fits.sort((x, y) => ORDER.indexOf(x.code) - ORDER.indexOf(y.code));
-  return { fits, notes, road };
+  return { fits, notes, road, workVisa: a.acclaim ? O1 : null };
 }
 
 /** The newest bulletin's final action dates, as the green card quiz shows each fit's line (null without one). */

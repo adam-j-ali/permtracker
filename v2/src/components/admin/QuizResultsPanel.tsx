@@ -38,6 +38,8 @@ const FROM_LABEL: Record<QuizFrom, string> = {
   timeline: "Timeline calculator",
   bulletin: "Visa bulletin",
   "paused-employer": "Employer that stopped filing",
+  month: "PERM filing month",
+  case: "Waiting PERM case",
   direct: "Direct",
 };
 

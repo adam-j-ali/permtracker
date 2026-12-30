@@ -123,7 +123,10 @@ describe("VisaChooser, one question a screen", () => {
     const heading = screen.getByRole("heading", { level: 2 });
     expect(heading).toHaveTextContent(expected.fits.length === 1 ? "One category could fit you" : `${expected.fits.length} categories could fit you`);
     expect(document.activeElement).toBe(heading);
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(expected.fits.map((f) => f.name));
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      ...expected.fits.map((f) => f.name),
+      ...(expected.workVisa ? [expected.workVisa.title] : []),
+    ]);
   });
 
   it("counts the screen a quiz was left on, once, only after an answer was picked and never after a finish", () => {

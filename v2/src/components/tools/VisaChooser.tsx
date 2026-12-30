@@ -494,6 +494,15 @@ export function VisaChooser({
             </ul>
           ) : null}{" "}
           {planned ? <NextTool href={planLineHref(planned, country)}>{`Plan your ${planned.replace("EB", "EB-")} dates`}</NextTool> : null}{" "}
+          {result.workVisa ? (
+            <div className="mt-8 max-w-2xl border-t-2 border-border pt-6">
+              <h3 className="font-heading text-xl font-bold">{keepWhole(result.workVisa.title)}</h3>{" "}
+              <p className="mt-2 text-base leading-relaxed">{keepWhole(result.workVisa.note)}</p>{" "}
+              <Link href={result.workVisa.next.href} className={cn(buttonVariants({ variant: "outline" }), "mt-4 h-auto min-h-11 whitespace-normal py-2")}>
+                {keepWhole(result.workVisa.next.label)} <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}{" "}
           {result.road ? (
             <div className={cn("max-w-2xl", result.fits.length ? "mt-8 border-t-2 border-border pt-6" : "mt-5")}>
               {result.fits.length ? <h3 className="font-heading text-xl font-bold">{keepWhole(result.road.title)}</h3> : null}{" "}

@@ -89,3 +89,12 @@ describe("routes this page doesn't cover", () => {
     for (const f of r.fits) expect(f.rule, f.code).toMatch(/8 CFR 204\.5/);
   });
 });
+
+describe("the O-1 beside the green cards", () => {
+  it("comes with the answer that meets its definition, whoever sponsors, and is never one of the fits", () => {
+    for (const sponsor of ["employer", "self", "family", "investment"] as const) {
+      expect(chooseCategories({ ...base, sponsor, acclaim: true }).workVisa?.next.href).toBe("/o1-visa-processing-time");
+    }
+    expect(chooseCategories({ ...base, researcher: true, exceptional: true, nationalInterest: true }).workVisa).toBeNull();
+  });
+});

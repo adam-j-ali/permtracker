@@ -59,6 +59,7 @@ import { CaseNumberPlate } from "@/components/tools/CaseNumberPlate";
 import { LineAhead } from "@/components/tools/LineAhead";
 import type { LineAheadRow } from "@/lib/queueAhead";
 import { SameDayCases } from "@/components/tools/SameDayCases";
+import { QuizDoorLink } from "@/components/tools/SkipTheWait";
 import { QueueTape } from "@/components/tools/QueueTape";
 import {
   CaseWall,
@@ -487,6 +488,14 @@ export function CaseStatusResult({
         {employer ? (
           <Fold title="This employer's record" hint={`Every decided PERM case DOL published for ${employer.name}`}>
             <EmployerRecord employer={employer} />
+          </Fold>
+        ) : null}
+        {!isFinal ? (
+          <Fold title="A green card without this PERM" hint="The NIW and EB-1A need no employer">
+            <p className="text-base leading-relaxed text-soft">
+              Some people can petition for themselves, with no employer. Filing one doesn&apos;t stop this PERM.
+            </p>{" "}
+            <QuizDoorLink from="case" className="mt-4" />
           </Fold>
         ) : null}
         <Fold title="What this page won't tell you">

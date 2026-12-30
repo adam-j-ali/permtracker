@@ -18,6 +18,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { RingChart, RingFigure } from "@/components/data/RingChart";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { SourceNote } from "@/components/queue/SourceNote";
+import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { DecidedList, PendingCensus } from "@/components/queue/PendingCensus";
 import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
@@ -506,6 +507,8 @@ export default async function CohortPage({
           />
         </section>
       ) : null}{" "}
+
+      {awaitingDol ? <SkipTheWait from="month" className="mt-8" /> : null}{" "}
 
       {share ? <MonthShareBlock month={month} label={label} alt={share.alt} /> : null}{" "}
 
