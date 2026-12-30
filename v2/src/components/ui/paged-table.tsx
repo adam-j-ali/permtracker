@@ -3,6 +3,7 @@
 import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { LIST_SIZE_OPTIONS, Pagination, useNarrowScreen, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
 import { PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 import { SortMark } from "@/components/ui/sort-mark";
@@ -201,11 +202,11 @@ export function ColumnsHead({
                       on && "underline",
                     )}
                   >
-                    {c.label}
+                    {keepWhole(c.label)}
                     <SortMark dir={on ? (header.desc ? "desc" : "asc") : null} />
                   </button>
                 ) : (
-                  c.label
+                  keepWhole(c.label)
                 )}{" "}
               </th>
             </Fragment>

@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { SortMark } from "@/components/ui/sort-mark";
 import { choiceVariants } from "@/components/ui/choice";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
 /**
@@ -60,7 +61,7 @@ export function ServerSortHead({
                     on && "underline",
                   )}
                 >
-                  {c.label}
+                  {keepWhole(c.label)}
                   <SortMark dir={on ? (desc ? "desc" : "asc") : null} />
                 </IntentLink>{" "}
               </th>
