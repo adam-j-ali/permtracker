@@ -712,6 +712,7 @@ def main() -> int:
     for told in ("My wife filed her I-751 on 3/2/2026.", "My husband's I-485 was filed 3/2/2026",
                  "N-400 filed 3/2/2026", "I filed N-400 on 3/2/2024 and my friend says it's slow"):
         check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")
+    check(dq("my search on the status tool shows processing DQ of March 2026") is None, "the tool's processing month is no DQ")
 
     print(f"{failures} failed")
     return 1 if failures else 0

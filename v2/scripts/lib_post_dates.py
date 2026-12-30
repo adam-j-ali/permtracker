@@ -1415,6 +1415,8 @@ FIRST_PERSON = re.compile(r"\b(?:i|we|my|mine|our|i'm|i've)\b", re.I)
 SHORT_STATEMENT = 80
 _NOT_OWN_DQ = re.compile(r"\?|\b(?:any(?:one|body)?|some(?:one|body)?|who|he|she|they|you|your|guys|up\s*to|until|before|after|"
                          r"now|current|cases|cut[- ]?off|schedul\w*)\b", re.I)
+# "Processing DQ of March 2026" is what the NVC's scheduling tool prints, never the writer's own qualification.
+_TOOL_DQ = re.compile(r"\bprocessing\s+(?:the\s+)?(?:dq\b|documentarily)", re.I)
 # A step a post tells of a relative's case: a single one can't be told from the poster's own, so it's never kept.
 KIN = re.compile(r"\b(?:wife|husband|spouse|partner|fianc[eé]e?|mom|mum|dad|mother|father|parents?|brother|sister"
                       r"|son|daughter)(?:'s)?\b", re.I)
@@ -1579,6 +1581,8 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
     for permit in ("ead", "ap"):
         if len(filed) == 10 and len(out.get(permit, "")) == 10 and out[permit] < filed:
             del out[permit]
+    if _TOOL_DQ.search(t):
+        out.pop("nvc_complete", None)
     own = bool(OWN.search(t)) and not ASKING.search(t)
     # A single step may be asked about ("I filed on 3/2, how long?"), so it needs the poster's own words and no relative.
     # Only a DQ day: a bare interview day in such a chat is as often one that was called off.
