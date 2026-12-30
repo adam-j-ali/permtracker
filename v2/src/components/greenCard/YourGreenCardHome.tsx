@@ -2,21 +2,19 @@
 
 import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { TodayCard } from "@/components/greenCard/TodayCard";
-import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
+import { useYourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { missFrom } from "@/lib/bulletinCheck";
 import { useConsularScheduling } from "@/hooks/useConsularScheduling";
-import type { AnswerPending } from "@/components/greenCard/LaneAnswer";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
@@ -27,11 +25,9 @@ import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type Ho
 import { emailsCaseUpdates } from "@/lib/greenCard/caseMail";
 import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
-import type { GreenCardHomeData, HomeNumber } from "@/lib/greenCard/home";
-import type { HereBeside } from "@/lib/stepBesideRoad";
+import type { GreenCardHomeData } from "@/lib/greenCard/home";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
-import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -62,6 +58,8 @@ function viewProps(h: GreenCardHomeData) {
  */
 function trackClick(e: MouseEvent<HTMLElement>) {
   const t = e.target as HTMLElement;
+  // The other roads' cards sit in this home's comparison but aren't its own.
+  if (t.closest("[data-other-roads]")) return;
   const summary = t.closest("summary");
   if (summary) {
     const fold = summary.parentElement;
@@ -75,31 +73,41 @@ function trackClick(e: MouseEvent<HTMLElement>) {
   analytics.capture("green_card_link_followed", { section, to });
 }
 
-export function YourGreenCardHome({
+export function YourGreenCardHome() {
+  return useGreenCardHome().content;
+}
+
+/**
+ * The home worked out once, in parts, for a page that draws them in their own places (WaitingHome): the "Today" card at
+ * its top, the answer in the case's own card, the alerts at its foot, the rest as the content. `placed` says the page
+ * takes them; without it everything is in the content. `track` counts a click in a part drawn apart from the content.
+ */
+export function useGreenCardHome({
+  enabled = true,
+  placed = false,
   headingAs = "h2",
   mapAbove = false,
-  todaySlot = null,
-  answerSlot = null,
-  alertsSlot = null,
-  compareSlot,
+  answerPlace = false,
+  otherRoads,
 }: {
-  /** Where the alerts are drawn: the foot of the page, after every case's own card (WaitingHome). */
-  alertsSlot?: HTMLElement | null;
-  compareSlot?: (el: HTMLDivElement | null) => void;
+  /** False for a page with no green card road and nothing followed: nothing is read or drawn. */
+  enabled?: boolean;
+  placed?: boolean;
   headingAs?: "h1" | "h2";
-  /** Where the answer goes: inside the case's own card at the top of the page. */
-  answerSlot?: HTMLElement | null;
   mapAbove?: boolean;
-  /** Where the "Today" card goes, at the top of the page that holds this home: what to do then shows there, once. */
-  todaySlot?: HTMLElement | null;
+  /** The page has a place for the answer, inside the case's own card. */
+  answerPlace?: boolean;
+  /** Cards of other roads, drawn under the comparison. */
+  otherRoads?: ReactNode;
 } = {}) {
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
   // Green card roads only: a TPS or DACA road (no green card at its end) is drawn on the journey map and its own page.
   // Every case still names which one each line is for (src/lib/myCase/whose.ts).
   const allCases = useQuery(api.cases.list, {});
-  const cases = allCases?.filter((c) => !hasNoGreenCard(c));
-  const list = useQuery(api.caseReceipts.mine);
+  const cases = enabled ? allCases?.filter((c) => !hasNoGreenCard(c)) : undefined;
+  const mineList = useQuery(api.caseReceipts.mine);
+  const list = enabled ? mineList : undefined;
   const prefs = useQuery(api.emailPrefs.mine);
   // Whether case updates are emailed, for each DOL number's "You get an email" line (shared with the header's read).
   const profile = useQuery(api.users.currentUserProfile);
@@ -135,130 +143,100 @@ export function YourGreenCardHome({
   const here = useHereBeside(roadCase && roadCase.isSample !== true ? withVisa(roadCase as unknown as Record<string, unknown>) : null, today, stepFigures, server?.corpus ?? null);
   // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
   const onboarding = useOnboardingOptional();
+  const buildHome = () => {
+    const receipts: HomeReceiptInput[] = [
+      ...held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch, caseId: r.caseId, field: r.field })),
+      ...followed.map((f) => ({ receipt: f.receipt, form: data?.figures[f.receipt]?.form ?? "USCIS", watch: f.watch })),
+    ];
+    const plan: HomeInput["plan"] =
+      server === undefined
+        ? undefined
+        : server.plan
+          ? {
+              figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) },
+              asOf: server.plan.asOf ?? {},
+              family: server.plan.family ?? null,
+            }
+          : null;
+    const home = buildGreenCardHome({
+      cases: cases!.map((c) => withVisa(withAccountNotices(c, accountNotices))),
+      allCases: (allCases ?? []) as unknown as HomeInput["cases"],
+      receipts,
+      figures: data?.figures ?? {},
+      roads: data?.roads,
+      stepFigures,
+      alerts: homeAlertsFrom(prefs ?? null),
+      caseMail: prefs
+        ? { follows: prefs.caseAlerts, ...(profile ? { statusEmails: emailsCaseUpdates(profile) } : {}) }
+        : undefined,
+      corpus: server === undefined ? undefined : server.corpus,
+      employerMoves: server?.employerMoves ?? null,
+      plan,
+      line: line.data?.line ?? null,
+      consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
+      nvc: nvc.readings,
+      inquiries,
+      today,
+    });
+    return home ? { ...home, inquiries } : null;
+  };
   // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
-  if (cases === undefined || list === undefined || prefs === undefined) return null;
-  const receipts: HomeReceiptInput[] = [
-    ...held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch, caseId: r.caseId, field: r.field })),
-    ...followed.map((f) => ({ receipt: f.receipt, form: data?.figures[f.receipt]?.form ?? "USCIS", watch: f.watch })),
-  ];
-  const plan: HomeInput["plan"] =
-    server === undefined
-      ? undefined
-      : server.plan
-        ? {
-            figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) },
-            asOf: server.plan.asOf ?? {},
-            family: server.plan.family ?? null,
-          }
-        : null;
-  const home = buildGreenCardHome({
-    cases: cases.map((c) => withVisa(withAccountNotices(c, accountNotices))),
-    allCases: (allCases ?? []) as unknown as HomeInput["cases"],
-    receipts,
-    figures: data?.figures ?? {},
-    roads: data?.roads,
-    stepFigures,
-    alerts: homeAlertsFrom(prefs ?? null),
-    caseMail: prefs
-      ? { follows: prefs.caseAlerts, ...(profile ? { statusEmails: emailsCaseUpdates(profile) } : {}) }
-      : undefined,
-    corpus: server === undefined ? undefined : server.corpus,
-    employerMoves: server?.employerMoves ?? null,
-    plan,
-    line: line.data?.line ?? null,
-    consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
-    nvc: nvc.readings,
-    inquiries,
-    today,
-  });
-  const onTour = onboarding ? () => void onboarding.restartTour() : undefined;
+  const ready = cases !== undefined && list !== undefined && prefs !== undefined;
+  const built = ready ? buildHome() : null;
   // The road's own case, by id, keeps which of its steps the person has seen clear (MilestoneCard).
   const roadKey = roadCase && roadCase.isSample !== true ? String(roadCase._id) : null;
-  return (
-    <Tracked
-      home={home ? { ...home, inquiries } : null}
-      steps={data?.steps ?? null}
-      onTour={onTour}
-      headingAs={headingAs}
-      mapAbove={mapAbove}
-      here={here}
-      roadKey={roadKey}
-      todaySlot={todaySlot}
-      answerSlot={answerSlot}
-      answerPending={nvc.waiting && !nvc.readings && !nvc.failed ? "nvc" : figuresPending && !!mainOwn && needsStepFigures(mainOwn as unknown as Record<string, unknown>) ? "step" : null}
-      alertsSlot={alertsSlot}
-      compareSlot={compareSlot}
-      alertControl={(n) => {
-        // The receipts on the person's saved cases: one only followed is turned off in Settings.
-        const item = held.find((r) => r.receipt === n.number);
-        return item ? <ReceiptAlertControl item={item} canWatch={list?.canWatch ?? false} /> : null;
-      }}
-    />
-  );
-}
-
-/** The home, with its view counted once a mount and its clicks named (`trackClick`). */
-function Tracked({
-  home,
-  steps,
-  onTour,
-  headingAs,
-  mapAbove = false,
-  here = null,
-  roadKey = null,
-  todaySlot = null,
-  answerSlot = null,
-  answerPending = null,
-  alertsSlot = null,
-  compareSlot,
-  alertControl,
-}: {
-  answerPending?: AnswerPending;
-  home: GreenCardHomeData | null;
-  alertsSlot?: HTMLElement | null;
-  compareSlot?: (el: HTMLDivElement | null) => void;
-  alertControl?: (n: HomeNumber) => ReactNode;
-  answerSlot?: HTMLElement | null;
-  steps: StepTimesDoc | null;
-  onTour?: () => void;
-  headingAs: "h1" | "h2";
-  mapAbove?: boolean;
-  here?: HereBeside | null;
-  roadKey?: string | null;
-  todaySlot?: HTMLElement | null;
-}) {
+  const sample = built?.sample === true;
+  // What to do now is said in the Today card at the top of the page, so not again here.
+  const todayApart = placed && !!built && !sample;
+  const card = useYourGreenCard({
+    data: built && (todayApart ? { ...built, doNow: null } : built),
+    steps: data?.steps ?? null,
+    headingAs,
+    onTour: onboarding ? () => void onboarding.restartTour() : undefined,
+    mapAbove,
+    here,
+    roadKey,
+    answerApart: answerPlace && !sample,
+    answerPending: nvc.waiting && !nvc.readings && !nvc.failed ? "nvc" : figuresPending && !!mainOwn && needsStepFigures(mainOwn as unknown as Record<string, unknown>) ? "step" : null,
+    alertsApart: placed,
+    otherRoads,
+    alertControl: (n) => {
+      // The receipts on the person's saved cases: one only followed is turned off in Settings.
+      const item = held.find((r) => r.receipt === n.number);
+      return item ? <ReceiptAlertControl item={item} canWatch={list?.canWatch ?? false} /> : null;
+    },
+  });
+  // The view is counted once a mount.
   const viewedRef = useRef(false);
   useEffect(() => {
-    if (!home || viewedRef.current) return;
+    if (!built || viewedRef.current) return;
     viewedRef.current = true;
-    analytics.capture("green_card_home_viewed", viewProps(home));
-  }, [home]);
-  // An empty road on the dashboard keeps its heading; the box to add a case number follows it.
-  if (!home) {
-    return headingAs === "h1" ? (
+    analytics.capture("green_card_home_viewed", viewProps(built));
+  }, [built]);
+
+  let content: ReactNode = null;
+  if (built) {
+    content = (
+      <section aria-label="Your case" onClickCapture={trackClick}>
+        {card.content}
+      </section>
+    );
+  } else if (ready && headingAs === "h1") {
+    // An empty road on the dashboard keeps its heading; the box to add a case number follows it.
+    content = (
       <header>
         <h1 className={APP_PAGE_TITLE}>Your case</h1>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p>
       </header>
-    ) : null;
+    );
   }
-  return (
-    <section aria-label="Your case" onClickCapture={trackClick}>
-      {todaySlot && home.sample !== true ? createPortal(<TodayCard numbers={home.numbers} doNow={home.doNow} whose={home.whose} />, todaySlot) : null}{" "}
-      <YourGreenCard
-        data={todaySlot && home.sample !== true ? { ...home, doNow: null } : home}
-        steps={steps}
-        headingAs={headingAs}
-        onTour={onTour}
-        mapAbove={mapAbove}
-        here={here}
-        roadKey={roadKey}
-        answerSlot={home.sample === true ? null : answerSlot}
-        answerPending={answerPending}
-        alertsSlot={alertsSlot}
-        compareSlot={compareSlot}
-        alertControl={alertControl}
-      />
-    </section>
-  );
+  return {
+    content,
+    today: todayApart ? <TodayCard numbers={built.numbers} doNow={built.doNow} whose={built.whose} /> : null,
+    answer: card.answer,
+    alerts: card.alerts,
+    compares: card.compares,
+    track: trackClick,
+  };
+
 }
