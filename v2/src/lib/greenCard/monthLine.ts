@@ -24,5 +24,8 @@ export const standingOf = (shown: Pick<ShownStatus, "grp" | "status">): PeerStan
 /** The month's line for a receipt. `form` names the month's cases. */
 export function receiptMonthLine(cohort: NonNullable<ReceiptFigures["cohort"]>, form: string, standing: PeerStanding | null): string {
   const month = monthYear(cohort.month) ?? cohort.month;
-  return `${progressShare(cohort.decided, cohort.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, 1 - cohort.decided, cohort.counted)}${mixesKinds(form, cohort.month) ? ` ${I485_KINDS_LINE}` : ""}`;
+  const open = 1 - cohort.decided;
+  // Somebody already answered has nothing to read into the ones still open.
+  const kinds = (standing === "waiting" || standing === null) && open > 0 && mixesKinds(form, cohort.month) ? ` ${I485_KINDS_LINE}` : "";
+  return `${progressShare(cohort.decided, cohort.counted)} of the ${withIoeNumbers(`${form}s`)} filed in ${month} are decided.${yoursClause(standing, open, cohort.counted)}${kinds}`;
 }
