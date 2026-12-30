@@ -166,6 +166,17 @@ function workdaysIn(start: string, end: string): number {
  * with something in it.
  */
 export function defaultPick(b: PickBounds): Pick {
+  const known = defaults.get(b);
+  if (known) return known;
+  const pick = firstView(b);
+  defaults.set(b, pick);
+  return pick;
+}
+
+/** One answer per set of bounds: every bar's link asks for it, and counting working days reads DOL's holidays. */
+const defaults = new WeakMap<PickBounds, Pick>();
+
+function firstView(b: PickBounds): Pick {
   const last = b.last ?? b.today;
   let month = periodOf(last, "month");
   if (workdaysIn(month.start, last) < DEFAULT_MONTH_WORKDAYS) month = shiftPeriod(month, -1);
