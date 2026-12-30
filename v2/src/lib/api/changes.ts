@@ -11,11 +11,17 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.40.0",
+    date: "2026-12-30",
+    changes: [
+      "A new record list, layoff-two-years: employers that filed PERM applications within two years of a WARN layoff notice, by state and region.",
+    ],
+  },
+  {
     version: "1.39.0",
     date: "2026-12-30",
     changes: [
       "A decided PERM case that was mailed to DOL now gives the day it was filed, from DOL's case status service. DOL's quarterly file gives the day it was typed in, up to ten months later. daysToDecision counts from the filing day.",
-      "A new record list, layoff-two-years: employers that filed PERM applications within two years of a WARN layoff notice, by state and region.",
     ],
   },
   {
