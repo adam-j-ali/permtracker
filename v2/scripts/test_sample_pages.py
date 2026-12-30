@@ -22,6 +22,9 @@ def test_paper_lockbox_blocks_too():
 
 def test_no_blocks_still_names_the_list():
     assert sp.sample_pages({}) == ["/uscis-receipt-blocks"]
+    # A block somebody asked for refreshes its own pages, never the list of them all.
+    assert sp.sample_pages({"by_block": {"IOE09363": {}}}, with_list=False) == [
+        "/uscis-receipt-blocks/IOE09363", "/uscis-receipt-blocks/IOE09363/numbers"]
 
 
 if __name__ == "__main__":

@@ -2,8 +2,8 @@
  * Expire the pages that print the USCIS sample's figures, after the server's sample load
  * (`permtracker-uscis uscis-sample`), so a block checked in the day shows within minutes, not after the page's hour.
  * With no body, a caller that knows the secret expires this whole set. With `{ paths }` (an asked block's own load,
- * `permtracker-uscis uscis-blocks`, Dec 14 2026: scripts/sample_pages.py's list for the blocks it wrote), only those
- * pages: the receipt blocks list and named blocks' pages, nothing else.
+ * `permtracker-uscis uscis-blocks`, Dec 14 2026: scripts/sample_pages.py --blocks, the pages of the blocks it wrote),
+ * only those pages: named blocks' own, or the receipt blocks list, nothing else.
  */
 
 import { revalidatePath } from "next/cache";

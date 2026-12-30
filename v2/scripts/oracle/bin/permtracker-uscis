@@ -668,7 +668,7 @@ case "$job" in
       if [ -s "$bdir/written.json" ]; then
         site_refresh_env
         pages="$(mktemp)"
-        if python3 scripts/sample_pages.py "$bdir/written.json" > "$pages"; then
+        if python3 scripts/sample_pages.py "$bdir/written.json" --blocks > "$pages"; then
           code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \
             -H "Content-Type: application/json" -H "x-revalidate-secret: $REVALIDATE_SECRET" --data-binary "@$pages" \
             http://127.0.0.1:8081/api/revalidate-uscis-sample || echo 000)
