@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CaretDownIcon, CheckIcon, CircleNotchIcon, MinusIcon, PaperPlaneTiltIcon as Send, PlusIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import { toast } from "@/lib/toast";
+import { ChoiceRow } from "@/components/ui/choice-row";
+import { FIRM_DAY_EMAIL_ON } from "@convex/lib/firmDayEmailSwitch";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { SettingsCard } from "./SettingsCard";
 import { ToneBadge } from "@/components/ui/badge";
@@ -173,6 +175,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderVisaStatus: boolean | undefined;
     emailDeadlineReminderNvc: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
+    emailStatusUpdatesDaily?: boolean | undefined;
     emailClientDates: boolean | undefined;
     emailClientAsks: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
@@ -209,6 +212,14 @@ interface ToggleRowProps {
 }
 
 /** A setting and its switch. Off-limits rows stay readable, in muted ink. */
+type StatusWhen = "now" | "daily" | "off";
+
+const STATUS_WHEN_OPTIONS: readonly { value: StatusWhen; label: string }[] = [
+  { value: "now", label: "Right away" },
+  { value: "daily", label: "Once a day" },
+  { value: "off", label: "Off" },
+];
+
 function ToggleRow({
   id, label, description, checked, onCheckedChange,
   disabled = false, indented = false,
@@ -305,6 +316,7 @@ export default function NotificationPreferencesSection({
   const [deadlineReminders, setDeadlineReminders] = useState(profile.emailDeadlineReminders ?? true);
   const [deadlineRemindersExpanded, setDeadlineRemindersExpanded] = useState(false);
   const [statusUpdates, setStatusUpdates] = useState(profile.emailStatusUpdates ?? false);
+  const [statusDaily, setStatusDaily] = useState(profile.emailStatusUpdatesDaily ?? false);
   const [clientDates, setClientDates] = useState(profile.emailClientDates ?? true);
   const [clientAsks, setClientAsks] = useState(profile.emailClientAsks ?? true);
   const [weeklyDigest, setWeeklyDigest] = useState(profile.emailWeeklyDigest ?? true);
@@ -419,6 +431,25 @@ export default function NotificationPreferencesSection({
       toast.error("Couldn’t save your settings. Try again.");
     }
   }, [updateProfile]);
+
+  // Case updates: when they're sent, one choice over the switch and its "once a day" (FIRM_DAY_EMAIL_ON).
+  const handleStatusWhen = async (when: StatusWhen): Promise<void> => {
+    const before = { on: statusUpdates, daily: statusDaily };
+    const on = when !== "off";
+    const daily = when === "daily";
+    setStatusUpdates(on);
+    setStatusDaily(daily);
+    try {
+      await updateProfile(on ? { emailStatusUpdates: true, emailStatusUpdatesDaily: daily } : { emailStatusUpdates: false });
+      analytics.capture("notification_preferences_updated", { field: "emailStatusUpdates", value: when });
+      toast.success("Settings updated");
+    } catch (error) {
+      setStatusUpdates(before.on);
+      setStatusDaily(before.daily);
+      captureError(error, { operation: "updateNotificationSetting" });
+      toast.error("Couldn’t save your settings. Try again.");
+    }
+  };
 
   // Deadline type toggle handler
   const handleDeadlineTypeToggle = useCallback(async (key: DeadlineTypeKey, value: boolean): Promise<void> => {
@@ -657,15 +688,29 @@ export default function NotificationPreferencesSection({
               )}
             </div>
 
-            <ToggleRow
-              id="email-status-updates"
-              label={MAIL_KINDS.updates.name}
-              description={MAIL_KINDS.updates.what}
-              checked={statusUpdates}
-              onCheckedChange={(value) => handleToggle("emailStatusUpdates", value, setStatusUpdates)}
-              disabled={!emailEnabled}
-              indented
-            />
+            {FIRM_DAY_EMAIL_ON ? (
+              <div className="ml-2 border-l border-border pl-4">
+                <ChoiceRow<StatusWhen>
+                  label={MAIL_KINDS.updates.name}
+                  labelClassName="block text-sm font-medium"
+                  options={STATUS_WHEN_OPTIONS}
+                  value={!statusUpdates ? "off" : statusDaily ? "daily" : "now"}
+                  onChange={handleStatusWhen}
+                  disabled={!emailEnabled}
+                />
+                <p className="mt-1.5 text-sm text-muted-foreground">{keepWhole(MAIL_KINDS.updates.what)}</p>
+              </div>
+            ) : (
+              <ToggleRow
+                id="email-status-updates"
+                label={MAIL_KINDS.updates.name}
+                description={MAIL_KINDS.updates.what}
+                checked={statusUpdates}
+                onCheckedChange={(value) => handleToggle("emailStatusUpdates", value, setStatusUpdates)}
+                disabled={!emailEnabled}
+                indented
+              />
+            )}
 
             {!waitingSide && clientDatesOpen ? (
               <ToggleRow

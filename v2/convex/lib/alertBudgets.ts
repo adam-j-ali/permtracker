@@ -114,6 +114,11 @@ export const BUDGETS = {
   /** What's new since an older account joined (convex/whatsNewEmail.ts): once per account, run by hand. A spent pool waits. */
   whatsNew: { key: "whats_new_global", limit: 10, label: "What's-new emails" },
   /**
+   * The day's one email of case changes to an account that manages cases (convex/caseDayEmail.ts): one an account a
+   * day, and only on a day DOL or USCIS moved one. A spent pool leaves the changes waiting for the next day's run.
+   */
+  caseDay: { key: "case_day_global", limit: 40, label: "Daily case updates" },
+  /**
    * The premium processing reminders (convex/premiumReminders.ts): one on the day USCIS must act on a premium I-140,
    * one if that day passes with no decision or evidence request on the case. One per case per event, and only cases
    * with premium processing, so a day's need is a handful; a spent pool leaves the rest owed, and the next day's run
@@ -198,6 +203,7 @@ export const LIST_MAIL_POOLS = [
   "checkIn",
   "whatsNew",
   "premiumReminder",
+  "caseDay",
   "inquiryReminder",
   "monthConfirm",
   "monthAlert",

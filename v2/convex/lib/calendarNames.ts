@@ -22,6 +22,10 @@ const isUnlistedForm = (c: { caseBasis?: unknown; otherForm?: unknown }): boolea
 /** Those, and the private bases above. */
 const isPrivateKind = (c: { caseBasis?: unknown; otherForm?: unknown }): boolean => PRIVATE_BASES.has(c.caseBasis) || isUnlistedForm(c);
 
+/** A case whose details stay out of anything read outside the app: asylum, TPS, DACA, an unlisted form, or one with a court date. */
+export const isPrivateCase = (c: Pick<NamedCase, "caseBasis" | "otherForm" | "courtHearings">): boolean =>
+  isPrivateKind(c) || (c.courtHearings?.length ?? 0) > 0;
+
 /** Words that give such a case away in a label somebody typed. */
 const TELLING = /asyl|refugee|removal|deport|withholding|\bdaca\b|\btps\b|\beoir\b|immigration (?:court|judge)|\bi-?(?:589|821d?)\b/i;
 
@@ -43,7 +47,7 @@ interface NamedCase {
 export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiaryIdentifier: string; internalCaseNumber?: string; roadName?: string } {
   if (isUnlistedForm(c)) return { employerName: "", beneficiaryIdentifier: "", internalCaseNumber: undefined };
   const privateBasis = isPrivateKind(c);
-  const guarded = privateBasis || (c.courtHearings?.length ?? 0) > 0;
+  const guarded = isPrivateCase(c);
   const kept = (s: string | undefined) => (guarded && s && TELLING.test(s) ? undefined : s);
   const given = calendarCaseNamesOpen() && !privateBasis ? givenNameOf(c) : {};
   return {
@@ -59,7 +63,7 @@ export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiar
  * DACA case, on one with a court hearing, or when they hold a telling word. What's sent then says only "Your to-do".
  */
 export function outsideTodoWords(c: Pick<NamedCase, "caseBasis" | "otherForm" | "courtHearings">, words: string): string {
-  return isPrivateKind(c) || (c.courtHearings?.length ?? 0) > 0 || TELLING.test(words) ? "" : words;
+  return isPrivateCase(c) || TELLING.test(words) ? "" : words;
 }
 
 export function calendarCaseNamesOpen(): boolean {

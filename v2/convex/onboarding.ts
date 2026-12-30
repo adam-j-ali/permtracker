@@ -8,12 +8,13 @@
 import type { MutationCtx } from "./_generated/server";
 import { query, mutation, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { OWN_CASE_ROLE, sideOf } from "./lib/audience";
+import { OWN_CASE_ROLE, audienceOf, sideOf } from "./lib/audience";
 import { CASE_UPDATES_ON_FROM } from "./lib/userDefaults";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { buildSampleCaseDates } from "./lib/sampleCase";
 import { joinsPractice, lookSoon } from "./lib/practiceNews";
+import { FIRM_DAY_EMAIL_ON } from "./lib/firmDayEmailSwitch";
 
 /**
  * Lookup the authenticated user's profile. Throws if not found.
@@ -133,13 +134,16 @@ export const saveOnboardingRole = mutation({
   },
   handler: async (ctx, args) => {
     const profile = await requireProfile(ctx);
-    // A new account's first choice of the waiting side turns its own case's update emails on (CASE_UPDATES_ON_FROM).
-    const waitingFromStart =
-      !profile.jobTitle && args.role === OWN_CASE_ROLE && profile._creationTime >= CASE_UPDATES_ON_FROM;
+    // A new account's first role turns its case updates on (CASE_UPDATES_ON_FROM): at once for the waiting side, once a
+    // day for an account that manages cases (FIRM_DAY_EMAIL_ON). A later role change never flips either.
+    const firstRole = !profile.jobTitle && profile._creationTime >= CASE_UPDATES_ON_FROM;
+    const waitingFromStart = firstRole && args.role === OWN_CASE_ROLE;
+    const managingFromStart = FIRM_DAY_EMAIL_ON && firstRole && audienceOf(args.role) === "practice";
 
     await ctx.db.patch(profile._id, {
       jobTitle: args.role,
       ...(waitingFromStart ? { emailStatusUpdates: true } : {}),
+      ...(managingFromStart ? { emailStatusUpdates: true, emailStatusUpdatesDaily: true } : {}),
       updatedAt: Date.now(),
     });
     if (joinsPractice(profile.jobTitle, args.role)) await lookSoon(ctx, profile.userId, true);
