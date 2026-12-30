@@ -303,8 +303,9 @@ def admin_key() -> str:
 
 
 # sqld's running totals (its /metrics), and each server's processor time: an hour's row holds the totals, so two rows
-# apart say what ran between them, and a smaller number means the server restarted.
-SQLD = {"main": (9097, "permtracker-db"), "lca": (9098, "permtracker-db-lca")}
+# apart say what ran between them, and a smaller number means the server restarted. sqld counts no checkpoints, so
+# the write log's size stands for them: it grows while they don't finish.
+SQLD = {"main": (9097, "permtracker-db", "db"), "lca": (9098, "permtracker-db-lca", "db-lca")}
 COUNTERS = ("connection_create_time_count", "connection_create_time_sum", "statement_execution_time_count",
             "statement_execution_time_sum", "writes_count", "reads_count", "rows_read", "rows_written",
             "query_canceled", "concurrent_connections")
@@ -322,13 +323,30 @@ def counters(text: str) -> dict[str, float]:
 
 def sqld_counters() -> dict[str, dict]:
     out = {}
-    for name, (port, unit) in SQLD.items():
+    for name, (port, unit, folder) in SQLD.items():
         req = urllib.request.Request(f"http://127.0.0.1:{port}/metrics", headers={"Authorization": f"basic {admin_key()}"})
         with urllib.request.urlopen(req, timeout=20) as r:
             got = counters(r.read().decode())
         cpu = subprocess.run(["systemctl", "show", unit, "-p", "CPUUsageNSec", "--value"],
                              capture_output=True, text=True, timeout=20).stdout.strip()
         out[name] = {**got, **({"cpu_s": round(int(cpu) / 1e9, 1)} if cpu.isdigit() else {})}
+        wal = APP / folder / "data.sqld" / "dbs" / "default" / "data-wal"
+        if wal.exists():
+            out[name]["wal_mb"] = round(wal.stat().st_size / 1e6, 1)
+    return out
+
+
+def sqld_hour(now: dict[str, dict], prev: dict[str, dict] | None) -> dict[str, dict]:
+    """What each database server did since the last reading, for the report: the totals' differences (the current
+    totals after a restart), and what's open and in the write log now."""
+    out = {}
+    for name, got in now.items():
+        before = (prev or {}).get(name)
+        row = {k: got[k] for k in ("concurrent_connections", "wal_mb") if k in got}
+        for k in ("writes_count", "reads_count", "cpu_s") if before else ():
+            if k in got:
+                row[k] = round(got[k] - before[k] if got[k] >= before.get(k, 0) and k in before else got[k], 1)
+        out[name] = row
     return out
 
 
@@ -943,6 +961,7 @@ def main() -> int:
                                              "sinceRestart": restarted, "top": db[:8],
                                              "since": (snap or {}).get(WINDOW, {}).get("since") if restarted else None},
         "reads": {name: {**f, "top": f["top"][:READS_TOP]} for name, f in reads.items()},
+        "sqld": sqld_hour(totals, history[-1].get("sqld") if history else None),
         "profile": prof,
         "warnings": warnings,
         "errors": errors,

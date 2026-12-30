@@ -2657,6 +2657,12 @@ def perf_verdict(doc: dict | None, now_ms: int) -> dict:
         span = f"since {since}" if since else "in the hour"
         lines.append(f"Database: {db.get('totalSeconds')} s of statements {span}. Costliest: {t['runs']:,} runs "
                      f"at {t['meanMs']} ms: {t['sql'][:80]}")
+    for name, s in sorted((doc.get("sqld") or {}).items(), reverse=True):
+        said = [f"{s[k]:,.0f} {what}" for k, what in (("writes_count", "writes"), ("reads_count", "reads"),
+                ("cpu_s", "s of processor time"), ("concurrent_connections", "connections open"),
+                ("wal_mb", "MB in its write log")) if k in s]
+        if said:
+            lines.append(f"The {'LCA' if name == 'lca' else name} database server since the last reading: {', '.join(said)}.")
     # The site's own reads, straight from the database files (src/lib/db/readTally.ts).
     for name, f in sorted((doc.get("reads") or {}).items(), key=lambda kv: -kv[1]["heldS"]):
         t = f["top"][0]
