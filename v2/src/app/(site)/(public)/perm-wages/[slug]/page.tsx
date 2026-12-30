@@ -30,7 +30,7 @@ import { socMajorGroup } from "@/lib/socGroups";
 import { socGroup } from "@/lib/socCode";
 import { codeShown, occupationTitle } from "@/lib/occupationTitle";
 import { replacementsOf } from "@/lib/socCrosswalk";
-import { CodeIntro } from "@/components/soc/CodeIntro";
+import { CodeIntro, codeIntroReads } from "@/components/soc/CodeIntro";
 import { SocCodeText } from "@/components/data/SocCodeText";
 import { SITE_URL } from "@/lib/constants/site";
 import { DEFAULT_FILTERS, finderHref } from "@/lib/sponsorFinder";
@@ -75,7 +75,7 @@ import { aliasTarget, entityFacets, stateFacetCoverage, type FacetRow, type Stat
 import { canDrawStateMap, mapStates, type MapEra } from "@/lib/stateMap";
 import { stateName } from "@/lib/usStateNames";
 import { comparables, fieldDistribution, getBySlug } from "@/lib/db/entities";
-import { OccupationReference } from "@/components/reference/OccupationReference";
+import { OccupationReference, occupationReads } from "@/components/reference/OccupationReference";
 import { CodeTitles } from "@/components/soc/CodeTitles";
 import { ProfileHeader, type ProfileFact, type ProfileTag } from "@/components/entities/ProfileHeader";
 import { Chapter } from "@/components/entities/Chapter";
@@ -245,6 +245,7 @@ export default async function OccupationPage({
   // no code on file simply has no ladder rather than a wrong one.
   const wageKey = row.code ?? "";
   const socKey = socGroup(row.code);
+  const facetsRead = entityFacets(KIND, slug);
   const [stats, dist, near, ladderYears, stateLadders, facets, freshness, workers, h1b, pwdLinks, makeup, coverage, ownTimes, timesDoc] = await Promise.all([
     getDisclosureSummary(),
     fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
@@ -261,7 +262,7 @@ export default async function OccupationPage({
     }),
     wageKey ? getLadderByYear("occupation", wageKey) : Promise.resolve([]),
     wageKey ? getOccupationStateLadders(wageKey, 16) : Promise.resolve([]),
-    entityFacets(KIND, slug),
+    facetsRead,
     // An 11-row table, React-cached, on a page that regenerates monthly. It is
     // here only so the Dataset can state WHEN its figures were last true.
     getFreshness(),
@@ -280,6 +281,9 @@ export default async function OccupationPage({
     // key reads). A failure only drops them.
     getEntityTimes(KIND, slug).catch(softFail("perm-wages/[slug]/page.getEntityTimes", null)),
     getTimesDoc().catch(softFail("perm-wages/[slug]/page.getTimesDoc", null)),
+    // The two sections about the job itself, read beside the rest.
+    codeIntroReads(row.code),
+    facetsRead.then((f) => occupationReads(row.code, f.city ?? [])),
   ]);
   const waits = waitLines(KIND, ownTimes, timesDoc);
   const waitsNote = waitNote(waits);
