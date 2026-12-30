@@ -5,6 +5,7 @@ import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNod
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, ShareNetworkIcon, CheckIcon } from "@phosphor-icons/react";
 
 import { useSecondTap } from "@/components/data/useSecondTap";
+import { useKeptInRow } from "@/hooks/useKeptInRow";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -292,15 +293,7 @@ function ChoiceStrip<T extends string>({
   className?: string;
 }) {
   const strip = useRef<HTMLDivElement>(null);
-  // The picked choice in view inside its strip on a phone, without moving the page.
-  useEffect(() => {
-    const box = strip.current;
-    const on = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!box || !on) return;
-    if (on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth || on.offsetLeft < box.scrollLeft) {
-      box.scrollLeft = Math.max(0, on.offsetLeft - 8);
-    }
-  }, [value]);
+  useKeptInRow(strip, '[aria-pressed="true"]', value, 8);
   return (
     <div role="group" aria-label={label} className={cn("min-w-0", className)}>
       <span aria-hidden="true" className="block text-sm font-semibold">

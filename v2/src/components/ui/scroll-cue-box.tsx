@@ -45,11 +45,11 @@ export function ScrollCueBox({ label, className, children }: { label: string; cl
     };
   }, [measure]);
 
-  // Every render: the table inside may be a new one, or wider or narrower with new rows.
+  // Every render: the table inside may be a new one. Watching it reports its size after layout, which measures, so no
+  // width is read while a long page is loading, and a table inside a closed fold is laid out only when it's opened.
   useEffect(() => {
     const table = box.current?.firstElementChild;
     if (table) watch.current?.observe(table);
-    measure();
   });
 
   const go = (to: "start" | "end") => {
