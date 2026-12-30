@@ -28,7 +28,7 @@ PICTURE = re.compile(r"\.(webp|png|jpe?g|avif)$", re.I)
 # Cuts made for social cards and structured data, which no page asks the image server for.
 SHARE_CUT = re.compile(r"-(1x1|4x3|16x9)\.\w+$")
 # The widths asked for most, counted in the front log on Dec 30 2026.
-WIDTHS = (640, 1200, 1920, 3840)
+WIDTHS = (640, 1200, 1920)
 WARM_SECONDS = 300
 # A 2-core server: above this one-minute load, warming waits.
 BUSY_LOAD = 1.5

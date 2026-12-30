@@ -1,4 +1,5 @@
 import { FOLD_BOOT } from "@/lib/foldStart";
+import { PICTURE_BOOT } from "@/lib/imageLoader";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
@@ -192,6 +193,8 @@ export default async function RootLayout({
           <script dangerouslySetInnerHTML={{ __html: PRIVACY_MASK_BOOT }} />
           {/* Folds that start shut are shut as the page arrives, so nothing moves once React is up (src/lib/foldStart.ts). */}
           <script dangerouslySetInnerHTML={{ __html: FOLD_BOOT }} />
+          {/* A picture that fails to load falls back to its original (src/lib/imageLoader.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: PICTURE_BOOT }} />
           <link rel="alternate" type="application/rss+xml" title="PERM Tracker RSS Feed" href="/feed.xml" />
           {/* JSON-LD for rich results, through the one component that escapes "<" */}
           <JsonLdScript schema={structuredData} />

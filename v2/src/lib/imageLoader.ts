@@ -16,6 +16,8 @@ import type { ImageLoaderProps } from "next/image";
 /** The image server's qualities: next.config.ts sets none, so Next's default list, which accepts 75 alone. */
 export const IMAGE_QUALITIES: readonly number[] = [75];
 const IMAGE_PATH = "/_next/image";
+/** Our originals are 1,600 pixels wide at most, bar three. A larger size asked for made the same picture again, slowly. */
+const WIDEST = 1920;
 
 function closestQuality(quality: number | undefined): number {
   const q = quality || 75;
@@ -34,5 +36,11 @@ function withoutDpl(src: string): string {
 }
 
 export function stableImageLoader({ src, width, quality }: ImageLoaderProps): string {
-  return `${IMAGE_PATH}?url=${encodeURIComponent(withoutDpl(src))}&w=${width}&q=${closestQuality(quality)}`;
+  return `${IMAGE_PATH}?url=${encodeURIComponent(withoutDpl(src))}&w=${Math.min(width, WIDEST)}&q=${closestQuality(quality)}`;
 }
+
+/**
+ * A picture that fails to load is shown from its original file instead. Cloudflare keeps one copy of each address, so a
+ * browser too old for AVIF is handed the AVIF kept for the others. In the root layout's <head>, to hear the first one.
+ */
+export const PICTURE_BOOT = `addEventListener("error",function(e){var i=e.target,m=i.tagName==="IMG"&&/\\/_next\\/image\\?url=([^&]+)/.exec(i.currentSrc||i.src);if(!m)return;i.removeAttribute("srcset");i.src=decodeURIComponent(m[1])},true);`;
