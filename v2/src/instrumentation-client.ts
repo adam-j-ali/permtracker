@@ -148,7 +148,7 @@ function startPostHog(key: string, country: string | null): void {
       // Turn it back on here if a survey is ever built.
       disable_surveys: true,
       // FEATURE FLAGS OFF, for the same reason: the site has none, and the SDK still asked for them each time it named or
-      // forgot a visitor (31,000 requests by 2 PM on Dec 30 2026). Turn it back on here if a flag is ever used.
+      // forgot a visitor. Turn it back on here if a flag is ever used.
       advanced_disable_feature_flags: true,
       debug: process.env.NODE_ENV === "development",
       before_send: (event) => {
