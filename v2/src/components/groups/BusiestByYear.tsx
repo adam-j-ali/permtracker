@@ -33,6 +33,7 @@ export function BusiestByYear({ years, noun, path, children }: { years: GroupYea
             <BusiestList
               label={`The ${list.length} busiest ${noun} in FY${picked}, by PERM decisions`}
               path={path}
+              query={`?fy=${picked}`}
               items={list.map(([slug, label, certified, denied, withdrawn]) => {
                 const share = approvedShareOfDecisions(certified, denied);
                 const total = certified + denied + withdrawn;

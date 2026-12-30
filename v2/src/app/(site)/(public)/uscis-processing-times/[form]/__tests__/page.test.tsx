@@ -55,7 +55,7 @@ vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getFormEditions = vi.hoisted(() => vi.fn(async () => null as unknown));
 vi.mock("@/lib/db/formEditions", () => ({ getFormEditions }));
 const getReportedSummary = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, howSoonHeld: async () => undefined, getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getPremiumSpeed: async () => null, getSamplePremium: async () => null, getSampleSteps: async () => null, getSampleCenters: async () => null }));
 

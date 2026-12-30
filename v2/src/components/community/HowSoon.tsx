@@ -8,18 +8,15 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
+import { heldUrl, useHeldFrames } from "@/hooks/useHeldFrames";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { withinRows, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
-import { BASIS_LABEL, parseStepAsk, STEP_CATEGORIES, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
+import { BASIS_LABEL, parseStepAsk, EARLIEST, heldChoices, STEP_CATEGORIES, STEP_FLOOR, basisFor, type CountedBy, type StepBasis, type HeldFrames, type StepChoice, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within"> & { p90?: number | null; months?: readonly StepMonth[] };
-
-/** The first day the picker offers: before it, almost nobody's dates are in the reports. */
-/** The first day a picked frame can reach back to. */
-export const EARLIEST = "2019-01-01";
 
 /**
  * "Did anyone get it within 2 months?", for any reported step over any time frame. The page opens on its own step and
@@ -34,6 +31,7 @@ export function HowSoon({
   choices,
   today,
   keepInAddress = true,
+  held: standingHeld,
 }: {
   step: { id: string; label: string };
   basis?: StepBasis;
@@ -44,6 +42,8 @@ export function HowSoon({
   today: string;
   /** False where the page's address belongs to something else (an article). */
   keepInAddress?: boolean;
+  /** The picks with a figure for the standing step, so the box is right before anything is asked for. */
+  held?: HeldFrames;
 }) {
   const standing = { step: step.id, basis, by: "finished" as CountedBy, time: { kind: "last", months: (figure.windowDays ?? 0) > 200 ? 12 : 6 } as TimeFrame };
   const params = useUrlSearchParams();
@@ -57,10 +57,10 @@ export function HowSoon({
   const wanted = keepInAddress ? (inAddress ?? standing) : own;
   // Only a step this section offers: a page that offers a few never answers under its heading for another, and with
   // no list to pick from the page's own figure is all there is, whatever the address asks.
-  const asked = choices?.some((c) => c.id === wanted.step) ? wanted : standing;
-  const choice = choices?.find((c) => c.id === asked.step);
+  const offered = choices?.some((c) => c.id === wanted.step) ? wanted : standing;
+  const choice = choices?.find((c) => c.id === offered.step);
   // A step with one kind of case shows that kind, whatever the address or the last step asked for.
-  const pick = choice && !choice.bases.includes(asked.basis) ? { ...asked, basis: choice.bases[0]! } : asked;
+  const pick = { ...offered, basis: basisFor(choice, offered.basis) };
   const set = (next: Partial<typeof standing>) => {
     const to = { ...pick, ...next };
     if (!keepInAddress) return setOwn(to);
@@ -74,6 +74,8 @@ export function HowSoon({
   };
   const asStands = pick.step === standing.step && pick.basis === standing.basis && pick.by === standing.by && timeFrameKey(pick.time) === timeFrameKey(standing.time);
   const url = `/api/reported-step?${new URLSearchParams({ step: pick.step, basis: pick.basis, time: timeFrameKey(pick.time), by: pick.by })}`;
+  const ownStep = pick.step === standing.step && pick.by === standing.by && pick.basis === basisFor(choices?.find((c) => c.id === standing.step), standing.basis);
+  const picked = useHeldFrames(choices && !ownStep ? heldUrl({ steps: [pick.step], basis: pick.basis, by: pick.by }) : "skip");
   const got = usePublicQuery<StepTimes>(asStands || !choices ? "skip" : url);
   const shown: Figure | undefined = asStands || !choices ? figure : got.data;
   const label = choice?.label ?? step.label;
@@ -106,7 +108,7 @@ export function HowSoon({
               ))}
             </ChoiceBox>
           ) : null}{" "}
-          <TimeFrameBoxes value={pick.time} onChange={(time) => set({ time })} today={today} earliest={EARLIEST} />{" "}
+          <TimeFrameBoxes value={pick.time} onChange={(time) => set({ time })} today={today} earliest={EARLIEST} {...heldChoices(ownStep ? standingHeld : picked)} />{" "}
           <ChoiceBox label="Count people by" value={pick.by} onChange={(by) => set({ by: by as CountedBy })}>
             <option value="finished">{"Day finished "}</option>
             <option value="started">{"Day started "}</option>

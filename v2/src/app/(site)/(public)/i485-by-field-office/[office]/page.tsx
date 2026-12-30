@@ -100,7 +100,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt, formatDays } from "@/lib/format";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { WhoIsWaiting } from "@/components/community/TimelineBoard";
-import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
+import { getOfficeFamilySummary, getOfficeSummary, placeHeld } from "@/lib/db/reportedSummary";
 import { stepTrend, windowText, type InterviewShare, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -324,6 +324,13 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const i130 = i130Rows ? officeFormHere(i130Rows) : null;
   const i130Pace = i130 && !isCenter(office) ? officePace(i130.now) : null;
   const stepsMeasured = !!summary && summary.steps.some((st) => st.median !== null);
+  const placeRows = summary
+    ? [
+        ...summary.steps,
+        // A field office decides no I-140s, so one of these shows only when enough people here had one to time.
+        ...(summary.i140Steps ?? []).filter((st) => st.median !== null).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
+      ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))
+    : [];
   const waiting = summary?.waiting?.open ? summary.waiting : null;
   const waitingBody = (w: NonNullable<typeof waiting>) => (
     <>
@@ -889,11 +896,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                       place={`office:${office.code}`}
                       today={summary.today}
                       caption={`Every step people reported at ${theOffice(office)}`}
-                      rows={[
-                        ...summary.steps,
-                        // A field office decides no I-140s, so one of these shows only when enough people here had one to time.
-                        ...(summary.i140Steps ?? []).filter((st) => st.median !== null).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
-                      ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
+                      rows={placeRows}
+                      held={await placeHeld(`office:${office.code}`, placeRows.map((r) => r.id))}
                     />
                 </ShareFirstGate>
               </div>{" "}

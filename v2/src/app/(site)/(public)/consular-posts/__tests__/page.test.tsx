@@ -10,6 +10,9 @@ const steps = [
 ];
 
 vi.mock("@/lib/db/reportedSummary", () => ({
+  stepHeld: async () => undefined,
+  placeHeld: async () => undefined,
+  howSoonHeld: async () => undefined,
   getEveryPostReports: async () => null,
   getReportedSummary: async () => ({
     today: "2026-12-24",

@@ -39,7 +39,7 @@ vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSampleCenters: asyn
 // The office's figures over every source, the shared timelines among them (the hourly build's summary, D7).
 const getOfficeSummary = vi.fn(async () => null as PlaceSummary | null);
 const getOfficeFamilySummary = vi.fn(async () => null as PlaceSummary | null);
-vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary, getOfficeFamilySummary, getCenterSummaries: async () => null }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary, getOfficeFamilySummary, getCenterSummaries: async () => null, placeHeld: async () => undefined }));
 
 const { default: UscisOfficePage, generateStaticParams, generateMetadata } = await import("../page");
 

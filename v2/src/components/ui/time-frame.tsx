@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { LAST_MONTHS, parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
+import { LAST_MONTHS, parseTimeFrame, timeFrameDays, timeFrameKey, type LastMonths, type TimeFrame } from "@/lib/timeFrame";
 import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
@@ -26,10 +26,10 @@ export function ChoiceBox({ label, value, onChange, wide = false, roomy = false,
 }
 
 /** The last so many months, and any time: the choices every time frame control offers. */
-function SpanOptions() {
+function SpanOptions({ offered = LAST_MONTHS }: { offered?: readonly LastMonths[] }) {
   return (
     <>
-      {LAST_MONTHS.map((m) => (
+      {offered.map((m) => (
         <option key={m} value={String(m)}>{`${m === 1 ? "Last month" : `Last ${m} months`} `}</option>
       ))}
       <option value="all">{"Any time "}</option>
@@ -63,6 +63,7 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
   usual,
   monthsOnly = false,
   held,
+  spans,
 }: {
   /** Null shows the section's own standing figures, under the name `usual` gives them. */
   value: V;
@@ -78,6 +79,8 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
   monthsOnly?: boolean;
   /** The months that hold a figure (`YYYY-MM`, oldest first), where not every month does: a report that ends each quarter or year. */
   held?: readonly string[];
+  /** The "last so many months" choices with a figure, where not every one has; left out, all are offered. */
+  spans?: readonly LastMonths[];
 }) {
   const id = useId();
   const change = onChange as (next: TimeFrame | null) => void;
@@ -85,6 +88,9 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
   const thisMonth = monthIndex(today);
   // A month an address names stays listed, so the box shows what is picked.
   const named = value?.kind === "month" ? [value.month] : value?.kind === "range" ? [span.from.slice(0, 7), span.to.slice(0, 7)] : [];
+  const offered = spans && LAST_MONTHS.filter((m) => spans.includes(m) || (value?.kind === "last" && value.months === m));
+  // "One month" opens on the newest month there is a figure for, where the latest month itself has none.
+  const firstMonth = () => (!held || held.includes(span.to.slice(0, 7)) ? span.to.slice(0, 7) : (held[held.length - 1] ?? span.to.slice(0, 7)));
   const months = held
     ? [...new Set([...held, ...named])].sort().reverse()
     : Array.from({ length: Math.max(1, thisMonth - monthIndex(earliest) + 1) }, (_, i) => monthFromIndex(thisMonth - i));
@@ -107,12 +113,12 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
         roomy={(usual?.length ?? 0) > 22}
         value={value === null ? "usual" : value.kind === "last" ? String(value.months) : value.kind}
         onChange={(v) =>
-          change(v === "usual" ? null : v === "month" ? { kind: "month", month: span.to.slice(0, 7) } : v === "range" ? { kind: "range", ...span } : (parseTimeFrame(v) ?? value))
+          change(v === "usual" ? null : v === "month" ? { kind: "month", month: firstMonth() } : v === "range" ? { kind: "range", ...span } : (parseTimeFrame(v) ?? value))
         }
       >
         {usual ? <option value="usual">{`${usual} `}</option> : null}
-        <SpanOptions />
-        <option value="month">{"One month "}</option>
+        <SpanOptions offered={offered} />
+        {!held || months.length > 0 ? <option value="month">{"One month "}</option> : null}
         <option value="range">{monthsOnly ? "My own months " : "My own dates "}</option>
       </ChoiceBox>{" "}
       {value?.kind === "month" ? (

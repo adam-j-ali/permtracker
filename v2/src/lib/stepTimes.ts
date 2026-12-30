@@ -1,7 +1,7 @@
 import { MONTH_ROWS, type SideFigure, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
-import { parseTimeFrame } from "@/lib/timeFrame";
-import { shiftMonth } from "@convex/lib/months";
-import { dayNumber } from "@convex/lib/time";
+import { LAST_MONTHS, parseTimeFrame, timeFrameDays, type LastMonths } from "@/lib/timeFrame";
+import { monthFromIndex, monthIndex, shiftMonth } from "@convex/lib/months";
+import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 /**
  * One reported step's figure over any time frame a reader picks. The hourly build works out the standing figures
@@ -37,6 +37,10 @@ export interface StepChoice {
   verified: boolean;
   bases: readonly StepBasis[];
 }
+
+/** The kind of case a step is asked about: the one wanted where the step holds it, else its first. */
+export const basisFor = (choice: Pick<StepChoice, "bases"> | undefined, wanted: StepBasis): StepBasis =>
+  choice && !choice.bases.includes(wanted) ? choice.bases[0]! : wanted;
 
 /** What a request asks for: a step, whose cases, the time frame and which day counts. Null when any part isn't one. */
 export function parseStepAsk(q: { step?: string | null; basis?: string | null; time?: string | null; by?: string | null }) {
@@ -126,6 +130,53 @@ function byMonth(stored: StepDays): StepMonth[] {
     const { n, median } = figureOver(stored.rows.filter(([end]) => end >= lo && end < hi).map(([, took]) => took));
     return { month, n, median };
   });
+}
+
+/** The first day a picked frame can reach back to: before it, almost nobody's dates are in the reports. */
+export const EARLIEST = "2019-01-01";
+
+/**
+ * Which picks of the time frame box have a figure under at least one of the steps it stands above. Packed, since a page
+ * carries it: `bits` is one character a month from EARLIEST's ("1" where STEP_FLOOR or more cases fall in it).
+ */
+export interface HeldFrames {
+  bits: string;
+  /** The "last so many months" choices with that many. */
+  spans: LastMonths[];
+}
+
+export function heldFrames(lists: readonly StepDays[], by: CountedBy = "finished"): HeldFrames {
+  const first = monthIndex(EARLIEST);
+  const months = new Set<number>();
+  const spans = new Set<LastMonths>();
+  for (const stored of lists) {
+    const zero = dayNumber(stored.from);
+    const counts = new Map<number, number>();
+    for (const [end, took] of stored.rows) {
+      const at = monthIndex(dayFromNumber(zero + (by === "finished" ? end : end - took))) - first;
+      if (at >= 0) counts.set(at, (counts.get(at) ?? 0) + 1);
+    }
+    for (const [at, n] of counts) if (n >= STEP_FLOOR) months.add(at);
+    for (const span of LAST_MONTHS) if (stepTimes(stored, timeFrameDays({ kind: "last", months: span }, stored.today, stored.from), by).n >= STEP_FLOOR) spans.add(span);
+  }
+  const bits = Array.from({ length: months.size === 0 ? 0 : Math.max(...months) + 1 }, (_, i) => (months.has(i) ? "1" : "0")).join("");
+  return { bits, spans: LAST_MONTHS.filter((m) => spans.has(m)) };
+}
+
+/** Several lists' picks as one: a box over all of them offers what any one of them answers. */
+export function joinHeld(all: readonly HeldFrames[]): HeldFrames {
+  const length = Math.max(0, ...all.map((h) => h.bits.length));
+  return {
+    bits: Array.from({ length }, (_, i) => (all.some((h) => h.bits[i] === "1") ? "1" : "0")).join(""),
+    spans: LAST_MONTHS.filter((m) => all.some((h) => h.spans.includes(m))),
+  };
+}
+
+/** The packed picks as the time frame box takes them; nothing where they weren't read, so it offers them all. */
+export function heldChoices(held: HeldFrames | undefined): { held?: string[]; spans?: LastMonths[] } {
+  if (!held) return {};
+  const first = monthIndex(EARLIEST);
+  return { held: [...held.bits].flatMap((bit, i) => (bit === "1" ? [monthFromIndex(first + i)] : [])), spans: held.spans };
 }
 
 /** The step's figure over the cases whose finishing (or starting) day falls in the frame, both ends included. */

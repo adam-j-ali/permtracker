@@ -9,9 +9,8 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt, formatDays } from "@/lib/format";
-import type { PlaceFigure } from "@/lib/stepTimes";
+import { EARLIEST, heldChoices, type HeldFrames, type PlaceFigure } from "@/lib/stepTimes";
 import { timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
-import { EARLIEST } from "@/components/community/HowSoon";
 
 /** A step's standing figure, cut to what the table draws. */
 export interface PlaceRow extends PlaceFigure {
@@ -34,6 +33,7 @@ export function PlaceSteps({
   caption,
   shareHref,
   frames = true,
+  held,
 }: {
   place: string;
   rows: PlaceRow[];
@@ -43,6 +43,8 @@ export function PlaceSteps({
   shareHref?: string;
   /** Whether a time frame can be picked: only a place's employment-based cases are kept day by day. */
   frames?: boolean;
+  /** The picks with a figure here. */
+  held?: HeldFrames;
 }) {
   const [time, setTime] = useState<TimeFrame | null>(null);
   const got = usePublicQuery<Record<string, PlaceFigure>>(
@@ -56,7 +58,7 @@ export function PlaceSteps({
     <div className="max-w-3xl">
       {frames ? (
         <div role="group" aria-label="Pick the time frame" className="flex flex-wrap items-end gap-3">
-          <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" />
+          <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" {...heldChoices(held)} />
         </div>
       ) : null}{" "}
       <div aria-live="polite">

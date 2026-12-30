@@ -5,6 +5,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { H1bEmployerRanks } from "@/components/h1b/H1bEmployerRanks";
 import { H1bMetros } from "@/components/h1b/H1bMetros";
+import { H1bStateLinks } from "@/components/h1b/H1bStateLinks";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -32,8 +33,6 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getH1bMetros, getH1bSummary, getH1bView } from "@/lib/db/h1bRanks";
 import { pageDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
-import { US_STATE_NAMES } from "@/lib/usStateNames";
-import { choiceVariants } from "@/components/ui/choice";
 import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -228,30 +227,9 @@ export async function H1bEmployersPage({ state }: { state: string }) {
           <h2 id="h1b-by-state" className={SECTION_TITLE}>
             By state
           </h2>{" "}
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {state !== NATION ? (
-              <li>
-                <Link href={H1B_PATH} className={buttonVariants({ variant: "outline", size: "default" })}>
-                  Whole country
-                </Link>{" "}
-              </li>
-            ) : null}
-            {[...states]
-              .sort((a, b) => (US_STATE_NAMES[a] ?? a).localeCompare(US_STATE_NAMES[b] ?? b))
-              .map((code) => (
-                <li key={code}>
-                  {code === state ? (
-                    <span aria-current="page" className={choiceVariants({ on: true })}>
-                      {US_STATE_NAMES[code]}
-                    </span>
-                  ) : (
-                    <Link href={`${H1B_PATH}/${stateSlug(code)}`} className={choiceVariants()}>
-                      {US_STATE_NAMES[code]}
-                    </Link>
-                  )}{" "}
-                </li>
-              ))}
-          </ul>
+          <SearchParamsBoundary>
+            <H1bStateLinks state={state} states={states} />
+          </SearchParamsBoundary>
         </section>
           </div>
         </PhonePart>

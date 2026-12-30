@@ -66,7 +66,7 @@ import { waitingLine } from "@/lib/stepStages";
 import { FramedSteps, StepFrame } from "@/components/community/FramedSteps";
 import { stepNames } from "@/lib/stepTimes";
 import { getPostReportedCases, getReportedCasesBuiltAt } from "@/lib/db/communityReports";
-import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
+import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause, placeHeld, stepHeld } from "@/lib/db/reportedSummary";
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
 import type { PostReportedCase } from "@/lib/reportedCases";
 import type { PlaceSummary } from "@/lib/reportedSummary";
@@ -488,7 +488,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 How long each step took here, as people report it
               </h2>{" "}
               <ShareFirstGate>
-                <StepFrame today={summary.today}>
+                <StepFrame today={summary.today} held={await placeHeld(`post:${post.slug}`, summary.steps.map((s) => s.id))}>
                   <FramedSteps steps={stepNames(summary.steps)} from={{ place: `post:${post.slug}` }} allHref="/green-card-timelines">
                     <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
                   </FramedSteps>
@@ -524,7 +524,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 How long each step took at every consulate, as people report it
               </h2>{" "}
               <ShareFirstGate>
-                <StepFrame today={merged!.today}>
+                <StepFrame today={merged!.today} held={await stepHeld(everyConsulate.map((s) => s.id))}>
                   <FramedSteps steps={stepNames(everyConsulate)} from={{ basis: "employment" }} allHref="/green-card-timelines" placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}>
                     <StepFigures
                       steps={everyConsulate}
