@@ -267,20 +267,30 @@ async function sweepOne(page, open, errors, preloaded, width, entry) {
       return;
     }
   }
-  open.clear();
-  errors.length = 0;
-  preloaded.clear();
   // Load, then up to 8 s for the network to go quiet. Waiting for quiet alone cost 2 minutes a width on a
   // page that keeps a request open, and the deploy's sweep ran out of its 10 minutes (Nov 1 2026).
   const t0 = Date.now();
-  let ok = await page.goto(base + address, { waitUntil: "load", timeout: LOAD_MS }).then(() => true, (e) => (console.log(`${width} ${p} load failed: ${String(e).slice(0, 80)}`), false));
+  // A second try before a page counts as down: one stalled load on a busy runner stopped a whole release (Dec 30 2026).
+  const load = async (tries = 2) => {
+    open.clear();
+    errors.length = 0;
+    preloaded.clear();
+    const failed = await page.goto(base + address, { waitUntil: "load", timeout: LOAD_MS }).then(() => null, String);
+    if (!failed) return true;
+    console.log(`${width} ${p} load failed${tries > 1 ? ", trying again" : ""}: ${failed.split("\n")[0].slice(0, 80)}`);
+    console.log(`${width} ${p} was still waiting on: ${stillOpen(open) || "nothing it had asked for"}`);
+    if (tries === 1) return false;
+    // The stalled load is still running in the tab: a second one to the same address is cancelled unless it's cleared.
+    await page.goto("about:blank").catch(() => {});
+    return load(tries - 1);
+  };
+  let ok = await load();
   if (ok && entry === ANSWER && (await page.getByRole("heading", { name: "Performing security verification" }).isVisible())) {
     p = `/embed/case-status?case=first`;
     address = address.replace(LOOKUP, "/embed/case-status");
-    ok = await page.goto(base + address, { waitUntil: "load", timeout: LOAD_MS }).then(() => true, (e) => (console.log(`${width} ${p} load failed: ${String(e).slice(0, 80)}`), false));
+    ok = await load();
   }
   if (!ok) {
-    console.log(`${width} ${p} was still waiting on: ${stillOpen(open) || "nothing it had asked for"}`);
     bad++;
     return;
   }
