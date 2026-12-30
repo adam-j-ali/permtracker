@@ -126,7 +126,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
             <KeepWhole>How the PERM requests stand</KeepWhole>
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed">
-            <KeepWhole>{`${formatInt(issued)} of ${formatInt(total)} have a wage (${formatShareOf(issued, total)}).`}</KeepWhole>
+            <KeepWhole>{`${formatInt(issued)} of ${formatInt(total)} ${issued === 1 ? "has" : "have"} a wage (${formatShareOf(issued, total)}).`}</KeepWhole>
           </p>{" "}
           <RingChart
             className="mt-5 max-w-2xl"
@@ -134,7 +134,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
             shares
             parts={joinSmallest(parts.map(({ key, name, n, tone }) => ({ key, label: name, value: n, color: groundColor(tone) })), "statuses")}
           >
-            <RingFigure figure={formatInt(total)} words="requests" />
+            <RingFigure figure={formatInt(total)} words={total === 1 ? "request" : "requests"} />
           </RingChart>{" "}
           <p className="mt-3 text-sm text-soft">
             <KeepWhole>PERM wage requests only, by our check of DOL&apos;s case-status service.</KeepWhole>
