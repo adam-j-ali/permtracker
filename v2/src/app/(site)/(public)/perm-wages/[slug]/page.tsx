@@ -245,7 +245,7 @@ export default async function OccupationPage({
   // no code on file simply has no ladder rather than a wrong one.
   const wageKey = row.code ?? "";
   const socKey = socGroup(row.code);
-  const [stats, dist, near, ladderYears, stateLadders, facets, freshness, workers, h1b, pwdLinks, makeup, coverage] = await Promise.all([
+  const [stats, dist, near, ladderYears, stateLadders, facets, freshness, workers, h1b, pwdLinks, makeup, coverage, ownTimes, timesDoc] = await Promise.all([
     getDisclosureSummary(),
     fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
     comparables({
@@ -276,10 +276,8 @@ export default async function OccupationPage({
     historyMakeup("occupation", slug),
     // Whether the state facets hold every state yet (the builders' markers). A failure only drops the map.
     stateFacetCoverage().catch(softFail("perm-wages/[slug]/page.stateFacetCoverage", NO_COVERAGE)),
-  ]);
-  // Its PERM and wage request waits over the last 12 months, by its SOC group, beside everyone's (built nightly, two
-  // key reads). A failure only drops them.
-  const [ownTimes, timesDoc] = await Promise.all([
+    // Its PERM and wage request waits over the last 12 months, by its SOC group, beside everyone's (built nightly, two
+    // key reads). A failure only drops them.
     getEntityTimes(KIND, slug).catch(softFail("perm-wages/[slug]/page.getEntityTimes", null)),
     getTimesDoc().catch(softFail("perm-wages/[slug]/page.getTimesDoc", null)),
   ]);
