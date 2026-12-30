@@ -79,6 +79,11 @@ it's written, so each run now lists the folders' names and reads only what it ha
 it's about to remove are looked at again first, so one read since the list was made is kept. Every
 LEDGER_FULL_S, for a folder unpacked anew, or with no list to read, everything is read again.
 
+THE FOLDER EVERY RELEASE SHARES (Dec 30 2026). With page-cache.cjs switched on, a copy keeps its pages packed in
+app/page-cache instead of inside its release, so a new release starts with the last one's pages. That folder is capped
+as one more live folder: it gets an even share of the room beside the live copies that still keep pages of their own,
+and all of it once none do. The least used go first there too, whichever release drew them.
+
 Writes /srv/permtracker/health/prune.json, which the health job reports.
 `--dry-run` prints what it would remove and changes nothing.
 """
@@ -98,6 +103,9 @@ HEALTH = "/srv/permtracker/health/prune.json"
 LEDGER = "/srv/permtracker/health/prune-pages.json"
 LEDGER_FULL_S = 6 * 3600
 GB = 1024 ** 3
+# The pages every release shares (page-cache.cjs), under APP; and how old a half-written one is before it's litter.
+SHARED = "page-cache"
+LITTER_S = 3600
 # Per FOLDER. Since Oct 2 2026 every slot runs two copies (<release> and
 # <release>.w2), and both folders of a slot share its role, so the slot's
 # budget is split between them: 30 + 30 GB keeps the live slot's 60 GB. At
@@ -213,6 +221,17 @@ def read(path: str) -> str:
 ROOTS = (("server", "app"), ("server", "route-cache"))
 
 
+def is_shared(folder: str) -> bool:
+    return os.path.basename(folder) == SHARED
+
+
+def layout(folder: str) -> tuple[str, tuple[str, ...]]:
+    """What a folder's report covers, and the parts of it that hold rendered pages."""
+    if is_shared(folder):
+        return folder, (folder,)
+    return os.path.join(folder, ".next", "server"), tuple(os.path.join(folder, ".next", *parts) for parts in ROOTS)
+
+
 def size_of(path: str) -> int:
     try:
         return os.lstat(path).st_size
@@ -246,14 +265,13 @@ def scan(release: str, kept: dict | None = None, now: float | None = None) -> tu
     folder is gone from the new list. A page is what ROOTS hold: one that Next writes anywhere else is counted with
     everything else, so the report shows it (the alarm's UNCOUNTED_GB)."""
     now = time.time() if now is None else now
+    base, roots = layout(release)
     try:
-        unpacked = os.stat(os.path.join(release, "server.js")).st_ctime
+        unpacked = 0 if is_shared(release) else os.stat(os.path.join(release, "server.js")).st_ctime
     except OSError:
         return [], 0, {}
     if not kept or kept.get("unpacked") != unpacked or not 0 <= now - kept.get("full", 0) < LEDGER_FULL_S:
         kept = {"full": now, "pages": {}, "other": {}}
-    base = os.path.join(release, ".next", "server")
-    roots = tuple(os.path.join(release, ".next", *parts) for parts in ROOTS)
     old_pages, old_other = kept["pages"], kept["other"]
     pages: dict[str, list] = {}
     other: dict[str, int] = {}
@@ -370,6 +388,17 @@ def remove(stem: str) -> int:
     return freed + before - tree_size(seg)
 
 
+def sweep_litter(folder: str, others) -> None:
+    """Pages a stopped copy left half written: the shared folder never goes with a release, so nothing else takes them."""
+    for key in [k for k in others if k.endswith(".tmp")]:
+        path = os.path.join(folder, key)
+        try:
+            if not DRY_RUN and time.time() - os.stat(path).st_mtime > LITTER_S:
+                os.remove(path)
+        except OSError:
+            continue
+
+
 def disk_free() -> int:
     return shutil.disk_usage("/").free
 
@@ -452,18 +481,23 @@ def run(kept: dict | None = None) -> int:
         found.append((name, rel, role, pages, sum(size for _u, size, _s in pages), other))
     if standby_only:
         return drop_all(found, free)
+    shared = os.path.join(APP, SHARED)
+    if os.path.isdir(shared):
+        pages, other, kept[SHARED] = scan(shared, kept.get(SHARED))
+        sweep_litter(shared, kept[SHARED]["other"])
+        found.append((SHARED, shared, "live", pages, sum(size for _u, size, _s in pages), other))
     fitted = False
     if free < FREE_FLOOR:
         budgets = TIGHT
     else:
         budgets, fitted = fit(BUDGET, free, sum(f[4] for f in found),
-                              sum(1 for f in found if f[2] == "live"),
+                              sum(1 for f in found if f[2] == "live" and f[3]),
                               sum(1 for f in found if f[2] == "standby"))
     report = {"at": int(time.time()), "freeGB": round(free / GB, 1),
               "tight": budgets is TIGHT, "fitted": fitted,
               "keepFreeGB": round(KEEP_FREE / GB), "releases": []}
     for name, rel, role, pages, total, other in found:
-        base = os.path.join(rel, ".next", "server")
+        base, _roots = layout(rel)
         removed = freed = planned = 0
         # The least `fit` or TIGHT leaves this folder: what it holds above this it can still give back.
         floor = TIGHT[role]

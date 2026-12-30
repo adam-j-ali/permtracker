@@ -70,6 +70,21 @@ def check_order() -> None:
     check(order("prefix /\nnonsense\n", usual) == spread, "a bare / or a malformed line changes nothing")
 
 
+def check_warm_one() -> None:
+    """A page the last release drew is asked for again until this release's own is there, and no longer."""
+    text = SCRIPT.read_text()
+    start = text.index("warm_one(){")
+    fn = text[start:text.index("\n}\n", start) + 3]
+    for answers, want in ((["HIT"], 1), (["STALE", "STALE", "HIT", "HIT"], 3), (["STALE"] * 12, 10)):
+        with tempfile.TemporaryDirectory() as tmp:
+            asked = pathlib.Path(tmp) / "asked"
+            asked.write_text("\n".join(answers) + "\n")
+            stub = f'curl(){{ head -1 "{asked}"; sed -i.b 1d "{asked}"; }}\nsleep(){{ :; }}\n'
+            subprocess.run(["bash", "-c", stub + fn + "warm_one 3001 /perm-queue"], timeout=30, check=True)
+            got = len(answers) - len(asked.read_text().split())
+        check(got == want, f"a page answering {answers[:4]} is asked for {want} times ({got})")
+
+
 def reload_with(pids_before: str, pids_after: str) -> int:
     """The deploy's own reload_nginx(), lifted out and run against stubs."""
     text = SCRIPT.read_text()
@@ -283,6 +298,7 @@ def check_stamp() -> None:
 
 def main() -> int:
     check_order()
+    check_warm_one()
     check_reload()
     check_stop()
     check_room()

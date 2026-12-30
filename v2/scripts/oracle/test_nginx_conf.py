@@ -446,7 +446,7 @@ def run(conf_text: str) -> None:
     check("the mirror target is internal and goes to the second copy",
           "internal;" in locs.get("= /__pt_revalidate_w2", "")
           and "proxy_pass http://permtracker_w2$request_uri;" in locs.get("= /__pt_revalidate_w2", ""))
-    cdn = re.search(r'map "\$upstream_http_cache_control\|\$uri\|\$arg__rsc" \$pt_cdn_cc\s*\{([^}]*)\}', head)
+    cdn = re.search(r'map "\$upstream_http_cache_control\|\$uri\|\$arg__rsc" \$pt_cdn_kept\s*\{([^}]*)\}', head)
     check("the edge label is chosen from the app's label, the path and the navigation-data token", cdn is not None)
     edge = map_label(cdn.group(1) if cdn else "")
     page = "public, s-maxage=2592000, stale-while-revalidate=31536000"
@@ -465,6 +465,13 @@ def run(conf_text: str) -> None:
     check("an address containing 'private' is still stored",
           "stale-while-revalidate=86400" in edge(page, "/perm-employers/private-equity-partners-llc", ""))
     check("an answer with no label is never stored", edge("", "/perm-employers/adobe-inc", "") == "")
+    held = map_label(map_body(head, "pt_cdn_cc")[1])
+    kept = edge(page, "/perm-employers/adobe-inc", "")
+    check("a page the app calls stale is held ten seconds, any other as before",
+          held("STALE", "", kept).startswith("max-age=10,") and {held(x, "", kept) for x in ("HIT", "MISS", "")} == {"$pt_cdn_kept"},
+          f"{held('STALE', '', kept)} {held('HIT', '', kept)}")
+    check("stale navigation data isn't stored, and a private answer never is",
+          held("STALE", "1", kept) == "" and held("HIT", "1", kept) == "$pt_cdn_kept" and held("STALE", "", "") == "$pt_cdn_kept")
     # Navigation data Cloudflare stores carries the tag "rsc", and only that: each deploy drops the tag after it
     # switches, so the build before's payloads can't reach the live page (Sentry 5N, Nov 5 2026).
     # eval_map can't read pt_cdn_cc's quoted values, so the edge label comes from map_label above.

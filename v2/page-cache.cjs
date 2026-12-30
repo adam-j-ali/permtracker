@@ -13,7 +13,8 @@
  * live one serves. Where this release hasn't drawn a page yet, the newest one an EARLIER release drew is served once more
  * while this release draws its own behind it (Next's stale-while-revalidate). Its scripts are still there: the deploy
  * keeps every release's build files for three weeks. A browser that already runs this release must never mix the two, so
- * the page goes out under its own release's id, and such a browser loads it whole (`handedOn`). An earlier page is never handed on when:
+ * the page goes out under its own release's id, and such a browser loads it whole (`handedOn`). An earlier page is never
+ * handed on when:
  *   - the names withheld at their owners' request changed since, or Next did (`terms`);
  *   - its page was refreshed after it was drawn (each copy writes its refreshes down, in REFRESHED);
  *   - it's older than HANDED_ON_DAYS, was drawn before NOTHING_BEFORE, or was anything but a page that answered 200.
@@ -160,6 +161,8 @@ const tagsOf = (entry) => {
   return typeof tags === "string" ? tags.split(",") : [];
 };
 
+/** In a copy's list this stands for every page: its refreshes up to then can't be told apart any more. */
+const EVERY_PAGE = "*";
 const refreshesFile = (copy) => path.join(DIR, REFRESHED, `${copy}.jsonl`);
 const refreshes = new Map(COPIES.map((copy) => [copy, { ino: 0, read: 0, at: new Map() }]));
 
@@ -182,25 +185,39 @@ async function refreshedOn(copy) {
   return seen.at;
 }
 
-/** This copy's own list, without the refreshes too old to matter to any page that may still be handed on. */
+const isLine = (line) => {
+  try {
+    return Array.isArray(JSON.parse(line));
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * This copy's own list, without the refreshes too old to matter to any page that may still be handed on. A list with a
+ * line that can't be read (a copy stopped while writing) starts again from one line that refuses every page so far.
+ */
 async function trimRefreshes() {
   const file = refreshesFile(COPY);
   await mkdir(path.dirname(file), { recursive: true });
   const lines = (await readFile(file, "utf8").catch(() => "")).split("\n").filter(Boolean);
-  const kept = lines.filter((line) => JSON.parse(line)[0] > now() - HANDED_ON_DAYS * DAY_MS);
-  if (kept.length === lines.length) return;
+  const recent = (line) => JSON.parse(line)[0] > now() - HANDED_ON_DAYS * DAY_MS;
+  const kept = lines.every(isLine) ? lines.filter(recent) : [JSON.stringify([now(), EVERY_PAGE])];
+  if (kept.join("\n") === lines.join("\n")) return;
   await writeFile(`${file}.tmp`, kept.map((line) => `${line}\n`).join(""));
   await rename(`${file}.tmp`, file);
 }
 
 let trimmed;
+/** Whether every refresh this process made was written down; once one wasn't, it hands nothing on. */
+let allListed = true;
 
 /** Whether an earlier release's page may be shown once more. */
 async function mayHandOn({ entry, build }, mine) {
   if (build.at >= mine.at || !build.deployment || !mine.deployment || entry.value.kind !== "APP_PAGE" || (entry.value.status ?? 200) !== 200) return false;
   if (typeof entry.cacheControl?.revalidate !== "number") return false;
   if (entry.lastModified < Math.max(NOTHING_BEFORE, now() - HANDED_ON_DAYS * DAY_MS)) return false;
-  const tags = tagsOf(entry);
+  const tags = [...tagsOf(entry), EVERY_PAGE];
   for (const copy of COPIES) {
     const at = await refreshedOn(copy);
     if (tags.some((tag) => (at.get(tag) ?? 0) >= entry.lastModified)) return false;
@@ -238,6 +255,7 @@ class PageCache extends FileSystemCache {
    * the page's, so they stay behind.
    */
   async handedOn(key) {
+    if (!allListed) return null;
     let newest = null;
     for (const slot of SLOTS) {
       const page = await readPacked(slot, key);
@@ -282,9 +300,15 @@ class PageCache extends FileSystemCache {
 
   async revalidateTag(tags, durations) {
     if (PACKED) {
-      // Written first, so no earlier release's page slips in between.
-      await (trimmed ??= trimRefreshes());
-      await appendFile(refreshesFile(COPY), `${JSON.stringify([now(), ...[tags].flat()])}\n`);
+      // Written first, so no earlier release's page slips in between; a list that can't be written never stops a refresh.
+      try {
+        await (trimmed ??= trimRefreshes());
+        await appendFile(refreshesFile(COPY), `${JSON.stringify([now(), ...[tags].flat()])}\n`);
+      } catch (error) {
+        trimmed = undefined;
+        allListed = false;
+        console.error("[page-cache] a refresh couldn't be written down, so no earlier release's page is shown here", error);
+      }
     }
     return super.revalidateTag(tags, durations);
   }

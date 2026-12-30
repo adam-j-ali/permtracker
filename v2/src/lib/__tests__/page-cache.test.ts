@@ -180,6 +180,34 @@ describe("a page an earlier release drew", () => {
     expect(await read(cache(next))).toBeNull();
   });
 
+  it("starts a broken refresh list again, refusing every page drawn before", async () => {
+    await save(cache());
+    fs.mkdirSync(path.join(kept, "refreshed"));
+    fs.writeFileSync(path.join(kept, "refreshed/green.jsonl"), '[1,"_N_T_/x');
+    await soon();
+    await cache(next).revalidateTag("_N_T_/perm-employers/other");
+    expect(fs.readFileSync(path.join(kept, "refreshed/green.jsonl"), "utf8").trim().split("\n")).toHaveLength(2);
+    expect(await read(cache(next))).toBeNull();
+    await soon();
+    await save(cache());
+    expect(await read(cache(next))).not.toBeNull();
+  });
+
+  it("isn't shown when a refresh couldn't be written down, and the refresh still happens", async () => {
+    await save(cache());
+    fs.writeFileSync(path.join(kept, "refreshed"), "a file where the folder goes");
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const later = cache(next);
+    await save(later, ENTRIES.APP_PAGE, key("APP_PAGE", "/perm-employers/own"));
+    await soon();
+    await later.revalidateTag(TAG);
+    expect(said).toHaveBeenCalledOnce();
+    said.mockRestore();
+    expect(await read(later, key("APP_PAGE", "/perm-employers/own"))).toBeNull();
+    fs.rmSync(path.join(kept, "refreshed"));
+    expect(await read(later)).toBeNull();
+  });
+
   it("is still shown when another page was refreshed", async () => {
     await save(cache());
     await soon();
