@@ -37,6 +37,9 @@ import {
   readTimelines,
   readUscisFilingCharts,
   readBorderWaits,
+  readAirportWaits,
+  readImmigrationPrograms,
+  readNextCodes,
   readN400Offices,
   readUscisAsylum,
   readUscisI130,
@@ -53,6 +56,8 @@ import {
   readUscisQuarterlyFigures,
 } from "./figureReads";
 import { logShapeMiss } from "./mcpLog";
+import { SITE_URL } from "@/lib/constants/site";
+import { compact, shortenedWords } from "./compact";
 import { ASSISTANT_TOOLS, operationOf, toolParams, type ToolArgs } from "./mcpTools";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc, type ParamDoc } from "./openapi";
 import { findCases, findGroups, readBulletin, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from "./reads";
@@ -111,7 +116,7 @@ const NEEDS_KEY =
   "This needs a free key. Make one in Settings, under API keys, and connect with it in the Authorization header: https://permtracker.app/settings";
 
 /** Run a read under the caller's limits and turn its answer into tool output. */
-async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>, numbers?: number): Promise<ToolResult> {
+async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, args: ToolArgs, read: () => Promise<ReadResult<unknown>>, numbers?: number): Promise<ToolResult> {
   if (e.keyOnly && caller.kind === "anonymous") return text(NEEDS_KEY, true);
   const refused = await admit(caller, numbers);
   if (refused) return text(refused, true);
@@ -156,7 +161,23 @@ async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () 
   if (!fits.success) {
     logShapeMiss(toolName(e.id), fits.error.issues.slice(0, 3).map((i) => i.path.join(".") || "(the answer itself)").join(", "));
   }
-  return { content: [{ type: "text", text: JSON.stringify(payload, null, 1) }], structuredContent: payload };
+  const short = compact(e.id, payload.data);
+  const sent = short.cuts.length || short.slimmed
+    ? { ...payload, shortened: shortenedWords(short.cuts, wholeAt(e, args), short.slimmed), data: short.data }
+    : { ...payload, data: short.data };
+  return { content: [{ type: "text", text: JSON.stringify(sent) }], structuredContent: sent };
+}
+
+/** The same read at /v1, which answers it whole. */
+function wholeAt(e: EndpointDoc, args: ToolArgs): string {
+  const rest = new URLSearchParams();
+  let path = e.path;
+  for (const [k, v] of Object.entries(args)) {
+    if (v === undefined || v === "") continue;
+    if (path.includes(`{${k}}`)) path = path.replace(`{${k}}`, encodeURIComponent(String(v)));
+    else rest.set(k, String(v));
+  }
+  return `${SITE_URL}/v1${path}${rest.size ? `?${rest}` : ""}`;
 }
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -192,6 +213,9 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getVisaBulletin: (a) => readBulletin(str(a.month)),
   getUscisFilingCharts: () => readUscisFilingCharts(),
   getBorderWaits: (a) => readBorderWaits(str(a.crossing)),
+  getAirportWaits: (a) => readAirportWaits(str(a.airport), str(a.weekday)),
+  getImmigrationPrograms: (a) => readImmigrationPrograms(str(a.program)),
+  getAccountNextCodes: (a) => readNextCodes(str(a.form), str(a.code)),
   getCitizenshipWaits: (a) => readN400Offices({ office: str(a.office), filed: str(a.filed) }),
   searchEmployers: (a) => searchEntities("employer", String(a.q ?? ""), Number(a.limit ?? SEARCH_DEFAULT)),
   getEmployer: (a) => (a.time ? readEntity("employer", String(a.slug ?? ""), str(a.time)) : readEntity("employer", String(a.slug ?? ""))),
@@ -227,7 +251,7 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getSixYearLimit: (a) => readH1bLimit({ start: str(a.start), daysOutside: str(a.daysOutside), permFiled: str(a.permFiled) }),
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa), str(a.time)),
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
-  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
+  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office), visa: str(a.visa) }),
   listRecordLists: () => readRecordLists(),
   searchRecords: (a, caller) =>
     searchRecordList(
@@ -286,7 +310,7 @@ function outputSchema(ops: readonly EndpointDoc[]): StandardSchemaWithJSON {
     properties: {
       source: { type: "string", description: "Who published it." },
       asOf: { type: ["string", "null"], description: "The day it's true for." },
-      page: { type: "string", description: "The page that shows it. Cite it." },
+      page: { type: "string", description: "The page that shows it." },
       data: { type: "object", description: `${shapes} in /v1/openapi.json, or found: false.` },
     },
     required: ["source", "asOf", "page", "data"],
@@ -312,9 +336,8 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         "in its sample of USCIS receipt numbers (estimates with a margin) and the step times it watched, the " +
         "timelines people reported (self-reported, family-based ones apart), and how close its estimates land. " +
         "Also dates and deadlines worked out from a person's own dates (not legal advice). " +
-        "Every answer names its source and the page it came from. Cite that page. Estimates are labelled as " +
-        "estimates and make no promise. " +
-        "To read one employer, law firm or occupation, search for it by name first: the search returns the slug get_perm_record takes.",
+        "Every answer names its source and the page it came from. Estimates are labelled as estimates and make no " +
+        "promise. One employer's, law firm's or occupation's record is held by a slug, which a search by name returns.",
       // Every tool takes a few short strings, so a call's arguments never hold
       // more than a handful of keys. Without a cap a 256 KB body of one big
       // array can exhaust memory during validation (GHSA-46jr-4wx8-v453).
@@ -350,7 +373,7 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         const refusal = sent && listRefusal(sent);
         if (refusal) return text(refusal, true);
         const numbers = sent ? askedNumbers(sent).refs.length : undefined;
-        return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller), numbers);
+        return answer(caller, tool.name, e, args, () => RUNNERS[id]!(args, caller), numbers);
       },
     );
   }

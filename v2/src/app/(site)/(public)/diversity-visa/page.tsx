@@ -15,7 +15,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 import { DIVERSITY_CATEGORY } from "@/lib/consular/issuanceCategories";
 import { diversityBy, issuanceSummary, monthName } from "@/lib/db/visaIssuances";
-import { DV_READ, DV_SOURCES, lastFullFiscalYear } from "@/lib/diversityVisa";
+import { DV_ANSWER, DV_FAQS, DV_SOURCES, lastFullFiscalYear } from "@/lib/diversityVisa";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -45,33 +45,6 @@ export const revalidate = 86400;
 
 const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-const FAQS = [
-  {
-    q: "Is the diversity visa lottery paused?",
-    a: "Visa issuance is. State's update of August 31, 2026 says it has paused all visa issuances to diversity immigrant visa applicants, with no exceptions. Applicants may still submit applications and attend interviews, but no diversity visas will be issued. Visas already issued aren't revoked.",
-  },
-  {
-    q: "Is DV-2027 registration open?",
-    a: `State's instructions page still lists DV-2026 as the newest program, read ${DV_READ}. It lists no DV-2027 registration and no instructions for one.`,
-  },
-  {
-    q: "When does DV-2028 registration open?",
-    a: `State has announced no DV-2028 registration (its instructions page, read ${DV_READ}).`,
-  },
-  {
-    q: "Is my DV number current?",
-    a: `No diversity visas are being issued, and the January 2027 visa bulletin has no diversity section, so there is no cutoff to check (read ${DV_READ}).`,
-  },
-  {
-    q: "Is DV-2026 over?",
-    a: "Yes. Its visas had to be issued by September 30, 2026.",
-  },
-  {
-    q: "Can I still adjust status with a diversity visa inside the United States?",
-    a: "USCIS says the court in Medani v. Trump temporarily set aside its hold on diversity adjustment applications on August 28, 2026. The DV-2026 year ended September 30, 2026 and visas can't be carried over to the next.",
-  },
-];
-
 export default async function DiversityVisaPage() {
   const summary = await issuanceSummary().catch(softFail("diversity-visa.summary", null));
   const year = summary?.newest ? lastFullFiscalYear(summary.newest) : null;
@@ -84,17 +57,16 @@ export default async function DiversityVisaPage() {
     const n = summary!.byMonth[month]?.[DIVERSITY_CATEGORY] ?? 0;
     return { key: month, label: monthName(month), value: n, tip: `${monthName(month)}\n${formatInt(n)} diversity visas issued` };
   });
-  const answer = "No new registration is open. State paused all diversity visa issuances on August 31, 2026, and DV-2026 ended September 30, 2026.";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+      <JsonLdScript schema={getFAQPageSchema(DV_FAQS)} />
       <header>
         <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>Diversity visa lottery</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-          <KeepWhole>{answer}</KeepWhole>
+          <KeepWhole>{DV_ANSWER}</KeepWhole>
         </p>{" "}
         <p className="mt-2 text-sm text-muted-foreground">
           {Object.values(DV_SOURCES).map((s, i) => (
@@ -135,7 +107,7 @@ export default async function DiversityVisaPage() {
         />
       </PageSection>{" "}
       <PageSection id="questions" title="Questions">
-        <FaqList items={FAQS} />
+        <FaqList items={DV_FAQS} />
       </PageSection>{" "}
       {columns.length ? <DataProvenance datasets={["visa-issuances"]} className="mt-10" /> : null}
     </div>

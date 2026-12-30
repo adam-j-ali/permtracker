@@ -10,6 +10,7 @@ import { CASE_TYPES } from "@convex/lib/perm/workVisa";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { TRACKER_FORMS } from "@/lib/uscisFormFaces";
 import coverage from "../../../scripts/data/form_coverage.json";
+import otherForms from "../../../scripts/data/other_forms.json";
 import monthForms from "../../../scripts/data/month_forms.json";
 import reported from "../../../scripts/data/reported_steps.json";
 
@@ -28,13 +29,15 @@ const HAVE: Readonly<Record<Exclude<Need, "account">, ReadonlySet<string>>> = {
   month: new Set(monthForms.forms.map((f) => f.form)),
   shared: new Set([...reported.steps.map((s) => named(s.form)), ...openForms().map((f) => f.form), "I-589"]),
 };
+/** A form kept as a case of its own under the "other" kind: nobody lists it in the form's row. */
+const OTHER_CASES: ReadonlySet<string> = new Set(otherForms.forms.map((f) => f.form));
 
 /** What's wrong with one form's row, one line each. */
 function faults(form: string, row: Row): string[] {
   if (row.case) return WHY.includes(row.case) && !row.gaps && !row.account ? [] : [`${form}: "case" stands alone, with a reason from "why"`];
   const out = (row.account ?? []).filter((k) => !KINDS.has(k)).map((k) => `${form}: no kind of case is called ${k}`);
   for (const need of [...Object.keys(HAVE), "account"] as Need[]) {
-    const have = need === "account" ? Boolean(row.account?.length) : HAVE[need].has(form);
+    const have = need === "account" ? Boolean(row.account?.length) || OTHER_CASES.has(form) : HAVE[need].has(form);
     const reason = row.gaps?.[need];
     if (!have && !reason) out.push(`${form}: no ${need}, and no reason why`);
     if (have && reason) out.push(`${form}: has its ${need} now, so "${reason}" comes out of its gaps`);

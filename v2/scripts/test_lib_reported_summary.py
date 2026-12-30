@@ -195,6 +195,9 @@ def main() -> int:
     check(split == [{"month": "2026-05", "people": 8, "approved": 5, "halfDays": 46},
                     {"month": "2026-06", "people": 11, "approved": 5, "halfDays": None}],
           f"half by day 46 or none; under five people, an old month and a denial are out: {split}")
+    asked = [{"id": f"f{i}", "i129f_filed": f"2026-01-{i + 1:02d}", "i129f_rfe": f"2026-03-{i + 1:02d}"} for i in range(5)]
+    check(next(f for f in rs.summarize(asked, TODAY)["side"] if f["id"] == "own-i129f-rfe")["median"] == 59,
+          "an I-129F's request reads the petition's own days, a post's or a shared timeline's")
     check("i130Months" in rs.summarize(fam, TODAY, basis="family") and "i130Months" not in rs.summarize(fam, TODAY),
           "the split is the family summary's alone")
     check(next(s for s in rs.summarize(fam, TODAY, basis="family")["steps"] if s["id"] == "i130")["median"] == 360,
@@ -208,7 +211,7 @@ def main() -> int:
         "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
         *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")),
         "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-first", "i821-renewal", "i821-bio", "i821-rfe", "i821-denied",
-        "i821d-bio", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-rfe", "i821d-denied", "i730", "wage-redetermination",
+        "i821d-bio", "i821d", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-rfe", "i821d-denied", "i730", "wage-redetermination",
         "wage-director", "wage-balca", "perm-audit-answer", "perm-audit-decision", "perm-reconsideration", "perm-appeal", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied", "i130-interview",
         "consular-notice", "hold-visa", "hold-documents-visa", "visa-passport", *(x["id"] for x in rs.OTHER_FORM_STEPS)]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")

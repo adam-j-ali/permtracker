@@ -88,6 +88,9 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'lcaWages':
       case 'uscisFilingCharts':
       case 'borderWaits':
+      case 'airportWaits':
+      case 'immigrationPrograms':
+      case 'accountNextCodes':
       case 'n400Offices':
       case 'consulates':
       case 'reportedTimelines':

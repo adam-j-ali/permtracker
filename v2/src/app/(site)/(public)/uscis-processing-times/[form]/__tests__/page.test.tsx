@@ -33,6 +33,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getI130Where: async () => [],
   getNetBacklog: async () => [],
   getPendingWorkPermitDays: async () => [],
+  getI765Categories: async () => [],
   getOptQuarters,
   isOfficeRankedForm: (form: string) => form === "N-400" || form === "I-485",
 }));

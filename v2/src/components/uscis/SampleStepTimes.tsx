@@ -11,10 +11,14 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 /** "Received to biometrics", "Biometrics to a decision". */
 export const measureName = (f: Pick<StepTime, "from" | "to">): string => `${STEP_LABEL[f.from]} to ${stepTarget(f.to)}`;
 
-/** Each form's measures that have a figure. */
+/** The steps in the order they happen (STEP_LABEL holds them in the road's order). */
+const STEP_ORDER = Object.keys(STEP_LABEL);
+const byStep = (a: StepTime, b: StepTime) => STEP_ORDER.indexOf(a.from) - STEP_ORDER.indexOf(b.from) || STEP_ORDER.indexOf(a.to) - STEP_ORDER.indexOf(b.to);
+
+/** Each form's measures that have a figure, in the order the steps happen. */
 function measured(doc: StepTimesDoc | null, forms: readonly string[]) {
   return forms
-    .map((form) => ({ form, figs: doc?.figures.filter((f) => f.form === form && f.office === null && f.median !== null) ?? [] }))
+    .map((form) => ({ form, figs: doc?.figures.filter((f) => f.form === form && f.office === null && f.median !== null).sort(byStep) ?? [] }))
     .filter((g) => g.figs.length > 0);
 }
 
@@ -40,12 +44,15 @@ export function SampleStepTimes({
   reported = [],
   forms = STEP_FORMS,
   headingId = "sample-steps-h",
+  premium = false,
 }: {
   doc: StepTimesDoc | null;
   /** People's reported step figures (src/lib/db/reportedSummary.ts), matched by each measure's `reported` id. */
   reported?: readonly StepFigure[];
   forms?: readonly string[];
   headingId?: string;
+  /** The form's receipts include premium cases, which are decided in weeks. */
+  premium?: boolean;
 }) {
   const shown = measured(doc, forms);
   if (!doc || shown.length === 0) return null;
@@ -60,6 +67,9 @@ export function SampleStepTimes({
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {`We began on ${formatAsOf(doc.since)}, so this is measured over ${formatDays(doc.days)} so far: a long step shows once enough weeks pass.`}
         </p>
+      ) : null}{" "}
+      {premium ? (
+        <p className="mt-2 max-w-2xl text-base leading-relaxed">Premium cases count too, and they&apos;re decided far sooner than regular ones.</p>
       ) : null}{" "}
       <div className="mt-5 grid grid-cols-1 gap-6">
         {shown.map(({ form, figs }) => (
@@ -105,9 +115,14 @@ export function SampleStepTimes({
         <Link href="/uscis-case-status" className="link font-bold">
           check your receipt
         </Link>
-        {". The status page rarely names a case's office, so these are every office together, and a form like "}
-        {keepWhole("I-485")}
-        {" mixes employment-based and family cases."}
+        {". The status page rarely names a case's office, so these are every office together."}
+        {shown.some((g) => g.form === "I-485") ? (
+          <>
+            {" The "}
+            {keepWhole("I-485")}
+            {" figures mix employment-based and family cases."}
+          </>
+        ) : null}
       </p>
     </section>
   );

@@ -58,6 +58,7 @@ const USCIS_ABOUT = {
   rfe_rates: "getUscisRfeRates",
   quarterly: "getUscisQuarterlyFigures",
   h1b_limit: "getSixYearLimit",
+  next_codes: "getAccountNextCodes",
 } as const;
 
 const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lookupAnswer" } as const;
@@ -79,19 +80,15 @@ const RECEIPT_STATUS: AssistantTool = {
   example: { receipt: EXAMPLE_RECEIPT },
 };
 
-/** Every record list's key, USCIS's written once: the tool list has a size limit and this grows with each dataset. */
-function listKeys(): string {
-  const prefix = "uscis-";
-  const keys = RECORD_SETS.map((s) => s.key);
-  return [...keys.filter((k) => !k.startsWith(prefix)), `${prefix}(${keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)).join(", ")})`].join(", ");
-}
+/** What the record lists cover, each shelf once. Their keys stay in the catalogue: the tool list has a size limit, and the lists grow with each dataset. */
+const LISTS_COVER = [...new Set(RECORD_SETS.map((s) => s.shelf))].join("; ");
 
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "get_case",
     title: "Get a case by its number",
     description:
-      `${W.getCase} caseNumber for one, caseNumbers for several. A pending PERM case adds its queue place. Not for USCIS receipts${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
+      `${W.getCase} caseNumber for one, caseNumbers for several. A pending PERM case adds its queue place. USCIS receipt numbers aren't DOL case numbers and aren't here.`,
     ops: { getCase: {}, getCases: {} },
     pick: (a) => (a.caseNumbers ? "getCases" : "getCase"),
     words: { caseNumbers: `Up to ${CASE_BATCH_MAX}, comma-separated. Each counts as a call.` },
@@ -112,7 +109,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       to: "Last filing day. Over three months needs an employer or a firm.",
       program: "perm when left out. seasonal is H-2A, H-2B and CW-1 together.",
       state: "The worksite's state, two letters.",
-      city: "The worksite's city. Never alone.",
+      city: "The worksite's city, only beside another filter.",
       decidedFrom: "First decision day, YYYY-MM-DD.",
       decidedTo: "Last decision day.",
       wageMin: "Lowest yearly wage, whole dollars.",
@@ -125,7 +122,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "estimate_decision",
     title: "Estimate a decision date",
     description:
-      `${W.estimateDecision} DOL cases only; for a USCIS form, get_timelines.`,
+      `${W.estimateDecision} DOL cases only; USCIS forms aren't here.`,
     ops: { estimateDecision: {} },
     words: {
       case: "The case's number: G-100-, P-100-, H-300-, H-400- or C-500-.",
@@ -137,7 +134,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_queue",
     title: "Get DOL processing times and the pending queue",
     description:
-      `${W.getQueue} For a USCIS form, use get_uscis_figures.`,
+      `${W.getQueue} USCIS forms aren't here.`,
     ops: { getQueue: {} },
     example: {},
   },
@@ -145,7 +142,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_visa_bulletin",
     title: "Get a visa bulletin",
     description:
-      `${W.getVisaBulletin} Which of the two USCIS accepts is get_uscis_figures with about: filing_charts.`,
+      `${W.getVisaBulletin} Which of the two charts USCIS accepts isn't part of this answer.`,
     ops: { getVisaBulletin: {} },
     words: { month: "YYYY-MM, back to 2005-06. The newest when left out." },
     example: { month: "2026-10" },
@@ -154,7 +151,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "search_perm_records",
     title: "Search employers, firms, occupations and places by name",
     description:
-      `${W.searchNames} get_perm_record takes. ${W.searchGroups} SOC codes: look_up.`,
+      `${W.searchNames} of that record. ${W.searchGroups} SOC codes for a job title aren't looked up here.`,
     ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" }, searchGroups: { kind: "country" } },
     pick: (a) => (isGroupKind(a.kind) ? "searchGroups" : `search${kindOf(a)}s`),
     selector: PERM_KIND,
@@ -165,12 +162,12 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_perm_record",
     title: "Get one PERM record by its slug",
     description:
-      `One record by its slug from search_perm_records: ${W.permRecord} ${W.group} To rank or filter many, use search_records.`,
+      `One record by its slug: ${W.permRecord} ${W.group} Ranking or filtering many records isn't part of it.`,
     ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" }, getGroup: { kind: "country" } },
     pick: (a) => (isGroupKind(a.kind) ? "getGroup" : `get${kindOf(a)}`),
     selector: PERM_KIND,
     words: {
-      slug: "From search_perm_records.",
+      slug: "The slug in a record's page address or in a name search's results.",
       time: "Employers only, counted by whole months: 1, 2, 3, 6 or 12 (months back), 2026-11, 2026-07-01..2026-09-30 or all.",
     },
     example: { kind: "employer", slug: "google-llc" },
@@ -184,7 +181,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     pick: (a) => (a.source === "levels" ? "getWageLevels" : "getLcaWages"),
     selector: { name: "source", required: true, description: "Which wages.", enum: ["lca", "levels"] },
     words: {
-      soc: "The SOC code, from look_up.",
+      soc: "The SOC code, like 15-1252.",
       state: "Two letters. Needed for levels.",
       fiscalYear: "One fiscal year, for lca.",
       area: "One wage area's code, for levels.",
@@ -195,7 +192,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_receipt_sample",
     title: "Get approval shares from our USCIS receipt sample",
     description:
-      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by month received, with evidence requests, cases waiting and the share likely decided 3 to 12 months on. ${W.noWholeReceipt}`,
+      `${W.receiptSample} USCIS's own counts aren't here. by block: every IOE receipt block for a form, or one block's status counts when block is sent. by month: the same by month received, with evidence requests, cases waiting and the share likely decided 3 to 12 months on. ${W.noWholeReceipt}`,
     ops: { getReceiptBlocks: { by: "block" }, getReceiptBlock: { by: "block" }, getReceiptMonths: { by: "month" } },
     pick: (a) => (a.block ? "getReceiptBlock" : a.by === "month" ? "getReceiptMonths" : "getReceiptBlocks"),
     selector: { name: "by", required: false, description: "block when left out.", enum: ["block", "month"] },
@@ -211,7 +208,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. n400: ${W.getCitizenshipWaits}. i130: ${W.getUscisRelatives}. asylum: ${W.getUscisAsylum}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. Each part is dated.`,
+      `USCIS only; DOL's PERM and wage times aren't here. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports aren't in it). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. n400: ${W.getCitizenshipWaits}. i130: ${W.getUscisRelatives}. asylum: ${W.getUscisAsylum}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. next_codes: ${W.getAccountNextCodes} (form, code). Each part is dated.`,
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
@@ -220,7 +217,8 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       time: "For decisions and rfe_rates (whole months): 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
       office: "An office's code like NBC, for processing_times or step_times; a city, for n400.",
       filed: "YYYY-MM, for n400.",
-      visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates.",
+      visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates; o1, l1, e2, tn, p1, r1, student, b2, reentry for processing_times.",
+      code: "An account code, for next_codes.",
       family: `${QUARTERLY_FAMILIES.join(", ")}, for quarterly.`,
       start: "First day in H-1B or L-1, for h1b_limit.",
       daysOutside: "Days abroad, for h1b_limit.",
@@ -232,18 +230,24 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "calculate_date",
     title: "Work out a filing date or deadline",
     description:
-      `${W.calculateDate} H-1B six-year limit: get_uscis_figures (h1b_limit). Decision date: estimate_decision.`,
+      `${W.calculateDate} The H-1B six-year limit and decision dates aren't worked out here.`,
     ops: { calculateDate: {} },
     words: { calculation: "Which date to work out.", values: "key=value pairs joined by &, dates as YYYY-MM-DD." },
     example: { calculation: "perm_filing", values: "determined=2026-03-10&firstStep=2026-04-01&lastStep=2026-05-15" },
   },
   {
     name: "get_consulates",
-    title: "Get consulate lines and border waits",
-    description: `${W.consulates} With crossing: CBP's land border wait.`,
-    ops: { listConsulates: {}, getConsulate: {}, getBorderWaits: {} },
-    pick: (a) => (a.crossing ? "getBorderWaits" : a.slug ? "getConsulate" : "listConsulates"),
-    words: { slug: "One consulate, by its slug in the list.", crossing: "Like peace-arch, or all." },
+    title: "Get consulate lines, border and airport waits, program status",
+    description: `${W.consulates} With crossing: CBP's land border wait. With airport: passport control wait by hour. With program: its status.`,
+    ops: { listConsulates: {}, getConsulate: {}, getBorderWaits: {}, getAirportWaits: {}, getImmigrationPrograms: {} },
+    pick: (a) => (a.program ? "getImmigrationPrograms" : a.airport ? "getAirportWaits" : a.crossing ? "getBorderWaits" : a.slug ? "getConsulate" : "listConsulates"),
+    words: {
+      slug: "One consulate, by its slug in the list.",
+      crossing: "Like peace-arch, or all.",
+      airport: "A code like JFK, or all.",
+      weekday: "Like monday, with airport.",
+      program: "diversity-visa, refugee-admissions, humanitarian-parole or all.",
+    },
     example: { slug: "mumbai" },
   },
   {
@@ -260,7 +264,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "search_records",
     title: "Search the records",
-    description: `Rows or counts from any list here, to filter, rank and compare many. For one current answer, use the tool for it. Without list, the lists and their fields: read that first. Lists, uscis-(a, b) meaning uscis-a and uscis-b: ${listKeys()}.`,
+    description: `Rows or counts from ${RECORD_SETS.length} lists, to filter, rank and compare many. Without list, the answer is every list's key and fields. They cover: ${LISTS_COVER}.`,
     ops: { listRecordLists: {}, searchRecords: {} },
     pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
     words: {
@@ -277,16 +281,16 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_timelines",
     title: "Get the timelines people reported",
     description:
-      `${W.getTimelines} view places: by office, center and consulate. ${W.selfReported} USCIS's own posted times are get_uscis_figures.`,
+      `${W.getTimelines} view places: by office, center and consulate. ${W.selfReported} USCIS's own posted times aren't here.`,
     ops: { getTimelines: {} },
     words: {
       office: "A USCIS office's three-letter code.",
-      consulate: "A consulate's slug, from get_consulates.",
+      consulate: "A consulate's slug, as in its page's address.",
       basis: "employment when left out. Not with consulate.",
       step: "One step's id, from steps or beside, for its figure over any time frame.",
       time: "With step: 1, 2, 3, 6 or 12 (months back), 2026-11, 2026-07-01..2026-09-30 or all.",
       countedBy: "With step: count cases by the day it finished or started.",
-      view: "places: each place's count, middle wait and 9 in 10. Send step, office, center or consulate with it.",
+      view: "places: each place's count, middle wait and 9 in 10. Needs step, office, center or consulate.",
       center: "With view places: a service center, NSC or TSC (Texas).",
     },
     example: { office: "SFV" },

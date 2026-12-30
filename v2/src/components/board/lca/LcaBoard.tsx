@@ -1,3 +1,6 @@
+import { DolYearlySection } from "@/components/board/DolYearlySection";
+import { DOL_YEARLY_DATASET, type DolYearly } from "@/lib/dolYearly";
+import { getDolYearly } from "@/lib/db/dolYearly";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
 
@@ -73,7 +76,11 @@ export interface LcaBoardData {
  * (scripts/test_data_routes.py follows the imports).
  */
 export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaBoardData) => ReactNode } = {}) {
-  const [summary, disclosure] = await Promise.all([getLcaSummary(), getLcaDisclosureSummary()]);
+  const [summary, disclosure, yearly] = await Promise.all([
+    getLcaSummary(),
+    getLcaDisclosureSummary(),
+    getDolYearly().catch(softFail<DolYearly>("lca-cases/board.getDolYearly", {})),
+  ]);
   // The filing months the record holds whole: the check's walk reached only slivers of the months before January 2026.
   const held = chartMonths(summary?.byMonth ?? [], BOARD_SPANS.month);
   const filedFrom = held[0] ? `${held[0].month}-01` : null;
@@ -153,6 +160,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
     ...(reading && (reading.today || reading.last) ? [{ id: "today", label: "Today" }] : []),
     { id: "days", label: "Each day" },
     { id: "wait", label: "How long" },
+    ...(yearly.lca ? [{ id: "dol-years", label: "By year" }] : []),
     ...(cases ? [{ id: "browse", label: "LCAs" }] : []),
   ];
 
@@ -304,6 +312,13 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
               <LcaWaitSection waits={waits} today={today} asOf={asOf} />
             </div>
           </PhonePart>{" "}
+          {yearly.lca ? (
+            <PhonePart shutOn="both" title="DOL's count, year by year" line="LCAs DOL received and certified each fiscal year.">
+              <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
+                <DolYearlySection yearly={yearly} programs={["lca"]} />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           <SectionNext
             label="Next steps after the LCA"
             steps={[
@@ -371,7 +386,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         <>
           <StepBothSources here="/lca-cases" groups={["h1b"]} />{" "}
           <GuidesFor page="/lca-cases" />{" "}
-          <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
+          <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS, DOL_YEARLY_DATASET])]} className="mt-8 border-t-2 border-border pt-4" />
         </>
       }
     />

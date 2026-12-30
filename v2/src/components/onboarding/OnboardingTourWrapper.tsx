@@ -1,7 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { useOnboarding } from "./OnboardingProvider";
-import { OnboardingTour } from "./OnboardingTour";
+
+// The tour and its library are fetched only when a tour runs.
+const OnboardingTour = dynamic(() => import("./OnboardingTour").then((m) => m.OnboardingTour), { ssr: false });
 
 /** The tour for the account's side (the provider's `tourPhases`), started only once the side is known. */
 export function OnboardingTourWrapper() {

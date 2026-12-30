@@ -64,6 +64,11 @@ _IN_HAND = r"(?:\s*(?:was|got))?\s*(?:received|delivered|arrived)"
 _221G = r"221\s*\(?g\b\)?"
 _PAPERS = r"(?:(?:requested|additional|missing)\s*)?(?:documents?|docs?|papers?|paperwork)"
 _SENT = r"(?:sent|submitted|uploaded|emailed|mailed|dropped\s*off)"
+_RFE = r"(?:rfe|request\s+for\s+evidence)"
+_RFE_ISSUED = (_RFE + r"(?:\s*(?:was\s+)?(?:issued|received|sent))?(?:\s*(?:for|on)\s+(?:my\s+|the\s+)?(?:i[- ]?)?(?:140|485|130|129)\b)?"
+               r"(?:\s*(?:date|on))?")
+_RFE_ANSWERED = (r"(?:" + _RFE + r"\s*(?:response|responded|answered|replied)(?:\s*(?:received|submitted|sent))?"
+                 r"|(?:responded|replied|answered)\s+(?:to\s+)?(?:the\s+|my\s+|an?\s+)?(?:medical\s+)?" + _RFE + r")(?:\s*(?:date|on))?")
 # A student's work permits: OPT, and the STEM OPT extension that follows it, each never the other's.
 _OPT = r"(?:(?:post|pre)[- ]?completion\s*|initial\s*)?opt(?:\s*(?:ead|i-?765))?"
 _STEM = r"stem\s*(?:opt)?(?:\s*(?:extension|ext|ead|i-?765))*"
@@ -83,12 +88,16 @@ LABELS = (
     # DOL's request for information on a PERM, and the day it was answered.
     ("perm_rfi_answered", r"rfi\s*(?:response|responded|answered|replied)(?:\s*(?:received|submitted|sent))?" + _ON),
     ("perm_rfi", r"rfi(?:\s*(?:was\s*)?(?:issued|received|sent))?" + _ON),
-    ("pwd_filed", r"pwd\s*(?:filed|filing|submitted|submission|sent|applied)(?:\s*(?:date|on))?"),
-    ("pwd_issued", r"pwd\s*(?:issued|received|approved|determin\w*|came\s*out)(?:\s*(?:date|on))?"),
-    # "RFE response received" is the answer's day as one label, so its "received" is never read as a receipt.
-    ("i140_rfe_answered", r"(?:(?:i[- ]?)?140\s*)?rfe\s*(?:response|responded|answered|replied)"
-                          r"(?:\s*(?:received|submitted|sent))?(?:\s*(?:date|on))?"),
-    ("i140_rfe_issued", r"(?:i[- ]?)?140\s*rfe(?:\s*(?:issued|received))?(?:\s*(?:date|on))?"),
+    ("pwd_filed", r"pwd\s*(?:(?:was|got|has\s+been)\s*)?(?:fil+ed|filing|submitted|submission|sent|applied)(?:\s*(?:date|on))?"),
+    ("pwd_issued", r"pwd\s*(?:(?:was|got|has\s+been)\s*)?(?:issued|received|approved|determin\w*|came\s*out)(?:\s*(?:date|on))?"),
+    # "RFE response received" is the answer's day as one label, so its "received" is never read as a receipt. An
+    # evidence request named with no form is the one form's the post names (`_named_step`), or nobody's.
+    ("i485_rfe_answered", r"(?:(?:i[- ]?)?485|aos)\s*" + _RFE_ANSWERED),
+    ("i485_rfe_issued", r"(?:(?:i[- ]?)?485|aos)\s*" + _RFE_ISSUED),
+    ("i130_rfe_answered", r"(?:i[- ]?)?130\s*" + _RFE_ANSWERED),
+    ("i130_rfe_issued", r"(?:i[- ]?)?130\s*" + _RFE_ISSUED),
+    ("i140_rfe_answered", r"(?:(?:i[- ]?)?140\s*)?" + _RFE_ANSWERED),
+    ("i140_rfe_issued", r"(?:i[- ]?)?140\s*" + _RFE_ISSUED),
     ("i140_receipt", r"(?:i[- ]?)?140\s*(?:filed|filing|receipt|received|rd|submitted|rcvd)(?:\s*(?:date|on))?"),
     ("i140_decided", r"(?:i[- ]?)?140\s*(?:approv\w*|appr)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
     # A family-based case's petition (Dec 14 2026: family cases are in scope, and "I-130 approved" read as nothing).
@@ -99,6 +108,7 @@ LABELS = (
     ("h1b_rfe_answered", r"h-?1b?\s*rfe\s*(?:response|responded|answered|replied)(?:\s*(?:received|submitted|sent))?"
                          r"(?:\s*(?:date|on))?"),
     ("h1b_rfe_issued", r"h-?1b?\s*rfe(?:\s*(?:issued|received))?(?:\s*(?:date|on))?"),
+    ("rfe_issued", _RFE_ISSUED),
     ("h1b_filed", r"h-?1b?\s*(?:(?:transfer|extension|amendment|cap)\s*)?(?:petition\s*)?"
                   r"(?:filed|filing|receipt|received|rd|submitted)(?:\s*(?:date|on))?"),
     ("h1b_decided", r"h-?1b?\s*(?:(?:transfer|extension|amendment|cap)\s*)?(?:petition\s*)?approv\w*"
@@ -135,8 +145,11 @@ LABELS = (
                             r"(?:\s*back)?(?:\s*with\s*(?:the\s*)?visas?)?" + _ON),
     ("us_entry", r"(?:entered|landed\s*in|arrived\s*in|entry\s*(?:to|into))\s*(?:the\s*)?(?:usa?|u\.s\.a?|united\s*states)" + _ON
                  + r"|(?:poe|port\s*of\s*entry)" + _ON),
-    ("nvc_case", r"nvc\s*(?:case\s*(?:created|opened|number(?:\s*received)?)|welcome\s*(?:letter|email)|received|receipt)"
-                 r"(?:\s*(?:date|on))?|welcome\s*(?:letter|email)(?:\s*(?:received|date|on))?"),
+    ("nvc_case", r"nvc\s*(?:case\s*(?:created|opened|number(?:\s*received)?)|received|receipt)(?:\s*(?:date|on))?"),
+    ("nvc_welcome", r"(?:nvc\s*)?welcome\s*(?:letter|email)(?:\s*(?:received|date|on))?"),
+    ("nvc_fees_paid", r"(?:(?:nvc|aos\s*(?:and|&|\+|/)\s*iv|iv)\s*)?fees?\s*(?:(?:was|were)\s*)?(?:paid|payment)(?:\s*(?:date|on))?"
+                      r"|paid\s*(?:the\s*|my\s*|our\s*)?(?:nvc\s*)?fees?(?:\s*(?:date|on))?"),
+    ("ds260_submitted", r"ds-?\s*260(?:\s*(?:was\s*)?(?:submitted|filed|sent|completed))?(?:\s*(?:date|on))?"),
     ("nvc_complete", r"(?:dq(?:'?d)?|documentarily\s*(?:qualified|complete)|nvc\s*(?:dq|complete|completed))"
                      r"(?:\s*(?:date|on))?"),
     ("consular_interview", r"(?:consular|embassy|consulate)\s*interview(?:ed)?(?:\s*(?:date|on))?"
@@ -153,6 +166,8 @@ LABELS = (
                   r"(?:\s*(?:appointment|appt))?(?:\s*\(?(?:attended|completed|done|rescheduled|originally)\)?)?(?:\s*(?:date|on|to|for))?"),
     ("card", r"(?:gc|green\s*card)\s*(?:card\s*)?(?:produced|mailed|delivered|received|is\s*being\s*produced)"
              r"(?:\s*(?:date|on))?"),
+    # "Card was produced": the green card's only in a post about no other card (`_named_step`).
+    ("card_made", r"(?:new\s+)?card\s*(?:(?:was|is|has\s+been)\s*)?(?:being\s+)?(?:produced|mailed)(?:\s*(?:date|on))?"),
     # Events of their own that the merge holds no field for: they take their date, so no other label can, and give
     # nothing. A background check and a silent (timestamp-only) update are never a decision.
     # A receipt notice's paper copy arriving is no step: the receipt has its own day.
@@ -165,6 +180,9 @@ LABELS = (
               r"|(?:stem\s*)?opt(?:\s*ead)?\s*(?:received|start\w*|end\w*|expir\w*|valid\w*|den\w+|card\s*(?:produced|mailed|printed))"),
     ("perm_filed", r"perm\s*(?:filed|filing|submitted|submission|applied)(?:\s*(?:date|on))?"),
     ("perm_decided", r"perm\s*(?:approv\w*|certif\w*)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
+    ("perm_audit_answered", r"audit\s*(?:response|responded|answered|replied|reply)(?:\s*(?:was\s*)?(?:received|submitted|sent|filed))?"
+                            r"(?:\s*(?:date|on))?|responded\s+to\s+(?:the\s+|our\s+)?audit(?:\s*(?:date|on))?"),
+    ("perm_audit_decided", r"audit\s*(?:review\s*)?(?:cleared|decision)(?:\s*(?:date|on))?"),
     ("perm_audit", r"audit(?:ed)?(?:\s*(?:date|received|issued|on))?"),
     ("pd", r"pd|priority\s*date"),
     ("denied", r"not\s*certified|denial(?:\s*date)?|denied(?:\s*(?:date|on))?"),
@@ -354,7 +372,8 @@ SUPPLEMENT_J = re.compile(r"\b(?:form\s+)?(?:i[- ]?)?485\s*[-–]?\s*(?:j\b|\(\s
                           r"|\bsupp?(?:l(?:ement)?)?\.?\s*[-–]?\s*\(?j\b\)?", re.I)
 
 NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit",
-              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete", "opt_filed", "stem_filed", "i539_filed",
+              "i130_receipt", "h1b_filed", "nvc_case", "nvc_complete",
+              "perm_audit_answered", "perm_audit_decided", "opt_filed", "stem_filed", "i539_filed",
               "n400_filed", "i751_filed", "i129f_filed", "o1_filed", "h4_filed", "h4_ead_filed"}
 AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180, "consular_interview": 180,
             "n400_biometrics": 180, "n400_interview": 180, "n400_oath": 180, "i751_biometrics": 180, "i751_interview": 180}
@@ -365,6 +384,11 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("i140_receipt", "i140_decided"), ("i485_receipt", "biometrics"), ("i485_receipt", "i485_decided"),
             ("i485_receipt", "transfer"), ("i485_receipt", "interview"),
             ("perm_filed", "perm_rfi"), ("perm_rfi", "perm_rfi_answered"), ("perm_rfi", "perm_decided"),
+            ("perm_audit", "perm_audit_answered"), ("perm_audit_answered", "perm_audit_decided"),
+            ("i485_receipt", "i485_rfe_issued"), ("i485_rfe_issued", "i485_rfe_answered"),
+            ("i485_rfe_answered", "i485_decided"), ("i130_receipt", "i130_rfe_issued"),
+            ("i130_rfe_issued", "i130_rfe_answered"), ("i130_rfe_answered", "i130_decided"),
+            ("nvc_fees_paid", "nvc_complete"), ("ds260_submitted", "nvc_complete"),
             ("i485j_filed", "i485j_approved"), ("opt_filed", "opt_approved"), ("opt_approved", "opt_card"),
             ("stem_filed", "stem_approved"), ("stem_approved", "stem_card"), ("i539_filed", "i539_approved"),
             # The forms beside the case (read by `_beside`).
@@ -372,7 +396,8 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("n400_filed", "n400_approved"), ("n400_filed", "n400_denied"), ("n400_filed", "n400_oath"),
             ("n400_interview", "n400_oath"), ("n400_approved", "n400_oath"), ("i751_filed", "i751_biometrics"),
             ("i751_filed", "i751_interview"), ("i751_filed", "i751_approved"), ("i751_interview", "i751_approved"),
-            ("i751_filed", "i751_denied"), ("i129f_filed", "i129f_approved"), ("o1_filed", "o1_approved"),
+            ("i751_filed", "i751_denied"), ("i129f_filed", "i129f_approved"), ("i129f_filed", "i129f_rfe"),
+            ("i129f_rfe", "i129f_approved"), ("o1_filed", "o1_approved"),
             ("h4_filed", "h4_approved"), ("h4_ead_filed", "h4_ead_approved"),
             # The H-1B petition, and the family road to a consulate.
             ("h1b_filed", "h1b_rfe_issued"), ("h1b_rfe_issued", "h1b_rfe_answered"), ("h1b_rfe_answered", "h1b_decided"),
@@ -508,6 +533,8 @@ def _targets(label: str, kind: str) -> list[tuple[str, str | None, str | None]]:
         return [("perm_decided", "perm_decision", "approved")]
     if label == "i140_decided":
         return [("i140_decided", "i140_decision", "approved")]
+    if label == "rfe_issued":
+        return []
     if label == "i140_rfe_issued":
         return [("i140_rfe_issued", "i140_rfe", "rfe")]
     if label == "i485_decided":
@@ -642,20 +669,50 @@ def _subject_form(t: str) -> str | None:
     return None
 
 
+# "An RFE for I-130 and I-485" is on two forms: no one form's day.
+_RFE_ON_TWO = re.compile(r"\b(?:rfe|evidence)\b[^.\n]{0,30}\b(?:i[- ]?)?(?:130|140|485)\s*(?:and|&|/|\+)\s*(?:i[- ]?)?(?:130|140|485|765|751)\b", re.I)
+_GREEN_CARD = re.compile(r"\b(?:i[- ]?485|485|aos|gc|green\s*card)\b", re.I)
+# A post naming one of these has another card a bare "card produced" may be.
+_OTHER_CARD = re.compile(r"\b(?:ead|(?:i[- ]?)?(?:765|90|751)|opt|stem|work\s+permit|h[- ]?4|replac\w*|renew\w*)\b", re.I)
+_NOBODYS_RFE = re.compile(r"\b(?:with\s*out|no|not)\s+(?:an?\s+|any\s+)?$|\b(?:people|others|folks|those)\b[^.!?\n]{0,60}$", re.I)
+# Every form an evidence request could be on; only _RFE_HOLDERS have a place for its days.
+_RFE_FORMS = re.compile(r"\b(?:(?:i[- ]?)?(485[- ]?j|140|485|130|129f|129|765|751|131|90|539)|"
+                        r"(supplement[- ]?j|aos|h-?1b|n[- ]?400|ead|opt|stem|niw|prongs?|medical|i[- ]?693))\b", re.I)
+# A medical's request (the I-693) is the I-485's.
+_RFE_HOLDERS = {"medical": "i485", "i693": "i485", "140": "i140", "niw": "i140", "prong": "i140", "prongs": "i140", "485": "i485", "aos": "i485", "130": "i130", "129": "h1b", "h1b": "h1b"}
+
+
+def _rfe_form(label: str, before: str, t: str) -> str | None:
+    """The form an evidence request is on: the one its own words or the words just before them name, else the only one
+    the whole post names; None with two, or with one that has no place for the day."""
+    def names(text):
+        return [re.sub(r"[- ]", "", (m.group(1) or m.group(2)).lower()) for m in _RFE_FORMS.finditer(text)]
+
+    if _RFE_ON_TWO.search(t):
+        return None
+    near = before[-40:]
+    near = near[max(near.rfind(c) for c in ".!?\n") + 1:]
+    found = names(label) or names(near)[-1:] or list(set(names(t)))
+    held = {_RFE_HOLDERS.get(n) for n in found}
+    return held.pop() if len(held) == 1 else None
+
+
 def _named_step(label: re.Match, before: str, t: str, kind: str):
     """The step a label that names its own step gives (`before`: the post's text up to the label). An evidence request
     answered with no form in its label is the I-140's only when the form named right before it is the I-140, or, with
     none there, the post names the I-140 and not the I-485 (a family package's or an I-485's "RFE response received"
     is neither the I-140's nor a receipt): otherwise nothing."""
-    if label.lastgroup == "i140_rfe_answered" and not I140_NAMED.search(label.group(0)):
-        form = _form_before(before)
-        if form is not None:
-            if re.sub(r"[^0-9]", "", form.group(1)) != "140":
-                return None
-        else:
-            nums = {re.sub(r"[^0-9]", "", f.group(1)) for f in FORM_TOKEN.finditer(t)}
-            if "140" not in nums or "485" in nums:
-                return None
+    name = label.lastgroup
+    if name == "card_made":
+        return _targets("card", kind) if _GREEN_CARD.search(t) and not _OTHER_CARD.search(t) else None
+    if "_rfe_" in name and _RFE_ON_TWO.search(t):
+        return None
+    if name == "rfe_issued" or name == "i140_rfe_answered" and not I140_NAMED.search(label.group(0)):
+        form = _rfe_form(label.group(0), before, t)
+        if form is None:
+            return None
+        name = f"{form}_rfe_{'answered' if name.endswith('answered') else 'issued'}"
+        return _targets(name, kind) or None
     return _targets(label.lastgroup, kind) or None
 
 
@@ -688,8 +745,9 @@ def _label_before(t: str, matches: list, i: int, kind: str):
     gap = window[labels[-1].end():]
     if labels[-1].lastgroup == "nvc_complete":
         gap = _DQ_SINCE.sub(" on ", gap)  # "DQ since March 2026": the day it has stood from
-    if not BETWEEN.match(gap):
-        return None
+    if not BETWEEN.match(gap) or "rfe" in labels[-1].lastgroup and (
+            re.search(r"\.\s", gap) or _NOBODYS_RFE.search(window[:labels[-1].start()])):
+        return None  # "got an RFE. 5/11 update" heads the next sentence; "without RFE" and "people who" are no request
     label = labels[-1].lastgroup
     label_at = m.start() - len(window) + labels[-1].start()
     if label not in BARE:
@@ -810,7 +868,7 @@ def _one_filing(old: tuple[str, bool], new: tuple[str, bool]) -> tuple[str, bool
 
 
 PAPER_STEPS = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
-               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
+               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_rfe", "i129f_approved", "o1_filed", "o1_approved",
                "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied", "n400_filed",
                "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath", "h4_filed",
                "h4_approved", "h4_ead_filed", "h4_ead_approved")
@@ -821,9 +879,15 @@ DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decide
              "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
              "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
              # Since Dec 22 2026: DOL's request for information, and the papers beside a case.
-             "perm_rfi", "perm_rfi_answered", *PAPER_STEPS,
+             "perm_rfi", "perm_rfi_answered", *PAPER_STEPS, "i485_rfe_issued", "i485_rfe_answered", "i130_rfe_issued",
+             "i130_rfe_answered", "perm_audit_answered", "perm_audit_decided", "nvc_welcome", "nvc_fees_paid",
+             "ds260_submitted",
              # Since Dec 24 2026: what follows the consulate's interview (AFTER_INTERVIEW).
              "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry")
+# Read since Dec 29 2026: an evidence request on the I-485 or I-130, an audit's answer and end, and the visa center's
+# welcome letter, fee and DS-260.
+LATE_STEPS = ("i485_rfe_issued", "i485_rfe_answered", "i130_rfe_issued", "i130_rfe_answered", "perm_audit_answered",
+              "perm_audit_decided", "nvc_welcome", "nvc_fees_paid", "ds260_submitted")
 CONSULAR_STEPS = ("nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
 # What follows a consulate's interview, read since Dec 24 2026, each day as the post states it.
 AFTER_INTERVIEW = ("consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry")
@@ -835,6 +899,17 @@ AFTER_INTERVIEW_OPEN = True
 # entry read the same and are no green card case's.
 IMMIGRANT_ROAD = re.compile(r"\b(?:nvc|dq(?:'?d)?|ds-?260|immigrant\s*visa|consular\s*processing|(?:ir|cr)-?[1-7]|i-?130)\b", re.I)
 STAMPING = re.compile(r"\b(?:stamping|drop\s*box|ds-?160|non-?\s*immigrant|h-?1b?|h-?4|l-?[12][ab]?|f-?1|j-?1|o-?1|b-?[12]|tn)\b", re.I)
+
+
+def _visa_center(out: dict, text: str) -> dict:
+    """The National Visa Center's steps as the merge holds them: a welcome letter alone is the day the case opened, and
+    a fee is the center's only in an immigrant case's post."""
+    out = dict(out)
+    if "nvc_welcome" in out and "nvc_case" not in out:
+        out["nvc_case"] = out.pop("nvc_welcome")
+    if not IMMIGRANT_ROAD.search(text):
+        out.pop("nvc_fees_paid", None)
+    return out
 
 
 def _after_interview(out: dict, text: str) -> dict:
@@ -852,11 +927,11 @@ def _after_interview(out: dict, text: str) -> dict:
 
 # The steps read since Dec 14 2026: they never vote on whether a post is written date first.
 NEW_STEP_FIELDS = frozenset({"i130_receipt", "i130_decided", "h1b_filed", "h1b_decided", "h1b_rfe_issued",
-                             "h1b_rfe_answered", *CONSULAR_STEPS, *AFTER_INTERVIEW, *PAPER_STEPS})
+                             "h1b_rfe_answered", *CONSULAR_STEPS, *AFTER_INTERVIEW, *PAPER_STEPS, *LATE_STEPS})
 NO_VOTE = NEW_STEP_FIELDS | {"perm_rfi", "perm_rfi_answered"}
 # Steps read since Dec 22 2026 (and AFTER_INTERVIEW, since Dec 24): a day of one that can't be right drops that step alone, never the rest of the post, which
 # was read without it before.
-SPARE_STEPS = (*PAPER_STEPS, *AFTER_INTERVIEW, "perm_rfi", "perm_rfi_answered")
+SPARE_STEPS = (*PAPER_STEPS, *AFTER_INTERVIEW, *LATE_STEPS, "perm_rfi", "perm_rfi_answered")
 
 
 def _without_bad_spares(out: dict) -> dict:
@@ -1067,7 +1142,7 @@ _FIELDS = {
              "denied": "n400_denied", "oath": "n400_oath"},
     "i751": {"filed": "i751_filed", "bio": "i751_biometrics", "interview": "i751_interview", "approved": "i751_approved",
              "denied": "i751_denied"},
-    "i129f": {"filed": "i129f_filed", "approved": "i129f_approved"},
+    "i129f": {"filed": "i129f_filed", "rfe": "i129f_rfe", "approved": "i129f_approved"},
     "o1": {"filed": "o1_filed", "approved": "o1_approved"},
     "opt": {"filed": "opt_filed", "approved": "opt_approved", "card": "opt_card"},
     "stem": {"filed": "stem_filed", "approved": "stem_approved", "card": "stem_card"},
@@ -1078,7 +1153,7 @@ _FIELDS = {
 # A reader label as (form it names or None, step). A label that names another petition isn't here, so it stays as read.
 _STEP_OF = {"filed": "filed", "received": "filed", "decided": "approved", "denied": "denied", "biometrics": "bio",
             "interview": "interview", "interview_notice": "notice", "ead": "approved", "card": "card", "oath": "oath",
-            "oath_notice": "oath_notice", "noa2": "approved", "card_in_hand": "card"}
+            "oath_notice": "oath_notice", "noa2": "approved", "card_in_hand": "card", "rfe_issued": "rfe"}
 _NAMED_STEP = {f"{f}_{s}": (f, s) for f in ("opt", "stem") for s in ("filed", "approved", "card")}
 _NAMED_STEP.update({"i539_filed": ("i539", "filed"), "i539_approved": ("i539", "approved")})
 # A post's own words on how an H-4 work permit went in (convex/lib/communityTimeline.ts h4EadRoute's two answers).
@@ -1215,6 +1290,10 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
                     form = (near[-1][1] if near else before[-1] if before else context)
             else:
                 continue
+            if step == "rfe" and (form != "i129f" or len(re.findall(r"\brfes?\b", t[start:m.start()], re.I)) > 1):
+                # Only the I-129F has a place here for its request. A line naming it twice before the day can't say
+                # whether the day is the request's or its answer's arrival.
+                continue
             if form == "opt" and whole == "stem":
                 form = "stem"  # "Stem Opt" cut at the window: the post names no other OPT
             if form not in _BESIDE:
@@ -1228,7 +1307,7 @@ def _beside(t: str, matches: list, posted: dt.date, order: str) -> tuple[set[int
                 step = "notice"  # "We scheduled an appointment": the account's own line, dated the day it was sent
             if form == "h4" and ("h4ead" in line_forms or step == "approved" and label == "ead"):
                 form = "h4ead"
-            if form == "i129f" and (step not in ("filed", "approved") or step == "approved" and not _PETITION.search(words)):
+            if form == "i129f" and (step not in ("filed", "rfe", "approved") or step == "approved" and not _PETITION.search(words)):
                 continue  # its consulate steps are the consulate's, and a bare "K-1 approved" is as often the visa
             # A notice is its own step's day only while that step is still ahead.
             if form == "h4" and "h4ead" in {f for _p, f in _forms_in(t)} and not re.search(r"ext|539|status", words, re.I):
@@ -1413,7 +1492,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str, partial: bool =
             if decision_field and not put(decision_field, decision):
                 return None
 
-    out = _after_interview({**out, **beside}, t)
+    out = _visa_center(_after_interview({**out, **beside}, t), t)
     # The day an interview was scheduled is the interview only while it's still ahead of the post.
     notice = out.pop("interview_notice", None)
     if notice and "interview" not in out and len(notice) == 10 and dt.date.fromisoformat(notice) > posted:
@@ -1559,6 +1638,10 @@ def own_form(text: str, posted: dt.date, order: str) -> dict | None:
         return None
     got = read_post(said, posted, "mixed", order, partial=True) or {}
     days = {new: got[old] for old, new in _OWN_FIELDS.items() if got.get(old) and new in _OWN_DAYS[code]}
+    if "form_rfe" in _OWN_DAYS[code] and re.search(_RFE, text, re.I):
+        asked = read_post(re.sub(words, "I-140", text, flags=re.I), posted, "mixed", order, partial=True) or {}
+        if asked.get("i140_rfe_issued"):
+            days["form_rfe"] = asked["i140_rfe_issued"]
     if not days:
         return None
     return {"form_code": code, **({"form_class": cls} if cls else {}), **days}

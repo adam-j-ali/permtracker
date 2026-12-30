@@ -116,6 +116,108 @@ export function pendingTotals(ranges: readonly [string, number, number][]): { al
   };
 }
 
+/** The categories most I-765s are filed under, as readers call them, by USCIS's file codes. A code with no name here shows USCIS's words. */
+const I765_NAMES: Readonly<Record<string, string>> = {
+  A02: "Temporary resident under the 1986 legalization law",
+  A03: "Refugee",
+  A04: "Paroled as a refugee",
+  A05: "Granted asylum",
+  A06: "K-1 fiancé(e) or K-2 child",
+  A07: "Parent or child of a NATO or international organization immigrant (N-8 or N-9)",
+  A08: "Citizen of a Pacific island state",
+  A09: "K-3 or K-4 spouse or child",
+  A10: "Withholding of removal",
+  A11: "Deferred enforced departure",
+  A12: "Temporary protected status (TPS)",
+  A13: "Family unity voluntary departure",
+  A14: "LIFE Act spouse or child of a green card holder",
+  A15: "V visa spouse or child of a green card holder",
+  A16: "T visa holder",
+  A17: "Spouse of an E-1 or E-2 worker",
+  A18: "Spouse of an L-1 worker",
+  A19: "U visa holder",
+  A20: "Family of a U visa holder",
+  C01: "Family of a foreign government official (A-1 or A-2)",
+  C02: "E-1 family of Taiwan's representative office",
+  C031: "Student practical training",
+  C032: "Student with an international organization",
+  C033: "Student with severe economic hardship",
+  C03A: "OPT before graduating",
+  C03B: "OPT after graduating",
+  C03C: "STEM OPT extension",
+  C04: "Family of an international organization's staff",
+  C05: "Spouse or child of an exchange visitor (J-2)",
+  C06: "M-1 student practical training",
+  C07: "Family of a NATO member",
+  C08: "While an asylum case is pending",
+  C09: "With an I-485 (green card application) pending",
+  C09P: "With an I-485 pending, with advance parole",
+  C10: "While cancellation of removal or NACARA is pending",
+  C11: "Parole",
+  C12: "Voluntary departure granted",
+  C14: "Deferred action",
+  C16: "Registry application pending",
+  C16P: "Registry application pending, with advance parole",
+  C171: "Household employee of a visitor or worker",
+  C172: "Household employee of a US citizen",
+  C173: "Employee of a foreign airline",
+  C18: "Order of removal, under supervision",
+  C19: "While a TPS application is pending",
+  C20: "Legalization application under section 210",
+  C21: "Witness or informant (S visa)",
+  C22: "Legalization application under section 245A",
+  C24: "LIFE Act legalization applicant",
+  C25: "Family of a T visa holder",
+  C26: "H-4 spouse of an H-1B worker",
+  C27: "Abused spouse of a nonimmigrant",
+  C28: "Abused spouse of an E visa holder",
+  C29: "Abused spouse of a G visa holder",
+  C30: "Abused spouse of an H visa holder",
+  C31: "Approved VAWA petition",
+  C33: "DACA",
+  C35: "Employment green card approved, visa not yet available",
+  C36: "Family of an approved employment green card petition",
+  C37: "Northern Mariana Islands long-term resident applicant",
+  C40: "While a T visa application is pending",
+  NONE: "No category given",
+};
+
+/** "(c)(9)", the category as USCIS's forms write it, from its file code ("C09"); null for a code that isn't one. */
+export function i765CategoryCode(code: string): string | null {
+  const [, letter, number, sub] = /^([AC])(\d{2})([ABC])?$/.exec(code) ?? [];
+  if (!letter || !number) return null;
+  return `(${letter.toLowerCase()})(${Number(number)})${sub ? `(${sub})` : ""}`;
+}
+
+export const i765CategoryName = (code: string, description: string): string => I765_NAMES[code] ?? description;
+
+const U_T_VAWA = "/guides/how-many-u-t-and-vawa-petitions-are-approved";
+const OPT = "/opt-tracker";
+
+/** The category's own road or guide on this site, where there is one. */
+export const I765_LINKS: Readonly<Partial<Record<string, string>>> = {
+  A03: "/refugee-admissions",
+  A04: "/refugee-admissions",
+  A12: "/tps",
+  A16: U_T_VAWA,
+  A19: U_T_VAWA,
+  A20: U_T_VAWA,
+  C03A: OPT,
+  C03B: OPT,
+  C03C: OPT,
+  C08: "/tools/asylum-clock",
+  C09: "/guides/ead-and-advance-parole-timelines",
+  C11: "/humanitarian-parole",
+  C19: "/tps",
+  C25: U_T_VAWA,
+  C26: "/h-4-visa",
+  C31: U_T_VAWA,
+  C33: "/daca",
+  C35: "/visa-bulletin",
+  C36: "/visa-bulletin",
+  C40: U_T_VAWA,
+};
+
 /** The (c)(3) categories an OPT student files under, as USCIS's I-765 file codes them, the most used first. */
 export const OPT_KINDS = [
   { code: "C03B", label: "OPT after graduating" },

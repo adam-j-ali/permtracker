@@ -29,6 +29,7 @@ import time
 from typing import NamedTuple
 
 import lib_asylum_posts as asylum_posts
+import lib_protection_posts as protection_posts
 import lib_listed_timelines
 import lib_posts
 import lib_reported_cases as rc
@@ -538,6 +539,8 @@ def _other_form(form_id: str, r: dict) -> dict:
     existing = form_id if form_id in ("i129f", "i730") else "o1" if kind == "o1" else "i539" if kind else None
     if existing:
         out |= {f"{existing}_filed": r.get("filedOn"), f"{existing}_approved": r.get("approvedOn")}
+        if existing == "i129f":
+            out["i129f_rfe"] = r.get("rfeOn")
         if kind:
             out |= ({"o1_premium": out["form_premium"]} if kind == "o1" else {"i539_kind": kind, "i539_premium": out["form_premium"]})
     return out
@@ -874,6 +877,14 @@ def quiet_cases(cases: list[dict]) -> list[dict]:
     return [c["figures"] for c in cases if not c["adds_nothing"] and not steps.listed(c)]
 
 
+def read_protection_posts(db) -> list[dict]:
+    """What people's posts say of their own TPS or DACA cases; none while the switch is off."""
+    from lib_db import query_dicts
+    if not protection_posts.OPEN or not table_exists(db, protection_posts.TABLE):
+        return []
+    return query_dicts(db, f"SELECT {', '.join(protection_posts.COLUMNS)} FROM {protection_posts.TABLE}")  # nosemgrep: constant names
+
+
 def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
                  events: list[dict] | None = None, silent: list[dict] | None = None,
                  details: list[dict] | None = None) -> dict[str, str]:
@@ -1050,7 +1061,9 @@ def build(a: argparse.Namespace) -> int:
             lib_listed_timelines.write(db, columns, listed)
         elif shared is not None:  # the site sends none while the search is closed: nothing stays behind
             lib_listed_timelines.drop(db)
-        bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent, details)
+        # Posts about TPS or DACA join the totals alone, after the rows are written: they are never a case of their own.
+        posted = protection_posts.counted(cases, read_protection_posts(db))
+        bodies = summary_rows(cases + posted, dt.date.fromisoformat(et_today()), reports, events, silent, details)
         if asylum is not None:
             import lib_reported_summary as rs
             totals = rs.asylum_view(asylum_posts.joined(asylum, read_asylum_posts(db)), dt.date.fromisoformat(et_today()), stored_summary(db, ASYLUM_TOTALS))

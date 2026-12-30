@@ -16,6 +16,7 @@ interface CodeCount {
 }
 const FORMS = table.forms as Record<string, { people: number; codes: Record<string, CodeCount> }>;
 
+export const NEXT_CODES_DAY = table.asOf;
 export const NEXT_CODES_AS_OF = longDate(table.asOf) ?? table.asOf;
 
 /** Our reading of the code that comes with an approval: people post most when it lands, so the count holds too many. */
@@ -27,6 +28,10 @@ export interface NextCode {
   /** The people who shared the code on this form, and what came after it for how many of them, the most common first. */
   people: number;
   rows: { label: string; when?: string; people: number }[];
+  /** The same followers as counted: each code, its people and the typical days between the two. */
+  after: CodeCount["next"];
+  /** The people whose newest code is still this one. */
+  stillNewest: number;
   /** Whether the approval code is among them, which people share more than the rest. */
   overcounted: boolean;
 }
@@ -46,6 +51,8 @@ export function nextCode(form: string | null | undefined, code: string | null | 
     lead: waiting ? "Often nothing yet" : top!.people * 2 > c.people ? `Usually ${named(top!.code)}, ${later(top!.days)}` : "It varies",
     people: c.people,
     rows: waiting ? [{ label: "Nothing newer yet", people: c.newest }, ...rows] : rows,
+    after: c.next,
+    stillNewest: c.newest,
     overcounted: c.next.some((n) => n.code === OVERCOUNTED),
   };
 }

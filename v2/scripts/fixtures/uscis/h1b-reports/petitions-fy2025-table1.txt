@@ -1,0 +1,26 @@
+Table 1. Number of H-1B Petitions Filed and Number Approved by Quarter,
+FY 2021- FY 2025
+Petitions Filed4
+or Fiscal Year Oct to Dec Jan to Mar Apr to Jun Jul to Sep FY Total
+Petitions Approved5
+Petitions Filed 2021 61,478 77,637 161,628 97,526 398,269
+Petitions Filed 2022 89,640 94,657 197,731 92,273 474,301
+Petitions Filed 2023 68,885 72,194 151,149 94,356 386,584
+Petitions Filed 2024 79,436 81,846 170,072 95,737 427,091
+Petitions Filed 2025 80,913 81,948 200,687 93,177 456,725
+Petitions Approved 2021 89,713 80,600 115,143 121,615 407,071
+Petitions Approved 2022 92,458 106,222 120,183 123,180 442,043
+Petitions Approved 2023 99,805 77,555 96,886 112,094 386,340
+Petitions Approved 2024 87,018 89,872 102,409 120,103 399,402
+Petitions Approved 2025 47,821 75,515 102,987 101,862 328,185
+4 Beginning in FY 2020, only petitions filed during a given fiscal year are counted in the number of petitions filed.
+This differs from prior year reports, which reported data that were current at the time that the database was queried.
+5 These figures represent all approved petitions during the respective fiscal year, irrespective of whether the petition
+was filed in the same or in a previous fiscal year. Data on case decisions are based on the first adjudicative decision
+made to approve or deny a petition. Subsequent actions taken on individual cases, such as on an appeal or
+revocation, are excluded. This method may differ from reported data for years prior to FY 2021 in previous reports,
+which identified the approval or denial status of a petition based on the most recent decision made on the petition at
+the time that the data was generated. This updated approach allows for greater consistency across USCIS data
+sources including the H-1B Employer Data Hub.
+4
+

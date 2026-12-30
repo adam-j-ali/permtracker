@@ -9,6 +9,7 @@
  * a page. Usernames, names and receipt numbers never reach this site. Everything but a reviewed timeline is unchecked,
  * so a page says where each case came from.
  */
+import { andWords } from "@convex/lib/format";
 import { spreadOf } from "@convex/lib/spread";
 import { sheetFor, SHEETS } from "./communitySheets";
 
@@ -113,8 +114,7 @@ export function casesByKind(groups: readonly { sources: readonly string[]; cases
 
 /** "the San Fernando Filers sheet, Reddit and Telegram". */
 export function reportedIn(sources: readonly string[]): string {
-  const names = sources.map(sourceName);
-  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return andWords(sources.map(sourceName));
 }
 
 /** Every source the cases came from, each once, the sheets first and then in the order they appear. */

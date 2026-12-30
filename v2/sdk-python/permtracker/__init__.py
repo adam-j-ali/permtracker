@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional, Sequence
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated",
                   "receipt.status_changed", "receipt_block.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
@@ -226,6 +226,18 @@ class PermTracker:
         """CBP's waits at the land crossings; with a crossing, every lane, the usual wait today and those nearby."""
         return self.get("/border-waits", {"crossing": crossing})
 
+    def airport_waits(self, airport: Optional[str] = None, weekday: Optional[str] = None) -> Answer:
+        """CBP's passport control waits: every airport, or one with its usual wait by arrival hour."""
+        return self.get("/airport-waits", {"airport": airport, "weekday": weekday})
+
+    def programs(self, program: Optional[str] = None) -> Answer:
+        """Where the diversity visa, refugee admissions and humanitarian parole programs stand."""
+        return self.get("/programs", {"program": program})
+
+    def account_next_codes(self, form: Optional[str] = None, code: Optional[str] = None) -> Answer:
+        """What usually came next in other people's USCIS accounts after a code."""
+        return self.get("/uscis/next-codes", {"form": form, "code": code})
+
     def uscis_charts(self) -> Answer:
         """Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice
         states."""
@@ -292,10 +304,10 @@ class PermTracker:
         office unless office."""
         return self.get("/uscis/step-times", {"form": form, "office": office})
 
-    def processing_times(self, form: Optional[str] = None, office: Optional[str] = None) -> Answer:
+    def processing_times(self, form: Optional[str] = None, office: Optional[str] = None, visa: Optional[str] = None) -> Answer:
         """USCIS's posted processing times: every form unless form, every office unless office (with one, each time's
-        history)."""
-        return self.get("/uscis/processing-times", {"form": form, "office": office})
+        history). With visa (l1, tn, o1 and the like), one visa class's rows alone."""
+        return self.get("/uscis/processing-times", {"form": form, "office": office, "visa": visa})
 
     def n400_offices(self, office: Optional[str] = None, filed: Optional[str] = None) -> Answer:
         """The N-400 at each field office, or one; with a filing month (YYYY-MM), when everyone who filed then is likely

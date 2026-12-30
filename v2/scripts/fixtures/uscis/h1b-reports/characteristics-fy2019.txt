@@ -1,0 +1,469 @@
+Table 4A. H-1B Petitions Approved by Place of Birth of Beneficiary and Type of Petition
+(Number): FYs 2019 and 2018
+All Beneficiaries Initial Employment Continuing Employment
+Place of Birth FY 2019 FY 2018 FY 2019 FY 2018 FY 2019 FY 2018
+Number Number Number Number Number Number
+Total 388,403 332,358 138,927 93,615 249,476 238,743
+India 278,491 243,994 79,423 51,353 199,068 192,641
+China, People's Republic Of 50,609 39,700 25,490 18,025 25,119 21,675
+Canada 4,615 3,273 2,916 1,802 1,699 1,471
+Korea, Republic of 3,476 3,195 1,990 1,678 1,486 1,517
+Mexico 2,936 1,966 1,866 1,010 1070 956
+Philippines 2,707 2,568 1203 970 1,504 1,598
+Taiwan 2,637 2,124 1,624 1,134 1,013 990
+United Kingdom 1,910 1,603 1,106 730 804 873
+Brazil 1,902 1,414 1,171 793 731 621
+Pakistan 1,766 1,509 934 734 832 775
+France 1,691 1,384 959 634 732 750
+Iran 1,513 1,287 1070 830 443 457
+Nepal 1,407 1,207 780 597 627 610
+Germany 1,305 1,062 765 515 540 547
+Turkey 1,279 1,164 728 599 551 565
+Italy 1,126 985 643 532 483 453
+Japan 1,118 1,020 577 443 541 577
+Russia 1,107 929 630 430 477 499
+Spain 1,069 849 625 461 444 388
+Colombia 1,045 870 596 424 449 446
+Other countries 24,694 20,255 13,831 9,921 10,863 10,334
+Note: Places of birth are ranked based on FY 2019 data.
+7
+Table 4B. H-1B Petitions Approved by Place of Birth of Beneficiary and Type of Petition
+(Percent): FYs 2019 and 2018
+All Beneficiaries Initial Employment Continuing Employment
+Place of Birth FY 2019 FY 2018 FY 2019 FY 2018 FY 2019 FY 2018
+Percent Percent Percent Percent Percent Percent
+Total ------ ------ ------ ------ ------ ------
+Place of Birth 100 100 100 100 100 100
+India 71.7 73.4 57.2 54.9 79.8 80.7
+China, People's Republic
+13.0 11.9 18.3 19.3 10.1 9.1
+Of
+Canada 1.2 1.0 2.1 1.9 0.7 0.6
+Korea, Republic of 0.9 1.0 1.4 1.8 0.6 0.6
+Mexico 0.8 0.6 1.3 1.1 0.4 0.4
+Philippines 0.7 0.8 0.9 1.0 0.6 0.7
+Taiwan 0.7 0.6 1.2 1.2 0.4 0.4
+United Kingdom 0.5 0.5 0.8 0.8 0.3 0.4
+Brazil 0.5 0.4 0.8 0.8 0.3 0.3
+Pakistan 0.5 0.5 0.7 0.8 0.3 0.3
+France 0.4 0.4 0.7 0.7 0.3 0.3
+Iran 0.4 0.4 0.8 0.9 0.2 0.2
+Nepal 0.4 0.4 0.6 0.6 0.3 0.3
+Germany 0.3 0.3 0.6 0.6 0.2 0.2
+Turkey 0.3 0.4 0.5 0.6 0.2 0.2
+Italy 0.3 0.3 0.5 0.6 0.2 0.2
+Japan 0.3 0.3 0.4 0.5 0.2 0.2
+Russia 0.3 0.3 0.5 0.5 0.2 0.2
+Spain 0.3 0.3 0.4 0.5 0.2 0.2
+Colombia 0.3 0.3 0.4 0.5 0.2 0.2
+Other countries 6.4 6.1 10.0 10.6 4.4 4.3
+Notes: Places of birth are ranked based on FY 2019 data.
+Sum of the percent may not add to 100 due to rounding.
+8
+Section 3.3 – Distribution of petitions by age
+Table 5 shows the age distribution of the H-1B beneficiaries in FY 2019 by type of petition. At
+the time their petitions were approved, 62.4 percent of workers granted H-1B status during
+FY 2019 were between 25 and 34 years of age. Of initial beneficiaries, 53.4 percent were under
+age 30, compared with 19.93 percent of continuing beneficiaries under age 30.
+Table 5. H-1B Petitions Approved by Age of Beneficiary at Time of Approval
+and by Type of Petition: FY 2019
+All Initial Continuing
+Age Percent Percent Percent
+Beneficiaries Employment Employment
+Total 388,403 138,927 249,476
+Age known 388,314 100 138,889 100 249,425 100
+Under 20 7 0.0 6 0.0 1 0.0
+20-24 12,157 3.1 11,099 8.0 1,058 0.4
+25-29 111,712 28.8 63,064 45.4 48,648 19.5
+30-34 130,692 33.7 36,598 26.6 94,094 37.7
+35-39 90,882 23.4 18,461 13.3 72,421 29.0
+40-44 31,354 8.1 6,211 4.5 25,143 10.1
+45-49 7,987 2.1 2,125 1.6 5,862 2.4
+50-54 2,277 0.6 796 0.6 1,481 0.6
+55-59 851 0.2 355 0.3 496 0.2
+60-64 264 0.1 108 0.1 156 0.1
+65 and over 131 0.0 66 0.1 65 0.0
+Age unknown 89 ----- 38 ----- 51 -----
+Notes: Anyone reported as under 16 years old and not a fashion model was assumed to be of unknown age.
+Age of beneficiary is calculated based on the date the petition was approved.
+Sum of the percent may not add to 100 due to rounding.
+Percentages shown in the table are based on the total number of approved petitions with known ages.
+Section 3.4 – Distribution of petitions by education
+Tables 6 and 7 show the highest level of education achieved by the beneficiaries at the time of
+filing the petition. Employers are asked to provide the highest degree (domestic or foreign)
+when completing the H-1B petition, but not training or experience deemed equivalent to a
+degree. The reporting of a domestic or foreign degree is not required in a standard format on
+USCIS or DOL forms. However, in nearly all cases, the petitioning employer provides the
+information in supporting documentation. For degrees earned outside the United States, the
+employer usually supplies a credential evaluation stating that the foreign degree is “equivalent
+to” a particular U.S. degree. USCIS does not maintain separate data regarding whether the
+degree was earned in the United States or abroad. (Data on beneficiaries with U.S. advanced
+degrees has been available since May 2005.)
+9
+The breakdown of the highest level of education achieved by H-1B beneficiaries shifted to
+upward trend towards master’s degree in recent years. As shown in Table 6, 36 percent of all
+H-1B petitions approved for workers in FY 2019 reported that the highest degree achieved by
+beneficiary was the equivalent of a bachelor’s degree, 54 percent a master’s degree, 8 percent a
+doctorate, and 3 percent a professional degree.
+Table 6. Percent of H-1B Petitions Approved by Level of Education:
+FYs 2016-2019
+Level of Education FY 2016 FY 2017 FY 2018 FY 2019
+Education known 100 100 100 100
+Less than a Bachelor's degree 1 1 0 0
+Bachelor's degree 44 45 37 36
+Master's degree 45 44 52 54
+Doctorate degree 7 7 7 8
+Professional degree 3 3 3 3
+Note: Sum of percent may not add to 100 due to rounding.
+Table 7. H-1B Petitions Approved by Level of Education of Beneficiary
+and Type of Petition: Fiscal Year 2019
+All Initial Continuing
+Level of Education Beneficiaries Percent Employment Percent Employment Percent
+Total 388,403 138,927 249,476
+Education known 388,359 100 138,917 100 249,442 100
+No high school diploma 23 0.0 14 0.0 9 0.0
+High school graduate 80 0.0 35 0.0 45 0.0
+Less than 1 year of college credit 10 0.0 4 0.0 6 0.0
+1 or more years of college credit, no
+132 0.0 57 0.0 75 0.0
+diploma
+Associate's degree 113 0.0 38 0.0 75 0.0
+Bachelor's degree 137,869 35.5 40,306 29.0 97,563 39.1
+Master's degree 207,970 53.6 78,373 56.4 129,597 52.0
+Doctorate degree 29,444 7.6 15,248 11.0 14,196 5.7
+Professional degree 12,718 3.3 4,842 3.5 7,876 3.2
+Education unknown 44 ----- 10 ----- 34 -----
+Notes: Sum of the percent may not add to 100 due to rounding.
+Percentages shown in the table are based on the number of approved petitions with known levels of
+education.
+10
+Section 3.5 – Distribution of petitions by occupation
+Occupational Category
+Tables 8A and 8B show the distribution of beneficiaries by occupational category for FYs 2019
+and 2018. The category of computer-related occupations was the largest occupational category
+in 2019 and 2018; its share of total petitions approved was 66.1 percent in FY 2019. The
+corresponding shares for initial employment and continuing employment in computer-related
+occupations were 56.3 and 71.6 percent, respectively. The top 10 occupational categories
+representing 98.7 percent of all beneficiaries had more continuing employment than initial
+employment beneficiaries.
+The number of H-1B petitions approved for workers in computer-related occupations increased
+by 16.3 percent from 220,310 in 2018 to 256,226 in 2019. The number of H-1B petitions
+approved for all other known occupation groups increased by 18 percent from 111,242 in 2018 to
+131,266 in 2019.
+11
+Table 8A. H-1B Petitions Approved by Major Occupation Group of Beneficiary and Type
+of Petition (Number): Fiscal Years 2019 and 2018
+Continuing
+All Beneficiaries Initial Employment
+Employment
+Occupational Category FY 2019 FY 2018 FY 2019 FY 2018 FY 2019 FY 2018
+Number Number Number Number Number Number
+Total 388,403 332,358 138,927 93,615 249,476 238,743
+Occupation known 387,492 331,552 138,541 93,349 248,951 238,203
+Computer-Related Occupations 256,226 220,310 78,003 48,017 178,223 172,293
+Occupation in Architecture, Engineering, and
+39,070 32,657 17,791 11,952 21,279 20,705
+Surveying
+Occupations in Administrative Specializations 22,125 20,436 9,755 7,548 12,370 12,888
+Occupations in Education 19,850 16,023 10,002 8,679 9,848 7,344
+Occupations in Medicine and Health 15,233 12,965 5,763 4,771 9,470 8,194
+Occupations in Mathematics and Physical Sciences 11,642 9,277 5,855 4,079 5,787 5,198
+Occupations in Life Sciences 6,334 4,728 3,253 2,362 3,081 2,366
+Managers and Officials N.E.C.* 4,618 4,355 1,814 1,292 2,804 3,063
+Miscellaneous Professional, Technical, and
+4,162 3,596 1,847 1,349 2,315 2,247
+Managerial Occupations
+Occupations in Social Sciences 3,665 3,286 1,938 1,497 1,727 1,789
+Occupations in Art 2,209 1,868 1,157 799 1,052 1,069
+Occupations in Law and Jurisprudence 1,344 1,160 818 597 526 563
+Occupations in Writing 460 353 244 157 216 196
+Miscellaneous13 226 229 125 87 101 142
+Occupations in Museum, Library, and Archival
+144 141 79 70 65 71
+Sciences
+Occupations in Entertainment and Recreation 128 112 70 67 58 45
+Occupations in Religion and Theology 54 49 25 21 29 28
+Sale Promotion Occupations 2 7 2 5 - 2
+Occupation unknown14 911 806 386 266 525 540
+Notes: Occupations ranked based on FY 2019 data.
+*N.E.C. indicates not elsewhere classified.
+13 The Miscellaneous category is a Major Occupation Group whose numbers are derived from the Detailed Occupations listed in
+Table 9A. A full listing of the Major Occupation Groups and the corresponding Detailed Occupations can be found in Form M-
+746, I-129 Dictionary of Occupational Titles (DOT) Codes (http://www.uscis.gov/files/form/m-746.pdf).
+14 The data in this chart is pulled from information captured on the Form I-129. In some instances a petitioner will leave the
+beneficiary’s job code blank, which we report here as “Occupation unknown.” This generally means that the position could not
+be classified under one of the provided occupational categories; it does not mean that the position is unknown or that the position
+is or is not a specialty occupation.
+12
+Table 8B. H-1B Petitions Approved by Major Occupation Group of Beneficiary and Type
+of Petition (Percent): FYs 2019 and 2018
+All Initial
+Continuing
+Employment
+Beneficiaries Employment
+FY2019 FY2018 FY2019 FY2018 FY2019 FY2018
+Occupational Category
+Percent Percent Percent Percent Percent Percent
+Occupation known 100 100 100 100 100 100
+66.1 66.4 56.3 51.4 71.6 72.3
+Computer-Related Occupations
+Occupations in Architecture, Engineering,
+10.1 9.8 12.8 12.8 8.5 8.7
+and Surveying
+Occupations in Administrative
+5.7 6.2 7.0 8.1 5.0 5.4
+Specializations
+5.1 4.8 7.2 9.3 4.0 3.1
+Occupations in Education
+3.9 3.9 4.2 5.1 3.8 3.4
+Occupations in Medicine and Health
+Occupations in Mathematics and Physical
+3.0 2.8 4.2 4.4 2.3 2.2
+Sciences
+1.6 1.4 2.3 2.5 1.2 1.0
+Occupations in Life Sciences
+1.2 1.3 1.3 1.4 1.1 1.3
+Managers and Officials N.E.C.*
+Miscellaneous Professional, Technical, and
+1.1 1.1 1.3 1.4 0.9 0.9
+Managerial Occupations
+0.9 1.0 1.4 1.6 0.7 0.8
+Occupations in Social Sciences
+0.6 0.6 0.8 0.9 0.4 0.4
+Occupations in Art
+0.3 0.3 0.6 0.6 0.2 0.2
+Occupations in Law and Jurisprudence
+0.1 0.1 0.2 0.2 0.1 0.1
+Occupations in Writing
+0.1 0.1 0.1 0.1 0.0 0.1
+Miscellaneous
+Occupations in Museum, Library, and
+0.0 0.0 0.1 0.1 0.0 0.0
+Archival Sciences
+Occupations in Entertainment and
+0.0 0.0 0.1 0.1 0.0 0.0
+Recreation
+0.0 0.0 0.0 0.0 0.0 0.0
+Occupations in Religion and Theology
+0.0 0.0 0.0 0.0 0.0 0.0
+Sale Promotion Occupations
+0.2 0.2 0.3 0.3 0.2 0.2
+Occupation unknown
+Notes: Occupations ranked based on FY 2019 data.
+Sum of the percent may not add to 100 due to rounding.
+Percentages shown in the table are based on the total number of petitions approved with known
+occupations.
+*N.E.C. indicates not elsewhere classified.
+13
+Detailed Occupation
+Tables 9A and 9B indicate the distribution of beneficiaries by detailed occupational category in
+FYs 2019 and 2018. Each table shows occupations arranged in descending order by the total
+number of beneficiaries approved in FY 2019 and FY 2018. The list is limited to the top 20
+categories. Of approved petitions in 2019, 55.9 percent were for aliens working in occupations
+in systems analysis and programming. The second largest category was computer-related
+occupations.
+Table 9A. H-1B Petitions Approved by Detailed Occupation of Beneficiary and Type of
+Petition (Number): FYs 2019 and 2018
+All Initial Continuing
+Beneficiaries Employment Employment
+Occupational Category FY2019 FY2018 FY2019 FY2018 FY2019 FY2018
+Number Number Number Number Number Number
+Total 388,403 332,358 138,927 93,615 249,476 238,743
+Occupation known 387,492 331,552 138,541 93,349 248,951 238,203
+Occupations in Systems Analysis and Programming 216,654 185,524 65,545 40,404 151,109 145,120
+Computer-Related Occupations, N.E.C.* 32,909 29,249 10,062 6,165 22,847 23,084
+Occupations in College and University Education 16,817 13,453 8,555 7,430 8,262 6,023
+Electrical/Electronics Engineering Occupations 15,194 12,717 6,054 3,853 9,140 8,864
+Occupations in Architecture, Engineering, and Surveying,
+12,125 10,236 6,127 4,328 5,998 5,908
+N.E.C.*
+Accountants, Auditors, and Related Occupations 9,866 8,888 4,455 3,654 5,411 5,234
+Occupations in Administrative Specializations, N.E.C.* 8,142 7,522 3,464 2,637 4,678 4,885
+Physicians and Surgeons 8,054 6,784 4,013 2,505 4,041 4,279
+Mechanical Engineering Occupations 7,867 6,624 2,764 2,416 5,103 4,208
+Occupations in Mathematics 7,831 6,176 3,613 2,683 4,218 3,493
+Miscellaneous Managers and Officials, N.E.C.* 5,405 4,355 2,494 1,292 2,911 3,063
+Occupations in Medicine and Health, N.E.C.* 4,903 4,252 2,496 1,713 2,407 2,539
+Budget and Management Systems Analysis Occupations 4,618 4,026 1,814 1,257 2,804 2,769
+Occupations in Biological Sciences 4,162 3,645 1,847 1,859 2,315 1,786
+Misc. Professional, Technical, and Managerial Occupations,
+4,134 3,596 1,391 1,349 2,743 2,247
+N.E.C.*
+Occupations in Computer Systems Technical Support 4,117 3,301 1,836 813 2,281 2,488
+Industrial Engineering Occupations 3,920 3,080 1,997 1,355 1,923 1,725
+Occupations in Economics 3,190 2,915 1,662 1,290 1,528 1,625
+Occupations in Data Communications and Networks 2,529 2,236 1,005 635 1,524 1,601
+Therapists 1,961 1,929 505 553 1,456 1,376
+Other Occupations 13,094 11,044 6,842 5,158 6,252 5,886
+Occupation Unknown 911 806 386 266 525 540
+Notes: Occupations ranked based on FY 2019 data.
+*N.E.C. indicates not elsewhere classified.
+14
+Table 9B. H-1B Petitions Approved by Detailed Occupation of Beneficiary
+and Type of Petition (Percent): FYs 2019 and 2018
+All Initial Continuing
+Beneficiaries Employment Employment
+Occupational Category FY 2019 FY 2018 FY 2019 FY 2018 FY 2019 FY 2018
+Percent Percent Percent Percent Percent Percent
+Total ------ ------ ------ ------ ------ ------
+Occupation known 100 100 100 100 100 100
+Occupations in Systems Analysis and Programming 55.9 56.0 47.3 43.3 60.7 60.9
+Computer-Related Occupations, N.E.C.* 8.5 8.8 7.3 6.6 9.2 9.7
+Occupations in College and University Education 4.3 4.1 6.2 8.0 3.3 2.5
+Electrical/Electronics Engineering Occupations 3.9 3.8 4.4 4.1 3.7 3.7
+Occupations in Architecture, Engineering, and
+3.1 3.1 4.4 4.6 2.4 2.5
+Surveying, N.E.C.*
+Accountants, Auditors, and Related Occupations 2.5 2.7 3.2 3.9 2.2 2.2
+Occupations in Administrative Specializations, N.E.C.* 2.1 2.3 2.5 2.8 1.9 2.1
+Physicians and Surgeons 2.1 2.0 2.9 2.7 1.6 1.8
+Mechanical Engineering Occupations 2.0 2.0 2.0 2.6 2.0 1.8
+Occupations in Mathematics 2.0 1.9 2.6 2.9 1.7 1.5
+Miscellaneous Managers and Officials, N.E.C.* 1.4 1.3 1.8 1.4 1.2 1.3
+Occupations in Medicine and Health, N.E.C.* 1.3 1.3 1.8 1.8 1.0 1.1
+Budget and Management Systems Analysis Occupations 1.2 1.2 1.3 1.3 1.1 1.2
+Occupations in Biological Sciences 1.1 1.1 1.3 2.0 0.9 0.7
+Misc. Professional, Technical, and Managerial
+1.1 1.1 1.0 1.4 1.1 0.9
+Occupations, N.E.C.*
+Occupations in Computer Systems Technical Support 1.1 1.0 1.3 0.9 0.9 1.0
+Industrial Engineering Occupations 1.0 0.9 1.4 1.5 0.8 0.7
+Occupations in Economics 0.8 0.9 1.2 1.4 0.6 0.7
+Occupations in Data Communications and Networks 0.7 0.7 0.7 0.7 0.6 0.7
+Therapists 0.5 0.6 0.4 0.6 0.6 0.6
+Other Occupations 3.4 3.3 4.9 5.5 2.5 2.5
+Occupation Unknown 0.2 0.2 0.3 0.3 0.2 0.2
+Notes: Occupations ranked based on FY 2019 data.
+Sum of the percent may not add to 100 due to rounding.
+Percentages shown in the table are based on the total number of petitions approved with known occupation
+* N.E.C. indicates not elsewhere classified.
+15
+Section 3.6 – Distribution of petitions by annual compensation15
+Tables 10, 11 and 12 show compensation by occupation for beneficiaries of all, initial, and
+continuing employment, respectively. Each table shows occupations arranged in descending
+order by the total number of beneficiaries approved in FY 2019. As shown in Table 10, the
+median annual compensation reported by employers of H-1B workers approved for employment
+during FY 2019 was $98,000. The median annual compensation was $95,000 in FY 2018.
+Median compensation ranged from a low of $48,000 for occupations in entertainment and
+recreation to a high of $180,000 for law and jurisprudence occupations.
+Table 10. Annual Compensation ($) of All H-1B Beneficiaries by Major Occupation
+Group: FY 2019 (Approvals)
+Total 25th 75th
+Occupation Reported Percentile Median Mean Percentile
+Total 388,401 79,000 98,000 107,000 125,000
+Known occupations with annual compensation 387,490 79,000 98,000 107,000 125,000
+Computer-Related Occupations 256,224 85,000 102,000 110,000 127,000
+Occupations in Architecture, Engineering, and Surveying 39,070 74,000 92,000 100,000 118,000
+Occupations in Administrative Specializations 22,125 65,000 88,000 100,000 125,000
+Occupations in Education 19,850 51,000 63,000 78,000 86,000
+Occupations in Medicine and Health 15,233 62,000 96,000 145,000 215,000
+Occupations in Mathematics and Physical Sciences 11,642 77,000 96,000 104,000 125,000
+Occupations in Life Sciences 6,334 53,000 67,000 78,000 92,000
+Managers and Officials, N.E.C.* 4,618 88,000 123,000 132,000 157,000
+Miscellaneous Professional, Technical, and Managerial
+4,162 85,000 118,000 124,000 153,000
+Occupations
+Occupations in Social Sciences 3,665 70,000 90,000 103,000 126,000
+Occupations in Art 2,209 59,000 73,000 85,000 103,000
+Occupations in Law and Jurisprudence 1,344 80,000 180,000 151,000 190,000
+Occupations in Writing 460 48,000 70,000 78,000 100,000
+Miscellaneous 226 42,000 54,000 64,000 74,000
+Occupations in Entertainment and Recreation 144 36,000 48,000 60,000 70,000
+Occupations in Museum, Library, and Archival Sciences 128 60,000 79,000 98,000 115,000
+Occupations in Religion and Theology 54 38,000 49,000 53,000 63,000
+Sale Promotion Occupations 2 200,000 204,000 204,000 208,000
+Occupation unknown 911 62,000 83,000 93,000 110,000
+Notes: Occupations ranked by number of beneficiaries.
+*N.E.C. indicates not elsewhere classified.
+Only beneficiaries with known compensation greater than 0 are included, so total count is slightly lower than in Table1.
+Definitions: Median is the middle ranking value (50th percentile) of all values.
+Mean is the average of all values.
+25th percentile and 75th percentile are the lower quarter and upper quarter ranking values, respectively.
+15 Annual compensation refers to what the employer agreed to pay the beneficiary at the time the application was filed. The amount
+excludes non-cash compensation and benefits such as health insurance and transportation. Further, compensation is based on full-time
+employment for 12 months, even if the beneficiary worked fewer than 12 months.
+16
+As revealed in Tables 11 and 12, beneficiaries for continuing employment reported higher annual
+compensation than did beneficiaries for initial employment. In FY 2019, workers approved for
+continuing employment and initial employment reported median annual compensation of
+$105,000 and $86,000, respectively.
+Table 11. Annual Compensation ($) of H-1B Beneficiaries for Initial Employment
+by Major Occupation Group: FY 2019 (Approvals)
+Total 25th 75th
+Occupation Reported Percentile Median Mean Percentile
+Total 138,927 70,000 86,000 96,000 112,000
+Known occupations with annual compensation 138,541 70,000 86,000 96,000 112,000
+Computer-Related Occupations 78,003 78,000 92,000 100,000 115,000
+Occupations in Architecture, Engineering, and Surveying 17,791 66,000 80,000 87,000 102,000
+Occupations in Education 10,002 50,000 61,000 76,000 85,000
+Occupations in Administrative Specializations 9,755 58,000 75,000 87,000 105,000
+Occupations in Mathematics and Physical Sciences 5,855 70,000 85,000 93,000 110,000
+Occupations in Medicine and Health 5,763 57,000 78,000 134,000 200,000
+Occupations in Life Sciences 3,253 51,000 60,000 71,000 80,000
+Occupations in Social Sciences 1,938 64,000 83,000 93,000 115,000
+Miscellaneous Professional, Technical, and Managerial
+1,847 71,000 97,000 108,000 135,000
+Occupations
+Managers and Officials, N.E.C.* 1,814 75,000 106,000 121,000 140,000
+Occupations in Art 1,157 52,000 66,000 80,000 95,000
+Occupations in Law and Jurisprudence 818 70,000 180,000 140,000 190,000
+Occupations in Writing 244 45,000 65,000 70,000 95,000
+Miscellaneous 125 41,000 50,000 60,000 61,000
+Occupations in Entertainment and Recreation 79 35,000 45,000 55,000 65,000
+Occupations in Museum, Library, and Archival Sciences 70 59,000 75,000 91,000 100,000
+Occupations in Religion and Theology 25 41,000 50,000 50,000 60,000
+Sale Promotion Occupations 2 200,000 204,000 204,000 208,000
+Occupation unknown 386 57,000 71,000 81,000 95,000
+Notes: Occupations ranked by the number of beneficiaries.
+*N.E.C. indicates not elsewhere classified.
+Only beneficiaries with known compensation greater than 0 are included, so total count is slightly lower than in Table1.
+Definitions: Median is the middle ranking value (50th percentile) of all values.
+Mean is the average of all values.
+25th percentile and 75th percentile are the lower quarter and upper quarter ranking values, respectively.
+17
+Table 12. Annual Compensation ($) of H-1B Beneficiaries for Continuing Employment by
+Major Occupation Group: FY 2019 (Approvals)
+Total 25th 75th
+Occupation Median Mean
+Reported Percentile Percentile
+Total 249,474 85,000 105,000 114,000 133,000
+Known occupations with annual compensation 248,949 85,000 105,000 114,000 133,000
+Computer-Related Occupations 178,221 89,000 107,000 114,000 132,000
+Occupations in Architecture, Engineering, and Surveying 21,279 84,000 102,000 110,000 130,000
+Occupations in Administrative Specializations 12,370 75,000 100,000 111,000 137,000
+Occupations in Education 9,848 52,000 65,000 80,000 88,000
+Occupations in Medicine and Health 9,470 66,000 110,000 152,000 220,000
+Occupations in Mathematics and Physical Sciences 5,787 87,000 110,000 116,000 136,000
+Occupations in Life Sciences 3,081 57,000 76,000 85,000 102,000
+Managers and Officials, N.E.C.* 2,804 100,000 130,000 140,000 165,000
+Miscellaneous Professional, Technical, and Managerial
+2,315 99,000 130,000 136,000 169,000
+Occupations
+Occupations in Social Sciences 1,727 80,000 110,000 115,000 140,000
+Occupations in Art 1,052 64,000 79,000 91,000 114,000
+Occupations in Law and Jurisprudence 526 85,000 175,000 170,000 220,000
+Occupations in Writing 216 58,000 80,000 87,000 100,000
+Miscellaneous 101 45,000 60,000 69,000 85,000
+Occupations in Entertainment and Recreation 65 40,000 55,000 66,000 80,000
+Occupations in Museum, Library, and Archival Sciences 58 63,000 90,000 106,000 130,000
+Occupations in Religion and Theology 29 38,000 45,000 55,000 74,000
+Occupation unknown 525 68,000 93,000 102,000 120,000
+Notes: Occupations ranked by the number of beneficiaries.
+*N.E.C. indicates not elsewhere classified.
+Only beneficiaries with known compensation greater than 0 are included, so total count is slightly lower than in Table1.
+Definitions: Median is the middle ranking value (50th percentile) of all values.
+Mean is the average of all values.
+25th percentile and 75th percentile are the lower quarter and upper quarter ranking values, respectively.
+18
+Section 3.7 – Distribution of petitions by industry
+Tables 13A and 13B show the top industries that employed H-1B workers in FY 2019. Industry
+data are collected using the North American Industry Classification System (NAICS). The top
+industries listed in Tables 13A and 13B represent over 66.2 percent of H-1B workers approved
+for all known industry categories as determined by the NAICS code entered on Form I-129.16
+The number of workers approved for all known industries increased by 16.5 percent from
+310,747 in FY 2018 to 361,957 in FY 2019.
+16 The remaining known industries for which H-1B workers were approved are captured in the “Other Industries”
+category in Tables 13A and 13B. For FY 2019 and FY 2018, H-1B workers were approved for just over 1,400
+unique industry categories as determined by the NAICS code entered on the Form I-129. Unlike country of birth,
+age, education, and occupation, USCIS does not verify the NAICS code.
+19

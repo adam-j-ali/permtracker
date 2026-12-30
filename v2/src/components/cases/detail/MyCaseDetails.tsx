@@ -73,7 +73,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { whoseWord } from "@convex/lib/caseLabel";
-import { type CaseReceiptField } from "@convex/lib/caseReceipts";
+import { formOfReceiptField, receiptsOfCase, type CaseReceiptField } from "@convex/lib/caseReceipts";
+import { watchableReceipt } from "@convex/lib/uscisWatch";
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
@@ -84,6 +85,9 @@ import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { receiptThing, savedForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { ReceiptStanding } from "@/components/receipts/ReceiptStanding";
+import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
+import type { MyReceiptsPayload } from "@/lib/myReceipts";
 import { SavedEstimate } from "@/components/uscis/SavedEstimate";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
@@ -145,6 +149,7 @@ import { aheadWords, besideWords } from "@/lib/stepPeers";
 import { Facts, FieldEditor, FieldInput, RECEIPT_FIELDS, shown, Tile, useSaveField } from "./CaseField";
 import { legFields } from "./CaseStep";
 import { StepRfe } from "./StepRfe";
+import { WorkPermitCounts } from "./WorkPermitCounts";
 import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
@@ -230,6 +235,9 @@ export function MyCaseDetails({
   // The updates saved from the person's own USCIS account, each under the receipt on this case that holds it.
   const accountUpdates = useAccountUpdates();
   const saved = savedForCase(caseData, accountUpdates.receipts);
+  // Our checks' own view of each receipt on the case, read after the page: its month and its timeline.
+  const held = caseData.isSample === true ? [] : receiptsOfCase(caseData as Record<string, string | undefined>);
+  const { data: samples } = useReceiptFigures(String(caseId), held.map((r) => r.receipt).join(","));
   // Every deadline still ahead on the road (an RFE's answer, the I-140's filing, a denied PERM's review), the home's
   // own "To do now" rule, first on the page.
   const deadlines = roadDeadlines(caseData, today);
@@ -327,6 +335,7 @@ export function MyCaseDetails({
                 inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
                 asksInquiry={caseData.isSample !== true && askStep === s.key}
                 saved={saved}
+                samples={samples}
                 // The sample's numbers are never the person's: nothing is offered to add to them.
                 doors={caseData.isSample === true ? null : accountUpdates.doors}
                 answered={!!datedLine && s.key === datedStep?.key}
@@ -783,6 +792,7 @@ function RoadStep({
   asksInquiry = false,
   lineCard = false,
   saved = {},
+  samples = null,
   doors = null,
   answered = false,
   today,
@@ -797,6 +807,8 @@ function RoadStep({
   today: string;
   /** What was saved from the person's own USCIS account, by the receipt field on this case that holds each. */
   saved?: SavedByField;
+  /** Our checks' figures for the case's receipts (useReceiptFigures). */
+  samples?: MyReceiptsPayload | null;
   /** The ways in open to add them; null where nothing is offered. */
   doors?: UpdateDoors | null;
   caseId: Id<"cases">;
@@ -871,7 +883,7 @@ function RoadStep({
   const trend = road && !compared ? stepTrend(road) : null;
   // Each receipt saved on the step, with the updates saved from the person's own USCIS account for it.
   const receipts = step.numbers.flatMap((n) =>
-    RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, thing: receiptThing(n.label), lines: saved[n.field as CaseReceiptField]?.lines ?? [], its: saved[n.field as CaseReceiptField] }] : [],
+    RECEIPT_FIELDS.has(n.field) && n.value ? [{ field: n.field, number: watchableReceipt(String(n.value)) ?? "", form: formOfReceiptField(n.field) ?? "", thing: receiptThing(n.label), lines: saved[n.field as CaseReceiptField]?.lines ?? [], its: saved[n.field as CaseReceiptField] }] : [],
   );
   // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
   const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
@@ -904,6 +916,7 @@ function RoadStep({
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
             ) : null}{" "}
+            {fold.key === "ead" && caseData ? <WorkPermitCounts caseData={caseData} step="ead" className="mt-3" /> : null}{" "}
             {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="mt-3" /> : null}{" "}
             {fold.key === "ead" && caseData ? <FilingDeniedNote caseData={caseData} of="ead" className="mt-3" /> : null}{" "}
             {fold.key === "ap" && caseData ? <FilingDeniedNote caseData={caseData} of="ap" className="mt-3" /> : null}
@@ -960,11 +973,15 @@ function RoadStep({
             <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />
           ) : null,
         )}{" "}
+        {receipts.map((r) => (
+          <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} />
+        ))}{" "}
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
-        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
+        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} answered={answered} />{" "}
+        {caseData && step.state !== "ahead" ? <WorkPermitCounts caseData={caseData} step={step.key} className="mt-3" /> : null}{" "}
         {premiumDay.length > 0 ? <Facts caseId={caseId} of={step.title} fields={premiumDay} open={open} onOpen={press} onClose={onClose} noteOf={noteOf} className="mt-3" /> : null}{" "}
         {compared ? <StepPosted c={compared} sinceFiling={road!.leg.start?.date !== compared.filed} className="mt-5 border-t-2 border-foreground/15 pt-5" /> : null}{" "}
         {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}

@@ -1107,6 +1107,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Where refugee admissions stand: entry suspended with exceptions since January 27, 2025, the FY2027 ceiling of 17,500 (primarily Afrikaners from South Africa), and the State Department's Refugee Admissions Report: refugees admitted each fiscal year since FY2001 against its ceiling, this year month by month, and by nationality. With the I-730, the green card after a year and the refugee travel document.",
   },
   {
+    path: "/refugee-asylee-green-cards",
+    sitemap: 163,
+    llms: "data",
+    about:
+      "Whether USCIS is approving green cards for refugees, people granted asylum and Cubans: the I-485s it approved and denied under each basis every month since November 2022 and how many wait, from its monthly report to Congress, against an average month before the first pause (March 2025), with each hold and court order by date and source.",
+  },
+  {
     path: "/diversity-visa",
     sitemap: 162,
     llms: "data",
@@ -1133,7 +1140,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "visa-wait-times",
     llms: "data",
     about:
-      "The State Department's Global Visa Wait Times table, read each month: the next interview for work visas (H-1B, L, O, P, Q), students, visitors and crew at every U.S. embassy and consulate, with each Indian consulate's work-visa wait month by month since November 2025. Nonimmigrant visas only. State's NA is kept as no figure.",
+      "The State Department's Global Visa Wait Times table, read each month: the next interview for work visas (H-1B, L, O, P, Q), students, visitors and crew at every U.S. embassy and consulate, with each Indian consulate's work-visa wait month by month since November 2025. A free email, with no account, says when the wait a reader follows at one consulate changes. Nonimmigrant visas only. State's NA is kept as no figure.",
   },
   {
     path: "/visa-wait-times/india",

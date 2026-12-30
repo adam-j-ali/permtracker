@@ -554,6 +554,8 @@ const OTHER_PAGES: readonly SitePage[] = [
   // Reached from the TPS page.
   { href: "/humanitarian-parole", name: "Humanitarian parole" },
   { href: "/refugee-admissions", name: "Refugee admissions" },
+  // Reached from the refugee admissions and I-485 pages.
+  { href: "/refugee-asylee-green-cards", name: "Refugee and asylee green cards" },
   // Reached from the visa issuances page.
   { href: "/diversity-visa", name: "Diversity visa lottery" },
   { href: "/uscis-form-editions", name: "USCIS form edition dates" },

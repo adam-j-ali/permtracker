@@ -801,6 +801,14 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If your law firm asks you for something on a case it shares with you, you both see the words, the day " +
+                    "and when you ticked it done. We send you an email that there's something to do, without saying " +
+                    "what. The words are on your calendar and in your Monday email, except on a case you've marked " +
+                    "private. A request is deleted 30 days after you tick it, or when the sharing ends"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"Once you accept, that case's dates also show in your own calendar, your Monday email and your account's " +
                     "search. Only you see them there, and you can turn the Monday email off in Settings"}
                 </KeepWhole>
@@ -1055,6 +1063,11 @@ export default function PrivacyPage() {
               <li>
                 If you follow a USCIS form or field office&apos;s posted processing time, we keep your email address
                 and what you follow, and email you when USCIS posts a new time for it, until you stop following
+              </li>{" "}
+              <li>
+                If you follow a consulate&apos;s visa interview wait, we keep your email address, the consulate and visa you
+                follow and the last wait we told you, and email you when the State Department prints a new one, until
+                you stop following
               </li>{" "}
               <li>
                 A case alert keeps watching for a year after DOL decides the

@@ -39,6 +39,7 @@ export const FORM_FACES: Readonly<Record<string, FormFace>> = {
   "I-601": { called: "Waiver of inadmissibility", picture: "scales", title: "Inadmissibility Waiver" },
   "I-601A": { called: "Provisional waiver for unlawful presence", picture: "scales", title: "Provisional Waiver" },
   "I-212": { called: "Permission to come back after removal", picture: "passport", title: "Return After Removal" },
+  "I-192": { called: "Entering on a temporary visa while inadmissible", picture: "scales", title: "Entry Waiver" },
   "I-612": { called: "Waiver of the J-1 two-year home stay", picture: "scales", title: "J-1 Two-Year Waiver" },
   "I-730": { called: "Bringing a refugee's or asylee's family", picture: "family", title: "Refugee/Asylee Family" },
   "I-914": { called: "T visa, for victims of trafficking", picture: "shield", title: "T Visa" },
@@ -69,13 +70,14 @@ export const FORM_GROUPS: ReadonlyArray<{ name: string; picture: BoldPictureName
   { name: "Citizenship", picture: "certificate", forms: ["N-400", "N-600", "N-600K", "N-565", "N-336", "N-648"] },
   { name: "Family and adoption", picture: "family", forms: ["I-129F", "I-730", "I-929", "I-817", "I-600", "I-600A", "I-800", "I-800A"] },
   { name: "Asylum, TPS and protection", picture: "shield", forms: ["I-589", "I-821D", "I-821", "I-918", "I-914", "G-325A"] },
-  { name: "Waivers and appeals", picture: "scales", forms: ["I-601", "I-601A", "I-212", "I-612", "I-290B"] },
+  { name: "Waivers and appeals", picture: "scales", forms: ["I-601", "I-601A", "I-192", "I-212", "I-612", "I-290B"] },
   { name: "Investors (EB-5)", picture: "coins", forms: ["I-526E", "I-526", "I-829", "I-956F", "I-956"] },
 ];
 
 /**
- * The forms with a case status tracker of their own (/uscis-case-status/<form>): those whose usual road from the
- * receipt the sample can draw (lib/uscisNext.ts receiptPath; read Dec 29 2026), and what people call each one. `tag`
+ * The forms with a case status tracker of their own (/uscis-case-status/<form>): those whose cases the sample has
+ * checked in numbers, and what people call each one. The page draws the usual road from the receipt where the sample
+ * can (lib/uscisNext.ts receiptPath). `tag`
  * follows the form number in the title and heading, `tail` ends the title; `about` carries the everyday names in one
  * sentence, for the page and its description.
  */
@@ -83,6 +85,8 @@ export interface TrackerFace {
   tag?: string;
   tail?: string;
   about: string;
+  /** What a status that ends this form's cases in a way of its own means, under the counts. */
+  endingsNote?: string;
 }
 
 export const TRACKER_FACES: Readonly<Record<string, TrackerFace>> = {
@@ -97,6 +101,11 @@ export const TRACKER_FACES: Readonly<Record<string, TrackerFace>> = {
   "I-751": { tail: "Remove Conditions", about: "The I-751 removes the conditions on a marriage green card that lasts two years." },
   "N-400": { tail: "Citizenship", about: "The N-400 is the application for naturalization, the way to become a US citizen." },
   "I-821D": { tag: "DACA", about: "The I-821D asks for DACA, Deferred Action for Childhood Arrivals, or renews it." },
+  "I-821": {
+    tag: "TPS",
+    about: "The I-821 asks for temporary protected status (TPS), or renews it.",
+    endingsNote: "Most cases under Revoked or ended show \"TPS Country Designation Terminated by FRN\": a Federal Register notice ended the country's TPS designation.",
+  },
   "I-129F": { tag: "K-1", tail: "Visa", about: "The I-129F is the petition for a K-1 visa, for a fiancé or fiancée." },
   "I-360": { tail: "VAWA and SIJ", about: "The I-360 covers VAWA self-petitions, special immigrant juveniles and religious workers." },
   "I-824": { about: "The I-824 asks USCIS to act on a petition it approved, such as sending it to a consulate." },
@@ -133,6 +142,7 @@ export const FORM_SAID: Readonly<Record<string, readonly string[]>> = {
   "I-360": ["vawa", "sij", "special immigrant"],
   "I-824": ["follow to join"],
   "I-290B": ["motion to reopen"],
+  "I-192": ["advance permission to enter", "nonimmigrant waiver"],
   "I-601A": ["provisional waiver", "unlawful presence waiver"],
   "I-526E": ["eb5 regional center"],
   "I-829": ["eb5 conditions"],

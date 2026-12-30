@@ -3,9 +3,12 @@
  * list: the page's table, its questions and its source list all read it. Read it again before changing a status.
  */
 
+import { longDate } from "@convex/lib/months";
+import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import type { CaseStatusTint } from "@/lib/statusTone";
 
-export const PAROLE_READ = "December 29, 2026";
+export const PAROLE_READ_DAY = "2026-12-29";
+export const PAROLE_READ = longDate(PAROLE_READ_DAY)!;
 
 export interface ParoleSource {
   label: string;
@@ -82,3 +85,35 @@ export const PAROLE_PROGRAMS: readonly ParoleProgram[] = [
 
 /** The deadline that ends family reunification parole: 60 days from the date of each person's own notice. */
 export const FRP_NOTICE_DAYS = 60;
+
+/** Where the programs stand, in the page's first sentence. */
+export const PAROLE_ANSWER = "Most humanitarian parole programs are ended or paused. USCIS still takes case-by-case and some re-parole requests on Form I-131.";
+
+/** The page's questions. */
+export const PAROLE_FAQS = [
+  {
+    q: "Is humanitarian parole still open?",
+    a: `Case-by-case requests are: USCIS's parole page describes filing Form I-131 with a supporter's Form I-134 for someone outside the United States. The CHNV and family reunification programs have ended, and new I-134A supporter requests are paused (${PAROLE_READ}).`,
+  },
+  {
+    q: "Can I still apply to sponsor someone under Uniting for Ukraine?",
+    a: "Not with a new request. USCIS paused Form I-134A on January 28, 2025 until it reviews all categorical parole processes. Ukrainians already paroled can ask for re-parole on Form I-131, which USCIS lists on its I-131 page.",
+  },
+  {
+    q: "Is the CHNV parole program over?",
+    a: "Yes. DHS ended it on March 25, 2025, and the Supreme Court let the termination go ahead on May 30, 2025. USCIS takes no new CHNV requests.",
+  },
+  {
+    q: "What happened to family reunification parole?",
+    a: `DHS ended it again on December 11, 2026. Each person still in an initial period of parole gets a new notice, and parole ends ${FRP_NOTICE_DAYS} days after its date. If USCIS had received your I-485 by December 11, 2026, DHS says it won't end your parole under these programs.`,
+  },
+  {
+    q: "How do I extend my parole?",
+    a: "By asking for re-parole on Form I-131 while you're in the United States. USCIS's I-131 page says the agency that first paroled you usually decides the request, and for Ukrainians it asks you to file no earlier than 180 days before your parole ends.",
+  },
+  {
+    q: "Can a parolee get a work permit?",
+    a: "USCIS may give a parolee temporary work permission: file Form I-765 after you arrive, or as your program's rules say.",
+  },
+  { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
+];

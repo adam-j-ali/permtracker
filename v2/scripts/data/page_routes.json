@@ -401,6 +401,10 @@
       "day": "2026-12-29",
       "reason": "Are refugees being admitted, and how many? The suspension, the year's ceiling and State's counts by year, month and nationality. The I-730 and I-485 form pages hold those forms' times, not who arrives."
     },
+    "/refugee-asylee-green-cards": {
+      "day": "2026-12-29",
+      "reason": "Is USCIS still approving green cards for refugees, people granted asylum and Cubans? Each basis's approvals and people waiting by month, set against the year before the first pause, with the holds and court orders by date. The I-485 form page holds one month's table by basis and leads with the employment line; /refugee-admissions counts arrivals."
+    },
     "/diversity-visa": {
       "day": "2026-12-29",
       "reason": "Is the green card lottery open, and is my number current? The pause, DV-2026's end and no DV-2027 registration, with diversity visas issued by month and country. /visa-issuances counts every class together."

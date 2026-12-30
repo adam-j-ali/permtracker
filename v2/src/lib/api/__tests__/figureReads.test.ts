@@ -62,6 +62,7 @@ const getUscisFormRows = vi.fn(async (_form: string): Promise<unknown> => []);
 const getI130Where = vi.fn(async () => [{ quarterEnd: "2026-06-30", centers: 1000, field: 3000, total: 4100 }] as unknown);
 const getI130Offices = vi.fn(async () => I130_OFFICES as unknown);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
+  getUscisFormQuarter: async () => null,
   getI130Where: () => getI130Where(),
   getI130Offices: () => getI130Offices(),
   getEbAwaitingVisa: () => getEbAwaitingVisa(),
@@ -86,6 +87,12 @@ vi.mock("@/lib/db/consularPosts", () => ({
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
   getWorkPosts: async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }],
 }));
+vi.mock("@/lib/db/airportWaits", () => ({
+  getAirportWindow: async () => ({ first: "2026-01-01", from: "2026-09-01", to: "2026-09-28", hourMonth: "2026-07" }),
+  getAirportsRecent: async () => [],
+  getAirportDetail: async () => ({ recent: null, before: null, bands: [0, 0, 0, 0, 0, 0, 0], terminals: [], months: [], hours: [], longest: null }),
+}));
+vi.mock("@/lib/db/refugees", () => ({ getRefugeeAdmissions: async () => null }));
 vi.mock("@/lib/db/borderWaits", () => ({
   getBorderNow: async () => ({ lanes: new Map([["peace-arch", [{ lane: "car", status: "open", minutes: 15, lanesOpen: 3, readAt: "2026-12-29T14" }]]]) }),
   getBorderUsual: async () => ({ sums: [], firstDay: null }),
@@ -177,6 +184,9 @@ import {
   readConsulates,
   readBorderWaits,
   readN400Offices,
+  readAirportWaits,
+  readImmigrationPrograms,
+  readNextCodes,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -1265,6 +1275,9 @@ describe("no answer holds a receipt number", () => {
     ["getUscisAdjustments", () => readUscisI485()],
     ["listConsulates", () => readConsulates()],
     ["getBorderWaits", () => readBorderWaits("peace-arch")],
+    ["getAirportWaits", () => readAirportWaits("JFK", "monday")],
+    ["getImmigrationPrograms", () => readImmigrationPrograms("refugee-admissions")],
+    ["getAccountNextCodes", () => readNextCodes("I-485")],
     ["getCitizenshipWaits", () => { getN400Counts.mockResolvedValue(N400_COUNTS); return readN400Offices({ office: "chicago" }); }],
     ["getConsulate", () => readConsulate("mumbai")],
     ["getTimelines", () => readTimelines()],
@@ -1284,6 +1297,10 @@ describe("no answer holds a receipt number", () => {
   it("covers every figure operation in the registry", () => {
     const figures = ENDPOINTS.filter((e) => ["USCIS", "Consulates", "Reported timelines", "Accuracy"].includes(e.tag)).map((e) => e.id);
     expect(reads.map(([id]) => id).sort()).toEqual(figures.sort());
+  });
+
+  it.each(["getAirportWaits", "getImmigrationPrograms", "getAccountNextCodes"])("%s answers in its published shape", async (id) => {
+    fits(id, await reads.find(([name]) => name === id)![1]());
   });
 
   it.each(reads)("%s answers with nothing shaped like a receipt", async (_id, read) => {

@@ -213,6 +213,9 @@
   "perm processing time": "/perm-queue#wait",
   "dol perm status": "/perm-case-status",
   "i140 tracker": "/uscis-case-status/i-140",
+  "tps tracker": "/uscis-case-status/i-821",
+  "tps case status": "/uscis-case-status/i-821",
+  "i-821 case status": "/uscis-case-status/i-821",
   "visa bulletin january 2027": "/visa-bulletin/2027-01",
   "visa bulletin": "/visa-bulletin",
   "lca case status": "/lca-cases",
@@ -222,6 +225,9 @@
   "check perm status": "/perm-case-status",
   "dol status": "/perm-case-status",
   "visa appointment wait times": "/visa-wait-times",
+  "visa wait time alert": "/visa-wait-times#follow",
+  "visa appointment wait alert": "/visa-wait-times#follow",
+  "email me when visa interview wait changes": "/visa-wait-times#follow",
   "perm check status": "/perm-case-status",
   "prevailing wage tracking": "/pwd-cases",
   "dol processing times": "/perm-queue#wait",
@@ -257,5 +263,12 @@
   "green card lottery": "/diversity-visa",
   "dv 2027": "/diversity-visa",
   "uscis parole": "/humanitarian-parole",
-  "refugee ceiling": "/refugee-admissions"
+  "refugee ceiling": "/refugee-admissions",
+  "refugee green card": "/refugee-asylee-green-cards",
+  "refugee green card processing time": "/refugee-asylee-green-cards",
+  "asylee green card": "/refugee-asylee-green-cards",
+  "asylum green card processing time 2026": "/refugee-asylee-green-cards",
+  "cuban adjustment act": "/refugee-asylee-green-cards",
+  "ajuste cubano": "/refugee-asylee-green-cards",
+  "refugee i-485 hold": "/refugee-asylee-green-cards"
 }

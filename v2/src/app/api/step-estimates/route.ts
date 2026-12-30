@@ -13,10 +13,12 @@ import { getStepPeers } from "@/lib/db/stepPeers";
 import { getN400Counts } from "@/lib/db/n400Offices";
 import { countsFor } from "@/lib/n400Offices";
 import { isCenter, officeByCode } from "@/lib/uscisOffices";
-import { getPremiumSpeed, getSampleMonths } from "@/lib/db/uscisSample";
+import { getPremiumSpeed, getSampleMonths, getSampleRfe } from "@/lib/db/uscisSample";
+import { formFactsOf } from "@/lib/formFacts";
 import { premiumSpeed } from "@/lib/premiumSpeed";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
-import { getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { getI765Categories, getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { CASE_WORK_PERMIT_CODES } from "@/lib/workPermitCategory";
 import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 
 /**
@@ -36,6 +38,11 @@ import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
  *
  * `?view=n400&office=SNJ`: one field office's N-400 counts alone (the `n400Line` above), for the public case tool, which
  * works its line out in the browser (src/lib/caseAnswer.ts). A code that isn't a field office answers 404.
+ *
+ * `?view=workpermit`: USCIS's newest quarter of I-765 counts for the categories a case's work permit can fall under
+ * (src/lib/workPermitCategory.ts); the browser picks its own.
+ *
+ * `?view=form&form=I-90`: how USCIS has been deciding that form (src/lib/formFacts.ts).
  *
  * Each source reads on its own: one that fails is named in `unreadable` and the others still answer. With all three
  * failed it answers 503 and says so, never an empty set of figures.
@@ -61,6 +68,23 @@ export async function GET(request: Request) {
       console.error("[step-estimates] asylum read failed", e);
       return NextResponse.json({ ok: false, message: "The asylum figures couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
+  }
+  if (params.get("view") === "workpermit") {
+    try {
+      const rows = (await getI765Categories()).filter((r) => (CASE_WORK_PERMIT_CODES as readonly string[]).includes(r.code));
+      return NextResponse.json({ ok: true, rows }, kept);
+    } catch (e) {
+      console.error("[step-estimates] work permit categories read failed", e);
+      return NextResponse.json({ ok: false, message: "USCIS's counts couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+  if (params.get("view") === "form") {
+    const form = params.get("form") ?? "";
+    const [quarterly, rfe] = await Promise.all([getUscisFormQuarter().catch(softFail("step-estimates.formFacts", null)), getSampleRfe().catch(softFail("step-estimates.formRfe", null))]);
+    if (!quarterly && !rfe) {
+      return NextResponse.json({ ok: false, message: "This form's figures couldn't be read just now. Try again in a minute." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    return NextResponse.json({ ok: true, ...formFactsOf(form, quarterly, rfe) }, kept);
   }
   if (params.get("view") === "n400") {
     const office = known ? officeByCode(known.code) : undefined;

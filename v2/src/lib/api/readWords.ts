@@ -38,6 +38,9 @@ export const READ_WORDS = {
   getUscisAsylum: "I-589s at each asylum office to Dec 2024, and the waits people reported, as totals",
   getCitizenshipWaits: "when an N-400 is likely decided, by field office and month filed",
   getBorderWaits: "CBP's wait at the US land crossings with Canada and Mexico",
+  getAirportWaits: "passport control waits at US airports by hour",
+  getImmigrationPrograms: "where the diversity visa, refugee and parole programs stand",
+  getAccountNextCodes: "what usually came next after a USCIS account code",
   getUscisFilingCharts: "which visa bulletin chart USCIS accepts for an I-485",
   uscisCounts: "receipts, approvals, denials and pending",
   getUscisPremium: "each filing's premium clock, fee and how often USCIS met it",
@@ -52,7 +55,7 @@ export const READ_WORDS = {
     "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed.",
   selfReported: "The figures are self-reported.",
   getAccuracy:
-    "How close PERM Tracker's estimates land: each one's check, the PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
+    "How close PERM Tracker's estimates land: each one's check, the PERM backtest on real decisions and the daily graded sample. Each figure comes with its basis.",
 } as const;
 
 const W = READ_WORDS;
@@ -76,6 +79,9 @@ export const chatRecordWords = {
   lcaWages: `For one SOC code, in dollars a year: ${W.getLcaWages}, by state and fiscal year. With levels, ${W.getWageLevels}.`,
   n400Offices: `${cap(W.getCitizenshipWaits)}. An estimate for everyone who filed that month, never one case's date.`,
   borderWaits: `${cap(W.getBorderWaits)}: every crossing's car wait, or one crossing with its usual wait today and those nearby.`,
+  airportWaits: `CBP's ${W.getAirportWaits}: every airport, or one with its usual wait by arrival hour, on one weekday if asked, and the best and worst hours.`,
+  immigrationPrograms: `${cap(W.getImmigrationPrograms)}, each with the day it was read and the official pages.`,
+  accountNextCodes: `${cap(W.getAccountNextCodes)} on a form, with the people and typical days, from updates people shared.`,
   uscisFilingCharts: `${cap(W.getUscisFilingCharts)}, employment and family, for each month its notice states.`,
   consulates: W.consulates,
   immigrationCourts: `From EOIR's case file. court: one court's ${W.getCourt}. judge: one judge's ${W.getJudge}. judgesAt: a court's judges. With none, every court.`,

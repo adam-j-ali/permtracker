@@ -57,6 +57,7 @@ const REACHED_FROM_PARENT: Record<string, string> = {
   "/niw-processing-time": "the NIW and EB-1A table on the self-petition page, the I-140 page's way on and the chooser's NIW result",
   "/humanitarian-parole": "a row under the list on the TPS page",
   "/refugee-admissions": "a row under the list on the TPS page",
+  "/refugee-asylee-green-cards": "a row under the list on the TPS page, beside refugee admissions",
   "/diversity-visa": "a row under the list on the visa issuances page",
   "/uscis-form-editions": "the edition line on every form page, the filing fees page and the N-400 guide",
   "/uscis-filing-fees": "a link on the processing times page, the premium processing page, the green card cost page and every form page",

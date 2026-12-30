@@ -1634,6 +1634,7 @@ export const UscisProcessingTimesInputSchema = z.object({
     .max(6)
     .optional()
     .describe('The code USCIS posts an office\'s times under, like NBC or SCD. Never guess one: for a field office by its name, use timesAtPlace. With it, each time\'s history since March 2022 comes too.'),
+  visa: z.string().max(20).optional().describe('One visa class\'s rows: o1, l1, e2, tn, p1, r1, student, b2 or reentry.'),
 });
 export const LcaWagesInputSchema = z.object({
   soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),
@@ -1648,6 +1649,17 @@ export const N400OfficesInputSchema = z.object({
 });
 export const BorderWaitsInputSchema = z.object({
   crossing: z.string().max(80).optional().describe("A land crossing by name or slug, like Peace Arch or San Ysidro. Leave out for every crossing's car wait."),
+});
+export const AirportWaitsInputSchema = z.object({
+  airport: z.string().max(40).optional().describe('A US airport by code or city, like JFK or Miami. Leave out for every airport.'),
+  weekday: z.string().max(10).optional().describe('A day of the week, with airport.'),
+});
+export const ImmigrationProgramsInputSchema = z.object({
+  program: z.enum(['diversity-visa', 'refugee-admissions', 'humanitarian-parole']).optional().describe('Leave out for the three in short.'),
+});
+export const AccountNextCodesInputSchema = z.object({
+  form: z.string().max(12).optional().describe('I-485, I-765 or I-140.'),
+  code: z.string().max(8).optional().describe('The account code the person saw, like FTA0.'),
 });
 export const EstimateAccuracyInputSchema = z.object({});
 export const MyRoadInputSchema = z.object({});

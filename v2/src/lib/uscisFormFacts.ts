@@ -310,6 +310,13 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     ),
     whereToFile: filing("i-601", "/i-601-addresses", "USCIS's filing addresses for the I-601"),
   },
+  "I-192": {
+    page: page("i-192", LATER_READ),
+    edition: edition("i-192", "01/20/25", undefined, LATER_READ),
+    fee: fee(97277, [{ paper: S.i192Paper }], "A U petitioner or a T applicant pays none.", LATER_READ),
+    // USCIS prints the I-192's filing places, by who you are and where you live, on the form's own page.
+    whereToFile: filing("i-192", "/i-192", "Where to File, on USCIS's I-192 page", LATER_READ),
+  },
   "I-612": {
     page: page("i-612"),
     edition: edition("i-612", "04/01/24"),

@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
-- `borderWaits(crossing?)`: CBP's waits at the US land crossings with Canada and Mexico.
-- `n400Offices({ office, filed })`: the N-400 at each USCIS field office, and when a filing month is likely decided.
+- `airportWaits({ airport, weekday })`: passport control waits at US airports, and one airport's usual wait by arrival hour.
+- `programs(program?)`: where the diversity visa, refugee admissions and humanitarian parole programs stand.
+- `accountNextCodes({ form, code })`: what usually came next after a USCIS account code.
+- `processingTimes` takes `visa`, and with a form answers how USCIS has been deciding it.
 
 ## 0.9.0
 
+- `borderWaits(crossing?)`: CBP's waits at the US land crossings with Canada and Mexico.
+- `n400Offices({ office, filed })`: the N-400 at each USCIS field office, and when a filing month is likely decided.
 - `calculateDate(calculation, dates)`: a filing date or deadline from your own dates, including a child's CSPA age (`cspa_age`), which is sent as a POST so a date of birth is never in an address.
 - `groups(kind)` and `group(kind, slug)`: PERM decisions by city, industry, country of citizenship or worksite state.
 

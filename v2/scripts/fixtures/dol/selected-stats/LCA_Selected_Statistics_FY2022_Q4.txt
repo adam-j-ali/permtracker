@@ -1,0 +1,86 @@
+EMPLOYMENT AND TRAINING ADMINISTRATION, U.S. DOL
+OFFICE OF FOREIGN LABOR CERTIFICATION
+LCA (H-1B, H-1B1, and E-3) Temporary Specialty Occupations Program –
+Selected Statistics, Fiscal Year (FY) 2022
+Applications Received1
+% Review of Positions Certified FY 2022
+FY22
+Q1 Q2 Q3 Q4
+Change (% of total certified FY 2022)
+(Oct-Dec) (Jan-Mar) (Apr-Jun) (Jul-Sept)
+FY 2021
+California 282,790 27.2%
+602,206 112,409 155,108 299,988 104,701 15.0%
+Texas 135,088 13.0%
+Applications Processed Washington 96,571 9.3%
+Determ-
+FY22 Q1 Q2 Q3 Q4 New York 65,257 6.3%
+ination
+Total 626,084 120,306 151,603 235,530 118,645 Top 10 Illinois 44,391 4.3%
+Processed
+States of
+New Jersey 42,387 4.1%
+- Certified 590,326 111,036 143,274 225,430 110,586 Employment
+North Carolina 38,756 3.7%
+- Denied 3,096 450 768 1,432 446
+- Massachusetts 32,454 3.1%
+32,662 8,820 7,561 8,668 7,613
+Withdrawn
+Positions 1,060,690 213,823 300,112 372,930 173,825 Georgia 31,395 3.0%
+Requested
+Positions 1,041,124 210,246 295,348 365,057 170,473 Florida 26,359 2.5%
+Certified
+P Ti r m oc e e ly s sed 100.0% 100.0% 100% 100% 100% Software Developers, 238,642 22.9%
+Applications
+Software Developers,
+81,072 7.8%
+Top States Systems Software
+Computer Occupations, All
+74,428 7.1%
+Other
+Electronics Engineers,
+62,072 6.0%
+California Except Computer
+27%
+40% Texas Top 10 Software Developers 52,888 5.1%
+Occupations
+Washington (based on SOC Computer Systems 47,307 4.5%
+13% Codes) Analysts
+6% 10% New York Computer and Information 24,146 2.3%
+Illinois Systems Managers
+Operations Research
+22,799 2.2%
+4% All Other States Analysts
+Computer Systems
+22,703 2.2%
+Engineers/Architects
+Physical Therapists 21,285 2.0%
+Software Developers, Infosys Limited 104,402 10.0%
+Top Occupations
+Applications
+Amazon.com Services LLC 78,244 7.5%
+Software Developers,
+Qualcomm Technologies,
+Systems Software 58,451 5.6%
+23% Inc.
+Computer Cisco Systems, Inc. 21,372 2.1%
+51% 8% Occupations, All Other Top 10
+Grandison Management,
+7%
+Employers2
+Inc.
+20,000 1.9%
+Electronics Engineers
+6% (based on Amazon Web Services,
+5% unique FEINs) 19,364 1.9%
+Inc.
+Software Developers NVIDIA Corporation 16,751 1.6%
+Microsoft Corporation 15,665 1.5%
+All Other Occupations
+ServiceNow, Inc. 15,208 1.5%
+Oracle America, Inc. 15,176 1.5%
+1Includes all applications submitted for processing during the reporting period.
+2All calculations are aggregated based on the unique FEIN submitted by the
+employer. Multiple appearances of the same employer name may occur when
+associated with multiple FEINs.
+Data as of September 30, 2022. All figures are rounded and calculated based on data submitted by employers for processing.

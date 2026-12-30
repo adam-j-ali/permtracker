@@ -19,6 +19,10 @@ import {
   getLcaWageStats,
 } from "@/lib/db/lcaWages";
 import { binWidth, clampBins, MIN_FOR_MEDIAN } from "@/lib/wageStats";
+import { H1bWhoSection } from "@/components/h1b/H1bWhoSection";
+import { getH1bAnnual } from "@/lib/db/h1bAnnual";
+import { H1B_ANNUAL_DATASET, type H1bAnnual } from "@/lib/h1bAnnual";
+import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -92,6 +96,7 @@ export default async function LcaWagesPage() {
   const { bins, below, above } = clampBins(raw, lo, hi);
 
   const years = [...options.fiscalYears].sort();
+  const annual = await getH1bAnnual().catch(softFail<H1bAnnual | null>("USCIS's H-1B reports", null));
 
   const faqSchema = getFAQPageSchema(FAQS);
 
@@ -144,12 +149,13 @@ export default async function LcaWagesPage() {
         </SearchParamsBoundary>
       </section>
 
+      {annual ? <H1bWhoSection annual={annual} /> : null}{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
 
-      <DataProvenance datasets={["lca-disclosure"]} />
+      <DataProvenance datasets={annual ? ["lca-disclosure", H1B_ANNUAL_DATASET] : ["lca-disclosure"]} />
 
       <ToolPageFooter
         guide={{ href: "/guides/what-an-lca-is", label: "What an H-1B labor condition application is" }}
