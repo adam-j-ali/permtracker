@@ -17,6 +17,7 @@ import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
+import { SwitchSide } from "../SwitchSide";
 import { useCarriedNumber, useCarriedRecord, usePastedNumber } from "@/hooks/useCarriedDates";
 import { useSetupExit } from "@/hooks/useSetupExit";
 import { carriedNumberNoun, cleanCarriedNumber, forgetCarriedNumber, forgetCarriedRecord } from "@/lib/carriedCase";
@@ -153,6 +154,7 @@ export function WaitingSetup(): ReactNode {
             Opening your road&hellip;
           </p>
         )}
+        {moved === null && (screen === "goal" || screen === "number") ? <SwitchSide side="waiting" /> : null}
       </div>
     </div>
   );

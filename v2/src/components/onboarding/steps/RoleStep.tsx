@@ -15,6 +15,7 @@ import { handleOperationError } from "@/lib/errors";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
 import { WaitingSetup } from "./WaitingSetup";
+import { SwitchSide } from "../SwitchSide";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Each job as a picture, by its key in ONBOARDING_ROLES. */
@@ -141,7 +142,8 @@ export function RoleStep({ onNext }: RoleStepProps) {
         className="mt-4 inline-flex min-h-11 w-fit items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground"
       >
         Skip this
-      </button>
+      </button>{" "}
+      <SwitchSide side="managing" />
     </div>
   );
 }
