@@ -74,7 +74,8 @@ import { debarmentsForSlug, phase } from "@/lib/db/debarments";
 import { NameSpellings } from "@/components/entities/NameSpellings";
 import { SizeBandNote } from "@/components/entities/SizeBandNote";
 import { OccupationMix, PartyMix, RecruitmentMix, StateMix } from "@/components/entities/FilingMakeup";
-import { HistoryMakeup, historyYears } from "@/components/entities/HistoryMakeup";
+import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
+import { historyYears } from "@/lib/entityMakeup";
 import { historyMakeup } from "@/lib/db/employerHistory";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { FilingsSearch } from "@/components/entities/FilingsSearch";
@@ -549,7 +550,7 @@ export default async function AttorneyPage({
                 title="Who they file for"
                 note="The employers named on the most applications from this firm."
                 hrefBase="/perm-employers"
-                filingsHref={(r) => caseSearchHref({ firm: row.slug, q: r.label })}
+                search={{ fixed: { firm: row.slug }, by: "q" }}
               />
             ) : null}
             {facets.occupation ? (
@@ -557,7 +558,7 @@ export default async function AttorneyPage({
                 rows={facets.occupation}
                 total={row.total}
                 period={CURRENT_PERIOD}
-                filingsHref={(r) => (r.key ? caseSearchHref({ firm: row.slug, occupation: r.key }) : null)}
+                search={{ fixed: { firm: row.slug }, by: "occupation" }}
               />
             ) : null}
           </div>{" "}

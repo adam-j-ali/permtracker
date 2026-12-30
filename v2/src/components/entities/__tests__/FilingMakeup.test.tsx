@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 
 import type { FacetRow } from "@/lib/db/entityDetail";
 
-import { groupIndustries, IndustryMix, OccupationMix, PartyMix, PlaceMix, RecruitmentMix, StateMix } from "../FilingMakeup";
+import { groupIndustries } from "@/lib/entityMakeup";
+import { IndustryMix, OccupationMix, PartyMix, PlaceMix, RecruitmentMix, StateMix } from "../FilingMakeup";
 
 function facet(over: Partial<FacetRow> = {}): FacetRow {
   return {

@@ -1,6 +1,10 @@
+"use client";
+
 import { Fragment, type CSSProperties } from "react";
 import type { ReactNode } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
+import { caseSearchHref } from "@/lib/caseSearchPlan";
+import { groupIndustries } from "@/lib/entityMakeup";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -48,6 +52,21 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  * here for exactly the reason it applies on the entity's own headline figure,
  * so the count is always printed and the rate only sometimes.
  */
+
+/**
+ * Where a row's count leads: the case search, narrowed by what this page is about plus the row itself. Data, not a
+ * function, so a server page can hand it to these boxes.
+ */
+export interface FilingsSearchFor {
+  fixed: Partial<Record<"q" | "firm" | "occupation", string>>;
+  /** What a row adds: its words, or its key as an occupation or a law firm. A row with no key adds no link. */
+  by: "q" | "occupation" | "firm";
+}
+
+function filingsOf(search: FilingsSearchFor | undefined, row: FacetRow): string | null {
+  const value = search?.by === "q" ? row.label : row.key;
+  return search && value ? caseSearchHref({ ...search.fixed, [search.by]: value }) : null;
+}
 
 /**
  * Which years a box's counts cover, worded to follow "filings": "since FY2024" for the current figures, "in FY2012
@@ -109,18 +128,18 @@ const filings = (n: number) => `${formatInt(n)} ${n === 1 ? "filing" : "filings"
  */
 function Count({
   row,
-  href,
+  search,
   bare = false,
   inLine = false,
 }: {
   row: FacetRow;
-  href?: (row: FacetRow) => string | null;
+  search?: FilingsSearchFor;
   bare?: boolean;
   /** Inside a sentence: its tap area reaches past the line, where a 44px box would push the lines apart. */
   inLine?: boolean;
 }) {
   const text = bare ? formatInt(row.n) : filings(row.n);
-  const to = href?.(row);
+  const to = filingsOf(search, row);
   if (!to) return <>{text}</>;
   return (
     <IntentLink
@@ -138,7 +157,7 @@ export function OccupationMix({
   rows,
   total,
   className,
-  filingsHref,
+  search,
   period,
 }: Period & {
   rows: FacetRow[];
@@ -146,7 +165,7 @@ export function OccupationMix({
   total: number;
   className?: string;
   /** Where a job's count leads: this entity's filings for that job, case by case. */
-  filingsHref?: (row: FacetRow) => string | null;
+  search?: FilingsSearchFor;
 }) {
   const lead = rows[0];
   if (!lead) return null;
@@ -184,7 +203,7 @@ export function OccupationMix({
       </p>{" "}
       <p className="mt-1.5 font-mono text-sm tabular-nums text-muted-foreground">
         {lead.code ? <>SOC {lead.code}, </> : null}
-        <Count row={lead} href={filingsHref} inLine />
+        <Count row={lead} search={search} inLine />
         {leadShare >= 1
           ? `, ${formatShareOf(lead.n, total)} of ${period ? `their filings ${period}` : "everything they file"}`
           : null}
@@ -215,7 +234,7 @@ export function OccupationMix({
                   {r.code ? (
                     <span className="mr-2 font-normal text-muted-foreground">{r.code}</span>
                   ) : null}{" "}
-                  <Count row={r} href={filingsHref} bare />
+                  <Count row={r} search={search} bare />
                 </span>
               </li>
             </Fragment>
@@ -329,7 +348,7 @@ export function PartyMix({
   note,
   hrefBase,
   className,
-  filingsHref,
+  search,
   period,
 }: Period & {
   rows: FacetRow[];
@@ -340,7 +359,7 @@ export function PartyMix({
   hrefBase: string;
   className?: string;
   /** Where a row's count leads: the filings this page and that row share, case by case. */
-  filingsHref?: (row: FacetRow) => string | null;
+  search?: FilingsSearchFor;
 }) {
   if (rows.length === 0) return null;
   const shown = rows.reduce((a, r) => a + r.n, 0);
@@ -373,7 +392,7 @@ export function PartyMix({
                     <span className="font-bold leading-snug">{keepWhole(r.label)}</span>
                   )}{" "}
                   <span className="mt-0.5 block font-mono text-sm tabular-nums text-muted-foreground max-sm:mt-0 max-sm:[&>a]:items-start">
-                    <Count row={r} href={filingsHref} />
+                    <Count row={r} search={search} />
                     {approvedNote(r)}
                   </span>
                 </span>
@@ -483,23 +502,6 @@ export function PlaceMix({
  * employers file under one code, so the lead is set large and any others sit
  * under it with their counts.
  */
-/**
- * One row per industry title. DOL's files carry the NAICS code from whichever
- * edition the form used (2007, 2012, 2017, 2022), so one industry arrives as
- * 51121, 511210, 51321 and 513210, each titled "Software Publishers" and
- * listed five times. The codes stay, busiest first, beside one count.
- */
-export function groupIndustries(rows: readonly FacetRow[]): { label: string; codes: string[]; n: number }[] {
-  const by = new Map<string, { label: string; codes: string[]; n: number }>();
-  for (const r of rows) {
-    const g = by.get(r.label) ?? { label: r.label, codes: [], n: 0 };
-    if (r.key) g.codes.push(r.key);
-    g.n += r.n;
-    by.set(r.label, g);
-  }
-  return [...by.values()].sort((x, y) => y.n - x.n);
-}
-
 export function IndustryMix({
   rows: given,
   className,

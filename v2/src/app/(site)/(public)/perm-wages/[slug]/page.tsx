@@ -68,7 +68,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PartyMix, PlaceMix, RecruitmentMix } from "@/components/entities/FilingMakeup";
 import { FilingsSearch } from "@/components/entities/FilingsSearch";
 import { WorkerMix } from "@/components/entities/WorkerMix";
-import { HistoryMakeup, historyYears } from "@/components/entities/HistoryMakeup";
+import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
+import { historyYears } from "@/lib/entityMakeup";
 import { historyMakeup, workerFacets } from "@/lib/db/employerHistory";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { aliasTarget, entityFacets, stateFacetCoverage, type FacetRow, type StateFacetCoverage } from "@/lib/db/entityDetail";
@@ -588,7 +589,7 @@ export default async function OccupationPage({
                 title="Sponsors filing it"
                 note="The employers with the most applications under this code."
                 hrefBase="/perm-employers"
-                filingsHref={(r) => caseSearchHref({ q: r.label, occupation: row.slug })}
+                search={{ fixed: { occupation: row.slug }, by: "q" }}
               />
             ) : null}
             {facets.attorney ? (
@@ -599,7 +600,7 @@ export default async function OccupationPage({
                 title="Firms filing it"
                 note="The law firms named on the most applications under this code."
                 hrefBase="/perm-attorneys"
-                filingsHref={(r) => (r.key ? caseSearchHref({ firm: r.key, occupation: row.slug }) : null)}
+                search={{ fixed: { occupation: row.slug }, by: "firm" }}
               />
             ) : null}
             {/* The places moved to "Where it's filed"; this sits beside the firms, or takes the row alone. */}
