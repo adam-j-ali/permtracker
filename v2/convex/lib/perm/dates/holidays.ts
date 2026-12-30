@@ -110,14 +110,15 @@ function formatISODate(date: Date): string {
  * @param year - Year
  * @returns Array of federal holidays with weekend shifts applied
  */
-export function getFederalHolidays(year: number): FederalHoliday[] {
+export function getFederalHolidays(year: number): readonly Readonly<FederalHoliday>[] {
   let known = byYear.get(year);
-  if (!known) byYear.set(year, (known = holidaysOf(year)));
+  // Frozen: every caller is handed the same list, and one that changed it would move other people's deadlines.
+  if (!known) byYear.set(year, (known = Object.freeze(holidaysOf(year).map((h) => Object.freeze(h)))));
   return known;
 }
 
 /** Each year's list is worked out once: a page asks about thousands of days, and every ask builds the year's dates. */
-const byYear = new Map<number, FederalHoliday[]>();
+const byYear = new Map<number, readonly Readonly<FederalHoliday>[]>();
 
 function holidaysOf(year: number): FederalHoliday[] {
   const holidays: FederalHoliday[] = [];
@@ -209,7 +210,7 @@ export function isFederalHoliday(dateStr: string): boolean {
  * January 1 is a Saturday, New Year's Day is observed on December 31 of the year before (5 U.S.C. 6103(b);
  * December 31, 2027 is the next one), and that observed date sits in the next year's list.
  */
-function holidaysAround(dateStr: string): FederalHoliday[] {
+function holidaysAround(dateStr: string): readonly Readonly<FederalHoliday>[] {
   const year = Number(dateStr.slice(0, 4));
   const own = getFederalHolidays(year);
   return dateStr.slice(5, 7) === '12' ? [...own, ...getFederalHolidays(year + 1)] : own;
