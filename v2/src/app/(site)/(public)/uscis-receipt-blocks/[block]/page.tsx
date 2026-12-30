@@ -513,7 +513,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {hasCases ? (
+      {hasCases && (besideRows.length > 1 || near.before || near.after) ? (
         <section className="mt-10" aria-labelledby="near-title">
           <h2 id="near-title" className={SECTION_TITLE}>
             The blocks either side
