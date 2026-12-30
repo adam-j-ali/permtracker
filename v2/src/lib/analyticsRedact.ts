@@ -28,16 +28,17 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
   "timeline",
 ]);
 
-/** The shapes of one filing's number. */
+/**
+ * The shapes of one filing's number, matched wherever they sit: a clicked row's text runs its cells together
+ * ("CaseG-100-24123-456789Certified"), so a rule that waits for a word's edge lets the number through.
+ */
 const NUMBERS: readonly RegExp[] = [
-  // Each shape starts at a word's edge or right after a %-escape (a number inside an encoded return address), and
-  // ends where no letter or digit follows, so a carried receipt's "_I-140" doesn't shelter it.
   // FLAG case numbers for every program: G-100-, P-100-, I-200-, H-300-, C-500-, JO-A-300- ...
-  /(?:(?<=%[0-9A-F]{2})|\b)(?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6}(?![A-Z0-9])/gi,
+  /(?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6}/gi,
   // Old-form PERM numbers.
-  /(?:(?<=%[0-9A-F]{2})|\b)A-\d{5}-\d{5}(?![A-Z0-9])/gi,
+  /A-\d{5}-\d{5}/gi,
   // USCIS receipt numbers (the USCIS lookup keeps saved ones on screen).
-  /(?:(?<=%[0-9A-F]{2})|\b)[A-Z]{3}\d{10}(?![A-Z0-9])/gi,
+  /[A-Z]{3}\d{10}/gi,
 ];
 
 /** Shapes that identify one filing or one person. */

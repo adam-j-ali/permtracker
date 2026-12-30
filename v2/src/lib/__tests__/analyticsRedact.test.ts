@@ -86,6 +86,12 @@ describe("click events never carry a client's details or a filing's identifiers"
     expect(redactIdentifiers("Software Engineer, 2026")).toBe("Software Engineer, 2026");
   });
 
+  it("finds a number a clicked row's text runs into its neighbours", () => {
+    expect(redactIdentifiers("CaseG-100-26001-000001Certified")).toBe("Case[redacted]Certified");
+    expect(redactIdentifiers("FiledA-08123-123452 years ago")).toBe("Filed[redacted]2 years ago");
+    expect(redactIdentifiers("ReceiptIOE0000000000182 days")).not.toContain("IOE0000000000");
+  });
+
   it("knows every folder of the signed-in app", () => {
     const root = join(process.cwd(), "src/app/(authenticated)");
     const routes = readdirSync(root).filter(
