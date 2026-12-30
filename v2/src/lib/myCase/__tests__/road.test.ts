@@ -497,7 +497,12 @@ describe("recruitment on a person's own road", () => {
 describe("the day a wait is counted from", () => {
   it("is the filing's own day on a decision step that holds no date yet", () => {
     const { steps } = myCaseRoad({ caseBasis: "opt", optFilingDate: "2026-11-02" });
-    expect(waitingSince(steps)).toBe("2026-11-02");
-    expect(waitingSince(myCaseRoad({ caseBasis: "opt" }).steps)).toBeNull();
+    expect(waitingSince(steps, "optDecision")).toBe("2026-11-02");
+    expect(waitingSince(myCaseRoad({ caseBasis: "opt" }).steps, "optDecision")).toBeNull();
+  });
+
+  it("is the newest filing day before a later step that holds none, never the road's first", () => {
+    const { steps } = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2024-01-08", pwdDeterminationDate: "2024-05-01", eta9089FilingDate: "2024-09-03", eta9089CertificationDate: "2026-01-15", i140FilingDate: "2026-03-02", i140ApprovalDate: "2026-04-01" });
+    expect(waitingSince(steps, "i485")).toBe("2026-03-02");
   });
 });

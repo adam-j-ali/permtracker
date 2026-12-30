@@ -1,6 +1,9 @@
 
 "use client";
 
+import { UnknownCaseCard } from "@/components/cases/GoalAsk";
+import { goalUnknown } from "@/lib/myCase/road";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { liveCases, visaTimelineOf, type AccountCase } from "@/lib/myCase/accountCalendar";
 import { roadCaseOf } from "@/lib/myCase/roadCase";
 import { caseNameOf, heldCases, type WhoseRow } from "@/lib/myCase/whose";
@@ -141,9 +144,12 @@ function WaitingTimeline({ usual, view, onOpen }: { usual: UsualFigures | null; 
   const inOrder = [...held.filter((c) => !c.householdRole), ...held.filter((c) => c.householdRole)];
   const many = held.length > 1;
   const today = readerToday();
+  // A case nobody has said the purpose of has no steps to time: it's listed after the others, with its question.
+  const drawn = inOrder.filter((c) => !goalUnknown(c));
   return (
     <div className="space-y-12">
-      {inOrder.map((c, i) => {
+      {drawn.length === 0 ? <h1 className={APP_PAGE_TITLE}>Your timeline</h1> : null}{" "}
+      {drawn.map((c, i) => {
         const visa = visaTimelineOf(c, today);
         const name = caseNameOf(c as WhoseRow, held as WhoseRow[]);
         const caseData = visa ? c : withAccountUpdates(c === own ? withAccountNotices(c, accountNotices) : c, saved);
@@ -162,7 +168,10 @@ function WaitingTimeline({ usual, view, onOpen }: { usual: UsualFigures | null; 
             onOpen={onOpen}
           />
         );
-      })}
+      })}{" "}
+      {inOrder.filter((c) => goalUnknown(c)).map((c) => (
+        <UnknownCaseCard key={String(c._id)} caseId={String(c._id)} />
+      ))}
     </div>
   );
 }

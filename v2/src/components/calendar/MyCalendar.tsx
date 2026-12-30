@@ -50,7 +50,7 @@ interface CaseWindow {
 function caseWindow(c: CalendarCase, w: RoadWindow | null | undefined, today: string): CaseWindow | null {
   const step = w ? stepOfWindow(c.row, w, caseRoadView(c.row as never)) : null;
   if (!w || !step || (w.to < today && step.state !== "now")) return null;
-  return { cases: [c], w, step: { name: step.name, started: step.started ?? waitingSince(myCaseRoad(c.row).steps) } };
+  return { cases: [c], w, step: { name: step.name, started: waitingSince(myCaseRoad(c.row).steps, w.step) } };
 }
 
 /** The soonest first, and one entry for cases at the same step with the same days. */

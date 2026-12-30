@@ -2,7 +2,6 @@
 
 import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { laterDenialOn } from "@convex/lib/laterDecisions";
-import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { denialStanding, type DenialReviewInput, type DolReviewInput } from "@convex/lib/perm/calculators/denialReview";
 import type { PwdReviewInput } from "@convex/lib/perm/calculators/pwdReview";
@@ -62,8 +61,7 @@ import { TravelBanNote } from "./TravelBanNote";
 import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { CaseDetailData } from "./case-detail-types";
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
@@ -80,7 +78,7 @@ import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
-import { GoalPicker } from "@/components/onboarding/GoalPicker";
+import { GoalAsk, useSkips } from "@/components/cases/GoalAsk";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -155,33 +153,6 @@ import { WorkPermitCounts } from "./WorkPermitCounts";
 import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
-
-const SKIP_KEY = (caseId: string) => `pt-myroad-skip-${caseId}`;
-
-/** The questions this person skipped on this case, kept in this browser so they don't come back each visit. */
-function useSkips(caseId: string): [ReadonlySet<string>, (field: string) => void] {
-  const [skip, setSkip] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(SKIP_KEY(caseId));
-      const list: unknown = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(list)) setSkip(new Set(list.filter((x): x is string => typeof x === "string")));
-    } catch {
-      /* nothing kept: every question can be asked */
-    }
-  }, [caseId]);
-  const add = (field: string) =>
-    setSkip((prev) => {
-      const next = new Set(prev).add(field);
-      try {
-        window.localStorage.setItem(SKIP_KEY(caseId), JSON.stringify([...next]));
-      } catch {
-        /* kept for this visit only */
-      }
-      return next;
-    });
-  return [skip, add];
-}
 
 /**
  * A person's own case, as their road, edited where it's read (cases.update, never the case manager's form): when the
@@ -289,7 +260,7 @@ export function MyCaseDetails({
             step={{ id: dated.step, name: datedByEstimate(roadData, dated.step) ?? datedStep.title }}
             window={dated}
             line={datedLine}
-            started={waitingSince(road.steps, datedStep)}
+            started={waitingSince(road.steps, dated.step)}
             today={today}
           />
         ) : pending ? (
@@ -642,27 +613,6 @@ function AskCard({
         {note ?? ""}
       </p>
     </form>
-  );
-}
-
-/** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
-function GoalAsk({ caseId, family, onSkip }: { caseId: Id<"cases">; family: boolean; onSkip: () => void }) {
-  const router = useRouter();
-  const headingId = useId();
-  return (
-    <div role="group" aria-labelledby={headingId} className="object object-mine p-5 sm:p-7">
-      <p id={headingId} className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
-        What is this case for?
-      </p>{" "}
-      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-        <KeepWhole>{"It sets your road's steps. Not every case has a wage request or PERM."}</KeepWhole>
-      </p>{" "}
-      {/* The person's H-1B is its own case, made when its first number is added on the home. */}
-      <GoalPicker caseId={caseId} family={family} onPicked={(g) => (g === "h1b" ? pushWithProgress(router, "/cases/new") : undefined)} className="mt-5" />{" "}
-      <button type="button" onClick={onSkip} className="link mt-3 inline-flex min-h-11 items-center text-base">
-        Skip for now
-      </button>
-    </div>
   );
 }
 

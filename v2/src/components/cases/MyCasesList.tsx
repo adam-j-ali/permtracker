@@ -14,7 +14,8 @@ import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CardPicture } from "@/components/ui/page-picture";
 import { stepPicture } from "@/lib/dayPictures";
-import { myCaseRoad, waitingSince } from "@/lib/myCase/road";
+import { goalUnknown, myCaseRoad, waitingSince } from "@/lib/myCase/road";
+import { UnknownCaseCard } from "./GoalAsk";
 import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
 import { readerToday } from "@/lib/readerToday";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
@@ -48,7 +49,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   // The visa bulletin read for each case's line: a road's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(saved);
   const cases = saved.map((c) => withVisa(c));
-  const cards = useCaseCards(saved, today);
+  const cards = useCaseCards(saved.filter((c) => !goalUnknown(c)), today);
   const picking = useSelectToDelete();
   // A spouse's and a child's cards sit side by side; one alone takes the row.
   const families = cases.filter((c) => c.householdRole).length;
@@ -104,6 +105,15 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
                 <li key={c._id} className="relative md:col-span-2">
                   <PickBox id={c._id} name={pickName(c)} />
                   <SeasonalCard c={c} title={caseNameOf(c, cases).title} inList={rows} window={windowHere(c, windows[c._id])} />
+                </li>
+              );
+            }
+            // No road or step until someone says what it's for.
+            if (goalUnknown(c)) {
+              return (
+                <li key={c._id} className="relative md:col-span-2">
+                  <PickBox id={c._id} name={pickName(c)} />
+                  <UnknownCaseCard caseId={c._id} heading={rows ? "h3" : "h2"} />
                 </li>
               );
             }
@@ -313,7 +323,7 @@ function RoadCard({
           </div>{" "}
           {window && dated ? (
             <div className="flex-1 basis-full lg:basis-0">
-              <StepWindowAnswer c={c} step={{ name: dated.name, started: dated.started ?? waitingSince(myCaseRoad(c).steps) }} w={window} today={today} />
+              <StepWindowAnswer c={c} step={{ name: dated.name, started: waitingSince(myCaseRoad(c).steps, window.step) }} w={window} today={today} />
             </div>
           ) : null}
         </div>{" "}
