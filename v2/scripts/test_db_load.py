@@ -207,10 +207,21 @@ def main() -> int:
             con.close()
             if {"perm_entities_next", "perm_wage_stats_next"} & names:
                 failures.append("1. a *_next table survived the swap")
-            if not {"idx_pe_kind_rank", "idx_pe_kind_total", "idx_pws_soc"} <= names:
+            if any(n.endswith("_old") for n in names):
+                failures.append("1. an *_old table survived the swap")
+            if not all(any(n.startswith(f"{want}_") for n in names)
+                       for want in ("idx_pe_kind_rank", "idx_pe_kind_total", "idx_pws_soc")):
                 failures.append(f"1. indexes missing after the swap: {sorted(n for n in names if n.startswith('idx_p'))}")
             if not ents:
                 failures.append("1. perm_entities is empty after the swap")
+
+            # A second load over the first: the live tables' index names are taken, so the new ones must differ.
+            r = run_load(artifacts(tmp, with_bulletin=True))
+            con = sqlite3.connect(DB)
+            indexed = sum(1 for row in con.execute("PRAGMA index_list(perm_entities)") if row[1].startswith("idx_"))
+            con.close()
+            if r.returncode != 0 or indexed != 5:
+                failures.append(f"1. a second load left {indexed} indexes of 5: {r.stdout[-300:]}{r.stderr[-300:]}")
 
             # --- 1b. one job held under DOL's two spellings becomes one page, its total conserved
             seed(DB)
