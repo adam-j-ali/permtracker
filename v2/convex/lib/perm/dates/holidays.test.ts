@@ -193,3 +193,14 @@ describe("a New Year's Day observed in the year before", () => {
     expect(isFederalHoliday('2028-01-01')).toBe(false);
   });
 });
+
+describe('the shared holiday list', () => {
+  test("can't be changed by a caller", () => {
+    const list = getFederalHolidays(2026) as unknown as { date: string }[];
+    expect(() => list.push({ date: '2026-03-03' })).toThrow();
+    expect(() => {
+      list[0]!.date = '2026-03-03';
+    }).toThrow();
+    expect(isFederalHoliday('2026-03-03')).toBe(false);
+  });
+});
