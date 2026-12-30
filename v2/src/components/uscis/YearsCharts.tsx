@@ -20,7 +20,7 @@ const DECIDED_KEY = [
 const NOT_SPLIT_KEY = { label: "Decided, with no approvals or denials given", swatch: "bg-chart-blue" } as const;
 
 /** One year's column, or its dashed frame where the year can't be counted: with a quarter missing, or a figure withheld. */
-function column(y: CaseYear, value: number | null, tip: string, more: Partial<Column> = {}, reason = "USCIS withheld a count"): Column {
+function column(y: CaseYear, value: number | null, tip: string, more: Partial<Column> = {}, reason = "USCIS left out a count"): Column {
   const why = y.missing.length ? missingWords(y) : reason;
   return value === null
     ? { key: yearName(y), value: 0, gap: true, label: yearName(y), tip: `${yearName(y)}\nNot counted: ${why}` }

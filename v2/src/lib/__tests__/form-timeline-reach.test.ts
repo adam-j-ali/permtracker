@@ -22,6 +22,8 @@ const MAY = [
   "src/components/community/ShareTimeline.tsx",
   "src/components/community/TimelineFormFields.tsx",
   "src/components/community/TimelineQuestions.tsx",
+  // Asks whether a form's list of days holds an answered request, to draw that figure: it reads no shared timeline.
+  "src/lib/formSteps.ts",
 ];
 
 function* files(dir: string): Generator<string> {
