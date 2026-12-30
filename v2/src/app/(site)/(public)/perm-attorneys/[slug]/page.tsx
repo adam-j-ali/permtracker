@@ -288,7 +288,7 @@ export default async function AttorneyPage({
   // memoises on them, so all 3,736 share one cohort read. The peer window is
   // wide because the state filter thins it hard: California holds 604 firms
   // and Wyoming a handful.
-  const [stats, dist, near, facets, variants, absorbed, freshness, debarments, programs, firmProfile, pwdLinks, makeup, coverage, rankSummary] = await Promise.all([
+  const [stats, dist, near, facets, variants, absorbed, freshness, debarments, programs, firmProfile, pwdLinks, makeup, coverage, rankSummary, ownTimes, timesDoc, followOpen, band] = await Promise.all([
     getDisclosureSummary(),
     fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
     comparables({
@@ -325,20 +325,16 @@ export default async function AttorneyPage({
     stateFacetCoverage().catch(softFail("perm-attorneys/[slug]/page.stateFacetCoverage", NO_COVERAGE)),
     // Which states have a law-firm ranking, for the map's links. A failure only drops the links.
     getFirmRanksSummary().catch(softFail("perm-attorneys/[slug]/page.getFirmRanksSummary", null)),
-  ]);
-  // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
-  // failure only drops them: the figure row then shows the all-years median as before.
-  const [ownTimes, timesDoc] = await Promise.all([
+    // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
+    // failure only drops them: the figure row then shows the all-years median as before.
     getEntityTimes(KIND, canonicalSlug).catch(softFail("perm-attorneys/[slug]/page.getEntityTimes", null)),
     getTimesDoc().catch(softFail("perm-attorneys/[slug]/page.getTimesDoc", null)),
+    // Whether a firm can be followed by email yet. A failed read hides the form, never the page.
+    neutral ? false : queryStatic(api.employerAlerts.firmOpen, {}, revalidate).catch(softFail("perm-attorneys/[slug]/page.firmOpen", false)),
+    sizeBand(KIND, row.rank),
   ]);
-  // Whether a firm can be followed by email yet. A failed read hides the form, never the page.
-  const followOpen = neutral
-    ? false
-    : await queryStatic(api.employerAlerts.firmOpen, {}, revalidate).catch(softFail("perm-attorneys/[slug]/page.firmOpen", false));
   const waits = waitLines(KIND, ownTimes, timesDoc);
   const waitsNote = waitNote(waits);
-  const band = await sizeBand(KIND, row.rank);
 
   const baselineDenialPct = stats?.risk?.baseline.denialRate ?? FALLBACK_BASELINE_DENIAL_PCT;
   const kindTotal = dist.kindTotal;
