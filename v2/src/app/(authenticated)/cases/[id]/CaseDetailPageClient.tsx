@@ -3,6 +3,7 @@
 import { groupsOf } from "@convex/lib/groups";
 import { formatCaseStatus, formatProgressStatus } from "@convex/lib/notificationHelpers";
 import { use, useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { casesViewHref } from "@/lib/cases/casesView";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
@@ -39,15 +40,9 @@ import { SavedAccountSection } from "@/components/cases/detail/SavedAccountSecti
 import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
 import { HouseholdCard } from "@/components/cases/detail/HouseholdCard";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
-import { RecruitmentTab } from "@/components/cases/detail/RecruitmentTab";
-import { ETA9089Tab } from "@/components/cases/detail/ETA9089Tab";
-import { I140Tab } from "@/components/cases/detail/I140Tab";
-import { GreenCardTab } from "@/components/cases/detail/GreenCardTab";
-import { DocumentsTab } from "@/components/cases/detail/DocumentsTab";
 import { CaseEmployerLine, useEmployerPage } from "@/components/cases/detail/CaseEmployerLine";
 import { onTimeline } from "@convex/lib/timelineShow";
 import { CaseTodos } from "@/components/todos/CaseTodos";
-import { NotesTab } from "@/components/cases/detail/NotesTab";
 import { permNumberOf } from "@/lib/cases/dolFilingDay";
 import { CertificationDayHint } from "@/components/cases/detail/CertificationDayHint";
 import { AppointmentCalendarAsk } from "@/components/cases/detail/AppointmentCalendarAsk";
@@ -93,6 +88,35 @@ import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
+import { holdClearance } from "@/lib/net/clearance";
+import { whenIdle } from "@/lib/whenIdle";
+
+// ============================================================================
+// THE OTHER SECTIONS
+// ============================================================================
+
+// The overview is the page's first screen. The other sections' scripts are fetched once the case has drawn (and at once
+// for the section the address names), so a tap finds them here.
+const TAB_SCRIPTS = {
+  recruitment: () => import("@/components/cases/detail/RecruitmentTab"),
+  eta9089: () => import("@/components/cases/detail/ETA9089Tab"),
+  i140: () => import("@/components/cases/detail/I140Tab"),
+  greenCard: () => import("@/components/cases/detail/GreenCardTab"),
+  documents: () => import("@/components/cases/detail/DocumentsTab"),
+  notes: () => import("@/components/cases/detail/NotesTab"),
+} satisfies Partial<Record<TabId, () => Promise<unknown>>>;
+
+const tabLoading = () => <Skeleton variant="block" className="h-72" />;
+const RecruitmentTab = dynamic(() => TAB_SCRIPTS.recruitment().then((m) => m.RecruitmentTab), { ssr: false, loading: tabLoading });
+const ETA9089Tab = dynamic(() => TAB_SCRIPTS.eta9089().then((m) => m.ETA9089Tab), { ssr: false, loading: tabLoading });
+const I140Tab = dynamic(() => TAB_SCRIPTS.i140().then((m) => m.I140Tab), { ssr: false, loading: tabLoading });
+const GreenCardTab = dynamic(() => TAB_SCRIPTS.greenCard().then((m) => m.GreenCardTab), { ssr: false, loading: tabLoading });
+const DocumentsTab = dynamic(() => TAB_SCRIPTS.documents().then((m) => m.DocumentsTab), { ssr: false, loading: tabLoading });
+const NotesTab = dynamic(() => TAB_SCRIPTS.notes().then((m) => m.NotesTab), { ssr: false, loading: tabLoading });
+
+const loadTabScripts = () => {
+  for (const load of Object.values(TAB_SCRIPTS)) void load();
+};
 
 // ============================================================================
 // TYPES
@@ -185,6 +209,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // The way back to Your cases goes to the view the person came from (the full list or their own), read after mount.
   const [casesHref, setCasesHref] = useState("/cases");
   useEffect(() => setCasesHref(casesViewHref()), []);
+
+  useEffect(() => whenIdle(loadTabScripts), []);
 
   // On mobile (<768px), only first section is open by default
   const isMobile = useIsMobile();
@@ -895,6 +921,15 @@ export function CaseDetailPageClient({ params }: CaseDetailPageProps) {
 
   // Fetch case data
   const caseData = useQuery(api.cases.get, { id: caseId });
+
+  // The step figures sit behind Cloudflare's browser check: run it beside the case's read, not after it.
+  useEffect(() => holdClearance(), []);
+
+  // A link that names a section fetches its script beside the case's read.
+  const tab = useSearchParams().get("tab");
+  useEffect(() => {
+    if (tab && tab in TAB_SCRIPTS) void TAB_SCRIPTS[tab as keyof typeof TAB_SCRIPTS]();
+  }, [tab]);
 
   // Loading state
   if (caseData === undefined) {

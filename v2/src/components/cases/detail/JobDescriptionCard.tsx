@@ -2,10 +2,10 @@
 
 import { eta9089Filed, i140Filed } from "@convex/lib/perm/filed";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { BriefcaseIcon, CheckIcon, CopyIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react";
 
 import type { Id } from "@convex/_generated/dataModel";
-import { JobDescriptionEditor } from "@/components/job-description/JobDescriptionEditor";
 import { copyToClipboard } from "@/components/job-description/shared";
 import { SocCodeCard } from "@/components/soc/SocCodeSummary";
 import { JobWages } from "./JobWages";
@@ -18,6 +18,12 @@ import { PublicNumber } from "./PublicNumber";
 import { socWagePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
+
+// Fetched when Edit is pressed: the editor and its template tools aren't on the card until then.
+const JobDescriptionEditor = dynamic(() => import("@/components/job-description/JobDescriptionEditor").then((m) => m.JobDescriptionEditor), {
+  ssr: false,
+  loading: () => <p role="status" className="text-base">Opening the editor&hellip;</p>,
+});
 
 /** Saving and clearing the case's job description. Each throws when the write fails, so the editor stays open. */
 export interface JobDescEditProps {

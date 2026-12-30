@@ -47,7 +47,7 @@ export function RoadStepEstimate({
   const office = typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null;
   // Fetched while the case has a step the figures date: a pending I-140 or I-485, or a TPS, DACA, naturalization, O-1
   // or OPT step (needsStepFigures, the one rule).
-  const { figures } = useStepFigures(needsStepFigures(caseData), office, caseData.caseBasis ?? null);
+  const { figures } = useStepFigures(needsStepFigures(caseData), office, caseData.caseBasis ?? null, caseData);
   const line = answered ? null : roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
   // Beside it, USCIS's quarterly counts for the step (a field office's N-400s, the I-821D's median): roadStepFacts.
   const fact = roadStepFacts(figures, caseData)[step];

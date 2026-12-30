@@ -17,7 +17,7 @@ import { ImageSquareIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { AccountEvent } from "@convex/lib/communityTimeline";
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { LazyShareTimeline } from "@/components/community/ShareTimelineOnTap";
 import { Button } from "@/components/ui/button";
 import { timelineFromCase, timelineRoadOf, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { easternDay } from "@/lib/time";
@@ -29,9 +29,9 @@ const TimelinePicturePanel = dynamic(
   { ssr: false, loading: () => <p className="text-base">Drawing your timeline&hellip;</p> },
 );
 
-type FormProps = Pick<React.ComponentProps<typeof ShareTimeline>, "prefill" | "road">;
+type FormProps = Pick<React.ComponentProps<typeof LazyShareTimeline>, "prefill" | "road">;
 const Form = (props: FormProps & { accountUpdates?: readonly AccountEvent[] }) => (
-  <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" {...props} />
+  <LazyShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" {...props} />
 );
 
 /** The form for the person's own case, with what our extension saved for it to offer; read once the form is asked for. */

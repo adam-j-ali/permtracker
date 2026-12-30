@@ -1,10 +1,16 @@
 "use client";
 
 import { useId, useState } from "react";
+import dynamic from "next/dynamic";
 
-import { CaseFinder } from "@/components/tools/CaseFinder";
 
 import { useFormSectionContextOptional } from "./useCaseFormSection";
+
+// Fetched when it's opened: a page with a number box doesn't carry the finder until somebody asks for it.
+const CaseFinder = dynamic(() => import("@/components/tools/CaseFinder").then((m) => m.CaseFinder), {
+  ssr: false,
+  loading: () => <p role="status" className="mt-3 text-base">Opening the search&hellip;</p>,
+});
 
 /**
  * Under a DOL case number field in the case form: finds the number in DOL's record from the employer's name

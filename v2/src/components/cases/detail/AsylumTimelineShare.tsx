@@ -13,7 +13,7 @@ import { UsersThreeIcon } from "@phosphor-icons/react";
 import type { AsylumField } from "@convex/lib/asylumTimeline";
 import type { TimelineInput } from "@convex/lib/communityTimeline";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { LazyShareTimeline } from "@/components/community/ShareTimelineOnTap";
 import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { asylumPicksOf, asylumTimelineFrom, type AsylumPick } from "@/lib/asylumTimelinePrefill";
@@ -71,7 +71,7 @@ export function AsylumTimelineShare({ caseData }: { caseData: Record<string, unk
               Change what&apos;s copied
             </Button>{" "}
             <div ref={form} role="group" aria-label="Check what was copied" tabIndex={-1} className="focus-visible:outline-none">
-              <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ROAD} prefill={copied} />
+              <LazyShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" road={ROAD} prefill={copied} />
             </div>
           </>
         ) : (

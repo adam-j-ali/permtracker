@@ -62,7 +62,7 @@ describe("sharing from a saved asylum case", () => {
     fireEvent.click(box(/Asylum interview/));
     press("Fill the form");
     const save = await screen.findByRole("button", { name: "Save my timeline" });
-    expect(screen.getByText("Mar 5, 2026").closest("[data-private]")).not.toBeNull();
+    expect((await screen.findByText("Mar 5, 2026")).closest("[data-private]")).not.toBeNull();
     // The button they pressed is gone: the focus is on the form.
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Check what was copied" }));
     for (const left of ["Feb 1, 2024", "Apr 2, 2026", "Referred"]) expect(text(), left).not.toContain(left);

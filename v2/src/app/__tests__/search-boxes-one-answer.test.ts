@@ -11,7 +11,7 @@ const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8")
 
 describe("the site's search boxes", () => {
   it("submit to /find without scripts, the header's and the homepage's alike, from the one constant", () => {
-    expect(read("src/lib/search/address.ts")).toMatch(/export const FIND_PATH = "\/find";/);
+    expect(read("src/lib/search/paths.ts")).toMatch(/export const FIND_PATH = "\/find";/);
     for (const file of ["src/components/search/SiteSearch.tsx", "src/components/search/FindBox.tsx"]) {
       expect(read(file), file).toMatch(/action=\{FIND_PATH\}/);
     }
