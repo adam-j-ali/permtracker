@@ -6,7 +6,7 @@ import { MonthOutlook } from "@/components/uscis/MonthOutlook";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { FILED_WITH, FILED_WITH_CHOICES, FILED_WITH_WORDS, isFiledWith, type FiledWith } from "@/lib/i485FiledWith";
-import { outlookView, type OutlookSet } from "@/lib/monthAhead";
+import { kindSoFar, outlookView, type OutlookSet } from "@/lib/monthAhead";
 import { monthYear } from "@convex/lib/months";
 
 /** The one small choice of what an I-485 was filed with: any of them until one is picked. */
@@ -18,6 +18,18 @@ export function FiledWithChoice({ value, onChange }: { value: FiledWith | null; 
         <option key={k} value={k}>{`${FILED_WITH_CHOICES[k]} `}</option>
       ))}
     </ChoiceBox>
+  );
+}
+
+/** One kind's filing month when there's no answer ahead for it: how many are decided so far, or that too few were counted. */
+export function KindSoFar({ outlooks, kind, month }: { outlooks: OutlookSet; kind: FiledWith; month: string }) {
+  const soFar = kindSoFar(outlooks, kind, month);
+  if (!soFar) return <p className="text-base leading-relaxed"><KeepWhole>{`We don't have a figure we trust for I-485s ${FILED_WITH_WORDS[kind]} from that month.`}</KeepWhole></p>;
+  return (
+    <>
+      <p className="text-lg font-bold leading-relaxed"><KeepWhole>{soFar.line}</KeepWhole></p>{" "}
+      {soFar.rest ? <p className="mt-1 text-base leading-relaxed">{soFar.rest}</p> : null}
+    </>
   );
 }
 
@@ -39,7 +51,7 @@ export function OutlookByKind({ outlooks, month, form, className, ...rest }: Pro
         {view ? (
           <MonthOutlook view={view} form={form} filed={monthYear(month) ?? month} {...rest} />
         ) : picked ? (
-          <p className="text-base leading-relaxed"><KeepWhole>{`We don't have a figure we trust for I-485s ${FILED_WITH_WORDS[picked]} from that month.`}</KeepWhole></p>
+          <KindSoFar outlooks={outlooks} kind={picked} month={month} />
         ) : null}
       </div>
     </div>

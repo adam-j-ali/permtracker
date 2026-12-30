@@ -135,14 +135,29 @@ export function estimateMonthsAhead(odds: OpenOddsDoc | null, sample: SampleMont
 export interface OutlookSet {
   all: FormOutlook | null;
   byKind: Readonly<Record<FiledWith, FormOutlook | null>> | null;
+  /** The filing months a kind has no answer ahead for, with how many are decided so far, of 100. */
+  soFar?: Readonly<Record<FiledWith, Readonly<Record<string, number>>>>;
 }
 
+/** Every filing month's share decided so far, of 100, newest first, where enough were counted. */
+const decidedShares = (sample: SampleMonthsDoc | null, form: string): [string, number][] =>
+  (sample ? monthProgress(sample, form, Number.POSITIVE_INFINITY) : [])
+    .filter((r) => meetsFloor("share", r.counted))
+    .sort((a, b) => monthIndex(b.month) - monthIndex(a.month))
+    .slice(0, MONTHS_KEPT)
+    .map((r) => [r.month, Math.round(100 * (1 - r.open))]);
+
+const perKind = <T,>(of: (kind: FiledWith) => T) => Object.fromEntries(FILED_WITH.map((k) => [k, of(k)])) as Record<FiledWith, T>;
+
 export function outlookSet(odds: OpenOddsDoc | null, sample: SampleMonthsDoc | null, form: string): OutlookSet {
-  const held = form === "I-485" && !!odds?.kinds?.[form] && !!sample?.kinds?.[form];
-  return {
-    all: estimateMonthsAhead(odds, sample, form),
-    byKind: held ? (Object.fromEntries(FILED_WITH.map((k) => [k, estimateMonthsAhead(odds, sample, form, k)])) as Record<FiledWith, FormOutlook | null>) : null,
-  };
+  const all = estimateMonthsAhead(odds, sample, form);
+  if (form !== "I-485" || !odds?.kinds?.[form] || !sample?.kinds?.[form]) return { all, byKind: null };
+  const byKind = perKind((k) => estimateMonthsAhead(odds, sample, form, k));
+  const soFar = perKind((k) => {
+    const ahead = new Set(byKind[k]?.months.map((m) => m.month));
+    return Object.fromEntries(decidedShares(sampleOfKind(sample, k), form).filter(([month]) => !ahead.has(month)));
+  });
+  return { all, byKind, soFar };
 }
 
 /** Past this many of 100 decided there's nothing left to say about the rest. */
@@ -187,5 +202,15 @@ export function outlookView(outlook: FormOutlook, month: string): OutlookView | 
       ...ahead.map((a) => ({ key: `${a.months}`, when: `By ${a.when}`, share: a.share, text: of100(a.share), now: false })),
     ],
     basis: `If USCIS keeps the pace of the last ${formatInt(outlook.days)} days. We work out the same sum for the newest filing months and set it against where the older ones stand today: it's off by about ${off.join(" and ")}, of every 100.`,
+  };
+}
+
+/** What's certain about one kind's filing month when there's no answer ahead: how many are decided so far. Null when too few were counted. */
+export function kindSoFar(set: OutlookSet, kind: FiledWith, month: string): { line: string; rest: string | null } | null {
+  const share = set.soFar?.[kind][month] ?? set.byKind?.[kind]?.months.find((m) => m.month === month)?.now;
+  if (share === undefined) return null;
+  return {
+    line: `${of100(share)} I-485s ${FILED_WITH_WORDS[kind]} in ${monthYear(month) ?? month} are decided so far.`,
+    rest: share >= NEARLY_ALL ? null : "We can't say yet when the rest will be: our estimates for these haven't held up.",
   };
 }

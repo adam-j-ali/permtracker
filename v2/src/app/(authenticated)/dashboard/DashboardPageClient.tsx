@@ -28,6 +28,7 @@ import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { sideOf } from "@/lib/audience";
 import { holdsNoCase } from "@/lib/holdsNoCase";
+import { useClearanceNow } from "@/hooks/useClearanceFor";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { dashboardOrder, type DashboardPart } from "@/lib/dashboardOrder";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
@@ -85,6 +86,7 @@ const PARTS: Record<DashboardPart, ReactNode> = {
 };
 
 export function DashboardPageClient() {
+  useClearanceNow();
   const currentUser = useQuery(api.users.currentUser);
   // The account's side decides which parts come first (sideOf, src/lib/dashboardOrder.ts). Nothing is placed until the
   // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.

@@ -37,3 +37,11 @@ export function useClearanceFor(route: string | null | undefined): void {
     };
   }, [path]);
 }
+
+/**
+ * For a page whose first screen shows figures behind that check (a case's step figures, the home's): run it beside the
+ * account's own reads. Asked for by the first request instead, those figures wait for the whole check.
+ */
+export function useClearanceNow(): void {
+  useEffect(() => holdClearance(), []);
+}
