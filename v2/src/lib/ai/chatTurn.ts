@@ -3,6 +3,9 @@ import type { UIMessage } from 'ai';
 import { SITE_URL } from '@convex/lib/links';
 
 import { questionFor } from '@/lib/search/questions';
+import { HISTORY_FOR_MODEL } from '@/lib/ai/limits';
+
+export { HISTORY_FOR_MODEL };
 
 /**
  * Small pieces of one chat turn, kept pure so they can be tested.
@@ -53,13 +56,6 @@ export function nowInZone(timeZone?: string, at: Date = new Date()): { currentDa
   const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
   return { currentDate, currentTime, isoDay };
 }
-
-/**
- * Saved turns the chat sends to the model ahead of the session's own: the
- * newest of the conversation, for a session that began after a reload. The
- * summary covers older turns. Read by useChatWithPersistence and the route.
- */
-export const HISTORY_FOR_MODEL = 20;
 
 /**
  * The client's saved turns, checked: user and assistant text only, at most

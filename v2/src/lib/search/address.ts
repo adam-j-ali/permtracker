@@ -10,7 +10,6 @@
 
 import { groupLabel } from "./words";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
-import { caseHref } from "@/lib/caseLinks";
 import { searchStageFromSlug } from "@/lib/searchStages";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatDollars } from "@/lib/format";
@@ -21,7 +20,8 @@ import { COURT_DIMS, COURT_KEYS, COURTS_PROGRAM, courtFilterLabel, EMPTY_COURT, 
 import { EMPTY_RECORDS, filterWords, RECORD_SET_KEYS, recordKeys, recordSet, startRecords } from "./records";
 import { I140_CENTERS, PREMIUM_LABEL } from "./reportPlaces";
 import { GRAINS, type Grain } from "./periods";
-import { idOf, type Lens } from "./plan";
+import type { Lens } from "./plan";
+import { targetFor } from "./target";
 import {
   dayBound,
   EMPTY_QUERY,
@@ -39,7 +39,7 @@ import {
 import { FIND_PATH, SEARCH_PATH } from "./paths";
 
 // FIND_PATH: where the homepage's one box sends a line (src/app/find/route.ts reads it, src/lib/search/find.ts answers).
-export { FIND_PATH, SEARCH_PATH };
+export { FIND_PATH, SEARCH_PATH, targetFor };
 
 export type ViewMode = "list" | "period";
 
@@ -364,13 +364,6 @@ export function apiUrl(view: ApiView, query: SearchQuery, extra: Record<string, 
   for (const [k, v] of Object.entries(extra)) out.set(k, v);
   const s = out.toString();
   return s ? `/api/search?${s}` : "/api/search";
-}
-
-/** A typed case number's page, or a receipt's lookup; null for anything else. */
-export function targetFor(text: string): string | null {
-  const id = idOf(text.trim() || null);
-  if (!id) return null;
-  return id.kind === "receipt" ? `/uscis-case-status?receipt=${encodeURIComponent(id.caseNumber)}` : caseHref(id.caseNumber);
 }
 
 export interface Chip {

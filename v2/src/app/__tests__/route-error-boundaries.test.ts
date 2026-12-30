@@ -70,7 +70,7 @@ describe("route error boundaries", () => {
       join(process.cwd(), "src", "components", "error", "recovery.ts"),
       "utf8",
     );
-    expect(recovery).toMatch(/import\(["']@sentry\/nextjs["']\)/);
+    expect(recovery).toMatch(/import\((?:\/\*[^*]*\*\/\s*)?["']@sentry\/nextjs["']\)/);
     expect(recovery).not.toMatch(/^import .*@sentry\/nextjs/m);
     for (const path of [join(APP, "(site)", "(public)", "error.tsx"), join(APP, "global-error.tsx")]) {
       const src = readFileSync(path, "utf8");

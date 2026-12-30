@@ -28,7 +28,7 @@ import { KeepCarriedRecord } from "@/components/auth/KeepCarriedRecord";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { AppReviewAsk } from "@/components/reviews/AppReviewAsk";
-import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { OnboardingWizardGate } from "@/components/onboarding/OnboardingWizardGate";
 import { OnboardingTourWrapper } from "@/components/onboarding/OnboardingTourWrapper";
 import { SentryUserContext } from "@/components/layout/SentryUserContext";
 import { SentryClientInit } from "@/components/layout/SentryClientInit";
@@ -81,7 +81,7 @@ export default function AuthenticatedLayout({
       {/* Onboarding: wizard + tour + checklist state management */}
       <OnboardingProvider>
         {/* Blocking onboarding wizard modal (shown for new users) */}
-        <OnboardingWizard />
+        <OnboardingWizardGate />
 
       <div className="relative flex min-h-svh flex-col bg-background">
         {/* Skip link for keyboard users */}

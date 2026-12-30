@@ -38,13 +38,13 @@ describe("an H-1B case's overview", () => {
     expect(rows[3]).toContain("Sep 30 2030 H-1B stay ends");
   });
 
-  it("shows what the case holds, each line changed in place", () => {
+  it("shows what the case holds, each line changed in place", async () => {
     render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
     expect(screen.getByRole("button", { name: /^Change LCA case number\s+I-200-26001-123456$/ })).toBeInTheDocument();
     // A step still ahead offers its facts once asked.
     fireEvent.click(screen.getByRole("button", { name: /^Add it\s*: In H-1B status$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add H-1B start" }));
-    expect(screen.getByLabelText("H-1B start")).toHaveFocus();
+    expect(await screen.findByLabelText("H-1B start")).toHaveFocus();
   });
 
   it("draws the LCA's days from filed to certified, and links each number to its agency's record", () => {

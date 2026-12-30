@@ -235,7 +235,7 @@ export function reportCaughtError(
     ...(isMissingModule(String(error?.message ?? "")) && { chunks: chunkDiagnostics() }),
   });
   if (!sentry) return;
-  import("@sentry/nextjs")
+  import(/* webpackExports: ["captureException"] */ "@sentry/nextjs")
     .then((Sentry) => {
       Sentry.captureException(error, {
         tags: { component: boundary, ...(error.digest && { digest: error.digest }) },

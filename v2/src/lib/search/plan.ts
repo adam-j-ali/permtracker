@@ -13,9 +13,11 @@ import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
 import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
-import { watchableReceipt } from "@convex/lib/uscisWatch";
-import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
+import { programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
+import { idOf, type RecordId } from "./target";
+
+export { idOf };
 import { EMPTY_QUERY, PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
 import { expiryAsked } from "./wageExpiry";
@@ -115,7 +117,7 @@ export interface ListPlan {
   /** What couldn't be read or can't match, in words; the rest still searches. */
   refused: string[];
   /** Set when the words were a case number or a receipt: the page opens that case. */
-  direct?: { caseNumber: string; kind: "dol" | "receipt" };
+  direct?: RecordId;
 }
 
 /**
@@ -160,15 +162,6 @@ export function planListed(q: SearchQuery, table: IndexTable): { sql: string; ar
     sql: `SELECT case_number FROM ${table} WHERE program IN (${marks(NUMBERED[table])}) AND case_number IN (${marks(mine)})`,
     args: [...NUMBERED[table], ...mine],
   };
-}
-
-/** A case number or a receipt typed as the words, or null. */
-export function idOf(text: string | null): ListPlan["direct"] | null {
-  if (!text) return null;
-  const receipt = watchableReceipt(text.trim());
-  if (receipt) return { caseNumber: receipt, kind: "receipt" };
-  const ref = normaliseRecordCaseNumber(text.trim());
-  return ref ? { caseNumber: ref.caseNumber, kind: "dol" } : null;
 }
 
 /** At most this many words go to the word search. */

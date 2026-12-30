@@ -40,14 +40,14 @@ import { useCyclingExample } from "@/hooks/useCyclingExample";
 import { trackLookup, trackQuestionOpened, trackSearchResultClicked } from "@/lib/funnelEvents";
 import { formatInt } from "@/lib/format";
 import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
-import { FIND_PATH, targetFor } from "@/lib/search/address";
+import { FIND_PATH } from "@/lib/search/paths";
 import { useCourtPages } from "@/lib/search/courtPageList";
 import { courtPageNote, courtPagesFor, readCourtLine } from "@/lib/search/courtPages";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { lookupNames, type KindMatches } from "@/lib/search/nameLookup";
 import { namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
-import { idOf } from "@/lib/search/plan";
+import { idOf, targetFor } from "@/lib/search/target";
 import { FILINGS_FROM } from "@/lib/filingDay";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
@@ -55,7 +55,7 @@ import { shortDate } from "@convex/lib/months";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { KIND_NOUN } from "@/lib/search/suggestTypes";
 import { readTyped, type TypedKind } from "@/lib/search/typedKind";
-import { understand } from "@/lib/search/understand";
+import { readLineWords } from "@/lib/search/lineWords";
 import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -171,8 +171,8 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   }, [record, listed, asQuestion, filedOn, consular, typed]);
 
   // The words a name can be (none in a question): the times, programs and outcomes taken out, any state left in, as the route reads them.
-  const read = record || listed || asQuestion ? null : understand(typed, { states: false });
-  const words = read && read.kind === "search" && !receiptish && !filedOn && !namesIn(typed) && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
+  const rest = record || listed || asQuestion ? "" : readLineWords(typed, { states: false }).rest;
+  const words = !receiptish && !filedOn && !namesIn(typed) && nameLike(typed) ? rest.slice(0, SEARCH_TEXT_MAX) : "";
   const asking = words.length >= 2;
 
   // The name lookup sits behind Cloudflare's browser check: a box in use gets its clearance while the reader types.
