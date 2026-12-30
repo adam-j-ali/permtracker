@@ -15,6 +15,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from lib_floors import SHARE_MIN
+from lib_i485_filed_with import FILED_WITH, Packages
 
 SPAN_DAYS = 28
 # The first day every waiting case was being looked at again (the sample's own whole days begin here).
@@ -46,25 +47,38 @@ def read_changes(changes: Iterable[tuple], left: dict[str, tuple[str, str]], beg
 def count(lines: Iterable[str], left: dict[str, tuple[str, str]], began: dict[str, str], first: str, last: str) -> dict:
     """{"forms": {form: [[month filed, waiting when the span began, approved in it, ended another way], ...]},
     "statuses": {form: [[status shown when it began, the same three], ...]}} from the cases file's lines (receipt, form,
-    group, status, ..., month, kind). Months run oldest first, statuses from the most cases."""
+    group, status, ..., month, kind). Months run oldest first, statuses from the most cases. "kinds" holds the I-485
+    month rows again for each petition it was filed with (lib_i485_filed_with); the lines are in receipt order."""
     months: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
     statuses: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
+    kinds: dict[str, dict[str, list[int]]] = {k: defaultdict(lambda: [0, 0, 0]) for k in FILED_WITH}
+
+    def tally(row: list[int], on: str, what: str) -> None:
+        row[0] += 1
+        if what and on <= last:
+            row[1 if what == "approved" else 2] += 1
+
+    packages = Packages(lambda item, kind: item and tally(kinds[kind][item[0]], *item[1:]))
     for cells in csv.reader(lines):
         receipt, form, group, status = cells[:4]
         month = cells[-2]
-        if not form or not month or month >= first[:7]:
-            continue
+        counted = None
         on, what = left.get(receipt, ("", ""))
         # Decided before the span: it wasn't waiting. With no decision read, only a case still open was.
-        if (on < first) if what else (group not in OPEN):
-            continue
-        for row in (months[form][month], statuses[form][began.get(receipt, status)]):
-            row[0] += 1
-            if what and on <= last:
-                row[1 if what == "approved" else 2] += 1
+        if form and month and month < first[:7] and not ((on < first) if what else (group not in OPEN)):
+            tally(months[form][month], on, what)
+            tally(statuses[form][began.get(receipt, status)], on, what)
+            counted = (month, on, what)
+        packages.add(receipt, form, counted if form == "I-485" else None)
+    packages.close()
+
+    def month_rows(by: dict[str, list[int]]) -> list[list]:
+        return [[m, *by[m]] for m in sorted(by) if by[m][0] >= SHARE_MIN]
+
     shown = sorted(f for f, by in months.items() if sum(r[1] for r in by.values()) >= FORM_FLOOR)
     return {
-        "forms": {f: rows for f in shown if (rows := [[m, *months[f][m]] for m in sorted(months[f]) if months[f][m][0] >= SHARE_MIN])},
+        "forms": {f: rows for f in shown if (rows := month_rows(months[f]))},
+        "kinds": {"I-485": {k: month_rows(by) for k, by in kinds.items()}} if "I-485" in shown else {},
         "statuses": {f: rows for f in shown
                      if (rows := sorted(([s, *r] for s, r in statuses[f].items() if s and r[0] >= SHARE_MIN), key=lambda r: (-r[1], r[0])))},
     }

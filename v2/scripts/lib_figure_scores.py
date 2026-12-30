@@ -459,8 +459,11 @@ def month_shares(sample: dict | None, odds: dict | None) -> tuple[str | None, di
                    "groups": {g: {"share": f["groups"][g]["share"]} for g in OPEN_GROUPS if g in f["groups"]}}
             for form, f in sample["by_month"][key].items()
             if not form.startswith("_") and isinstance(f, dict) and f.get("counted")}
-    return month, {"sample": {"as_of": as_of, "groups": list(sample.get("groups") or []), "by_month": by_month},
-                   "odds": {"from": odds["from"], "to": odds["to"], "forms": odds["forms"]}}, None
+    # The I-485 kinds' months and rows (M4980), when the night's load has written them.
+    by_kind = {k: {"kinds": d["kinds"]} if d.get("kinds") else {} for k, d in (("sample", sample), ("odds", odds))}
+    return month, {"sample": {"as_of": as_of, "groups": list(sample.get("groups") or []), "by_month": by_month,
+                              **by_kind["sample"]},
+                   "odds": {"from": odds["from"], "to": odds["to"], "forms": odds["forms"], **by_kind["odds"]}}, None
 
 
 @dataclass(frozen=True)

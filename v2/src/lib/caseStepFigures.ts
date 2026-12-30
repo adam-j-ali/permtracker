@@ -24,6 +24,7 @@ import { PETITION_KINDS } from "@convex/lib/petitionKind";
 import { officeByCode } from "@/lib/uscisOffices";
 import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
 import { h4EadTimes, isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
+import { FILED_WITH, sampleOfKind } from "@/lib/i485FiledWith";
 import { estimateMonthsAhead } from "@/lib/monthAhead";
 import type { OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
@@ -382,6 +383,11 @@ function measured(form: string | undefined, sample: SampleMonthsDoc | null): Ste
   return months.length ? { asOf: sample.as_of, months } : null;
 }
 
+/** The I-485's sample months and months ahead for each kind, from that kind's cases alone. */
+function i485ByKind(odds: OpenOddsDoc, sample: SampleMonthsDoc): NonNullable<StepFiguresPayload["i485ByKind"]> {
+  return Object.fromEntries(FILED_WITH.map((kind) => [kind, { measured: measured(SAMPLE_FORM.i485, sampleOfKind(sample, kind)), ahead: estimateMonthsAhead(odds, sample, SAMPLE_FORM.i485, kind) }]));
+}
+
 /** A stored step's figures in the figures' shape, its buckets with them. */
 function reportedStep(s: { median: number | null; p25: number | null; p75: number | null; n: number; windowDays: number | null; mean?: number | null; p90?: number | null; bins?: ReportedBins | null; within?: ReportedStep["within"] }): ReportedStep {
   return { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays, ...(typeof s.mean === "number" ? { mean: s.mean, p90: s.p90 ?? null } : {}), ...(s.bins ? { bins: s.bins } : {}), ...(s.within ? { within: s.within } : {}) };
@@ -503,6 +509,7 @@ export function buildStepFigures(input: {
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
     ...(input.n400Line ? { n400Line: input.n400Line } : {}),
+    ...(input.sample?.kinds && input.openOdds?.kinds ? { i485ByKind: i485ByKind(input.openOdds, input.sample) } : {}),
     ...(input.openOdds
       ? { ahead: { i485: estimateMonthsAhead(input.openOdds, input.sample, SAMPLE_FORM.i485), ead: estimateMonthsAhead(input.openOdds, input.sample, SAMPLE_FORM.ead) } }
       : {}),

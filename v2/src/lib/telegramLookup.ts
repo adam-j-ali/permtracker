@@ -21,7 +21,8 @@
 import { FUZZY_MATCH_MIN, normalizeText, rankFuzzy } from "@convex/lib/fuzzy";
 import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
-import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
+import { FILED_WITH } from "@/lib/i485FiledWith";
+import { outlookSet, outlookView } from "@/lib/monthAhead";
 import type { OpenOddsDoc } from "@/lib/openOdds";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, type ConsularPause } from "@/lib/consular/facts";
@@ -405,15 +406,21 @@ export function filingMonthAnswer(form: string, month: string, sample: SampleMon
   const share = buildFormMonthShare({ form, slug: page.slug, row, asOf: sample.as_of });
   const reached = formReached(sample, form)?.reached.month ?? null;
   const note = mixNote(page);
-  const outlook = estimateMonthsAhead(odds, sample, form);
-  const ahead = outlook && outlookView(outlook, month);
+  const outlooks = outlookSet(odds, sample, form);
+  const ahead = outlooks.all && outlookView(outlooks.all, month);
+  // A message can't offer a choice, so an I-485's answer says each petition's own, once they're told apart.
+  const byKind = FILED_WITH.flatMap((k) => {
+    const own = outlooks.byKind?.[k];
+    return (own && outlookView(own, month)?.headline) || [];
+  });
   return {
     found: true,
     title: share.title,
     lines: [
       ...share.parts.map((p) => monthPartLine(p, share.range)),
       share.basis,
-      ...(ahead ? [`${ahead.headline} ${ahead.bars.filter((b) => !b.now).map((b) => `${b.when}: ${b.text}`).join(". ")}.`, ahead.basis] : []),
+      ...(ahead ? [`${byKind.length ? "Every I-485, whatever it was filed with: " : ""}${ahead.headline} ${ahead.bars.filter((b) => !b.now).map((b) => `${b.when}: ${b.text}`).join(". ")}.`, ahead.basis] : []),
+      ...byKind,
       ...(note ? [note] : []),
       ...(isReached(month, reached) ? [] : [`Send /month ${form} ${month} to hear when at least half are decided.`]),
     ],

@@ -2,15 +2,14 @@ import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
-import { MonthOutlook } from "@/components/uscis/MonthOutlook";
+import { OutlookByKind } from "@/components/uscis/OutlookByKind";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
 import { getSampleMonths } from "@/lib/db/uscisSample";
-import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
+import { outlookSet } from "@/lib/monthAhead";
 import { oddsHeadline, oddsLine, oddsOf, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { softFail } from "@/lib/softRead";
 import { N400_OFFICES_PATH } from "@/lib/uscisOffices";
 import { CARD_TITLE } from "@/lib/pageTitle";
-import { monthYear } from "@convex/lib/months";
 
 /**
  * Under a receipt that's still waiting: of the cases of its form filed the same month that were waiting too, how many
@@ -21,8 +20,6 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
   const [doc, sample] = await Promise.all([getOpenOdds().catch(softFail("OddsLikeYours", null)), getSampleMonths().catch(softFail("OddsLikeYours.sample", null))]);
   const mine = oddsOf(doc, form, month);
   if (!doc || !mine) return null;
-  const outlook = estimateMonthsAhead(doc, sample, form);
-  const ahead = outlook && outlookView(outlook, month);
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="odds-like-yours">
       <h2 id="odds-like-yours" className={CARD_TITLE}>
@@ -30,7 +27,7 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold">{oddsHeadline(doc, mine)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(doc, form, mine))}</p>{" "}
-      {ahead ? <MonthOutlook as="h3" view={ahead} form={form} filed={monthYear(month) ?? month} className="mt-6 max-w-2xl" /> : null}{" "}
+      <OutlookByKind as="h3" outlooks={outlookSet(doc, sample, form)} month={month} form={form} className="mt-6 max-w-2xl" />{" "}
       <KindsBreakNote form={form} month={month} className="mt-4 max-w-2xl" />{" "}
       {form === "N-400" ? (
         <p>

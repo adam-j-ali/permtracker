@@ -2,7 +2,7 @@ import { holdsPermNumber, holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
 import { asylumNextStep, caseRoadView, stepAt, stepInSentence, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
-import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
+import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading, cohortOfKind } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { easternDay } from "@/lib/time";
 import { daysBetween, estimatePwdDay, i140PremiumCounts } from "@convex/lib/perm";
@@ -29,6 +29,7 @@ import { employerWeekLines } from "@convex/lib/digestRoads";
 import type { PlanAnswer } from "@/lib/planQuery";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { caseNumberAlert, type CaseMail } from "./caseMail";
+import { filedWithOf } from "../i485FiledWith";
 import { receiptMonthLine, standingOf, yoursClause } from "./monthLine";
 import { caseCompare, dateIn, decisionOnCase, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers, PeerStanding } from "./home";
@@ -264,7 +265,8 @@ function peersFrom(
     .filter((x) => !underWay || underWay.has(FORM_STEP[x.r.form] ?? ""));
   if (placed.length === 0) return main && underWay?.has("perm") ? permPeers(main.c, main.road, corpus) : null;
   const pick = placed.reduce((a, b) => ((PEER_RANK[b.r.form] ?? 0) > (PEER_RANK[a.r.form] ?? 0) ? b : a));
-  const c = pick.f.cohort;
+  // The saved case says what its own I-485 was filed with; the month is then that kind's.
+  const c = cohortOfKind(pick.f.cohort, main && pick.r.form === "I-485" ? filedWithOf(main.c) : null);
   // The month is counted for the form USCIS's record names (an I-526E on an EB-5 case), so the line says that one.
   const form = pick.f.form && pick.f.form !== "USCIS" ? pick.f.form : pick.r.form;
   const shown = shownStatus(pick.r.watch, pick.f.seen);

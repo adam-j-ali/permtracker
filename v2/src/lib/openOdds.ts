@@ -20,6 +20,8 @@ export interface OpenOddsDoc {
   forms: Record<string, OddsRow[]>;
   /** The same cases by the status each showed when the span began. */
   statuses?: Record<string, OddsRow[]>;
+  /** The I-485's month rows again by the petition filed with it (src/lib/i485FiledWith.ts). */
+  kinds?: Record<string, Partial<Record<string, OddsRow[]>>>;
 }
 
 export interface OddsMonth {

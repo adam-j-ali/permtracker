@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.36.0",
+    date: "2026-12-29",
+    changes: [
+      "/uscis/receipt-months has a new field for the I-485, monthsAheadByFiledWith: monthsAhead again for the cases filed with an I-130, with an I-140 and on their own, each from that group alone. It appears once the groups are told apart. monthsAhead is still every I-485's.",
+    ],
+  },
+  {
     version: "1.35.0",
     date: "2026-12-29",
     changes: [
