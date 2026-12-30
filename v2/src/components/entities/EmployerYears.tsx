@@ -19,6 +19,9 @@ import { PagedTable } from "@/components/ui/paged-table";
  * FY2023), headed with the employer's own first and last older year.
  */
 
+/** One year of filings is a single bar, which says nothing the page's own headline doesn't; the chart needs a span. */
+export const spansYears = (years: EmployerYear[]) => years.length > 0 && years[years.length - 1]!.fy > years[0]!.fy;
+
 export function EmployerYears({
   years,
   cases,
@@ -35,10 +38,7 @@ export function EmployerYears({
   show?: "both" | "chart" | "cases";
 }) {
   if (years.length === 0 && cases.length === 0) return null;
-  // One year of filings is a single bar, which says nothing the page's own
-  // headline doesn't; the chart needs a span to show a track record.
-  const showChart =
-    show !== "cases" && years.length > 0 && years[years.length - 1]!.fy > years[0]!.fy;
+  const showChart = show !== "cases" && spansYears(years);
   const showCases = show !== "chart" && cases.length > 0;
   if (!showChart && !showCases) return null;
   const first = years[0]?.fy ?? 0;

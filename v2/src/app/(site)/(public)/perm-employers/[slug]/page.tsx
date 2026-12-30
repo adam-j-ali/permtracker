@@ -83,7 +83,7 @@ import { similarSponsors } from "@/lib/db/similarSponsors";
 import { NameSpellings } from "@/components/entities/NameSpellings";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
 import { SizeBandNote } from "@/components/entities/SizeBandNote";
-import { EmployerYears } from "@/components/entities/EmployerYears";
+import { EmployerYears, spansYears } from "@/components/entities/EmployerYears";
 import { LcaYears } from "@/components/entities/LcaYears";
 import { WorkerMix } from "@/components/entities/WorkerMix";
 import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
@@ -1102,9 +1102,9 @@ export default async function EmployerPage({
     byName || medianWage != null || facets.occupation || facets.attorney || facets.industry || facets.newspaper ||
       facets.recruit_lead || facets.recruit_step,
   );
-  const hasHistory =
-    years.length > 0 || historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null ||
-    Object.values(workers).some((r) => (r?.length ?? 0) > 0);
+  const hasOlderHistory =
+    historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null || Object.values(workers).some((r) => (r?.length ?? 0) > 0);
+  const hasHistory = spansYears(years) || hasOlderHistory;
   // Layoff notices and other agencies' records (WHD, OSHA, SAM.gov, TAA, PPP), and its own answer to DOL's layoff
   // question: one part, only when there's one to show.
   const hasMatched = warn.length > 0 || Boolean(whd) || Boolean(osha) || samRows.length > 0 || taaRows.length > 0 || pppRows.length > 0;
@@ -1545,7 +1545,7 @@ export default async function EmployerPage({
             show="chart"
             lastYearPartial={partialFy && throughMonth ? `DOL's newest file runs through ${throughMonth}` : undefined}
           />{" "}
-          {historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null || Object.values(workers).some((r) => (r?.length ?? 0) > 0) ? (
+          {hasOlderHistory ? (
             <ChapterFold
               summary="Its older cases, LCAs and workers"
               hint={makeup ? `What it filed in ${historyYears(makeup)}, and who the workers were` : "Year by year, and who the workers were"}
