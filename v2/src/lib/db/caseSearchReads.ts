@@ -461,9 +461,8 @@ export function permLeadIndex(
       if (hasState) return "idx_pc_state_soc_dec";
       if (hasFirm) return "idx_pc_att_soc_dec";
       // The `socg` pair is on `substr(soc_code, 1, 7)`, matching the WHERE
-      // clause. The older `idx_pc_soc_dec` is on the bare column and cannot
-      // serve the expression, so pinning it would force a scan of the whole
-      // index while looking like a seek in the code.
+      // clause: an index on the bare column can't serve the expression, so
+      // pinning one would scan it whole while looking like a seek in the code.
       return hasOutcome ? "idx_pc_socg_st_dec" : "idx_pc_socg_dec";
     case "case":
       // A point read on the primary key; this function is never asked.

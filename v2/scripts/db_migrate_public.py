@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from entity_identity import entity_key  # noqa: E402
 from lib_address_names import holds_address  # noqa: E402
 from ingest_perm_disclosure import merge_state_months  # noqa: E402
-from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, dicts_of, insert_rows, missing_table, query_rows, stamp_freshness  # noqa: E402
+from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, dicts_of, insert_rows, missing_table, query_rows, run_together, stamp_freshness, stmt  # noqa: E402
 from lib_soc import canonical_soc, official_titles  # noqa: E402
 from lib_slugs import carry_vanished, plan_aliases, plan_sticky_slugs, with_aliases  # noqa: E402
 from lib_withheld import matcher_for, without_crossing_joins  # noqa: E402
@@ -36,6 +36,8 @@ SCHEMA = [
     # run's artifact carries only the recent months.
     "DROP TABLE IF EXISTS perm_entities_next",
     "DROP TABLE IF EXISTS perm_wage_stats_next",
+    "DROP TABLE IF EXISTS perm_entities_old",
+    "DROP TABLE IF EXISTS perm_wage_stats_old",
     """CREATE TABLE perm_entities_next (
          kind               TEXT NOT NULL,
          slug               TEXT NOT NULL,
@@ -109,17 +111,19 @@ SCHEMA = [
        )""",
 ]
 
+# Built on the *_next tables before the swap, outside its transaction, so the swap is renames alone and no write holds
+# the database for the whole set. SQLite can't rename an index, so each load's names carry that load's {tag}.
 INDEXES = [
-    "CREATE INDEX idx_pe_kind_rank ON perm_entities(kind, rank)",
+    "CREATE INDEX IF NOT EXISTS idx_pe_kind_rank_{tag} ON perm_entities_next(kind, rank)",
     # Expression index for fieldDistribution's cohort filter. The SQL text in
     # src/lib/db/entities.ts must match this expression exactly, or SQLite
     # walks the whole kind on every entity page render.
-    "CREATE INDEX idx_pe_kind_decided ON perm_entities(kind, (IFNULL(certified, 0) + IFNULL(denied, 0)))",
-    "CREATE INDEX idx_pe_kind_total ON perm_entities(kind, total DESC)",
-    "CREATE INDEX idx_pe_kind_name ON perm_entities(kind, name)",
-    "CREATE INDEX idx_pe_merge ON perm_entities(kind, merge_key)",
-    "CREATE INDEX idx_pws_kind_year ON perm_wage_stats(kind, fiscal_year)",
-    "CREATE INDEX idx_pws_soc ON perm_wage_stats(soc_code)",
+    "CREATE INDEX IF NOT EXISTS idx_pe_kind_decided_{tag} ON perm_entities_next(kind, (IFNULL(certified, 0) + IFNULL(denied, 0)))",
+    "CREATE INDEX IF NOT EXISTS idx_pe_kind_total_{tag} ON perm_entities_next(kind, total DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_pe_kind_name_{tag} ON perm_entities_next(kind, name)",
+    "CREATE INDEX IF NOT EXISTS idx_pe_merge_{tag} ON perm_entities_next(kind, merge_key)",
+    "CREATE INDEX IF NOT EXISTS idx_pws_kind_year_{tag} ON perm_wage_stats_next(kind, fiscal_year)",
+    "CREATE INDEX IF NOT EXISTS idx_pws_soc_{tag} ON perm_wage_stats_next(soc_code)",
 ]
 
 
@@ -490,19 +494,22 @@ def main() -> int:
 
 
 def swap(db) -> None:
-    """Replace the live tables with the *_next ones, and index them, atomically.
+    """Index the *_next tables, then put them in the live ones' place, all or nothing.
 
-    One pipeline, one transaction: readers keep the old committed tables until
-    COMMIT, so no page ever sees a missing or half-indexed table. Dropping the
-    old table drops its indexes, which is what frees the names for INDEXES.
+    Readers keep the old committed tables until the renames commit, so no page
+    ever sees a missing or half-indexed table. The old tables are dropped after.
     """
-    db.script(["BEGIN",
-               "DROP TABLE IF EXISTS perm_entities",
-               "ALTER TABLE perm_entities_next RENAME TO perm_entities",
-               "DROP TABLE IF EXISTS perm_wage_stats",
-               "ALTER TABLE perm_wage_stats_next RENAME TO perm_wage_stats",
-               *INDEXES,
-               "COMMIT"])
+    tag = time.time_ns() // 1_000_000
+    for sql in INDEXES:
+        db.execute(sql.format(tag=tag))
+    steps = []
+    for table in ("perm_entities", "perm_wage_stats"):
+        steps += [f"CREATE TABLE IF NOT EXISTS {table} (first_load)",  # so a first load has one to move aside
+                  f"ALTER TABLE {table} RENAME TO {table}_old",
+                  f"ALTER TABLE {table}_next RENAME TO {table}"]
+    run_together(db, [stmt(s) for s in steps])
+    for table in ("perm_entities", "perm_wage_stats"):
+        db.execute(f"DROP TABLE IF EXISTS {table}_old")
 
 
 if __name__ == "__main__":

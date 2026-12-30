@@ -23,7 +23,7 @@ const backlogMove = (before: number, now: number) => (now === before ? "the same
 
 /** USCIS's net backlog each quarter, and by form on the last quarter picked. `pages` names the forms with a page. */
 export function NetBacklog({ series, pages, search = false }: { series: BacklogSeries; pages: Record<string, string>; search?: boolean }) {
-  const { first, newest, pick, set, picked } = useQuarterPick(series.quarters);
+  const { first, newest, pick, set, picked, held } = useQuarterPick(series.quarters);
   const last = picked.at(-1);
   const byForm = last
     ? series.names
@@ -36,7 +36,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
   const ends = counted.length > 1 ? ([counted[0]!, counted[counted.length - 1]!] as const) : null;
   return (
     <div>
-      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
+      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} held={held} usual="Every quarter held" label="Pick the quarters shown" />{" "}
       {!last ? (
         <p className="mt-4 text-base">{NO_QUARTER}</p>
       ) : (

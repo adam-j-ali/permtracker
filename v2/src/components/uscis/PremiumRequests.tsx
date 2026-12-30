@@ -15,12 +15,12 @@ const CELL = "px-2 sm:px-3 py-2 text-right tabular-nums";
 
 /** Premium processing requests a quarter, filed with the petition or added later, over the quarters picked. */
 export function PremiumRequests({ quarters, search = false }: { quarters: PremiumQuarter[]; search?: boolean }) {
-  const { first, newest, pick, set, picked } = useQuarterPick(quarters);
+  const { first, newest, pick, set, picked, held } = useQuarterPick(quarters);
   const forms = [...new Set(quarters.flatMap((q) => q.forms.map(([f]) => f)))].sort();
   const newestFirst = [...picked].reverse();
   return (
     <div>
-      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
+      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} held={held} usual="Every quarter held" label="Pick the quarters shown" />{" "}
       {picked.length === 0 ? (
         <p className="mt-4 text-base">{NO_QUARTER}</p>
       ) : (

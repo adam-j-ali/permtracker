@@ -24,7 +24,7 @@ const count = (n: number | null) => (n === null ? "Not given" : formatInt(n));
 
 /** OPT and STEM OPT work permits quarter by quarter: what was filed, decided and still waiting, one kind at a time. */
 export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuarter[]; search?: boolean }) {
-  const { first, newest, pick, set, picked } = useQuarterPick(quarters);
+  const { first, newest, pick, set, picked, held } = useQuarterPick(quarters);
   const [kindKey, setKind] = useState<string>(OPT_KINDS[0].code);
   const [viewKey, setView] = useState<string>(VIEWS[0].key);
   const kind = OPT_KINDS.find((k) => k.code === kindKey) ?? OPT_KINDS[0];
@@ -33,7 +33,7 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
   return (
     <div>
       <div className="flex flex-wrap items-end gap-3">
-        <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
+        <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} held={held} usual="Every quarter held" label="Pick the quarters shown" />{" "}
         <ChoiceBox label="Which OPT" value={kind.code} onChange={setKind}>
           {OPT_KINDS.map((k) => (
             <option key={k.code} value={k.code}>{`${k.label} `}</option>

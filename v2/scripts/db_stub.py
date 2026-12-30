@@ -44,6 +44,8 @@ import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from lib_local_db import run_batch
+
 
 def to_py(cell: dict):
     """One Hrana argument -> a Python value."""
@@ -78,6 +80,15 @@ def to_cell(v):
     return {"type": "text", "value": str(v)}
 
 
+def run(con: sqlite3.Connection, st: dict) -> dict:
+    """One statement's result, as the pipeline answers it."""
+    cur = con.execute(st["sql"], [to_py(a) for a in st.get("args", [])])
+    rows = [[to_cell(c) for c in r] for r in cur.fetchall()]
+    cols = [{"name": d[0]} for d in (cur.description or [])]
+    return {"cols": cols, "rows": rows,
+            "affected_row_count": cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0}
+
+
 class Handler(BaseHTTPRequestHandler):
     db_path = ":memory:"
     lock = threading.Lock()
@@ -100,25 +111,23 @@ class Handler(BaseHTTPRequestHandler):
                         results.append({"type": "ok",
                                         "response": {"type": "close"}})
                         continue
+                    if kind == "batch":
+                        con.commit()  # a batch opens its own transaction
+                        ran, failed = run_batch(req["batch"]["steps"], lambda st: run(con, st))
+                        results.append({"type": "ok", "response": {"type": "batch", "result": {
+                            "step_results": ran,
+                            "step_errors": [e and {"message": str(e)} for e in failed]}}})
+                        continue
                     if kind != "execute":
                         results.append({"type": "error", "error": {
                             "message": f"stub does not implement request type {kind!r}"}})
                         continue
-                    stmt = req["stmt"]
-                    args = [to_py(a) for a in stmt.get("args", [])]
                     try:
-                        cur = con.execute(stmt["sql"], args)
-                        rows = [[to_cell(c) for c in r] for r in cur.fetchall()]
-                        cols = [{"name": d[0]} for d in (cur.description or [])]
-                        results.append({"type": "ok", "response": {
-                            "type": "execute",
-                            "result": {"cols": cols, "rows": rows,
-                                       "affected_row_count": cur.rowcount
-                                       if cur.rowcount and cur.rowcount > 0 else 0}}})
+                        results.append({"type": "ok", "response": {"type": "execute",
+                                                                  "result": run(con, req["stmt"])}})
                     except Exception as exc:  # surfaced, never swallowed
                         results.append({"type": "error",
-                                        "error": {"message": str(exc),
-                                                  "code": "SQL_INPUT_ERROR"}})
+                                        "error": {"message": str(exc), "code": "SQL_INPUT_ERROR"}})
                 con.commit()
             finally:
                 con.close()

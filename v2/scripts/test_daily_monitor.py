@@ -285,6 +285,11 @@ def main() -> int:
     v = dm.perf_verdict(healthy, pnow)
     check(v["status"] == "ok" and "340 ms" in v["summary"], "perf: a healthy hour is OK and says the build time", str(v))
     check(any("busy 25%" in ln for ln in v["lines"]), "perf: the profile's busy share is reported", str(v["lines"]))
+    served = dict(healthy, sqld={"main": {"writes_count": 1200, "wal_mb": 4.1}, "lca": {}})
+    v = dm.perf_verdict(served, pnow)
+    check([ln for ln in v["lines"] if "database server" in ln]
+          == ["The main database server since the last reading: 1,200 writes, 4 MB in its write log."],
+          "perf: each database server's hour is one line, and an empty one none", str(v["lines"]))
     check(dm.perf_verdict(None, pnow)["status"] == "warn", "perf: no readings at all is a warning")
     stale = dict(healthy, computedAt=pnow - 4 * 3_600_000)
     check(dm.perf_verdict(stale, pnow)["status"] == "fail", "perf: readings 4 hours old mean the job stopped: FAIL")

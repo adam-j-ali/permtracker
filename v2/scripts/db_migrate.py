@@ -29,7 +29,8 @@ from lib_slugs import with_aliases  # noqa: E402
 from lib_withheld import matcher_for, without_crossing_joins  # noqa: E402
 from lib_load_guard import drift_findings, sanity_findings  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, canon, case_update, dicts_of, missing_table, query_rows, read_doc, stmt,
+    LIVE_ROWS_PER_REQUEST, Database, add_missing_columns, canon, case_update, dicts_of, missing_table, query_rows, read_doc,
+    stmt,
     write_doc,
 )
 from lib_slugs import with_unique_slugs  # noqa: E402
@@ -60,10 +61,7 @@ EXTRA_TYPES = {"emp_payroll": "INTEGER", "emp_year": "INTEGER"}
 # 19,000 - comfortably under, and large enough that the round trip dominates.
 ROWS_PER_STMT = 500
 STMTS_PER_REQUEST = 4
-# Into the live table, a request that inserts rows or changes an indexed column holds this many. sqld gives a write five
-# seconds with the lock; past that every other writer spins on the processor until it ends, and 500 rows across all 22
-# indexes took longer: nothing was saved for 16 minutes and pages took 15 seconds (Dec 30 2026).
-LIVE_ROWS_PER_REQUEST = 200
+# The longest rest between two requests into the live table.
 LIVE_PAUSE_MAX_S = 5
 
 SCHEMA = [
@@ -124,8 +122,6 @@ INDEXES = [
     "CREATE INDEX idx_pc_status_dec    ON perm_cases(status, decision_date)",
     "CREATE INDEX idx_pc_state_dec     ON perm_cases(state, decision_date)",
     "CREATE INDEX idx_pc_state_st_dec  ON perm_cases(state, status, decision_date)",
-    "CREATE INDEX idx_pc_soc_dec       ON perm_cases(soc_code, decision_date)",
-    "CREATE INDEX idx_pc_soc_st_dec    ON perm_cases(soc_code, status, decision_date)",
     "CREATE INDEX idx_pc_emp_dec       ON perm_cases(employer_slug, decision_date)",
     "CREATE INDEX idx_pc_emp_st_dec    ON perm_cases(employer_slug, status, decision_date)",
     # The layoff answer counts one employer's cases by year: the index alone answers it (4.5 to 1.7 ms, Nov 8 2026).
@@ -142,9 +138,7 @@ INDEXES = [
     "CREATE INDEX idx_pc_att_st_dec    ON perm_cases(attorney_slug, status, decision_date)",
     # The occupation pair is on the 6-digit group: `perm_cases` holds both
     # spellings of one occupation (dotted `15-1252.00` and bare `15-1252`), so
-    # an exact `soc_code = ?` would silently drop part of it. `idx_pc_soc_dec`
-    # above stays: it is on the bare column, can't serve the expression, and
-    # dropping it would change other plans.
+    # an exact `soc_code = ?` would silently drop part of it.
     "CREATE INDEX idx_pc_socg_dec      ON perm_cases(substr(soc_code, 1, 7), decision_date)",
     "CREATE INDEX idx_pc_socg_st_dec   ON perm_cases(substr(soc_code, 1, 7), status, decision_date)",
     # Two equalities as a seek, so a lead combined with a second filter (a firm

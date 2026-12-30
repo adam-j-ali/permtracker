@@ -11,8 +11,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CSSProperties } from "react";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
+import GLYPHS from "./cardGlyphs.json";
 import { SOCIAL_CARD_CONTENT_TYPE, SOCIAL_CARD_SIZE } from "./socialCard";
 
 export const CARD = SOCIAL_CARD_SIZE;
@@ -98,43 +99,41 @@ export function cardText(s: string): string {
   return plain.replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
 }
 
-/**
- * Space Grotesk 700's advance widths for printable ASCII (space to tilde), in thousandths of the size, read from
- * public/fonts/space-grotesk-700.ttf (unitsPerEm 1000). They let a heading's lines be balanced before Satori lays
- * them out. A test reads the font file again and fails if these drift from it.
- */
-export const HEADING_ADVANCE = [
-  254, 298, 514, 636, 606, 758, 591, 294, 398, 390, 540, 620, 294, 432, 298, 388, 648, 452, 594, 608, 636, 600, 618, 554,
-  600, 618, 298, 298, 620, 620, 620, 578, 1014, 634, 664, 644, 666, 554, 534, 662, 656, 264, 610, 626, 542, 882, 670, 676,
-  604, 676, 632, 606, 588, 672, 618, 898, 644, 624, 576, 358, 388, 358, 620, 620, 296, 578, 638, 586, 638, 577, 436, 638,
-  616, 266, 268, 564, 266, 854, 616, 612, 638, 638, 396, 524, 456, 616, 548, 784, 592, 616, 518, 466, 258, 466, 620,
-];
+/** A face whose printable ASCII (space to tilde) is held as outlines (cardGlyphs.json, scripts/card_glyphs.py). */
+export type GlyphFace = keyof typeof GLYPHS;
 
 /** The heading's tracking, as every card sets it. */
-const HEADING_TRACKING = -0.02;
+export const HEADING_TRACKING = -0.02;
 
-/** A word's width in the heading face at `size`, kerning aside. */
-function wordWidth(word: string, size: number): number {
+/** The space between a heading's words, each its own box. */
+const wordGap = (size: number) => Math.round(size * 0.26);
+
+/** How far a text runs in a face at `size`, kerning aside. */
+function textWidth(text: string, face: GlyphFace, size: number, tracking: number): number {
+  const { advance, unitsPerEm } = GLYPHS[face];
   let units = 0;
-  for (const ch of word) units += HEADING_ADVANCE[ch.charCodeAt(0) - 32] ?? 600;
-  return (units / 1000 + HEADING_TRACKING * word.length) * size;
+  for (const ch of text) units += advance[ch.charCodeAt(0) - 32] ?? 0;
+  return (units / unitsPerEm + tracking * text.length) * size;
 }
 
-/**
- * How many lines the word boxes take in a box `width` wide, filled the way flex-wrap fills it: each box counts
- * with the margin after it (every word's but the last), and a box that doesn't fit starts the next line.
- */
-function lineCount(boxes: number[], width: number): number {
-  let lines = 1;
+/** Each word's box: its width, and the gap after it (every word's but the last). */
+const wordBoxes = (words: string[], size: number) =>
+  words.map((w, i) => textWidth(w, "heading", size, HEADING_TRACKING) + (i < words.length - 1 ? wordGap(size) : 0));
+
+/** The line each box lands on in a box `width` wide, filled the way flex-wrap fills it: one that doesn't fit starts the next. */
+function linesOf(boxes: number[], width: number): number[] {
+  let line = 0;
   let x = 0;
-  for (const b of boxes) {
+  return boxes.map((b) => {
     if (x > 0 && x + b > width) {
-      lines += 1;
+      line += 1;
       x = b;
     } else x += b;
-  }
-  return lines;
+    return line;
+  });
 }
+
+const lineCount = (boxes: number[], width: number) => (linesOf(boxes, width).at(-1) ?? 0) + 1;
 
 /**
  * The narrowest box that keeps the words on as few lines as `maxWidth` allows, so a heading's lines come out even
@@ -144,8 +143,7 @@ function lineCount(boxes: number[], width: number): number {
 export function balancedWidth(text: string, size: number, maxWidth: number): number {
   const words = cardText(text).split(" ").filter(Boolean);
   if (!words.length) return maxWidth;
-  const gap = Math.round(size * 0.26);
-  const boxes = words.map((w, i) => wordWidth(w, size) + (i < words.length - 1 ? gap : 0));
+  const boxes = wordBoxes(words, size);
   const lines = lineCount(boxes, maxWidth);
   if (lines === 1) return maxWidth;
   let lo = Math.ceil(Math.max(...boxes));
@@ -158,13 +156,67 @@ export function balancedWidth(text: string, size: number, maxWidth: number): num
   return Math.min(maxWidth, Math.ceil(lo * 1.03) + 4);
 }
 
+/** A text placed on a card: where it starts, the line its letters stand on, and its look. */
+export interface PlacedText {
+  text: string;
+  face: GlyphFace;
+  size: number;
+  tracking: number;
+  color: string;
+  x: number;
+  baseline: number;
+}
+
+/** The line a face's letters stand on, in a line of text `lineHeight` times its size whose top is at `top`. */
+export function baselineAt(face: GlyphFace, size: number, lineHeight: number, top: number): number {
+  const { ascent, descent, unitsPerEm } = GLYPHS[face];
+  return top + (size * (lineHeight + (ascent + descent) / unitsPerEm)) / 2;
+}
+
+/** A heading's words on the lines `Words` breaks them into, the first line's top at `top`. */
+export function placedWords(
+  text: string,
+  { size, maxWidth, lineHeight, x, top }: { size: number; maxWidth: number; lineHeight: number; x: number; top: number },
+): { words: PlacedText[]; lines: number } {
+  const words = cardText(text).split(" ").filter(Boolean);
+  const boxes = wordBoxes(words, size);
+  const lines = linesOf(boxes, balancedWidth(text, size, maxWidth));
+  let at = x;
+  return {
+    lines: (lines.at(-1) ?? 0) + 1,
+    words: words.map((word, i) => {
+      const line = lines[i]!;
+      if (line !== lines[i - 1]) at = x;
+      const placed = { text: word, face: "heading" as const, size, tracking: HEADING_TRACKING, color: CARD_COLOR.ink, x: at, baseline: baselineAt("heading", size, lineHeight, top + line * size * lineHeight) };
+      at += boxes[i]!;
+      return placed;
+    }),
+  };
+}
+
+/** Placed texts as one card-sized drawing, every letter an outline, so nothing has to look for a font. */
+export function textSvg(texts: PlacedText[]): string {
+  const drawn = texts.map(({ text, face, size, tracking, color, x, baseline }) => {
+    const { advance, path, unitsPerEm } = GLYPHS[face];
+    const scale = size / unitsPerEm;
+    let at = 0;
+    const letters = [...text].map((ch) => {
+      const i = ch.charCodeAt(0) - 32;
+      const letter = path[i] ? `<path transform="translate(${at.toFixed(1)} 0)" d="${path[i]}"/>` : "";
+      at += (advance[i] ?? 0) + tracking * unitsPerEm;
+      return letter;
+    });
+    return `<g fill="${color}" transform="translate(${x.toFixed(2)} ${baseline.toFixed(2)}) scale(${scale} ${-scale})">${letters.join("")}</g>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD.width}" height="${CARD.height}">${drawn.join("")}</svg>`;
+}
+
 /**
  * A heading in the heading face that wraps only between words, its lines balanced. Each word is its own box, so a
  * program or form name ("H-1B", "I-140") never splits at its hyphen, which Satori's own line breaking would allow.
  */
 export function Words({ text, size, maxWidth, style }: { text: string; size: number; maxWidth: number; style?: CSSProperties }) {
   const words = cardText(text).split(" ").filter(Boolean);
-  const gap = Math.round(size * 0.26);
   return (
     <div
       style={{
@@ -179,7 +231,7 @@ export function Words({ text, size, maxWidth, style }: { text: string; size: num
       }}
     >
       {words.map((w, i) => (
-        <div key={i} style={{ display: "flex", marginRight: i < words.length - 1 ? gap : 0 }}>
+        <div key={i} style={{ display: "flex", marginRight: i < words.length - 1 ? wordGap(size) : 0 }}>
           {w}
         </div>
       ))}
@@ -227,14 +279,40 @@ export function CardFooter({ address = "permtracker.app" }: { address?: string }
 const JPEG_QUALITY = 84;
 
 /**
- * A rendered card (next/og's PNG) as the JPEG a link preview is given, with the renderer's own caching headers.
- * Flattened onto paper first: JPEG has no alpha, and a transparent pixel left as is decodes to black.
+ * A finished picture as the JPEG a link preview is given, with the renderer's own caching header. Flattened onto paper
+ * first: JPEG has no alpha, and a transparent pixel left as is decodes to black. `mozjpeg` takes ten times the
+ * processor to save a sixth of the size: worth it on a photograph's card, not on a flat one.
  */
-export async function asJpeg(png: Response): Promise<Response> {
-  const bytes = Buffer.from(await png.arrayBuffer());
-  const jpeg = await sharp(bytes).flatten({ background: CARD_COLOR.paper }).jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toBuffer();
+async function jpegCard(picture: Sharp, cache: string | null, mozjpeg: boolean): Promise<Response> {
+  const jpeg = await picture.flatten({ background: CARD_COLOR.paper }).jpeg({ quality: JPEG_QUALITY, mozjpeg }).toBuffer();
   const headers = new Headers({ "Content-Type": SOCIAL_CARD_CONTENT_TYPE });
-  const cache = png.headers.get("cache-control");
   if (cache) headers.set("Cache-Control", cache);
   return new Response(new Uint8Array(jpeg), { headers });
+}
+
+/** A rendered card (next/og's PNG) as a JPEG. */
+export async function asJpeg(png: Response): Promise<Response> {
+  return jpegCard(sharp(Buffer.from(await png.arrayBuffer())), png.headers.get("cache-control"), true);
+}
+
+/** A picture drawn once by next/og, and its caching header, for `printedCard` to print many texts on. */
+export interface CardPicture {
+  pixels: Buffer;
+  cache: string | null;
+}
+
+/** next/og's drawing as plain pixels, kept by whoever prints on it. */
+export async function cardPicture(png: Response): Promise<CardPicture> {
+  const pixels = await sharp(Buffer.from(await png.arrayBuffer())).flatten({ background: CARD_COLOR.paper }).raw().toBuffer();
+  return { pixels, cache: png.headers.get("cache-control") };
+}
+
+/**
+ * Texts printed on a picture already drawn, as a JPEG. next/og lays out and draws a whole card on the thread that
+ * answers visitors (0.5 s on the server, for each of 10,000 employer cards crawlers asked for in a night, Dec 30 2026);
+ * this is sharp's work alone, off that thread.
+ */
+export async function printedCard({ pixels, cache }: CardPicture, texts: PlacedText[]): Promise<Response> {
+  const picture = sharp(pixels, { raw: { width: CARD.width, height: CARD.height, channels: 3 } }).composite([{ input: Buffer.from(textSvg(texts)), top: 0, left: 0 }]);
+  return jpegCard(picture, cache, false);
 }

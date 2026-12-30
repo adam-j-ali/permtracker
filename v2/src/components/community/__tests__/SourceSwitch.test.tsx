@@ -6,7 +6,7 @@ import { SourceSwitch } from "../SourceSwitch";
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() } }));
 
 /** The sources switch (D3): one row of choices that shows every kind of figure or one, by keyboard, and says when a
- *  kind has nothing for this step. It reads and writes ?source= without leaving the page. */
+ *  kind it was asked for has nothing for this step. It reads and writes ?source= without leaving the page. */
 
 const box = () => document.querySelector("[data-source-view]") as HTMLElement;
 
@@ -40,9 +40,15 @@ describe("SourceSwitch", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("says when a kind has nothing for this step, rather than showing an empty box", () => {
+  it("offers only the kinds the box holds", () => {
     view(["measured", "community"]);
-    fireEvent.click(screen.getByRole("button", { name: "The agency" }));
+    expect(screen.queryByRole("button", { name: "The agency" })).toBeNull();
+  });
+
+  it("says when a kind a shared address names has nothing for this step", async () => {
+    window.history.replaceState(null, "", "/perm-queue?source=agency");
+    view(["measured", "community"]);
+    await act(async () => {});
     expect(screen.getByText("This box has no figure the agency publishes for this step.")).toBeTruthy();
   });
 

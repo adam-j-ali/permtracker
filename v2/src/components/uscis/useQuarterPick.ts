@@ -9,5 +9,7 @@ export function useQuarterPick<Q extends QuarterKey>(quarters: readonly Q[]) {
   const newest = quarters[quarters.length - 1]!.month;
   const { pick, span, set } = useMonthFrame(first, newest);
   const picked = span ? quarters.filter((q) => q.month >= span.from && q.month <= span.to) : [...quarters];
-  return { first, newest, pick, set, picked };
+  // The only months a reader can name: the ones a quarter ends in.
+  const held = quarters.map((q) => q.month);
+  return { first, newest, pick, set, picked, held };
 }

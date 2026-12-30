@@ -107,9 +107,7 @@ describe("permLeadIndex", () => {
     expect(permLeadIndex(firm, false)).toBe("idx_pc_att_dec");
     expect(permLeadIndex(firm, true)).toBe("idx_pc_att_st_dec");
     // The occupation pair is on `substr(soc_code, 1, 7)`, matching the WHERE
-    // clause. `idx_pc_soc_dec` is on the bare column and cannot serve the
-    // expression, so pinning it would scan the whole index while reading like
-    // a seek.
+    // clause: an index on the bare column can't serve the expression.
     expect(permLeadIndex(occupation, false)).toBe("idx_pc_socg_dec");
     expect(permLeadIndex(occupation, true)).toBe("idx_pc_socg_st_dec");
   });

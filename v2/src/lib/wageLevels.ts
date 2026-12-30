@@ -19,8 +19,8 @@ export const WAGE_SEARCH_PAGE = "https://flag.dol.gov/wage-data/wage-search";
 /** DOL's page of the yearly wage files the stored copy is read from (scripts/ingest_oflc_wages.py). */
 export const WAGE_DOWNLOADS_PAGE = "https://flag.dol.gov/wage-data/wage-data-downloads";
 
-/** BLS area codes are numeric, up to six digits. */
-export const AREA_RE = /^\d{1,6}$/;
+/** BLS area codes are numeric, up to seven digits: DOL gives Guam, the Virgin Islands and the Marianas seven. */
+export const AREA_RE = /^\d{1,7}$/;
 
 export interface WageLevel {
   level: "I" | "II" | "III" | "IV";
@@ -59,6 +59,11 @@ export function seriesYearFor(iso: string): number {
  */
 export function dolSearchYear(seriesYear: number): number {
   return seriesYear + 1;
+}
+
+/** DOL's wage search spells a state in capitals, and the Virgin Islands without "U.S.". */
+export function dolStateName(name: string): string {
+  return name.toUpperCase().replace(/^U\.S\.\s+/, "");
 }
 
 /** The body DOL's search posts. `bls_area` is a metro or non-metro area; counties need a different type. */
