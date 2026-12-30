@@ -227,6 +227,9 @@ const nextConfig: NextConfig = {
     // (below) turns that off by default, and the compiler then held several GB while 2,829 pages were made: builds
     // ran out of a 16 GB machine's memory. The function holds no state, so running it in that process is safe.
     webpackBuildWorker: true,
+    // Webpack kept every source twice, as text and as bytes. The compiler grew from 4.9 to 6.6 GB in eight days
+    // (Dec 30 2026) and a build died at the limit in package.json, which Node reaches at about 80% of the number.
+    webpackMemoryOptimizations: true,
     // Tree-shake barrel exports for these packages
     // motion/react removed — its dep motion-dom has ESM export bugs with Webpack
     // zod removed — optimizePackageImports breaks ZodNumber.int() (ReferenceError: int is not defined)
