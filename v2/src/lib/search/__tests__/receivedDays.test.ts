@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { searchCases, type Reader } from "../engine";
-import { planList, sortsFor } from "../plan";
+import { planList, planSeries, sortsFor } from "../plan";
 import { EMPTY_QUERY, parseSearch } from "../query";
 import { RECEIVED_DAYS_ON } from "../receivedDays";
 import { LCA_ROWS, makeIndex, makeSortIndexes, RECEIPT_ROWS, ROWS } from "./fixture";
@@ -26,23 +26,39 @@ describe("the day USCIS received a case", () => {
     expect(oldest.total).toBe(RECEIPT_ROWS.length);
   });
 
-  it("reads a range through the day's own index, the form tested on what it holds, in the day's order", () => {
-    const q = { ...EMPTY_QUERY, programs: ["uscis" as const], forms: ["I-130"], receivedDayFrom: "2026-03-01", receivedDayTo: "2026-04-30" };
+  it.each([
+    ["received", { receivedDayFrom: "2026-03-01", receivedDayTo: "2026-04-30" }],
+    ["decided", { decidedFrom: "2026-03-01", decidedTo: "2026-04-30", sort: "decided-desc" as const }],
+    ["moved", { movedFrom: "2026-03-01", movedTo: "2026-04-30", sort: "moved-desc" as const }],
+  ])("reads a range of the day a receipt was %s through that day's own index, the form tested on what it holds", (column, range) => {
+    const q = { ...EMPTY_QUERY, programs: ["uscis" as const], forms: ["I-130"], groups: ["approved" as const], ...range };
     for (const walk of [false, true]) {
       const plan = planList(q, "uscis_receipts", false, false, false, walk);
       for (const [sql, args] of [[plan.countSql, plan.countArgs], [plan.sql, plan.args]] as const) {
         const steps = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(args as never[])).map((r) => String(r.detail));
         // The receipts are found on the day's index, and only the page's own are then read, by their numbers.
         const receipts = steps.filter((s) => /^(?:SEARCH|SCAN) p\b/.test(s));
-        expect(receipts.filter((s) => !/PRIMARY KEY \(number=\?\)/.test(s))).toEqual([expect.stringMatching(/COVERING INDEX uscis_receipts_received \(received>\? AND received<\?\)/)]);
+        expect(receipts.filter((s) => !/PRIMARY KEY \(number=\?\)/.test(s))).toEqual([expect.stringMatching(new RegExp(`COVERING INDEX uscis_receipts_${column} \\(${column}>\\? AND ${column}<\\?\\)`))]);
         // The form's number, and the words of the page's receipts, are each looked up by key.
         for (const step of steps.filter((s) => s.includes("uscis_receipts_words"))) expect(step).toMatch(/^SEARCH uscis_receipts_words USING/);
       }
     }
   });
 
-  it("keeps the same receipts in another column's order, walked or fetched", () => {
-    const q = { ...EMPTY_QUERY, programs: ["uscis" as const], receivedDayFrom: "2026-01-01", receivedDayTo: "2026-12-31" };
+  it("charts the receipts decided or moved in a range by the month they were received, opening none", () => {
+    for (const range of [{ decidedFrom: "2026-01-01", decidedTo: "2026-12-31" }, { movedFrom: "2026-01-01", movedTo: "2026-12-31" }]) {
+      const { sql, args } = planSeries({ ...EMPTY_QUERY, programs: ["uscis"], ...range }, "month", "filed", "uscis_receipts");
+      const steps = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(args as never[])).map((r) => String(r.detail));
+      expect(steps.filter((s) => /^(?:SEARCH|SCAN) p\b/.test(s))).toEqual([expect.stringMatching(/COVERING INDEX uscis_receipts_(decided|moved)/)]);
+    }
+  });
+
+  it.each([
+    [{ receivedDayFrom: "2026-01-01", receivedDayTo: "2026-12-31" }],
+    [{ decidedFrom: "2026-01-01", decidedTo: "2026-12-31" }],
+    [{ movedFrom: "2026-01-01", movedTo: "2026-12-31" }],
+  ])("keeps the same receipts in another column's order, walked or fetched: %o", (range) => {
+    const q = { ...EMPTY_QUERY, programs: ["uscis" as const], ...range };
     for (const sort of ["status-asc", "form-asc", "moved-desc", "decided-desc", "received-asc", "filed-desc"] as const) {
       const [fetched, walked] = [false, true].map((walk) => {
         const plan = planList({ ...q, sort }, "uscis_receipts", false, false, false, walk);

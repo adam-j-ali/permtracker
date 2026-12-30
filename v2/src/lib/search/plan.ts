@@ -743,10 +743,12 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   const plus = listed || !!shape?.sortWalk ? "+" : "";
   const { receivedFrom: from, receivedTo: to } = inMonths(q);
   const shortMonths = !!from && !!to && isShort(monthStart(from), monthStart(to));
-  // The index of a received day, or month, holds the form, the status, its group and the number, so a range of those
+  const dayRanges = receiptDaysAsked(q);
+  // The index of a day, or of the received month, holds the form, the status, its group and the number, so a range of
   // days, or of a few months, leads and the four are tested on what it holds (Dec 27 2026, live: a month's I-130s
-  // counted through the form, past 5 s). A block's numbers are the narrower way in.
-  const held = plus || ((receivedDayAsked(q) || shortMonths) && !q.blocks.length) ? "+" : "";
+  // counted through the form, past 5 s; Dec 30: the I-485s that moved in a week, past 20). A block's numbers are the
+  // narrower way in.
+  const held = plus || ((dayRanges.length > 0 || shortMonths) && !q.blocks.length) ? "+" : "";
   const parts: string[] = [];
   const args: Arg[] = [];
   const refused: string[] = [];
@@ -761,9 +763,9 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
     const one = `(${held}number >= ? AND ${held}number < ?)`;
     add(starts.length === 1 ? one : `(${starts.map(() => one).join(" OR ")})`, ...starts.flatMap(receiptsFrom));
   };
-  /** A column's days, from the first bound's first day to the second's last. */
-  const within = (column: string, from: string | null | undefined, to: string | null | undefined) => {
-    const lead = listed || column !== shape?.within ? `${plus}${column}` : column;
+  /** The received months, from the first one's first day to the second's last. */
+  const inFiledMonths = () => {
+    const lead = listed || shape?.within !== "filed" ? `${plus}filed` : "filed";
     if (from) add(`${lead} >= ?`, firstDay(from));
     if (to) add(`${lead} < ?`, dayAfter(to));
   };
@@ -795,18 +797,16 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   if (shape?.within === "form_id") add(`form_id ${spanSql("form", q.forms.length)}`, ...q.forms, ...q.forms);
   if (q.centers.length && omit !== "center") startsWith(q.centers);
   if (q.blocks.length) startsWith(q.blocks);
-  within("filed", from, to);
-  within("decided", q.decidedFrom, q.decidedTo);
-  if (receivedDayAsked(q)) {
-    const column = listed ? "+received" : "received";
-    const range = [q.receivedDayFrom && `${column} >= ?`, q.receivedDayTo && `${column} < ?`].filter(Boolean).join(" AND ");
-    const days = [...(q.receivedDayFrom ? [firstDay(q.receivedDayFrom)] : []), ...(q.receivedDayTo ? [dayAfter(q.receivedDayTo)] : [])];
+  inFiledMonths();
+  for (const { column, from: first, to: last } of dayRanges) {
+    const tested = listed ? `+${column}` : column;
+    const range = [first && `${tested} >= ?`, last && `${tested} < ?`].filter(Boolean).join(" AND ");
+    const days = [...(first ? [firstDay(first)] : []), ...(last ? [dayAfter(last)] : [])];
     // Walked in another column's order, each entry is tested by its number against the range's own, so no receipt is
     // opened for its day (Dec 27 2026, live: November's by form 0.9 s, 10.8 s opened).
-    const byNumber = !listed && !!shape?.sortWalk && shape.within !== "received";
+    const byNumber = !listed && !!shape?.sortWalk && shape.within !== column;
     add(byNumber ? `+number IN (SELECT number FROM uscis_receipts WHERE ${range})` : range, ...days);
   }
-  within("moved", q.movedFrom, q.movedTo);
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
     args.push(...q.sources.map((s) => `,${s},`));
@@ -1007,6 +1007,14 @@ const numberOf = (table: IndexTable): string => (table === "uscis_receipts" ? "n
 
 /** A range on the day USCIS received a case. */
 const receivedDayAsked = (q: SearchQuery): boolean => q.receivedDayFrom !== null || q.receivedDayTo !== null;
+
+/** The ranges a search has on a receipt's exact days, each with an index of its own that few receipts are in: the day it was received, decided or last moved. */
+const receiptDaysAsked = (q: SearchQuery): { column: "received" | "decided" | "moved"; from: string | null; to: string | null }[] =>
+  ([
+    { column: "received", from: q.receivedDayFrom, to: q.receivedDayTo },
+    { column: "decided", from: q.decidedFrom, to: q.decidedTo },
+    { column: "moved", from: q.movedFrom, to: q.movedTo },
+  ] as const).filter((r) => r.from !== null || r.to !== null);
 
 /** The columns every index of the receipts holds (scripts/build_case_index.py receipt_index_ddl). */
 const HELD_BY_EACH: readonly SortKey[] = ["case", "status", "form"];

@@ -1030,17 +1030,32 @@ def build_daily(db, table: str, log=print) -> None:
     log(f"  {time.time() - t:7.2f} s  {table}_daily made, filled and connected")
 
 
+def index_name(sql: str) -> str:
+    """The index a `CREATE INDEX IF NOT EXISTS <name> ON …` makes."""
+    return sql.split(" EXISTS ", 1)[1].split(" ON ", 1)[0]
+
+
+def make_index(db, sql: str) -> None:
+    """Make an index, or make it again in one commit when its columns have changed since: a reader has the old one until
+    the new one is whole."""
+    name = index_name(sql)
+    have = query_rows(db, "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?", [name])
+    if have and have[0][0] == sql.replace(" IF NOT EXISTS", "", 1):
+        return
+    run_stmts(db, [stmt(f"DROP INDEX IF EXISTS {name}"), stmt(sql)], one_commit=True)
+
+
 def build_index(db, name: str, log=print) -> bool:
     """One of the contract's indexes by its full name, with the planner's statistics for it, and nothing else. False
     when no index has that name. For the night, as build_indexes is."""
-    ddl = {sql.split(" EXISTS ", 1)[1].split(" ON ", 1)[0]: sql
+    ddl = {index_name(sql): sql
            for sql in [*index_ddl(MAIN_TABLE), *index_ddl(LCA_TABLE), *receipt_index_ddl()]}
     if name not in ddl:
         return False
     # Without its own statistics SQLite guesses a new index is narrow, and could pick it for searches it doesn't suit.
-    for sql in (ddl[name], f"ANALYZE {name}"):
+    for sql, run in ((ddl[name], make_index), (f"ANALYZE {name}", lambda d, s: d.execute(s))):
         t = time.time()
-        db.execute(sql)
+        run(db, sql)
         log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
     return True
 
@@ -1051,7 +1066,10 @@ def build_indexes(db, log=print) -> None:
     def make(sql: str) -> None:
         check_room(db)
         t = time.time()
-        db.execute(sql)
+        if sql.startswith("CREATE INDEX"):
+            make_index(db, sql)
+        else:
+            db.execute(sql)
         log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
     for table in (MAIN_TABLE, LCA_TABLE):
         had_text = table_exists(db, f"{table}_text")

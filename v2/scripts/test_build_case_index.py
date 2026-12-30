@@ -557,7 +557,17 @@ def check_words_and_indexes() -> None:
           # Only the case number's tie is left to sort; each SQLite words that part its own way, and a whole sort one way.
           ("program=? AND status_group=? AND state=?" in plan, "TEMP B-TREE FOR ORDER BY" in plan), (True, False))
     check("a name no index has is refused", run(db, "--index", "case_search_nothing")[0], 2)
+    # An index whose columns changed since it was built is made again; one that didn't keeps its place.
+    stored = dict(ix.execute("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"))
+    with ix:
+        ix.execute("DROP INDEX uscis_receipts_moved")
+        ix.execute("CREATE INDEX uscis_receipts_moved ON uscis_receipts_packed (moved, number) WHERE moved IS NOT NULL")
+    pages = "SELECT name, rootpage FROM sqlite_master WHERE type = 'index' AND name IN ('uscis_receipts_grp', 'case_search_sort_wage')"
+    before = sorted(ix.execute(pages).fetchall())
     run(db, "--indexes")
+    now = dict(ix.execute("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"))
+    check("an index whose columns changed is made again", now["uscis_receipts_moved"], stored["uscis_receipts_moved"])
+    check("and the others are left alone", sorted(ix.execute(pages).fetchall()), before)
     # Dec 8 2026, live: a search filtered to one DOL status ("status = ?" beside its programs) counted by reading every
     # row, 20 s each, and queued the searches behind it. Its own covering index counts it from the index alone.
     for what, sql in (

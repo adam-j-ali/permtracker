@@ -18,8 +18,8 @@
     "CREATE INDEX IF NOT EXISTS uscis_receipts_form ON uscis_receipts_packed (form_id, number, grp, status_id) WHERE form_id IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS uscis_receipts_status ON uscis_receipts_packed (status_id, number, form_id, grp) WHERE status_id IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS uscis_receipts_filed ON uscis_receipts_packed (filed, number, form_id, grp, status_id) WHERE filed IS NOT NULL",
-    "CREATE INDEX IF NOT EXISTS uscis_receipts_decided ON uscis_receipts_packed (decided, number, form_id, grp, status_id) WHERE decided IS NOT NULL",
-    "CREATE INDEX IF NOT EXISTS uscis_receipts_moved ON uscis_receipts_packed (moved, number, form_id, grp, status_id) WHERE moved IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS uscis_receipts_decided ON uscis_receipts_packed (decided, number, form_id, grp, status_id, filed) WHERE decided IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS uscis_receipts_moved ON uscis_receipts_packed (moved, number, form_id, grp, status_id, filed) WHERE moved IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS uscis_receipts_received ON uscis_receipts_packed (received, number, form_id, grp, status_id) WHERE received IS NOT NULL"
   ]
 }
