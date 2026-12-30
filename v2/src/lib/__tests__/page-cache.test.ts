@@ -144,6 +144,11 @@ describe("the packed page cache", () => {
     expect(files(distOf(1)).some((f) => f.endsWith(".html"))).toBe(true);
   });
 
+  it("starts in the request filter, which names no build folder", () => {
+    cache();
+    expect(() => new (load(MODULE))({ fs: nodeFs, flushToDisk: false, revalidatedTags: [] })).not.toThrow();
+  });
+
   it("leaves fallback shells and stored reads to Next", async () => {
     await cache().set(key("APP_PAGE"), ENTRIES.APP_PAGE, { ...CTX, isFallback: true, cacheControl: CACHE_CONTROL });
     expect(files(kept)).toEqual([]);

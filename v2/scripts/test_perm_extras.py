@@ -6,12 +6,13 @@ added to that table (Sep 26 2026: the employer's NAICS code and the worksite
 city) would make EVERY stored row look changed, and an INSERT OR REPLACE of
 373,939 rows also rewrites eighteen indexes each: millions of row writes to
 fill two unindexed text fields. So a row whose original fifteen columns are
-unchanged gets a narrow UPDATE of the new two instead. This runs the real
-loader against in-memory SQLite and asserts:
+unchanged gets a narrow UPDATE of the new two instead. A changed core column goes
+the same way (Dec 30 2026): only the indexes that hold it are rewritten. This runs
+the real loader against in-memory SQLite and asserts:
 
 1. the columns are added to a table made before they existed;
 2. a row whose core is unchanged is filled by UPDATE, never INSERT OR REPLACE;
-3. a row whose core changed is replaced whole, and a new row is inserted;
+3. a row whose core changed is an UPDATE of the changed columns, and a new row is inserted;
 4. a second identical load writes nothing at all;
 5. `normalize_naics` keeps only two to six digits, and `naics_title` names the
    code the title belongs to when it falls back to a parent.
@@ -301,14 +302,17 @@ def main() -> int:
     got = {r[0]: r[1:] for r in db.conn.execute(
         "SELECT case_number, status, naics, worksite_city FROM perm_cases")}
     check("unchanged core: extras filled", got[same["caseNumber"]] == ("certified", "541511", "Seattle"))
-    check("changed core: replaced whole", got[changed["caseNumber"]] == ("denied", "541511", "Seattle"))
+    check("changed core: every changed column lands", got[changed["caseNumber"]] == ("denied", "541511", "Seattle"))
     check("no extras in the file: row left alone", got[case(3)["caseNumber"]] == ("certified", None, None))
     check("new row inserted", got[case(4)["caseNumber"]] == ("certified", "611310", "Ithaca"))
     kinds = db.sql
-    check(f"one narrow UPDATE and INSERTs for the rest (saw {kinds})",
-          kinds.count("UPDATE") == 1 and kinds.count("INSERT") >= 1)
-    # The UPDATE carried the unchanged row only; the changed and new rows went
-    # through INSERT OR REPLACE. Proven by the row the UPDATE touched.
+    updates = sorted(q.split(" WHERE ")[0].count(" = CASE ") for q in db.full if q.startswith("UPDATE"))
+    check(f"the stored rows by UPDATEs of the columns that changed, the new one by one INSERT (saw {kinds}, {updates})",
+          kinds.count("INSERT") == 1 and updates == [2, 3])
+    check("a change to an indexed column goes in small requests, an unindexed one in large",
+          db_migrate.narrow_rows((db_migrate.COLUMNS.index("status"),)) == db_migrate.LIVE_ROWS_PER_REQUEST
+          and db_migrate.narrow_rows((db_migrate.COLUMNS.index("naics"),)) > db_migrate.LIVE_ROWS_PER_REQUEST
+          and {"employer_slug", "soc_code", "layoff", "pwd_number"} <= db_migrate.INDEXED and "job_title" not in db_migrate.INDEXED)
     db.sql = []
     load(db, incoming)
     check(f"a second identical load writes nothing (saw {db.sql})", db.sql == [])
