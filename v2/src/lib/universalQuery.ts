@@ -26,12 +26,21 @@ export interface ReadQuery {
 /**
  * The first filing month with a page of its own (measured Dec 1 2026: 2023-05 answers 404, 2023-06 a page). The month
  * pages read our live check of DOL's case index, which holds the cases still open and those decided since the check
- * began, so an older month has no live cases and no page. An older month still has its days.
+ * began, so an older month has no live cases and no page. An older month still has its days, and its cases in the search.
  */
 export const MONTH_PAGES_FROM = "2023-06";
 
 /** The first filing day with a page: the PERM rule took effect on March 28, 2005, and the day pages read DOL's files. */
 export const DAY_PAGES_FROM = "2005-03-28";
+
+/**
+ * Where a filing month's PERM cases are: its own page, or for a month before those pages, the search of every case DOL
+ * published for it. Null for a month still to come and for one before PERM.
+ */
+export function filingMonthHref(month: string, today: string): string | null {
+  if (month > today.slice(0, 7) || month < DAY_PAGES_FROM.slice(0, 7)) return null;
+  return month >= MONTH_PAGES_FROM ? `/perm-queue/${month}` : `/case-search?programs=perm&filed=${month}`;
+}
 
 /** A month's number from its name or its short form, or null. */
 function monthNumber(word: string): number | null {
@@ -118,10 +127,7 @@ export function readQuery(raw: string, today: string): ReadQuery {
   }
 
   const month = readMonth(q);
-  if (month) {
-    const shown = month <= today.slice(0, 7) && month >= MONTH_PAGES_FROM;
-    return { kind: "month", value: month, href: shown ? `/perm-queue/${month}` : null };
-  }
+  if (month) return { kind: "month", value: month, href: filingMonthHref(month, today) };
 
   return { kind: "words", value: q, href: `/case-search?q=${encodeURIComponent(q)}` };
 }

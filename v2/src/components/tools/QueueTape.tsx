@@ -1,8 +1,10 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { filingMonthHref } from "@/lib/universalQuery";
 import { cn } from "@/lib/utils";
 import { monthTick, monthYear, shiftMonth } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * The queue, drawn as a measuring tape.
@@ -76,6 +78,7 @@ export function QueueTape({
   aheadLabel,
   className,
 }: QueueTapeProps) {
+  const today = easternDay();
   const months: string[] = [];
   for (let i = -monthsBehind; i <= monthsAhead; i += 1) {
     months.push(shiftMonth(frontierMonth, i));
@@ -148,7 +151,7 @@ export function QueueTape({
             return (
               <Fragment key={m}>{" "}
               <div
-                data-href={`/perm-queue/${m}`}
+                data-href={filingMonthHref(m, today) ?? undefined}
                 data-tip={tipFor(m, i - frontierAt, isYou)}
                 className={cn(
                   "relative flex h-16 items-end justify-center border-r border-foreground/10 pb-1 last:border-r-0",

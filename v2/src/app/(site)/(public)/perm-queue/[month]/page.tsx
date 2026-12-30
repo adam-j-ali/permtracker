@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import { Fragment } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -71,6 +71,7 @@ import { keepLinkableSlugs } from "@/lib/db/entityLinks";
 import { MonthEmployers } from "@/components/queue/MonthEmployers";
 import { getMonthDays } from "@/lib/db/filingDay";
 import { MonthDays } from "@/components/queue/MonthDays";
+import { filingMonthHref } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 import { formatShare, formatShareOf } from "@/lib/format";
 import { QueueAlert } from "@/components/queue/QueueAlert";
@@ -112,6 +113,14 @@ import { PhoneFold } from "@/components/ui/phone-fold";
  */
 
 
+/** A month the live check holds no case of: an older one opens as the search of its cases, this one (before its first case) as the board. */
+function withoutPage(month: string): never {
+  const today = easternDay();
+  const href = filingMonthHref(month, today);
+  if (!href) notFound();
+  redirect(month === today.slice(0, 7) ? "/perm-queue" : href);
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -126,7 +135,7 @@ export async function generateMetadata({
   // query.
   if (!ISO_MONTH_RE.test(month)) notFound();
   const peek = await getMonthBacklog(month);
-  if (!peek || peek.total === 0) notFound();
+  if (!peek || peek.total === 0) withoutPage(month);
   const label = formatMonth(month) ?? month;
   // The month leads: someone who filed in it searches for it, and asks whether anyone's is approved.
   const title = `${label} PERM Cases: How Many Approved`;
@@ -243,7 +252,7 @@ export default async function CohortPage({
     // Cases numbered in this month that DOL dates in another, so their owners know where they're counted.
     getNumberMonths(month).catch(softFail("perm-queue/[month]/page.getNumberMonths", null)),
   ]);
-  if (!backlog || backlog.total === 0) notFound();
+  if (!backlog || backlog.total === 0) withoutPage(month);
   const makeup = monthMakeup(backlog.statuses);
   const since = pastDay ? statusShift(backlog.statuses, pastDay.month?.statuses ?? []) : null;
   const end = monthEndDate({

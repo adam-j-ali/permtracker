@@ -10,6 +10,7 @@ import { getDayPage } from "@/lib/db/filingDay";
 import { getFilingsByDay } from "@/lib/db/filingsByDay";
 import { softFail } from "@/lib/softRead";
 import { filingDayOf } from "@/lib/filingDay";
+import { filingMonthHref } from "@/lib/universalQuery";
 import { FILING_PROGRAMS, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
 import { easternDay, MS_PER_DAY } from "@convex/lib/time";
@@ -72,6 +73,7 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
   counts.pwd = pwdCount;
   const before = shift(day, -1);
   const after = shift(day, 1);
+  const monthHref = filingMonthHref(day.slice(0, 7), easternDay());
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -121,9 +123,11 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
             {longDate(after)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
           </IntentLink>
         ) : null}{" "}
-        <IntentLink href={`/perm-queue/${day.slice(0, 7)}`} className="link inline-flex min-h-11 items-center sm:ml-auto">
-          All of {monthYear(day.slice(0, 7))}
-        </IntentLink>
+        {monthHref ? (
+          <IntentLink href={monthHref} className="link inline-flex min-h-11 items-center sm:ml-auto">
+            All of {monthYear(day.slice(0, 7))}
+          </IntentLink>
+        ) : null}
       </nav>
       <DataProvenance datasets={["perm-case-status", "pwd-status", "lca-status", "seasonal-status", "perm-cases", "pw-disclosure", "lca-disclosure"]} />
     </div>

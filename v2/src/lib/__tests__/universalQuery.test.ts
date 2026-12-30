@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { monthCases } from "@/lib/search/presets";
+import { EMPTY_QUERY, searchToParams } from "@/lib/search/query";
 import { DAY_PAGES_FROM, MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
 
 /** The header's one box: whatever a person has, read as what it is, and where it goes. */
@@ -38,14 +40,15 @@ describe("readQuery", () => {
   });
 
   it("still names a month or a day the pages can't show, without a page to send it to", () => {
-    // A month after this one has no filings yet, and a month before the live record has no page.
+    // A month after this one has no filings yet, and one before PERM never had any.
     expect(readQuery("March 2027", TODAY)).toEqual({ kind: "month", value: "2027-03", href: null });
-    expect(readQuery("2019-05", TODAY)).toEqual({ kind: "month", value: "2019-05", href: null });
+    expect(readQuery("2004-05", TODAY)).toEqual({ kind: "month", value: "2004-05", href: null });
+    // A month before the live record has no page: it opens as the search of its cases, at the address the search writes.
+    expect(readQuery("2019-05", TODAY).href).toBe(`/case-search?${searchToParams({ ...EMPTY_QUERY, ...monthCases("2019-05").scope })}`);
     expect(readQuery(MONTH_PAGES_FROM, TODAY).href).toBe(`/perm-queue/${MONTH_PAGES_FROM}`);
     // A day not yet come, and a day before PERM began.
     expect(readQuery("2026-12-25", TODAY)).toEqual({ kind: "date", value: "2026-12-25", href: null });
     expect(readQuery("2004-06-01", TODAY).href).toBeNull();
-    // An old month has no page of its own, but its days do.
     expect(readQuery("March 16, 2015", TODAY).href).toBe("/perm-queue/2015-03/16");
     expect(readQuery(DAY_PAGES_FROM, TODAY).href).toBe("/perm-queue/2005-03/28");
   });
