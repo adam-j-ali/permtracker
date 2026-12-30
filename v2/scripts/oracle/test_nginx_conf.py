@@ -403,6 +403,38 @@ def run(conf_text: str) -> None:
     wrong = [f"{who}: {got!r}" for who, got, want in gate_cases if got != want]
     check("data routes: who is let through and who is refused", not wrong, "; ".join(wrong))
 
+    # A range inside a receipt block: crawlers get 410, everyone the page is for still gets it.
+    def range_refuse(ua: str, uri: str = "/uscis-receipt-blocks/IOE0936270", audit: str = "") -> str:
+        return eval_map(head, "pt_range_refuse", {"http_user_agent": ua, "uri": uri, "pt_audit": audit})
+
+    gptbot = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.3; +https://openai.com/gptbot"
+    oai_search = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+    chatgpt = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"
+    cubot = "Mozilla/5.0 (Linux; Android 11; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+    range_cases = [
+        *[(f"a crawler on {p}", range_refuse(gptbot, f"/uscis-receipt-blocks/{p}"), "1")
+          for p in ("IOE093627", "IOE093627012", "LIN2690012", "MSC261501", "SRC2690123", "ioe0936270", "IOE0936270/")],
+        *[(f"a crawler on {p}", range_refuse(gptbot, p), "")
+          for p in ("/uscis-receipt-blocks", "/uscis-receipt-blocks/IOE0936", "/uscis-receipt-blocks/IOE09362",
+                    "/uscis-receipt-blocks/LIN26150", "/uscis-receipt-blocks/LIN269001", "/uscis-receipt-blocks/IOE09362/numbers",
+                    "/perm-employers/ioe0936270", "/perm-queue")],
+        *[(who, range_refuse(ua), "1") for who, ua in (
+            ("OpenAI's search crawler", oai_search), ("Amazon's", "Mozilla/5.0 (compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)"),
+            ("Exa's", "Mozilla/5.0 (compatible; ExaSearchBot/1.0)"), ("Meta's", "meta-externalagent/1.1"), ("a spider", "Bytespider"))],
+        *[(who, range_refuse(ua), "") for who, ua in (
+            ("a person", chrome), ("a CUBOT phone", cubot), ("ChatGPT for a person", chatgpt), ("Googlebot", googlebot),
+            ("Bingbot", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"), ("Telegram's preview", "TelegramBot (like TwitterBot)"),
+            ("Slack's preview", "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)"), ("WhatsApp's preview", "WhatsApp/2.24"),
+            ("Apple's preview", "Mozilla/5.0 (Macintosh) facebookexternalhit/1.1 Facebot Twitterbot/1.0"))],
+        ("our own checks", range_refuse(gptbot, audit="1"), ""),
+    ]
+    wrong = [f"{who}: {got!r}" for who, got, want in range_cases if got != want]
+    check("receipt ranges: crawlers are turned away, people and previews aren't", not wrong, "; ".join(wrong))
+    check("receipt ranges: the refusal is given before the app and never stored",
+          re.search(r"\n    if \(\$pt_range_refuse\) \{ return 410; \}\n", server) is not None
+          and "error_page 410 @pt_range_for_people;" in server
+          and 'Cache-Control "no-store" always' in locs.get("@pt_range_for_people", ""))
+
     # Refresh calls reach both copies.
     rev = locs.get("~ ^/api/revalidate-", "")
     check("refresh calls go to the first copy and are mirrored to the second",
@@ -870,6 +902,10 @@ def probe() -> None:
             "        limit_req zone=pt_stale_label burst=10 nodelay;\n", "", 1),
         "frozen-label limit catches every page": good.replace('    "~^lookups:Mozilla', '    "~:Mozilla', 1),
         "data routes lose the script gate": re.sub(r"\n\s*if \(\$pt_api_refuse\) \{ return 403; \}", "", good, count=1),
+        "a crawler's 410 could be stored": good.replace(
+            '        default_type text/plain;\n        add_header Cache-Control "no-store" always;\n', "        default_type text/plain;\n", 1),
+        "a block's own page refused to crawlers": good.replace("(ioe[0-9][0-9]", "(ioe[0-9]", 1),
+        "link previews refused": good.replace("|Slack|", "|", 1),
         "data routes lose their rate": good.replace("        limit_req zone=pt_data burst=240 delay=120;\n", "", 1),
         "a data route left out": good.replace("(perm-cases|", "(", 1),
         "a data route nginx names that the shared list doesn't": good.replace("(perm-cases|", "(perm-cases|perm-notes|", 1),
