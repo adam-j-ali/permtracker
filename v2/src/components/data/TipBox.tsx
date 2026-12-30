@@ -44,8 +44,8 @@ export function TipBox({
     const header = document.elementFromPoint?.(width / 2, 4)?.closest("header");
     const at = placeTip(box, { width: tip.offsetWidth, height: tip.offsetHeight }, { width, height: window.innerHeight, top: header?.getBoundingClientRect().bottom ?? 0 });
     const page = (tip.offsetParent ?? document.documentElement).getBoundingClientRect();
-    tip.style.left = `${at.left - page.left}px`;
-    tip.style.top = `${at.top - page.top}px`;
+    // Moved, never laid out again: a new left and top on every mark counts as the page jumping.
+    tip.style.transform = `translate(${Math.round(at.left - page.left)}px, ${Math.round(at.top - page.top)}px)`;
   }, [mark, chart]);
 
   // Every draw is a new mark or new words, so a new size.
