@@ -413,7 +413,7 @@ export function ShareTimeline({
         </p>
       ) : null}
       {progress && !saved && !apart ? <p className="mb-2 text-sm text-muted-foreground">{progress}</p> : null}
-      <details className={cn("group", SHARE_BOX)} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <details className={cn("group", SHARE_BOX)} data-linked={opensOn ?? id} suppressHydrationWarning open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
         <summary ref={heading} className={cn(SHARE_HEADING, "list-none [&::-webkit-details-marker]:hidden")}>
           <CaretDownIcon className="size-4 shrink-0 fold-caret" weight="bold" aria-hidden="true" />{" "}
           {saved ? (fixedCase ? "Your timeline for this case" : "Your timeline") : loading ? "Loading your timeline…" : "Add your dates"}

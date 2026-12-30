@@ -48,6 +48,7 @@ import {
 } from "@/lib/analyticsRedact";
 import { droppedForAllowance, fromAutomatedBrowser, tagSampleRate } from "@/lib/analyticsSample";
 import { guardDomAgainstTranslators } from "@/lib/translateSafeDom";
+import { addShiftTarget, watchShifts } from "@/lib/shiftTarget";
 import { guardStorage } from "@/lib/storageGuard";
 import { isLocalDevHost } from "@/lib/localHost";
 import { inOwnFrame } from "@/lib/ownFrame";
@@ -184,6 +185,8 @@ function startPostHog(key: string, country: string | null): void {
         if (droppedForAllowance(event)) return null;
         // A sampled event says one in how many was sent, so a count multiplies back.
         tagSampleRate(event);
+        // Before the masking below, which then covers it like every other string.
+        addShiftTarget(event);
 
         redactEvent(event);
         // A click's own text and attributes: none from the signed-in app (it can show
@@ -328,6 +331,7 @@ const onPrivatePage =
   (isPrivatePath(window.location.pathname) || carriesInviteKey(window.location.href) || carriesEmailedCode(window.location.href));
 
 if (posthogKey && !onLocalHost && !onPrivatePage) {
+  watchShifts();
   // Calls the app makes before PostHog is up are held, then replayed.
   holdUntilStarted();
   // Held with the rest until PostHog is up, then sent: how often a browser
