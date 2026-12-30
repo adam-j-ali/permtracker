@@ -239,14 +239,15 @@ async function mayHandOn({ entry, build }, mine) {
 class PageCache extends FileSystemCache {
   constructor(ctx) {
     super(ctx);
-    if (!PACKED) return;
+    // The request filter (middleware) builds one too, with no build folder: it holds no pages, so it stays Next's own.
+    if (!PACKED || !ctx.serverDistDir) return;
     // The same cache with no disk writes: the copy in memory, and reads of what the build itself wrote.
     this.unwritten = new FileSystemCache({ ...ctx, flushToDisk: false });
     this.build = buildOf(ctx.serverDistDir);
   }
 
   async get(key, ctx) {
-    if (!PACKED || !wholePage(key, ctx)) return super.get(key, ctx);
+    if (!this.build || !wholePage(key, ctx)) return super.get(key, ctx);
     const own = await this.drawnHere(key, ctx);
     if (!own) return this.handedOn(key);
     return own.lastModified < STARTED && (await refreshedSince(own)) ? null : own;
@@ -293,7 +294,7 @@ class PageCache extends FileSystemCache {
   }
 
   async set(key, data, ctx) {
-    if (!PACKED || !this.flushToDisk || !wholePage(key, ctx) || (data && !PAGE_KINDS.has(data.kind))) return super.set(key, data, ctx);
+    if (!this.build || !this.flushToDisk || !wholePage(key, ctx) || (data && !PAGE_KINDS.has(data.kind))) return super.set(key, data, ctx);
     await this.unwritten.set(key, data, ctx);
     if (!data) {
       // Nothing is there any more, so nothing an earlier release drew may be shown either.
