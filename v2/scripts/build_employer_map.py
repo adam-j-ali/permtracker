@@ -68,7 +68,8 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from entity_identity import program_key, spacing_aliases, typo_aliases  # noqa: E402
+from entity_identity import (  # noqa: E402
+    entity_key, legal_name, program_key, readable, spacing_aliases, typo_aliases)
 from lib_address_names import (  # noqa: E402
     StoredNames, address_rows, fix_cases, holds_address, remove_address_pages, stop_if_many)
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
@@ -434,28 +435,40 @@ def modal_name(names: Counter) -> str | None:
     return max(names, key=lambda n: (names[n], n))
 
 
-def plan(slugs: dict[str, dict], pages: dict) -> tuple[list[list], list[list], dict]:
-    """(map rows, index rows, stats). Pure, for the test."""
+def plan(slugs: dict[str, dict], pages: dict,
+         withheld: Matcher | None = None) -> tuple[list[list], list[list], dict]:
+    """(map rows, index rows, stats). Pure, for the test.
+
+    `withheld` (the employers'): a spelling joins only spellings and pages of the same withheld entity or of none, so
+    a withheld name never moves onto another employer's page, and its trade-name spelling never names a page. Without
+    the lists no trade name or "(US)" is joined to anything: unknown isn't empty."""
     perm, alias, live, published_pages = pages["perm"], pages["alias"], pages["live"], pages["published"]
 
     # Rule D (entity_identity.py): keys with the same letters and the gaps elsewhere
     # ("wal mart associates" / "walmart associates") match as one, the busiest
     # spelling as the root. Only MATCHING goes through it; each row still stores its
     # own spelling's key, which the lookup's exact step reads.
+    known = withheld is not None and withheld.known
+
+    def own(name: str | None) -> str:
+        """The program key, or the whole name's where the lists aren't there to check a trade-name join."""
+        text = readable(name or "")
+        return program_key(text) if known or legal_name(text) == text else entity_key(text)
+
     weight: Counter = Counter()
     for _slug, (name, merge_key, total) in perm.items():
-        weight[program_key(name)] += total
-        weight[program_key(merge_key)] += total
+        weight[own(name)] += total
+        weight[own(merge_key)] += total
     for _slug, (name, cases) in live.items():
-        weight[program_key(name)] += cases
+        weight[own(name)] += cases
     for rec in slugs.values():
         for name_, n in rec["names"].items():
-            weight[program_key(name_)] += n
+            weight[own(name_)] += n
     weight.pop("", None)
     spacing = spacing_aliases(dict(weight))
 
     def match_key(name: str | None) -> str:
-        k = program_key(name or "")
+        k = own(name or "")
         return spacing.get(k, k)
 
     # Every key a published page answers to: its name, its merge key, and every
@@ -478,6 +491,19 @@ def plan(slugs: dict[str, dict], pages: dict) -> tuple[list[list], list[list], d
         for name_ in slugs.get(slug, new_slug())["names"]:
             claim(live_keys, match_key(name_), cases, slug)
 
+    def held(slug: str) -> str | None:
+        """The withheld entity a spelling is, by its slug or any name it printed."""
+        return withheld_page(slug, slugs.get(slug, new_slug())["names"], withheld) if withheld else None
+
+    def target(slug: str, name: str) -> str | None:
+        """The withheld entity a page is, by its slug or name."""
+        return withheld.page_for(name=name, slug=slug) if withheld else None
+
+    def shows_trade(slug: str) -> bool:
+        """A withheld entity's spelling that prints a trade name, which mustn't name its page."""
+        name = modal_name(slugs[slug]["names"]) or ""
+        return bool(held(slug)) and legal_name(name) != name
+
     def written_out_page(rec: dict) -> tuple[str, str] | None:
         """The one page every written-out form of the spelling reaches, or None."""
         perm_hits, live_hits = set(), set()
@@ -494,39 +520,41 @@ def plan(slugs: dict[str, dict], pages: dict) -> tuple[list[list], list[list], d
         return None
 
     rows: list[list] = []
-    groups: dict[str, list[str]] = defaultdict(list)
+    groups: dict[tuple, list[str]] = defaultdict(list)
     stats = Counter()
     own_key: dict[str, str] = {}
     for slug, rec in slugs.items():
-        key = program_key(modal_name(rec["names"]) or slug.replace("-", " "))
+        key = own(modal_name(rec["names"]) or slug.replace("-", " "))
         own_key[slug] = key
         mk = spacing.get(key, key)
         if slug in perm:
             rows.append([slug, slug, "perm", key]); stats["perm_own"] += 1
-        elif slug in alias and alias[slug] in perm:
+        elif slug in alias and alias[slug] in perm and held(slug) == target(alias[slug], perm[alias[slug]][0]):
             rows.append([slug, alias[slug], "perm", key]); stats["perm_alias"] += 1
         elif slug in live:
             rows.append([slug, slug, "live", key]); stats["live_own"] += 1
-        elif mk and mk in perm_keys:
+        elif mk and mk in perm_keys and held(slug) == target(perm_keys[mk][1], perm[perm_keys[mk][1]][0]):
             rows.append([slug, perm_keys[mk][1], "perm", key]); stats["perm_key"] += 1
-        elif mk and mk in live_keys:
+        elif mk and mk in live_keys and held(slug) == target(live_keys[mk][1], live[live_keys[mk][1]][0]):
             rows.append([slug, live_keys[mk][1], "live", key]); stats["live_key"] += 1
-        elif not any(rec["programs"].values()) and (hit := written_out_page(rec)):
+        elif (not any(rec["programs"].values()) and not held(slug)
+              and (hit := written_out_page(rec))):
             # USCIS's and the lottery's spellings only: one that files nothing
             # never had a page of its own, so joining it moves no URL.
             rows.append([slug, hit[0], hit[1], key]); stats["abbreviation_key"] += 1
         else:
-            groups[mk or f"slug:{slug}"].append(slug)
+            groups[(mk or f"slug:{slug}", held(slug) or "")].append(slug)
 
     index: list[dict] = []
-    for key, members in groups.items():
+    for (key, _held), members in groups.items():
         programs = Counter()
         names = Counter()
         first = last = None
         for s in members:
             rec = slugs[s]
             programs.update(rec["programs"])
-            names.update(rec["names"])
+            if not shows_trade(s) or all(map(shows_trade, members)):
+                names.update(rec["names"])
             if rec["first"] and (first is None or rec["first"] < first):
                 first = rec["first"]
             if rec["last"] and (last is None or rec["last"] > last):
@@ -534,11 +562,12 @@ def plan(slugs: dict[str, dict], pages: dict) -> tuple[list[list], list[list], d
         if not any(programs[p] for p in PAGE_PROGRAMS):
             stats["no_filings"] += len(members)
             continue  # USCIS or lottery rows alone, or PERM rows with no page: no page to point at
-        published = [s for s in members if s in published_pages]
+        eligible = [s for s in members if not shows_trade(s)] or members
+        published = [s for s in eligible if s in published_pages]
         if published:
             page = max(published, key=lambda s: (published_pages[s], -len(s), s))
         else:
-            page = max(members, key=lambda s: (sum(slugs[s]["programs"].values()), -len(s), s))
+            page = max(eligible, key=lambda s: (sum(slugs[s]["programs"].values()), -len(s), s))
         for s in members:
             rows.append([s, page, "other", own_key.get(s, "") if not key.startswith("slug:") else ""])
         stats["other_slugs"] += len(members)
@@ -780,7 +809,8 @@ def main() -> int:
     stored = StoredNames(db)
     slugs = read_sources(db, stored)
     pages = read_pages(db)
-    rows, index_rows, stats = plan(slugs, pages)
+    rows, index_rows, stats = plan(slugs, pages,
+                                  matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "employer", log=log))
     log(f"employer slugs {len(slugs):,}; map rows {len(rows):,}; {stats}")
     withheld = matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "firm", log=log)
     firm_rows, firm_stats = plan_firms(read_firm_sources(db, stored), read_firm_pages(db), withheld)

@@ -73,6 +73,18 @@ describe("the refresh's twin of the masker's rule (scripts/lib_withheld.py MaskR
   });
 });
 
+describe("a slug that carries a trade name", () => {
+  const m = makeMasker(parseWithheldEnv({ WITHHELD_EMPLOYERS: "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1||" }));
+
+  it.each(["sunny-fruit-dba-pellucid-orchard-farms", "pellucid-orchard-farms-dba-sunny-fruit"])(
+    "drops the row of a page asked by %s",
+    (slug) => {
+      const { ctx } = m.prepare("SELECT slug, name, total FROM perm_entities WHERE kind = 'employer' AND slug = ?", [slug]);
+      expect(m.mask([{ slug, name: "Sunny Fruit", total: 3 }], ctx)).toEqual([]);
+    },
+  );
+});
+
 describe("the wiring", () => {
   it("masks every read where it passes: the database and Convex's copy of it", () => {
     const client = read("src/lib/db/client.ts");

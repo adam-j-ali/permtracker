@@ -285,6 +285,15 @@
     "and dropping .com. The key that joins a printed name to an employer page."
   ],
   "program_keys": [
+    ["Maplebear Inc. dba Instacart", "maplebear"],
+    ["Maplebear dba Instacart", "maplebear"],
+    ["Juniper Networks (US)", "juniper networks"],
+    ["Integration Appliance, Inc. (DBA Intapp, Inc.)", "integration appliance"],
+    ["Acme Holdings, doing business as Zed", "acme holdings"],
+    ["Remote DBA Experts, LLC", "remote dba experts"],
+    ["Lotus, LLC DBA: Days Inn", "lotus dba days inn"],
+    ["Zed Group dba Other", "zed group"],
+    ["Group (US)", "group us"],
     [
       "JPMORGAN CHASE &amp; CO.",
       "jpmorgan chase"

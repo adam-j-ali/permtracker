@@ -14,9 +14,10 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
+from entity_identity import SpacedKeyMap, by_printed_name, entity_key  # noqa: E402
 from ingest_perm_disclosure import merge_entities  # noqa: E402
 from db_migrate import slug_maps  # noqa: E402
+from lib_withheld import Matcher  # noqa: E402
 
 FAILURES: list[str] = []
 CHECKS = 0
@@ -72,6 +73,29 @@ def main() -> int:
                               "keyAliases": {"employer": emp_aliases}})
     check("a case filed as WALMART links to the Wal-Mart page", employers.get(entity_key(wm2)),
           "wal-mart-associates-inc")
+
+    print("a trade name or (US) joins the legal name's page (Rule F)")
+    plain, dba, us = "Maplebear Inc.", "Maplebear Inc. dba Instacart", "Juniper Networks (US)"
+    trade: dict[str, str] = {}
+    merged = merge_entities({plain: row(plain, 69, "CA"), dba: row(dba, 33, "CA"),
+                             us: row(us, 3, "CA"),
+                             "Juniper Networks, Inc.": row("Juniper Networks, Inc.", 40, "CA")},
+                            lambda x: x["name"], "employer", trade)
+    check("one page each", sorted((m["name"], m["certified"]) for m in merged),
+          [("Juniper Networks, Inc.", 43), (plain, 102)])
+    check("a row filed under the trade name finds the page",
+          by_printed_name({entity_key(plain): "maplebear-inc"}, "Maplebear dba Instacart",
+                          Matcher([], "employer")), "maplebear-inc")
+    alone: dict[str, str] = {}
+    merged = merge_entities({"Humans, Inc. (dba Flip)": row("Humans, Inc. (dba Flip)", 2),
+                             "Humans, Inc. (dba FlipFit)": row("Humans, Inc. (dba FlipFit)", 11)},
+                            lambda x: x["name"], "employer", alone)
+    check("trade names with no plain spelling join the busiest", [m["certified"] for m in merged], [13])
+    apart = merge_entities({"Lotus, LLC": row("Lotus, LLC", 2), "Lotus, LLC DBA: Days Inn": row("Lotus, LLC DBA: Days Inn", 1)},
+                           lambda x: x["name"], "employer", {})
+    check("a refused name stays apart", len(apart), 2)
+    firm = merge_entities({plain: row(plain, 69), dba: row(dba, 33)}, lambda x: x["name"], "attorney", {})
+    check("law firms aren't joined", len(firm), 2)
 
     print("steps that join a name to today's pages match spacing variants too")
     pages = SpacedKeyMap({"wal mart associates": ("wal-mart-associates-inc", 2012),

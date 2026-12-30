@@ -64,7 +64,7 @@
  */
 
 import { addressesIn, holdsAddress, printedEmployer } from "./addressNames";
-import { programKey } from "./entityKey";
+import { hasTradeName, maskerKeys } from "./entityKey";
 
 export type WithheldKind = "employer" | "firm";
 
@@ -869,15 +869,16 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
   // printed spelling to its page by, so an older spelling the list doesn't hold is still the entity's.
   const byEntity = new Map<string, WithheldEntry[]>();
   const byTight = new Map<string, WithheldEntry[]>();
-  /** The first four letters of every such key, so most cells never pay for `programKey`. */
+  /** The first four letters of every such key, so most cells never pay for `maskerKeys`. */
   const tightStarts = new Set<string>();
   const addEntityKey = (text: string, e: WithheldEntry) => {
-    const k = programKey(text);
-    const tight = k.replace(/ /g, "");
-    if (tight.length < MIN_KEY) return;
-    add(byEntity, k, e);
-    add(byTight, tight, e);
-    tightStarts.add(tight.slice(0, 4));
+    for (const k of maskerKeys(text, false)) {
+      const tight = k.replace(/ /g, "");
+      if (tight.length < MIN_KEY) continue;
+      add(byEntity, k, e);
+      add(byTight, tight, e);
+      tightStarts.add(tight.slice(0, 4));
+    }
   };
   for (const e of entries) {
     for (const s of e.slugs) addEntityKey(s.replace(/-/g, " "), e);
@@ -894,9 +895,13 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
   const entityHit = (value: string, lower: string, kinds: KindMask): WithheldEntry | null => {
     const flat = lower.replace(/[^a-z0-9]+/g, "");
     // "The Example Law Group" keys without its "the".
-    if (!tightStarts.has(flat.slice(0, 4)) && !(flat.startsWith("the") && tightStarts.has(flat.slice(3, 7)))) return null;
-    const k = programKey(value);
-    return pick(byEntity.get(k), kinds) ?? pick(byTight.get(k.replace(/ /g, "")), kinds);
+    const starts = tightStarts.has(flat.slice(0, 4)) || (flat.startsWith("the") && tightStarts.has(flat.slice(3, 7)));
+    if (!starts && !hasTradeName(value)) return null;
+    for (const k of maskerKeys(value)) {
+      const e = pick(byEntity.get(k), kinds) ?? pick(byTight.get(k.replace(/ /g, "")), kinds);
+      if (e) return e;
+    }
+    return null;
   };
 
   /**

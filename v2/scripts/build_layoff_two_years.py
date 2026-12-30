@@ -42,10 +42,9 @@ from typing import NamedTuple
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_entity_detail import city_key  # noqa: E402
 from build_h1b_ranks import read_pages  # noqa: E402
-from entity_identity import entity_key  # noqa: E402
+from entity_identity import entity_key, legal_name  # noqa: E402
 from lib_db import Database, query_rows, record_run, write_doc  # noqa: E402
 from lib_days import month_end, today_et  # noqa: E402
-from lib_warn import legal_name  # noqa: E402
 import warn_history  # noqa: E402
 from warn_states import SINCE  # noqa: E402
 

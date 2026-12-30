@@ -15,6 +15,8 @@
  * `src/lib/__fixtures__/entityIdentity.json`.
  */
 
+import unjoined from "../../scripts/data/unjoined_trade_names.json";
+
 /**
  * Words that say what KIND of thing something is rather than which one.
  * Stripping them is conservative: two names still only merge when every
@@ -26,6 +28,15 @@ const ENTITY_NOISE = new Set([
   // The spelled-out forms of "ltd" and "inc" (Oct 5 2026). Without them "INFOSYS LIMITED"
   // (46,988 LCAs) sat on a page apart from "INFOSYS LTD.", whose PERM page showed 0 H-1B.
   "limited", "incorporated",
+]);
+
+/** Words that name nobody by themselves (`_GENERIC` in `scripts/entity_identity.py`). */
+const GENERIC = new Set([
+  "law", "laws", "office", "offices", "firm", "attorney", "attorneys", "associate", "associates", "group",
+  "legal", "immigration", "partner", "partners", "at", "of", "practice", "consulting", "consultancy",
+  "international", "global", "national", "america", "american", "us", "usa", "health", "healthcare",
+  "medical", "technologies", "technology", "systems", "system", "services", "service", "solutions",
+  "holdings", "enterprises", "enterprise", "management", "esq", "esquire", "pllc",
 ]);
 
 /**
@@ -85,20 +96,80 @@ function decodeEntities(raw: string): string {
 }
 
 /** "Acme Holdings d/b/a Acme Staffing": the legal name is the part before the trade name. */
-const TRADE_NAME = /\s+(?:d\s*\/\s*b\s*\/\s*a|d\.b\.a\.?|dba|a\s*\/\s*k\s*\/\s*a|aka)\s+.*$/i;
+const TRADE_WORDS = /[\s,(]+(?:d\s*\/\s*b\s*\/\s*a|d\.\s?b\.\s?a\.?|dba|doing business as|a\s*\/\s*k\s*\/\s*a|a\.k\.a\.?|aka)(?![a-z0-9])[\s:)]*/i;
+const US_TAIL = /\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)[\s,.]*$/i;
+const FORM_WORD = /\b(inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b\.?/i;
+const UNJOINED = new Set(unjoined.keys);
+
+/** A cut name without its stray commas, the bracket that closed "(dba Y)", or a trailing "(US)". */
+function tidyName(name: string): string {
+  let out = name.replace(/^[ ,]+|[ ,]+$/g, "");
+  if (out.split(")").length > out.split("(").length) out = out.replace(/\)+$/, "").trim();
+  return out.replace(US_TAIL, "").replace(/^[ ,]+|[ ,]+$/g, "");
+}
+
+/**
+ * The name without a trade name or a trailing "(US)", or the name as printed where the rule refuses (Rule F in
+ * `scripts/entity_identity.py`, which says what it refuses and why).
+ */
+function legalName(name: string): string {
+  const cut = TRADE_WORDS.exec(name);
+  let head = name;
+  if (cut) {
+    const before = name.slice(0, cut.index);
+    const after = name.slice(cut.index + cut[0].length);
+    const partOfName = cut[0].trim().toLowerCase() === "dba" && !FORM_WORD.test(before) && FORM_WORD.test(after);
+    head = partOfName ? name : before;
+  }
+  head = tidyName(head);
+  if (head === name) return name;
+  const words = head.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const key = entityKey(head);
+  if (!words.some((w) => !ENTITY_NOISE.has(w)) || GENERIC.has(key) || UNJOINED.has(key.replace(/ /g, ""))) return name;
+  return head;
+}
+
+/** HTML entities decoded (twice, for "&amp;amp;") and ".com" dropped. */
+function readable(raw: string): string {
+  return decodeEntities(decodeEntities(raw ?? "")).replace(/\.com\b/gi, "");
+}
+
+/**
+ * A slug-shaped value (no space, a hyphen) read as words, its "d/b/a" and "a/k/a" put back together, so the
+ * trade-name marker in it is seen. Anything else as it is.
+ */
+function unslug(value: string): string {
+  if (value.includes(" ") || !value.includes("-")) return value;
+  return value.replace(/-/g, " ").replace(/\b([da]) ([bk]) a\b/gi, "$1$2a");
+}
+
+/** Whether a name or a slug carries a trade-name marker. */
+export function hasTradeName(value: string): boolean {
+  return TRADE_WORDS.test(unslug(value));
+}
+
+/**
+ * Every key a withheld name is recognised by (./withheldNames.ts): `programKey`, the whole name, and the name before
+ * the trade-name marker, plus (`trade`, for a cell's text) each name after it. No refusal of Rule F applies: those
+ * decide which pages are joined, never what is hidden. Mirrors `masker_keys` in `scripts/entity_identity.py`.
+ */
+export function maskerKeys(raw: string, trade = true): string[] {
+  const plain = unslug(readable(raw));
+  const [first = "", ...rest] = plain.split(TRADE_WORDS);
+  const forms = [plain, first, tidyName(first)];
+  if (trade) forms.push(...rest.flatMap((part) => [part, tidyName(part)]));
+  return [...new Set([programKey(raw), ...forms.map(entityKey)].filter(Boolean))];
+}
 
 /**
  * The key that joins a printed employer name to its page across programs.
  *
  * `entityKey` after the three repairs the H-1B and wage-request files need:
- * HTML entities decoded (twice, for "&amp;amp;"), only the legal name before
- * "d/b/a" or "a/k/a", and ".com" dropped. Mirrors `program_key` in
+ * HTML entities decoded (twice, for "&amp;amp;"), only the legal name
+ * (`legalName`), and ".com" dropped. Mirrors `program_key` in
  * `scripts/entity_identity.py`, which builds `employer_page_map.key`; both are
  * asserted against `program_keys` in the shared fixture.
  */
 export function programKey(raw: string): string {
-  let text = decodeEntities(decodeEntities(raw ?? ""));
-  text = text.replace(TRADE_NAME, "");
-  text = text.replace(/\.com\b/gi, "");
-  return entityKey(text);
+  return entityKey(legalName(readable(raw)));
 }

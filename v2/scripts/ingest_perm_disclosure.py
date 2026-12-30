@@ -304,7 +304,7 @@ def no(raw: str | None) -> bool:
 #
 # Identity lives in `scripts/entity_identity.py`, with `src/lib/entitySlug.ts`
 # mirroring it and one fixture file asserting both.
-from entity_identity import entity_key, identity_aliases  # noqa: E402
+from entity_identity import entity_key, identity_aliases, legal_name  # noqa: E402
 
 from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_load_guard import Fingerprint  # noqa: E402
@@ -321,25 +321,34 @@ FRESHNESS_MAX_AGE_DAYS = QUARTERLY_FILE_MAX_AGE_DAYS
 
 
 def merge_entities(bucket: dict, name_of, kind: str | None = None,
-                   aliases_out: dict | None = None) -> list[dict]:
+                   aliases_out: dict | None = None, trade: bool = True) -> list[dict]:
     """Pool rows that are one entity, keeping the busiest spelling's name.
 
     Medians are recomputed from the POOLED day and wage lists. Averaging the
     per-spelling medians would be a median of medians, which is not the
     median of the combined population and can sit outside it entirely.
 
-    `kind` enables the alias pass (`identity_aliases`): names that differ only
+    `kind` enables the alias pass (`identity_aliases`): a trade name or "(US)"
+    beside its legal name (Rule F, employers), names that differ only
     in where the gaps fall (Rule D, every kind), then a single mistyped token
     (Rules B and C, attorneys only; `scripts/entity_identity.py` has the
     measurement behind that).
+
+    Both passes read public rules alone: this output is published as an artifact, so nothing in it may depend on the
+    withheld lists (the loaders check Rule F's joins against them, lib_withheld.without_crossing_joins).
     """
     alias: dict[str, str] = {}
     if kind:
         totals: dict[str, int] = {}
+        legal: dict[str, str] = {}
         for d in bucket.values():
-            k = entity_key(name_of(d))
+            name = name_of(d)
+            k = entity_key(name)
             totals[k] = totals.get(k, 0) + d["certified"] + d["denied"] + d.get("withdrawn", 0)
-        alias = identity_aliases(totals, kind)
+            stated = entity_key(legal_name(name))
+            if trade and stated != k:
+                legal[k] = stated
+        alias = identity_aliases(totals, kind, legal)
     # Published with the payload so every later join (case rows, old pages, the
     # employer map) finds a folded spelling's page from the spelling's own key.
     if aliases_out is not None:
@@ -350,8 +359,11 @@ def merge_entities(bucket: dict, name_of, kind: str | None = None,
         key = entity_key(name_of(d))
         key = alias.get(key, key)
         cur = merged.get(key)
+        if cur is not None:
+            cur["spellings"].append(name_of(d))
         if cur is None:
             merged[key] = {
+                "spellings": [name_of(d)],
                 "certified": d["certified"],
                 "denied": d["denied"],
                 "withdrawn": d.get("withdrawn", 0),
@@ -379,6 +391,43 @@ def merge_entities(bucket: dict, name_of, kind: str | None = None,
         elif not cur["state"]:
             cur["state"] = d.get("state", "")
     return list(merged.values())
+
+
+def trade_joins(joined: list[dict], apart: list[dict], apart_aliases: dict[str, str], row_of) -> list[dict]:
+    """What Rule F changed, group by group, so a loader can take a group back (lib_withheld.without_crossing_joins).
+
+    `joined` and `apart` are `merge_entities` with and without Rule F. A group is every spelling the two passes tie
+    together where they differ: the names of its joined rows, every spelling in it, and the rows and aliases it has
+    without the rule (`row_of` makes a published row, or None below the floor).
+    """
+    def keys_of(rows: list[dict]) -> list[frozenset[str]]:
+        return [frozenset(entity_key(n) for n in r["spellings"]) for r in rows]
+
+    joined_keys, apart_keys = keys_of(joined), keys_of(apart)
+    at: dict[str, list[set[str]]] = defaultdict(list)
+    for group in (*joined_keys, *apart_keys):
+        for k in group:
+            at[k].append(group)
+    done: set[str] = set()
+    out = []
+    for changed in sorted(set(joined_keys) - set(apart_keys), key=sorted):
+        if changed & done:
+            continue
+        keys, todo = set(), set(changed)
+        while todo:
+            k = todo.pop()
+            keys.add(k)
+            todo.update(*(g - keys for g in at[k]))
+        done |= keys
+        inside = [r for r, g in zip(joined, joined_keys) if g <= keys]
+        out.append({
+            "joined": [r["name"] for r in inside],
+            "spellings": sorted(n for r in inside for n in r["spellings"]),
+            "apart": [row for r, g in zip(apart, apart_keys) if g <= keys and (row := row_of(r))],
+            "keys": sorted(keys),
+            "aliases": {k: apart_aliases[k] for k in sorted(keys) if k in apart_aliases},
+        })
+    return out
 
 
 def norm_status(raw: str) -> str | None:
@@ -1177,8 +1226,10 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
     # national totals, it just does not get its own row.
     employer_aliases: dict[str, str] = {}
     attorney_aliases: dict[str, str] = {}
-    top_employers = [
-        {
+    def employer_row(d: dict) -> dict | None:
+        if tot(d) < ENTITY_FLOOR:
+            return None
+        return {
             "name": d["name"],
             "total": tot(d),
             "certified": d["certified"],
@@ -1186,12 +1237,12 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
             "medianDays": percentile(d["days"], 50),
             "medianAnnualWage": percentile(d.get("wages", []), 50),
         }
-        for d in sorted(
-            merge_entities(acc["byEmployer"], lambda x: x["name"], "employer", employer_aliases),
-            key=lambda d: -tot(d),
-        )
-        if tot(d) >= ENTITY_FLOOR
-    ]
+
+    merged_employers = merge_entities(acc["byEmployer"], lambda x: x["name"], "employer", employer_aliases)
+    top_employers = [row for d in sorted(merged_employers, key=lambda d: -tot(d)) if (row := employer_row(d))]
+    apart_aliases: dict[str, str] = {}
+    apart = merge_entities(acc["byEmployer"], lambda x: x["name"], "employer", apart_aliases, trade=False)
+    employer_trade_joins = trade_joins(merged_employers, apart, apart_aliases, employer_row)
 
     top_attorneys = [
         {
@@ -1277,6 +1328,7 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
         "topEmployers": top_employers,
         # A spelling's key -> the key it merged under, per kind (db_migrate*.py).
         "keyAliases": {"employer": employer_aliases, "attorney": attorney_aliases},
+        "tradeJoins": employer_trade_joins,
     }
     body = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     payload["contentHash"] = hashlib.sha256(body.encode()).hexdigest()
