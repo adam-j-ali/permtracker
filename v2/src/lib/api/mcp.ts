@@ -56,6 +56,8 @@ import {
   readUscisQuarterlyFigures,
 } from "./figureReads";
 import { logShapeMiss } from "./mcpLog";
+import { SITE_URL } from "@/lib/constants/site";
+import { compact, shortenedWords } from "./compact";
 import { ASSISTANT_TOOLS, operationOf, toolParams, type ToolArgs } from "./mcpTools";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc, type ParamDoc } from "./openapi";
 import { findCases, findGroups, readBulletin, readCase, readEntity, readEstimate, readGroup, readQueue, searchEntities, type ReadResult } from "./reads";
@@ -114,7 +116,7 @@ const NEEDS_KEY =
   "This needs a free key. Make one in Settings, under API keys, and connect with it in the Authorization header: https://permtracker.app/settings";
 
 /** Run a read under the caller's limits and turn its answer into tool output. */
-async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>, numbers?: number): Promise<ToolResult> {
+async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, args: ToolArgs, read: () => Promise<ReadResult<unknown>>, numbers?: number): Promise<ToolResult> {
   if (e.keyOnly && caller.kind === "anonymous") return text(NEEDS_KEY, true);
   const refused = await admit(caller, numbers);
   if (refused) return text(refused, true);
@@ -159,7 +161,23 @@ async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () 
   if (!fits.success) {
     logShapeMiss(toolName(e.id), fits.error.issues.slice(0, 3).map((i) => i.path.join(".") || "(the answer itself)").join(", "));
   }
-  return { content: [{ type: "text", text: JSON.stringify(payload, null, 1) }], structuredContent: payload };
+  const short = compact(e.id, payload.data);
+  const sent = short.cuts.length
+    ? { ...payload, shortened: shortenedWords(short.cuts, wholeAt(e, args)), data: short.data }
+    : { ...payload, data: short.data };
+  return { content: [{ type: "text", text: JSON.stringify(sent) }], structuredContent: sent };
+}
+
+/** The same read at /v1, which answers it whole. */
+function wholeAt(e: EndpointDoc, args: ToolArgs): string {
+  const rest = new URLSearchParams();
+  let path = e.path;
+  for (const [k, v] of Object.entries(args)) {
+    if (v === undefined || v === "") continue;
+    if (path.includes(`{${k}}`)) path = path.replace(`{${k}}`, encodeURIComponent(String(v)));
+    else rest.set(k, String(v));
+  }
+  return `${SITE_URL}/v1${path}${rest.size ? `?${rest}` : ""}`;
 }
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -355,7 +373,7 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         const refusal = sent && listRefusal(sent);
         if (refusal) return text(refusal, true);
         const numbers = sent ? askedNumbers(sent).refs.length : undefined;
-        return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller), numbers);
+        return answer(caller, tool.name, e, args, () => RUNNERS[id]!(args, caller), numbers);
       },
     );
   }
