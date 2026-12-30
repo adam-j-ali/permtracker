@@ -54,6 +54,9 @@ export const CENTER_SQL = `(number + ${ZERO}) / ${DIGITS}`;
 export const firstDay = (bound: string): number => dayNumber(boundStart(bound));
 export const dayAfter = (bound: string): number => dayNumber(boundEnd(bound));
 
+/** A day kept as words ("2026-04-01"), as SQL giving the number the table holds for it. */
+export const dayOfText = (column: string): string => `CAST(julianday(${column}) - julianday('1970-01-01') AS INTEGER)`;
+
 /** A status group's number. */
 export const groupNumber = (group: keyof typeof codes.status_group): number => codes.status_group[group];
 
@@ -63,6 +66,9 @@ export const FORM_SQL = `(SELECT id FROM ${WORDS} WHERE list = 'form' AND word =
 /** `n` words of a list whatever their capitals, as SQL taking them. */
 const wordsOf = (list: "status" | "form", n: number): string =>
   `FROM ${WORDS} WHERE list = '${list}' AND word COLLATE NOCASE IN (${Array.from({ length: n }, () => "?").join(", ")})`;
+
+/** Every word's number in a list, as SQL. */
+export const EVERY_WORD = { status: `(SELECT id FROM ${WORDS} WHERE list = 'status')`, form: `(SELECT id FROM ${WORDS} WHERE list = 'form')` };
 
 /** The numbers of USCIS's own words for a status, as SQL taking `n` of them. */
 export const statusesSql = (n: number): string => `(SELECT id ${wordsOf("status", n)})`;

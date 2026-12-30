@@ -19,7 +19,7 @@ import { idOf, type RecordId } from "./target";
 
 export { idOf };
 import { EMPTY_QUERY, PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
-import { CENTER_SQL, dayAfter, firstDay, FORM_SQL, groupNumber, PACKED_SORTS, receiptNumber, receiptsFrom, spanSql, statusesSql } from "./receipts";
+import { CENTER_SQL, dayAfter, dayOfText, EVERY_WORD, firstDay, FORM_SQL, groupNumber, PACKED_SORTS, receiptNumber, receiptsFrom, spanSql, statusesSql } from "./receipts";
 import { cellsKept, SLIM_FIELDS, slimOf, slimTerms, wordCells } from "./slim";
 import { spellingsOf } from "./statusWords";
 import { expiryAsked } from "./wageExpiry";
@@ -227,6 +227,8 @@ export interface ListShape {
   byLetter?: boolean;
   /** A receipts' walk whose own column has a range or picked words (sortInRange): the walk starts there, so its test may lead. */
   within?: string;
+  /** Receipts read in their numbers' order: the index of a form or status group picked alone holds them so, and leads. */
+  byNumber?: boolean;
 }
 
 /** A state, occupation or visa search matching more cases than this reads in date order (planAttributeCount). */
@@ -736,10 +738,13 @@ function inMonths(q: SearchQuery): SearchQuery {
  * it touches (inMonths) and a received range as whole months. Centers and blocks are ranges of the receipt number, read
  * on the primary key; each other filter has an index that leads with it (scripts/build_case_index.py receipt_index_ddl).
  * A filter only DOL's cases have leaves no receipt, said in words. With `shape.sortWalk` every term is a test on each
- * receipt the sort's index reads.
+ * receipt the sort's index reads, but the numbers a center or a block spans: its index holds the number second, so the
+ * walk reads that stretch alone (walkedValues).
  */
 function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): Where {
   const listed = q.numbers !== null;
+  const walked = !listed && (!!shape?.sortWalk || !!shape?.byNumber);
+  const stretch = spansNumbers(q);
   const plus = listed || !!shape?.sortWalk ? "+" : "";
   const { receivedFrom: from, receivedTo: to } = inMonths(q);
   const shortMonths = !!from && !!to && isShort(monthStart(from), monthStart(to));
@@ -758,11 +763,17 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   };
   const anyOf = (column: string, value: string, values: readonly Arg[]) =>
     add(values.length === 1 ? `${column} = ${value}` : `${column} IN (${values.map(() => value).join(", ")})`, ...values);
-  /** Receipts whose number starts with any of `starts`: a range each on the primary key. */
+  /** Receipts whose number starts with any of `starts`: a range each on the primary key, or a walk's stretch and a test. */
   const startsWith = (starts: readonly string[]) => {
-    const one = `(${held}number >= ? AND ${held}number < ?)`;
-    add(starts.length === 1 ? one : `(${starts.map(() => one).join(" OR ")})`, ...starts.flatMap(receiptsFrom));
+    const spans = starts.map(receiptsFrom);
+    if (walked) add("number >= ? AND number < ?", Math.min(...spans.map(([first]) => first)), Math.max(...spans.map(([, past]) => past)));
+    if (walked && spans.length === 1) return;
+    const test = walked ? "+" : held;
+    const one = `(${test}number >= ? AND ${test}number < ?)`;
+    add(starts.length === 1 ? one : `(${starts.map(() => one).join(" OR ")})`, ...spans.flat());
   };
+  /** Several values of a column aren't in their numbers' order together, unless a center or a block has made them few. */
+  const mixed = (values: readonly unknown[]) => (shape?.byNumber && values.length > 1 && !stretch ? "+" : held);
   /** The received months, from the first one's first day to the second's last. */
   const inFiledMonths = () => {
     const lead = listed || shape?.within !== "filed" ? `${plus}filed` : "filed";
@@ -790,11 +801,15 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
     if (mine.length) add(`number IN (${marks(mine)})`, ...mine.map(receiptNumber));
     else parts.push("0");
   }
-  if (q.groups.length && omit !== "status_group") anyOf(`${held}grp`, "?", q.groups.map(groupNumber));
-  if (q.statuses.length && omit !== "status") add(`${held}status_id IN ${statusesSql(q.statuses.length)}`, ...q.statuses);
-  if (q.forms.length && omit !== "form") anyOf(`${held}form_id`, FORM_SQL, q.forms);
-  if (shape?.within === "status_id") add(`status_id ${spanSql("status", q.statuses.length)}`, ...q.statuses, ...q.statuses);
-  if (shape?.within === "form_id") add(`form_id ${spanSql("form", q.forms.length)}`, ...q.forms, ...q.forms);
+  if (q.groups.length && omit !== "status_group") anyOf(`${mixed(q.groups)}grp`, "?", q.groups.map(groupNumber));
+  if (q.statuses.length && omit !== "status") add(`${mixed(q.statuses)}status_id IN ${statusesSql(q.statuses.length)}`, ...q.statuses);
+  if (q.forms.length && omit !== "form") anyOf(`${mixed(q.forms)}form_id`, FORM_SQL, q.forms);
+  // Its own words picked: the walk runs from the first to the last, or starts at each one's stretch of a center's numbers.
+  if (shape?.within === "status_id") add(stretch ? `status_id IN ${statusesSql(q.statuses.length)}` : `status_id ${spanSql("status", q.statuses.length)}`, ...q.statuses, ...(stretch ? [] : q.statuses));
+  if (shape?.within === "form_id") {
+    if (stretch) anyOf("form_id", FORM_SQL, q.forms);
+    else add(`form_id ${spanSql("form", q.forms.length)}`, ...q.forms, ...q.forms);
+  }
   if (q.centers.length && omit !== "center") startsWith(q.centers);
   if (q.blocks.length) startsWith(q.blocks);
   inFiledMonths();
@@ -812,6 +827,26 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
     args.push(...q.sources.map((s) => `,${s},`));
   }
   return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args, refused };
+}
+
+/** The search picks a center or a block, so its receipts lie in one stretch of numbers. */
+const spansNumbers = (q: SearchQuery): boolean => q.centers.length > 0 || q.blocks.length > 0;
+
+/**
+ * The values of a sort's column that a receipts' walk can meet, so it starts at each one's own receipts (the index holds
+ * the number second) and passes nobody else's: the months the counts table has for the form, center and status group
+ * asked, and every word of USCIS's for a status or a form. USCIS prints no received month for a paper receipt, so
+ * Nebraska's approved I-140s read 30 million online ones for a month none has (Dec 30 2026, live: over 8 s; 0.12 s).
+ * Null where the walk meets nothing to skip.
+ */
+function walkedValues(q: SearchQuery, column: string, built?: ReadonlySet<string>): { sql: string; args: Arg[] } | null {
+  if (column === "filed" && isBuilt(built, `uscis_receipts_counts.${COUNTED_FIELD.uscis_receipts}`)) {
+    const { clause, args } = countsWhere(q);
+    return { sql: `filed IN (SELECT ${dayOfText("filed_on")} FROM uscis_receipts_counts ${andWhere(clause, "filed_on <> ''")})`, args };
+  }
+  if (!spansNumbers(q)) return null;
+  if (column === "status_id") return { sql: `status_id IN ${EVERY_WORD.status}`, args: [] };
+  return column === "form_id" ? { sql: `form_id IN ${EVERY_WORD.form}`, args: [] } : null;
 }
 
 /** The search asks about moves: a status on either side, or the change's days. */
@@ -1165,14 +1200,24 @@ export function planList(
  * employer are 437 in 9.8 million LCAs, and finding a page of them read every one (Dec 24 2026, live: certified LCAs by
  * employer passed the 20 s deadline on it). The first part is read once and kept, since both the page and that test use it.
  */
-function inTwoParts(q: SearchQuery, table: IndexTable, where: Where, shown: { columns: string; args: Arg[] }, col: SortColumn, inOrder: string, dir: "ASC" | "DESC") {
+function inTwoParts(
+  q: SearchQuery,
+  table: IndexTable,
+  where: Where,
+  shown: { columns: string; args: Arg[] },
+  col: SortColumn,
+  inOrder: string,
+  dir: "ASC" | "DESC",
+  /** The second part's own way in, read by case number, where it differs. */
+  lacking: Where = where,
+) {
   const end = q.page * q.per;
-  const part = (n: number, test: string, order: string, limit: string) =>
-    `SELECT ${shown.columns}, ${n} AS _part FROM ${table} ${andWhere(where.clause, test)} ORDER BY ${order} LIMIT ${limit}`;
-  const rest = part(1, col.missing!, `${numberOf(table)} ${dir}`, "CASE WHEN (SELECT COUNT(*) FROM first_part) < ? THEN ? ELSE 0 END");
+  const part = (n: number, of: Where, test: string, order: string, limit: string) =>
+    `SELECT ${shown.columns}, ${n} AS _part FROM ${table} ${andWhere(of.clause, test)} ORDER BY ${order} LIMIT ${limit}`;
+  const rest = part(1, lacking, col.missing!, `${numberOf(table)} ${dir}`, "CASE WHEN (SELECT COUNT(*) FROM first_part) < ? THEN ? ELSE 0 END");
   return {
-    sql: `WITH first_part AS MATERIALIZED (${part(0, col.present!, inOrder, "?")}) SELECT * FROM (SELECT * FROM first_part UNION ALL SELECT * FROM (${rest})) ORDER BY _part, ${inOrder} LIMIT ? OFFSET ?`,
-    args: [...shown.args, ...where.args, end, ...shown.args, ...where.args, end, end, q.per, (q.page - 1) * q.per],
+    sql: `WITH first_part AS MATERIALIZED (${part(0, where, col.present!, inOrder, "?")}) SELECT * FROM (SELECT * FROM first_part UNION ALL SELECT * FROM (${rest})) ORDER BY _part, ${inOrder} LIMIT ? OFFSET ?`,
+    args: [...shown.args, ...where.args, end, ...shown.args, ...lacking.args, end, end, q.per, (q.page - 1) * q.per],
   };
 }
 
@@ -1655,8 +1700,12 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   // Walked with a short range beside it: each entry is tested by its row id against the range's cases, found through
   // the date's own index (Dec 23 2026, live: a month's LCAs by wage opened case after case from the highest wage down).
   const byRowid = walk ? rangeRowids(q, table, built) : null;
-  const within = walk && table === "uscis_receipts" && sortInRange(q, sort);
-  const where = byRowid ? throughRowids(q, table, byRowid, sorted) : whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true, ...(within ? { within: col.expr } : {}) } : fetching, sorted);
+  const receipts = table === "uscis_receipts";
+  const within = walk && receipts && sortInRange(q, sort);
+  const numbered = walk && receipts ? whereOf(q, table, undefined, { datesFirst: false, broadWords: false, byNumber: true }) : null;
+  const walking = byRowid ? throughRowids(q, table, byRowid, sorted) : whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true, ...(within ? { within: col.expr } : {}) } : fetching, sorted);
+  const values = numbered && !within && has ? walkedValues(q, col.expr, built) : null;
+  const where = values ? { ...walking, clause: andWhere(walking.clause, values.sql), args: [...walking.args, ...values.args] } : walking;
   const counting = walk ? whereOf(q, table, undefined, fetching, sorted) : where;
   const refused = [...where.refused];
   if (undecidedSort(q)) refused.push(WAITING_UNDECIDED);
@@ -1666,7 +1715,6 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   const number = numberOf(table);
   const by = [...(has && col.expr !== number ? [col.expr] : []), number];
   const inOrder = by.map((column) => `${column} ${dir}`).join(", ");
-  const receipts = table === "uscis_receipts";
   const shown = { columns: receipts ? by.join(", ") : `*${moved.column}`, args: moved.args };
   let sql: string;
   let args: Arg[];
@@ -1676,10 +1724,11 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
     args = [...shown.args, ...where.args, ...page];
   } else if (within || !has || !col.present || !col.missing) {
     // A column every match has (a range on it, or the case number), or one this table lacks: one walk.
-    sql = `SELECT ${shown.columns} FROM ${table} ${where.clause} ORDER BY ${inOrder} LIMIT ? OFFSET ?`;
-    args = [...shown.args, ...where.args, ...page];
+    const one = (!within && numbered) || where;
+    sql = `SELECT ${shown.columns} FROM ${table} ${one.clause} ORDER BY ${inOrder} LIMIT ? OFFSET ?`;
+    args = [...shown.args, ...one.args, ...page];
   } else {
-    ({ sql, args } = inTwoParts(q, table, where, shown, col, inOrder, dir));
+    ({ sql, args } = inTwoParts(q, table, where, shown, col, inOrder, dir, numbered ?? where));
   }
   // The page's receipts are found by number from the indexes, then read: asked for whole, SQLite opens every receipt a
   // walk passes before it tests one (their table has no row ids to put that off by), and works out each match's words.

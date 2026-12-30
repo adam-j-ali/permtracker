@@ -157,13 +157,45 @@ describe("the plan a walk reads", () => {
     expect(shown(main, plan)).toContain("case_search_sort_state");
   });
 
-  it("walks a receipt's own index for each of its sorts, and its number through the primary key", () => {
+  it("walks a receipt's own index for each of its sorts, and its number through the picked form's index", () => {
     const names: Partial<Record<string, string>> = { form: "form", status: "status", filed: "filed", decided: "decided", received: "received", moved: "moved" };
     for (const sort of SORTS) {
       const plan = planList(q({ programs: ["uscis"], forms: ["I-485"], sort }), "uscis_receipts", false, false, false, true);
       const name = names[sortKeyOf(sort)];
-      expect(shown(main, plan), sort).toMatch(name ? new RegExp(`uscis_receipts_${name}\\b`) : /\| SCAN p \|/);
+      expect(shown(main, plan), sort).toContain(`uscis_receipts_${name ?? "form"} `);
     }
+    expect(shown(main, planList(q({ programs: ["uscis"], sort: "case-desc" }), "uscis_receipts", false, false, false, true))).toMatch(/\| SCAN p \|/);
+  });
+
+  it("reads one center's receipts from their own stretch of numbers, whatever the order", () => {
+    for (const sort of SORTS.filter((s) => ["filed", "status", "form", "case"].includes(sortKeyOf(s)))) {
+      for (const over of [{}, { forms: ["I-130"] }, { statuses: ["Case Was Approved"] }, { groups: ["approved"] as SearchQuery["groups"] }]) {
+        const plan = planList(q({ programs: ["uscis"], centers: ["EAC"], sort, ...over }), "uscis_receipts", false, false, false, true);
+        const reads = shown(main, plan).split(" | ").filter((line) => /^(SEARCH|SCAN) p\b/.test(line));
+        expect(reads.length, sort).toBeGreaterThan(1);
+        for (const line of reads) expect(line, `${sort} ${JSON.stringify(over)}`).toMatch(/number>\? AND number<\?|rowid|number=\?|PRIMARY KEY/);
+        expect(reads.some((line) => /^SCAN/.test(line)), sort).toBe(false);
+      }
+    }
+  });
+
+  it("walks to the same receipts it would fetch and sort, for centers and blocks beside any other filter", () => {
+    const places: Partial<SearchQuery>[] = [{}, { centers: ["EAC"] }, { centers: ["LIN"] }, { centers: ["IOE"] }, { centers: ["EAC", "LIN"] }, { centers: ["LIN", "IOE"] }, { blocks: ["EAC559"] }, { centers: ["EAC"], blocks: ["EAC55123", "IOE00"] }];
+    const others: Partial<SearchQuery>[] = [{}, { groups: ["approved"] }, { groups: ["approved", "waiting"] }, { forms: ["I-130"] }, { forms: ["I-130", "I-485"] }, { statuses: ["Case Was Approved"] }, { statuses: ["Case Was Approved", "Case Was Denied"], forms: ["I-130"] }];
+    let found = 0;
+    for (const sort of SORTS.filter((s) => sortedHere(s, "uscis_receipts"))) {
+      for (const place of places) {
+        for (const other of others) {
+          for (const page of [1, 2]) {
+            const asked = q({ programs: ["uscis"], sort, per: 2, page, ...place, ...other });
+            const walk = ids(rowsOf("uscis_receipts", planList(asked, "uscis_receipts", false, false, false, true)));
+            expect(walk, `${sort} ${JSON.stringify([place, other, page])}`).toEqual(ids(rowsOf("uscis_receipts", planList(asked, "uscis_receipts"))));
+            found += walk.length;
+          }
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(500);
   });
 
   it("fetches a few matches through their own filter and sorts them, the ones lacking the column last", () => {
