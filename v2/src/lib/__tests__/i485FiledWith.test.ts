@@ -42,6 +42,14 @@ describe("a case's own kind of I-485", () => {
     expect(filedWithOf({ ...i485, i140FilingDate: "2024-01-05" })).toBe("alone");
     expect(filedWithOf({ ...i485, i130FilingDate: "2024-01-05", caseBasis: "family" })).toBe("alone");
   });
+  it("isn't told from a filing day beside a receipt day, or two notices of one package", () => {
+    expect(filedWithOf({ ...i485, i130ReceiptDate: "2025-04-07", caseBasis: "family" })).toBeNull();
+    expect(filedWithOf({ i485ReceiptDate: "2025-04-02", i140ReceiptDate: "2025-04-04" })).toBeNull();
+    // Both filing days are known, so the receipt days don't count.
+    expect(filedWithOf({ ...i485, i485ReceiptDate: "2025-04-09", i130FilingDate: "2025-04-02", i130ReceiptDate: "2025-04-05", caseBasis: "family" })).toBe("i130");
+    // A second petition of the other kind, long before, doesn't change what went with it.
+    expect(filedWithOf({ ...i485, i140FilingDate: "2025-04-02", i130FilingDate: "2020-01-05" })).toBe("i140");
+  });
   it("is never guessed", () => {
     expect(filedWithOf(i485)).toBeNull();
     expect(filedWithOf({ i130FilingDate: "2025-04-02" })).toBeNull();

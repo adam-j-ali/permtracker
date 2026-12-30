@@ -5,6 +5,7 @@
  * pooled figures reads a kind's unchanged, and tells a case's own kind from its dates. Pure.
  */
 import type { OpenOddsDoc } from "@/lib/openOdds";
+import { daysBetween } from "@convex/lib/time";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { SAMPLE_GROUPS, type FormFigure, type GroupFigure, type SampleGroup, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
 
@@ -32,18 +33,27 @@ export interface FiledWithDates {
 
 const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 
+/** Up to this many days apart, a filing day and a receipt day (or two notices of one package) can still be the same filing. */
+const SAME_PACKAGE_DAYS = 30;
+
+/** Whether a petition and the I-485 went in together: yes on the same day, no when well apart, null in between or unknown. */
+function together(c: FiledWithDates, petition: "i130" | "i140"): boolean | null {
+  const [filed, received] = [day(c[`${petition}FilingDate`]), day(c[`${petition}ReceiptDate`])];
+  const [ownFiled, ownReceived] = [day(c.i485FilingDate), day(c.i485ReceiptDate)];
+  const [a, b] = filed && ownFiled ? [filed, ownFiled] : received && ownReceived ? [received, ownReceived] : [filed ?? received, ownFiled ?? ownReceived];
+  if (!a || !b) return null;
+  if (a === b) return true;
+  return Math.abs(daysBetween(a, b)) > SAME_PACKAGE_DAYS ? false : null;
+}
+
 /**
- * A case's own kind: the petition filed the same day as its I-485 went with it, and one filed another day means the
- * I-485 went on its own. Null when the case doesn't say (no I-485 day, or no petition day), never a guess.
+ * A case's own kind: the petition filed the same day as its I-485 went with it, and one filed well before or after means
+ * the I-485 went on its own. Null when the case doesn't say (a day missing, or days too close to tell), never a guess.
  */
 export function filedWithOf(c: FiledWithDates): FiledWith | null {
-  const i485 = day(c.i485FilingDate) ?? day(c.i485ReceiptDate);
-  if (!i485) return null;
-  const i130 = day(c.i130FilingDate) ?? day(c.i130ReceiptDate);
-  const i140 = day(c.i140FilingDate) ?? day(c.i140ReceiptDate);
-  if (i130 === i485) return "i130";
-  if (i140 === i485) return "i140";
-  return (c.caseBasis === "family" ? i130 : i140) ? "alone" : null;
+  if (together(c, "i130")) return "i130";
+  if (together(c, "i140")) return "i140";
+  return together(c, c.caseBasis === "family" ? "i130" : "i140") === false ? "alone" : null;
 }
 
 function group(count: number, n: number): GroupFigure {
