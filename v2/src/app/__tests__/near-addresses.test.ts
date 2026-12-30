@@ -1,9 +1,11 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { land } from "../../../test-utils/redirects";
 import { employerKeys, nearAddress, nearPost } from "@/lib/nearAddress";
 import { nearEmployerPage } from "@/lib/db/nearPages";
-import { config as proxyConfig } from "@/proxy";
+import proxy, { config as proxyConfig } from "@/proxy";
+import { maskRowsIndexed, prepareStatement } from "@/lib/privacy/withheld";
 
 /**
  * Addresses that are nearly ours, one table of asked and answered: a fixed rename in next.config.ts, or the rule in
@@ -12,15 +14,16 @@ import { config as proxyConfig } from "@/proxy";
 
 // A made-up name, withheld as the server's setting would write it. Hoisted: the list is read when the module loads.
 vi.hoisted(() => {
-  process.env.WITHHELD_EMPLOYERS = "quietfield-labs-inc|Quietfield Labs Inc|An employer";
+  process.env.WITHHELD_EMPLOYERS = "quietfield-labs-inc|Quietfield Labs Inc|Employer||7";
 });
 const read = vi.hoisted(() => vi.fn<(sql: string, args: string[]) => Promise<{ page_slug: string }[]>>());
 vi.mock("@/lib/db/client", () => ({ rows: read }));
 vi.mock("@sentry/nextjs/config", () => ({ withSentryConfig: (c: unknown) => c }));
 vi.mock("@serwist/next", () => ({ default: () => (c: unknown) => c }));
 vi.mock("@next/bundle-analyzer", () => ({ default: () => (c: unknown) => c }));
+const signInPath = vi.hoisted(() => vi.fn());
 vi.mock("@convex-dev/auth/nextjs/server", () => ({
-  convexAuthNextjsMiddleware: () => () => undefined,
+  convexAuthNextjsMiddleware: () => signInPath,
   createRouteMatcher: () => () => false,
   nextjsMiddlewareRedirect: () => undefined,
 }));
@@ -142,13 +145,22 @@ describe("what has no one meaning, or is already a page, is left alone", () => {
   ])("%s", async (address) => {
     expect(await answered(address)).toBeNull();
   });
+});
 
-  it.each(["/employers/quietfield-labs-inc", "/company/Quietfield%20Labs%20Inc", "/perm-sponsors/quietfield-labs-inc"])(
-    "a withheld name is never redirected to: %s",
-    async (from) => {
-      expect(await answered(from)).toBeNull();
-    },
-  );
+describe("an address can't tell a withheld name from a made-up one", () => {
+  it.each(["quietfield-labs-inc", "made-up-trading-inc"])("/employers/%s is renamed", async (slug) => {
+    expect(await answered(`/employers/${slug}`)).toBe(`/perm-employers/${slug}`);
+  });
+});
+
+describe("a word every object has is just a word", () => {
+  it.each(["constructor", "tostring", "__proto__"])("%s", async (word) => {
+    for (const family of ["uscis-processing-times", "perm-states", "i485-by-field-office", "uscis-case-status", "visa-bulletin"]) {
+      expect(await answered(`/${family}/${word}`)).toBeNull();
+    }
+    expect(await answered(`/uscis-processing-times/i-129/${word}`)).toBeNull();
+    expect((await answered(`/company/${word}`)) ?? "/perm-employers/").toMatch(/^\/perm-employers\//);
+  });
 });
 
 describe("the proxy runs for every family the rule reads", () => {
@@ -160,6 +172,23 @@ describe("the proxy runs for every family the rule reads", () => {
       expect(sources.some((source) => getPathMatch(source)(path))).toBe(true);
     },
   );
+});
+
+describe("the lookup's sandbox session still reaches the sign-in code", () => {
+  const go = (path: string) =>
+    proxy(new NextRequest(`https://permtracker.app${path}`, { headers: { cookie: "pt_uscis_sandbox=1" } }), {} as never);
+
+  it("on the bare address", async () => {
+    signInPath.mockClear();
+    await go("/uscis-case-status");
+    expect(signInPath).toHaveBeenCalledTimes(1);
+  });
+
+  it("and not on a near address", async () => {
+    signInPath.mockClear();
+    expect((await go("/uscis-case-status/case-approved"))?.status).toBe(308);
+    expect(signInPath).not.toHaveBeenCalled();
+  });
 });
 
 describe("a consulate under a near name", () => {
@@ -196,6 +225,20 @@ describe("the keys a near employer name is read under", () => {
 });
 
 describe("the employer page a near name means", () => {
+  it.each(["quietfield-labs-inc", "employer-7"])("never answers a withheld page reached by another name: %s", async (page) => {
+    read.mockResolvedValueOnce([{ page_slug: page }]);
+    expect(await nearEmployerPage("pretend-former-name")).toBeNull();
+  });
+
+  it("asks a statement whose rows the withheld rule drops", async () => {
+    read.mockClear();
+    read.mockResolvedValueOnce([]);
+    await nearEmployerPage("another-pretend-name");
+    const [sql, args] = read.mock.calls[0]!;
+    const found = [{ page_slug: "quietfield-labs-inc" }, { page_slug: "acme-inc" }];
+    expect(maskRowsIndexed(found, prepareStatement(sql, args).ctx, { drop: true }).rows).toEqual([{ page_slug: "acme-inc" }]);
+  });
+
   it("is the one page the name's spellings name", async () => {
     read.mockResolvedValueOnce([{ page_slug: "amazon-com-services-llc" }]);
     expect(await nearEmployerPage("amazoncom-services-llc")).toBe("amazon-com-services-llc");

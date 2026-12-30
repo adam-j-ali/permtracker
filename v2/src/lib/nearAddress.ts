@@ -9,7 +9,8 @@
  * otherwise be a 404 (src/lib/db/nearPages.ts), with the candidates built here. Fixed renames of one address to
  * another stay in next.config.ts with the other redirects.
  *
- * A name withheld at its owner's request is never redirected to.
+ * A rename here carries only what was typed, for a withheld name as for any other: an address that stayed put only
+ * for names on that list would say who is on it. What looks a name up (nearPages) refuses a withheld one.
  */
 import { TRACKER_FACES } from "@/lib/uscisFormFaces";
 import { isStatusAnchor, statusAnchor } from "@/lib/uscis/statusGroups";
@@ -20,7 +21,6 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { stateFromSlug } from "@/lib/h1bRanks";
 import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
 import { entityKey, programKey, slugify } from "@/lib/entitySlug";
-import { isWithheldQuery } from "@/lib/privacy/withheld";
 import { CATEGORY_SLUG, lineSlug } from "@convex/lib/bulletinLineNames";
 import type { CountryKey } from "@convex/lib/perm/calculators/priorityDate";
 import { MONTH_NAMES } from "@convex/lib/months";
@@ -43,12 +43,17 @@ export const asSlug = (part: string): string => (/^[a-z0-9-]+$/.test(part) ? par
 const EMPLOYERS = "/perm-employers";
 
 /** Pages a site keeps under "company" that aren't an employer's. */
-const COMPANY_PAGES: Record<string, string | null> = { about: "/about", team: "/about", careers: null };
+const COMPANY_PAGES: ReadonlyMap<string, string | null> = new Map([["about", "/about"], ["team", "/about"], ["careers", null]]);
 
 /** A name under one of the addresses people give an employer's page: that page, where the employer page answers it. */
 function employerAt(part: string): string | null {
   const slug = asSlug(part);
-  return slug && !isWithheldQuery("employer", slug) ? `${EMPLOYERS}/${slug}` : null;
+  return slug ? `${EMPLOYERS}/${slug}` : null;
+}
+
+function companyAt(part: string): string | null {
+  const own = COMPANY_PAGES.get(asSlug(part));
+  return own === undefined ? employerAt(part) : own;
 }
 
 const STATE_CODES = new Set(Object.keys(US_STATE_NAMES).map((c) => c.toLowerCase()));
@@ -126,17 +131,17 @@ function formSlug(part: string): string | null {
 }
 
 /** Forms and petitions people ask for by another name. */
-const OTHER_FORM_PAGES: Record<string, string> = {
-  niw: "/niw-processing-time",
-  "eb-1a": "/eb-1-green-card",
-  eb1a: "/eb-1-green-card",
-  "l-1": VISA_TIME_PAGES.l1.href,
-  "o-1": VISA_TIME_PAGES.o1.href,
-  "e-2": VISA_TIME_PAGES.e2.href,
-  tn: VISA_TIME_PAGES.tn.href,
-  "p-1": VISA_TIME_PAGES.p1.href,
-  "r-1": VISA_TIME_PAGES.r1.href,
-};
+const OTHER_FORM_PAGES: ReadonlyMap<string, string> = new Map([
+  ["niw", "/niw-processing-time"],
+  ["eb-1a", "/eb-1-green-card"],
+  ["eb1a", "/eb-1-green-card"],
+  ["l-1", VISA_TIME_PAGES.l1.href],
+  ["o-1", VISA_TIME_PAGES.o1.href],
+  ["e-2", VISA_TIME_PAGES.e2.href],
+  ["tn", VISA_TIME_PAGES.tn.href],
+  ["p-1", VISA_TIME_PAGES.p1.href],
+  ["r-1", VISA_TIME_PAGES.r1.href],
+]);
 
 /** The offices' pages for the two forms that have one. */
 const OFFICE_FORM_PAGES: Record<string, string> = { "i-485": "/i485-by-field-office", "n-400": "/n400-by-field-office" };
@@ -147,10 +152,11 @@ function processingTimesAt(parts: string[]): string | null {
   const form = formSlug(first);
   if (parts.length === 1) {
     if (form) return form === first && parts[0] === first ? null : `/uscis-processing-times/${form}`;
-    return OTHER_FORM_PAGES[first] ?? null;
+    return OTHER_FORM_PAGES.get(first) ?? null;
   }
   if (!form || !second) return null;
-  if (form === "i-129" && OTHER_FORM_PAGES[second]) return OTHER_FORM_PAGES[second]!;
+  const visa = form === "i-129" ? OTHER_FORM_PAGES.get(second) : undefined;
+  if (visa) return visa;
   const base = OFFICE_FORM_PAGES[form];
   return base ? officeAt(base, second) : null;
 }
@@ -271,7 +277,7 @@ const one = (to: (part: string) => string | null): Rule => (parts) => (parts.len
 const RULES: Record<string, Rule> = {
   employers: one(employerAt),
   employer: one(employerAt),
-  company: one((p) => (asSlug(p) in COMPANY_PAGES ? COMPANY_PAGES[asSlug(p)]! : employerAt(p))),
+  company: one(companyAt),
   "perm-sponsors": one((p) => stateAt(p) ?? employerAt(p)),
   "h1b-employers": one(h1bEmployersAt),
   "perm-states": one(stateAt),
@@ -284,8 +290,11 @@ const RULES: Record<string, Rule> = {
   "uscis-receipt-blocks": receiptBlockAt,
 };
 
-/** Whether the rule reads this first part at all. */
-export const isNearFamily = (pathname: string): boolean => Object.hasOwn(RULES, pathname.split("/")[1] ?? "");
+/** Whether the rule reads this address at all: a family's first part with something after it. */
+export const isNearFamily = (pathname: string): boolean => {
+  const [, family = "", rest] = pathname.split("/");
+  return Object.hasOwn(RULES, family) && Boolean(rest);
+};
 
 /** The path an asked path means, or null to leave it as it is. */
 export function nearAddress(pathname: string): string | null {

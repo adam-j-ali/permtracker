@@ -36,7 +36,7 @@ const DOORS = [
  */
 export function NotFoundBody({
   title = "Page not found",
-  lead = "This page doesn't exist or has moved. The box holds what you asked for: search it, or put in a case number.",
+  lead = "This page doesn't exist or has moved. Search for what you were after, or put in a case number.",
 }: {
   /** What isn't there, and what to check, when the page can say more than that it's missing. */
   title?: string;
