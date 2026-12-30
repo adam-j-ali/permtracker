@@ -252,7 +252,7 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
   getSixYearLimit: (a) => readH1bLimit({ start: str(a.start), daysOutside: str(a.daysOutside), permFiled: str(a.permFiled) }),
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa), str(a.time)),
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
-  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office), visa: str(a.visa) }),
+  getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office), visa: str(a.visa), zip: str(a.zip), state: str(a.state) }),
   listRecordLists: () => readRecordLists(),
   searchRecords: (a, caller) =>
     searchRecordList(

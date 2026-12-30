@@ -1,0 +1,975 @@
+{
+ "about": "Each part of the site (every page in src/lib/pageRecord.ts and every calculator, every record set in src/lib/search/recordSets.ts) against every other way to reach it: the API address, the assistant connector's tool and choice, the site's own assistant, the Claude plugin's command, the Telegram command and the browser extension. A cell is what answers it, or no: <reason in why>. A new page or record set, or a cell naming something the code doesn't have, fails src/lib/__tests__/reach-coverage.test.ts.",
+ "why": {
+  "command": "The plugin's commands cover what people ask most; the connector's tools answer the rest in plain words.",
+  "line": "No question one chat line answers: the answer is a table, a chart or a list.",
+  "extension": "Nothing looked up beside a job post, a case page or the extension's box.",
+  "write": "Writes something, so it needs the person signed in; the site's pages do it.",
+  "local": "Runs in the person's own browser on their own pages.",
+  "account": "A person's own account.",
+  "export": "A whole download, which needs a key with the export scope and is no chat answer."
+ },
+ "rows": [
+  {
+   "name": "A DOL case by its number",
+   "pages": [
+    "/perm-case-status",
+    "/perm-case-statuses"
+   ],
+   "api": "/cases/{caseNumber} /cases/batch",
+   "tool": "get_case",
+   "assistant": "lookupDolCase",
+   "plugin": "case",
+   "telegram": "case",
+   "extension": "case"
+  },
+  {
+   "name": "Finding a case without its number",
+   "pages": [
+    "/perm-cases",
+    "/pwd-cases",
+    "/lca-cases",
+    "/seasonal-cases",
+    "/case-search"
+   ],
+   "api": "/cases",
+   "tool": "find_cases",
+   "assistant": "findDolCase",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "employer"
+  },
+  {
+   "name": "When a case is likely decided",
+   "pages": [
+    "/tools/perm-timeline-calculator",
+    "/tools/green-card-timeline"
+   ],
+   "api": "/estimate",
+   "tool": "estimate_decision",
+   "assistant": "estimateDecision",
+   "plugin": "when",
+   "telegram": "no: line",
+   "extension": "case"
+  },
+  {
+   "name": "DOL's processing times and the queue",
+   "pages": [
+    "/perm-queue",
+    "/tools/pwd-calculator",
+    "/perm-decision-activity",
+    "/today",
+    "/perm-by-the-numbers"
+   ],
+   "sets": [
+    "daily-decisions",
+    "dol-times"
+   ],
+   "api": "/queue",
+   "tool": "get_queue",
+   "assistant": "dolQueue",
+   "plugin": "times",
+   "telegram": "queue today",
+   "extension": "no: extension"
+  },
+  {
+   "name": "DOL's yearly and monthly filing counts",
+   "sets": [
+    "dol-yearly-totals",
+    "recruitment-months"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=dol-yearly-totals",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Recruitment and layoffs on PERM filings",
+   "pages": [
+    "/perm-recruitment"
+   ],
+   "sets": [
+    "job-orders"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=job-orders",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Layoff answers on PERM applications",
+   "pages": [
+    "/perm-layoff-disclosures"
+   ],
+   "api": "/lookup/answer",
+   "tool": "look_up what=answer",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "RFIs, audits and denials at DOL",
+   "pages": [
+    "/perm-rfi-audit",
+    "/perm-rfi-audit/reconsideration-appeals",
+    "/perm-denial-risk",
+    "/perm-employers/under-review"
+   ],
+   "api": "/lookup/answer /queue",
+   "tool": "look_up what=answer",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "The visa bulletin",
+   "pages": [
+    "/visa-bulletin",
+    "/visa-bulletin/categories",
+    "/visa-bulletin/family",
+    "/tools/eb2-vs-eb3"
+   ],
+   "sets": [
+    "bulletin-cutoffs"
+   ],
+   "api": "/visa-bulletin /records/{list}",
+   "tool": "get_visa_bulletin",
+   "assistant": "visaBulletin",
+   "plugin": "bulletin",
+   "telegram": "bulletin",
+   "extension": "bulletin"
+  },
+  {
+   "name": "Which visa bulletin chart USCIS takes",
+   "sets": [
+    "uscis-filing-charts"
+   ],
+   "api": "/visa-bulletin/uscis-charts",
+   "tool": "get_uscis_figures about=filing_charts",
+   "assistant": "uscisFilingCharts",
+   "plugin": "bulletin",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Employers and law firms",
+   "pages": [
+    "/perm-employers",
+    "/perm-employers/browse",
+    "/perm-employers/compare",
+    "/perm-attorneys",
+    "/perm-attorneys/browse",
+    "/law-firm-rankings",
+    "/sponsor-finder"
+   ],
+   "sets": [
+    "perm-employers",
+    "other-employers",
+    "perm-firms",
+    "firm-ranks",
+    "firm-programs"
+   ],
+   "api": "/employers /employers/{slug} /law-firms /law-firms/{slug} /lookup/employer",
+   "tool": "get_perm_record kind=employer",
+   "assistant": "sponsorProfile",
+   "plugin": "employer",
+   "telegram": "employer",
+   "extension": "employer"
+  },
+  {
+   "name": "H-1B sponsors",
+   "pages": [
+    "/h1b-employers"
+   ],
+   "sets": [
+    "h1b-ranks",
+    "h1b-approvals",
+    "h1b-lottery",
+    "willful-lcas"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=h1b-approvals",
+   "assistant": "navigate",
+   "plugin": "employer",
+   "telegram": "no: line",
+   "extension": "employer"
+  },
+  {
+   "name": "H-2A and H-2B employers and wages",
+   "sets": [
+    "h2a-approvals",
+    "h2a-wage-rates"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=h2a-approvals",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Cap-exempt, OPT and school lists",
+   "pages": [
+    "/h1b-cap-exempt-employers",
+    "/opt-employers"
+   ],
+   "sets": [
+    "cap-exempt",
+    "opt-employers",
+    "sevp-schools"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=cap-exempt",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Debarments, violations and federal actions against employers",
+   "pages": [
+    "/debarments",
+    "/debarments/settlements",
+    "/wage-violations"
+   ],
+   "sets": [
+    "debarments",
+    "wage-hour-cases",
+    "osha-inspections",
+    "ppp-loans",
+    "taa-petitions",
+    "sam-exclusions"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=debarments",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Layoff notices",
+   "pages": [
+    "/layoffs"
+   ],
+   "sets": [
+    "warn-notices"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=warn-notices",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "records",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Offered H-1B wages and DOL's wage levels",
+   "pages": [
+    "/lca-wages",
+    "/lca-wage-sources",
+    "/perm-wages",
+    "/perm-wages/browse",
+    "/tools/wage-levels",
+    "/tools/compare-my-offer"
+   ],
+   "sets": [
+    "wage-levels",
+    "perm-wage-stats",
+    "oews-wages",
+    "sponsor-jobs"
+   ],
+   "api": "/wages/lca /wages/levels /records/{list}",
+   "tool": "get_wages",
+   "assistant": "lcaWages",
+   "plugin": "no: command",
+   "telegram": "wages",
+   "extension": "wages"
+  },
+  {
+   "name": "H-1B lottery odds",
+   "pages": [
+    "/h1b-lottery-odds",
+    "/tools/h1b-lottery-odds-calculator"
+   ],
+   "api": "/wages/levels",
+   "tool": "get_wages source=levels",
+   "assistant": "lcaWages",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Occupations and job codes",
+   "pages": [
+    "/soc-codes",
+    "/soc-codes/browse",
+    "/bright-outlook-jobs"
+   ],
+   "sets": [
+    "soc-titles",
+    "onet"
+   ],
+   "api": "/occupations /occupations/{slug} /lookup/soc",
+   "tool": "look_up what=soc_code",
+   "assistant": "findSocCode",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "PERM by state, city, industry and country",
+   "pages": [
+    "/perm-by-state",
+    "/perm-cities",
+    "/perm-industries",
+    "/perm-countries"
+   ],
+   "api": "/groups/{kind} /groups/{kind}/{slug}",
+   "tool": "get_perm_record kind=state",
+   "assistant": "sponsorProfile",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Filing and deadline dates",
+   "pages": [
+    "/tools/perm-deadline-calculator",
+    "/tools/rfi-deadline",
+    "/tools/pwd-validity",
+    "/tools/cap-gap-calculator",
+    "/tools/annual-asylum-fee",
+    "/tools/rfe-response-deadline",
+    "/tools/i751-filing-window",
+    "/tools/green-card-renewal",
+    "/tools/n400-early-filing",
+    "/tools/ead-extension",
+    "/tools/n400-physical-presence",
+    "/tools/cspa-age-calculator",
+    "/tools/job-change-check#exact-days"
+   ],
+   "api": "/dates/{calculation} /dates/cspa_age",
+   "tool": "calculate_date",
+   "assistant": "checkRecruitmentDates",
+   "plugin": "deadline",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "H-1B six-year limit",
+   "pages": [
+    "/tools/h1b-six-year-limit"
+   ],
+   "api": "/uscis/h1b-limit",
+   "tool": "get_uscis_figures about=h1b_limit",
+   "assistant": "h1bSixYearLimit",
+   "plugin": "deadline",
+   "telegram": "h1b",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Calculators that walk through facts",
+   "pages": [
+    "/tools/asylum-clock",
+    "/tools/unlawful-presence",
+    "/tools/job-change-check",
+    "/tools/which-green-card",
+    "/tools/which-uscis-form",
+    "/calculators"
+   ],
+   "api": "/lookup/answer",
+   "tool": "look_up what=answer",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Filing fees and form editions",
+   "pages": [
+    "/uscis-filing-fees",
+    "/uscis-form-editions",
+    "/tools/green-card-fees"
+   ],
+   "api": "/uscis/processing-times",
+   "tool": "get_uscis_figures about=processing_times",
+   "assistant": "uscisProcessingTimes",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "USCIS posted processing times by form, office and visa class",
+   "pages": [
+    "/uscis-processing-times",
+    "/uscis-processing-times/i-485",
+    "/uscis-processing-times/i-140",
+    "/niw-processing-time",
+    "/o1-visa-processing-time",
+    "/visa-processing-times",
+    "/l-1-visa-processing-time",
+    "/e-2-visa-processing-time",
+    "/tn-visa-processing-time",
+    "/p-1-visa-processing-time",
+    "/r-1-visa-processing-time",
+    "/f-1-change-of-status-processing-time",
+    "/b-2-extension-processing-time",
+    "/reentry-permit-processing-time",
+    "/h-4-visa",
+    "/tools/uscis-case-inquiry"
+   ],
+   "sets": [
+    "uscis-posted-times"
+   ],
+   "api": "/uscis/processing-times",
+   "tool": "get_uscis_figures about=processing_times",
+   "assistant": "uscisProcessingTimes",
+   "plugin": "times",
+   "telegram": "office",
+   "extension": "office"
+  },
+  {
+   "name": "USCIS offices by ZIP code and state",
+   "pages": [
+    "/uscis-service-centers",
+    "/uscis-service-centers/nebraska-service-center",
+    "/i485-by-field-office",
+    "/i485-by-field-office/hartford-connecticut"
+   ],
+   "sets": [
+    "uscis-i485-offices",
+    "uscis-i130-offices"
+   ],
+   "api": "/uscis/processing-times /uscis/i485 /uscis/i130",
+   "tool": "get_uscis_figures about=processing_times",
+   "assistant": "uscisProcessingTimes",
+   "plugin": "no: command",
+   "telegram": "office",
+   "extension": "office"
+  },
+  {
+   "name": "Each state's immigration page",
+   "pages": [
+    "/immigration-by-state",
+    "/immigration-by-state/texas"
+   ],
+   "api": "/uscis/processing-times /groups/{kind}/{slug} /courts",
+   "tool": "get_uscis_figures about=processing_times",
+   "assistant": "uscisProcessingTimes",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "The N-400 by office",
+   "pages": [
+    "/n400-by-field-office",
+    "/n400-by-field-office/chicago-illinois"
+   ],
+   "sets": [
+    "uscis-n400-offices"
+   ],
+   "api": "/uscis/n400",
+   "tool": "get_uscis_figures about=n400",
+   "assistant": "n400Offices",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "How long each step took, from our receipt sample",
+   "pages": [
+    "/after-perm"
+   ],
+   "api": "/uscis/step-times",
+   "tool": "get_uscis_figures about=step_times",
+   "assistant": "uscisStepTimes",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Our receipt sample: blocks, months and decisions",
+   "pages": [
+    "/uscis-receipt-blocks",
+    "/uscis-first-in-first-out",
+    "/uscis-decisions"
+   ],
+   "sets": [
+    "uscis-receipt-months"
+   ],
+   "api": "/uscis/receipt-blocks /uscis/receipt-months /uscis/decisions /uscis/month-so-far",
+   "tool": "get_receipt_sample",
+   "assistant": "receiptSample",
+   "plugin": "no: command",
+   "telegram": "block approvals",
+   "extension": "block"
+  },
+  {
+   "name": "One USCIS receipt",
+   "pages": [
+    "/uscis-case-status",
+    "/uscis-case-status/i-485",
+    "/uscis-case-statuses"
+   ],
+   "api": "/uscis/receipt-status",
+   "tool": "get_receipt_status",
+   "assistant": "navigate",
+   "plugin": "case",
+   "telegram": "uscis",
+   "extension": "receipt"
+  },
+  {
+   "name": "Your own USCIS account",
+   "pages": [
+    "/uscis-account-reader"
+   ],
+   "api": "/uscis/next-codes",
+   "tool": "get_uscis_figures about=next_codes",
+   "assistant": "accountNextCodes",
+   "plugin": "no: command",
+   "telegram": "no: local",
+   "extension": "account"
+  },
+  {
+   "name": "Premium processing",
+   "pages": [
+    "/premium-processing"
+   ],
+   "sets": [
+    "premium-processing",
+    "uscis-i907-premium"
+   ],
+   "api": "/uscis/premium",
+   "tool": "get_uscis_figures about=premium",
+   "assistant": "uscisFigures",
+   "plugin": "no: command",
+   "telegram": "premium",
+   "extension": "premium"
+  },
+  {
+   "name": "Requests for evidence",
+   "pages": [
+    "/uscis-rfe-rates"
+   ],
+   "sets": [
+    "uscis-i129-rfe"
+   ],
+   "api": "/uscis/rfe-rates",
+   "tool": "get_uscis_figures about=rfe_rates",
+   "assistant": "uscisFigures",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "USCIS form counts and backlog",
+   "sets": [
+    "uscis-form-quarters",
+    "uscis-net-backlog",
+    "uscis-monthly-forms",
+    "uscis-online-filings",
+    "uscis-i765-pending-days",
+    "uscis-i765-categories",
+    "uscis-i407-offices"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=uscis-form-quarters",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "approvals",
+   "extension": "no: extension"
+  },
+  {
+   "name": "I-130, I-140 and I-485 figures",
+   "pages": [
+    "/tools/i140-trends",
+    "/tools/i485-queue-position",
+    "/i140-awaiting-visa",
+    "/eb-1-green-card",
+    "/self-petition",
+    "/opt-tracker"
+   ],
+   "sets": [
+    "uscis-i140-places",
+    "uscis-i140-class-country",
+    "i485-inventory",
+    "uscis-eb-awaiting",
+    "uscis-family-awaiting"
+   ],
+   "api": "/uscis/i130 /uscis/i140 /uscis/i485 /records/{list}",
+   "tool": "get_uscis_figures about=i140",
+   "assistant": "uscisFigures",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "H-1B yearly reports",
+   "sets": [
+    "h1b-approvals-by-worker",
+    "h1b-petitions-by-year"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=h1b-petitions-by-year",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Asylum",
+   "sets": [
+    "uscis-asylum-offices",
+    "uscis-asylum-office-months",
+    "uscis-fear-office-months",
+    "uscis-fear-screenings-by-year"
+   ],
+   "api": "/uscis/asylum /records/{list}",
+   "tool": "get_uscis_figures about=asylum",
+   "assistant": "uscisFigures",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "TPS, DACA, humanitarian, waivers and EB-5",
+   "pages": [
+    "/tps",
+    "/daca"
+   ],
+   "sets": [
+    "uscis-tps",
+    "uscis-humanitarian",
+    "uscis-sij-timing",
+    "uscis-daca-active",
+    "uscis-daca-requests",
+    "uscis-waivers",
+    "uscis-eb5-receipts"
+   ],
+   "api": "/uscis/figures /records/{list}",
+   "tool": "get_uscis_figures about=quarterly",
+   "assistant": "uscisFigures",
+   "plugin": "no: command",
+   "telegram": "tps",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Refugee, asylee and Cuban green cards by month",
+   "pages": [
+    "/refugee-asylee-green-cards"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=uscis-monthly-forms",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Refugee admissions, humanitarian parole and the diversity visa",
+   "pages": [
+    "/refugee-admissions",
+    "/humanitarian-parole",
+    "/diversity-visa"
+   ],
+   "api": "/programs",
+   "tool": "get_consulates program=all",
+   "assistant": "immigrationPrograms",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "New green cards, new citizens and special immigrants",
+   "sets": [
+    "green-cards-by-country",
+    "green-cards-by-country-and-kind",
+    "new-citizens-by-country",
+    "green-cards-by-state",
+    "green-cards-and-citizens-since-1820",
+    "afghan-iraqi-special-immigrants"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=green-cards-by-country",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Consulates, NVC and State's visa status page",
+   "pages": [
+    "/consular-posts",
+    "/consular-posts#interview",
+    "/ceac-visa-status",
+    "/221g-administrative-processing",
+    "/nvc-processing-times",
+    "/nvc-waiting-list"
+   ],
+   "sets": [
+    "iv-scheduling",
+    "nvc-timeframes"
+   ],
+   "api": "/consulates /consulates/{slug}",
+   "tool": "get_consulates",
+   "assistant": "consulates",
+   "plugin": "no: command",
+   "telegram": "consulate nvc",
+   "extension": "consulate"
+  },
+  {
+   "name": "Visas issued and refused",
+   "pages": [
+    "/visa-issuances",
+    "/visa-refusals"
+   ],
+   "sets": [
+    "iv-issued",
+    "niv-issued",
+    "visa-refusals"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=iv-issued",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "refusals",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Visa interview waits by post, with their history",
+   "pages": [
+    "/visa-wait-times",
+    "/visa-wait-times/india"
+   ],
+   "sets": [
+    "visa-waits"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=visa-waits",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Land border and airport waits",
+   "pages": [
+    "/border-wait-times",
+    "/border-wait-times/san-ysidro",
+    "/airport-wait-times",
+    "/airport-wait-times/jfk"
+   ],
+   "sets": [
+    "border-waits",
+    "border-wait-hours",
+    "airport-waits"
+   ],
+   "api": "/border-waits /airport-waits",
+   "tool": "get_consulates crossing=all",
+   "assistant": "borderWaits",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Border encounters and ICE detention",
+   "pages": [
+    "/border-encounters",
+    "/ice-detention"
+   ],
+   "sets": [
+    "cbp-encounters",
+    "ice-detention-months",
+    "ice-facilities"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=cbp-encounters",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "records",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Immigration courts and judges",
+   "pages": [
+    "/immigration-courts",
+    "/immigration-judges",
+    "/immigration-courts/explore"
+   ],
+   "api": "/courts /courts/{slug} /judges /judges/{slug}",
+   "tool": "get_courts kind=court",
+   "assistant": "immigrationCourts",
+   "plugin": "no: command",
+   "telegram": "court",
+   "extension": "court"
+  },
+  {
+   "name": "Appeals to the Board of Immigration Appeals",
+   "pages": [
+    "/immigration-appeals"
+   ],
+   "sets": [
+    "immigration-appeals"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=immigration-appeals",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Policy changes, rules and memos",
+   "pages": [
+    "/policy-changes"
+   ],
+   "sets": [
+    "policy-notices",
+    "supreme-court",
+    "rule-pipeline"
+   ],
+   "api": "/records/{list}",
+   "tool": "search_records list=policy-notices",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "People's reported timelines and consulate reports",
+   "pages": [
+    "/green-card-timelines"
+   ],
+   "sets": [
+    "reported-steps",
+    "reported-cases",
+    "consulate-reports"
+   ],
+   "api": "/timelines /records/{list}",
+   "tool": "get_timelines",
+   "assistant": "reportedTimelines",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "How close our estimates land",
+   "pages": [
+    "/estimate-scorecard",
+    "/methodology"
+   ],
+   "api": "/accuracy",
+   "tool": "get_accuracy",
+   "assistant": "estimateAccuracy",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Alerts and follows",
+   "pages": [
+    "/perm-case-alerts",
+    "/email-preferences"
+   ],
+   "api": "/watches /webhooks",
+   "tool": "no: write",
+   "assistant": "followCase",
+   "plugin": "no: write",
+   "telegram": "case block bulletin queue month",
+   "extension": "case"
+  },
+  {
+   "name": "The developer platform",
+   "pages": [
+    "/developers",
+    "/developers/mcp",
+    "/extension",
+    "/app",
+    "/badges",
+    "/api-terms"
+   ],
+   "api": "/lookup/answer",
+   "tool": "look_up what=answer",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Open data downloads",
+   "pages": [
+    "/open-data"
+   ],
+   "api": "/exports/{kind}",
+   "tool": "no: export",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "The account's sign-up and settings",
+   "pages": [
+    "/signup"
+   ],
+   "api": "/me",
+   "tool": "no: account",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "link",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Pages about the site",
+   "pages": [
+    "/",
+    "/about",
+    "/editorial-standards",
+    "/changelog",
+    "/changelog/corrections",
+    "/press",
+    "/reviews",
+    "/compare",
+    "/compare/uscis-apps",
+    "/compare/lawfully",
+    "/for-attorneys",
+    "/for-employers",
+    "/status",
+    "/contact",
+    "/terms",
+    "/privacy",
+    "/security",
+    "/accessibility"
+   ],
+   "api": "/lookup/answer",
+   "tool": "look_up what=answer",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Guides, articles, the glossary and questions",
+   "pages": [
+    "/how-perm-works",
+    "/faq",
+    "/glossary",
+    "/blog",
+    "/guides"
+   ],
+   "api": "/lookup/answer",
+   "tool": "look_up what=answer",
+   "assistant": "searchKnowledge",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  }
+ ]
+}

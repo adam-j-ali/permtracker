@@ -125,6 +125,14 @@ import { filedRecord, isFiledForm, type FiledRecord } from "@/lib/filedMonths";
 import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
+import { asylumOfficeLabel } from "@/lib/asylumOffices";
+import { getFormEditions } from "@/lib/db/formEditions";
+import { editionNow, editionState } from "@/lib/formEditions";
+import { IMMIGRATION_STATES, immigrationStatePath } from "@/lib/immigrationStates";
+import { asylumOfficesFor, SERVICE_AREAS_AS_OF, servingOffices } from "@/lib/stateOffices";
+import { FORM_FACTS } from "@/lib/uscisFormFacts";
+import { PREFIX_DIGITS, pickZip } from "@/lib/zipAnswer";
+import { ZIP_AREAS_AS_OF, postedTimeAt, zipGroup } from "@/lib/zipOffices";
 import { getN400Counts } from "@/lib/db/n400Offices";
 import { estimateN400Line, yearSpeed, type CountryMonth, type N400Line } from "@/lib/n400Line";
 import { N400_CIVILIAN, WHOLE_COUNTRY, countryMonths, countsFor, n400Place, newFilerLines, officeQuarters, type N400Counts } from "@/lib/n400Offices";
@@ -159,7 +167,9 @@ import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
 import { FIELD_OFFICES, N400_OFFICES_PATH, fieldOfficeFor, isCenter, n400OfficeHref, officeByCode, officeHref, officeKey, sourceCodes, type UscisOffice } from "@/lib/uscisOffices";
-import type { UscisPosted } from "@/lib/uscisPosted";
+import { FAMILY_I485, type UscisPosted } from "@/lib/uscisPosted";
+import { getNvcWaitingList } from "@/lib/db/nvcWaitingList";
+import type { NvcWaitingListDoc } from "@/lib/nvcWaitingList";
 import { monthsPhrase, quarterLabel, type OfficeRow } from "@/lib/uscisQuarterlyShape";
 import { ebSplitShown, type EbSplit } from "@/lib/uscisEbSplit";
 import { STEP_FORMS, STEP_LABEL, isYoung } from "@/lib/uscisSteps";
@@ -1090,7 +1100,55 @@ async function decisionsOf(form: string) {
   };
 }
 
-export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null; visa?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+/** What one form costs and which edition USCIS takes, as its page on the site says it. */
+async function filingFactsOf(form: string) {
+  const facts = FORM_FACTS[form];
+  const editions = await getFormEditions();
+  const state = editionState(form, facts?.edition, editions);
+  if (!state && !facts?.fee) return null;
+  const now = editionNow(form, facts?.edition, editions, easternDay());
+  return {
+    edition: state && { printed: state.printed, read: state.read, changed: editions?.forms[form]?.day ?? null, note: now?.line ?? null },
+    fees: facts?.fee?.lines.map((l) => ({ what: l.what ?? null, paper: l.paper, online: l.online ?? null })) ?? null,
+    alsoCharged: facts?.fee?.plus ?? null,
+    feesReadOn: facts?.fee?.read ?? null,
+    feesSource: facts?.fee?.source ?? null,
+    uscisPage: facts?.page.href ?? editions?.forms[form]?.href ?? null,
+  };
+}
+
+/** The offices that serve a ZIP code or a state, each with what USCIS posts there. */
+function localOfficesOf(where: { zip: string; state: string }, posted: UscisPosted) {
+  if (where.zip) {
+    const zip = pickZip(zipGroup(where.zip.slice(0, PREFIX_DIGITS), posted), where.zip);
+    return zip && {
+      zip: where.zip,
+      state: null,
+      listAsOf: ZIP_AREAS_AS_OF,
+      offices: [{ code: zip.code, name: zip.office, n400Time: zip.n400.time, familyI485Time: zip.family.time, url: absolute(zip.n400.href ?? zip.family.href), counties: null }],
+      asylumOffices: [zip.asylum.label],
+    };
+  }
+  const code = where.state;
+  return {
+    zip: null,
+    state: code,
+    listAsOf: SERVICE_AREAS_AS_OF,
+    offices: servingOffices(code).map((o) => ({
+      code: o.code,
+      name: o.name,
+      n400Time: postedTimeAt(posted, o.code, "N-400", N400_CIVILIAN),
+      familyI485Time: postedTimeAt(posted, o.code, "I-485", FAMILY_I485),
+      url: absolute(officeHref(o.code) ?? n400OfficeHref(o.code) ?? immigrationStatePath(code)),
+      counties: [...o.counties, ...o.parts],
+    })),
+    asylumOffices: asylumOfficesFor(code).map(asylumOfficeLabel),
+  };
+}
+
+const absolute = (href: string | null): string | null => href && `${SITE_URL}${href}`;
+
+export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null; visa?: string | null; zip?: string | null; state?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
   const visaAsked = (args.visa ?? "").slice(0, 20).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const visaKey = visaAsked ? VISA_CLASS_ALIASES[visaAsked] : undefined;
   if (visaAsked && !visaKey) return bad(`visa must be one of ${VISA_CLASS_KEYS.join(", ")}.`);
@@ -1099,14 +1157,23 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
   if (args.form && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   if (office && !OFFICE_RE.test(office)) return bad("office must be the code USCIS posts an office's times under, like NBC or SCD.");
-  return keep(`posted:${asked ?? ""}:${office}:${visaKey ?? ""}`, async () => {
+  const zip = (args.zip ?? "").trim().replace(/-\d{4}$/, "");
+  if (zip && !/^\d{5}$/.test(zip)) return bad("zip must be a five digit ZIP code.");
+  const state = (args.state ?? "").trim().toUpperCase();
+  if (state && !IMMIGRATION_STATES.includes(state)) return bad("state must be a state or territory's two letters, like TX.");
+  const local = { zip, state: zip ? "" : state };
+  return keep(`posted:${asked ?? ""}:${office}:${visaKey ?? ""}:${local.zip}:${local.state}`, async () => {
     const posted = await getUscisPosted();
     if (!posted) return notLoaded("USCIS's posted processing times");
     const forms = [...new Set(posted.newest.map((r) => r.form))].sort();
     const rows = posted.newest.filter(
       (r) => (!asked || r.form === asked) && (!office || r.office === office) && (!visa || visa.rows.some((s) => s.posted.form === r.form && s.posted.subtype === r.subtype)),
     );
-    if (rows.length === 0) {
+    const { unreadable, soft } = partsReader("readUscisProcessingTimes");
+    const filing = asked && !visa && !office ? await soft("filing", filingFactsOf(asked)) : null;
+    const localOffices = local.zip || local.state ? localOfficesOf(local, posted) : null;
+    if ((local.zip || local.state) && !localOffices) return bad("USCIS's list has no office for that ZIP code.");
+    if (rows.length === 0 && !filing) {
       return {
         ok: false,
         status: 404,
@@ -1119,7 +1186,6 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
       ? await Promise.all(rows.map((r) => getPostedHistory(r.form, r.subtype, r.office)))
       : null;
     const page = asked ? FORM_PAGES.find((p) => p.form === asked) : undefined;
-    const { unreadable, soft } = partsReader("readUscisProcessingTimes");
     const [before, howLong, decisions] = await Promise.all([
       soft("previousPosting", getPostedBefore(asked)),
       soft("howLong", mediansSaid(page)),
@@ -1131,6 +1197,8 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
         form: asked,
         office: office || null,
         visa: visaKey ?? null,
+        filing,
+        localOffices,
         decisions,
         postedOn: posted.published,
         previousPostedOn: before?.was ?? null,
@@ -1916,7 +1984,9 @@ export function pauseOut(pause: ConsularPause = CONSULAR_PAUSE) {
     sinceAsSaid: pause.sinceLabel,
     summary: pause.summary,
     checkedOn: pause.checked,
-    sources: pause.sources.map((s) => ({ label: s.label, url: s.url, date: s.date })),
+    /** State's court reports on the cases refused under the 75-country pause, and who still gets a second interview. */
+    secondInterviews: pause.reinterviewsExempt,
+    sources: pause.sources.map((s) => ({ label: s.label, url: s.url, date: s.date, quote: s.quote })),
   };
 }
 
@@ -1938,6 +2008,18 @@ function nvcOut(n: NvcReading | undefined) {
     : null;
 }
 
+/** State's yearly count of immigrant visa applicants waiting at the National Visa Center, newest year first. */
+function waitingListOut(list: NvcWaitingListDoc) {
+  return {
+    asOf: list.newest,
+    years: [...list.series]
+      .sort((a, b) => b.asOf.localeCompare(a.asOf))
+      .map(({ asOf, ...counts }) => ({ asOf, ...counts })),
+    employmentByCountry: list.employmentByCountry,
+    url: `${SITE_URL}/nvc-waiting-list`,
+  };
+}
+
 /** What each status on State's visa status page (CEAC) means, for an immigrant or K visa and for any other. */
 const visaStatusesOut = () => ({
   url: `${SITE_URL}/ceac-visa-status`,
@@ -1956,12 +2038,13 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
     const index = await getConsularIndex();
     if (!index.posts.length) return notLoaded("State's consulate figures");
     const { unreadable, soft } = partsReader("readConsulates");
-    const [refusalsWorldwide, seventyFive, work, holds, nvc] = await Promise.all([
+    const [refusalsWorldwide, seventyFive, work, holds, nvc, waiting] = await Promise.all([
       soft("refusalsWorldwide", worldwideRefusals()),
       soft("seventyFiveCountries", seventyFiveOut()),
       soft("workVisaPosts", getWorkPosts()),
       soft("administrativeProcessing", getVisaHolds()),
       soft("nationalVisaCenter", doc<{ readings?: NvcReading[] }>("nvc_timeframes")),
+      soft("waitingList", getNvcWaitingList()),
     ]);
     return {
       ok: true,
@@ -1969,6 +2052,7 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
         workVisaPosts: work?.map((p) => ({ slug: p.slug, name: p.name, url: `${SITE_URL}/consular-posts/${p.slug}` })) ?? null,
         administrativeProcessing: holdsOut(holds, holds),
         nationalVisaCenter: nvcOut(nvc?.readings?.[0]),
+        waitingList: waiting && waitingListOut(waiting),
         visaStatuses: visaStatusesOut() },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };

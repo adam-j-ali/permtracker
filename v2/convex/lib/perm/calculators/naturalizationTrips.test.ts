@@ -117,3 +117,33 @@ describe('n400TripsCheck', () => {
     expect(overlappingTrips([{ left: '2025-01-01', returned: '2025-06-01' }, { left: '2025-07-01', returned: '2025-07-05' }, { left: '2025-03-01', returned: '2025-03-05' }])).toEqual([0, 2]);
   });
 });
+
+// The search skips days it can prove fail. The plain walk, one day at a time, has to give the same day.
+describe('n400FirstFilingDay against a walk of every day', () => {
+  const addTo = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+
+  function walk(input: Parameters<typeof n400FirstFilingDay>[0]): string {
+    for (let day = input.from; ; day = addTo(day, 1)) {
+      const r = n400TripsCheck({ path: input.path, filingOn: day, trips: input.trips });
+      if (r.presenceMet && r.trips.every((t) => t.verdict !== 'breaks' && !(input.unpresumed && t.verdict === 'presumed'))) return day;
+    }
+  }
+
+  it('gives the same day for made-up trip lists, leap years included', () => {
+    let seed = 20261229;
+    const upTo = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 300; i++) {
+      // Starts around Feb 29 2020, 2024 and 2028, so periods open and close on and beside them.
+      const from = addTo(['2024-02-27', '2025-03-01', '2028-02-28', '2029-02-26'][upTo(4)]!, upTo(6));
+      const trips = [];
+      let day = addTo(from, -2000 + upTo(300));
+      for (let n = upTo(6); n > 0; n--) {
+        const returned = addTo(day, 1 + upTo(upTo(3) === 0 ? 900 : 250));
+        trips.push({ left: day, returned });
+        day = addTo(returned, upTo(200));
+      }
+      const input = { path: i % 2 ? ('three' as const) : ('five' as const), from, trips, unpresumed: i % 4 < 2 };
+      expect(n400FirstFilingDay(input), JSON.stringify(input)).toBe(walk(input));
+    }
+  });
+});

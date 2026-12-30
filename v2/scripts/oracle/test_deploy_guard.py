@@ -58,14 +58,16 @@ def order(first: str | None, paths: list[str]) -> list[str]:
 def check_order() -> None:
     usual = ["/", "/perm-queue", "/visa-bulletin", "/visa-bulletin/2026-10", "/guides/a",
              "/visa-bulletin/2025-01", "/perm-employers/google-llc"]
-    check(order(None, usual) == usual, "with no list the usual order is kept")
+    spread = ["/", "/perm-queue", "/visa-bulletin", "/guides/a", "/perm-employers/google-llc",
+              "/visa-bulletin/2026-10", "/visa-bulletin/2025-01"]
+    check(order(None, usual) == spread, "with no list, a page from each section in turn")
     got = order("page /guides/a\nprefix /visa-bulletin/\npage /perm-case-status\n", usual)
     check(got[:5] == ["/guides/a", "/perm-case-status", "/visa-bulletin/2026-10", "/visa-bulletin/2025-01", "/"],
           f"changed pages first, then the changed family, then the rest ({got[:5]})")
     check(sorted(got) == sorted(set(usual) | {"/perm-case-status"}) and len(got) == len(set(got)), "every page once")
     check(order("page /\n", usual)[0] == "/" and len(order("page /\n", usual)) == len(usual),
           "the homepage as a changed page is a page, not a prefix for everything")
-    check(order("prefix /\nnonsense\n", usual) == usual, "a bare / or a malformed line changes nothing")
+    check(order("prefix /\nnonsense\n", usual) == spread, "a bare / or a malformed line changes nothing")
 
 
 def reload_with(pids_before: str, pids_after: str) -> int:

@@ -37,7 +37,7 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
-import { CSPA_FIELDS, DATE_CALCULATION_NAMES } from "./dateCalculations";
+import { CSPA_FIELDS, DATE_CALCULATION_NAMES, TRIPS_MAX_LENGTH } from "./dateCalculations";
 import { API_CHANGES } from "./changes";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
@@ -852,12 +852,14 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/uscis/processing-times",
     summary: "Get USCIS's posted processing times by form and office",
     description:
-      "USCIS's processing times as its own page posts them: for each form, kind of filing and office, the time in months, the time as printed, the same time in the posting before (previousMonths, so you can say whether it went up or down), and the receipt date before which a case may ask USCIS about itself. Send form for one form and office for one office; with a form, decisions says how USCIS has been deciding it (approved and asked for evidence); visa keeps the rows of one visa class; with an office, each time carries every posting of it since March 2022. USCIS's figures, never an estimate of ours.",
+      "USCIS's processing times as its own page posts them: for each form, kind of filing and office, the time in months, the time as printed, the same time in the posting before (previousMonths, so you can say whether it went up or down), and the receipt date before which a case may ask USCIS about itself. Send form for one form and office for one office; with a form, decisions says how USCIS has been deciding it (approved and asked for evidence); visa keeps the rows of one visa class; with an office, each time carries every posting of it since March 2022. With a form and no office, filing gives its edition and filing fees. zip or state adds the field offices and asylum offices that serve it. USCIS's figures, never an estimate of ours.",
     example: "/uscis/processing-times?form=I-485&office=NBC",
     params: [
       { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765, I-130 or I-140. Every form when left out.", example: "I-485", minLength: 4, maxLength: 12 },
       { name: "office", in: "query", required: false, description: "The code USCIS posts an office's times under, like NBC, SCD or a field office's three letters. With it, each time's history comes too. Every office when left out.", example: "NBC", minLength: 2, maxLength: 6 },
       { name: "visa", in: "query", required: false, description: "A visa class: o1, l1, e2, tn, p1, r1, student, b2 or reentry. Its rows alone.", example: "l1", maxLength: 20 },
+      { name: "zip", in: "query", required: false, description: "A five digit ZIP code: the field office and asylum office that serve it.", example: "02139", minLength: 5, maxLength: 10 },
+      { name: "state", in: "query", required: false, description: "A state's two letters: the field offices that serve it, with their counties. Not with zip.", example: "TX", minLength: 2, maxLength: 2 },
     ],
     counted: true,
     response: { schema: UscisProcessingTimesSchema, schemaName: "UscisProcessingTimes", ...sample("/uscis/processing-times?form=I-485&office=NBC") },
@@ -999,7 +1001,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/dates/{calculation}",
     summary: "Work out a filing date or deadline from your dates",
     description:
-      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), a work permit's automatic extension (work_permit_extension) or the next annual asylum fee (annual_asylum_fee). A child's age under the Child Status Protection Act (cspa_age) takes a date of birth, so it's sent as a POST to /dates/cspa_age. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
+      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), days in the US against the N-400's rules from trips abroad (citizenship_trips), a work permit's automatic extension (work_permit_extension) or the next annual asylum fee (annual_asylum_fee). A child's age under the Child Status Protection Act (cspa_age) takes a date of birth, so it's sent as a POST to /dates/cspa_age. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
     example: "/dates/pwd_validity?determined=2026-03-10",
     params: [
       { name: "calculation", in: "path", required: true, description: "Which date to work out.", enum: [...DATE_CALCULATION_NAMES], example: "pwd_validity" },
@@ -1019,12 +1021,14 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "residentSince", in: "query", required: false, apiOnly: true, description: "The Resident since date on the green card, for citizenship_early_filing.", example: "2022-03-10", format: "date" },
       { name: "basis", in: "query", required: false, apiOnly: true, description: "five_years, or married_three_years, for citizenship_early_filing.", example: "five_years", enum: ["five_years", "married_three_years"] },
       { name: "marriedOn", in: "query", required: false, apiOnly: true, description: "The wedding day, for married_three_years.", example: "2022-01-05", format: "date" },
+      { name: "filingOn", in: "query", required: false, apiOnly: true, description: "The day you'll file the N-400, for citizenship_trips.", example: "2027-03-10", format: "date" },
+      { name: "trips", in: "query", required: false, apiOnly: true, description: "Each trip abroad as day left:day back, comma-separated, for citizenship_trips.", example: "2025-06-01:2025-06-20,2026-01-05:2026-01-12", maxLength: TRIPS_MAX_LENGTH },
       { name: "spouseCitizenSince", in: "query", required: false, apiOnly: true, description: "The day the spouse became a citizen, if after the wedding.", example: "2023-02-01", format: "date" },
       { name: "category", in: "query", required: false, apiOnly: true, description: "The code on the renewal receipt, like C09, for work_permit_extension.", example: "C09", maxLength: 8 },
       { name: "renewalReceived", in: "query", required: false, apiOnly: true, description: "The Received Date on the renewal receipt. Leave out when no renewal was filed.", example: "2025-09-10", format: "date" },
       { name: "sameCategory", in: "query", required: false, apiOnly: true, description: "no when the renewal is in a different category from the card.", example: "yes", enum: ["yes", "no"] },
       { name: "i94Until", in: "query", required: false, apiOnly: true, description: "The I-94's end date, for A17, A18 and C26.", example: "2026-08-31", format: "date" },
-      { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: 500 },
+      { name: "values", in: "query", required: false, description: "The dates and answers as one query string, instead of the parameters above: determined=2026-03-10&firstStep=2026-04-01.", example: "determined=2026-03-10", maxLength: TRIPS_MAX_LENGTH + 100 },
     ],
     counted: true,
     response: { schema: DateAnswerSchema, schemaName: "DateAnswer", ...sample("/dates/pwd_validity?determined=2026-03-10", { calculation: "pwd_validity" }) },

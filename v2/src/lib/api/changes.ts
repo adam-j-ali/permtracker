@@ -11,6 +11,15 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.37.0",
+    date: "2026-12-30",
+    changes: [
+      "/uscis/processing-times takes zip and state for the USCIS field and asylum offices that serve a place, and with a form and no office it answers filing: the edition date and the filing fees.",
+      "/dates/citizenship_trips counts days in the US against the N-400's residence and presence rules from trips abroad. Assistants get it from calculate_date.",
+      "/consulates answers who waits at the National Visa Center (waitingList), State's own words to the court, and what it has said about second interviews for cases refused under the 75-country pause.",
+    ],
+  },
+  {
     version: "1.36.0",
     date: "2026-12-29",
     changes: [

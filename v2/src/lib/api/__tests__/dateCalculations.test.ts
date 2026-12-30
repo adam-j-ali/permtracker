@@ -7,6 +7,9 @@ import {
   greenCardRenewalWindow,
   i751FilingWindow,
   n400EarliestFiling,
+  n400FirstFilingDay,
+  n400RefileDay,
+  n400TripsCheck,
   rfeResponseDeadline,
 } from "@convex/lib/perm";
 import { annualFeeDue } from "@/lib/asylumClock";
@@ -132,6 +135,23 @@ const CASES: Record<DateCalculationName, Case> = {
     ],
     refused: [{ residentSince: "2022-03-10" }, "Send basis"],
   },
+  citizenship_trips: {
+    normal: { filingOn: "2027-03-10", basis: "five_years", trips: "2025-06-01:2025-06-20" },
+    expected: () => n400TripsCheck({ path: "five", filingOn: "2027-03-10", trips: [{ left: "2025-06-01", returned: "2025-06-20" }] }).periodStart,
+    // A trip of over a year breaks residence, so the answer gives both days it can file again.
+    edge: [
+      { filingOn: "2027-03-10", basis: "married_three_years", trips: "2025-01-05:2026-02-05" },
+      (a) => {
+        const trip = { left: "2025-01-05", returned: "2026-02-05" };
+        expect(a.dates.map((d) => d.date)).toEqual(expect.arrayContaining([
+          n400RefileDay("three", trip),
+          n400FirstFilingDay({ path: "three", from: "2027-03-10", trips: [trip], unpresumed: true }),
+        ]));
+        expect(a.summary).toBe("A trip of a year or more breaks your residence.");
+      },
+    ],
+    refused: [{ filingOn: "2027-03-10", basis: "five_years", trips: "2025-06-20:2025-06-01" }, "day left:day back"],
+  },
   work_permit_extension: {
     normal: ead,
     expected: () => {
@@ -159,6 +179,25 @@ describe("the date calculations behind /v1/dates and calculate_date", () => {
     c.edge[1](answer(name, c.edge[0]));
     const no = run(name, c.refused[0]);
     expect(no.ok ? "" : no.message).toContain(c.refused[1]);
+  });
+
+  it("refuses trips and filing days the count can't answer", () => {
+    const base = { filingOn: "2027-03-10", basis: "five_years" };
+    const said = (values: Record<string, string>) => {
+      const r = run("citizenship_trips", { ...base, ...values });
+      return r.ok ? "" : r.message;
+    };
+    expect(said({ trips: "2027-03-01:9999-01-01" })).toContain("back from by filingOn");
+    expect(said({ filingOn: "1949-12-31" })).toContain("Send filingOn");
+    expect(said({ filingOn: "2036-12-29" })).toContain("Send filingOn");
+    expect(said({ filingOn: "2036-12-28" })).toBe("");
+    const trips = (n: number) => Array.from({ length: n }, (_, i) => {
+      const day = new Date(Date.UTC(2022, 3, 1 + i * 3)).toISOString().slice(0, 10);
+      return `${day}:${day}`;
+    }).join(",");
+    expect(said({ trips: trips(100) })).toBe("");
+    expect(said({ trips: trips(101) })).toContain("at most 100 trips");
+    expect(said({ trips: "x".repeat(5000) })).toContain("at most 100 trips");
   });
 
   it("names whatever the CSPA age turns on that wasn't sent, and assumes none of it", () => {

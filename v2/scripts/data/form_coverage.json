@@ -134,7 +134,7 @@
     "why": {
       "no-queue": "USCIS publishes no line, queue position or number of cases ahead for it.",
       "no-office": "USCIS posts no time for it by field office: service centers, or one figure for every office, decide it.",
-      "switched": "Built for an N-600 and an N-600K and switched off until the Privacy Policy names the office; other forms have no office of their own.",
+      "two-forms": "An N-600 and an N-600K ask for their field office and show its posted time; USCIS posts no other form of this kind by office.",
       "no-permit": "The case files no work permit of its own.",
       "own-form": "Each step is one USCIS form: its people's days show under the step from that form's reports, never beside a road's steps.",
       "split": "Its reports are split by premium processing, first card or renewal, or route, which the figures request doesn't carry (it takes no case data).",
@@ -227,7 +227,7 @@
         "ahead": "no-queue"
       },
       "other": {
-        "office": "switched",
+        "office": "two-forms",
         "categories": "no-permit",
         "peers": "own-form",
         "ahead": "no-queue"

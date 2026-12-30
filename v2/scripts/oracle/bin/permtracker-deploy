@@ -23,6 +23,18 @@
 #                         backup key's public half), then copy it to R2
 set -euo pipefail
 A=/srv/permtracker/app
+# HOW HARD A STAGE MAY PUSH THE SERVER WHILE IT STILL SERVES (Dec 29 2026, measured over five releases). The unpack of
+# the release (about 3 GB of small files) filled the disk's throughput for a minute, and the live copies' reads waited
+# behind it: tar now pauses a second after every UNPACK_RECORDS records (10 KiB each, so 50 MB). The warm-up renders on
+# two CPUs beside the live copies and its pages never reached past the first eighth of the list in 4 minutes, so it gets
+# WARM_SECONDS, taking a page from each section in turn.
+UNPACK_RECORDS=5000
+WARM_SECONDS=90
+# The two jobs a release leaves behind, deleting old releases and rebuilding the stored documents, are heavy on the
+# disk. Started with the switch, they met every visitor's first page on fresh copies: one answer in five took over 3
+# seconds until the deleting ended (Dec 29 2026). They wait this long.
+PRUNE_AFTER=240
+DOCS_AFTER=480
 cmd="${1:-status}"; set -- $cmd
 action="${1:-status}"; rel="${2:-}"
 # Each slot runs its release TWICE, one copy per CPU (Oct 2 2026): Node builds
@@ -70,6 +82,11 @@ make_room(){
     log "could not make room first (dropping the idle slot's pages failed or ran long); deploying anyway"
   fi
   return 0
+}
+later(){ # $1 seconds, $2 a name for the unit; then systemd-run's own options and the command
+  local wait="$1" name="$2"; shift 2
+  systemd-run --quiet --collect --on-active="$wait" --timer-property=AccuracySec=1s \
+    --unit="permtracker-$name-$(date +%s)" "$@"
 }
 stop_copy(){ # $1 copy. One still holding a long-lived connection (an MCP client's
   # stream) can outlast its 30 s stop and be killed (green2, Oct 27 2026, 11:40 AM
@@ -138,10 +155,12 @@ stamp_shared(){ # $1 a release's .next/static; $2 the shared folder nginx serves
 }
 order_paths(){ # $1 the release's warm-first.txt; the usual warm-up paths on stdin
   # The pages the push changed go first ("page <path>" lines), then the
-  # sitemap pages under a changed family ("prefix <path>/"), then the rest in
-  # their usual order, each once. Those are the pages the deploy tells
-  # Cloudflare to forget after the switch, so their next visitors are the ones
-  # who reach the server; warmed last, the 4-minute budget could run out first.
+  # sitemap pages under a changed family ("prefix <path>/"), then the rest, each
+  # once. Those are the pages the deploy tells Cloudflare to forget after the
+  # switch, so their next visitors are the ones who reach the server; warmed
+  # last, the budget could run out first. The rest go one from each section in
+  # turn (the first path segment), so every kind of page is built once early:
+  # in sitemap order the budget ran out long before the employer pages.
   local all exact="" prefixes=""
   all=$(cat)
   if [ -f "$1" ]; then
@@ -154,7 +173,7 @@ order_paths(){ # $1 the release's warm-first.txt; the usual warm-up paths on std
       printf '%s\n' "$all" | PFX="$prefixes" awk 'BEGIN { n = split(ENVIRON["PFX"], p, "\n") }
         { for (i = 1; i <= n; i++) if (p[i] != "" && index($0, p[i]) == 1) { print; next } }'
     fi
-    printf '%s\n' "$all"
+    printf '%s\n' "$all" | awk -F/ '{ print ++n[$2] "\t" NR "\t" $0 }' | sort -k1,1n -k2,2n | cut -f3-
   } | awk 'NF && !seen[$0]++'
 }
 warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
@@ -162,10 +181,10 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   # starts with an empty page cache, so without this the first visitor to every
   # page after a deploy waited for a cold render: 1 to 4.5 s, 152 of 855 pages
   # over a second in our Oct 1 2026 audit. The pages come from the sitemap the
-  # copy itself serves, two at a time, for at most 4 minutes; nothing here can
-  # fail or block a deploy (the old copy keeps serving until the switch).
-  # Core pages first (475, about 47 s measured), then the 300 busiest
-  # employers (employer-1.xml lists them by volume).
+  # copy itself serves, two at a time, for at most WARM_SECONDS; nothing here
+  # can fail or block a deploy (the old copy keeps serving until the switch).
+  # The core pages and the 300 busiest employers (employer-1.xml lists them by
+  # volume).
   #
   # Each sitemap is fetched WHOLE and cut with `sed -n`, which reads all of its
   # input. The first version cut with `head -300`: under this script's
@@ -181,12 +200,12 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   paths=$(printf '%s\n' "$paths" | order_paths "$first" || true)
   if [ -z "$paths" ]; then log "warm-up skipped: the new copy served no sitemap paths"; return 0; fi
   [ -f "$first" ] && changed=$(grep -c '^page \|^prefix ' "$first" || true)
-  printf '%s\n' "$paths" | timeout 240 xargs -P 2 -I{} \
+  printf '%s\n' "$paths" | timeout "$WARM_SECONDS" xargs -P 2 -I{} \
     curl -s -o /dev/null --max-time 30 -H "Host: permtracker.app" "http://127.0.0.1:$port{}" || true
   # The search box's name list (298,000 employers) is built by the first search that needs it: on Dec 22 2026 that was
   # a third of the live copy's work in the minutes after a release. One misspelt name builds it here instead.
   curl -s -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$port/api/suggest?q=microsfot" || true
-  log "warmed up to $(printf '%s\n' "$paths" | wc -l) pages on the new copy, the push's $changed changed pages and families first (4-minute budget)"
+  log "warmed up to $(printf '%s\n' "$paths" | wc -l) pages on the new copy, the push's $changed changed pages and families first ($WARM_SECONDS-second budget)"
 }
 healthy(){ # $1 port
   for i in $(seq 1 90); do
@@ -332,7 +351,8 @@ case "$action" in
     log "received $(stat -c %s "$tmp") bytes for $rel"
     rm -rf "$A/releases/$rel"; install -d -o permtracker -g permtracker "$A/releases/$rel"
     # Unpacked as the site's own user, never root: a bad archive can then write nowhere but where the site can.
-    runuser -u permtracker -- tar --zstd --no-same-owner -xf - -C "$A/releases/$rel" < "$tmp"; rm -f "$tmp"
+    runuser -u permtracker -- tar --zstd --no-same-owner --checkpoint="$UNPACK_RECORDS" --checkpoint-action=sleep=1 \
+      -xf - -C "$A/releases/$rel" < "$tmp"; rm -f "$tmp"
     [ -f "$A/releases/$rel/server.js" ] || { log "release has no server.js"; exit 3; }
     chown -R permtracker:permtracker "$A/releases/$rel"
     cp -a --no-clobber "$A/releases/$rel/.next/static/." "$A/shared/_next/static/"
@@ -409,15 +429,14 @@ case "$action" in
     # busy server deleting a release folder (its node_modules and page cache)
     # took 7 minutes after the switch (Oct 8 2026, 2:50 to 2:57 PM EDT), all of
     # it counted as deploy time while the site was already live.
-    systemd-run --quiet --no-block --collect --unit="permtracker-release-prune-$(date +%s)" \
-      -p Nice=15 -p IOSchedulingClass=idle "$(readlink -f "$0")" prune-releases \
+    later "$PRUNE_AFTER" release-prune -p Nice=15 -p IOSchedulingClass=idle "$(readlink -f "$0")" prune-releases \
       || "$(readlink -f "$0")" prune-releases
     # The stored documents (the queue census, the stage figures, the employer map) were built at the end of the
-    # last sweep, by the rules of the release before this one. Rebuild them now from the tables, in the
+    # last sweep, by the rules of the release before this one. Rebuild them from the tables, in the
     # background: it asks DOL nothing, gives way to a sweep that is about to run, and stands down when the builders'
     # code is what the documents were last rebuilt with (permtracker-sweep, docs_after_deploy). Best effort: the site is
     # already live, the next sweep rebuilds them whatever happens here, and a deploy never fails over it.
-    systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
+    later "$DOCS_AFTER" docs-rebuild systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"
     log "deployed $rel" ;;
   unstage)

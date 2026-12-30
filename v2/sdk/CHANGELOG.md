@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+- `processingTimes` takes `zip` and `state` for the USCIS offices that serve a place, and with a form answers its edition and filing fees.
+- `calculateDate("citizenship_trips", ...)`: days in the US against the N-400's rules, from trips abroad.
+- `consulates()` who waits at the National Visa Center and what State told the court about refusals under the 75-country pause.
+
 ## 0.10.0
 
 - `airportWaits({ airport, weekday })`: passport control waits at US airports, and one airport's usual wait by arrival hour.

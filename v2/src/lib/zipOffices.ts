@@ -15,8 +15,10 @@ import type { ZipFact, ZipGroup } from "@/lib/zipAnswer";
 
 const PREFIXES = ZIPS.prefixes as unknown as Record<string, [[string, string][], string] | undefined>;
 
+export const ZIP_AREAS_AS_OF: string = ZIPS.asOf;
+
 /** The office's posted time for one form, in USCIS's words. */
-function postedTime(posted: UscisPosted | null, code: string, form: string, subtype: string): string | null {
+export function postedTimeAt(posted: UscisPosted | null, code: string, form: string, subtype: string): string | null {
   const row = posted?.newest.find((r) => r.form === form && r.subtype === subtype && officeKey(r.office) === code);
   return row && row.posted !== null ? postedWords(row.postedText, row.posted) : null;
 }
@@ -33,7 +35,7 @@ export function zipGroup(prefix: string, posted: UscisPosted | null): ZipGroup {
       const asylum = ASYLUM_OFFICES.find((a) => a.id === asylumId)!;
       const fact = (href: string | null, form: string, subtype: string): ZipFact => ({
         href,
-        time: postedTime(posted, code, form, subtype),
+        time: postedTimeAt(posted, code, form, subtype),
       });
       return {
         code,
