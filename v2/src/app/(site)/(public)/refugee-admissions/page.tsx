@@ -166,6 +166,7 @@ export default async function RefugeeAdmissionsPage() {
           className="max-w-3xl"
           rows={[
             { href: "/uscis-processing-times/i-730", title: "How long the I-730 takes", note: "Bringing a refugee's spouse or child." },
+            { href: "/refugee-asylee-green-cards", title: "Refugee and asylee green cards", note: "How many USCIS approves each month, and how many wait." },
             { href: "/uscis-processing-times/i-485", title: "How long the I-485 takes", note: "The green card, a year after arriving." },
             { href: "/reentry-permit-processing-time", title: "The refugee travel document", note: "Filed on Form I-131 before you travel." },
             { href: "/uscis-case-status", title: "Check your receipt number", note: "USCIS's status for any receipt, and an email when it changes." },

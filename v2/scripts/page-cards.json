@@ -1559,6 +1559,13 @@
    "picture": "belongings"
  },
  {
+  "slug": "refugee-asylee-green-cards",
+  "path": "/refugee-asylee-green-cards",
+  "title": "Refugee and asylee green cards",
+  "label": "How many USCIS approves each month for refugees, people granted asylum and Cubans, and how many wait.",
+  "picture": "belongings"
+ },
+ {
    "slug": "diversity-visa",
    "path": "/diversity-visa",
    "title": "Diversity visa lottery",

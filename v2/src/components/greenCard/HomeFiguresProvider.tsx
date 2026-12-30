@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, use, useContext, type ReactNode } from "react";
 
 import type { BulletinCheck } from "@/lib/bulletinCheck";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
@@ -33,8 +33,14 @@ export interface HomeFigures {
 
 const HomeFiguresContext = createContext<HomeFigures | undefined>(undefined);
 
-export function HomeFiguresProvider({ figures, children }: { figures: HomeFigures; children: ReactNode }) {
-  return <HomeFiguresContext.Provider value={figures}>{children}</HomeFiguresContext.Provider>;
+/**
+ * `figures` may still be on its way: the dashboard hands over the promise, so its page is drawn in the server's first
+ * pass and the browser is told of its scripts there (a page that awaited had them found only once the others had run).
+ * The Suspense above this shows the skeleton meanwhile.
+ */
+export function HomeFiguresProvider({ figures, children }: { figures: HomeFigures | PromiseLike<HomeFigures>; children: ReactNode }) {
+  const value = "then" in figures ? use(figures) : figures;
+  return <HomeFiguresContext.Provider value={value}>{children}</HomeFiguresContext.Provider>;
 }
 
 /** The home's figures, or undefined with no provider above it. */

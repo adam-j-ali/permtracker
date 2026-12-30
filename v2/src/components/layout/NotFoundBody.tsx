@@ -12,8 +12,7 @@ import {
   NewspaperIcon,
 } from "@phosphor-icons/react/ssr";
 
-import { NotFoundSuggestions } from "@/components/search/NotFoundSuggestions";
-import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { NotFoundSuggestions, UniversalCaseBox } from "@/components/layout/notFoundParts";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";

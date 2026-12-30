@@ -2215,6 +2215,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </table>
             </ScrollBox>
           ) : null}{" "}
+          {page.form === "I-485" ? (
+            <Link href="/refugee-asylee-green-cards" className="link mt-2 inline-flex min-h-11 items-center font-semibold">
+              Refugee, asylum and Cuban cases, month by month
+            </Link>
+          ) : null}{" "}
           <FinePrint summary="What the average means, and its source" className="mt-3">
           <p>
             {`The average counts months from receipt to decision over every case USCIS finished that month. USCIS says it may differ from the processing times it posts, which give the time for 8 cases in 10. USCIS also revises past months, so a month can change after it's first published. ${monthly.missing.length > 0 ? `Its data page doesn't list ${monthly.missing.length} of the months between ${monthWords(monthly.months[0]!)} and ${monthWords(monthly.newest ?? monthly.months[monthly.months.length - 1]!)}. ` : ""}From`}{" "}

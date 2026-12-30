@@ -92,6 +92,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/tps": "tps temporary protected status countries country list designated designation end date ends terminated termination extended extension re-register re-registration window i-821 i821 el salvador sudan ukraine lebanon venezuela haiti honduras nepal nicaragua syria somalia ethiopia yemen burma myanmar south sudan afghanistan cameroon court order supreme court federal register",
   "/refugee-admissions": "refugee admissions 2027 ceiling arrivals usrap i-590 refugees by nationality month resettlement follow to join i-730",
   "/diversity-visa": "diversity visa lottery dv 2027 green card lottery dv-2026 dv status number current paused selectees",
+  "/refugee-asylee-green-cards": "refugee green card processing time asylee asylum green card approvals i-485 i485 hold pause freeze cuban adjustment act ajuste cubano ley de ajuste somali how many approved 2026",
   "/humanitarian-parole": "humanitarian parole uscis parole chnv uniting for ukraine u4u re-parole reparole i-134a i-134 i-131 family reunification cuba haiti nicaragua venezuela afghan parolee sponsor work permit",
   "/daca": "daca deferred action childhood arrivals dreamers renewal renew when to file 120 150 days expiration expires i-821d i821d how long processing time initial request fifth circuit court texas",
   "/tools/cspa-age-calculator": "cspa child status protection act age out aging out turning 21 dependent child",

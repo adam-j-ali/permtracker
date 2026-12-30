@@ -1,16 +1,22 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatTextIcon } from "@phosphor-icons/react";
 import { Button } from '@/components/ui/button';
-import { ChatPanel } from './ChatPanel';
 import { type ActionMode } from './ActionModeToggle';
 import { springConfig } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { ToolConfirmationState } from '@/lib/ai/tool-confirmation-types';
 import type { DisplayMessage } from '@/hooks/useChatWithPersistence';
 import { useClearOfControls } from '@/hooks/useClearOfControls';
+import { whenIdle } from '@/lib/whenIdle';
+
+// The panel (and the Markdown it draws answers with) is left off the first load: it's fetched once the page has settled,
+// or as the bubble is pointed at, so it's there by the time it's pressed.
+const loadPanel = () => import('./ChatPanel');
+const ChatPanel = dynamic(() => loadPanel().then((m) => m.ChatPanel), { ssr: false });
 
 interface ChatWidgetProps {
   messages?: DisplayMessage[];
@@ -92,6 +98,8 @@ export function ChatWidget({
     else if (wasOpen.current) bubbleRef.current?.focus();
   }, [isOpen]);
 
+  useEffect(() => whenIdle(() => void loadPanel()), []);
+
   // Listen for external open requests (e.g. from onboarding checklist)
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
@@ -127,6 +135,8 @@ export function ChatWidget({
               <Button
                 ref={bubbleRef}
                 onClick={() => setIsOpen(true)}
+                onPointerEnter={() => void loadPanel()}
+                onFocus={() => void loadPanel()}
                 size="lg"
                 className={cn(
                   'h-14 w-14 p-0',

@@ -23,12 +23,12 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useQuery, useMutation } from 'convex/react';
 import { useAuthToken } from '@convex-dev/auth/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { ChatWidget } from './ChatWidget';
-import { ChatHistory } from './ChatHistory';
 import { ToolTraceContext } from './ToolTrace';
 import { type ActionMode } from './ActionModeToggle';
 import { useChatWithPersistence } from '@/hooks/useChatWithPersistence';
@@ -42,8 +42,12 @@ import { captureError } from '@/lib/sentry';
 import { readOpenChat, signInOf, writeOpenChat } from '@/lib/chat/openChat';
 import { handleOperationError } from '@/lib/errors';
 
+// The history drawer is fetched and mounted on its first opening, and stays for its closing slide.
+const ChatHistory = dynamic(() => import('./ChatHistory').then((m) => m.ChatHistory), { ssr: false });
+
 export function ChatWidgetConnected() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [historyUsed, setHistoryUsed] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [actionModeLoading, setActionModeLoading] = useState(false);
   const { isSigningOut } = useAuthContext();
@@ -236,7 +240,10 @@ export function ChatWidgetConnected() {
         error={error}
         status={status}
         streamingContent={streamingContent}
-        onOpenHistory={() => setIsHistoryOpen(true)}
+        onOpenHistory={() => {
+          setHistoryUsed(true);
+          setIsHistoryOpen(true);
+        }}
         actionMode={actionMode ?? 'confirm'}
         onActionModeChange={handleActionModeChange}
         actionModeLoading={actionModeLoading || actionMode === undefined}
@@ -257,13 +264,15 @@ export function ChatWidgetConnected() {
         }
       />
 
-      <ChatHistory
-        isOpen={isHistoryOpen}
-        onClose={() => setIsHistoryOpen(false)}
-        currentConversationId={conversationId}
-        onSelectConversation={selectConversation}
-        onNewConversation={startNewConversation}
-      />
+      {historyUsed ? (
+        <ChatHistory
+          isOpen={isHistoryOpen}
+          onClose={() => setIsHistoryOpen(false)}
+          currentConversationId={conversationId}
+          onSelectConversation={selectConversation}
+          onNewConversation={startNewConversation}
+        />
+      ) : null}
     </ToolTraceContext>
   );
 }

@@ -16,6 +16,7 @@ import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { missFrom } from "@/lib/bulletinCheck";
 import { useConsularScheduling } from "@/hooks/useConsularScheduling";
+import type { AnswerPending } from "@/components/greenCard/LaneAnswer";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
@@ -184,7 +185,7 @@ export function YourGreenCardHome({
       roadKey={roadKey}
       todaySlot={todaySlot}
       answerSlot={answerSlot}
-      answerPending={figuresPending && !!mainOwn && needsStepFigures(mainOwn as unknown as Record<string, unknown>)}
+      answerPending={nvc.waiting && !nvc.readings && !nvc.failed ? "nvc" : figuresPending && !!mainOwn && needsStepFigures(mainOwn as unknown as Record<string, unknown>) ? "step" : null}
       alertsSlot={alertsSlot}
       compareSlot={compareSlot}
       alertControl={(n) => {
@@ -207,12 +208,12 @@ function Tracked({
   roadKey = null,
   todaySlot = null,
   answerSlot = null,
-  answerPending = false,
+  answerPending = null,
   alertsSlot = null,
   compareSlot,
   alertControl,
 }: {
-  answerPending?: boolean;
+  answerPending?: AnswerPending;
   home: GreenCardHomeData | null;
   alertsSlot?: HTMLElement | null;
   compareSlot?: (el: HTMLDivElement | null) => void;

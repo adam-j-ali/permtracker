@@ -29,7 +29,7 @@ import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/YourAlerts";
 import { ForCase } from "@/components/greenCard/ForCase";
 import { HowYouCompare } from "@/components/greenCard/HowYouCompare";
-import { dolPlace, LaneAnswer, MovedWords, movedTone } from "@/components/greenCard/LaneAnswer";
+import { dolPlace, LaneAnswer, MovedWords, movedTone, type AnswerPending } from "@/components/greenCard/LaneAnswer";
 import { Fold } from "@/components/ui/fold";
 import { NextSteps } from "@/components/greenCard/NextSteps";
 import { YourNumbers } from "@/components/greenCard/YourNumbers";
@@ -57,7 +57,7 @@ export function YourGreenCard({
   here = null,
   roadKey = null,
   answerSlot = null,
-  answerPending = false,
+  answerPending = null,
   alertsSlot = null,
   compareSlot,
   alertControl,
@@ -72,7 +72,7 @@ export function YourGreenCard({
   /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
   answerSlot?: HTMLElement | null;
   /** The answer's figures are still loading (LaneAnswer keeps its place). */
-  answerPending?: boolean;
+  answerPending?: AnswerPending;
   /** The step they're at beside the people in the same step (useHereBeside), once it's read. */
   here?: HereBeside | null;
   /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */

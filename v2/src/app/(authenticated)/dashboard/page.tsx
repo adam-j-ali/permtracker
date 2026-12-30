@@ -22,7 +22,9 @@
  */
 
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { DashboardPageClient } from "./DashboardPageClient";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardShell";
 import { HomeFiguresProvider } from "@/components/greenCard/HomeFiguresProvider";
 import { readHomeFigures } from "@/lib/db/homeFigures";
 
@@ -31,11 +33,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardPage() {
-  const figures = await readHomeFigures();
+export default function DashboardPage() {
+  // Not awaited: see HomeFiguresProvider. The read reaches no account data and never rejects.
   return (
-    <HomeFiguresProvider figures={figures}>
-      <DashboardPageClient />
-    </HomeFiguresProvider>
+    <Suspense fallback={<DashboardSkeleton />}>
+      <HomeFiguresProvider figures={readHomeFigures()}>
+        <DashboardPageClient />
+      </HomeFiguresProvider>
+    </Suspense>
   );
 }
