@@ -76,7 +76,7 @@ export const getHeldSampleBlocks = cache(async (): Promise<SampleBlocksDoc | nul
   return load ? heldBlocks.get(String(load.computed_at), getSampleBlocks) : null;
 });
 
-export const getSampleMonths = cache(async (): Promise<SampleMonthsDoc | null> => doc<SampleMonthsDoc>("uscis_sample_months"));
+export const getSampleMonths = cache(async (): Promise<SampleMonthsDoc | null> => doc<SampleMonthsDoc>("uscis_sample_months", { once: true }));
 
 
 /**
