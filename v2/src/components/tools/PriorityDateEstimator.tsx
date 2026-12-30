@@ -17,6 +17,7 @@
  */
 
 import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
+import { CATEGORY_LABEL } from "@/lib/bulletinNext";
 import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
 import { CalendarBlankIcon as CalendarRange, ClockCounterClockwiseIcon as History, TrendDownIcon, WarningIcon } from "@phosphor-icons/react";
 
@@ -856,7 +857,7 @@ export function PriorityDateEstimator({
             >
               {categoryCodes.map((code) => (
                 <option key={code} value={code}>
-                  {CATEGORY_LABELS[code] ?? code}
+                  {CATEGORY_LABELS[code] ?? CATEGORY_LABEL[code] ?? code}
                 </option>
               ))}
             </select>
