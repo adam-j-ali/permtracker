@@ -291,14 +291,6 @@ describe("ProfileSection", () => {
   // ============================================================================
 
   describe("Dirty State", () => {
-    it("shows 'All changes saved' when no changes", () => {
-      renderWithProviders(
-        <ProfileSection profile={defaultProfile} userEmail={defaultEmail} />
-      );
-
-      expect(screen.getByText("All changes saved")).toBeInTheDocument();
-    });
-
     it("disables Save button when no changes", () => {
       renderWithProviders(
         <ProfileSection profile={defaultProfile} userEmail={defaultEmail} />

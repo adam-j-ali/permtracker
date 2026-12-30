@@ -292,9 +292,7 @@ export default function ProfileSection({
             <span className="text-primary-text">Saved</span>
           ) : isDirty ? (
             <span className="text-data-warn-ink">You have unsaved changes</span>
-          ) : (
-            "All changes saved"
-          )}
+          ) : null}
         </p>
         <Button
           onClick={handleSave}
