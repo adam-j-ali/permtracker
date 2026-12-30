@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_RE, dolSearchYear, levelName, levelReached, parseAreaOptions, parseWageRates, readWageRates, seriesYearFor, wageSearchBody } from "../wageLevels";
+import { AREA_RE, dolSearchYear, dolStateName, levelName, levelReached, parseAreaOptions, parseWageRates, readWageRates, seriesYearFor, wageSearchBody } from "../wageLevels";
 import { SOC_CODE_RE } from "../socCode";
 
 // DOL's answer for 15-1252 in Los Angeles, series 2025, as probed on Sep 8 2026.
@@ -51,6 +51,9 @@ describe("wageLevels", () => {
     expect(SOC_CODE_RE.test("15-1252; DROP")).toBe(false);
     expect(AREA_RE.test("31080")).toBe(true);
     expect(AREA_RE.test("31080abc")).toBe(false);
+    // Guam and the Virgin Islands have seven-digit areas, and DOL's search names the latter without "U.S.".
+    expect(AREA_RE.test("6600001")).toBe(true);
+    expect(dolStateName("U.S. Virgin Islands")).toBe("VIRGIN ISLANDS");
   });
 });
 
