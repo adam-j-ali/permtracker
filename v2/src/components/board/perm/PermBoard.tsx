@@ -342,7 +342,7 @@ export async function PermBoard({
       title="Where the PERM backlog stands"
       answer={
         <>
-          <StepAnswer step="perm" h={heads.perm} also={dolAverageLine(dolNow(snapshot, line))} />{" "}
+          <StepAnswer step="perm" h={heads.perm} also={dolAverageLine(dolNow(snapshot, line))} beside={monthTiles.length > 0} />{" "}
           {/* The way in to a month of one's own, on the first screens: a page for each filing month. */}
           {monthTiles.length ? (
             <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="part-plain scroll-mt-24">

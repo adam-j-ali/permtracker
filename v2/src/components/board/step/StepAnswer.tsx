@@ -4,6 +4,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { readTrend } from "@/lib/figureTrend";
 import { answerOf } from "@/lib/stepAnswer";
+import { cn } from "@/lib/utils";
 
 /**
  * A step page's answer as a picture, under its lead: the figure large, what it counts, its recent history as a line
@@ -14,12 +15,15 @@ export function StepAnswer({
   step,
   h,
   also,
+  beside = false,
   children,
 }: {
   step: string;
   h: OfficialHeadline | null | undefined;
   /** One more line under the date: the agency's own figure beside ours, where the page's title carries it. */
   also?: string | null;
+  /** The card shares its row with something taller and stretches to it: the line stays under the figure and takes the room. */
+  beside?: boolean;
   /** A line of the page's own, under the figures and inside their card. */
   children?: React.ReactNode;
 }) {
@@ -30,7 +34,12 @@ export function StepAnswer({
   return (
     // Laid out by its own width, not the screen's: in a half-width cell the line beside the figure broke the figure in two.
     <div className="object mt-6 flex max-w-xl flex-col @container">
-      <div className="grid grow grid-cols-1 grid-rows-[auto_1fr] gap-4 p-5 [&>*]:min-w-0 @lg:grid-cols-[minmax(0,1fr)_11rem] @lg:grid-rows-none @lg:items-end @lg:p-6">
+      <div
+        className={cn(
+          "grid grow grid-cols-1 grid-rows-[auto_1fr] gap-4 p-5 [&>*]:min-w-0 @lg:p-6",
+          !beside && "@lg:grid-cols-[minmax(0,1fr)_11rem] @lg:grid-rows-none @lg:items-end",
+        )}
+      >
       <div>
         <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{answer.value}</p>{" "}
         <p className="mt-2 text-base leading-snug">
@@ -46,7 +55,6 @@ export function StepAnswer({
         ) : null}
       </div>{" "}
       {answer.trend && moved ? (
-        // Beside a taller neighbour the card stretches, and the line takes the room.
         <div className="flex flex-col">
           <div className="relative min-h-12 grow">
             <div className="absolute inset-0 [&>.chart-tips]:h-full">

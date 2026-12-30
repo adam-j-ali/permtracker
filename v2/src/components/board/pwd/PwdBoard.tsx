@@ -181,7 +181,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       title="Where wage requests stand at DOL"
       answer={
         <>
-          <StepAnswer step="pwd" h={heads.pwd} />{" "}
+          <StepAnswer step="pwd" h={heads.pwd} beside={monthTiles.length > 0} />{" "}
           {monthTiles.length ? (
             <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24">
               <h2 id="your-filing-month-h" className={SECTION_TITLE}>Your filing month</h2>{" "}
