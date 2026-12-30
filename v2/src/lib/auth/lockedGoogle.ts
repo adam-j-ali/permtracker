@@ -7,8 +7,8 @@ import { fetchQuery } from "convex/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@convex/_generated/api";
 import { isGoogleSignInCode } from "@/lib/auth/googleCode";
+import { TOKEN_COOKIE } from "@/lib/auth/tokenCookie";
 
-const JWT = /__convexAuthJWT$/;
 const VERIFIER = /__convexAuthOAuthVerifier$/;
 
 /** The way to the sign-in page's words for a locked account, or null when that isn't why the sign-in ended. */
@@ -16,7 +16,7 @@ export async function lockedGoogleAnswer(request: NextRequest, answer: Response 
   const code = request.nextUrl.searchParams.get("code");
   if (request.method !== "GET" || !isGoogleSignInCode(code) || !(answer instanceof NextResponse) || !answer.headers.has("location")) return null;
   const set = answer.cookies.getAll();
-  if (set.some((c) => JWT.test(c.name) && c.value)) return null;
+  if (set.some((c) => TOKEN_COOKIE.test(c.name) && c.value)) return null;
   const verifier = request.cookies.getAll().find((c) => VERIFIER.test(c.name))?.value;
   if (!verifier) return null;
   try {

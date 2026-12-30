@@ -10,7 +10,7 @@ import { KEEP_COOKIE, KEEP_SECONDS, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepS
 import { isGoogleSignInCode } from "@/lib/auth/googleCode";
 import { googleWindowReturn } from "@/lib/auth/googleWindowReturn";
 import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
-import { signedInLately } from "@/lib/auth/recentSignIn";
+import { noteSentTokens, signedInLately } from "@/lib/auth/recentSignIn";
 import { SIGNED_IN_SECTIONS, isSignedInPath } from "@/lib/auth/signedInSections";
 
 // Protected routes (auth required) — unknown routes fall through to Next.js (404 naturally)
@@ -65,7 +65,7 @@ const authWith = (cookieConfig: { maxAge: number | null }) => convexAuthNextjsMi
       return;
     }
 
-    const isAuthenticated = await (isSignedInPath(request.nextUrl.pathname) ? signedInLately(convexAuth) : convexAuth.isAuthenticated());
+    const isAuthenticated = await (isSignedInPath(request.nextUrl.pathname) ? signedInLately(request, convexAuth) : convexAuth.isAuthenticated());
 
     // Redirect authenticated users away from login/signup pages. One who chose
     // "Save as a case" under the deadline calculator goes straight to the
@@ -111,6 +111,7 @@ async function handler(request: NextRequest, event: NextFetchEvent) {
     const refused = await refuseAuthPost(request);
     if (refused) return refused;
   }
+  noteSentTokens(request);
   const keep = KEEP_SIGNED_IN_OPEN && request.cookies.get(KEEP_COOKIE)?.value === "1";
   const answer = await (keep ? keptAuth : auth)(request, event);
   const locked = await lockedGoogleAnswer(request, answer);
