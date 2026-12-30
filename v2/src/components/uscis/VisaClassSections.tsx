@@ -191,6 +191,7 @@ function RfeKey({ rows, visa }: { rows: readonly RfeMonth[]; visa: string }) {
         first={`FY${years[0]!.fy}`}
         last={`FY${years[years.length - 1]!.fy}`}
         unit="percent asked"
+        format={(v) => `${Math.round(v)}%`}
         fitTops
         className="mt-3"
       />
