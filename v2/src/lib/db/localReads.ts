@@ -407,15 +407,25 @@ export function localRead(path: string, sql: string, args: unknown[], deadlineMs
   });
 }
 
-/** Rows as objects the way libSQL builds them: the first of two same-named columns wins. */
-export function objectsOf(r: LocalResult): Record<string, unknown>[] {
-  return r.rows.map((values) => {
+/**
+ * One cell as pages use it. libSQL gives an INTEGER past 2^53 as a bigint, which JSON.stringify refuses; every count and
+ * wage here is far below that. A blob comes as the ArrayBuffer libSQL gives.
+ */
+export function plainValue(v: unknown): unknown {
+  if (typeof v === "string" || typeof v === "number" || v === null) return v;
+  if (typeof v === "bigint") return Number(v);
+  return v instanceof Uint8Array ? v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) : v;
+}
+
+/**
+ * Rows as objects the way libSQL builds them: the first of two same-named columns wins. Built in one pass and new for
+ * each caller, since a kept answer (sameReads.ts) is shared: every row the site reads comes through here.
+ */
+export function objectsOf({ columns, rows }: LocalResult): Record<string, unknown>[] {
+  const at = columns.flatMap((c, i) => (columns.indexOf(c) === i ? [i] : []));
+  return rows.map((values) => {
     const o: Record<string, unknown> = {};
-    r.columns.forEach((c, i) => {
-      if (Object.hasOwn(o, c)) return;
-      const v = values[i];
-      o[c] = v instanceof Uint8Array ? v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) : v;
-    });
+    for (const i of at) o[columns[i]!] = plainValue(values[i]);
     return o;
   });
 }

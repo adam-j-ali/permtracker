@@ -30,7 +30,7 @@ import { createClient, type Client } from "@libsql/client/http";
 import { maskRowsIndexed, prepareStatement, type MaskOptions } from "@/lib/privacy/withheld";
 
 import { lcaJoins, searchFallback, statementHome, type DatabaseHome } from "./lcaRoute";
-import { LocalDeadlineError, localPathFor, localRead, objectsOf } from "./localReads";
+import { LocalDeadlineError, localPathFor, localRead, objectsOf, plainValue } from "./localReads";
 import { sameRead } from "./sameReads";
 import { readLimiter, readsAtOnce } from "./buildReadLimit";
 
@@ -340,7 +340,7 @@ async function httpRows(home: DatabaseHome, sql: string, args: unknown[], what: 
   });
   return rs.rows.map((r) => {
     const o: Record<string, unknown> = {};
-    for (const c of rs.columns) o[c] = (r as unknown as Record<string, unknown>)[c];
+    for (const c of rs.columns) o[c] = plainValue((r as unknown as Record<string, unknown>)[c]);
     return o;
   });
 }
@@ -366,19 +366,11 @@ async function readRows<T>(
   let raw: Record<string, unknown>[];
   if (process.env.NODE_ENV === "development") {
     // Before the queue, so an answer already kept never waits behind a slow read. A production build drops the branch.
+    // Two callers can be handed one kept answer, so each gets rows of its own.
     const { devRead } = await import("./devReadCache");
-    raw = await devRead(home, prepared.sql, prepared.args, live);
+    raw = (await devRead(home, prepared.sql, prepared.args, live)).map((r) => ({ ...r }));
   } else raw = await live();
-  const out = raw.map((r) => {
-    const o: Record<string, unknown> = {};
-    for (const [c, v] of Object.entries(r)) {
-      // libSQL returns INTEGER as bigint when it exceeds 2^53. Every count
-      // and wage here is far below that, and a bigint leaking into JSON.
-      // stringify throws "Do not know how to serialize a BigInt".
-      o[c] = typeof v === "bigint" ? Number(v) : v;
-    }
-    return o as T;
-  });
+  const out = raw as T[];
   const mask: MaskOptions = { drop: opts.withheld === "drop", typedStart: opts.typedStart };
   const masked = maskRowsIndexed(out, prepared.ctx, mask);
   return { rows: masked.rows, read: out.length, kept: masked.kept, byReal: prepared.ctx.byReal.size > 0 };
