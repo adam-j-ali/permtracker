@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { CopyButton } from "@/components/ui/copy-button";
 import { FoldCaret } from "@/components/data/Fold";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { EMBED_GROUP_LABEL, EMBED_SITE_DAILY_LIVE, EMBEDS, embedSnippet, type EmbedGroup } from "@/lib/embeds";

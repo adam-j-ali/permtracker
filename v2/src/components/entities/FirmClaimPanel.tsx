@@ -14,7 +14,7 @@
 
 import { useId, useState } from "react";
 
-import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { CopyButton } from "@/components/ui/copy-button";
 import { SITE_URL } from "@/lib/constants/site";
 import { firmBadgeSnippet } from "@/lib/firmBadge";
 

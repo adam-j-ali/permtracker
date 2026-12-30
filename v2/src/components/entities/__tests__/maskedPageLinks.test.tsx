@@ -60,7 +60,6 @@ const INSIDE = "an address on this site, built from a masked name";
 const PLACE = "a dataset, rule or search page that names no employer";
 const HIDDEN = "not drawn on a masked page (rendered below)";
 const ALLOWED: [string, string, string][] = [
-  ["components/badges/BadgeCatalogue.tsx", '"${page}"', "code to copy, not a link"],
   ["components/content/ShareButtons.tsx", "{linkedinUrl}", "carries this page's own title and address, the masked ones"],
   ["components/content/ShareButtons.tsx", "{telegramUrl}", "carries this page's own title and address, the masked ones"],
   ["components/content/ShareButtons.tsx", "{twitterUrl}", "carries this page's own title and address, the masked ones"],

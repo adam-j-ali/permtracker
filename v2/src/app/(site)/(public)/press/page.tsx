@@ -21,7 +21,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import { SiteImage } from "@/components/ui/site-image";
-import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { CopyButton } from "@/components/ui/copy-button";
 import { AgencyMark } from "@/components/about/AgencyMark";
 import { FactRows } from "@/components/data/FactRows";
 import { BarRows, type BarRow } from "@/components/data/BarRows";

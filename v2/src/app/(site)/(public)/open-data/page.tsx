@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DownloadSimpleIcon, FileCsvIcon, BracketsCurlyIcon } from "@phosphor-icons/react/ssr";
 
-import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { CopyButton } from "@/components/ui/copy-button";
 import { sourceDate } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { SITE_URL } from "@/lib/constants/site";
