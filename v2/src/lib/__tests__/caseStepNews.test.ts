@@ -1,3 +1,4 @@
+import { I485_KINDS_LINE } from "@/lib/i485Kinds";
 import { describe, expect, it } from "vitest";
 
 import { inquiryAsks, stepInquiry, type InquiryAsk, type PostedCutoffs, type StepNews } from "../caseInquiry";
