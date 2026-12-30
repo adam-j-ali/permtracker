@@ -384,7 +384,7 @@
     "/tools/unlawful-presence",
     "/tools/job-change-check"
    ],
-   "api": "/dates/{calculation}",
+   "api": "/dates/asylum_clock /dates/unlawful_presence /dates/job_change",
    "tool": "calculate_date",
    "assistant": "navigate",
    "plugin": "no: command",

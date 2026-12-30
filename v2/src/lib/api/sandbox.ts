@@ -1030,9 +1030,9 @@ function withPeriod(answer: ReadResult<unknown>, url: URL, figures: Record<strin
   return { ...answer, data: { ...(answer.data as Record<string, unknown>), period } };
 }
 
-/** One made-up bulletin month, enough for the sandbox to answer cspa_age by the real rule. */
+/** One made-up bulletin month, enough for the sandbox to answer cspa_age by the real rule; the others read none. */
 const SAMPLE_CUTOFFS = { bulletinMonth: AS_OF.slice(0, 7), finalAction: { EB2: { india: "01JAN13" } }, datesForFiling: { EB2: { india: "01JAN14" } } };
-export const sandboxCspaAge = (ask: DateAsk) => calculateDates("cspa_age", ask, AS_OF, { employment: [SAMPLE_CUTOFFS], family: [] });
+export const sandboxDates = (calculation: string, ask: DateAsk) => calculateDates(calculation, ask, AS_OF, { employment: [SAMPLE_CUTOFFS], family: [] });
 
 /**
  * The sandbox's answer for a /v1 read, by its path (`/v1/...`). Paths the

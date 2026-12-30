@@ -21,6 +21,9 @@
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
 export const VERSION = "0.12.0";
 
+/** The calculations that describe one person: sent by POST, so what they take is never in an address. */
+const POSTED_DATES = ["/dates/cspa_age", "/dates/asylum_clock", "/dates/unlawful_presence", "/dates/job_change"];
+
 /** What `health()` answers. */
 export interface Health {
   status: "ok";
@@ -774,15 +777,17 @@ export class PermTracker {
    * A filing date or deadline from your own dates, by the site's calculator rules: "perm_filing", "pwd_validity",
    * "perm_audit", "uscis_rfe", "cap_gap", "i751_window", "green_card_renewal", "citizenship_early_filing", "citizenship_trips",
    * "work_permit_extension", "annual_asylum_fee", "asylum_clock", "unlawful_presence", "job_change" or "cspa_age". `dates` takes that calculation's parameters, such as
-   * { determined: "2026-03-10" }. cspa_age takes a date of birth, so its dates go in a POST's body, never the address.
+   * { determined: "2026-03-10" }. asylum_clock, unlawful_presence, job_change and cspa_age describe one person, so theirs go in a
+   * POST's body, never the address.
    * A calculated estimate, not legal advice.
    */
   calculateDate(calculation: string, dates: Record<string, string | number | undefined> = {}): Promise<Answer<Record<string, unknown>>> {
-    if (calculation === "cspa_age") {
+    const path = `/dates/${encodeURIComponent(calculation)}`;
+    if (POSTED_DATES.includes(path)) {
       const body = Object.fromEntries(Object.entries(dates).flatMap(([name, value]) => (value === undefined || value === "" ? [] : [[name, String(value)]])));
-      return this.request("/dates/cspa_age", { method: "POST", body });
+      return this.request(path, { method: "POST", body });
     }
-    return this.get(`/dates/${encodeURIComponent(calculation)}`, dates);
+    return this.get(path, dates);
   }
 
   /** How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with `visa`, like h1b. */

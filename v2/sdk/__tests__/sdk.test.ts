@@ -42,6 +42,17 @@ describe("PermTracker", () => {
     }
   });
 
+  it("posts the calculations that describe one person, so nothing sent is in the address", async () => {
+    const f = fakeFetch(200, { data: {}, meta: {} });
+    const pt = new PermTracker({ apiKey: KEY, fetch: f as unknown as typeof fetch });
+    for (const name of ["cspa_age", "asylum_clock", "unlawful_presence", "job_change"]) await pt.calculateDate(name, { filed: "2026-06-01" });
+    for (const [url, init] of f.mock.calls) {
+      expect(init!.method).toBe("POST");
+      expect(String(url)).not.toContain("2026");
+    }
+    expect(f).toHaveBeenCalledTimes(4);
+  });
+
   it("takes any number of trailing slashes off the base address", async () => {
     const f = fakeFetch(200, { data: {}, meta: {} });
     const pt = new PermTracker({ apiKey: KEY, baseUrl: "http://localhost:3000/v1///", fetch: f as unknown as typeof fetch });

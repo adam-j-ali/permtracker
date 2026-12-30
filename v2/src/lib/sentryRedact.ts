@@ -59,9 +59,36 @@ export function hideLabels(message: string): string {
  *
  * Nor does a case or receipt number (Dec 24 2026): a lookup's page and the link that carries a number to sign-up hold it
  * in their address, and an error report's trail lists the addresses visited.
+ *
+ * Nor what a date calculator was sent: /v1/dates/<calculation>'s query string holds the dates of somebody's case or
+ * trips, and Sentry also writes it apart from the address (request.query_string, url.query), so an event that names such
+ * an address loses those fields too.
  */
 export function scrubPrivate<E>(event: E): E {
-  return mapStrings(event, redactNumbers);
+  let dates = false;
+  mapStrings(event, (text) => {
+    dates ||= DATES_PATH.test(text);
+    return redactNumbers(blankDatesQuery(text));
+  });
+  if (dates) blankQueryFields(event, 0);
+  return event;
+}
+
+const DATES_PATH = /\/v1(?:\/|%2F)+dates(?:\/|%2F)/i;
+const DATES_QUERY = /(\/v1(?:\/|%2F)+dates(?:\/|%2F)[^\s?#"']*)\?[^\s#"']*/gi;
+const blankDatesQuery = (text: string) => text.replace(DATES_QUERY, "$1?redacted");
+
+/** The fields Sentry writes a query string into on its own. */
+const QUERY_FIELDS: ReadonlySet<string> = new Set(["query_string", "url.query", "http.query"]);
+
+function blankQueryFields(value: unknown, depth: number): void {
+  if (!value || typeof value !== "object" || depth > 16) return;
+  for (const [key, held] of Object.entries(value)) {
+    if (!QUERY_FIELDS.has(key)) blankQueryFields(held, depth + 1);
+    // An envelope writes an attribute as { type, value }.
+    else if (held && typeof held === "object" && "value" in held) held.value = "redacted";
+    else (value as Record<string, unknown>)[key] = "redacted";
+  }
 }
 
 /**
@@ -69,7 +96,7 @@ export function scrubPrivate<E>(event: E): E {
  * no promise there, so an address becomes "email#hidden" rather than its label.
  */
 export function scrubLog<L>(log: L): L {
-  return mapStrings(log, (text) => hideEmails(redactNumbers(text)));
+  return mapStrings(log, (text) => hideEmails(redactNumbers(blankDatesQuery(text))));
 }
 
 /**
