@@ -479,6 +479,7 @@ import type * as lib_premiumForms from "../lib/premiumForms.js";
 import type * as lib_premiumQuestion from "../lib/premiumQuestion.js";
 import type * as lib_premiumReminder from "../lib/premiumReminder.js";
 import type * as lib_productUpdates from "../lib/productUpdates.js";
+import type * as lib_profileKeys from "../lib/profileKeys.js";
 import type * as lib_provenNow from "../lib/provenNow.js";
 import type * as lib_publicMirror from "../lib/publicMirror.js";
 import type * as lib_pushAddress from "../lib/pushAddress.js";
@@ -1180,6 +1181,7 @@ declare const fullApi: ApiFromModules<{
   "lib/premiumQuestion": typeof lib_premiumQuestion;
   "lib/premiumReminder": typeof lib_premiumReminder;
   "lib/productUpdates": typeof lib_productUpdates;
+  "lib/profileKeys": typeof lib_profileKeys;
   "lib/provenNow": typeof lib_provenNow;
   "lib/publicMirror": typeof lib_publicMirror;
   "lib/pushAddress": typeof lib_pushAddress;

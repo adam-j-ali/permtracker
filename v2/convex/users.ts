@@ -30,6 +30,7 @@ import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
 import { refuseUnproven, type Asking } from "./lib/provenNow";
 import { joinsPractice, lookSoon } from "./lib/practiceNews";
 import { accountFirstName } from "./lib/replyName";
+import { withoutGoogleKeys } from "./lib/profileKeys";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
 const WELCOME_DELAY_MS = 2 * 60 * 1000;
@@ -279,7 +280,7 @@ export const currentUserProfile = query({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
 
-    return profile;
+    return profile && withoutGoogleKeys(profile);
   },
 });
 

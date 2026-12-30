@@ -216,6 +216,21 @@ describe("User Profile", () => {
       expect(profile?.fullName).toBe("John Doe");
     });
 
+    it("hands the browser its profile without the connected Google account's keys", async () => {
+      const t = createTestContext();
+      const authT = await createAuthenticatedContext(t, "Test User");
+      await authT.mutation(api.users.ensureUserProfile, {});
+      await finishScheduledFunctions(t);
+      await authT.run(async (ctx) => {
+        const row = (await ctx.db.query("userProfiles").first())!;
+        await ctx.db.patch(row._id, { googleCalendarConnected: true, googleEmail: "a@example.com", googleAccessToken: "k1", googleRefreshToken: "k2", googleTokenExpiry: 1, googleScopes: ["calendar"] });
+      });
+
+      const profile = await authT.query(api.users.currentUserProfile, {});
+      expect(profile).toMatchObject({ googleCalendarConnected: true, googleEmail: "a@example.com" });
+      expect(Object.keys(profile!).filter((k) => /token|scopes/i.test(k))).toEqual([]);
+    });
+
     it("copies image from users table to profilePhotoUrl in profile", async () => {
       const t = createTestContext();
       const authT = await createAuthenticatedContext(t, "Test User");

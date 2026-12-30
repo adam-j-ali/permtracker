@@ -30,6 +30,7 @@ import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { firstNameOf } from "./lib/replyName";
 import { ADMIN_SUBJECT_MAX, ADMIN_BODY_MAX, INPUT_LIMITS, validateStringLength } from "./lib/validation";
+import { withoutGoogleKeys } from "./lib/profileKeys";
 
 /**
  * Copy all data from one user to another.
@@ -148,12 +149,8 @@ export const copyUserData = internalMutation({
           createdAt: _createdAt,
           deletedAt: _deletedAt,
           scheduledDeletionJobId: _scheduledDeletionJobId,
-          // Don't copy Google OAuth tokens - they're user-specific
+          // Nor the Google account it's connected to
           googleEmail: _googleEmail,
-          googleRefreshToken: _googleRefreshToken,
-          googleAccessToken: _googleAccessToken,
-          googleTokenExpiry: _googleTokenExpiry,
-          googleScopes: _googleScopes,
           googleCalendarConnected: _googleCalendarConnected,
           gmailConnected: _gmailConnected,
           // Don't copy push subscription - device specific
@@ -162,7 +159,7 @@ export const copyUserData = internalMutation({
           calendarHiddenCases,
           dismissedDeadlines,
           ...profileSettings
-        } = sourceProfile;
+        } = withoutGoogleKeys(sourceProfile);
 
         // Map case IDs in calendarHiddenCases
         const mappedHiddenCases = calendarHiddenCases
