@@ -226,8 +226,8 @@ describe("FilterSheet", () => {
     render(<FilterSheet query={EMPTY_QUERY} onApply={onApply} />);
     fireEvent.click(screen.getByRole("button", { name: "Filters and sort" }));
     const dialog = screen.getByRole("dialog");
-    // The PERM cases, never the list of PERM wages beside them.
-    fireEvent.click(within(dialog).getByLabelText(/^PERM(?! (wages|layoff))/));
+    // Asked for by its key: other lists' names start with PERM too.
+    fireEvent.click(document.getElementById("sheet-program-perm")!);
     expect(onApply).not.toHaveBeenCalled();
     // The program counts for the draft (PERM ticked): 7.
     fireEvent.click(within(dialog).getByRole("button", { name: "Show 7 cases" }));
