@@ -27,7 +27,7 @@ from lib_slugs import with_aliases  # noqa: E402
 from lib_withheld import matcher_for, without_crossing_joins  # noqa: E402
 from lib_load_guard import drift_findings, sanity_findings  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, canon, canon_hash, case_update, dicts_of, missing_table, query_rows, read_doc, stmt,
+    LIVE_ROWS_PER_REQUEST, Database, add_missing_columns, canon, canon_hash, case_update, dicts_of, missing_table, query_rows, read_doc, stmt,
     write_doc,
 )
 from lib_slugs import with_unique_slugs  # noqa: E402
@@ -62,9 +62,6 @@ EXTRA_TYPES = {"emp_payroll": "INTEGER", "emp_year": "INTEGER"}
 # 19,000 - comfortably under, and large enough that the round trip dominates.
 ROWS_PER_STMT = 500
 STMTS_PER_REQUEST = 4
-# Into the live table a request holds this many rows: each rewrites every index, and Cloudflare ends a request at 100
-# seconds. On a busy server 2,000 rows took longer, four tries in a row (Dec 30 2026).
-LIVE_ROWS_PER_REQUEST = 200
 
 SCHEMA = [
     "DROP TABLE IF EXISTS perm_cases_fts",
@@ -440,8 +437,8 @@ def main() -> int:
                 log(f"  FATAL: {len(stale):,} stored cases are missing from DOL's files, past {STALE_SHARE:.0%} of the "
                     f"table; nothing removed (e.g. {', '.join(stale[:5])})")
                 return 1
-            for i in range(0, len(stale), 500):
-                part = stale[i:i + 500]
+            for i in range(0, len(stale), LIVE_ROWS_PER_REQUEST):
+                part = stale[i:i + LIVE_ROWS_PER_REQUEST]
                 db.execute(f"DELETE FROM perm_cases WHERE case_number IN ({','.join('?' * len(part))})", part)  # nosemgrep
             log(f"  removed {len(stale):,} cases DOL's newest files no longer publish (e.g. {', '.join(stale[:3])})")
         # The indexes already exist and were maintained by the writes above.
