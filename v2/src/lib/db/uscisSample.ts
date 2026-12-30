@@ -19,6 +19,7 @@ import { MS_PER_MINUTE } from "@/lib/time";
 import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseRow, type SliceFigures } from "@/lib/receiptSliceFigures";
 
 import { one, rows } from "./client";
+import { parsedOnce } from "./parsedOnce";
 
 /**
  * The reads behind the receipt-block pages and a receipt's last status (Batch 3): the USCIS sample's figures
@@ -35,9 +36,12 @@ export interface SampleMeta {
   cases: number;
 }
 
-const doc = async <T,>(key: string): Promise<T | null> => {
+/** `once` is for a big document no caller changes (see parsedOnce). */
+const doc = async <T,>(key: string, { once = false }: { once?: boolean } = {}): Promise<T | null> => {
   const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = ?", [key]);
-  return row ? (JSON.parse(String(row.json)) as T) : null;
+  if (!row) return null;
+  const parse = (json: string) => JSON.parse(json) as T;
+  return once ? parsedOnce(key, String(row.json), parse) : parse(String(row.json));
 };
 
 export const getSampleMeta = cache(async (): Promise<SampleMeta | null> => {
