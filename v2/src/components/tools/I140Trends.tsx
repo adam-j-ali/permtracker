@@ -476,7 +476,7 @@ function DenialRateLine({
       </p>
       <div className="mt-4">
         {draw(300, 14, new Set([0, points.length - 1]), "sm:hidden")}{" "}
-        <div className="hidden overflow-x-auto sm:block">{draw(560, 14, everyNthFromLast(points.length, Math.ceil((Math.max(1, points.length - 1) * 80) / 472)), "min-w-[34rem]")}</div>
+        <div className="hidden overflow-x-auto sm:block">{draw(560, 14, everyNthFromLast(points.length, Math.ceil((Math.max(1, points.length - 1) * 80) / 472)), "min-w-[34rem] max-w-[40rem]")}</div>
       </div>
     </section>
   );
