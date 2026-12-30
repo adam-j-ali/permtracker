@@ -784,24 +784,6 @@ def read_convex() -> dict[str, list[dict]]:
 
 # What the last good build read and when: a run whose inputs are the same as that build's does nothing.
 SHARED_DOC = "reported_cases_shared"
-# The ten-minute runs join a change that only adds something into one build at most this often. Anything taken back
-# (hidden, deleted, made private, a value changed) is built at once.
-JOIN_SECONDS = 30 * 60
-# The lists whose items people see one by one. A saved case or a form shared on its own only counts in totals.
-SHOWN_LISTS = ("timelines", "consular", "reports")
-
-
-def shown_facts(shared: dict[str, list[dict]]) -> list[str]:
-    """A short hash of each value each shared item shows (not when it was last saved), so a later run can tell something
-    added from something taken back. An item with no id is one value."""
-    from lib_db import canon_hash
-    facts = []
-    for name in SHOWN_LISTS:
-        for item in shared.get(name) or []:
-            held = {k: v for k, v in item.items() if k != "updatedAt" and v is not None}
-            pairs = [(item["id"], k, v) for k, v in held.items()] if "id" in item else [(held,)]
-            facts += [canon_hash([name, json.dumps(p, sort_keys=True, default=str)]) for p in pairs]
-    return sorted(facts)
 
 
 def code_stamp() -> str:
@@ -1081,15 +1063,9 @@ def build(a: argparse.Namespace) -> int:
         shared = read_convex() if a.from_convex or a.if_shared_changed else None
         digest = shared_digest(shared) if shared is not None else ""
         last = (read_doc(db, SHARED_DOC) or {}) if not a.dry_run else {}
-        if a.if_shared_changed:
-            why = None
-            if last.get("digest") == digest:
-                why = "nothing shared on the site changed since the last build"
-            elif "shown" in last and time.time() - last["built"] < JOIN_SECONDS and set(last["shown"]) <= set(shown_facts(shared)):
-                why = "only additions since a build minutes ago: they join the next one"
-            if why:
-                print(why, flush=True)
-                return nothing_to_build(db, started, None)
+        if a.if_shared_changed and last.get("digest") == digest:
+            print("nothing shared on the site changed since the last build", flush=True)
+            return nothing_to_build(db, started, None)
         sources = read_sources(db, shared)
         # Every consulate report, for the reports' own figures; None without Convex's list (a local run, an older Convex).
         raw_reports = sources.pop("reports", None)
@@ -1118,10 +1094,10 @@ def build(a: argparse.Namespace) -> int:
         # of each day builds whatever else is the same.
         inputs = inputs_digest(today, records, left_out, reports, details, events, silent, asylum, listed, columns,
                                asylum_said, protection_said)
-        kept = {"digest": digest or last.get("digest"), "shown": shown_facts(shared) if shared is not None else last.get("shown")}
+        read = {"digest": digest or last.get("digest")}
         if not a.dry_run and not a.force and last.get("inputs") == inputs:
             print("nothing this list is made from changed since the last build", flush=True)
-            write_doc(db, SHARED_DOC, {**last, **kept})
+            write_doc(db, SHARED_DOC, {**last, **read})
             return nothing_to_build(db, started, last["line"])
         cases, counts = merge_records(records, left_out)
         if events is not None:
@@ -1167,7 +1143,7 @@ def build(a: argparse.Namespace) -> int:
         if changed.anything or offices or moved or read_doc(db, OWED_DOC):
             note, late = refresh_pages(db, offices, posts)
             notes.append(note)
-        write_doc(db, SHARED_DOC, {**kept, "inputs": inputs, "line": line, "built": int(time.time())})
+        write_doc(db, SHARED_DOC, {**read, "inputs": inputs, "line": line})
         record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=len(cases), note="; ".join(notes), started_at=started)
         return int(late)
     except Exception as e:  # noqa: BLE001

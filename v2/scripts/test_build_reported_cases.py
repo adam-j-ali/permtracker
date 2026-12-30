@@ -734,7 +734,7 @@ def main() -> int:
           and "after_card" not in b.export_lists({"ok": True, "timelines": [], "consular": []}), "its list is read when Convex sends one")
 
     refreshes_owed(check)
-    unchanged_and_joined(check)
+    unchanged_inputs(check)
 
     print(f"{failures} failed")
     return 1 if failures else 0
@@ -779,9 +779,9 @@ def refreshes_owed(check) -> None:
         lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time, b.read_sources = real
 
 
-def unchanged_and_joined(check) -> None:
-    """Nothing changed, nothing done; one input changed, the same tables as a first build of it; and an addition waits for
-    the next build while anything taken back is built at once."""
+def unchanged_inputs(check) -> None:
+    """Nothing changed, nothing done; one input changed, the same tables as a first build of it; and whatever somebody shares
+    or takes back is built by the next ten-minute look."""
     import argparse
     import lib_db
     import lib_policy_feed
@@ -833,14 +833,12 @@ def unchanged_and_joined(check) -> None:
         lib_db.Database = lambda: db
 
         shared["timelines"].append({"id": "t2", "public": True, "updatedAt": 2, "category": "eb3", "i485FiledOn": "2026-02-01"})
+        check(b.build(ten_minutes) == 0 and runs[-1] == ("ok", 4), "a timeline just shared is built")
         before = len(runs)
-        check(b.build(ten_minutes) == 0 and len(runs) == before, "an addition minutes after a build waits")
-        b.time.time = lambda: now + b.JOIN_SECONDS
-        check(b.build(ten_minutes) == 0 and runs[-1] == ("ok", 4), "and is built once the wait is over")
         shared["timelines"][1]["public"] = False
-        check(b.build(ten_minutes) == 0 and len(runs) == before + 2, "one made private is built at once")
+        check(b.build(ten_minutes) == 0 and len(runs) == before + 1, "one made private is built")
         del shared["timelines"][1]
-        check(b.build(ten_minutes) == 0 and len(runs) == before + 3 and runs[-1] == ("ok", 3), "and so is one deleted")
+        check(b.build(ten_minutes) == 0 and len(runs) == before + 2 and runs[-1] == ("ok", 3), "and so is one deleted")
     finally:
         lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time = real
 
