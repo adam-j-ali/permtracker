@@ -2754,5 +2754,10 @@
     "drawing": "plug",
     "credit": "Drawing: PERM Tracker",
     "alt": "A plug going into a socket"
+  },
+  "changelog/estimate-closer-to-your-case": {
+    "drawing": "after",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Steps climbing to a green card"
   }
 }
