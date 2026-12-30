@@ -35,14 +35,6 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
         , proposed 20 CFR 656.13(e)(1)), with a comment deadline of January 19, 2027, and it changes nothing unless DOL
         publishes a final rule. <Link href="/blog/proposed-perm-rule-rin-1205-ac29" className="link">What the proposal would change</Link>.
       </p>{" "}
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">
-        This counts decided PERM applications whose employer had filed a WARN notice in the same area in the two years
-        before filing. A notice rarely lists job titles, layoffs too small for WARN file none, and the proposed bar is by
-        job, so nobody can say from these filings how many applications it would stop. Temporary layoffs are left out.{" "}
-        {leftOut > 0
-          ? `${formatInt(leftOut)} applications aren't counted, because their state's list of notices doesn't cover the whole two years before them, most of them in ${andList(doc.uncounted.slice(0, NAMED_LEFT_OUT).map(([s]) => warnStateName(s)))}.`
-          : null}
-      </p>{" "}
       {states.length > 1 ? (
         <div className="mt-6 max-w-3xl">
           <h3 className="text-lg font-bold">Where it happens most</h3>{" "}
@@ -66,6 +58,14 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
           />
         </div>
       ) : null}{" "}
+      <p className="mt-5 max-w-3xl text-base leading-relaxed text-muted-foreground">
+        This counts decided PERM applications whose employer had filed a WARN notice in the same area in the two years
+        before filing. A notice rarely lists job titles, layoffs too small for WARN file none, and the proposed bar is by
+        job, so nobody can say from these filings how many applications it would stop. Temporary layoffs are left out.{" "}
+        {leftOut > 0
+          ? `${formatInt(leftOut)} applications aren't counted, because their state's list of notices doesn't cover the whole two years before them, most of them in ${andList(doc.uncounted.slice(0, NAMED_LEFT_OUT).map(([s]) => warnStateName(s)))}.`
+          : null}
+      </p>{" "}
       <SearchParamsBoundary>
         <LayoffTwoYearsTable areas={summaries(doc)} openingKey={opening.key} openingRows={opening.rows} through={doc.through} />
       </SearchParamsBoundary>

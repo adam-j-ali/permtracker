@@ -12,6 +12,8 @@
 export const TWO_YEARS_DOC = "layoff_two_years";
 /** The part of /layoffs that draws it, and the address key that picks an area. */
 export const TWO_YEARS_ID = "two-years";
+/** Where a picked area's answer starts. */
+export const AREA_ID = "two-years-area";
 export const TWO_YEARS_PATH = `/layoffs#${TWO_YEARS_ID}`;
 export const AREA_PARAM = "area";
 /** Where the page opens: the area the count is densest in. */
@@ -53,8 +55,8 @@ export function openingArea(doc: TwoYearDoc): TwoYearArea {
   return doc.areas.find((a) => a.key === DEFAULT_AREA) ?? doc.areas[0]!;
 }
 
-/** The page with an area picked. */
-export const areaAddress = (key: string) => `/layoffs?${AREA_PARAM}=${key}#${TWO_YEARS_ID}`;
+/** The page at an area's own answer. */
+export const areaAddress = (key: string) => `/layoffs?${AREA_PARAM}=${key}#${AREA_ID}`;
 
 /** A state with fewer applications than this isn't compared: a handful of filings moves its share by points. */
 const COMPARED_FROM = 500;

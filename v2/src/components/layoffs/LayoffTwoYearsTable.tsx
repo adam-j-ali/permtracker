@@ -12,7 +12,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { failureFromError, failureFromResponse, FetchFailureError, type FetchFailure } from "@/lib/fetchFailure";
-import { AREA_PARAM, withinShare, type TwoYearRow, type TwoYearSummary } from "@/lib/layoffTwoYears";
+import { AREA_ID, AREA_PARAM, withinShare, type TwoYearRow, type TwoYearSummary } from "@/lib/layoffTwoYears";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { formatWholeShare } from "@convex/lib/format";
 import { warnDate, warnStateName } from "@/lib/warnStates";
@@ -38,7 +38,7 @@ const COLUMNS: StatColumn<TwoYearRow>[] = [
   },
   {
     key: "within",
-    label: "Filed after a notice",
+    label: "After a notice",
     numeric: true,
     sortValue: (r) => r[3],
     render: (r) => <span className="font-bold tabular-nums">{formatInt(r[3])}</span>,
@@ -100,6 +100,10 @@ const GROUPS: { kind: TwoYearSummary["kind"]; label: string }[] = [
 
 const areaLabel = (a: Pick<TwoYearSummary, "kind" | "label">) => (a.kind === "state" ? warnStateName(a.label) : a.label);
 
+/** The area inside a sentence: "the San Francisco Bay Area (nine counties)", "the states counted", "New Jersey". */
+const areaInWords = (a: Pick<TwoYearSummary, "kind" | "label">) =>
+  a.kind === "region" ? `the ${a.label}` : a.kind === "all" ? "the states counted" : areaLabel(a);
+
 /** A first of the month reads as its month, any other day as the day. */
 const dayWords = (day: string) => warnDate(day.endsWith("-01") ? day.slice(0, 7) : day, "long");
 
@@ -143,7 +147,7 @@ export function LayoffTwoYearsTable({ areas, openingKey, openingRows, through }:
   const share = withinShare(area);
   const selectId = useId();
   return (
-    <div className="mt-4">
+    <div id={AREA_ID} className="mt-6 scroll-mt-14">
       <label htmlFor={selectId} className="block text-sm font-bold">
         State or region
       </label>{" "}
@@ -173,7 +177,7 @@ export function LayoffTwoYearsTable({ areas, openingKey, openingRows, through }:
       {share === null ? null : (
         <div className="mt-5 max-w-3xl">
           <p className="text-lg leading-relaxed" data-answer="">
-            <strong>{formatWholeShare(share)}</strong> {`of the ${formatInt(area.applications)} PERM applications in ${areaLabel(area)} filed ${filedWhen(area)} and decided (${formatInt(area.within)} of them) came from an employer that had filed a layoff notice there in the two years before: ${formatInt(area.companies)} ${area.companies === 1 ? "employer" : "employers"}.`}
+            <strong>{formatWholeShare(share)}</strong> {`of the ${formatInt(area.applications)} PERM applications in ${areaInWords(area)} filed ${filedWhen(area)} and decided (${formatInt(area.within)} of them) came from an employer that had filed a layoff notice there in the two years before: ${formatInt(area.companies)} ${area.companies === 1 ? "employer" : "employers"}.`}
           </p>{" "}
           <SplitBar
             className="mt-3"
@@ -201,7 +205,7 @@ export function LayoffTwoYearsTable({ areas, openingKey, openingRows, through }:
             searchPlaceholder="Search by employer"
             initialSort="within"
             address="two"
-            caption={`Employers that filed PERM applications within two years of a layoff notice in ${areaLabel(area)}, applications decided through ${warnDate(through, "long")}`}
+            caption={`Employers that filed PERM applications within two years of a layoff notice in ${areaInWords(area)}, applications decided through ${warnDate(through, "long")}`}
             noun="employers"
             csv={CSV(area, through)}
             pageSize={10}
