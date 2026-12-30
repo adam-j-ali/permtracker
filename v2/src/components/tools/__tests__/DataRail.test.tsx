@@ -144,9 +144,8 @@ describe("the data rail, as a reader meets it", () => {
     const { container } = render(<DataRail />);
     const rail = container.querySelector("#data-rail-desktop") as HTMLElement;
     const long = within(rail).getByRole("link", { name: "Green card timeline and planner" });
-    const label = [...long.querySelectorAll("span")].find((s) => s.textContent === "Green card timeline and planner");
-    expect(label).toBeDefined();
-    expect(label?.className).not.toMatch(/\btruncate\b/);
+    expect(long.textContent).toBe("Green card timeline and planner");
+    expect(long.className).not.toMatch(/\btruncate\b/);
   });
 
   it("pins the case lookup under the list on every page, and on the lookup's own page it takes the reader to the box", () => {
