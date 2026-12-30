@@ -1,6 +1,6 @@
 /**
  * What the asylum work permit clock says: the calculator (/tools/asylum-clock), a case's own note and the API
- * (src/lib/api/toolReads.ts) read the same sentences, so none can answer differently. The counting is
+ * (src/lib/api/checkCalculations.ts) read the same sentences, so none can answer differently. The counting is
  * src/lib/asylumClock.ts and asylumCourtClock.ts.
  */
 import { longDate, weekdayName } from "@convex/lib/months";
