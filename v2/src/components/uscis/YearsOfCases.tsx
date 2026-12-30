@@ -10,7 +10,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { YearsCharts } from "@/components/uscis/YearsCharts";
 import { SECTION_TITLE } from "@/lib/pageTitle";
-import { decisionsOnly, missingWords, notSplit, wholeYears, yearCount, yearName, yearsAnswer, yearsSentence, type CaseYears } from "@/lib/uscisYears";
+import { COUNT_CHANGED, decisionsOnly, missingWords, notSplit, wholeYears, yearCount, yearName, yearsAnswer, yearsSentence, type CaseYears } from "@/lib/uscisYears";
 
 export const YEARS_ID = "by-year";
 
@@ -23,6 +23,7 @@ export function YearsOfCases({
   subject,
   where,
   rowsHref,
+  form,
   row = false,
 }: {
   /** A page with two of these names them apart. */
@@ -42,8 +43,11 @@ export function YearsOfCases({
   rowsHref: string;
   /** It follows another closed part on a phone. */
   row?: boolean;
+  /** The form, where USCIS once counted it another way. */
+  form?: string;
 }) {
   const rows = years.years;
+  const recounted = COUNT_CHANGED[form ?? ""];
   const last = wholeYears(years).at(-1);
   if (!last) return null;
   const sentence = yearsSentence(years, forms, subject);
@@ -77,7 +81,12 @@ export function YearsOfCases({
             <KeepWhole>{`USCIS stopped giving approvals and denials for ${forms}, and its counts from ${yearName(changed)} on are much higher than before, so the years before aren't comparable.`}</KeepWhole>
           </p>
         ) : null}{" "}
-        <YearsCharts rows={rows} forms={forms} where={where} />{" "}
+        {recounted ? (
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>{`${recounted.why}.`}</KeepWhole>
+          </p>
+        ) : null}{" "}
+        <YearsCharts rows={rows} forms={forms} where={where} narrowWhy={recounted?.denials ? "USCIS counted denials another way" : undefined} />{" "}
         {running ? (
           <p className="mt-4 max-w-3xl text-base leading-relaxed">
             <KeepWhole>

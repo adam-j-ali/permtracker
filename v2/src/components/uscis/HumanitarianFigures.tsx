@@ -22,8 +22,8 @@ const SERIES = [
 ] as const;
 
 /** `who`: the people the counts add together, said after them. `share`: which view the chart opens on. */
-const WORDS: Record<HumanitarianFamily, { id: string; title: string; noun: string; who?: string; share: "first" | "last"; source: string }> = {
-  u_visa: { id: "u-decisions", title: "How many U visa petitions are approved?", noun: "U visa petitions", who: "victims and family members together", share: "first", source: "USCIS's U visa report (Form I-918)" },
+const WORDS: Record<HumanitarianFamily, { id: string; title: string; noun: string; who?: string; share: "first" | "last"; source: string; note?: string }> = {
+  u_visa: { id: "u-decisions", title: "How many U visa petitions are approved?", noun: "U visa petitions", who: "victims and family members together", share: "first", source: "USCIS's U visa report (Form I-918)", note: "USCIS says its counts of family members before FY2013 are incomplete." },
   t_visa: { id: "t-decisions", title: "How many T visa applications are approved?", noun: "T visa applications", who: "victims and family members together", share: "first", source: "USCIS's T visa report (Form I-914)" },
   vawa: { id: "vawa-decisions", title: "How many VAWA self-petitions are approved?", noun: "VAWA self-petitions", share: "first", source: "USCIS's VAWA report (Form I-360)" },
   sij: { id: "sij-decisions", title: "How many juvenile (SIJ) petitions are approved?", noun: "special immigrant juvenile petitions", share: "last", source: "USCIS's juvenile petitions report (Form I-360)" },
@@ -69,7 +69,9 @@ export function PetitionsByYear({ family, data }: { family: HumanitarianFamily; 
       trend={share === null ? undefined : shareTrend(share, shareApproved(before), `in ${before?.label}`)}
       chart={{ kind: "bars", label: `${words.noun} each fiscal year${together}`, periodName: "Fiscal year", noun: "petitions", series: SERIES, points, share: words.share }}
       source={{ label: words.source, href: DATA_PAGE, quarterEnd: data.report.quarterEnd }}
-    />
+    >
+      {words.note ? <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">{words.note}</p> : null}
+    </UscisFigurePart>
   );
 }
 
