@@ -1,8 +1,11 @@
 {
   "_comment": "Legal names (their entity_key, spaces removed) whose trade-name or (US) spellings are never joined to them: read by hand (Dec 30 2026), the two sides sit in different states and trades, or the name is one many companies share. Read by scripts/entity_identity.py (Rule F) and convex/lib/entityKey.ts.",
   "keys": [
-    "1il", "214technologies", "afg", "akailua", "ann", "care", "flowshareemploymentgroup", "fmg", "gcs",
-    "georgetown", "lifelinefoods", "lotus", "mahalaxmi", "multicell", "open", "pciindustries", "sssi",
-    "syntheticp2pholdings"
+    "1il", "214technologies", "accessworld", "afg", "akailua", "ann", "apexsemiconductor", "aquastar",
+    "brandnewmedia", "care", "criticalmass", "crownservices", "digitalassets", "energysolutions",
+    "flowshareemploymentgroup", "fmg", "gcs", "georgetown", "integratedinformatics", "lifelinefoods", "lotus",
+    "mahalaxmi", "mandarinhouse", "marineacquisition", "multicell", "open", "optimaltechnologies",
+    "partnersgroup", "pciindustries", "phoenixbusinesssolutions", "sssi", "sumitomomitsuitrustbank",
+    "syntheticp2pholdings", "systechinternational", "transpacificinternational", "trinternational"
   ]
 }

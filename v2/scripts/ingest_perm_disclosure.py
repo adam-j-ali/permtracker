@@ -749,7 +749,8 @@ def percentile(values: list[int], p: float) -> int | None:
 
 
 # DOL's case status service stamps a case DOL typed in by hand with a day and no time: midnight Eastern, in UTC.
-TYPED_BY_HAND = "substr(submitted_date, 11) IN ('T04:00:00', 'T05:00:00')"
+# Some stamps end in "Z" or in milliseconds, so only the clock's part is compared.
+TYPED_BY_HAND = "substr(submitted_date, 11, 9) IN ('T04:00:00', 'T05:00:00')"
 
 
 def hand_typed_filing_days(db: Database) -> dict[str, str]:

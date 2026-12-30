@@ -97,8 +97,12 @@ function decodeEntities(raw: string): string {
 
 /** "Acme Holdings d/b/a Acme Staffing": the legal name is the part before the trade name. */
 const TRADE_WORDS = /[\s,(]+(?:d\s*\/\s*b\s*\/\s*a|d\.\s?b\.\s?a\.?|dba|doing business as|a\s*\/\s*k\s*\/\s*a|a\.k\.a\.?|aka)(?![a-z0-9])[\s:)]*/i;
-const US_TAIL = /\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)[\s,.]*$/i;
-const FORM_WORD = /\b(inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b\.?/i;
+const FORMS = String.raw`(?:inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b`;
+const US = String.raw`\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)`;
+const US_TAIL = new RegExp(String.raw`${US}[\s,.]*$`, "i");
+/** "Juniper Networks (US), Inc.": the "(US)" sits before the legal form. */
+const US_INSIDE = new RegExp(String.raw`${US}(?=[\s,.]*(?:${FORMS}[\s,.]*)+$)`, "i");
+const FORM_WORD = new RegExp(String.raw`\b${FORMS}\.?`, "i");
 const UNJOINED = new Set(unjoined.keys);
 
 /** A cut name without its stray commas, the bracket that closed "(dba Y)", or a trailing "(US)". */
@@ -109,7 +113,7 @@ function tidyName(name: string): string {
 }
 
 /**
- * The name without a trade name or a trailing "(US)", or the name as printed where the rule refuses (Rule F in
+ * The name without a trade name or its "(US)", or the name as printed where the rule refuses (Rule F in
  * `scripts/entity_identity.py`, which says what it refuses and why).
  */
 function legalName(name: string): string {
@@ -122,6 +126,9 @@ function legalName(name: string): string {
     head = partOfName ? name : before;
   }
   head = tidyName(head);
+  const withoutUs = head.replace(US_INSIDE, "");
+  // One word left ("ASE (U.S.) Inc.") is a name other companies hold too.
+  if (entityKey(withoutUs).split(" ").length > 1) head = withoutUs;
   if (head === name) return name;
   const words = head.toLowerCase().match(/[a-z0-9]+/g) ?? [];
   const key = entityKey(head);
@@ -155,10 +162,12 @@ export function hasTradeName(value: string): boolean {
  */
 export function maskerKeys(raw: string, trade = true): string[] {
   const plain = unslug(readable(raw));
-  const [first = "", ...rest] = plain.split(TRADE_WORDS);
-  const forms = [plain, first, tidyName(first)];
-  if (trade) forms.push(...rest.flatMap((part) => [part, tidyName(part)]));
-  return [...new Set([programKey(raw), ...forms.map(entityKey)].filter(Boolean))];
+  const parts = plain.split(TRADE_WORDS);
+  const forms = (trade ? parts : parts.slice(0, 1)).flatMap((part) => {
+    const tidy = tidyName(part);
+    return [part, tidy, tidy.replace(US_INSIDE, "")];
+  });
+  return [...new Set([programKey(raw), entityKey(plain), ...forms.map(entityKey)].filter(Boolean))];
 }
 
 /**

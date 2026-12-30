@@ -75,14 +75,14 @@ def main() -> int:
           "wal-mart-associates-inc")
 
     print("a trade name or (US) joins the legal name's page (Rule F)")
-    plain, dba, us = "Maplebear Inc.", "Maplebear Inc. dba Instacart", "Juniper Networks (US)"
+    plain, dba, us, usinc = "Maplebear Inc.", "Maplebear Inc. dba Instacart", "Juniper Networks (US)", "Juniper Networks (US), Inc."
     trade: dict[str, str] = {}
     merged = merge_entities({plain: row(plain, 69, "CA"), dba: row(dba, 33, "CA"),
-                             us: row(us, 3, "CA"),
+                             us: row(us, 3, "CA"), usinc: row(usinc, 5, "CA"),
                              "Juniper Networks, Inc.": row("Juniper Networks, Inc.", 40, "CA")},
                             lambda x: x["name"], "employer", trade)
     check("one page each", sorted((m["name"], m["certified"]) for m in merged),
-          [("Juniper Networks, Inc.", 43), (plain, 102)])
+          [("Juniper Networks, Inc.", 48), (plain, 102)])
     check("a row filed under the trade name finds the page",
           by_printed_name({entity_key(plain): "maplebear-inc"}, "Maplebear dba Instacart",
                           Matcher([], "employer")), "maplebear-inc")

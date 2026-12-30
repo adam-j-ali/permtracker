@@ -89,15 +89,16 @@ title repeated itself. A key whose words are the same three or more words twice,
 Nov 25 2026 over 49,314 employer and firm names: 1 match. Two-word repeats ("Walla Walla") are left alone, and the
 next entity build points the vanished slug at the surviving page through perm_entity_alias.
 
-## Rule F - a trade name, or a trailing "(US)", beside the legal name.  EMPLOYERS.
+## Rule F - a trade name, or a "(US)" that ends the name or its legal form follows, beside the legal name.  EMPLOYERS.
 
 DOL prints "Maplebear dba Instacart" on one form and "Maplebear Inc" on another, and each got its own page holding part
 of the company's cases, wages and rank. `legal_name` reads the name before "d/b/a", "a/k/a" or "doing business as" and
-without a trailing "(US)", and Rule F joins a key to its legal name's key (the plain spelling's page, or the busiest of
+without a "(US)", and Rule F joins a key to its legal name's key (the plain spelling's page, or the busiest of
 the trade-name spellings when no plain one is filed). `program_key` reads the same legal name, so the H-1B, wage-request
 and seasonal files agree. Measured Dec 30 2026 over 535,930 employer pages: 1,011 pairs, 971 by a trade name and 40 by
 "(US)", 977 confirmed by a shared state or industry, all 200 busiest and 100 drawn at random read by eye; 33 groups
-with no plain spelling. It refuses: a legal name in `scripts/data/unjoined_trade_names.json` (different state and trade
+with no plain spelling. A "(US)" before the legal form ("Juniper Networks (US), Inc.") joined the same day: 221 pairs,
+all read by eye. It refuses: a "(US)" before the legal form that would leave one word ("ASE (U.S.) Inc."), a legal name in `scripts/data/unjoined_trade_names.json` (different state and trade
 on each side, or a name many companies share), a legal name that is one generic word ("Group"), a name that's all form
 words, and a bare "dba" that's part of the name ("Remote DBA Experts, LLC"). Law firms are measured but not joined.
 
@@ -182,10 +183,14 @@ def entity_key(name: str) -> str:
 TRADE_WORDS = re.compile(
     r"[\s,(]+(?:d\s*/\s*b\s*/\s*a|d\.\s?b\.\s?a\.?|dba|doing business as|a\s*/\s*k\s*/\s*a|a\.k\.a\.?|aka)(?![a-z0-9])[\s:)]*",
     re.I)
-_US_TAIL = re.compile(r"\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)[\s,.]*$", re.I)
+# The legal forms a printed name ends in.
+_FORMS = r"(?:inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b"
+_US = r"\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)"
+_US_TAIL = re.compile(rf"{_US}[\s,.]*$", re.I)
+# "Juniper Networks (US), Inc.": the "(US)" sits before the legal form.
+_US_INSIDE = re.compile(rf"{_US}(?=[\s,.]*(?:{_FORMS}[\s,.]*)+$)", re.I)
 # A legal form in a name: "Visa Inc." names one company, "Visa" a brand that many filers share.
-FORM_WORD = re.compile(r"\b(inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b\.?",
-                       re.I)
+FORM_WORD = re.compile(rf"\b{_FORMS}\.?", re.I)
 _UNJOINED = frozenset(json.loads(
     (pathlib.Path(__file__).resolve().parent / "data" / "unjoined_trade_names.json").read_text())["keys"])
 
@@ -199,7 +204,7 @@ def tidy_name(name: str) -> str:
 
 
 def legal_name(name: str) -> str:
-    """The name without a trade name ("X dba Y" is X) or a trailing "(US)" (Rule F), or the name as printed where the
+    """The name without a trade name ("X dba Y" is X) or its "(US)" (Rule F), or the name as printed where the
     rule refuses."""
     cut = TRADE_WORDS.search(name)
     head = name
@@ -210,6 +215,10 @@ def legal_name(name: str) -> str:
                         and FORM_WORD.search(after))
         head = name if part_of_name else before
     head = tidy_name(head)
+    without_us = _US_INSIDE.sub("", head)
+    # One word left ("ASE (U.S.) Inc.") is a name other companies hold too.
+    if len(entity_key(without_us).split()) > 1:
+        head = without_us
     if head == name:
         return name
     words = re.findall(r"[a-z0-9]+", head.lower())
@@ -241,10 +250,11 @@ def masker_keys(text: str, trade: bool = True) -> list[str]:
     No refusal of Rule F applies: those decide which pages are joined, never what is hidden.
     """
     plain = unslug(readable(text))
-    first, *rest = TRADE_WORDS.split(plain)
-    forms = [plain, first, tidy_name(first)]
-    if trade:
-        forms += [form for part in rest for form in (part, tidy_name(part))]
+    parts = TRADE_WORDS.split(plain)
+    forms = [plain]
+    for part in parts if trade else parts[:1]:
+        tidy = tidy_name(part)
+        forms += [part, tidy, _US_INSIDE.sub("", tidy)]
     return list(dict.fromkeys(k for k in (program_key(text), *map(entity_key, forms)) if k))
 
 
