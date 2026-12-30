@@ -29,13 +29,13 @@ describe("a signed-in page's first reads", () => {
     request.token = "token-a";
     request.dest = "document";
     fetchQuery.mockReset();
-    fetchQuery.mockImplementation(answer((token) => [{ employerName: `words of ${token}` }]));
+    fetchQuery.mockImplementation(answer((token) => [{ isSample: `answer to ${token}` }]));
   });
 
   it("reads each request with that request's own session, and keeps nothing between requests", async () => {
-    expect(await read()).toMatchObject({ owner: "user-of-token-a", values: { [listKey]: [{ employerName: "words of token-a" }] } });
+    expect(await read()).toMatchObject({ owner: "user-of-token-a", values: { [listKey]: [{ isSample: "answer to token-a" }] } });
     request.token = "token-b";
-    expect(await read()).toMatchObject({ owner: "user-of-token-b", values: { [listKey]: [{ employerName: "words of token-b" }] } });
+    expect(await read()).toMatchObject({ owner: "user-of-token-b", values: { [listKey]: [{ isSample: "answer to token-b" }] } });
     request.token = undefined;
     expect(await read()).toBeNull();
   });
@@ -46,28 +46,33 @@ describe("a signed-in page's first reads", () => {
     expect(fetchQuery).not.toHaveBeenCalled();
   });
 
-  it("leaves out what no first screen draws, and a list too long to be worth writing into a page", async () => {
-    fetchQuery.mockImplementation(answer(() => [{ employerName: "A", employerFein: "12-3456789", notes: ["n"], documents: [], tags: ["t"], jobDescription: "j", recruitmentNotes: "r" }]));
-    expect((await read())?.values[listKey]).toEqual([{ employerName: "A" }]);
-    fetchQuery.mockImplementation(answer(() => Array.from({ length: 300 }, (_, i) => ({ employerName: `Employer ${i}`, positionTitle: "Software engineer".repeat(8) }))));
-    const reads = await read();
-    expect(reads?.values).not.toHaveProperty(listKey);
-    expect(JSON.stringify(reads).length).toBeLessThan(MOST_CHARS);
+  it("writes only what the first screen draws: no client's detail, no key to the person's Google account or devices", async () => {
+    const person = { _id: "u", _creationTime: 1, name: "Pat", email: "pat@example.test", phone: "555" };
+    const profile = { _id: "p", _creationTime: 1, jobTitle: "Attorney", googleAccessToken: "a", googleRefreshToken: "r", googleEmail: "e", pushSubscription: "s" };
+    fetchQuery.mockImplementation(async (q: Query) => {
+      const name = getFunctionName(q);
+      return name === "users:currentUser" ? person : name === "users:currentUserProfile" ? profile : [{ isSample: false, employerName: "Acme", notes: ["n"], employerFein: "12-3456789" }];
+    });
+    expect((await read())?.values).toEqual({
+      [firstReadKey("users:currentUser")]: { _id: "u", _creationTime: 1, name: "Pat" },
+      [firstReadKey("users:currentUserProfile")]: { _id: "p", _creationTime: 1, jobTitle: "Attorney" },
+      [listKey]: [{ isSample: false }],
+    });
+  });
+
+  it("leaves out an answer too long to be worth writing into a page", async () => {
+    fetchQuery.mockImplementation(answer(() => Array.from({ length: MOST_CHARS / 10 }, () => ({ isSample: false }))));
+    expect((await read())?.values).not.toHaveProperty(listKey);
+  });
+
+  it("refuses a query nobody has said the drawn fields of", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await readFirstScreen([api.cases.get])).toBeNull();
   });
 
   it("sends nothing to someone waiting on their own case", async () => {
     fetchQuery.mockImplementation(async (q: Query) => (getFunctionName(q) === "users:currentUser" ? { _id: "u" } : { jobTitle: "Myself, waiting", createdAt: Date.now() }));
     expect(await read()).toBeNull();
-  });
-
-  it("never writes a key to the person's Google account or devices, however deep it sits", async () => {
-    const secrets = { googleAccessToken: "a", googleRefreshToken: "r", googleTokenExpiry: 1, googleScopes: ["s"], googleEmail: "e@x.test", pushSubscription: "p" };
-    fetchQuery.mockImplementation(async (q: Query) =>
-      getFunctionName(q) === "users:currentUser" ? { _id: "u" } : { userType: "firm", jobTitle: "Attorney", ...secrets, inner: [{ deeper: { ...secrets, kept: 1 } }] },
-    );
-    const sent = JSON.stringify(await read());
-    for (const key of Object.keys(secrets)) expect(sent).not.toContain(key);
-    expect(sent).toContain('"kept":1');
   });
 
   it("sends nothing while the account's screen mask is on", async () => {
