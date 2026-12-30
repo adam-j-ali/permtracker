@@ -35,8 +35,9 @@ export function ScrollToTop() {
   const lastY = useRef(0);
   const line = useRef<SVGPathElement>(null);
 
-  // How far down the page, drawn on the border.
+  // How far down the page, drawn on the border. Measured only while it shows: reading the page's height costs a layout.
   function draw() {
+    if (!visibleRef.current) return;
     const room = document.documentElement.scrollHeight - window.innerHeight;
     const share = room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
     line.current?.setAttribute("stroke-dashoffset", String(1 - share));
