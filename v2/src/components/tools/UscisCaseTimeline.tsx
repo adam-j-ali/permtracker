@@ -322,7 +322,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
                   , by our sample of {long(filedWithYou.asOf)}.{" "}
                 </>
               )}
-              <Link href={filed.monthHref.replace("{month}", filedMonth)} className="link">See that month and the ones around it</Link>
+              <Link href={filed.monthHref.replace("{month}", encodeURIComponent(filedMonth))} className="link">See that month and the ones around it</Link>
               {filed.officesHref && !ours ? (
                 <>
                   , or{" "}
