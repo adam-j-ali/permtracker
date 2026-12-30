@@ -1,3 +1,5 @@
+"use client";
+
 import { Fragment, type ReactNode } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 import { LinkPending } from "@/components/ui/pending-link";
