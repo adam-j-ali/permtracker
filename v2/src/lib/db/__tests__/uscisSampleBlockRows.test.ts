@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * A block page reads its block's row (uscis_sample_block_rows, written by the sample's load) by its key, Nov 30 2026:
  * its part of a 2.5 to 4.7 MB document cost SQLite a parse of the whole of it, about 600 times an hour each. Before
- * the table exists, or when it holds no row for the block, the document is read as before; any other failure throws.
+ * the table holds a kind's rows the document is read as before; once it does, a block with no row holds nothing, and
+ * no document is read to learn it. Any other failure throws.
  */
 vi.mock("server-only", () => ({}));
 const one = vi.fn();
@@ -153,5 +154,18 @@ describe("the block rows", () => {
     rows.mockRejectedValue(new Error("fetch failed"));
     const { getPaperBlockFigures } = await import("../uscisSample");
     await expect(getPaperBlockFigures("EAC359021")).rejects.toThrow("fetch failed");
+  });
+});
+
+describe("a block the load counted nothing in", () => {
+  it("is answered from the rows, never by parsing a document", async () => {
+    rows.mockImplementation(async (sql: string) => (sql.includes("ORDER BY block LIMIT 1") ? [{ block: "IOE00000", as_of: "2026-12-29", json: "{}" }] : []));
+    const { getBlockFiguresFor, getBlockMix, getBlockMixes, getMixBlockTotals, getPaperBlockFigures } = await import("../uscisSample");
+    expect(await getBlockMix("IOE09990")).toEqual({ as_of: "2026-12-29", byForm: {} });
+    expect(await getBlockMixes(["IOE09990"])).toEqual({});
+    expect(await getBlockFiguresFor(["IOE09990"])).toEqual({});
+    expect(await getPaperBlockFigures("EAC359999")).toBeNull();
+    expect(await getMixBlockTotals("EAC999")).toEqual({});
+    expect(one).not.toHaveBeenCalled();
   });
 });
