@@ -1,8 +1,9 @@
 "use client";
 
 import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
+import { homeStepAsk } from "@/lib/greenCard/stepAsk";
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
@@ -104,13 +105,13 @@ export function useGreenCardHome({
   const [today] = useState(() => easternDay(Date.now()));
   // Green card roads only: a TPS or DACA road (no green card at its end) is drawn on the journey map and its own page.
   // Every case still names which one each line is for (src/lib/myCase/whose.ts).
-  const allCases = useQuery(api.cases.list, {});
+  const allCases = useFirstQuery(api.cases.list, {});
   const cases = enabled ? allCases?.filter((c) => !hasNoGreenCard(c)) : undefined;
-  const mineList = useQuery(api.caseReceipts.mine);
+  const mineList = useFirstQuery(api.caseReceipts.mine);
   const list = enabled ? mineList : undefined;
-  const prefs = useQuery(api.emailPrefs.mine);
+  const prefs = useFirstQuery(api.emailPrefs.mine);
   // Whether case updates are emailed, for each DOL number's "You get an email" line (shared with the header's read).
-  const profile = useQuery(api.users.currentUserProfile);
+  const profile = useFirstQuery(api.users.currentUserProfile);
   // The notices the person's own USCIS account lists, on each case's road beside its own dates.
   const accountNotices = useAccountNotices();
   const held = list?.receipts ?? [];
@@ -119,12 +120,9 @@ export function useGreenCardHome({
   const { data } = useReceiptFigures(null, key);
   // USCIS's posted times, fetched only when there's an I-485 or a work permit to time (the case page's own figures).
   const forms = [...held.map((r) => r.form), ...followed.map((f) => data?.figures[f.receipt]?.form)];
-  const timed = !!cases?.some((c) => !c.isSample && needsStepFigures(c as unknown as Record<string, unknown>)) || forms.some((f) => f === "I-485" || f === "I-765");
-  // The road's field office, so a pending I-485 is dated by its own office's reports when they hold enough people.
+  const { main: mainOwn, timed, office, basis } = homeStepAsk(cases, forms);
   const ownCases = (cases ?? []).filter((c) => !c.isSample);
-  const mainOwn = mainCaseOf(ownCases as never);
-  const office = mainOwn?.i485FieldOffice ?? null;
-  const { figures: stepFigures, pending: figuresPending } = useStepFigures(timed, typeof office === "string" ? office : null, mainOwn?.caseBasis ?? null);
+  const { figures: stepFigures, pending: figuresPending } = useStepFigures(timed, office, basis);
   // The dashboard server's figures; the case furthest along asks for its line's people ahead and its consulate.
   const server = useHomeFigures();
   const main = cases ? mainCaseOf(cases) : null;

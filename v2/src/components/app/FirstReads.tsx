@@ -1,12 +1,13 @@
 "use client";
 
-import { createContext, use, useContext, useEffect, type ReactNode } from "react";
+import { createContext, use, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { getFunctionName, type FunctionArgs, type FunctionReference, type FunctionReturnType } from "convex/server";
 
 import { api } from "@convex/_generated/api";
 import { firstReadKey, firstValue, spendFirstRead, type FirstReads } from "@/lib/firstReadKey";
 import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
+import { readerToday } from "@/lib/readerToday";
 
 const Context = createContext<FirstReads | null>(null);
 
@@ -33,4 +34,20 @@ export function useFirstQuery<Query extends FunctionReference<"query">>(
   }, [reads, name, answered, signingOut]);
   if (answered || args === "skip" || signingOut) return live;
   return firstValue(reads, name, me === undefined ? undefined : (me?._id ?? null)) as FunctionReturnType<Query> | undefined;
+}
+
+/** A value the server read beside the queries (public figures), for the part that would fetch it. */
+export function useSeeded<T>(key: string): T | undefined {
+  return useContext(Context)?.values[key] as T | undefined;
+}
+
+const unchanging = () => () => {};
+
+/**
+ * Today on the reader's calendar (readerToday). On the server and while the page hydrates it's the day the page was
+ * drawn on, so the two can't disagree; the reader's own day takes over right after.
+ */
+export function useReaderDay(): string {
+  const reads = useContext(Context);
+  return useSyncExternalStore(unchanging, readerToday, () => reads?.day ?? readerToday());
 }

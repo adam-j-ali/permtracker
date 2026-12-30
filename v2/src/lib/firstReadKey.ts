@@ -6,6 +6,8 @@
 export interface FirstReads {
   /** Whose words these are. */
   readonly owner: string;
+  /** The Eastern day the page was drawn on (useReaderDay). */
+  readonly day: string;
   readonly values: Readonly<Record<string, unknown>>;
 }
 

@@ -17,7 +17,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
-import { readerToday } from "@/lib/readerToday";
+import { useReaderDay } from "@/components/app/FirstReads";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { nextLine, openingLine, placeWords, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
@@ -257,6 +257,7 @@ export function Hero({
   /** What the figures did since the person last looked (useSinceLastLook, read once by the home). */
   moves?: Record<string, Moved | undefined>;
 }) {
+  const readerDay = useReaderDay();
   // The step the road is at: the furthest of several under way (stepAt).
   const atStep = stepAt(data.road);
   const at = atStep ? data.road.indexOf(atStep) : -1;
@@ -317,7 +318,7 @@ export function Hero({
           <KeepWhole>{data.nowLine}</KeepWhole>
         </p>
       ) : null}{" "}
-      {data.nowLine ? <ExpectedSign w={data.nowWindow ?? null} stage={data.nowLong ? "late" : undefined} today={data.nowWindow?.today ?? readerToday()} className="mt-3" /> : null}{" "}
+      {data.nowLine ? <ExpectedSign w={data.nowWindow ?? null} stage={data.nowLong ? "late" : undefined} today={data.nowWindow?.today ?? readerDay} className="mt-3" /> : null}{" "}
       {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
       {data.nowLine && data.nvc ? (
         <div className="mt-3">

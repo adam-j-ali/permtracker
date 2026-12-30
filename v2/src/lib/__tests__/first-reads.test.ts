@@ -11,10 +11,14 @@ vi.mock("@convex-dev/auth/nextjs/server", () => ({ convexAuthNextjsToken: async 
 const fetchQuery = vi.fn();
 vi.mock("convex/nextjs", () => ({ fetchQuery: (...args: unknown[]) => fetchQuery(...args) }));
 
+import { casesTable } from "@convex/lib/casesTable";
 import { MOST_CHARS, readFirstScreen } from "../firstReads";
+import { DRAWN } from "../firstReadFields";
 import { firstReadKey, firstValue, spendFirstRead, type FirstReads } from "../firstReadKey";
 
-const read = () => readFirstScreen([api.cases.list]);
+const ask = (...queries: Parameters<typeof readFirstScreen>[0]["managing"]) => readFirstScreen({ managing: queries, waiting: [api.cases.list, api.caseReceipts.mine, api.emailPrefs.mine] });
+const read = () => ask(api.cases.list);
+vi.mock("@/lib/db/stepFigures", () => ({ readStepFigures: async () => null }));
 const listKey = firstReadKey(getFunctionName(api.cases.list));
 type Query = Parameters<typeof getFunctionName>[0];
 /** Each token answers only its own account's words. */
@@ -67,12 +71,37 @@ describe("a signed-in page's first reads", () => {
 
   it("refuses a query nobody has said the drawn fields of", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await readFirstScreen([api.cases.get])).toBeNull();
+    expect(await ask(api.cases.get)).toBeNull();
   });
 
-  it("sends nothing to someone waiting on their own case", async () => {
-    fetchQuery.mockImplementation(async (q: Query) => (getFunctionName(q) === "users:currentUser" ? { _id: "u" } : { jobTitle: "Myself, waiting", createdAt: Date.now() }));
-    expect(await read()).toBeNull();
+  it("cuts a waiting person's answers to what their home draws: no FEIN, note, description or address", async () => {
+    const rfe = { id: "1", receivedDate: "2026-01-02", responseDueDate: "2026-04-01", createdAt: 1, title: "t", description: "d", notes: "n" };
+    const kase = { _id: "c", caseNumber: "G-100", employerFein: "12-3456789", notes: ["n"], documents: [{ url: "u" }], jobDescription: "j", rfeEntries: [rfe] };
+    const answers: Record<string, unknown> = {
+      "users:currentUser": { _id: "u", email: "pat@example.test" },
+      "users:currentUserProfile": { jobTitle: "Myself, waiting", createdAt: Date.now(), googleRefreshToken: "r" },
+      "cases:list": [kase],
+      "caseReceipts:mine": { verified: true, canWatch: true, email: "pat@example.test", receipts: [{ receipt: "IOE1", caseLabel: "Acme" }], followed: [] },
+      "emailPrefs:mine": { email: "pat@example.test", caseAlerts: [{ id: "a", caseNumber: "G-100", confirmed: true, active: true }] },
+    };
+    fetchQuery.mockImplementation(async (q: Query) => answers[getFunctionName(q)]);
+    const sent = (await read())?.values;
+    expect(sent?.[listKey]).toEqual([{ _id: "c", caseNumber: "G-100", rfeEntries: [{ id: "1", receivedDate: "2026-01-02", responseDueDate: "2026-04-01", createdAt: 1 }] }]);
+    expect(JSON.stringify(sent)).not.toMatch(/example\.test|12-3456789|googleRefreshToken|caseLabel/);
+  });
+
+  it("has a decision about every field a case can hold: sent to its waiting owner's own home, or held back", () => {
+    const held = [
+      "userId", "internalCaseNumber", "employerFein", "socCode", "socTitle", "offeredWageAmount", "pwdWageAmount", "pwdWageLevel",
+      "sundayAdNewspaper", "sundayAdJournalName", "recruitmentNotes", "recruitmentApplicantsCount", "recruitmentSummaryCustom",
+      "premiumRemindersSent", "inquiryReminders", "assignedTo", "noticesTold", "nvcDaysTold", "citizenshipCountry", "priorityLevel",
+      "isFavorite", "isPinned", "notes", "tags", "jobDescriptionPositionTitle", "jobDescription", "jobDescriptionTemplateId",
+      "calendarEventIds", "calendarSyncEnabled", "showOnTimeline", "documents", "markedAsDuplicateAt", "closureReason", "closedAt",
+      "closureHintFor", "createdAt", "updatedAt", "deletedAt", "earlyReminderFor",
+    ];
+    const sent = Object.keys(DRAWN.waiting["cases:list"] as object);
+    expect(Object.keys(casesTable.validator.fields).filter((f) => !sent.includes(f) && !held.includes(f))).toEqual([]);
+    expect(sent.filter((f) => held.includes(f))).toEqual([]);
   });
 
   it("sends nothing while the account's screen mask is on", async () => {
@@ -96,7 +125,7 @@ describe("a signed-in page's first reads", () => {
 });
 
 describe("when a first read may be shown", () => {
-  const reads = (): FirstReads => ({ owner: "a", values: { k: "A's cases" } });
+  const reads = (): FirstReads => ({ owner: "a", day: "2026-01-01", values: { k: "A's cases" } });
 
   it("only to the person it was read for, and never to nobody", () => {
     const r = reads();

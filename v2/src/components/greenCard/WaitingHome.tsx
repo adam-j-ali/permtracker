@@ -24,7 +24,6 @@ import { useHereBeside } from "@/hooks/useHereBeside";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { upperFirst } from "@convex/lib/format";
@@ -33,7 +32,7 @@ import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 import { optClock } from "@convex/lib/optRoad";
 import { daysBetween } from "@convex/lib/time";
 import { OptCapGapNote, OptClockLines } from "@/components/cases/detail/OptNote";
-import { readerToday } from "@/lib/readerToday";
+import { useFirstQuery, useReaderDay } from "@/components/app/FirstReads";
 import { CaseActions } from "@/components/cases/CaseActions";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
@@ -67,15 +66,15 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
  * headed "Your case"), which never reads the H-1B as a green card step.
  */
 export function WaitingHome(): ReactNode {
-  const cases = useQuery(api.cases.list, {}) as CaseRow[] | undefined;
+  const cases = useFirstQuery(api.cases.list, {}) as CaseRow[] | undefined;
   // Receipts followed from the case status page, with or without a road: the green card home lists them (Dec 10 2026:
   // two follows were invisible in the app for someone with no road, while their emails kept coming).
-  const mine = useQuery(api.caseReceipts.mine);
-  const prefs = useQuery(api.emailPrefs.mine);
+  const mine = useFirstQuery(api.caseReceipts.mine);
+  const prefs = useFirstQuery(api.emailPrefs.mine);
   // The visa bulletin read for each case's line: a lane's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
-  const dates = datesOf(useQuery(api.dashboard.getDeadlines));
-  const today = readerToday();
+  const dates = datesOf(useFirstQuery(api.dashboard.getDeadlines));
+  const today = useReaderDay();
   const cards = useCaseCards(cases ?? NO_CASES, today);
   const loading = cases === undefined || mine === undefined || prefs === undefined;
   const follows = (mine?.followed?.length ?? 0) > 0;
@@ -203,7 +202,7 @@ export function WaitingHome(): ReactNode {
 
 /** The step a road of its own is at, compared: the green card home's card, or nothing when there's nothing honest to say. */
 function OwnRoadCompare({ c, whose }: { c: Record<string, unknown>; whose: CaseName | null }): ReactNode {
-  const today = readerToday();
+  const today = useReaderDay();
   const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice : null;
   const { figures } = useStepFigures(needsStepFigures(c), office, c.caseBasis ?? null);
   const here = useHereBeside(c, today, figures);
@@ -245,7 +244,7 @@ function laneOf(c: CaseRow, cases: readonly CaseRow[], today: string): JourneyLa
  * keep one, and its page for the rest.
  */
 export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): ReactNode {
-  const today = readerToday();
+  const today = useReaderDay();
   const k = optClock(c, today);
   const running = !!k && today >= k.start;
   return (
@@ -301,7 +300,7 @@ export function H1bCard({
   window?: RoadWindow | null;
 }): ReactNode {
   const H = inList ? "h3" : "h2";
-  const today = readerToday();
+  const today = useReaderDay();
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
   const first = text(c.h1bFirstStatusDate);
