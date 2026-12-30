@@ -10,7 +10,10 @@ import { CaseCorpusProvider } from "./CaseCorpusProvider";
  * a wage request sits inside this: without it those estimates are silently missing, never wrong. A read that fails
  * withholds them and records `page`; everything else on the page still draws.
  */
-export async function CaseCorpus({ page, children }: { page: string; children: ReactNode }) {
-  const corpus = await getAppCaseCorpus().catch(softFail(`${page}.getAppCaseCorpus`, null));
+export async function CaseCorpus({ page, stream = false, children }: { page: string; stream?: boolean; children: ReactNode }) {
+  const read = getAppCaseCorpus().catch(softFail(`${page}.getAppCaseCorpus`, null));
+  // `stream` hands the read over unfinished, so the page's scripts are named in the server's first pass instead of once
+  // the figures are in.
+  const corpus = stream ? read : await read;
   return <CaseCorpusProvider corpus={corpus}>{children}</CaseCorpusProvider>;
 }
