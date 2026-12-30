@@ -225,6 +225,9 @@ export default async function OccupationPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  // Keyed by the address alone, so it's asked beside the row rather than after it: the job's metros hang off it.
+  const facetsRead = entityFacets(KIND, slug);
+  facetsRead.catch(() => {}); // the page's batch below still fails on it; a redirect or a 404 never gets that far
   const row = await loadSubject(slug);
   if (!row) {
     const target = await aliasTarget(KIND, slug);
@@ -245,7 +248,6 @@ export default async function OccupationPage({
   // no code on file simply has no ladder rather than a wrong one.
   const wageKey = row.code ?? "";
   const socKey = socGroup(row.code);
-  const facetsRead = entityFacets(KIND, slug);
   const [stats, dist, near, ladderYears, stateLadders, facets, freshness, workers, h1b, pwdLinks, makeup, coverage, ownTimes, timesDoc] = await Promise.all([
     getDisclosureSummary(),
     fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
