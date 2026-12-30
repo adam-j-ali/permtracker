@@ -224,6 +224,11 @@
    "rule": "what the loaders tell the case index's night run; each row is deleted once that run has read it",
    "by": "scripts/lib_search_changes.py"
   },
+  "main:receipt_changes": {
+   "kind": "pruned",
+   "rule": "the receipts whose row in the case index needs reading again, one each; the night run deletes what it has read",
+   "by": "scripts/lib_receipt_changes.py"
+  },
   "main:gsc_days": {
    "kind": "pruned",
    "rule": "one row per day, that day's clicks and showings on Google, 490 days kept",

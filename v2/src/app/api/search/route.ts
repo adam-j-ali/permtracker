@@ -8,6 +8,7 @@ import { keptCounts, keptList, keptRead } from "@/lib/search/answerCache";
 import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { readLcaPay } from "@/lib/db/lcaCases";
+import { getCheckedDays } from "@/lib/db/uscisSample";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import type { LcaPay } from "@/lib/lcaPay";
 import { GRAINS, periodOf, shiftPeriod, type Grain } from "@/lib/search/periods";
@@ -354,14 +355,22 @@ export async function GET(request: Request): Promise<NextResponse> {
       const direct = idOf(query.text) ?? answer.direct;
       // How long each case has held its status, from DOL's live record. A decided PERM row already prints its day.
       const cases = answer.rows.map(caseOf);
-      const [since, pay] = await Promise.all([
+      const [since, pay, checked] = await Promise.all([
         statusSinceOf(cases.filter((c) => c.program !== "perm" || !c.decidedOn)),
         // A list can live without it: a failed read leaves the lines off its rows.
         readLcaPay(cases.filter((c) => c.program === "lca").map((c) => c.caseNumber)).catch(softFail("api/search.lcaPay", new Map<string, LcaPay>())),
+        getCheckedDays(cases.filter((c) => c.program === "uscis").map((c) => c.caseNumber)).catch(
+          softFail("api/search.checkedDays", new Map<string, string>()),
+        ),
       ]);
       return NextResponse.json(
         {
-          rows: cases.map((c) => ({ ...c, ...since.get(c.caseNumber), ...(pay.has(c.caseNumber) ? { lca: pay.get(c.caseNumber) } : {}) })),
+          rows: cases.map((c) => ({
+            ...c,
+            ...since.get(c.caseNumber),
+            ...(pay.has(c.caseNumber) ? { lca: pay.get(c.caseNumber) } : {}),
+            ...(checked.has(c.caseNumber) ? { checkedOn: checked.get(c.caseNumber) } : {}),
+          })),
           updatedAt,
           total: answer.total,
           page: answer.page,

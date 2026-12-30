@@ -238,6 +238,11 @@ file is why there's no sqld here. It's built whole away from the server and put 
    `python3 scripts/build_case_index.py --changed-since-hours N` with the runner's settings, then let the night's
    comparison find what DOL's files changed.
 
+The receipts are brought up to date at 10:35 PM (`@search-receipts`, `--nightly --family uscis`): triggers on the
+sample's three tables say which receipts changed (`receipt_changes`, scripts/lib_receipt_changes.py), those are read by
+number, and a thirteenth of all of them beside. The day a receipt was last checked isn't kept in the index; a page reads
+it from the sample's table. `--family uscis` alone compares everything, by hand.
+
 A new layout of a table is written beside the old one, never over it, and stops while under 28 GB of the disk is free:
 the table (`--family uscis` for the receipts, which carries on where it stopped), then `--indexes`, then the release that
 reads it. Once that release has been live a day, `python3 scripts/shrink_search_file.py <the file>` says which replaced

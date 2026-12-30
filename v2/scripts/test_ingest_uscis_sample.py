@@ -282,6 +282,8 @@ def test_typed_load():
             rows = {r: int(db.scalar(f"SELECT count(*) FROM uscis_sample_cases WHERE receipt = '{r}' AND status = '{st}'"))
                     for r, st in (("LIN5590000001", "Case Was Approved"), ("LIN5590000002", "Case Was Received"))}
             check(code == 0 and rows == {"LIN5590000001": 1, "LIN5590000002": 1}, f"each typed or around row is put in place: {rows}")
+            check(int(db.scalar("SELECT count(*) FROM receipt_changes")) == 2,
+                  "and said to the case index's night run, as every writer's changes are")
             check(int(db.scalar("SELECT count(*) FROM sqlite_master WHERE name = 'uscis_sample_events'")) == 0 or
                   int(db.scalar("SELECT count(*) FROM uscis_sample_events")) == 0, "no move is recorded: the night's load does that")
             with open(os.path.join(folder, "typed-cases.csv"), "a") as f:

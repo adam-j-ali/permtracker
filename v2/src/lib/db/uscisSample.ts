@@ -457,6 +457,23 @@ export async function getCasesAround(receipt: string, span = 500): Promise<Sampl
   return got.map(caseRow);
 }
 
+/** A page of search results waits this long for the days, then shows without them. */
+const CHECKED_DAYS_MS = 1_500;
+
+/**
+ * The day the sample last checked each of a page's receipts, read by their numbers as the page is shown: the search's
+ * own copy of a receipt carries no day (scripts/lib_packed_receipts.py).
+ */
+export async function getCheckedDays(receipts: readonly string[]): Promise<Map<string, string>> {
+  if (receipts.length === 0) return new Map();
+  const got = await rows<{ receipt: string; checked_on: string }>(
+    `SELECT receipt, checked_on FROM uscis_sample_cases WHERE receipt IN (${receipts.map(() => "?").join(",")})`,
+    [...receipts],
+    { deadlineMs: CHECKED_DAYS_MS },
+  );
+  return new Map(got.map((r) => [r.receipt, r.checked_on]));
+}
+
 /** The neighbours seen changing status since a day, each once with the group it moved to last (the events' own key). */
 export async function getMovesAround(receipt: string, span: number, since: string): Promise<{ receipt: string; grp: string }[]> {
   const m = /^([A-Z]{3})(\d{10})$/.exec(receipt);

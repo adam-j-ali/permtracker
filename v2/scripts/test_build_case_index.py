@@ -23,6 +23,8 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import build_case_index as bci  # noqa: E402
+import lib_receipt_changes as receipts  # noqa: E402
+from lib_db import run_stmts, stmt  # noqa: E402
 import lib_search_changes as said  # noqa: E402
 import lib_packed_receipts as packed  # noqa: E402
 from lib_sqlite_shim import SplitSqlite  # noqa: E402
@@ -237,7 +239,7 @@ def check_first_build() -> SplitSqlite:
           ("2026-11-30", 1, "approved"))
     check("its received month as the month's first day, the day it moved, USCIS's words as printed",
           (u1["filed_on"], u1["moved_on"], u1["since_on"], u1["checked_on"], u1["status"], u1["form"], u1["sources"]),
-          ("2026-03-01", "2026-11-30", "2026-11-30", "2026-11-30", "Case Was Approved", "I-485", "sample"))
+          ("2026-03-01", "2026-11-30", "2026-11-30", None, "Case Was Approved", "I-485", "sample"))
     u2 = receipts[("uscis", "TST0000000002")]
     check("a month that isn't one is no received month, and an open receipt has no decision",
           (u2["filed_on"], u2["decided_on"], u2["is_final"], u2["moved_on"]), (None, None, 0, None))
@@ -893,6 +895,155 @@ def check_night_run() -> None:
         bci.today_et, bci.eastern_hour, bci.SLICE_ROWS, bci.ROTATION_NIGHTS = kept
 
 
+def said_receipts(db) -> list[str]:
+    return [r[0] for r in db.main.conn.execute("SELECT receipt FROM receipt_changes ORDER BY receipt")]
+
+
+def check_receipt_changes_said() -> None:
+    """What the sample's tables say to the night run: a change to what a row is made from, never the checked day alone."""
+    db = seeded()
+    m = db.main.conn
+    receipts.ensure(db)
+    receipts.ensure(db)  # a second time changes nothing
+
+    def after(sql: str, *args) -> list[str]:
+        m.execute("DELETE FROM receipt_changes")
+        m.execute(sql, args)
+        m.commit()
+        return said_receipts(db)
+
+    one = "TST0000000001"
+    check("checked again with the same answer isn't said",
+          after("UPDATE uscis_sample_cases SET checked_on = '2026-12-05' WHERE receipt = ?", one), [])
+    check("the same upsert the load makes isn't either", after(
+        "INSERT INTO uscis_sample_cases (receipt, grp, status, form, checked_on, since_on) VALUES (?, 'approved', "
+        "'Case Was Approved', 'I-485', '2026-12-06', '2026-11-30') ON CONFLICT(receipt) DO UPDATE SET grp = excluded.grp, "
+        "status = excluded.status, checked_on = excluded.checked_on, since_on = excluded.since_on", one), [])
+    for column in receipts.CASE_COLUMNS:
+        check(f"a new {column} is said once",
+              after(f"UPDATE uscis_sample_cases SET {column} = 'changed' WHERE receipt = ?", one), [one])
+    check("a receipt seen for the first time is said",
+          after("INSERT INTO uscis_sample_cases (receipt, status) VALUES ('TST0000000009', 'Case Was Received')"),
+          ["TST0000000009"])
+    check("and one deleted", after("DELETE FROM uscis_sample_cases WHERE receipt = ?", one), [one])
+    two = "TST0000000002"
+    check("a move written is said", after(
+        "INSERT OR IGNORE INTO uscis_sample_events (receipt, on_day, to_status) VALUES (?, '2026-12-01', 'x')", two), [two])
+    check("a move already there, ignored, isn't", after(
+        "INSERT OR IGNORE INTO uscis_sample_events (receipt, on_day, to_status) VALUES (?, '2026-12-01', 'x')", two), [])
+    check("a move corrected is said", after(
+        "UPDATE uscis_sample_events SET from_status = 'y' WHERE receipt = ? AND on_day = '2026-12-01'", two), [two])
+    check("a move's decided day, which no row reads, isn't", "decided_on" in receipts.EVENT_COLUMNS, False)
+    put = ("INSERT INTO uscis_sample_history (receipt, first_seen, status, usc_on, last_seen) VALUES (?, '2026-11-25', "
+           "?, ?, '2026-11-25')")
+    check("a history row that isn't the filing isn't said", after(put, two, "Case Was Approved", "2026-11-25"), [])
+    check("the filing's row is", after(put, two, "Case Was Received", "2026-11-20"), [two])
+    check("seen again, it isn't", after(
+        "UPDATE uscis_sample_history SET usc_on = usc_on, last_seen = '2026-12-09' WHERE receipt = ?", two), [])
+    check("another received day is", after(
+        "UPDATE uscis_sample_history SET usc_on = '2026-11-19' WHERE receipt = ? AND status = 'Case Was Received'", two), [two])
+    check("and its removal", after(
+        "DELETE FROM uscis_sample_history WHERE receipt = ? AND status = 'Case Was Received'", two), [two])
+
+    # A change and its saying are one commit: a request that fails part way leaves neither.
+    m.execute("DELETE FROM receipt_changes")
+    m.commit()
+    before = m.execute("SELECT status FROM uscis_sample_cases WHERE receipt = ?", [two]).fetchone()[0]
+    with contextlib.suppress(Exception):
+        run_stmts(db, [stmt("UPDATE uscis_sample_cases SET status = 'Case Was Denied' WHERE receipt = ?", [two]),
+                       stmt("INSERT INTO no_such_table VALUES (1)")], one_commit=True)
+    check("a load stopped part way leaves nothing changed and unsaid",
+          (m.execute("SELECT status FROM uscis_sample_cases WHERE receipt = ?", [two]).fetchone()[0], said_receipts(db)),
+          (before, []))
+
+
+def check_receipts_night() -> None:
+    """The receipts' night: the ones said read by key, a share of all of them, one said meanwhile kept for the next."""
+    db = seeded()
+    m = db.main.conn
+    m.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)")
+    kept = (bci.SLICE_ROWS, bci.ROTATION_NIGHTS, bci.WHOLE_CHUNK_SLICES, bci.RECEIPT_WHOLE_BUDGET_S, bci.run_cases)
+    bci.SLICE_ROWS, bci.ROTATION_NIGHTS = 2, 2
+
+    def night() -> None:
+        time.sleep(0.002)  # what's read is only what was said before the run started
+        run(db, "--nightly", "--family", "uscis")
+
+    def stored(receipt: str) -> str | None:
+        got = rows(db.search.conn, "uscis_receipts").get(("uscis", receipt))
+        return got and got["status"]
+
+    def quietly(sql: str) -> None:
+        for name in [n for t in receipts.TRIGGERS.values() for n in t]:
+            m.execute(f"DROP TRIGGER IF EXISTS {name}")
+        m.execute(sql)
+        m.commit()
+
+    try:
+        night()
+        check("the first night reads them all", sorted(k[1] for k in rows(db.search.conn, "uscis_receipts")),
+              ["IOE0000000021", "TST0000000001", "TST0000000002"])
+        written = last_run(db)
+        check("and says so under the receipts' own run", db.main.conn.execute(
+            "SELECT script FROM ingest_runs ORDER BY id DESC LIMIT 1").fetchone()[0], "build_case_index.py --family uscis")
+        m.execute("UPDATE uscis_sample_cases SET checked_on = '2026-12-09'")
+        m.commit()
+        night()
+        check("checked again only: nothing is written", last_run(db), ("ok", 0))
+
+        m.execute("UPDATE uscis_sample_cases SET status = 'Case Was Denied', grp = 'denied' WHERE receipt = 'TST0000000002'")
+        m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'IOE0000000021'")
+        m.commit()
+        bci.ROTATION_NIGHTS = 1000  # only the said ones can be found
+        night()
+        check("a said change and a said delete reach the index", (stored("TST0000000002"), stored("IOE0000000021")),
+              ("Case Was Denied", None))
+        check("and are taken off the list", said_receipts(db), [])
+
+        real = kept[4]
+
+        def while_reading(*a, **k):
+            time.sleep(0.002)
+            m.execute("UPDATE uscis_sample_cases SET form = 'I-765' WHERE receipt = 'TST0000000002'")
+            m.commit()
+            return real(*a, **k)
+
+        m.execute("UPDATE uscis_sample_cases SET form = 'I-130' WHERE receipt = 'TST0000000002'")
+        m.commit()
+        bci.run_cases = while_reading
+        night()
+        bci.run_cases = real
+        check("one said while the night reads stays for the next", said_receipts(db), ["TST0000000002"])
+
+        bci.ROTATION_NIGHTS = 2
+        night()
+        quietly("UPDATE uscis_sample_cases SET status = 'Case Was Approved' WHERE receipt = 'TST0000000002'")
+        for _ in range(bci.ROTATION_NIGHTS):
+            night()
+        check("a change nothing said is found within the rotation", stored("TST0000000002"), "Case Was Approved")
+
+        state = json.loads(m.execute("SELECT json FROM perm_docs WHERE key = ?", [bci.RECEIPT_STATE_KEY]).fetchone()[0])
+        state["rules"] = "older"
+        m.execute("UPDATE perm_docs SET json = ? WHERE key = ?", [json.dumps(state), bci.RECEIPT_STATE_KEY])
+        quietly("UPDATE uscis_sample_cases SET status = 'Case Was Received' WHERE receipt = 'TST0000000002'")
+        bci.ROTATION_NIGHTS, bci.WHOLE_CHUNK_SLICES, bci.RECEIPT_WHOLE_BUDGET_S = 1000, 1, -1
+        night()
+        check("a changed rule's whole read stops at its budget", stored("TST0000000002"), "Case Was Approved")
+        for _ in range(4):
+            night()
+        check("and goes on the next nights until all are read", stored("TST0000000002"), "Case Was Received")
+
+        bci.SLICE_ROWS = 2000
+        m.execute("UPDATE uscis_sample_cases SET form = 'I-90' WHERE receipt = 'TST0000000002'")
+        m.commit()
+        time.sleep(0.002)
+        run(db, "--family", "uscis")
+        check("a whole read by hand covers what was said", said_receipts(db), [])
+        check("the first night wrote rows", written[1] > 0, True)
+    finally:
+        bci.SLICE_ROWS, bci.ROTATION_NIGHTS, bci.WHOLE_CHUNK_SLICES, bci.RECEIPT_WHOLE_BUDGET_S, bci.run_cases = kept
+
+
 def main() -> int:
     db = check_first_build()
     check_second_build_writes_nothing(db)
@@ -914,6 +1065,8 @@ def main() -> int:
     check_failed_read_is_red()
     check_family_of()
     check_night_run()
+    check_receipt_changes_said()
+    check_receipts_night()
     print()
     if FAILURES:
         print(f"{len(FAILURES)} failure(s): {', '.join(FAILURES)}")

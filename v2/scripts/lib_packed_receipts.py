@@ -98,6 +98,9 @@ PACKED_COLUMNS: dict[str, str] = {
     "decided_seen": "INTEGER", "moved": "INTEGER", "since": "INTEGER", "checked": "INTEGER", "received": "INTEGER",
     "written": "INTEGER",
 }
+# The checked day's column stays (the site refuses a table without one it expects) and is never written: a page reads
+# that day from the sample's table (src/lib/search/checkedDays.ts).
+WRITTEN_COLUMNS = tuple(c for c in PACKED_COLUMNS if c != "checked")
 # What the view shows beside the words: the packed columns with no name of their own there.
 _BARE = tuple(c for c in PACKED_COLUMNS if c not in UNPACKED)
 
@@ -175,7 +178,7 @@ class Words:
 # ---------------------------------------------------------------------------
 
 def pack(row: Mapping, words: Words) -> tuple:
-    """A receipt's row (lib_case_index.receipt_row) as PACKED_COLUMNS."""
+    """A receipt's row (lib_case_index.receipt_row) as WRITTEN_COLUMNS."""
     receipt, block = row["case_number"], row["block"]
     if block and not receipt.startswith(block):
         raise ValueError(f"a receipt's block isn't how its number starts: {len(block)} characters")
@@ -184,7 +187,7 @@ def pack(row: Mapping, words: Words) -> tuple:
         return words.ids[name][row[name]] if row[name] else None
     return (receipt_number(receipt), word("status"), STATUS_GROUPS[row["status_group"]], row["is_final"], word("form"),
             word("kind"), len(block) if block else None, *(day_number(row[c]) for c in ("filed_on", "decided_on")),
-            row["decided_seen"], *(day_number(row[c]) for c in ("moved_on", "since_on", "checked_on", "received_on")),
+            row["decided_seen"], *(day_number(row[c]) for c in ("moved_on", "since_on", "received_on")),
             row["updated_at"] // 1000)
 
 
@@ -192,7 +195,7 @@ def upsert_stmts(rows: Sequence[Mapping], words: Words, per_stmt: int) -> list[d
     """The statements that write receipts, each new word's number first."""
     out = [words.add(name, word) for name in REACH
            for word in sorted({r[name] for r in rows if r[name]} - words.ids[name].keys())]
-    columns = list(PACKED_COLUMNS)
+    columns = list(WRITTEN_COLUMNS)
     mark = "(" + ",".join("?" * len(columns)) + ")"
     sets = ", ".join(f"{c} = excluded.{c}" for c in columns[1:])
     for i in range(0, len(rows), per_stmt):
