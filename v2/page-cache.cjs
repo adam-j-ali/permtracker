@@ -268,10 +268,11 @@ class PageCache extends FileSystemCache {
   /**
    * The newest page an earlier release drew here, dated so Next serves it once and draws this release's own behind it.
    *
-   * Next stamps a data answer with the running release's id, whatever release drew the data, and a browser that finds its
-   * own id there runs the data with its own scripts. The page's headers are added after that stamp, so its true id joins
-   * it, the two together match no browser, and each loads the whole page. The pieces a link pre-loads carry no headers of
-   * the page's, so they stay behind.
+   * Its data stays behind. A browser already on this release would read it with its own scripts, and it starts loading the
+   * scripts the data names BEFORE it checks whose data it is; that load fails, the tab remembers the failure, and the next
+   * page needing the same script breaks. So a data answer holds the earlier release's id alone, and the page's header says
+   * the same beside the id Next stamps on every answer: the two match no browser, and each loads the whole page. The
+   * pieces a link pre-loads carry no headers of the page's, so they stay behind too.
    */
   async handedOn(key) {
     if (!allListed) return null;
@@ -285,11 +286,12 @@ class PageCache extends FileSystemCache {
     if (!newest) return null;
     const { entry, build: drawnBy } = newest;
     const headers = { ...entry.value.headers, [NEXT_NAV_DEPLOYMENT_ID_HEADER]: drawnBy.deployment };
+    const rscData = Buffer.from(`0:${JSON.stringify({ b: drawnBy.deployment })}\n`);
     const stale = now() - entry.cacheControl.revalidate * 1000 - 1;
     return {
       ...entry,
       lastModified: Math.min(entry.lastModified, stale),
-      value: { ...entry.value, headers, segmentData: undefined },
+      value: { ...entry.value, headers, rscData, segmentData: undefined },
     };
   }
 

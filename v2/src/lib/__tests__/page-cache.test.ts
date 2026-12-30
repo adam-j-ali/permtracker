@@ -167,6 +167,8 @@ describe("a page an earlier release drew", () => {
     // Next adds these after its own stamp: a browser running release 2 sees both ids and loads the page whole.
     expect(page?.value?.headers).toEqual({ ...HEADERS, "x-nextjs-deployment-id": "release-1" });
     expect(page?.value?.segmentData).toBeUndefined();
+    // Its data names no script: a browser starts loading those before it checks whose they are, and remembers a failure.
+    expect(String(page?.value?.rscData)).toBe('0:{"b":"release-1"}\n');
     await save(cache(next), { ...ENTRIES.APP_PAGE, html: "redrawn" });
     expect((await read(cache(next)))?.value).toMatchObject({ html: "redrawn", headers: HEADERS });
     expect((await read(cache()))?.value?.html).toBe(ENTRIES.APP_PAGE.html);
