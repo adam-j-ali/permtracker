@@ -9,6 +9,16 @@
 # repair is logged to health/repairs.log, which the health report counts and the
 # morning email shows.
 #
+# A write lock sqld will never give up is restarted at the first failed write
+# check, not the third (Dec 30 2026: its writers spun for 19 minutes). The signs,
+# measured that morning over the two minutes between runs: about one processor
+# busy (75 to 108%, against 5 to 12% on a quiet one) while almost nothing
+# reaches the disk (0.2 MB a minute, against 80 to 140 MB while a load writes).
+# The main database only: nothing on the site writes to the LCA one, and its
+# long index builds look the same.
+# Before any database restart, health/db-restarts.log gets what was running, by
+# unit name alone, never a command line.
+#
 # While a deploy runs, the web copies and nginx are not checked: the deploy
 # starts, warms and checks its own copies and rolls back on a failure, and its
 # warm-up can fill the app for a few minutes. On Oct 3 2026 at 3:16 PM EDT a
@@ -25,7 +35,10 @@ H=/srv/permtracker/health
 mkdir -p /run/permtracker
 STATE=/run/permtracker/watchdog.state
 LOG=$H/repairs.log
+RAN=$H/db-restarts.log
 now=$(date +%s)
+SPIN_CPU_PCT=60
+SPIN_WRITE_MB_MIN=10
 
 declare -A fails last
 # shellcheck disable=SC1090
@@ -62,6 +75,34 @@ tunnel_ok() { curl -sf -m 5 http://127.0.0.1:20241/ready >/dev/null; }
 deploying=0
 if [ -f "$H/deploying" ] && [ $(( now - $(stat -c %Y "$H/deploying") )) -lt 1200 ]; then deploying=1; fi
 
+# The main database's processor share and megabytes written a minute since the
+# last run, empty when it restarted in between or the runs are too far apart.
+db_pct='' db_mb=''
+measure_db() {
+  local pid cpu wb dt
+  pid=$(systemctl show permtracker-db -p MainPID --value)
+  cpu=$(systemctl show permtracker-db -p CPUUsageNSec --value)
+  wb=$(sed -n 's/^write_bytes: //p' "/proc/$pid/io" 2>/dev/null)
+  [[ $pid =~ ^[1-9][0-9]*$ && $cpu =~ ^[0-9]+$ && $wb =~ ^[0-9]+$ ]] || return 0
+  dt=$(( now - ${seen_t:-0} ))
+  if [ "${seen_pid:-}" = "$pid" ] && [ "$dt" -ge 60 ] && [ "$dt" -le 600 ]; then
+    db_pct=$(( (cpu - seen_cpu) / (dt * 10000000) ))
+    db_mb=$(( (wb - seen_wb) * 60 / dt / 1048576 ))
+  fi
+  seen_pid=$pid seen_cpu=$cpu seen_wb=$wb seen_t=$now
+}
+spinning() { [ -n "$db_pct" ] && [ "$db_pct" -gt "$SPIN_CPU_PCT" ] && [ "$db_mb" -lt "$SPIN_WRITE_MB_MIN" ]; }
+
+# The units running, and the ones connected to a database's port.
+what_ran() { # name, port
+  local pid
+  echo "$(date -u +%FT%TZ) $1: main database ${db_pct:-?}% of a processor, ${db_mb:-?} MB written a minute"
+  systemctl list-units --type=service --state=activating,running --plain --no-legend 'permtracker-*' | awk '{print "  running " $1}'
+  for pid in $(ss -Htnp state established "( dport = :$2 )" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+    sed -n 's#^0::.*/#  connected #p' "/proc/$pid/cgroup" 2>/dev/null
+  done | sort | uniq -c
+}
+
 note() { # name, passed?
   if [ "$2" = 1 ]; then fails[$1]=0; else fails[$1]=$(( ${fails[$1]:-0} + 1 )); fi
 }
@@ -72,6 +113,7 @@ check_db() { # name, port
   # Only when reads answer: a database that is down entirely is the read check's case.
   if [ "${fails[$n]}" = 0 ]; then db_write_ok "$p" && note "${n}_write" 1 || note "${n}_write" 0; else fails[${n}_write]=0; fi
 }
+measure_db
 check_db db 8080
 lca_on=0
 systemctl is-enabled --quiet permtracker-db-lca && lca_on=1
@@ -94,12 +136,22 @@ if systemctl is-enabled --quiet cloudflared; then tunnel_ok && note tunnel 1 || 
 # turns no visitor away, and the loaders' long writes hold it on purpose. On
 # Oct 26 2026 a planned 320-second index build held it, three checks failed,
 # and the restart killed the build. Its read check keeps the usual three.
-need() { case "$1" in db_lca_write) echo 30 ;; *) echo 3 ;; esac; }
+need() {
+  case "$1" in
+    db_lca_write) echo 30 ;;
+    db_write) if spinning; then echo 1; else echo 3; fi ;;
+    *) echo 3 ;;
+  esac
+}
 
 repair() { # name, unit
   local n=$1 unit=$2
   [ "${fails[$n]:-0}" -ge "$(need "$n")" ] || return 0
   if [ $(( now - ${last[$n]:-0} )) -lt 1800 ]; then return 0; fi
+  case "$n" in
+    db|db_write) what_ran "$n" 8080 >> "$RAN" 2>/dev/null || true ;;
+    db_lca|db_lca_write) what_ran "$n" 8082 >> "$RAN" 2>/dev/null || true ;;
+  esac
   systemctl restart "$unit"
   echo "$(date -u +%FT%TZ) $n: restarted $unit after ${fails[$n]} failed checks" >> "$LOG" 2>/dev/null || true
   last[$n]=$now; fails[$n]=0
@@ -129,4 +181,8 @@ if [ -f "$LOG" ]; then
   rm -f "$LOG.tmp"
   chmod 644 "$LOG" 2>/dev/null || true
 fi
-{ declare -p fails; declare -p last; } > "$STATE"
+if [ -f "$RAN" ]; then
+  tail -n 300 "$RAN" > "$RAN.tmp" 2>/dev/null && mv "$RAN.tmp" "$RAN"
+  chmod 644 "$RAN" 2>/dev/null || true
+fi
+{ declare -p fails; declare -p last; declare -p seen_pid seen_cpu seen_wb seen_t 2>/dev/null; } > "$STATE"
