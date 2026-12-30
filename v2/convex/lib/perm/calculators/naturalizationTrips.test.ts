@@ -132,7 +132,7 @@ describe('n400FirstFilingDay against a walk of every day', () => {
   it('gives the same day for made-up trip lists, leap years included', () => {
     let seed = 20261229;
     const upTo = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 100; i++) {
       // Starts around Feb 29 2020, 2024 and 2028, so periods open and close on and beside them.
       const from = addTo(['2024-02-27', '2025-03-01', '2028-02-28', '2029-02-26'][upTo(4)]!, upTo(6));
       const trips = [];

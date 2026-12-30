@@ -204,6 +204,12 @@ jobs:
               console.log("::error::this part ran fewer than 1,000 tests; the shard split or the include globs are wrong");
               process.exit(1);
             }
+            // The slowest, so one that creeps toward its time limit is seen before it stops a release.
+            const slow = r.testResults
+              .flatMap((f) => f.assertionResults.map((t) => ({ ms: Math.round(t.duration ?? 0), name: `${f.name.split("/v2/")[1]}: ${t.title}` })))
+              .sort((a, b) => b.ms - a.ms)
+              .slice(0, 8);
+            for (const t of slow) console.log(`${t.ms} ms  ${t.name}`);
           '
 
   # The one check branch protection requires, under the name it has always had.

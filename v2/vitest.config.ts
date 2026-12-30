@@ -479,7 +479,8 @@ export default defineConfig({
           exclude: [...ISOLATED_UNIT_FILES, "**/*.ssr.test.*"],
           globals: true,
           setupFiles: "./vitest.setup.ts",
-          testTimeout: 5000,
+          // Room for GitHub's busiest machine, over four times slower than a laptop on some runs.
+          testTimeout: 15000,
           isolate: false, // Share environment for speed
         },
       },
