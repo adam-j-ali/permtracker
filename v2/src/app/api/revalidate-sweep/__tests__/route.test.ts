@@ -13,8 +13,8 @@ vi.setConfig({ testTimeout: 30_000 });
  * guard that re-derives the list from every page reading a sweep-written figure.
  */
 
-const revalidatePath = vi.fn();
-vi.mock("next/cache", () => ({ revalidatePath, revalidateTag: vi.fn() }));
+const refreshPage = vi.fn();
+vi.mock("@/lib/refreshPages", () => ({ refreshPage }));
 const writeBoardDoc = vi.fn();
 vi.mock("@/lib/db/board", () => ({ writeBoardDoc: () => writeBoardDoc() }));
 const getFilingsByDay = vi.fn();
@@ -35,7 +35,7 @@ const post = (secret: string | null = SECRET) =>
   });
 
 beforeEach(() => {
-  revalidatePath.mockReset();
+  refreshPage.mockReset();
   writeBoardDoc.mockReset().mockResolvedValue({ perm: null, pwd: null, computedAt: 1 });
   getFilingsByDay.mockReset().mockResolvedValue({
     programs: { pwd: { days: [wageDay("2026-08-03", 0), wageDay("2026-10-05", 2), wageDay("2026-10-06", 1), wageDay("2026-11-02", 5)] } },
@@ -49,14 +49,14 @@ describe("POST /api/revalidate-sweep", () => {
     expect((await POST(post("wrong"))).status).toBe(403);
     delete process.env.REVALIDATE_SECRET;
     expect((await POST(post(null))).status).toBe(403);
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refreshPage).not.toHaveBeenCalled();
     expect(writeBoardDoc).not.toHaveBeenCalled();
   });
 
   it("saves the board before it expires the pages that read it", async () => {
     const order: string[] = [];
     writeBoardDoc.mockImplementation(async () => void order.push("board"));
-    revalidatePath.mockImplementation(() => void order.push("expire"));
+    refreshPage.mockImplementation(() => void order.push("expire"));
     const body = await (await POST(post())).json();
     expect(body.board).toBe("saved");
     expect(order[0]).toBe("board");
@@ -67,8 +67,8 @@ describe("POST /api/revalidate-sweep", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const body = await (await POST(post())).json();
     expect(body.board).toBe("failed");
-    expect(revalidatePath).toHaveBeenCalledTimes(body.revalidated);
-    for (const p of SWEEP_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
+    expect(refreshPage).toHaveBeenCalledTimes(body.revalidated);
+    for (const p of SWEEP_PAGES) expect(refreshPage).toHaveBeenCalledWith(p);
     expect(errors).toHaveBeenCalledWith("[revalidate-sweep] the board didn't save", expect.any(Error));
     errors.mockRestore();
   });
@@ -77,17 +77,17 @@ describe("POST /api/revalidate-sweep", () => {
     const { paths } = (await (await POST(post())).json()) as { paths: string[] };
     const stages = paths.filter((p) => p.startsWith("/perm-rfi-audit/"));
     expect(stages.sort()).toEqual(reviewStages().map(({ slug }) => `/perm-rfi-audit/${slug}`).sort());
-    for (const path of stages) expect(revalidatePath).toHaveBeenCalledWith(path);
+    for (const path of stages) expect(refreshPage).toHaveBeenCalledWith(path);
   });
 
   it("expires each wage-request month with a request waiting, and carries on when the months can't be read", async () => {
     const months = async () => ((await (await POST(post())).json()) as { paths: string[] }).paths.filter((p) => p.startsWith("/pwd-cases/"));
     expect(await months()).toEqual(["/pwd-cases/2026-11", "/pwd-cases/2026-10"]);
-    expect(revalidatePath).toHaveBeenCalledWith("/pwd-cases/2026-10");
+    expect(refreshPage).toHaveBeenCalledWith("/pwd-cases/2026-10");
     getFilingsByDay.mockRejectedValue(new Error("database down"));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await months()).toEqual([]);
-    expect(revalidatePath).toHaveBeenCalledWith("/pwd-cases");
+    expect(refreshPage).toHaveBeenCalledWith("/pwd-cases");
     errors.mockRestore();
   });
 
@@ -95,10 +95,10 @@ describe("POST /api/revalidate-sweep", () => {
     const res = await POST(post());
     expect(res.status).toBe(200);
     const body = (await res.json()) as { revalidated: number; paths: string[]; unlisted: string[] };
-    expect(revalidatePath).toHaveBeenCalledTimes(body.revalidated);
-    for (const call of revalidatePath.mock.calls) expect(call).toHaveLength(1);
+    expect(refreshPage).toHaveBeenCalledTimes(body.revalidated);
+    for (const call of refreshPage.mock.calls) expect(call).toHaveLength(1);
     for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(p).not.toContain("[");
-    for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(revalidatePath).toHaveBeenCalledWith(p);
+    for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(refreshPage).toHaveBeenCalledWith(p);
     // The articles go in `paths` beside the pages (IndexNow, Cloudflare's purge); the embeds and badges don't.
     const articles = body.paths.filter((p) => !(SWEEP_PAGES as readonly string[]).includes(p) && !p.startsWith("/pwd-cases/"));
     expect(articles).toContain("/guides/perm-vs-niw");

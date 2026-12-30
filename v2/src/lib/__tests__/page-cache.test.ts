@@ -60,6 +60,16 @@ function cache({ copy = "blue", build = 1, env = {} }: Release = {}): Cache {
 const save = (from: Cache, data: object | null = ENTRIES.APP_PAGE, k = key("APP_PAGE")) => from.set(k, data, { ...CTX, cacheControl: CACHE_CONTROL });
 const read = (from: Cache, k = key("APP_PAGE")) => from.get(k, { ...CTX, kind: "APP_PAGE" });
 const soon = () => new Promise((done) => setTimeout(done, 5));
+const isOld = (page: Entry | null) => page!.lastModified! + CACHE_CONTROL.revalidate * 1000 < performance.timeOrigin + performance.now();
+/** What a restart loses: the pages in memory and Next's own list of refreshes. */
+const restart = () => {
+  load("next/dist/server/lib/incremental-cache/tags-manifest.external").tagsManifest.clear();
+  NextCache.memoryCache = undefined;
+};
+const later = (minutes: number) => {
+  const real = performance.now.bind(performance);
+  return vi.spyOn(performance, "now").mockImplementation(() => real() + minutes * 60_000);
+};
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "page-cache-"));
@@ -95,11 +105,8 @@ describe("the packed page cache", () => {
   });
 
   it("remembers a refresh after the copy restarts, for a drawn page and for one the build wrote", async () => {
-    // What a restart loses: the pages in memory and Next's own list of refreshes.
     const restarted = (): Cache => {
-      const { tagsManifest } = load("next/dist/server/lib/incremental-cache/tags-manifest.external");
-      tagsManifest.clear();
-      NextCache.memoryCache = undefined;
+      restart();
       return cache();
     };
     await save(cache());
@@ -221,15 +228,15 @@ describe("a page an earlier release drew", () => {
     await save(cache());
     fs.writeFileSync(path.join(kept, "refreshed"), "a file where the folder goes");
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
-    const later = cache(next);
-    await save(later, ENTRIES.APP_PAGE, key("APP_PAGE", "/perm-employers/own"));
+    const release2 = cache(next);
+    await save(release2, ENTRIES.APP_PAGE, key("APP_PAGE", "/perm-employers/own"));
     await soon();
-    await later.revalidateTag(TAG);
+    await release2.revalidateTag(TAG);
     expect(said).toHaveBeenCalledOnce();
     said.mockRestore();
-    expect(await read(later, key("APP_PAGE", "/perm-employers/own"))).toBeNull();
+    expect(await read(release2, key("APP_PAGE", "/perm-employers/own"))).toBeNull();
     fs.rmSync(path.join(kept, "refreshed"));
-    expect(await read(later)).toBeNull();
+    expect(await read(release2)).toBeNull();
   });
 
   it("is still shown when another page was refreshed", async () => {
@@ -249,10 +256,9 @@ describe("a page an earlier release drew", () => {
 
   it("isn't shown after three days", async () => {
     await save(cache());
-    const real = performance.now.bind(performance);
-    const later = vi.spyOn(performance, "now").mockImplementation(() => real() + 3 * 86_400_000 + 60_000);
+    const days = later(3 * 24 * 60 + 1);
     expect(await read(cache(next))).toBeNull();
-    later.mockRestore();
+    days.mockRestore();
     expect(await read(cache(next))).not.toBeNull();
   });
 
@@ -260,5 +266,76 @@ describe("a page an earlier release drew", () => {
     await save(cache());
     await save(cache(next), null);
     expect(files(kept)).toEqual([]);
+  });
+});
+
+describe("a gentle refresh", () => {
+  const MAX = { expire: 31_536_000 };
+  const own: Release = { copy: "green", build: 2 };
+  afterEach(() => void vi.restoreAllMocks());
+
+  it.each([
+    ["running", () => {}],
+    ["restarted", restart],
+  ])("shows the kept page once more for an hour, then the new one, on a copy that is %s", async (_, before) => {
+    await save(cache());
+    await soon();
+    await cache().revalidateTag(TAG, MAX);
+    before();
+    const page = await read(cache());
+    expect(page?.value?.html).toBe(ENTRIES.APP_PAGE.html);
+    expect(isOld(page)).toBe(true);
+    // Refreshed again and again, the hour still runs from the first one.
+    const nearly = later(50);
+    await cache().revalidateTag(TAG, MAX);
+    expect(await read(cache())).not.toBeNull();
+    nearly.mockRestore();
+    later(61);
+    expect(await read(cache())).toBeNull();
+  });
+
+  it("never throws away the page drawn after it", async () => {
+    await save(cache());
+    await soon();
+    await cache().revalidateTag(TAG, MAX);
+    await soon();
+    await save(cache(), { ...ENTRIES.APP_PAGE, html: "redrawn" });
+    const page = await read(cache());
+    expect(isOld(page)).toBe(false);
+    later(45);
+    expect((await read(cache()))?.value?.html).toBe("redrawn");
+  });
+
+  it.each([
+    ["running", () => {}],
+    ["restarted", restart],
+  ])("never brings back a page refreshed for good before it, on a copy that is %s", async (_, before) => {
+    await save(cache());
+    await soon();
+    await cache().revalidateTag(TAG);
+    await soon();
+    await cache().revalidateTag(TAG, MAX);
+    before();
+    expect(await read(cache())).toBeNull();
+    expect(await read(cache(own))).toBeNull();
+  });
+
+  it("never brings back a read kept from before a refresh for good, which only Next's own list knows of", async () => {
+    const { areTagsExpired } = load("next/dist/server/lib/incremental-cache/tags-manifest.external");
+    const readAt = performance.timeOrigin + performance.now();
+    await soon();
+    await cache().revalidateTag(TAG);
+    await cache().revalidateTag(TAG, MAX);
+    await soon();
+    expect(areTagsExpired([TAG], readAt)).toBe(true);
+  });
+
+  it("lets an earlier release's page be shown for the same hour", async () => {
+    await save(cache());
+    await soon();
+    await cache().revalidateTag(TAG, MAX);
+    expect((await read(cache(own)))?.value?.headers).toMatchObject({ "x-nextjs-deployment-id": "release-1" });
+    later(61);
+    expect(await read(cache(own))).toBeNull();
   });
 });

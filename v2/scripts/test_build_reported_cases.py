@@ -761,11 +761,11 @@ def refreshes_owed(check) -> None:
     lib_db.record_run = lambda db, script, **kw: runs.append(kw["status"])
     ten_minutes = argparse.Namespace(from_convex=False, if_shared_changed=True, dry_run=False, force=False)
     try:
-        check(b.refresh_pages(db, ["SFV"], ["mumbai"]) == ("the pages weren't refreshed; the next run asks again", False), "a failed refresh is owed, not yet red")
+        check(b.refresh_pages(db, ["SFV"], ["mumbai"], own=True) == ("the pages weren't refreshed; the next run asks again", False), "a failed refresh is owed, not yet red")
         start = real[4]()
         b.time.time = lambda: start + b.OWED_RED_SECONDS
         check(b.build(ten_minutes) == 1 and runs == ["failed"], "with nothing changed, the next run asks again, and ends red once an hour old")
-        check(asked[1] == {"offices": ["SFV"], "posts": ["mumbai"]}, f"for the same pages: {asked[1]}")
+        check(asked[1] == {"offices": ["SFV"], "posts": ["mumbai"], "built": False}, f"for the same pages, still gone at once: {asked[1]}")
         check(b.build(ten_minutes) == 0 and runs == ["failed", "ok"] and lib_db.read_doc(db, b.OWED_DOC) == {}, "and the debt goes once a call succeeds")
         check(b.build(ten_minutes) == 0 and len(asked) == 3 and len(runs) == 2, "after which an unchanged run asks nothing")
         # A whole build owes what it couldn't refresh the same way.
@@ -810,7 +810,8 @@ def unchanged_inputs(check) -> None:
 
     real = (lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time)
     lib_db.record_run = lambda db, script, **kw: runs.append((kw["status"], kw["rows_written"]))
-    lib_policy_feed.expire_policy_page = lambda *a, **k: True
+    kept_to_show = []
+    lib_policy_feed.expire_policy_page = lambda log, route, body: kept_to_show.append(body["built"]) or True
     b.read_convex, b.time.time = (lambda: json.loads(json.dumps(shared))), lambda: now
     whole = argparse.Namespace(from_convex=True, if_shared_changed=False, dry_run=False, force=False)
     ten_minutes = argparse.Namespace(from_convex=False, if_shared_changed=True, dry_run=False, force=False)
@@ -829,6 +830,7 @@ def unchanged_inputs(check) -> None:
 
         db.execute("UPDATE community_case_reports SET transfer_date = '2026-09-30' WHERE row_no = 2")
         check(b.build(whole) == 0 and runs[-1] == ("ok", 3), "one changed row builds")
+        check(kept_to_show[-1] is True, "and its pages are shown while they're drawn again")
         changed = stored(db)
         fresh = database([rows[0], {**rows[1], "transfer_date": "2026-09-30"}])
         lib_db.Database = lambda: fresh
@@ -843,6 +845,7 @@ def unchanged_inputs(check) -> None:
         check(b.build(ten_minutes) == 0 and len(runs) == before + 1, "one made private is built")
         del shared["timelines"][1]
         check(b.build(ten_minutes) == 0 and len(runs) == before + 2 and runs[-1] == ("ok", 3), "and so is one deleted")
+        check(kept_to_show[-3:] == [False] * 3, f"each time the pages from before are gone at once: {kept_to_show}")
     finally:
         lib_db.Database, lib_db.record_run, b.read_convex, lib_policy_feed.expire_policy_page, b.time.time = real
 

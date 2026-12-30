@@ -15,6 +15,8 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
+const refreshPage = vi.fn();
+vi.mock("@/lib/refreshPages", () => ({ refreshPage }));
 
 const { POST } = await import("../route");
 const { FIXED_PAGES, LIST_PAGES, TIMELINE_PAGES, MAX_OFFICES } = await import("../paths");
@@ -34,6 +36,7 @@ const post = (body: unknown, secret: string | null = SECRET) =>
 
 beforeEach(() => {
   revalidatePath.mockReset();
+  refreshPage.mockReset();
   process.env.REVALIDATE_SECRET = SECRET;
 });
 
@@ -54,6 +57,16 @@ describe("POST /api/revalidate-timelines", () => {
       "/i485-by-field-office/hartford-connecticut",
       "/i485-by-field-office/boston-massachusetts",
     ]);
+  });
+
+  it("keeps the pages to show only when the hourly build asks: what a person took down is gone at once", async () => {
+    await POST(post({ offices: ["HAR"], built: true }));
+    expect(refreshPage.mock.calls.map((c) => c[0])).toEqual([...FIXED_PAGES, "/i485-by-field-office/hartford-connecticut"]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+    refreshPage.mockReset();
+    for (const built of [undefined, false, "true", 1]) await POST(post({ offices: ["HAR"], built }));
+    expect(refreshPage).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledTimes(4 * (FIXED_PAGES.length + 1));
   });
 
   it("refreshes the page of a form named by its key, and no page for one it doesn't know", async () => {

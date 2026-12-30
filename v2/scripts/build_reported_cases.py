@@ -990,22 +990,25 @@ OWED_DOC = "reported_cases_owed"
 OWED_RED_SECONDS = 3600
 
 
-def refresh_pages(db, offices: list[str], posts: list[str]) -> tuple[str, bool]:
-    """Ask the site to refresh the pages the list is on, with these offices' and consulates' and any still owed. What to
-    note, and whether the debt is old enough that the run must end red."""
+def refresh_pages(db, offices: list[str], posts: list[str], own: bool) -> tuple[str, bool]:
+    """Ask the site to refresh the pages the list is on, with these offices' and consulates' and any still owed. `own`:
+    somebody shared, changed or took back a timeline on the site since the last build, so the pages from before are gone
+    at once; otherwise each is shown while the new one is drawn (the route's `built`). What to note, and whether the debt
+    is old enough that the run must end red."""
     from itertools import zip_longest
     from lib_db import read_doc, write_doc
     from lib_policy_feed import expire_policy_page
     owed = read_doc(db, OWED_DOC) or {}
     offices = sorted({*offices, *owed.get("offices", [])})
     posts = sorted({*posts, *owed.get("posts", [])})
+    own = own or bool(owed) and owed.get("own", True)
     since = owed.get("since") or int(time.time())
     # Written first, so a run stopped partway still owes it.
-    write_doc(db, OWED_DOC, {"since": since, "offices": offices, "posts": posts})
+    write_doc(db, OWED_DOC, {"since": since, "offices": offices, "posts": posts, "own": own})
     ok = True
     # One call unless more offices or consulates moved than the route takes in one (MAX_OFFICES, MAX_POSTS).
     for o, p in zip_longest(chunks(offices, 120), chunks(posts, 200), fillvalue=[]):
-        ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p}) is not False and ok
+        ok = expire_policy_page(print, route="/api/revalidate-timelines", body={"offices": o, "posts": p, "built": not own}) is not False and ok
     if not ok:
         return "the pages weren't refreshed; the next run asks again", time.time() - since >= OWED_RED_SECONDS
     write_doc(db, OWED_DOC, {})
@@ -1049,7 +1052,7 @@ def nothing_to_build(db, started: float, line: str | None) -> int:
     note, late = "nothing it reads changed since the last build", False
     owed = read_doc(db, OWED_DOC)
     if owed:
-        note, late = refresh_pages(db, [], [])
+        note, late = refresh_pages(db, [], [], own=False)
     if line is not None:
         stamp(db, line)
     if owed or line is not None:
@@ -1143,7 +1146,7 @@ def build(a: argparse.Namespace) -> int:
         posts = refreshed_posts(moved, bodies)
         late = False
         if changed.anything or offices or moved or read_doc(db, OWED_DOC):
-            note, late = refresh_pages(db, offices, posts)
+            note, late = refresh_pages(db, offices, posts, own=shared is None or digest != last.get("digest"))
             notes.append(note)
         write_doc(db, SHARED_DOC, {**read, "inputs": inputs, "line": line})
         record_run(db, SCRIPT, status="failed" if late else "ok", rows_written=len(cases), note="; ".join(notes), started_at=started)

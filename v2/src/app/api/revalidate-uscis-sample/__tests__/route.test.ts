@@ -12,6 +12,8 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag: vi.fn() }));
+const refreshPage = vi.fn();
+vi.mock("@/lib/refreshPages", () => ({ refreshPage }));
 
 const forgetDecisions = vi.fn();
 vi.mock("@/lib/db/uscisDecisions", () => ({ forgetDecisions }));
@@ -33,6 +35,7 @@ const READS = either(modules("lib/db/uscisSample"), source(/\bget(WeeklyWaits|Op
 
 beforeEach(() => {
   revalidatePath.mockReset();
+  refreshPage.mockReset();
   forgetDecisions.mockReset();
   process.env.REVALIDATE_SECRET = SECRET;
 });
@@ -48,11 +51,12 @@ describe("POST /api/revalidate-uscis-sample", () => {
 
   it("expires every listed page, and every family as pages", async () => {
     expect((await POST(post())).status).toBe(200);
-    for (const p of USCIS_SAMPLE_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
-    for (const f of USCIS_SAMPLE_PAGE_FAMILIES) expect(revalidatePath).toHaveBeenCalledWith(f, "page");
-    expect(revalidatePath).toHaveBeenCalledTimes(USCIS_SAMPLE_PAGES.length + USCIS_SAMPLE_PAGE_FAMILIES.length);
+    for (const p of USCIS_SAMPLE_PAGES) expect(refreshPage).toHaveBeenCalledWith(p);
+    for (const f of USCIS_SAMPLE_PAGE_FAMILIES) expect(refreshPage).toHaveBeenCalledWith(f, { file: true });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refreshPage).toHaveBeenCalledTimes(USCIS_SAMPLE_PAGES.length + USCIS_SAMPLE_PAGE_FAMILIES.length);
     // The pages are drawn from the new documents, never from the ones this copy still holds.
-    expect(forgetDecisions.mock.invocationCallOrder[0]!).toBeLessThan(revalidatePath.mock.invocationCallOrder[0]!);
+    expect(forgetDecisions.mock.invocationCallOrder[0]!).toBeLessThan(refreshPage.mock.invocationCallOrder[0]!);
   });
 
   it("an asked block's load expires its own pages and nothing else, and refuses any other path", async () => {

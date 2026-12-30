@@ -8,7 +8,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   usePathname: () => "/",
 }));
 
-import { isStale, POLL_MS, RefreshWhenStale, STALE_AFTER_MS } from "../refresh-when-stale";
+import { ASK_AGAIN_MS, isStale, POLL_MS, RefreshWhenStale, STALE_AFTER_MS } from "../refresh-when-stale";
 
 let visibility: DocumentVisibilityState = "visible";
 /** What /api/sweep-stamp answers: the sweep's finish time. */
@@ -105,8 +105,11 @@ describe("RefreshWhenStale", () => {
     stamp = 2000;
     await settle(POLL_MS);
     expect(refresh).toHaveBeenCalledTimes(1);
+    // The first answer may be the copy from before, so it asks once more.
+    await settle(ASK_AGAIN_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
     await settle(POLL_MS);
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it("asks nothing while the page is hidden", async () => {

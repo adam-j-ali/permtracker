@@ -8,7 +8,8 @@
  * code and consulates by the site's key; each is looked up in the site's own list and only its page is refreshed, so
  * nothing here can be aimed at another page or expire the whole family. One the list doesn't hold is skipped and named
  * in the answer.
- * `revalidatePath` marks each page stale; the next visitor pays for one render.
+ * What a person removed is gone at once (`revalidatePath`). The hourly build says `built`, and its pages keep showing
+ * their last copy while the first visit has the new one drawn (`refreshPage`).
  */
 
 import { revalidatePath } from "next/cache";
@@ -19,6 +20,7 @@ import { FORM_TIMELINES, formTimeline } from "@convex/lib/formTimeline";
 import { postPage } from "@/lib/consular/postCountries";
 import { isPostPage } from "@/lib/consular/postNamed";
 import { dropEdgeCopies } from "@/lib/edgePurge";
+import { refreshPage } from "@/lib/refreshPages";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
 import { officeByCode } from "@/lib/uscisOffices";
@@ -43,7 +45,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Expected { forms: string[] }" }, { status: 400 });
   }
 
-  for (const path of FIXED_PAGES) revalidatePath(path);
+  const refresh = (body as { built?: unknown } | null)?.built === true ? refreshPage : revalidatePath;
+  for (const path of FIXED_PAGES) refresh(path);
   const refreshed: string[] = [...FIXED_PAGES];
   const unknown: string[] = [];
   for (const code of new Set(named as string[])) {
@@ -53,7 +56,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       continue;
     }
     const path = `${OFFICE_PAGES}/${office.slug}`;
-    revalidatePath(path);
+    refresh(path);
     refreshed.push(path);
   }
   // A consulate by its page's address, or State's other spelling of it: only a post with a page is refreshed.
@@ -63,7 +66,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       continue;
     }
     const path = `${POST_PAGES}/${slug}`;
-    revalidatePath(path);
+    refresh(path);
     refreshed.push(path);
   }
   // The page listing a form shared on its own.
@@ -74,7 +77,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       continue;
     }
     const path = `/uscis-processing-times/${form.toLowerCase()}`;
-    revalidatePath(path);
+    refresh(path);
     refreshed.push(path);
   }
   await dropEdgeCopies(request, refreshed);

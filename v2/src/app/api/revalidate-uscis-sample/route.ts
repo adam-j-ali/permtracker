@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 
 import { BLOCK_PATHS_MAX, blockPagePath, USCIS_SAMPLE_PAGE_FAMILIES, USCIS_SAMPLE_PAGES } from "./paths";
 import { forgetDecisions } from "@/lib/db/uscisDecisions";
+import { refreshPage } from "@/lib/refreshPages";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -34,11 +35,12 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
     const unique = [...new Set(paths)];
+    // Someone asked for these blocks and is on their way to read them: never the copy from before.
     for (const path of unique) revalidatePath(path);
     return NextResponse.json({ revalidated: unique.length, paths: unique, now: Date.now() });
   }
   forgetDecisions();
-  for (const path of USCIS_SAMPLE_PAGES) revalidatePath(path);
-  for (const family of USCIS_SAMPLE_PAGE_FAMILIES) revalidatePath(family, "page");
+  for (const path of USCIS_SAMPLE_PAGES) refreshPage(path);
+  for (const family of USCIS_SAMPLE_PAGE_FAMILIES) refreshPage(family, { file: true });
   return NextResponse.json({ revalidated: USCIS_SAMPLE_PAGES.length + USCIS_SAMPLE_PAGE_FAMILIES.length, now: Date.now() });
 }

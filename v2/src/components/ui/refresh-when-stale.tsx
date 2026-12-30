@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 /**
@@ -26,6 +26,9 @@ export const STALE_AFTER_MS = 30 * 60 * 1000;
 /** How often a visible page asks whether a sweep has finished since it loaded. */
 export const POLL_MS = 5 * 60 * 1000;
 
+/** The first answer can be the copy from before, handed over while the new one is drawn; by now that one is there. */
+export const ASK_AGAIN_MS = 20 * 1000;
+
 /** The sweep's finish time, or null when it can't be told (a failed request changes nothing). */
 async function sweepStamp(): Promise<number | null> {
   try {
@@ -48,18 +51,24 @@ export function RefreshWhenStale() {
   const pathname = usePathname();
   // A client-side move to another page fetches that page, so it counts as fresh.
   const freshAt = useRef(0);
+  const again = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     freshAt.current = Date.now();
+    return () => window.clearTimeout(again.current);
   }, [pathname]);
+
+  const redraw = useCallback(() => {
+    freshAt.current = Date.now();
+    router.refresh();
+    window.clearTimeout(again.current);
+    again.current = window.setTimeout(() => router.refresh(), ASK_AGAIN_MS);
+  }, [router]);
 
   useEffect(() => {
     const check = () => {
       if (document.visibilityState !== "visible") return;
-      const now = Date.now();
-      if (!isStale(freshAt.current, now)) return;
-      freshAt.current = now;
-      router.refresh();
+      if (isStale(freshAt.current, Date.now())) redraw();
     };
     const onPageShow = (e: PageTransitionEvent) => {
       if (e.persisted) check();
@@ -72,7 +81,7 @@ export function RefreshWhenStale() {
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("online", check);
     };
-  }, [router]);
+  }, [redraw]);
 
   useEffect(() => {
     let seen: number | null = null;
@@ -81,10 +90,7 @@ export function RefreshWhenStale() {
       if (document.visibilityState !== "visible") return;
       const at = await sweepStamp();
       if (!alive || at === null) return;
-      if (seen !== null && at > seen) {
-        freshAt.current = Date.now();
-        router.refresh();
-      }
+      if (seen !== null && at > seen) redraw();
       seen = at;
     };
     void poll();
@@ -93,7 +99,7 @@ export function RefreshWhenStale() {
       alive = false;
       window.clearInterval(timer);
     };
-  }, [router]);
+  }, [redraw]);
 
   return null;
 }

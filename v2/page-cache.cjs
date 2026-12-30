@@ -16,7 +16,8 @@
  * the page goes out under its own release's id, and such a browser loads it whole (`handedOn`). An earlier page is never
  * handed on when:
  *   - the names withheld at their owners' request changed since, or Next did (`terms`);
- *   - its page was refreshed after it was drawn (each copy writes its refreshes down, in REFRESHED);
+ *   - its page was refreshed after it was drawn (each copy writes its refreshes down, in REFRESHED), unless gently and
+ *     within SHOWN_AFTER_REFRESH_MS (`refreshPage`: the page is shown once more while the new one is drawn);
  *   - it's older than HANDED_ON_DAYS, was drawn before NOTHING_BEFORE, or was anything but a page that answered 200.
  *
  * The written refreshes cover this release's own pages too: Next remembers a refresh only while a copy runs, so after a
@@ -51,6 +52,8 @@ const HEADER_BYTES = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HANDED_ON_DAYS = 3;
 const REFRESHES_KEPT_DAYS = 30;
+/** How long after its first gentle refresh a page may still be shown while the new one is drawn; then the visitor waits. */
+const SHOWN_AFTER_REFRESH_MS = 60 * 60 * 1000;
 /** Raised to its own time by a release that corrects something no reader may be shown again. */
 const NOTHING_BEFORE = Date.parse("2026-12-30T00:00:00Z");
 
@@ -168,24 +171,38 @@ const tagsOf = (entry) => {
 
 /** In a copy's list this stands for every page: its refreshes up to then can't be told apart any more. */
 const EVERY_PAGE = "*";
+/** Before a tag in a list: refreshed gently. */
+const GENTLE = "~";
 const refreshesFile = (copy) => path.join(DIR, REFRESHED, `${copy}.jsonl`);
-const refreshes = new Map(COPIES.map((copy) => [copy, { ino: 0, read: 0, at: new Map() }]));
 
-/** Adds a list's lines, `[ms, ...tags]` each, to when each tag was last refreshed. Throws on a line it can't read. */
+/** `gone`: when each tag was last refreshed for good. `gentle`: its gentle refreshes, oldest first. */
+const noRefreshes = () => ({ gone: new Map(), gentle: new Map() });
+const refreshes = new Map(COPIES.map((copy) => [copy, { ino: 0, read: 0, at: noRefreshes() }]));
+
+/** Adds a list's lines, `[ms, ...tags]` each, to what is known of each tag. Throws on a line it can't read. */
 function addRefreshes(text, at) {
   for (const line of text.split("\n").filter(Boolean)) {
     const [when, ...tags] = JSON.parse(line);
-    for (const tag of tags) at.set(tag, Math.max(when, at.get(tag) ?? 0));
+    for (const tag of tags) {
+      if (!tag.startsWith(GENTLE)) {
+        at.gone.set(tag, Math.max(when, at.gone.get(tag) ?? 0));
+        continue;
+      }
+      const times = [...(at.gentle.get(tag.slice(GENTLE.length)) ?? []), when];
+      // Of those past the limit only the newest still says anything.
+      while (times.length > 1 && times[1] <= when - SHOWN_AFTER_REFRESH_MS) times.shift();
+      at.gentle.set(tag.slice(GENTLE.length), times);
+    }
   }
   return at;
 }
 
-/** When each tag was last refreshed on a copy, by any release that ran there. Only what the file gained is read. */
+/** Each tag's refreshes on a copy, by any release that ran there. Only what the file gained is read. */
 async function refreshedOn(copy) {
   const file = refreshesFile(copy);
   const { size, ino } = await stat(file).catch(() => ({ size: 0, ino: 0 }));
   let seen = refreshes.get(copy);
-  if (seen.ino !== ino || size < seen.read) refreshes.set(copy, (seen = { ino, read: 0, at: new Map() }));
+  if (seen.ino !== ino || size < seen.read) refreshes.set(copy, (seen = { ino, read: 0, at: noRefreshes() }));
   if (size === seen.read) return seen.at;
   const from = seen.read;
   const handle = await open(file);
@@ -197,7 +214,7 @@ async function refreshedOn(copy) {
 }
 
 /**
- * This copy's own list, each tag once at its newest and nothing too old to matter. A list with a line that can't be read
+ * This copy's own list, with only the refreshes that still say something and nothing too old to matter. A list with a line that can't be read
  * (a copy stopped while writing) starts again from one line that refuses every page so far.
  */
 async function trimRefreshes() {
@@ -205,24 +222,34 @@ async function trimRefreshes() {
   await mkdir(path.dirname(file), { recursive: true });
   let at;
   try {
-    at = addRefreshes(await readFile(file, "utf8").catch(() => ""), new Map());
+    at = addRefreshes(await readFile(file, "utf8").catch(() => ""), noRefreshes());
   } catch {
-    at = new Map([[EVERY_PAGE, now()]]);
+    at = { gone: new Map([[EVERY_PAGE, now()]]), gentle: new Map() };
   }
-  const kept = [...at].filter(([, when]) => when > now() - REFRESHES_KEPT_DAYS * DAY_MS);
+  const gentle = [...at.gentle].flatMap(([tag, times]) => times.map((when) => [`${GENTLE}${tag}`, when]));
+  const kept = [...at.gone, ...gentle].filter(([, when]) => when > now() - REFRESHES_KEPT_DAYS * DAY_MS);
   await writeFile(`${file}.tmp`, kept.map(([tag, when]) => `${JSON.stringify([when, tag])}\n`).join(""));
   await rename(`${file}.tmp`, file);
 }
 
-/** Whether a page was refreshed, on any copy and by any release, since it was drawn. A list that can't be read says yes. */
-async function refreshedSince(entry) {
-  try {
-    const lists = await Promise.all(COPIES.map(refreshedOn));
-    return [...tagsOf(entry), EVERY_PAGE].some((tag) => lists.some((at) => (at.get(tag) ?? 0) >= entry.lastModified));
-  } catch {
-    return true;
-  }
+/**
+ * What the refreshes since a page was drawn, on any copy and by any release, leave of it: "gone", "old" (shown while the
+ * new one is drawn) or "current". Throws when a list can't be read.
+ */
+async function sinceDrawn(entry) {
+  const lists = await Promise.all(COPIES.map(refreshedOn));
+  const tags = [...tagsOf(entry), EVERY_PAGE];
+  const isSince = (when) => when >= entry.lastModified;
+  if (lists.some(({ gone }) => tags.some((tag) => isSince(gone.get(tag) ?? 0)))) return "gone";
+  const gentle = lists.flatMap((at) => tags.flatMap((tag) => at.gentle.get(tag) ?? [])).filter(isSince);
+  if (gentle.some((when) => when <= now() - SHOWN_AFTER_REFRESH_MS)) return "gone";
+  return gentle.length ? "old" : "current";
 }
+
+const isTimed = (entry) => typeof entry.cacheControl?.revalidate === "number";
+
+/** A page dated so that Next serves it once and draws the new one behind it. */
+const asOld = (entry) => ({ ...entry, lastModified: Math.min(entry.lastModified, now() - entry.cacheControl.revalidate * 1000 - 1) });
 
 let trimmed;
 /** Whether every refresh this process made was written down; once one wasn't, it hands nothing on. */
@@ -231,9 +258,9 @@ let allListed = true;
 /** Whether an earlier release's page may be shown once more. */
 async function mayHandOn({ entry, build }, mine) {
   if (build.at >= mine.at || !build.deployment || !mine.deployment || entry.value.kind !== "APP_PAGE" || (entry.value.status ?? 200) !== 200) return false;
-  if (typeof entry.cacheControl?.revalidate !== "number") return false;
+  if (!isTimed(entry)) return false;
   if (entry.lastModified < Math.max(NOTHING_BEFORE, now() - HANDED_ON_DAYS * DAY_MS)) return false;
-  return !(await refreshedSince(entry));
+  return (await sinceDrawn(entry).catch(() => "gone")) !== "gone";
 }
 
 class PageCache extends FileSystemCache {
@@ -250,7 +277,10 @@ class PageCache extends FileSystemCache {
     if (!this.build || !wholePage(key, ctx)) return super.get(key, ctx);
     const own = await this.drawnHere(key, ctx);
     if (!own) return this.handedOn(key);
-    return own.lastModified < STARTED && (await refreshedSince(own)) ? null : own;
+    // A page drawn since this copy started is also in Next's own memory of refreshes, so a list that can't be read costs nothing.
+    const left = await sinceDrawn(own).catch(() => (own.lastModified < STARTED ? "gone" : "current"));
+    if (left === "current") return own;
+    return left === "old" && isTimed(own) ? asOld(own) : null;
   }
 
   /** This release's own page: in memory, packed, or as the build wrote it. */
@@ -266,7 +296,7 @@ class PageCache extends FileSystemCache {
   }
 
   /**
-   * The newest page an earlier release drew here, dated so Next serves it once and draws this release's own behind it.
+   * The newest page an earlier release drew here, served once while this release draws its own behind it (`asOld`).
    *
    * Its data stays behind. A browser already on this release would read it with its own scripts, and it starts loading the
    * scripts the data names BEFORE it checks whose data it is; that load fails, the tab remembers the failure, and the next
@@ -287,12 +317,7 @@ class PageCache extends FileSystemCache {
     const { entry, build: drawnBy } = newest;
     const headers = { ...entry.value.headers, [NEXT_NAV_DEPLOYMENT_ID_HEADER]: drawnBy.deployment };
     const rscData = Buffer.from(`0:${JSON.stringify({ b: drawnBy.deployment })}\n`);
-    const stale = now() - entry.cacheControl.revalidate * 1000 - 1;
-    return {
-      ...entry,
-      lastModified: Math.min(entry.lastModified, stale),
-      value: { ...entry.value, headers, rscData, segmentData: undefined },
-    };
+    return { ...asOld(entry), value: { ...entry.value, headers, rscData, segmentData: undefined } };
   }
 
   async set(key, data, ctx) {
@@ -319,19 +344,24 @@ class PageCache extends FileSystemCache {
     }
   }
 
+  /**
+   * With `durations` the refresh is a gentle one, and Next is given no time of its own: a date it holds for later throws
+   * away the page drawn meanwhile, and takes the place of an earlier refresh for good, which would bring back a page
+   * something was removed from. The limit is the lists' (`sinceDrawn`).
+   */
   async revalidateTag(tags, durations) {
     if (PACKED) {
       // Written first, so no earlier release's page slips in between; a list that can't be written never stops a refresh.
       try {
         await (trimmed ??= trimRefreshes());
-        await appendFile(refreshesFile(COPY), `${JSON.stringify([now(), ...[tags].flat()])}\n`);
+        await appendFile(refreshesFile(COPY), `${JSON.stringify([now(), ...[tags].flat().map((tag) => `${durations ? GENTLE : ""}${tag}`)])}\n`);
       } catch (error) {
         trimmed = undefined;
         allListed = false;
         console.error("[page-cache] a refresh couldn't be written down, so no earlier release's page is shown here", error);
       }
     }
-    return super.revalidateTag(tags, durations);
+    return super.revalidateTag(tags, durations && {});
   }
 }
 
