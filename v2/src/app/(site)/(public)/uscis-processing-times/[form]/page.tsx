@@ -133,7 +133,7 @@ import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { daySpan, decisionsOver, decisionsReach, monthlyWords } from "@/lib/decisionsOverTime";
 import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
-import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
+import { outlookSet, outlookView } from "@/lib/monthAhead";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { centerHref } from "@/lib/serviceCenters";
@@ -189,7 +189,9 @@ import { AsylumHistory, ASYLUM_HISTORY_ID, ASYLUM_HISTORY_LABEL, FearScreenings,
 import { FearNational } from "@/components/uscis/FearNational";
 import { getAnnualFearYears } from "@/lib/db/uscisAnnualReport";
 import { ANNUAL_REPORT_DATASET } from "@/lib/uscisAnnualReport";
-import { getAsylumMonths, getFearMonths } from "@/lib/db/uscisRecords";
+import { getAsylumMonths, getFearMonths, getI407Rows } from "@/lib/db/uscisRecords";
+import { i407ByOffice } from "@/lib/uscisRecords";
+import { I407Offices } from "@/components/uscis/I407Offices";
 import { ASYLUM_INVITED_LABEL, ASYLUM_REPORTED_LABEL, AsylumReported } from "@/components/uscis/AsylumReported";
 import { ASYLUM_REPORTED_ID } from "@/components/uscis/AsylumWaits";
 import { openForms } from "@convex/lib/formTimeline";
@@ -569,7 +571,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const path = `/uscis-processing-times/${page.slug}`;
   const waiverForm = isWaiverForm(page.form) ? page.form : null;
   const eb5Form = page.form === "I-526" || page.form === "I-526E" ? page.form : null;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, categoryRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps, formYears] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, categoryRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps, formYears, i407Rows] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -631,7 +633,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     getSampleSteps().catch(softFail("uscis-processing-times/[form]/page.sampleSteps", null)),
     // Every whole fiscal year held for the form. A failed read loses only its section.
     page.postedOnly ? null : getUscisFormYears(page.form).catch(softFail("uscis-processing-times/[form]/page.formYears", null)),
+    page.form === "I-407" ? getI407Rows().catch(softFail("uscis-processing-times/[form]/page.i407", [])) : [],
   ]);
+  const i407 = i407ByOffice(i407Rows);
   const longView = formYears && hasLongView(formYears) ? formYears : null;
   const yearsFaq = longView ? yearsAnswer(longView, `${page.form}s`, "USCIS") : null;
   // The I-140 queue's own count, for its closed line: the same read the section makes. A failed read loses only the line.
@@ -683,7 +687,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const waitedLong = sample ? longWaits(sample, page.form) : null;
   const openOdds = await getOpenOdds().catch(softFail("uscis-processing-times/[form]/page.odds", null));
   const odds = formOdds(openOdds, page.form);
-  const outlook = estimateMonthsAhead(openOdds, sample, page.form);
+  const outlooks = outlookSet(openOdds, sample, page.form);
+  const outlook = outlooks.all;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
   // A step too few people reported is named with its count, never left out.
@@ -849,7 +854,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The I-130's own month picker drives this one too; every other form's has its own.
   const empties = monthEmpties ? (
     <SearchParamsBoundary>
-      <MonthEmpties lines={monthEmpties} outlook={outlook} opened={marked ?? null} picker={!filed} />
+      <MonthEmpties lines={monthEmpties} outlooks={outlooks} opened={marked ?? null} picker={!filed} />
     </SearchParamsBoundary>
   ) : null;
   const yourMonth = filed ? (
@@ -2312,6 +2317,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </p>
         </PageSection>
       ) : null}{" "}
+      {i407 ? (
+        <PageSection
+          id="by-office"
+          title="Green cards given up, by USCIS office"
+          lede={`Forms I-407 that USCIS's offices abroad processed from the quarter ending ${longDate(i407.first)} to the quarter ending ${longDate(i407.last)}, in its fiscal years (October to September).`}
+        >
+          <I407Offices offices={i407.offices} years={i407.years} />
+        </PageSection>
+      ) : null}{" "}
         </>
       }
       how={
@@ -2397,7 +2411,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
   <GuidesFor page={`/uscis-processing-times/${page.slug}`} />{" "}
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(waiverForm ? ["uscis-waivers"] : []), ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : []), ...(asylumMonths.length ? ["uscis-asylum-office-months"] : []), ...(fearMonths.length ? ["uscis-fear-office-months"] : []), ...(annualFear.length ? [ANNUAL_REPORT_DATASET] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(waiverForm ? ["uscis-waivers"] : []), ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : []), ...(asylumMonths.length ? ["uscis-asylum-office-months"] : []), ...(fearMonths.length ? ["uscis-fear-office-months"] : []), ...(annualFear.length ? [ANNUAL_REPORT_DATASET] : []), ...(i407 ? (["uscis-i407-offices"] as const) : [])]}
   />
         </>
       }

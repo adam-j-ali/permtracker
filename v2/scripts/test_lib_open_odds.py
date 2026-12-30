@@ -56,5 +56,17 @@ check(m.count([*new, *fast, back], left, began, *SPAN)["forms"]["I-485"] == [["2
 check(m.span(dt.date(2026, 12, 19)) == (dt.date(2026, 11, 30), dt.date(2026, 12, 19)), "no day before every case was watched")
 check(m.span(dt.date(2027, 1, 20)) == (dt.date(2026, 12, 24), dt.date(2027, 1, 20)), "28 days, both ends counted")
 check(not re.search(r"[A-Z]{3}\d{6}", json.dumps(got)), "no receipt number in the document")
+# A family package (the I-130 right after its I-485) is counted on its own beside the pooled rows.
+pairs = []
+for i in range(300):
+    pairs.append(f'IOE{5_000_000 + 10 * i:010d},I-485,waiting,"x",2026-12-20,2026-12-01,2026-04,online\n')
+    pairs.append(f'IOE{5_000_001 + 10 * i:010d},I-130,waiting,"x",2026-12-20,2026-12-01,2026-04,online\n')
+    pairs.append(f'IOE{5_000_005 + 10 * i:010d},I-485,waiting,"x",2026-12-20,2026-12-01,2026-04,online\n')
+done = [(f"IOE{5_000_000 + 10 * i:010d}", "x", "waiting", "approved", "2026-12-08") for i in range(250)]
+left, began = {}, {}
+m.read_changes(done, left, began)
+kinds = m.count(pairs, left, began, *SPAN)["kinds"]["I-485"]
+check(kinds == {"i130": [["2026-04", 300, 250, 0]], "i140": [], "alone": [["2026-04", 300, 0, 0]]},
+      f"each kind's own waiting and decided cases: {kinds}")
 print(f"{fails} failed")
 raise SystemExit(1 if fails else 0)

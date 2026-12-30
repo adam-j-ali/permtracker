@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildStepFigures } from "../caseStepFigures";
-import { KIND_LABELS, biometricsEstimate, officialTimeFor, stepEstimates, type EstimateCaseDates } from "../caseStepEstimates";
+import { KIND_LABELS, bestWindow, biometricsEstimate, officialTimeFor, ownStepFigures, stepEstimates, type EstimateCaseDates } from "../caseStepEstimates";
 import type { UscisPosted } from "../uscisPosted";
 import type { SampleMonthsDoc } from "../uscisSample";
 import type { ReportedSummary, StepFigure } from "../reportedSummary";
@@ -205,5 +205,16 @@ describe("biometricsEstimate", () => {
     const few = buildStepFigures({ posted: null, sample: null, summary: { today: "2026-12-22", steps: [step("i485-bio", null, 3)] } as unknown as ReportedSummary, today: "2026-12-22" });
     expect(biometricsEstimate(few, { i485FilingDate: "2026-12-01" }, "2026-12-22")).toBeNull();
     expect(biometricsEstimate({ ...figures, biometrics: undefined }, { i485FilingDate: "2026-12-01" }, "2026-12-22")).toBeNull();
+  });
+});
+
+describe("people's reports for an N-400, an I-751 and a K-1", () => {
+  it("sit beside the step and never move its window", () => {
+    const stat = { id: "i751", n: 29, median: 500, p25: 400, p75: 600, windowDays: 365, asOf: "2026-12-29" };
+    const figures = buildStepFigures({ posted: null, sample: null, summary: null, today: "2026-12-29", ownReports: { steps: [], side: [stat] } as never });
+    const c = { caseBasis: "i751", i751FilingDate: "2026-01-05" } as never;
+    expect(figures.steps.i751.reports?.median).toBe(500);
+    expect(ownStepFigures("i751", figures, c, false).map((f) => f.kind)).toEqual(["community"]);
+    expect(bestWindow("i751", figures, c, "2026-12-29")).toBeNull();
   });
 });

@@ -6,10 +6,10 @@ import type { OutlookView } from "@/lib/monthAhead";
 export function MonthOutlook({ view, form, filed, as: Heading = "h4", className, lead = false }: { view: OutlookView; form: string; filed: string; as?: "h2" | "h3" | "h4"; className?: string; /** It's the page's answer, so the headline is the big one. */ lead?: boolean }) {
   return (
     <div className={className}>
-      <Heading className="font-heading text-lg font-bold">{keepWhole(`When will the ${form}s filed in ${filed} be decided?`)}</Heading>{" "}
+      <Heading className="font-heading text-lg font-bold">{keepWhole(`When will the ${form}s ${view.kind ? `${view.kind} in` : "filed in"} ${filed} be decided?`)}</Heading>{" "}
       <p className={lead ? "mt-1 font-heading text-2xl font-bold sm:text-3xl" : "mt-1 text-lg leading-relaxed"}>{view.headline}</p>{" "}
       <BarRows
-        label={`${form}s filed in ${filed} decided, of every 100: now, and by the months ahead`}
+        label={`${form}s ${view.kind ?? "filed"} in ${filed} decided, of every 100: now, and by the months ahead`}
         max={100}
         rows={view.bars.map((b) => ({ key: b.key, label: b.when, value: b.share, text: b.text, tone: b.now ? ("green" as const) : ("blue" as const) }))}
         className="mt-3"

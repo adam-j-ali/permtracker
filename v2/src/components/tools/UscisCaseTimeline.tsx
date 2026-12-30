@@ -22,7 +22,9 @@ import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { caseMarks, congressNote, decidedByWords, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, postedInSentence, type InquiryAnswer } from "@/lib/uscisInquiry";
 import { formatInt } from "@/lib/format";
 import { caseLead } from "@/lib/caseAnswer";
-import type { FormOutlook } from "@/lib/monthAhead";
+import { FiledWithChoice } from "@/components/uscis/OutlookByKind";
+import type { FiledWith } from "@/lib/i485FiledWith";
+import type { OutlookSet } from "@/lib/monthAhead";
 import type { MonthFollowChoice } from "@/lib/monthFollow";
 import { N400_CIVILIAN } from "@/lib/n400Offices";
 import { n400OfficeHref, officeHref, officeKey } from "@/lib/uscisOffices";
@@ -69,7 +71,7 @@ export interface FiledForm {
 /** What the page's own figures add to the posted rows, by form. */
 export interface CaseExtras {
   /** The months ahead, for the forms whose sum holds. */
-  outlooks: Readonly<Record<string, FormOutlook>>;
+  outlooks: Readonly<Record<string, OutlookSet>>;
   /** The filing months that can be followed by email. */
   follows: Readonly<Record<string, MonthFollowChoice>>;
   /** The forms whose posted time can be followed by email. */
@@ -125,6 +127,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   const [office, setOffice] = useState("");
   const row = offices.find((r) => r.office === office) ?? offices[0] ?? null;
   const [receipt, setReceipt] = useState("");
+  const [filedWith, setFiledWith] = useState<FiledWith | null>(null);
   const today = useMemo(() => readerToday(), []);
 
   const dated = row !== null && DATE_RE.test(receipt) && receipt <= today;
@@ -138,7 +141,10 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
   const code = row ? officeKey(row.office) : "";
   const n400Office = form === "N-400" && pickedSubtype === N400_CIVILIAN && n400OfficeHref(code) ? code : null;
   const n400 = useN400OfficeCounts(dated ? n400Office : null);
-  const lead = dated && !n400.busy ? caseLead({ filed: receipt, office: n400Office, counts: n400.counts, outlook: extras.outlooks[form] ?? null }) : null;
+  // An I-485's months ahead by what it was filed with, once the kinds are held; any of them until picked.
+  const outlooks = extras.outlooks[form];
+  const chosen = outlooks?.byKind && filedWith ? outlooks.byKind[filedWith] : (outlooks?.all ?? null);
+  const lead = dated && !n400.busy ? caseLead({ filed: receipt, office: n400Office, counts: n400.counts, outlook: chosen }) : null;
   const ours = lead && lead.kind !== "posted" ? lead : null;
   const monthFollow = extras.follows[form];
   const formWide = row?.median?.wholeForm ? row.median : null;
@@ -242,6 +248,11 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
               Reading this office&apos;s counts.
             </p>
           ) : null}{" "}
+          {outlooks?.byKind ? (
+            <div className="mt-6">
+              <FiledWithChoice value={filedWith} onChange={setFiledWith} />
+            </div>
+          ) : null}{" "}
           {ours ? <CaseAnswerLead lead={ours} form={form} filed={receipt} office={code} officeHref={officeHref(code)} /> : null}{" "}
           {ours ? (
             <>
@@ -311,7 +322,7 @@ export function UscisCaseTimeline({ rows, published, formNames, filedWithYou = n
           {filedWithYou && filed && filedShare ? (
             <p className="mt-4 text-base leading-relaxed">
               {/* Our own answer already says the share or the office's, so only the way to the month is left. */}
-              {ours ? null : (
+              {ours || (outlooks?.byKind && filedWith) ? null : (
                 <>
                   <b className="font-bold">
                     {filedShare} of the {form}s filed in {monthYear(filedMonth)} are decided now

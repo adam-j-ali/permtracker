@@ -9,17 +9,18 @@
 import { ReceiptMonthLine } from "@/components/receipts/ReceiptParts";
 import { Fold } from "@/components/ui/fold";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
+import type { FiledWith } from "@/lib/i485FiledWith";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
 import { receiptRoad } from "@/lib/uscisSteps";
 
-export function ReceiptStanding({ receipt, form, payload }: { receipt: string; form: string; payload: MyReceiptsPayload | null }) {
+export function ReceiptStanding({ receipt, form, payload, filedWith }: { receipt: string; form: string; payload: MyReceiptsPayload | null; filedWith?: FiledWith | null }) {
   const figures = payload?.figures?.[receipt];
   const road = payload?.roads?.[receipt];
   if (!figures?.cohort && !road) return null;
   return (
     <div className="mt-3">
       {/* The person's own page shows no alert here, so the status is the one our checks last saw. */}
-      <ReceiptMonthLine form={form} watch={null} figures={figures} />{" "}
+      <ReceiptMonthLine form={form} watch={null} figures={figures} filedWith={filedWith} />{" "}
       {road ? (
         <Fold name="receipt-road" summary="Its timeline from our checks">
           <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? form} source={road.source} steps={payload?.steps ?? null} title="Its timeline" headingAs="h4" />

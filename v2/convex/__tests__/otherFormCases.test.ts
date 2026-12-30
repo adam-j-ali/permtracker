@@ -15,7 +15,8 @@ import { calendarSyncCase } from "../lib/caseDates";
 import { ownDatesOf } from "../lib/ownDates";
 import { receiptsOfCase } from "../lib/caseReceipts";
 import { COUNTED_FIELDS, countedFacts } from "../lib/countedFacts";
-import { otherDaysOf, otherProblems, otherWeekLines, OTHER_FORMS } from "../lib/otherForm";
+import { otherDaysOf, otherFormAsksOffice, otherProblems, otherWeekLines, OTHER_CASE_OFFICE_OPEN, OTHER_FORMS } from "../lib/otherForm";
+import { otherPostedTime } from "../../src/lib/caseStepFigures";
 import { OTHER_TEXT_FIELDS, withoutPersonalOnlyDetails } from "../lib/perm/greenCard";
 import { calculateAutoStatus } from "../lib/perm/statusCalculation";
 import { caseRoadView } from "../lib/road/caseRoadView";
@@ -169,5 +170,19 @@ describe("what leaves the app", () => {
     expect(lines({ otherBiometricsDate: "2026-12-28" })).toEqual([]);
     expect(lines({ otherInterviewDate: "2027-03-01" })).toEqual([]);
     expect(lines({ otherBiometricsDate: "2027-01-05", otherDenialDate: "2026-12-01" })).toEqual([]);
+  });
+});
+
+describe("the field office on an N-600 or N-600K", () => {
+  it("is asked and read only for the forms USCIS posts by office, and only once switched on", () => {
+    expect(otherFormAsksOffice("n600", true)).toBe(true);
+    expect(otherFormAsksOffice("n600k", true)).toBe(true);
+    expect(otherFormAsksOffice("i90", true)).toBe(false);
+    expect(otherFormAsksOffice("n600")).toBe(OTHER_CASE_OFFICE_OPEN);
+    const row = (office: string, posted: number) => ({ form: "N-600", subtype: "161A", office, posted });
+    const posted = { published: TODAY, newest: [row("AAA", 4), row("BBB", 9)] } as never;
+    const other = { id: "n600", form: "N-600", visa: null };
+    expect(otherPostedTime(posted, TODAY, other, { code: "BBB", name: "Bee" }, true)).toMatchObject({ min: 9, max: 9, where: "Bee field office" });
+    expect(otherPostedTime(posted, TODAY, other, { code: "BBB", name: "Bee" }, false)).toMatchObject({ min: 4, max: 9 });
   });
 });

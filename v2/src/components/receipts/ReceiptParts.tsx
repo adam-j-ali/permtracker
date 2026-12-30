@@ -30,9 +30,10 @@ import { formatInt, formatShareOf } from "@/lib/format";
 import { receiptDayCount } from "@/lib/receiptDays";
 import { easternDay } from "@/lib/time";
 import { rememberReceipt } from "@/lib/yourReceipt";
+import type { FiledWith } from "@/lib/i485FiledWith";
 import { receiptMonthLine, standingOf } from "@/lib/greenCard/monthLine";
 import { cn } from "@/lib/utils";
-import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
+import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading, cohortOfKind } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { numberOrderNote, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { FoldCaret } from "@/components/data/Fold";
@@ -209,11 +210,11 @@ export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockVie
 }
 
 /** Where the receipt stands among the cases USCIS received its month; nothing without a month on record. */
-export function ReceiptMonthLine({ form, watch, figures, className }: { form: string; watch: ReceiptWatchReading | null; figures: ReceiptFigures | undefined; className?: string }) {
+export function ReceiptMonthLine({ form, watch, figures, filedWith = null, className }: { form: string; watch: ReceiptWatchReading | null; figures: ReceiptFigures | undefined; /** What the case's I-485 was filed with, when it says. */ filedWith?: FiledWith | null; className?: string }) {
   if (!figures?.cohort) return null;
   const shown = shownStatus(watch, figures.seen);
   const its = figures.form && figures.form !== "USCIS" ? figures.form : form;
-  return <p className={cn("text-base", className)}>{keepWhole(receiptMonthLine(figures.cohort, its, shown ? standingOf(shown) : null))}</p>;
+  return <p className={cn("text-base", className)}>{keepWhole(receiptMonthLine(cohortOfKind(figures.cohort, its === "I-485" ? filedWith : null), its, shown ? standingOf(shown) : null))}</p>;
 }
 
 /** The receipt month USCIS has reached for the receipt's form. */

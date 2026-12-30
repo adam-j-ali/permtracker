@@ -1071,8 +1071,16 @@ def center_figures(paper: dict) -> dict:
     whole = lambda v: {k: round(x) for k, x in v.items()} if isinstance(v, dict) else round(v)  # noqa: E731
     return {code: {form: {k: whole(v) for k, v in f.items()} for form, f in by.items()} for code, by in out.items()}
 
+def months_by_kind():
+    """Each I-485's filing month counted again by the petition it was filed with (scripts/lib_i485_filed_with.py)."""
+    from lib_i485_filed_with import MonthsByKind
+
+    return MonthsByKind(OPEN_GROUPS)
+
+
 def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | None = None,
-                  reached: dict[str, list[dict]] | None = None, eb: dict[str, dict] | None = None) -> None:
+                  reached: dict[str, list[dict]] | None = None, eb: dict[str, dict] | None = None,
+                  by_kind: dict[str, dict] | None = None) -> None:
     from lib_db import stamp_freshness, write_doc
 
     paper = figures.get("by_paper_block")
@@ -1089,7 +1097,8 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
         write_doc(db, "uscis_sample_reached", {"as_of": figures["as_of"], "forms": reached})
 
     write_doc(db, "uscis_sample_months", {"as_of": figures["as_of"], "groups": figures.get("groups"),
-                                          "by_month": figures["by_month"]})
+                                          "by_month": figures["by_month"],
+                                          **({"kinds": {"I-485": by_kind}} if by_kind else {})})
     write_doc(db, "uscis_sample_blocks", fit_doc("uscis_sample_blocks", {"as_of": figures["as_of"], "groups": figures.get("groups"),
                                                                          "by_block": figures["by_block"]}))
     # Paper lockbox blocks' estimates (Nov 29 2026) in a document of their own, so no online chart or list mixes them in.
@@ -1479,7 +1488,8 @@ def write_day_figures(db, cases_path: str | None, settled: dt.date | None) -> st
 def store_figures(db, folder: str, figures: dict, new: CaseFile, made: list) -> None:
     """Every figure of this load, and then the figures file itself as the loaded one (loaded/sample-figures.json): what
     tells people about a load reads that copy, since a newer export may already hold the name in the inbox (Dec 26 2026:
-    the block emails waited for a day the pages couldn't show yet). `made`: what was counted from the cases (BlockMix, ReachedByMonth, EbSplit)."""
+    the block emails waited for a day the pages couldn't show yet). `made`: what was counted from the cases (BlockMix, ReachedByMonth, EbSplit,
+    months_by_kind)."""
     from lib_db import note_pages_changed
 
     write_figures(db, figures, len(new), *made)
@@ -1509,7 +1519,7 @@ def load_held(folder: str, cases: HeldFile, dry_run: bool, figures_only: bool) -
         return 0
     new = CaseFile(cases)
     # Counted in the same read that checks the file, before anything is written.
-    made = new.count(BlockMix(), ReachedByMonth(str(figures.get("as_of") or "")), EbSplit())
+    made = new.count(BlockMix(), ReachedByMonth(str(figures.get("as_of") or "")), EbSplit(), months_by_kind())
     check_figures(figures, last=last, cases_read=len(new))
     if figures_only:
         print(f"{figures['as_of']}: the figures for {len(new):,} cases" + (" (dry run)" if dry_run else ""))

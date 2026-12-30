@@ -20,6 +20,7 @@ import { PETITION_KIND_HINTS, PETITION_KIND_LABEL, petitionKindChoices, petition
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { FactEditor, useFactEditing } from "./Fact";
+import { FormShares } from "./FormShares";
 import { fmtISODate } from "./case-detail-utils";
 import { formatInt } from "@/lib/format";
 
@@ -93,7 +94,8 @@ export function H1bWaitNote({ caseData, today, premiumKept = false, kindOpen = f
         <p>
           <KeepWhole>{`For the people who shared their dates, an H-1B petition took a median of ${parts.join(", and ")}.`}</KeepWhole>
         </p>
-      ) : null}
+      ) : null}{" "}
+      {petitionWaiting ? <FormShares form="I-129" /> : null}
     </div>
   );
 }

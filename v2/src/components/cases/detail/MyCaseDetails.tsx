@@ -36,6 +36,7 @@ import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import type { CaseWithDates } from "@/lib/timeline";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
+import { I485_PERMIT_FORMS, PendingFormShares } from "./FormShares";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepAnswerCard, StepAnswerRoom } from "./StepAnswerCard";
@@ -85,6 +86,7 @@ import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { receiptThing, savedForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { filedWithOf } from "@/lib/i485FiledWith";
 import { ReceiptStanding } from "@/components/receipts/ReceiptStanding";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
@@ -974,7 +976,7 @@ function RoadStep({
           ) : null,
         )}{" "}
         {receipts.map((r) => (
-          <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} />
+          <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} filedWith={filedWithOf(caseData ?? {})} />
         ))}{" "}
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
@@ -1329,6 +1331,7 @@ function StepFacts({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
       <div className="mt-3 space-y-2">
         {denied && caseData ? <I485DeniedNote caseData={caseData} /> : null}{" "}
         {pending && !answered ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
+        {pending ? <PendingFormShares caseData={caseData} forms={I485_PERMIT_FORMS} /> : null}{" "}
         {pending ? <StepWordsNote caseData={caseData} /> : null}{" "}
         {pending && !answered ? (
           <details className="group/fold border-2 border-border">

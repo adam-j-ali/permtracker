@@ -120,5 +120,141 @@
     "N-600K": {"gaps": {"month": "order"}},
     "N-644": {"gaps": {"page": "few", "tracker": "few", "month": "few", "shared": "few", "account": "few"}},
     "N-648": {"gaps": {"tracker": "part", "month": "part", "shared": "part", "account": "part"}}
+  },
+  "account": {
+    "about": "The account side: every kind of case against every figure its page can show. A \"yes\" is worked out by the test from the rule the page draws by; a row holds only what a kind lacks, with its reason. `drawnBy` names the file of the case page and what in it draws each column.",
+    "columns": {
+      "receipt": "the receipt's filing month, its timeline and the status that came after",
+      "estimate": "the pending step's posted time or date and how USCIS decides its form",
+      "office": "the field office's posted time and counts",
+      "categories": "USCIS's counts for the work permit's category",
+      "peers": "the person's days beside people in the same step",
+      "ahead": "the months or cases ahead of this one"
+    },
+    "why": {
+      "no-queue": "USCIS publishes no line, queue position or number of cases ahead for it.",
+      "no-office": "USCIS posts no time for it by field office: service centers, or one figure for every office, decide it.",
+      "switched": "Built for an N-600 and an N-600K and switched off until the Privacy Policy names the office; other forms have no office of their own.",
+      "no-permit": "The case files no work permit of its own.",
+      "own-form": "Each step is one USCIS form: its people's days show under the step from that form's reports, never beside a road's steps.",
+      "split": "Its reports are split by premium processing, first card or renewal, or route, which the figures request doesn't carry (it takes no case data).",
+      "employer": "The employer files it, so no person shares its days.",
+      "uscis": "USCIS posts no processing time for it."
+    },
+    "drawnBy": {
+      "receipt": [
+        "MyCaseDetails.tsx <ReceiptStanding",
+        "CaseReceiptsCard.tsx <ReceiptPanel"
+      ],
+      "estimate": [
+        "MyCaseDetails.tsx <RoadStepEstimate",
+        "ClientRoad.tsx <RoadStepEstimate",
+        "RoadStepEstimate.tsx <FormShares",
+        "GreenCardTab.tsx <PendingFormShares",
+        "I140Tab.tsx <PendingFormShares",
+        "H1bWaitNote.tsx <FormShares",
+        "H2WaitNote.tsx <FormShares"
+      ],
+      "office": [
+        "RoadStepEstimate.tsx n400OfficeHref(",
+        "RoadStepEstimate.tsx roadStepLines("
+      ],
+      "categories": [
+        "MyCaseDetails.tsx <WorkPermitCounts",
+        "ClientRoad.tsx <WorkPermitCounts",
+        "StepEstimatesCard.tsx <WorkPermitCounts"
+      ],
+      "peers": [
+        "recruitment/RecruitmentBeside.tsx <StepBeside",
+        "MyCaseDetails.tsx <StepPosted",
+        "H1bWaitNote.tsx ownH1bPace("
+      ],
+      "ahead": [
+        "MyCaseDetails.tsx <BulletinLineCard"
+      ]
+    },
+    "unposted": {
+      "i290b": "uscis",
+      "n336": "uscis",
+      "i129:h1b1": "uscis"
+    },
+    "kinds": {
+      "employment": {},
+      "family": {},
+      "asylum": {
+        "ahead": "no-queue"
+      },
+      "tps": {
+        "office": "no-office",
+        "peers": "split",
+        "ahead": "no-queue"
+      },
+      "daca": {
+        "office": "no-office",
+        "peers": "split",
+        "ahead": "no-queue"
+      },
+      "n400": {
+        "categories": "no-permit",
+        "peers": "own-form"
+      },
+      "o1": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "peers": "split",
+        "ahead": "no-queue"
+      },
+      "opt": {
+        "office": "no-office",
+        "peers": "split",
+        "ahead": "no-queue"
+      },
+      "i751": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "peers": "own-form",
+        "ahead": "no-queue"
+      },
+      "h4": {
+        "office": "no-office",
+        "peers": "split",
+        "ahead": "no-queue"
+      },
+      "k1": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "peers": "own-form",
+        "ahead": "no-queue"
+      },
+      "other": {
+        "office": "switched",
+        "categories": "no-permit",
+        "peers": "own-form",
+        "ahead": "no-queue"
+      },
+      "h1b": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "ahead": "no-queue"
+      },
+      "h2a": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "peers": "employer",
+        "ahead": "no-queue"
+      },
+      "h2b": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "peers": "employer",
+        "ahead": "no-queue"
+      },
+      "cw1": {
+        "office": "no-office",
+        "categories": "no-permit",
+        "peers": "employer",
+        "ahead": "no-queue"
+      }
+    }
   }
 }

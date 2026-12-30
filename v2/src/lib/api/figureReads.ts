@@ -90,7 +90,8 @@ import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
 import { getDailyMoves, getDecisionLetters, getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
-import { estimateMonthsAhead, HALF_LATER, type FormOutlook } from "@/lib/monthAhead";
+import { FILED_WITH } from "@/lib/i485FiledWith";
+import { HALF_LATER, outlookSet, type FormOutlook } from "@/lib/monthAhead";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -574,6 +575,7 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
       return { ok: false, status: 404, code: "not_found", message: `The sample counts no ${asked ?? "form"} in any month. Its forms: ${forms.join(", ")}.`, url: `${SITE_URL}/uscis-receipt-blocks` };
     }
     const long = longWaits(doc, form);
+    const outlooks = outlookSet(odds, doc, form);
     return noReceipts({
       ok: true,
       data: {
@@ -590,7 +592,9 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
           waiting: r.figure.groups.waiting,
         })),
         waitingOverAYear: long && { cases: long.overYear, open: long.open, share: long.share, filedThrough: long.through },
-        monthsAhead: outlookOut(estimateMonthsAhead(odds, doc, form)),
+        monthsAhead: outlookOut(outlooks.all),
+        // An I-485's again for each petition it can be filed with, once a load has told them apart.
+        ...(outlooks.byKind ? { monthsAheadByFiledWith: Object.fromEntries(FILED_WITH.map((k) => [k, outlookOut(outlooks.byKind![k])])) } : {}),
       },
       meta: { source: SAMPLE_SOURCE, asOf: doc.as_of, url: `${SITE_URL}/uscis-receipt-blocks` },
     });

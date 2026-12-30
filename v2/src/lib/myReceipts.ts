@@ -1,3 +1,4 @@
+import { FILED_WITH, sampleOfKind, type FiledWith } from "@/lib/i485FiledWith";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { formatWholeShare } from "@/lib/format";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
@@ -9,6 +10,7 @@ import type { StepTimesDoc } from "@/lib/uscisSteps";
  * can't tell a receipt two ways.
  */
 
+import { MONTH_FLOOR } from "@convex/lib/sampleMonths";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { easternDay } from "@/lib/time";
 import { daysBetween } from "@convex/lib/time";
@@ -77,7 +79,25 @@ export interface ReceiptFigures {
    * The cases with IOE numbers filed the same month as this receipt (its block's received days), and the share USCIS has decided:
    * where the receipt stands among them. Null for a paper receipt, a block across two months, or a month not on record.
    */
-  cohort?: { month: string; decided: number; counted: number; full: boolean } | null;
+  cohort?: ReceiptCohort | null;
+}
+
+/** A filing month's share decided; `byKind` holds an I-485's again for each petition it can be filed with. */
+export interface ReceiptCohort {
+  month: string;
+  decided: number;
+  counted: number;
+  full: boolean;
+  byKind?: Partial<Record<FiledWith, { decided: number; counted: number }>>;
+  /** Set when the figures are one kind's (cohortOfKind). */
+  filedWith?: FiledWith;
+}
+
+/** The month's figures for a case's own kind of I-485, where they're held; else every kind's, as they are. */
+export function cohortOfKind(cohort: ReceiptCohort, filedWith: FiledWith | null | undefined): ReceiptCohort {
+  if (!filedWith) return cohort;
+  const own = cohort.byKind?.[filedWith];
+  return own ? { month: cohort.month, ...own, full: false, filedWith } : cohort;
 }
 
 /** What /api/my-receipts answers. */
@@ -249,6 +269,13 @@ function receiptCohort(form: string, figures: BlockFigures | undefined, doc: Sam
   const to = figures?._received_to;
   if (!doc || typeof from !== "string" || typeof to !== "string" || from.slice(0, 7) !== to.slice(0, 7)) return null;
   const month = from.slice(0, 7);
-  const row = monthProgress(doc, form, Number.POSITIVE_INFINITY).find((r) => r.month === month);
-  return row && row.counted > 0 ? { month, decided: 1 - row.open, counted: row.counted, full: row.full } : null;
+  const rowIn = (of: SampleMonthsDoc) => monthProgress(of, form, Number.POSITIVE_INFINITY).find((r) => r.month === month);
+  const row = rowIn(doc);
+  if (!row || row.counted <= 0) return null;
+  const byKind = FILED_WITH.flatMap((kind) => {
+    const narrowed = form === "I-485" ? sampleOfKind(doc, kind) : null;
+    const own = narrowed && rowIn(narrowed);
+    return own && own.counted >= MONTH_FLOOR ? [[kind, { decided: 1 - own.open, counted: own.counted }] as const] : [];
+  });
+  return { month, decided: 1 - row.open, counted: row.counted, full: row.full, ...(byKind.length ? { byKind: Object.fromEntries(byKind) } : {}) };
 }

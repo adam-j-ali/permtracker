@@ -16,6 +16,7 @@ import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
+import { PendingFormShares } from "./FormShares";
 import { PetitionKindTime } from "./PetitionKindTime";
 import { PETITION_KIND_LABEL, petitionKindChoices, petitionKindOf } from "@convex/lib/petitionKind";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
@@ -240,6 +241,7 @@ export function I140PetitionCard({ caseData, kindOpen = false }: I140TabProps) {
       </CardEditLink>
       <PetitionDeniedNote caseData={caseData as unknown as Record<string, unknown>} className="mt-3" />{" "}
       <PetitionKindTime caseData={caseData as unknown as Record<string, unknown>} className="mt-3" />{" "}
+      <PendingFormShares caseData={caseData} forms={[["i140", form]]} />{" "}
       {/* 8 CFR 204.5(e), as USCIS's Policy Manual words it (Volume 6, Part E, Chapter 8; read Dec 22 2026). Outside the
           card's own link, so the two never nest. */}
       {isApproved && form === "I-140" ? (

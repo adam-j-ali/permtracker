@@ -38,10 +38,15 @@ export function formFigure(figures: BlockFigures, form: string): FormFigure | nu
   return isFormFigure(form, f) && f.counted > 0 ? f : null;
 }
 
+/** `[cases, still open, approved]` by filing month, under each kind's name. */
+export type ByKindMonths = Readonly<Partial<Record<string, Readonly<Record<string, readonly [number, number, number]>>>>>;
+
 export interface SampleMonthsDoc {
   as_of: string;
   groups: readonly string[];
   by_month: Record<string, BlockFigures>;
+  /** The I-485's months again by the petition filed with it (src/lib/i485FiledWith.ts); absent before that load. */
+  kinds?: Readonly<Record<string, ByKindMonths>>;
 }
 
 /** Each receipt month holding `form`, newest first, with the form's figures and whether part of the month was walked. */
