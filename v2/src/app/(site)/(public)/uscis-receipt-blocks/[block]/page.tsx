@@ -36,6 +36,7 @@ import { BlockFormBars } from "@/components/uscis/BlockFormBars";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
 import { BlockPremium } from "@/components/uscis/BlockPremium";
 import { SampleMoves } from "@/components/uscis/SampleMoves";
+import { IntentLink } from "@/components/ui/intent-link";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
 import { sliceMetadata, slicePage } from "./SlicePage";
@@ -312,9 +313,9 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           />{" "}
           {online ? (
             <p className="mt-3 text-base">
-              <Link href="/uscis-receipt-blocks#receipt-months" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/uscis-receipt-blocks#receipt-months" className="link inline-flex min-h-11 items-center">
                 See these forms by the month USCIS received them
-              </Link>
+              </IntentLink>
             </p>
           ) : null}{" "}
           {coverage.every && forms.length ? (
@@ -554,12 +555,12 @@ function NeighbourLinks({ near }: { near: { before: string | null; after: string
       {items.map((b) => (
         <li key={b}>
           {" "}
-          <Link
+          <IntentLink
             href={`/uscis-receipt-blocks/${b}`}
             className="inline-flex min-h-11 items-center border-2 border-border bg-card px-4 font-mono font-bold hover:bg-tint"
           >
             {b}
-          </Link>
+          </IntentLink>
         </li>
       ))}
     </ul>

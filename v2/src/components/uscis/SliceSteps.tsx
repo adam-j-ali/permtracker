@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import { SLICE_MAX, type ParsedSlice } from "@convex/lib/receiptSlices";
+import { IntentLink } from "@/components/ui/intent-link";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -38,17 +37,17 @@ export function SliceSteps({
         {slice.wider ? (
           <>
             The{" "}
-            <Link href={`/uscis-receipt-blocks/${slice.wider}`} className="link font-mono">
+            <IntentLink href={`/uscis-receipt-blocks/${slice.wider}`} className="link font-mono">
               {slice.wider}
-            </Link>{" "}
+            </IntentLink>{" "}
             range holds ten times as many.
           </>
         ) : (
           <>
             Wider than this is{" "}
-            <Link href="/uscis-receipt-blocks" className="link">
+            <IntentLink href="/uscis-receipt-blocks" className="link">
               the list of every receipt block
-            </Link>
+            </IntentLink>
             .
           </>
         )}
@@ -64,10 +63,10 @@ export function SliceSteps({
             return (
               <li key={p}>
                 {" "}
-                <Link href={`/uscis-receipt-blocks/${p}`} className="blk-row">
+                <IntentLink href={`/uscis-receipt-blocks/${p}`} className="blk-row">
                   <span className="blk-id">{p}</span>{" "}
                   {meta ? <span className="blk-meta">{meta}</span> : null}
-                </Link>
+                </IntentLink>
               </li>
             );
           })}
@@ -82,7 +81,7 @@ export function SliceSteps({
       ) : null}{" "}
       {last ? (
         <p className="mt-4 text-base">
-          <Link href={`/uscis-receipt-blocks/${slice.prefix}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked that starts {slice.prefix}</span></Link>
+          <IntentLink href={`/uscis-receipt-blocks/${slice.prefix}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked that starts {slice.prefix}</span></IntentLink>
         </p>
       ) : null}
     </section>
