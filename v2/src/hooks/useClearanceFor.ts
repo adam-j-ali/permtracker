@@ -4,16 +4,7 @@ import { useEffect } from "react";
 
 import { holdClearance } from "@/lib/net/clearance";
 import { isCheckedRequest } from "@/lib/net/dataRoutes";
-
-/** When the page has settled: idle time where the browser offers it (not Safari), else a short pause. */
-function whenIdle(start: () => void): () => void {
-  if (typeof window.requestIdleCallback === "function") {
-    const id = window.requestIdleCallback(start, { timeout: 3_000 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = window.setTimeout(start, 1_500);
-  return () => window.clearTimeout(id);
-}
+import { whenIdle } from "@/lib/whenIdle";
 
 /**
  * A table, search or chart on the page reads `route`: if it sits behind Cloudflare's browser check, get Turnstile's
