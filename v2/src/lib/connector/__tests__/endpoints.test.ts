@@ -1,7 +1,7 @@
 /**
  * The sign-in's public endpoints, and where a token is and isn't taken. Only Convex is faked.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RESOURCE, sha256Hex } from "@convex/lib/connectorRules";
 
@@ -37,8 +37,11 @@ let open: boolean | "down" = true;
 let grant: Record<string, unknown> | null = null;
 const said: string[] = [];
 let address = 0;
+// Tests run in any order, and the budgets are a minute's: each test starts an hour after the last.
+let clock = Date.now();
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: (clock += 3_600_000) });
   open = true;
   said.length = 0;
   vi.stubEnv("API_SERVER_SECRET", "test-server-secret");
@@ -67,6 +70,10 @@ beforeEach(() => {
   for (const level of ["log", "info", "warn", "error", "debug"] as const) {
     vi.spyOn(console, level).mockImplementation((...a: unknown[]) => void said.push(a.map((x) => (x instanceof Error ? `${x.message} ${x.stack}` : JSON.stringify(x))).join(" ")));
   }
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 const good = { grant_type: "authorization_code", client_id: CLIENT, code: CODE, code_verifier: VERIFIER, redirect_uri: BACK, resource: RESOURCE };
@@ -126,12 +133,9 @@ describe("the token endpoint", () => {
   });
 
   it("logs nothing secret when Convex fails", async () => {
-    // A fresh minute, clear of the budgets spent above.
-    vi.useFakeTimers({ now: Date.now() + 120_000 });
     fetchAction.mockRejectedValue(new Error(`bad args ${CODE} ${VERIFIER} ${REFRESH}`));
     expect(await error(await post(TOKEN, good))).toEqual([503, "temporarily_unavailable"]);
     expect(await error(await post(REVOKE, { token: REFRESH }))).toEqual([503, "temporarily_unavailable"]);
-    vi.useRealTimers();
     expect(said.length).toBeGreaterThan(0);
     for (const line of said) for (const secret of [CODE, VERIFIER, REFRESH]) expect(line).not.toContain(secret);
   });
