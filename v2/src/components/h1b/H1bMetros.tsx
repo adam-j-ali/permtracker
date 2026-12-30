@@ -1,11 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
-import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { H1bMetroYear } from "@/lib/h1bRanks";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -14,18 +12,9 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 /** The metro areas with the most certified H-1B LCAs, by worksite, for the fiscal year picked (`?metros=`). */
 export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })[] }) {
   const params = useUrlSearchParams();
-  const pathname = usePathname();
   const asked = Number(params.get("metros"));
   const shown = years.find((y) => y.fy === asked) ?? years[0];
   if (!shown) return null;
-
-  const pick = (fy: string) => {
-    const next = new URLSearchParams(params.toString());
-    if (Number(fy) === years[0]!.fy) next.delete("metros");
-    else next.set("metros", fy);
-    const query = next.toString();
-    window.history.replaceState(window.history.state, "", query ? `${pathname}?${query}` : pathname);
-  };
 
   return (
     <section aria-labelledby="h1b-metros" className="mt-12">
@@ -36,7 +25,7 @@ export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })
         Fiscal year{" "}
         <select
           value={shown.fy}
-          onChange={(e) => pick(e.target.value)}
+          onChange={(e) => patchAddress({ metros: Number(e.target.value) === years[0]!.fy ? null : e.target.value })}
           className={`w-full ${FIELD_BOX}`}
         >
           {years.map((y) => (

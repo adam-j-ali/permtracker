@@ -205,6 +205,9 @@ function PeriodFields({
       </select>
     </label>
   );
+  // A month or quarter the record doesn't reach in the picked year isn't offered; the one shown stays listed.
+  const reached = (firstMonth: number, lastMonth: number) =>
+    `${y}-${String(lastMonth).padStart(2, "0")}` >= first.slice(0, 7) && `${y}-${String(firstMonth).padStart(2, "0")}` <= today.slice(0, 7);
   const yearSelect = (on: (year: number) => void) =>
     select("Year", String(y), ys.map((x) => ({ value: String(x), label: String(x) })), (v) => on(Number(v)));
 
@@ -219,7 +222,7 @@ function PeriodFields({
           {select(
             "Month",
             String(m),
-            MONTH_ABBR.map((name_, i) => ({ value: String(i + 1), label: name_ })),
+            MONTH_ABBR.map((name_, i) => ({ value: String(i + 1), label: name_ })).filter((o) => Number(o.value) === m || reached(Number(o.value), Number(o.value))),
             (v) => onPeriod(periodOf(`${y}-${v.padStart(2, "0")}-01`, "month")),
           )}{" "}
           {yearSelect((year) => onPeriod(periodOf(`${year}-${String(m).padStart(2, "0")}-01`, "month")))}
@@ -232,7 +235,7 @@ function PeriodFields({
           {select(
             "Quarter",
             String(q),
-            [0, 1, 2, 3].map((i) => ({ value: String(i), label: `${MONTH_ABBR[i * 3]} to ${MONTH_ABBR[i * 3 + 2]}` })),
+            [0, 1, 2, 3].filter((i) => i === q || reached(i * 3 + 1, i * 3 + 3)).map((i) => ({ value: String(i), label: `${MONTH_ABBR[i * 3]} to ${MONTH_ABBR[i * 3 + 2]}` })),
             (v) => onPeriod(periodOf(`${y}-${String(Number(v) * 3 + 1).padStart(2, "0")}-01`, "quarter")),
           )}{" "}
           {yearSelect((year) => onPeriod(periodOf(`${year}-${String(q * 3 + 1).padStart(2, "0")}-01`, "quarter")))}
