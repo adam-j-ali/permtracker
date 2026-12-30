@@ -1781,7 +1781,9 @@ def main() -> int:
             ensure_columns(db, table)
             db.script(index_ddl(table))
             have = count_for_file(db, table, name)
-            if have == int(prior.get("rows") or -1):
+            # `held` is what the table kept under this file: fewer than `rows` when another file's later decision
+            # keeps a case (upsert_tail), which must not read as rows gone missing.
+            if have == int(prior.get("held") or prior.get("rows") or -1):
                 log(f"{name} unchanged since {prior.get('loadedAt')} (sha256 match, "
                     f"{have:,} rows still present); skipping the write")
                 write_summary_doc(db, args.program, table)
@@ -1803,7 +1805,7 @@ def main() -> int:
                            note=f"{name} unchanged (sha256 match)", started_at=started)
                 return 0
             log(f"  {name} hash matches the last load but the table holds {have:,} of "
-                f"{int(prior.get('rows') or 0):,} rows; reloading")
+                f"{int(prior.get('held') or prior.get('rows') or 0):,} rows; reloading")
 
         # THE GUARD PASS, BEFORE ANY WRITE. One extra parse of the workbook
         # (about a minute for 150k rows) buys a refusal that leaves nothing
@@ -1870,7 +1872,7 @@ def main() -> int:
             raise
 
         write_load_record(db, args.program, {
-            "file": name, "sha256": sha, "rows": stats.kept,
+            "file": name, "sha256": sha, "rows": stats.kept, "held": have,
             "asOf": stats.last_decided or None,
             "fingerprint": fingerprint,
             "loadedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
