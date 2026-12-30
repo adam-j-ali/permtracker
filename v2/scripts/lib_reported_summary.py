@@ -1933,13 +1933,16 @@ def asylum_view(rows: list[dict], today: dt.date, stored: dict | None) -> dict:
 
 # A public sheet's own words for a status, by the family the share form offers (lib_reported_cases.HELD_STATUSES).
 HELD_WORDS = (("h1b", "H1B"), ("h4", "H4"), ("l", "L[12][AB]?"), ("f", "F[12]"), ("j", "J[12]"), ("o", "O[13]"), ("tn", "T[ND]"), ("e", "E[123]"))
+_HELD_RE = re.compile("|".join(rf"(?P<{k}>(?:{words})\b)" for k, words in HELD_WORDS))
 
 
 def held_status(c: dict) -> str | None:
     """The status a person held while they waited: their pick on the timeline they shared here, else what a public sheet's
     row says. None for a status the form doesn't offer (TPS, a visitor's), which no figure here names."""
-    said = str(c.get("nonimmigrant_status") or "").upper().replace("-", "")
-    return c.get("held_status") or next((k for k, words in HELD_WORDS if re.match(rf"{words}\b", said)), None)
+    if c.get("held_status"):
+        return c["held_status"]
+    said = _HELD_RE.match(str(c.get("nonimmigrant_status") or "").upper().replace("-", ""))
+    return said.lastgroup if said else None
 
 
 def other_frames(figure) -> dict:
@@ -1980,14 +1983,24 @@ def tps_country_view(quiet: list[dict], today: dt.date, days: int | None = WIDE_
     return sorted(shown, key=lambda c: (-c["n"], c["id"]))
 
 
+def _by_held_status(rows: list[dict]) -> dict[str, list[dict]]:
+    """The employment-based cases by the status each person held, those that name none left out."""
+    by: dict[str, list[dict]] = {}
+    for c in rows:
+        if (status := held_status(c)) and case_basis(c) == "employment":
+            by.setdefault(status, []).append(c)
+    return by
+
+
 def held_status_view(cases: list[dict], today: dt.date, quiet: list[dict], days: int | None = WIDE_DAYS) -> list[dict]:
     """Employment-based cases by the status held while they waited: the days from the I-485's filing to its approval over
     the last year, and how many of the people who shared a timeline here and have an I-140 or an I-485 decided had a
     request for evidence (the form asks; a public sheet mostly doesn't say, so its rows are in no such count). Each only
     over FLOOR people or more, and `quiet`, who are one timeline a person, join by fives."""
     out = []
+    listed, others = _by_held_status(cases), _by_held_status(quiet)
     for status in HELD_STATUSES:
-        shown, more = ([c for c in rows if case_basis(c) == "employment" and held_status(c) == status] for rows in (cases, quiet))
+        shown, more = listed.get(status, []), others.get(status, [])
         wait = group_wait("i485-gc", shown, more, today, days)
         decided = lambda c: min((c[f"{x}_decided"] for x in ("i140", "i485") if c.get(f"{x}_decided") and c.get(f"{x}_decision") in ("approved", "denied")), default=None)  # noqa: E731
         asked = fives(sorted((c for c in more if c.get("held_rfe") and decided(c)), key=lambda c: (decided(c), c["held_rfe"])))

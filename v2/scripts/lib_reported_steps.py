@@ -166,7 +166,7 @@ def step_rows(cases: list[dict], today: dt.date) -> list[dict]:
 
 def write_steps(db, rows: list[dict]) -> int:
     """Bring the stored steps to this build, sending only the rows that changed; returns how many statements went."""
-    from lib_db import add_missing_columns, query_dicts, stmt
+    from lib_db import add_missing_columns, stmt, table_dicts
     cols = ", ".join(f"{c} {'INTEGER' if c in INTS else 'TEXT'}" for c in COLUMNS if c != "row_id")
     # Table and column names are this module's constants, never input.
     db.execute(f"CREATE TABLE IF NOT EXISTS {TABLE} (row_id TEXT PRIMARY KEY, {cols})")  # nosemgrep
@@ -177,7 +177,7 @@ def write_steps(db, rows: list[dict]) -> int:
     def same(r: dict) -> tuple:
         return tuple(None if r.get(c) is None else str(r[c]) for c in COLUMNS)
 
-    held = {r["row_id"]: same(r) for r in query_dicts(db, f"SELECT * FROM {TABLE}")}  # nosemgrep
+    held = {r["row_id"]: same(r) for r in table_dicts(db, TABLE, ("row_id",))}
     ids = {r["row_id"] for r in rows}
     sql = f"INSERT OR REPLACE INTO {TABLE} ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})"  # nosemgrep
     reqs = [stmt(sql, [r[c] for c in COLUMNS]) for r in rows if held.get(r["row_id"]) != same(r)]

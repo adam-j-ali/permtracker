@@ -24,7 +24,7 @@ from xml.etree.ElementTree import iterparse
 
 from lib_gov_data import SPREADSHEET_NS, column_index, iter_rows, read_shared_strings
 
-from lib_db import (Database, canon_hash, insert_stmts, query_rows, read_doc, run_stmts, stmt,
+from lib_db import (Database, canon_hash, insert_stmts, query_rows, read_doc, rows_of, run_stmts, stmt, table_pages,
                        write_doc)
 
 
@@ -49,21 +49,12 @@ def keep_record(db: Database, record_key: str, digest: str, **facts) -> None:
 def _held_rows(db: Database, table: str, key_cols: Sequence[str], cols: Sequence[str], scope_sql: str,
                scope_args: Sequence, page: int) -> Iterator[list]:
     """The rows a table holds in a scope: in one read, or `page` at a time, each page starting after the last key."""
-    head = f"SELECT {', '.join(cols)} FROM {table}"
-    if not page:
-        yield from query_rows(db, head + (f" WHERE {scope_sql}" if scope_sql else ""), list(scope_args))
+    if page:
+        for res in table_pages(db, table, key_cols, cols=cols, where=scope_sql, args=scope_args, page=page):
+            yield from rows_of(res)
         return
-    keys = ", ".join(key_cols)
-    after = f"({keys}) > ({', '.join('?' * len(key_cols))})"
-    last: list = []
-    while True:
-        conds = [c for c in (f"({scope_sql})" if scope_sql else "", after if last else "") if c]
-        where = f" WHERE {' AND '.join(conds)}" if conds else ""
-        got = query_rows(db, f"{head}{where} ORDER BY {keys} LIMIT {int(page)}", [*scope_args, *last])
-        yield from got
-        if len(got) < page:
-            return
-        last = list(got[-1][:len(key_cols)])
+    where = f" WHERE {scope_sql}" if scope_sql else ""
+    yield from query_rows(db, f"SELECT {', '.join(cols)} FROM {table}{where}", list(scope_args))
 
 
 def sync_rows(

@@ -18,7 +18,7 @@ from lib_sqlite_shim import SqliteTurso  # noqa: E402
 from lib_db import (  # noqa: E402
     canon, canon_hash, case_update, cell, counted_slices, day_slices, dicts_of, et_date, insert_rows, insert_stmts,
     lit, month_thirds, months_between, next_month, nothing_read, query_dicts, query_rows, record_run, restamp_note,
-    rows_of, run_stmts, stamp_freshness, stmt, typed_cell,
+    rows_of, run_stmts, stamp_freshness, stmt, table_dicts, table_pages, typed_cell,
 )
 
 FAILURES: list[str] = []
@@ -62,6 +62,20 @@ def main() -> int:
     check("query_rows binds arguments",
           query_rows(db, "SELECT name FROM t WHERE n > ?", [1]), [["acme"]])
     check("no rows is an empty list", query_rows(db, "SELECT name FROM t WHERE n > 99"), [])
+
+    # A whole table a page at a time: every row once, in key order, whatever the page's size divides into.
+    db.conn.execute("CREATE TABLE r (source TEXT NOT NULL, row_no INTEGER NOT NULL, note TEXT, PRIMARY KEY (source, row_no))")
+    db.conn.executemany("INSERT INTO r VALUES (?,?,?)", [(s, n, f"{s}{n}") for s in ("b", "a") for n in (10, 9, 2)])
+    db.conn.commit()
+    whole = query_dicts(db, "SELECT * FROM r ORDER BY source, row_no", typed=True)
+    check("the table's own order", [r["note"] for r in whole], ["a2", "a9", "a10", "b2", "b9", "b10"])
+    for page in (1, 2, 4, 6, 7):
+        got = [r for res in table_pages(db, "r", ("source", "row_no"), page=page) for r in dicts_of(res, typed=True)]
+        check(f"read {page} at a time, the same rows", got, whole)
+    check("part of a table", [r[0] for res in table_pages(db, "r", ("source", "row_no"), cols=("note", "source", "row_no"),
+                                                          where="row_no > ? OR note = ?", args=[9, "b2"], page=2)
+                              for r in rows_of(res)], ["a10", "b2", "b10"])
+    check("table_dicts reads it whole", table_dicts(db, "r", ("source", "row_no"), typed=True), whole)
 
     # 1790307000000 is 11:30 PM EDT on 2026-09-24, already 2026-09-25 in UTC.
     check("et_date keeps a late-evening EDT event on its Eastern day", et_date(1790307000000), "2026-09-24")

@@ -581,6 +581,36 @@ def query_dicts(db: "Database", sql: str, args: list | None = None, *,
     return dicts_of(db.execute(sql, args or []), typed=typed)
 
 
+# A read of a whole wide table holds every cell twice while it's decoded: 64,000 reports of some 150 columns took 1.9 GB
+# in one answer and 0.4 GB a page at a time (Dec 30 2026).
+TABLE_PAGE = 4_000
+
+
+def table_pages(db: "Database", table: str, keys: Sequence[str], *, cols: Sequence[str] = ("*",), where: str = "",
+                args: Sequence = (), page: int = TABLE_PAGE) -> Iterator[dict]:
+    """A table's rows in the order of its primary key `keys`, `page` at a time, each page starting after the last key:
+    `execute()` responses, for `rows_of` or `dicts_of`. `cols` holds the keys. A row written behind the reader while it
+    reads is left for the next run."""
+    names = ", ".join(keys)
+    after = f"({names}) > ({', '.join('?' * len(keys))})"
+    last: list = []
+    while True:
+        conds = [c for c in (f"({where})" if where else "", after if last else "") if c]
+        res = db.execute(f"SELECT {', '.join(cols)} FROM {table}{' WHERE ' + ' AND '.join(conds) if conds else ''} "
+                         f"ORDER BY {names} LIMIT {int(page)}", [*args, *last])
+        yield res
+        result = res["response"]["result"]
+        if len(result["rows"]) < page:
+            return
+        at = [c["name"] for c in result["cols"]]
+        last = [typed_cell(result["rows"][-1][at.index(k)]) for k in keys]
+
+
+def table_dicts(db: "Database", table: str, keys: Sequence[str], *, typed: bool = False) -> list[dict]:
+    """A whole table as {column: value} dicts in key order, read a page at a time."""
+    return [r for res in table_pages(db, table, keys) for r in dicts_of(res, typed=typed)]
+
+
 def add_missing_columns(db: "Database", table: str, columns: dict[str, str]) -> list[str]:
     """Add each of `columns` ({name: SQL type}) that the live table lacks.
 

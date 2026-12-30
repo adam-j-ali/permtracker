@@ -31,6 +31,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 from collections import Counter, defaultdict
+from collections.abc import Collection
 
 # The work permits that rest on asylum, TPS or parole: shared here only once the Privacy Policy names them
 # (convex/lib/communityTimeline.ts STATUS_PAPERS_OPEN), each a first card or a renewal.
@@ -249,10 +250,23 @@ def rank(source: str) -> int:
 
 
 KNOWN_FIELDS = frozenset((*FIELDS, *FIGURE_FIELDS, *META_FIELDS))
+DATED_FIELDS = frozenset((*DATE_FIELDS, *STATUS_FORM_DATES, *OTHER_FORM_DATES))
+#: Every field that takes one of a few words, with them.
+ALLOWED: dict[str, Collection] = {
+    "held_status": HELD_STATUSES, "held_rfe": ("yes", "no"),
+    "i140_noid_end": NOID_ENDS, "i485_noid_end": NOID_ENDS, "i140_rfe": I140_RFE,
+    **{f: outcomes_for(f) for f in DECISION_FIELDS}, **{f: PREMIUMS for f in PREMIUM_FIELDS},
+    "h4_ead_route": H4_EAD_ROUTES, "i539_kind": I539_KINDS,
+    **{f: EAD_ROUNDS for f in (*STATUS_ROUNDS, "i821_round", "i821d_round", "ead_round", "h4_ead_round")},
+    **STEP_NOTES, "hold_reason": HOLD_REASONS, "family_line": FAMILY_LINES, "basis": BASES,
+    # The build stores it as 1 or 0, so anything else would stop the whole build, every source with it.
+    "visa_available": (True, False),
+}
 
 
 def check_record(r: dict) -> None:
-    """Refuse a record the merge can't read, rather than guess at it."""
+    """Refuse a record the merge can't read, rather than guess at it. Each field it holds is checked, never the 200 it
+    could hold: the build checks every record twice."""
     if not isinstance(r.get("source"), str) or not SOURCE_RE.match(r["source"]):
         raise ValueError(f"a record needs a source name: {r!r}")
     if not isinstance(r.get("key"), str) or not r["key"]:
@@ -260,12 +274,16 @@ def check_record(r: dict) -> None:
     unknown = r.keys() - KNOWN_FIELDS
     if unknown:
         raise ValueError(f"fields the merge doesn't know: {sorted(unknown)}")
-    for f in (*DATE_FIELDS, *STATUS_FORM_DATES, *OTHER_FORM_DATES):
-        v = r.get(f)
-        if v is not None and not (isinstance(v, str) and (DAY_RE.match(v) or MONTH_RE.match(v))):
-            raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")
-        if isinstance(v, str) and DAY_RE.match(v):
-            dt.date.fromisoformat(v)  # a 31st of February raises
+    for f, v in r.items():
+        if v is None:
+            continue
+        if f in DATED_FIELDS:
+            if not (isinstance(v, str) and (DAY_RE.match(v) or MONTH_RE.match(v))):
+                raise ValueError(f"{f} must be YYYY-MM-DD or YYYY-MM, got {v!r}")
+            if DAY_RE.match(v):
+                dt.date.fromisoformat(v)  # a 31st of February raises
+        elif f in ALLOWED and v not in ALLOWED[f]:
+            raise ValueError(f"{f} must be one of {ALLOWED[f]}, got {v!r}")
     told = r.get("interview_told")
     if told is not None and not (isinstance(told, str) and DAY_RE.match(told)):
         raise ValueError(f"interview_told must be YYYY-MM-DD, got {told!r}")
@@ -273,44 +291,10 @@ def check_record(r: dict) -> None:
         dt.date.fromisoformat(told)
     if r.get("consulate") is not None and not (isinstance(r["consulate"], str) and PLACE_RE.match(r["consulate"])):
         raise ValueError(f"consulate must be its page's address segment, got {r['consulate']!r}")
-    if r.get("held_status") is not None and r["held_status"] not in HELD_STATUSES:
-        raise ValueError(f"held_status must be one of {HELD_STATUSES}, got {r['held_status']!r}")
     if r.get("priority_given") is not None and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(r["priority_given"])):
         raise ValueError("priority_given must be a month, YYYY-MM")
-    if r.get("held_rfe") is not None and r["held_rfe"] not in ("yes", "no"):
-        raise ValueError(f"held_rfe must be yes or no, got {r['held_rfe']!r}")
-    for f in ("i140_noid_end", "i485_noid_end"):
-        if r.get(f) is not None and r[f] not in NOID_ENDS:
-            raise ValueError(f"{f} must be one of {NOID_ENDS}, got {r[f]!r}")
-    for f in DECISION_FIELDS:
-        if r.get(f) is not None and r[f] not in outcomes_for(f):
-            raise ValueError(f"{f} must be one of {outcomes_for(f)}, got {r[f]!r}")
-    for f in PREMIUM_FIELDS:
-        if r.get(f) is not None and r[f] not in PREMIUMS:
-            raise ValueError(f"{f} must be one of {PREMIUMS}, got {r[f]!r}")
-    if r.get("i140_rfe") is not None and r["i140_rfe"] not in I140_RFE:
-        raise ValueError(f"i140_rfe must be one of {I140_RFE}, got {r['i140_rfe']!r}")
-    if r.get("h4_ead_route") is not None and r["h4_ead_route"] not in H4_EAD_ROUTES:
-        raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
-    if r.get("i539_kind") is not None and r["i539_kind"] not in I539_KINDS:
-        raise ValueError(f"i539_kind must be one of {I539_KINDS}, got {r['i539_kind']!r}")
     if r.get("tps_country") is not None and not re.fullmatch(r"[A-Z]{2}", str(r["tps_country"])):
         raise ValueError("tps_country must be a two-letter country code")
-    for f in (*STATUS_ROUNDS, "i821_round", "i821d_round", "ead_round", "h4_ead_round"):
-        if r.get(f) is not None and r[f] not in EAD_ROUNDS:
-            raise ValueError(f"{f} must be one of {EAD_ROUNDS}, got {r[f]!r}")
-    for f, allowed in STEP_NOTES.items():
-        if r.get(f) is not None and r[f] not in allowed:
-            raise ValueError(f"{f} must be one of {allowed}, got {r[f]!r}")
-    if r.get("hold_reason") is not None and r["hold_reason"] not in HOLD_REASONS:
-        raise ValueError(f"hold_reason must be one of {HOLD_REASONS}, got {r['hold_reason']!r}")
-    if r.get("family_line") is not None and r["family_line"] not in FAMILY_LINES:
-        raise ValueError(f"family_line must be one of {FAMILY_LINES}, got {r['family_line']!r}")
-    if r.get("basis") is not None and r["basis"] not in BASES:
-        raise ValueError(f"basis must be one of {BASES}, got {r['basis']!r}")
-    # The build stores it as 1 or 0, so anything else would stop the whole build, every source with it.
-    if r.get("visa_available") is not None and r["visa_available"] not in (True, False):
-        raise ValueError(f"visa_available must be true or false, got {r['visa_available']!r}")
 
 
 def _day(v: str) -> dt.date:

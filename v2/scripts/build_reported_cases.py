@@ -808,15 +808,15 @@ def shared_digest(shared: dict[str, list[dict]]) -> str:
 
 def read_sources(db, shared: dict[str, list[dict]] | None = None) -> dict[str, list[dict]]:
     """Every source's rows; `shared` is what read_convex sent, for the server's run."""
-    from lib_db import query_dicts
+    from lib_db import table_dicts
     out: dict[str, list[dict]] = dict(shared or {})
-    for name, table, key in (("sheets", "community_case_reports", "source, row_no"),
-                             ("visastats", "community_i140_reports", "row_no"),
-                             ("posts", "community_post_reports", "source, key")):
+    for name, table, keys in (("sheets", "community_case_reports", ("source", "row_no")),
+                              ("visastats", "community_i140_reports", ("row_no",)),
+                              ("posts", "community_post_reports", ("source", "key"))):
         if table_exists(db, table):
             # Typed: libSQL hands integers back as strings, and "0" is true in Python. In key order: a row written again
             # moves to the table's end, and the same rows in another order would read as new ones (inputs_digest).
-            out[name] = query_dicts(db, f"SELECT * FROM {table} ORDER BY {key}", typed=True)  # nosemgrep: constant names
+            out[name] = table_dicts(db, table, keys, typed=True)
     return out
 
 
@@ -865,11 +865,11 @@ def write(db, rows: list[dict], force: bool = False) -> Changes:
 
     Only the changes go over the wire: rewriting all of them each hour (20,000 cases by Nov 20 2026) took the build
     from 80 seconds to past its 5-minute limit."""
-    from lib_db import query_dicts, query_rows, stmt
+    from lib_db import query_rows, stmt, table_dicts
     stored = int(query_rows(db, f"SELECT count(*) FROM {TABLE}")[0][0] or 0)  # nosemgrep
     if stored and len(rows) < stored * KEEP_SHARE and not force:
         raise RuntimeError(f"{len(rows)} cases against {stored} stored, more than half gone: the stored list stays")
-    stored_rows = query_dicts(db, f"SELECT * FROM {TABLE}")  # nosemgrep
+    stored_rows = table_dicts(db, TABLE, ("case_id",))
     # One fingerprint a row, both sides: working it out is a fifth of a build, so never twice for the same row.
     was, now = [_fingerprint(r) for r in stored_rows], [_fingerprint(r) for r in rows]
     before, before_all = office_digests(stored_rows, was), list_digest(stored_rows, was)
