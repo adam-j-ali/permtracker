@@ -48,8 +48,9 @@ midnight Eastern and the journal says "not sent".
   page-cache  the page-cache cap has not finished for 2.5 hours
   backup      the nightly backup's last success is over 30 hours old
   db-restarts the watchdog restarted a database twice in 10 minutes, or stopped restarting a stuck one
-  pages       one part of the site answers people with errors: at least 5 in 10
-              minutes and a fifth of what they asked it for. On Dec 30 2026 a
+  pages       one part of the site answers people with errors (500): at least 5
+              in 10 minutes, from 3 networks, and a fifth of what they asked it
+              for, twice running. On Dec 30 2026 a
               setting broke the sign-in check on one copy for 70 minutes; every
               other check asked pages that don't run it, and stayed green. The
               busy page (503) is the defense's to count, never this
@@ -109,7 +110,7 @@ try:
 except ImportError:  # the email still goes; main() says the push couldn't
     phone_push = None
 import site_files
-from front_log import DEFEND_LOG, NOT_PERSON, page_requests, tail_lines
+from front_log import DEFEND_LOG, NOT_PERSON, page_requests, section_of, tail_lines
 
 
 class _NoList:
@@ -218,10 +219,11 @@ KEEP = pathlib.Path(os.environ.get("PT_ALARM_KEEP", "/var/lib/permtracker-alarm/
 KEEP_MAX_S = 6 * 3600
 BOOT_ID = pathlib.Path("/proc/sys/kernel/random/boot_id")
 # A part of the site is failing when this many people's requests to it end in an error in this long, and they are at
-# least this share of them. Four releases and a full day of traffic before Dec 30 2026 never had three in ten minutes.
+# least this share of them. Over Dec 27 to 30 2026 this line was crossed in the broken 70 minutes alone.
 ERRORS_WINDOW_S = 10 * 60
 ERRORS_MIN = 5
 ERRORS_SHARE = 0.2
+ERRORS_NETWORKS = 3   # and from this many networks: one visitor's own repeated error never wakes anyone
 # What to do, in each alarm's push (a unit's is built in todo_of).
 TODO = {
     "disk": "The page-cache cap was started. If free space keeps falling, follow the runbook's disk steps.",
@@ -353,25 +355,30 @@ def evaluate(snap: dict, rate: float | None, already_on=()) -> dict[str, str]:
     return on
 
 
-def page_errors(reqs: list, since: float) -> dict[str, tuple[int, int]]:
-    """Each part of the site that answered a person with an error since `since`: how many errors, of how many answers.
+def page_errors(reqs: list, since: float) -> dict[str, tuple[int, int, int]]:
+    """Each part of the site that failed a person since `since`: its errors, its answers, and the networks that met one.
 
-    A part is the path's first word, or an /api route's own name. The busy page (503) isn't an error of the page's."""
-    asked: dict[str, list[int]] = {}
-    for t, status, _asn, verified, agent, path in reqs:
-        if t < since or verified or NOT_PERSON.search(agent):
+    An error is a 500, the page's own fault: 503 is the busy page (the defense's to count), 502 and 504 are a copy or an
+    outside source not answering (the watchdog's). A path that isn't plainly a part of the site (section_of) is left out:
+    its words come from whoever asked, and the name here is read by the owner."""
+    asked: dict[str, tuple[list[int], set]] = {}
+    for t, status, asn, verified, agent, path in reqs:
+        part = section_of(path)
+        if t < since or verified or not part or NOT_PERSON.search(agent):
             continue
-        words = path.strip("/").split("/")
-        n = asked.setdefault("/" + "/".join(words[:2] if words[0] == "api" else words[:1]), [0, 0])
+        n, networks = asked.setdefault(part, ([0, 0], set()))
         n[1] += 1
-        n[0] += status >= 500 and status != 503
-    return {part: (bad, n) for part, (bad, n) in asked.items() if bad}
+        if status == 500:
+            n[0] += 1
+            networks.add(asn)
+    return {part: (bad, n, len(networks)) for part, ((bad, n), networks) in asked.items() if bad}
 
 
-def failing_parts(errors: dict[str, tuple[int, int]], held: bool) -> list[tuple[str, int, int]]:
+def failing_parts(errors: dict[str, tuple[int, int, int]], held: bool) -> list[tuple[str, int, int]]:
     """The parts failing now, the most errors first. An alarm already on clears only once under half its lines."""
-    least, share = (ERRORS_MIN / 2, ERRORS_SHARE / 2) if held else (ERRORS_MIN, ERRORS_SHARE)
-    return sorted(((part, bad, n) for part, (bad, n) in errors.items() if bad >= least and bad >= share * n),
+    half = 0.5 if held else 1
+    return sorted(((part, bad, n) for part, (bad, n, networks) in errors.items()
+                   if bad >= ERRORS_MIN * half and bad >= ERRORS_SHARE * half * n and networks >= ERRORS_NETWORKS * half),
                   key=lambda p: -p[1])
 
 
@@ -402,14 +409,14 @@ def route_of(key: str, info: dict[str, dict], runs: dict[str, dict], now: float 
     return "alarm.service"
 
 
-# Alarms read from one reading of the machine, which a build or a backup writing for a few minutes can cross and
-# leave. They start only when the next check reads them too.
-CONFIRM_TWICE = ("disk", "memory")
+# Alarms read from one reading, which a build or a backup writing for a few minutes, or one visitor's burst, can cross
+# and leave. They start only when the next check reads them too.
+CONFIRM_TWICE = ("disk", "memory", "pages")
 
 
 def confirmed(on: dict[str, str], state: dict) -> tuple[dict[str, str], list[str]]:
-    """The alarms that may go out now, and the ones held for the next check's second look. A disk or memory alarm
-    that isn't already on waits one check: Dec 3 to 13 2026, free space sat on the 25 GB line and single 5-minute
+    """The alarms that may go out now, and the ones held for the next check's second look. An alarm of these that
+    isn't already on waits one check: Dec 3 to 13 2026, free space sat on the 25 GB line and single 5-minute
     readings under it sent 16 pushed starts in ten days, eight over within 20 minutes. Under 10 GB free never waits,
     and the low-disk alarm goes with it."""
     shown = set(state.get("alarms") or {}) | set(state.get("phone") or {})

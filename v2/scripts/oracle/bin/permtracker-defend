@@ -74,7 +74,7 @@ try:
 except ImportError:  # the email still goes; the journal says the push couldn't
     phone_push = None
 import site_files
-from front_log import DEFEND_LINE, DEFEND_LOG, NOT_PERSON, page_requests, tail_lines
+from front_log import DEFEND_LINE, DEFEND_LOG, NOT_PERSON, SECTION_PATH, page_requests, section_of, tail_lines
 
 
 class _NoList:
@@ -132,7 +132,6 @@ EMAILS_PER_DAY = 8
 RULE_REF = "pt-autodefend"
 SECTION_SHARE = 0.60       # one part of the site drawing 60% of the page requests turned away,
 SECTION_MIN = 60           # and at least 60 of them, is challenged on its own
-SECTION_PATH = re.compile(r"/[a-z0-9-]*")
 # Never challenged as a section: what isn't a page a person opens. The site's
 # own scripts fetch /api, other sites frame /embed (a check can't finish in an
 # iframe), and analytics and emailed links can't pass one either.
@@ -207,13 +206,6 @@ def full_minutes(reqs, now: float) -> int:
         if refused >= FULL_MIN and refused >= FULL_SHARE * len(minute):
             n += 1
     return n
-
-
-def section_of(path: str) -> str | None:
-    """The part of the site a path is in ("/perm-employers"), or None for a
-    path that isn't plainly one (the value lands in a Cloudflare expression)."""
-    sec = "/" + path.strip("/").split("/")[0]
-    return sec if SECTION_PATH.fullmatch(sec) else None
 
 
 def find_section(reqs, now: float) -> dict | None:

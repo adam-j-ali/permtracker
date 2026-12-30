@@ -21,6 +21,8 @@ NOT_PERSON = re.compile(
     r"bot|crawl|spider|slurp|externalagent|externalhit|fetcher|headless|lighthouse|python|curl|wget|"
     r"httpclient|java/|go-http|node-fetch|axios|okhttp|scrapy|playwright|puppeteer|phantom", re.I)
 
+SECTION_PATH = re.compile(r"/[a-z0-9-]*")
+
 
 def tail_lines(path: pathlib.Path, max_bytes: int = 16 << 20) -> list[str]:
     """The end of a log (its last 16 MB is several times the 10 minutes read)."""
@@ -61,3 +63,10 @@ def page_requests(lines: list[str], since: float) -> list[tuple[float, int, int 
         ours = m.group(8) == "1"
         out.append((t, int(m.group(2)), asn, m.group(4) == "true" or ours, m.group(6), path))
     return out
+
+
+def section_of(path: str) -> str | None:
+    """The part of the site a path is in ("/perm-employers"), or None for a
+    path that isn't plainly one (the value lands in a Cloudflare expression)."""
+    sec = "/" + path.strip("/").split("/")[0]
+    return sec if SECTION_PATH.fullmatch(sec) else None
