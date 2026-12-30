@@ -107,8 +107,8 @@ from lib_gov_data import (  # noqa: E402
     read_shared_strings,
 )
 from lib_db import (  # noqa: E402
-    QUARTERLY_FILE_MAX_AGE_DAYS, Database, add_missing_columns, case_update, query_rows, read_doc, record_run,
-    stamp_freshness, stmt, write_doc,
+    LIVE_ROWS_PER_REQUEST, QUARTERLY_FILE_MAX_AGE_DAYS, Database, add_missing_columns, case_update, query_rows,
+    read_doc, record_run, stamp_freshness, stmt, write_doc,
 )
 
 PERFORMANCE_PAGE = "https://www.dol.gov/agencies/eta/foreign-labor/performance"
@@ -421,12 +421,14 @@ INTEGER_COLUMNS = frozenset({"fiscal_year", "workers", *LCA_COUNT_COLUMNS, "h1b_
                              "willful_violator", "workers_certified", "req_experience_months",
                              "alt_experience_months", "acwia"})
 
-ROWS_PER_STMT = 500
-STMTS_PER_REQUEST = 4
+# One statement a request: every case table holds 10 to 17 indexes.
+ROWS_PER_STMT = LIVE_ROWS_PER_REQUEST
+STMTS_PER_REQUEST = 1
 # Idle between write requests. While a large load ran unpaced, an ordinary
 # GROUP BY on another table went from ~0.3 s to as much as 59 s, which starves
-# the live site; a load is a background chore and the site isn't. 2,000 rows a
-# request at 0.35 s idle adds ~26 s per 147k rows.
+# the live site; a load is a background chore and the site isn't. A pause is
+# per PAUSE_ROWS rows, whatever a request holds: 0.35 s adds ~26 s per 147k rows.
+PAUSE_ROWS = 2_000
 WRITE_PAUSE_S = 0.35
 # A history file (any file but DOL's newest) is loaded at a gentler pace. On
 # Oct 3 2026 back-to-back history quarters made the database compact its log
@@ -1350,9 +1352,9 @@ def upsert_tail(table: str) -> str:
 
 def write_cases(db: Database, table: str, rows, pause: float = WRITE_PAUSE_S) -> tuple[int, int]:
     """Upsert ROWS_PER_STMT rows a statement and STMTS_PER_REQUEST statements a
-    request, idling `pause` seconds between requests. Returns (sent, written):
-    `written` is what the database says it inserted or updated, so the rows a
-    later decision kept are `sent - written`."""
+    request, idling `pause` seconds for every PAUSE_ROWS rows. Returns (sent,
+    written): `written` is what the database says it inserted or updated, so the
+    rows a later decision kept are `sent - written`."""
     placeholders = "(" + ",".join("?" * len(COLUMNS)) + ")"
     head = f"INSERT INTO {table} ({','.join(COLUMNS)}) VALUES "
     tail = upsert_tail(table)
@@ -1366,6 +1368,7 @@ def write_cases(db: Database, table: str, rows, pause: float = WRITE_PAUSE_S) ->
     batch: list[dict] = []
     sent = 0
     written = 0
+    counted = 0  # rows sent by the requests before this one
     t0 = time.time()
 
     def flush_stmt() -> None:
@@ -1379,10 +1382,12 @@ def write_cases(db: Database, table: str, rows, pause: float = WRITE_PAUSE_S) ->
         batch = []
 
     def flush_request() -> None:
-        nonlocal pending, pending_numbers, written
+        nonlocal pending, pending_numbers, written, counted
         if not pending:
             return
         out = db.pipeline(pending + [{"type": "close"}])
+        rows_sent = sent - counted
+        counted = sent
         for r in out.get("results", []):
             res = (r.get("response") or {}).get("result") or {}
             written += int(res.get("affected_row_count") or 0)
@@ -1391,7 +1396,7 @@ def write_cases(db: Database, table: str, rows, pause: float = WRITE_PAUSE_S) ->
         pending = []
         pending_numbers = []
         if pause > 0:
-            time.sleep(pause)
+            time.sleep(pause * rows_sent / PAUSE_ROWS)
 
     for row in rows:
         batch.append(row)

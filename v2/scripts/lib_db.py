@@ -232,6 +232,11 @@ def stmt(sql: str, args: list | tuple = ()) -> dict:
     return {"type": "execute", "stmt": {"sql": sql, "args": [lit(a) for a in args]}}
 
 
+# A request into a live table with many indexes holds this many rows: each row rewrites every index, Cloudflare ends a
+# request at 100 seconds, and other writers wait out each one. On a busy server 2,000 rows took longer (Dec 30 2026).
+LIVE_ROWS_PER_REQUEST = 200
+
+
 def run_stmts(db: "Database", stmts: Iterable[dict], per_request: int = 200, one_commit: bool = False) -> list[int]:
     """Send `stmts` in closed pipelines of `per_request`, in order.
 
