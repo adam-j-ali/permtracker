@@ -562,13 +562,10 @@ describe("CaseStatusResult, decided case", () => {
     statusOutlook: null,
   };
 
-  function renderDecided(
-    duration: { n: number; medianDays: number | null; p25Days: number | null; p75Days: number | null } | null,
-    decided: Partial<NonNullable<typeof DECIDED.decided>> = {},
-  ) {
+  function renderDecided(duration: { n: number; medianDays: number | null; p25Days: number | null; p75Days: number | null } | null) {
     return render(
       <CaseStatusResult
-        result={{ ...DECIDED, decided: { ...DECIDED.decided!, ...decided } }}
+        result={DECIDED}
         backlog={BACKLOG}
         cohortStatuses={[]}
         wall={null}
@@ -592,15 +589,6 @@ describe("CaseStatusResult, decided case", () => {
       "/signup?side=waiting&road=G-100-24011-633982",
     );
     expect(within(box).queryByRole("textbox")).toBeNull();
-  });
-
-  it("never gives a mailed application's days, or calls the day DOL typed it in its filing", () => {
-    const { container } = renderDecided(
-      { n: 900, medianDays: 300, p25Days: 290, p75Days: 310 },
-      { receivedDate: "2026-05-04", decisionDate: "2026-08-24", days: null },
-    );
-    expect(container.textContent).toContain("mailed while DOL's filing system was closed in October 2025");
-    expect(container.textContent).not.toMatch(/It was filed|Days taken|days after filing|This one took/);
   });
 
   it("places an older case's wage among its own year's peers, and says which year", () => {

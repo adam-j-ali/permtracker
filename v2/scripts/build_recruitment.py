@@ -32,7 +32,6 @@ from collections import Counter, defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ingest_perm_disclosure import percentile  # noqa: E402
 from lib_days import day_of, days_between  # noqa: E402
-from lib_mailed_cases import is_mailed  # noqa: E402
 from lib_db import Database, nothing_read, record_run, rows_of, run_stmts, stmt, write_doc  # noqa: E402
 from lib_recruitment import LEAD_BANDS, NOTICE, STEPS, case_papers, lead_band, step_starts, steps_of  # noqa: E402
 from lib_step_peers import marks  # noqa: E402
@@ -163,8 +162,7 @@ def recruitment_months(rows) -> list[dict]:
     newest: dict[str, list[str]] = defaultdict(list)
     for r in rows:
         received, decided = day_of(r.get("received_date")), day_of(r.get("decision_date"))
-        # A mailed application's received day is the day DOL typed it in, so nothing here can be measured from it.
-        if not received or not decided or is_mailed(str(received)[:10], day_of(r.get("job_order_start"))):
+        if not received or not decided:
             continue
         newest[str(decided)[:7]].append(str(received)[:10])
         starts = step_starts(r)

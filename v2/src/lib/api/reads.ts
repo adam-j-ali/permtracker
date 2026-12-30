@@ -29,7 +29,6 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getPermLine } from "@/lib/db/permLine";
 import { getObservedDays } from "@/lib/db/pulse";
 import { findFront } from "@/lib/liveQueue";
-import { MAILED_NOTE, wasMailed } from "@/lib/mailedApplication";
 import { dolAverageLine, dolNow, dolPwdNow, pwdSentence } from "@/lib/dolNow";
 import { formatMonth } from "@/lib/dolFormat";
 import { DAYS_A_MONTH } from "@/lib/programGlance";
@@ -201,7 +200,6 @@ function permAnswer(r: HeldCase): ReadResult<CaseRecord> {
             occupation: d.socTitle,
             worksiteState: d.state,
             offeredWage: d.wage,
-            ...(wasMailed(d) ? { note: MAILED_NOTE } : {}),
           }
         : null,
       i140FileBy: i140LastDay(d?.status, d?.decisionDate),

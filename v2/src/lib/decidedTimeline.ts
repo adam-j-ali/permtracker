@@ -28,8 +28,6 @@ export interface DecidedRecord {
   secondAdType?: string | null;
   /** DOL's additional steps as stored: JSON of step id -> [from, to]. */
   recrSteps: string | null;
-  /** Mailed in October 2025, so the received date is the day DOL typed it in (mailedApplication.ts). */
-  mailed?: boolean;
   pwd: {
     number: string;
     filed: string | null;
@@ -155,15 +153,14 @@ export function decidedTimeline(r: DecidedRecord): DecidedTimeline {
   }
 
   const filed = iso(r.receivedDate);
-  const filedAfterReady = filed && readyOn && !r.mailed ? daysBetween(readyOn, filed) : null;
+  const filedAfterReady = filed && readyOn ? daysBetween(readyOn, filed) : null;
   if (filed) {
     add({
       key: "filed",
       date: filed,
-      label: r.mailed ? "DOL typed the PERM in" : "PERM filed",
-      detail: r.mailed
-        ? "Likely mailed in October 2025, while DOL's filing system was closed"
-        : filedAfterReady === null || filedAfterReady < 0
+      label: "PERM filed",
+      detail:
+        filedAfterReady === null || filedAfterReady < 0
           ? undefined
           : filedAfterReady === 0
             ? "The first day it could be"

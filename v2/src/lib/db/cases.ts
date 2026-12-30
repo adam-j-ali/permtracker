@@ -71,8 +71,7 @@ export interface PermCaseRow {
   status: DisclosureOutcome;
   receivedDate: string;
   decisionDate: string;
-  /** Null for an application mailed in October 2025, whose filing day DOL's file doesn't give (mailedApplication.ts). */
-  days: number | null;
+  days: number;
   employerName: string;
   employerSlug: string;
   state: string;
@@ -127,7 +126,7 @@ export function toCaseRow(r: CaseDbRow): PermCaseRow {
     status: r.status,
     receivedDate: r.received_date ?? "",
     decisionDate: r.decision_date ?? "",
-    days: r.days === null ? null : Number(r.days),
+    days: r.days ?? 0,
     employerName: r.employer_name ?? "",
     employerSlug: r.employer_slug ?? "",
     state: r.state ?? "",
