@@ -432,6 +432,11 @@ INFER_REGULAR = {True: lambda c, _s: _inferred_regular(c), "h1b": lambda c, _s: 
                  "paper": _inferred_regular_paper}
 
 
+# A renewal's work permit beside a first filing: which card the day belongs to can't be told, so the first-permit
+# figures leave the case out.
+FIRST_PERMIT_ROUND = {("i485_receipt", "ead"): "ead_round", ("h4_ead_filed", "h4_ead_approved"): "h4_ead_round"}
+
+
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     """(the day the step finished, its days) for every case that holds both ends: one value a case."""
     prem, first, route = step["premium"], step.get("from_first"), step.get("route")
@@ -447,6 +452,9 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
             continue
         if route and c.get("h4_ead_route") != route:
+            continue
+        said_round = FIRST_PERMIT_ROUND.get((step["from"], step["to"]))
+        if said_round and c.get(said_round) == "renewal":
             continue
         if step.get("premium_is") and c.get("premium") != step["premium_is"]:
             continue

@@ -179,10 +179,9 @@ LABELS = (
     # A waived interview is no interview ("06/30 Emma said interview waived", "my interview has been waived").
     ("interview", r"interview(?:ed)?(?!\s*(?:was\s+|is\s+|has\s+been\s+|had\s+been\s+|been\s+|got\s+|gets\s+)?waiv)"
                   r"(?:\s*(?:appointment|appt))?(?:\s*\(?(?:attended|completed|done|rescheduled|originally)\)?)?(?:\s*(?:date|on|to|for))?"),
-    ("card", r"(?:gc|green\s*card)\s*(?:card\s*)?(?:produced|mailed|delivered|received|is\s*being\s*produced)"
+    ("card", r"(?:gc|green\s*card)\s*(?:card\s*)?(?:(?:(?:was|is|has\s*been)\s*)?(?:being\s*)?(?:produced|ordered)|mailed|delivered|received)"
              r"(?:\s*(?:date|on))?"),
-    # "Card was produced": the green card's only in a post about no other card (`_named_step`).
-    ("card_made", r"(?:new\s+)?card\s*(?:(?:was|is|has\s+been)\s*)?(?:being\s+)?(?:produced|mailed)(?:\s*(?:date|on))?"),
+    ("card_made", r"(?:new\s+)?card\s*(?:(?:was|is|has\s+been)\s*)?(?:being\s+)?(?:produced|ordered|mailed)(?:\s*(?:date|on))?"),
     # Events of their own that the merge holds no field for: they take their date, so no other label can, and give
     # nothing. A background check and a silent (timestamp-only) update are never a decision.
     # A receipt notice's paper copy arriving is no step: the receipt has its own day.
@@ -420,7 +419,7 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("nvc_case", "nvc_complete"), ("i130_decided", "nvc_complete"), ("nvc_complete", "consular_interview"),
             ("consular_interview", "visa_issued"),
             ("i140_receipt", "i140_noid_issued"), ("i485_receipt", "i485_noid_issued"),
-            ("card_made", "card"), ("i765_rfe_issued", "i765_rfe_answered"), ("n400_filed", "n400_rfe_issued"),
+            ("i765_rfe_issued", "i765_rfe_answered"), ("n400_filed", "n400_rfe_issued"),
             ("n400_rfe_issued", "n400_rfe_answered"), ("i751_filed", "i751_rfe_issued"),
             ("i129f_rfe", "i129f_rfe_answered"), ("consular_interview", "consular_admin_processing"),
             ("consular_admin_processing", "consular_documents_sent"), ("consular_admin_processing", "visa_issued"),
@@ -716,6 +715,30 @@ def _rfe_form(label: str, before: str, t: str) -> str | None:
     return held.pop() if len(held) == 1 else None
 
 
+def _card_step(words: str) -> str:
+    """A card produced (or being produced, or ordered) was made that day; one mailed, delivered or received arrived."""
+    return "card_made" if _CARD_MADE.search(words) else "card"
+
+
+_CARD_MADE = re.compile(r"produc|order", re.I)
+_CARD_SENT = re.compile(r"mail|deliver|receiv|arriv|in\s+hand|got\s+(?:my|the|our)", re.I)
+
+
+def card_day_was_made(text: str, day: str, posted: dt.date) -> bool:
+    """Whether the post writes this day as the day a card was produced or ordered, not as the day it arrived: the
+    nearest of those words in the day's own line, or in the whole post when the day isn't written as such."""
+    for line in text.splitlines():
+        for m in DATE_RE.finditer(line):
+            explicit, yearless = dates_written(m.group(0), posted)
+            if day not in explicit and day not in yearless:
+                continue
+            near = [(min(abs(w.start() - m.end()), abs(m.start() - w.end())), made)
+                    for rx, made in ((_CARD_MADE, True), (_CARD_SENT, False)) for w in rx.finditer(line)]
+            if near:
+                return min(near)[1]
+    return bool(_CARD_MADE.search(text)) and not _CARD_SENT.search(text)
+
+
 def _named_step(label: re.Match, before: str, t: str, kind: str):
     """The step a label that names its own step gives (`before`: the post's text up to the label). An evidence request
     answered with no form in its label is the I-140's only when the form named right before it is the I-140, or, with
@@ -725,8 +748,8 @@ def _named_step(label: re.Match, before: str, t: str, kind: str):
     if name == "card_made":
         if not _GREEN_CARD.search(t) or _OTHER_CARD.search(t):
             return None
-        # "Produced" is the card made; "mailed" only the day it was sent.
-        return _targets("card", kind) + (_targets("card_made", kind) if "produc" in label.group(0).lower() else [])
+        # Only the green card's, in a post about no other card. "Produced" is the card made; "mailed" the day it was sent.
+        return _targets(_card_step(label.group(0)), kind) or None
     if "_rfe_" in name and _RFE_ON_TWO.search(t):
         return None
     if name == "rfe_issued" or name == "i140_rfe_answered" and not I140_NAMED.search(label.group(0)):
@@ -735,10 +758,7 @@ def _named_step(label: re.Match, before: str, t: str, kind: str):
             return None
         name = f"{form}_rfe_{'answered' if name.endswith('answered') else 'issued'}"
         return _targets(name, kind) or None
-    targets = _targets(label.lastgroup, kind)
-    if name == "card" and "produc" in label.group(0).lower():
-        targets += _targets("card_made", kind)
-    return targets or None
+    return _targets(_card_step(label.group(0)) if name == "card" else name, kind) or None
 
 
 def _window(t: str, matches: list, i: int) -> str:
@@ -897,13 +917,13 @@ PAPER_STEPS = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "op
                "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied", "n400_filed",
                "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath", "h4_filed",
                "h4_approved", "h4_ead_filed", "h4_ead_approved")
-# Read since Dec 30 2026: a notice of intent to deny, the card made apart from mailed, and the evidence requests on a
+# Read since Dec 30 2026: a notice of intent to deny, and the evidence requests on a
 # work permit, citizenship, the removal of conditions and the fiancé petition.
-NOTICE_STEPS = ("i140_noid_issued", "i485_noid_issued", "card_made", "i765_rfe_issued", "i765_rfe_answered",
+NOTICE_STEPS = ("i140_noid_issued", "i485_noid_issued", "i765_rfe_issued", "i765_rfe_answered",
                 "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued", "i129f_rfe_answered")
 DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided", "priority_date", "i140_receipt",
              "i140_rfe_issued", "i140_rfe_answered", "i140_decided", "i485_receipt", "biometrics", "ead", "ap", "transfer",
-             "interview_scheduled", "interview", "i485_decided", "card",
+             "interview_scheduled", "interview", "i485_decided", "card_made", "card",
              # Since Dec 14 2026: the H-1B petition, the family petition and the consulate.
              "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
              "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
@@ -1020,8 +1040,8 @@ def sound(out: dict, posted: dt.date, own: bool, partial: bool = False) -> bool:
     (build_reported_cases.py)."""
     dates = [f for f in DATE_KEYS if out.get(f)]
     decisions = [f for f in out if f.endswith("_decision") or f in OUTCOME_FIELDS]
-    # The newest steps never make a post a report on their own: "card produced" is one event under two names, and a
-    # post read as nothing before them keeps its saved model reading.
+    # The newest steps never make a post a report on their own, so a post read as nothing before them keeps its saved
+    # model reading.
     counted = [f for f in dates if f not in NOTICE_STEPS]
     if not dates or (len(counted) < 2 and not (own and (decisions or partial))):
         return False

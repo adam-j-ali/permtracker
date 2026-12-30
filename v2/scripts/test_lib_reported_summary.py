@@ -822,6 +822,13 @@ def main() -> int:
     check(rs.DETAILS_KEY in rs.all_summaries([], TODAY, details=rows) and rs.DETAILS_KEY not in rs.all_summaries([], TODAY),
           "stored only when the export sent the details")
 
+
+    renewed = {"i485_receipt": "2026-01-05", "ead": "2026-04-05", "h4_ead_filed": "2026-01-05", "h4_ead_approved": "2026-04-05"}
+    steps = [d for d in (*rs.STEPS, *rs.PLACED_SIDE) if d["id"] in ("i485-ead", "h4-ead-together", "h4-ead-alone")]
+    said = [dict(renewed, ead_round="renewal", h4_ead_round="renewal", h4_ead_route=r) for r in ("with-i539", "alone")]
+    check(len(steps) == 3 and not any(rs.spans(said, d) for d in steps), "a renewal's card is no first permit's wait")
+    check(all(rs.spans([dict(renewed, h4_ead_route="alone")], d) for d in steps if d["id"] != "h4-ead-together"),
+          "a case that says no renewal still counts")
     print(f"{failures} failed")
     return 1 if failures else 0
 
