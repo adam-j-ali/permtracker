@@ -9,7 +9,8 @@ import { SOURCE_VIEWS, sourceViewFrom, withSourceView, type SourceViewId } from 
 
 /**
  * The sources switch (D3, Nov 25 2026): one row of choices over a step's figures that shows every kind or one: the
- * agency's, our own count of its records, or people's reports. The figures are all in the server's HTML; a view only
+ * agency's, our own count of its records, or people's reports. It offers the kinds this box holds, so no press lands on
+ * an empty box; an address that names a kind the box lacks keeps that choice and says why it's empty. The figures are all in the server's HTML; a view only
  * hides the others, through the `data-source-kind` each card carries (Figure) and one rule in globals.css keyed on
  * `data-source-view`. Reading the view from the address happens after the page loads, so the 29 static step pages
  * stay static. The choices are buttons that say which is picked (aria-pressed), and a status line says what shows.
@@ -53,7 +54,7 @@ export function SourceSwitch({ kinds, children }: { kinds: readonly SourceKind[]
       <ChoiceRow
         label="Show figures from"
         hideLabel
-        options={SOURCE_VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+        options={SOURCE_VIEWS.filter((v) => v.kind === null || kinds.includes(v.kind) || v.id === view).map((v) => ({ value: v.id, label: v.label }))}
         value={view}
         onChange={pick}
       />{" "}
