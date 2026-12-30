@@ -10,8 +10,8 @@
 
 import { CurrencyDollarIcon, FileTextIcon, MegaphoneIcon, StampIcon } from "@phosphor-icons/react";
 import { type ReactNode } from "react";
-import { useQuery } from "convex/react";
 
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { api } from "@convex/_generated/api";
 import type { DeadlineGroups } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
@@ -116,13 +116,13 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
 
 export default function DeadlineHeroWidget(): ReactNode {
   const { isSigningOut } = useAuthContext();
-  const read = useQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
+  const read = useFirstQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
   // The dashboard reads the summary with these arguments too, so this shares
   // its subscription.
-  const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  const summary = useFirstQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
   // Shared with the other parts that read the case list: an account holding only the sample case hears that these
   // dates aren't its own, and what to do.
-  const cases = useQuery(api.cases.list, isSigningOut ? "skip" : {});
+  const cases = useFirstQuery(api.cases.list, isSigningOut ? "skip" : {});
   const sampleOnly = !!cases?.length && cases.every((c) => c.isSample);
 
   if (read === undefined) return <DeadlineHeroLoadingSkeleton />;

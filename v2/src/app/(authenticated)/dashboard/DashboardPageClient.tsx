@@ -4,6 +4,7 @@ import { WaitingHome } from "@/components/greenCard/WaitingHome";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { captureError } from "@/lib/sentry";
 import { useQuery, useMutation } from "convex/react";
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { api } from "@convex/_generated/api";
 import SummaryTilesGrid from "@/components/dashboard/SummaryTilesGrid";
 import DeadlineHeroWidget from "@/components/dashboard/DeadlineHeroWidget";
@@ -87,12 +88,12 @@ const PARTS: Record<DashboardPart, ReactNode> = {
 
 export function DashboardPageClient() {
   useClearanceNow();
-  const currentUser = useQuery(api.users.currentUser);
+  const currentUser = useFirstQuery(api.users.currentUser);
   // The account's side decides which parts come first (sideOf, src/lib/dashboardOrder.ts). Nothing is placed until the
   // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.
-  const profile = useQuery(api.users.currentUserProfile);
+  const profile = useFirstQuery(api.users.currentUserProfile);
   // The tiles' own counts, asked for with the same arguments, so this shares their subscription.
-  const noCase = holdsNoCase(useQuery(api.dashboard.getSummary));
+  const noCase = holdsNoCase(useFirstQuery(api.dashboard.getSummary));
   // Setup's reading of the side counts the answer given at sign-up until it's saved as the role (sideWithPick).
   const setupSide = useOnboardingOptional()?.side ?? null;
   const hasRunEnforcement = useRef(false);

@@ -27,18 +27,28 @@ import { DashboardPageClient } from "./DashboardPageClient";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardShell";
 import { HomeFiguresProvider } from "@/components/greenCard/HomeFiguresProvider";
 import { readHomeFigures } from "@/lib/db/homeFigures";
+import { FirstReadsProvider } from "@/components/app/FirstReads";
+import { readFirstScreen } from "@/lib/firstReads";
+import { api } from "@convex/_generated/api";
 
 export const metadata: Metadata = {
   title: "Dashboard",
   robots: { index: false, follow: false },
 };
 
+// Rendered for each request, never stored: it carries the person's own first reads (lib/firstReads.ts).
+export const dynamic = "force-dynamic";
+
 export default function DashboardPage() {
-  // Not awaited: see HomeFiguresProvider. The read reaches no account data and never rejects.
+  // Neither is awaited: see HomeFiguresProvider. Neither rejects. The first reads are the person's own, and only what
+  // the managing side's first screen draws (the person and their profile go with them).
+  const first = readFirstScreen([api.dashboard.getSummary, api.dashboard.getDeadlines, api.cases.list]);
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <HomeFiguresProvider figures={readHomeFigures()}>
-        <DashboardPageClient />
+        <FirstReadsProvider reads={first}>
+          <DashboardPageClient />
+        </FirstReadsProvider>
       </HomeFiguresProvider>
     </Suspense>
   );

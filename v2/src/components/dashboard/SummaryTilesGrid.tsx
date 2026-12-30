@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { useQuery } from "convex/react";
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
@@ -141,7 +141,7 @@ export function SummaryTilesSkeleton() {
 
 function SummaryTilesGridContent() {
   const { isSigningOut } = useAuthContext();
-  const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
+  const summary = useFirstQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
   if (summary === undefined) return <SummaryTilesSkeleton />;
   // A server a release behind sends no I-130, I-485 or consulate counts: they read as none.
   const none = { count: 0, subtext: "" };
