@@ -39,7 +39,7 @@ function byYear(found: readonly HubRow[]): H1bYearRow[] {
   return [...years.values()];
 }
 
-/** Every spelling's approvals, busiest first (a tie keeps the names' own order). */
+/** Every spelling's approvals, busiest first; equal ones by name, last first, as the page has always listed them. */
 function spellings(found: readonly HubRow[]): { name: string; approved: number }[] {
   const names = new Map<number, { name: string; approved: number }>();
   for (const r of found) {
@@ -48,7 +48,7 @@ function spellings(found: readonly HubRow[]): { name: string; approved: number }
     if (!one) names.set(emp, (one = { name: String(r.name), approved: 0 }));
     one.approved += H1B_KINDS.reduce((s, k) => s + Number(r[`${k.key}_appr`] ?? 0), 0);
   }
-  return [...names.entries()].sort((a, b) => b[1].approved - a[1].approved || a[0] - b[0]).map(([, one]) => one);
+  return [...names.entries()].sort((a, b) => b[1].approved - a[1].approved || b[0] - a[0]).map(([, one]) => one);
 }
 
 export async function readHubRecord(table: string, slug: string): Promise<UscisH1bRecord | null> {
