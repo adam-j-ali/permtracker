@@ -61,11 +61,15 @@ export interface FilingsSearchFor {
   fixed: Partial<Record<"q" | "firm" | "occupation", string>>;
   /** What a row adds: its words, or its key as an occupation or a law firm. A row with no key adds no link. */
   by: "q" | "occupation" | "firm";
+  /** The row's part comes first in the address, so a page's links stay the ones search engines already hold. */
+  rowFirst?: boolean;
 }
 
 function filingsOf(search: FilingsSearchFor | undefined, row: FacetRow): string | null {
   const value = search?.by === "q" ? row.label : row.key;
-  return search && value ? caseSearchHref({ ...search.fixed, [search.by]: value }) : null;
+  if (!search || !value) return null;
+  const own = { [search.by]: value };
+  return caseSearchHref(search.rowFirst ? { ...own, ...search.fixed } : { ...search.fixed, ...own });
 }
 
 /**

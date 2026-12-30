@@ -589,7 +589,7 @@ export default async function OccupationPage({
                 title="Sponsors filing it"
                 note="The employers with the most applications under this code."
                 hrefBase="/perm-employers"
-                search={{ fixed: { occupation: row.slug }, by: "q" }}
+                search={{ fixed: { occupation: row.slug }, by: "q", rowFirst: true }}
               />
             ) : null}
             {facets.attorney ? (
@@ -600,7 +600,7 @@ export default async function OccupationPage({
                 title="Firms filing it"
                 note="The law firms named on the most applications under this code."
                 hrefBase="/perm-attorneys"
-                search={{ fixed: { occupation: row.slug }, by: "firm" }}
+                search={{ fixed: { occupation: row.slug }, by: "firm", rowFirst: true }}
               />
             ) : null}
             {/* The places moved to "Where it's filed"; this sits beside the firms, or takes the row alone. */}
