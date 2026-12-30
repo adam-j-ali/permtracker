@@ -26,6 +26,13 @@ import { cn } from "@/lib/utils";
 export const dolPlace = (data: GreenCardHomeData) => (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
 
 /**
+ * The room an answer keeps while what it says is still loading, by what it's waiting for: the step's figures, or
+ * State's dates for a case at the National Visa Center, whose answer is the taller one.
+ */
+const PENDING_ROOM = { step: "h-[22rem] sm:h-72", nvc: "h-[26rem] sm:h-80" } as const;
+export type AnswerPending = keyof typeof PENDING_ROOM | null;
+
+/**
  * The answer inside the case's own card on the home, under its steps (JourneyMap's lane): when the step they're at
  * should end, as the largest thing on the page, its bar against today, and the two figures that place them in line.
  * How it was counted, and when USCIS can be asked, wait in folds. Nothing when there's nothing to say.
@@ -34,13 +41,13 @@ export function LaneAnswer({
   data,
   caseId,
   moved,
-  pending = false,
+  pending = null,
 }: {
   data: GreenCardHomeData;
   caseId: string | null;
   moved?: Moved;
-  /** The step's own figures are still loading: it keeps its place, or a rougher day shows first and then changes. */
-  pending?: boolean;
+  /** What the answer says is still loading: it keeps its place, or a rougher day shows first and then changes. */
+  pending?: AnswerPending;
 }): ReactNode {
   const step = stepAt(data.road) ?? null;
   const a = stepAnswer(data, step);
@@ -54,7 +61,7 @@ export function LaneAnswer({
   if (pending) {
     return (
       <div className="border-t-2 border-foreground px-4 py-5 sm:px-6 sm:py-6" aria-hidden="true">
-        <Skeleton variant="block" className="h-[22rem] sm:h-72" />
+        <Skeleton variant="block" className={PENDING_ROOM[pending]} />
       </div>
     );
   }
