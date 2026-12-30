@@ -10,15 +10,15 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { CaveatBox } from "@/components/ui/note";
 import { CARD_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
-import { START, questionById, resultById, type FormResult } from "@/lib/formChooser";
+import { CHOOSER_READ, START, attorneyNote, questionById, resultById, type FormResult } from "@/lib/formChooser";
+import type { FormInfo } from "@/lib/formInfo";
+import { longDate } from "@convex/lib/months";
 
 /**
  * The questions of src/lib/formChooser.ts, one at a time, then the form. Each choice is a button, so the keyboard
  * needs nothing of its own; the new question or answer takes focus, so a screen reader hears it.
  */
 
-/** A form's page here and its fee lines, both read from the site's records by the page. */
-export type FormInfo = Record<string, { href: string; fee: readonly string[] }>;
 
 const Answer = ({ r, info, headingRef }: { r: FormResult; info: FormInfo; headingRef: (el: HTMLHeadingElement | null) => void }) => (
   <div>
@@ -56,7 +56,7 @@ const Answer = ({ r, info, headingRef }: { r: FormResult; info: FormInfo; headin
         ))}
       </ul>
     ) : null}{" "}
-    {r.attorney ? <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(r.attorney.includes("attorney") ? r.attorney : `${r.attorney} An attorney can check yours.`)}</p> : null}{" "}
+    {r.attorney ? <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(attorneyNote(r.attorney))}</p> : null}{" "}
     <ul className="mt-5 flex flex-wrap gap-3">
       {r.forms.map((f) =>
         info[f] ? (
@@ -86,7 +86,7 @@ const Answer = ({ r, info, headingRef }: { r: FormResult; info: FormInfo; headin
           </NewTabLink>
         </Fragment>
       ))}
-      {", read December 26, 2026."}
+      {`, read ${longDate(CHOOSER_READ)}.`}
     </p>
   </div>
 );

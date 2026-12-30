@@ -36,6 +36,7 @@ import { ANNUAL_REPORT_DOC } from "@/lib/uscisAnnualReport";
 import { SIV_DOC } from "@/lib/siv";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
+import { LAYOFF_DOC, LAYOFF_PATH } from "@/lib/layoffDisclosures";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
@@ -2833,6 +2834,85 @@ const DOL_YEARLY: RecordSet = {
     "From DOL's Selected Statistics, one sheet per program and fiscal year, rounded as DOL prints them. Where DOL's quarters don't add up to its year's applications received, the year's figure is shown as printed.",
 };
 
+/**
+ * What employers answered to Form 9089's layoff question, by fiscal year and, for the newest one, by employer
+ * (perm_docs, scripts/build_layoff_disclosures.py after each PERM load), as /perm-layoff-disclosures shows them.
+ */
+const LAYOFF_OUTCOMES = [
+  ["certified", "certified"],
+  ["denied", "denied"],
+  ["withdrawn", "withdrawn"],
+] as const;
+const LAYOFF_YEARS_FROM =
+  "(SELECT json_extract(y.value, '$.fy') AS fy, json_extract(y.value, '$.from') AS first_decision, " +
+  "json_extract(y.value, '$.through') AS through, json_extract(y.value, '$.cases') AS cases, " +
+  "json_extract(y.value, '$.answered') AS answered, json_extract(y.value, '$.yes') AS yes, " +
+  (["yes", "no"] as const)
+    .flatMap((a) => LAYOFF_OUTCOMES.map(([o]) => `json_extract(y.value, '$.${a}Outcomes.${o}') AS ${a}_${o}`))
+    .join(", ") +
+  ` FROM perm_docs AS d, json_each(d.json, '$.years') AS y WHERE d.key = '${LAYOFF_DOC}') AS layoff_years`;
+const LAYOFF_SOURCE =
+  "From DOL's PERM disclosure files, which print each decided application's answer to Form 9089's layoff question (Section G, Item 12) as Y or N. A blank answer is counted as unanswered, never as no. \"Decided through\" is the last decision day DOL's newest file holds for the year.";
+
+const LAYOFF_YEARS: RecordSet = {
+  key: "layoff-years",
+  label: "PERM layoff answers by year",
+  one: "fiscal year",
+  many: "fiscal years",
+  shelf: DOL_FIGURES,
+  table: "perm_docs",
+  from: LAYOFF_YEARS_FROM,
+  fields: [
+    { key: "fy", label: "Fiscal year decided", kind: "choice", sql: "fy", numeric: true, firstYear: 2016 },
+    { key: "first_decision", label: "Decided from", kind: "date", sql: "first_decision" },
+    { key: "through", label: "Decided through", kind: "date", sql: "through" },
+    count("cases", "Applications decided"),
+    count("answered", "Answered the question"),
+    count("yes", "Said yes to a layoff"),
+    ...(["yes", "no"] as const).flatMap((a) =>
+      LAYOFF_OUTCOMES.map(([o, words]) => count(`${a}_${o}`, `Said ${a}, ${words}`)),
+    ),
+  ],
+  title: "fy",
+  rowLink: { path: LAYOFF_PATH },
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["answered", "yes", "through"],
+  source: LAYOFF_SOURCE,
+};
+
+const LAYOFF_EMPLOYERS_FROM =
+  "(SELECT json_extract(d.json, '$.newestFy') AS fy, json_extract(d.json, '$.newestThrough') AS through, " +
+  "json_extract(r.value, '$.name') AS name, json_extract(r.value, '$.slug') AS slug, " +
+  "json_extract(r.value, '$.yes') AS yes, json_extract(r.value, '$.answered') AS answered, " +
+  "json_extract(r.value, '$.certified') AS certified " +
+  `FROM perm_docs AS d, json_each(d.json, '$.employers') AS r WHERE d.key = '${LAYOFF_DOC}') AS layoff_employers`;
+
+const LAYOFF_EMPLOYERS: RecordSet = {
+  key: "layoff-employers",
+  label: "Employers that said yes to a layoff",
+  one: "employer",
+  many: "employers",
+  shelf: DOL_FIGURES,
+  family: "employer",
+  table: "perm_docs",
+  from: LAYOFF_EMPLOYERS_FROM,
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    { key: "fy", label: "Fiscal year decided", kind: "choice", sql: "fy", numeric: true, firstYear: 2016 },
+    { key: "through", label: "Decided through", kind: "date", sql: "through" },
+    count("yes", "Applications that said yes", { bands: [1, 2, 10, 100] }),
+    count("answered", "Applications that answered", { bands: COUNT_BANDS }),
+    count("certified", "Of the yeses, certified"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug" },
+  tie: ["name", "slug"],
+  sort: { key: "yes", dir: "desc" },
+  lead: ["yes", "answered", "certified"],
+  source: `${LAYOFF_SOURCE} The employers that said yes at least once in DOL's newest decided fiscal year, each spelling counted on its page.`,
+};
+
 /** Who USCIS's approved H-1B petitions were for, a row per year, kind and name (perm_docs, scripts/ingest_uscis_h1b_reports.py). */
 const H1B_WHO_KINDS = { country: "Country of birth", education: "Highest degree", occupation: "Kind of job", age: "Age" } as const;
 const H1B_DOC_YEARS = (list: string) =>
@@ -4092,6 +4172,8 @@ export const RECORD_SETS: readonly RecordSet[] = [
   RECRUITMENT_MONTHS,
   DOL_TIMES,
   DOL_YEARLY,
+  LAYOFF_YEARS,
+  LAYOFF_EMPLOYERS,
   H1B_WHO,
   H1B_YEARS,
   AEWR,

@@ -385,6 +385,32 @@ export const AnswerLookupSchema = z
   })
   .describe("The page that answers a question.");
 
+const formLink = z.looseObject({ label: z.string().describe("What the link is."), url: z.string().describe("Its address.") });
+
+export const UscisFormStepSchema = z
+  .looseObject({
+    step: z.string().describe("The step asked for."),
+    question: z.string().nullable().describe("The question to ask the person, or null once there's an answer."),
+    options: z.array(z.looseObject({ label: z.string().describe("An answer to the question."), step: z.string().describe("Send this as step if it's theirs.") })).describe("The answers to choose from, empty once there's a result."),
+    result: z
+      .looseObject({
+        title: z.string().describe("What to file, or that there's nothing to file yet."),
+        what: z.string().describe("What the form is."),
+        who: z.string().nullable().describe("Who files it."),
+        forms: z.array(z.looseObject({ form: z.string().describe("The form number."), fee: z.array(z.string()).describe("Its filing fees in words, empty when none are held."), url: z.string().nullable().describe("Its page here.") })).describe("The forms, the first being the answer."),
+        warning: z.string().nullable().describe("A deadline or a risk. Show it."),
+        notes: z.array(z.string()).describe("Things to know."),
+        attorney: z.string().nullable().describe("Why the answer may turn on facts not asked."),
+        links: z.array(formLink).describe("Pages to read next."),
+        sources: z.array(formLink).describe("The USCIS pages the answer rests on."),
+      })
+      .nullable()
+      .describe("The answer, or null while there are questions left."),
+    limits: z.array(z.string()).describe("What the answer can't tell. Show it with the answer."),
+    read: z.string().describe("The day USCIS's pages were read, YYYY-MM-DD."),
+  })
+  .describe("One step of which USCIS form to file.");
+
 export const SocLookupSchema = z
   .looseObject({
     query: z.string().describe("The title or code as sent."),

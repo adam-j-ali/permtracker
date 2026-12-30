@@ -63,7 +63,7 @@ const USCIS_ABOUT = {
   next_codes: "getAccountNextCodes",
 } as const;
 
-const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lookupAnswer" } as const;
+const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lookupAnswer", uscis_form: "lookupUscisForm" } as const;
 
 /** An op map from a selector's values: `{ i140: "getUscisPetitions" }` to `{ getUscisPetitions: { about: "i140" } }`. */
 const byValue = (selector: string, values: Readonly<Record<string, string>>) =>
@@ -314,17 +314,17 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "look_up",
     title: "Look up an employer's page, a SOC code or an answer",
     description:
-      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. q takes no people's names, case numbers or receipt numbers.`,
+      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. what uscis_form: which form to file, one question at a time; q is goal to start, then an option's step. q takes no people's names, case numbers or receipt numbers.`,
     ops: byValue("what", LOOK_UP),
     pick: (a) => LOOK_UP[String(a.what) as keyof typeof LOOK_UP] ?? "lookupAnswer",
     selector: { name: "what", required: true, description: "What q is.", enum: Object.keys(LOOK_UP) },
-    words: { q: "The company name, the job title or SOC code, or the question." },
+    words: { q: "The company name, the job title or SOC code, the question, or a form step." },
     example: { what: "soc_code", q: "data scientist" },
   },
 ];
 
 /** An argument an operation calls by another name than its tool does. */
-const RENAMED: Readonly<Record<string, Readonly<Record<string, string>>>> = { lookupEmployer: { q: "name" } };
+const RENAMED: Readonly<Record<string, Readonly<Record<string, string>>>> = { lookupEmployer: { q: "name" }, lookupUscisForm: { q: "step" } };
 
 const snake = (id: string) => id.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const TOOL_OF = new Map(ASSISTANT_TOOLS.flatMap((t) => Object.keys(t.ops).map((id) => [id, t] as const)));

@@ -49,6 +49,7 @@ export {
   type RetentionResult,
 } from './priorityDateRetention';
 export {
+  JOB_CHANGE_LIMIT,
   JOB_CHANGE_RULES,
   GRACE_PERIOD_DAYS,
   ruleLine,

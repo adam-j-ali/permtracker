@@ -766,6 +766,18 @@ def run(conf_text: str) -> None:
            if logged("pt_log_uri", "request_uri", v) != want]
     check("share keys: the defense log blanks the key and keeps the rest of the path", not bad, str(bad))
 
+    # What a date calculator is asked holds the dates of somebody's case or trips, so neither request log keeps the
+    # query string of /v1/dates/.
+    sent = "filingOn=2027-03-10&trips=2025-06-01:2025-06-20"
+    paths = ["/v1/dates/citizenship_trips", "/V1/Dates/citizenship_trips", "//v1//dates//citizenship_trips",
+             "/v1%2Fdates%2Fcitizenship_trips", "%2Fv1%2F%2Fdates/citizenship_trips"]
+    bad = [p for p in paths if logged("pt_log_uri", "request_uri", f"{p}?{sent}") != p]
+    check("date calculations: the defense log drops the query string", not bad, str(bad))
+    bad = [p for p in paths if logged("pt_log_request", "request", f"GET {p}?{sent} HTTP/2.0") != f"GET {p} HTTP/2.0"]
+    check("date calculations: the main log drops the query string", not bad, str(bad))
+    check("date calculations: another /v1 query string is kept",
+          logged("pt_log_uri", "request_uri", "/v1/queue?month=2026-02") == "/v1/queue?month=2026-02")
+
     check("lookup: an exact-match location", LOOKUP in locs, str([s for s in locs if "perm-case-status" in s]))
 
     # A recruitment record shared by link opens to anyone holding the key in its path (/share/recruitment/<key>), and
@@ -816,6 +828,8 @@ def probe() -> None:
         "defense log records share keys again": good.replace('"$pt_log_uri" "$http_user_agent"', '"$request_uri" "$http_user_agent"', 1),
         "share-key map misses a capitalised path": good.replace('"~*^(?<pt_lr_head>', '"~^(?<pt_lr_head>', 1),
         "share-key map drops the query string": good.replace('"$pt_lu_head/redacted$pt_lu_tail"', '"$pt_lu_head/redacted"', 1),
+        "main log records a date calculation's query string again": good.replace('"$pt_lr_dates$pt_lr_proto"', '$request', 1),
+        "defense log records a date calculation's query string again": good.replace('"$pt_lu_dates";', '$request_uri;', 1),
         "share pages log errors at error level again": good.replace(
             "        error_log /var/log/nginx/error.log crit;\n", "        error_log /var/log/nginx/error.log error;\n", 1),
         "share pages lose their own error log": good.replace("        error_log /var/log/nginx/error.log crit;\n", "", 1),

@@ -164,3 +164,23 @@ describe("scrubLog", () => {
     });
   });
 });
+
+/** What a date calculator was sent is somebody's dates: the address keeps its path and loses the rest. */
+describe("a /v1/dates query string", () => {
+  it("is blanked in every address and in the fields Sentry writes it into on its own", () => {
+    const sent = "filingOn=2027-03-10&trips=2025-06-01:2025-06-20";
+    const e = scrubPrivate({
+      request: { url: `https://permtracker.app/v1/dates/citizenship_trips?${sent}`, query_string: sent },
+      extra: { path: `/V1//Dates%2Fcitizenship_trips?${sent}` },
+      spans: [{ data: { "url.query": `?${sent}`, "http.query": { type: "string", value: sent } } }],
+    });
+    expect(JSON.stringify(e)).not.toContain("2025");
+    expect(e.request.url).toBe("https://permtracker.app/v1/dates/citizenship_trips?redacted");
+    expect(scrubLog({ message: `read failed /v1/dates/pwd_validity?determined=2026-03-10` }).message).toBe("read failed /v1/dates/pwd_validity?redacted");
+  });
+
+  it("leaves another address's query as it is", () => {
+    const e = scrubPrivate({ request: { url: "https://permtracker.app/v1/queue?month=2026-02", query_string: "month=2026-02" } });
+    expect(e.request.query_string).toBe("month=2026-02");
+  });
+});

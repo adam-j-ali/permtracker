@@ -1927,6 +1927,11 @@ export const DateAnswerSchema = z
       .looseObject({ usedMonth: z.string().nullable().describe("The visa bulletin month, YYYY-MM, that made the visa available. Null when none has."), readThrough: z.string().nullable().describe("The newest bulletin month read.") })
       .optional()
       .describe("For cspa_age: the visa bulletins the answer read."),
+    findings: z
+      .array(z.looseObject({ part: z.string().describe("The part of the case."), tone: z.string().describe("good, warn, bad or info."), headline: z.string().describe("What happens to it."), detail: z.array(z.string()).describe("Why."), rules: z.array(z.string()).describe("The rules' addresses.") }))
+      .optional()
+      .describe("For job_change: each part of the case."),
+    steps: z.array(z.looseObject({ text: z.string().describe("What to do."), url: z.string().nullable().describe("Where.") })).optional().describe("For job_change: what to do next."),
   })
   .describe("Dates worked out from the dates a person sent.");
 
