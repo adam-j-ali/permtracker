@@ -34,6 +34,13 @@ describe("sending a follow", () => {
     expect(where()).toEqual(["/c/digest/subscribe"]);
   });
 
+  it("falls back to the form's route when the session is refused", async () => {
+    own.address = "me@example.com";
+    sent.mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    await postFollow("/digest/subscribe", { email: "me@example.com" });
+    expect(where()).toEqual(["/api/follow", "/c/digest/subscribe"]);
+  });
+
   it("posts to the form's route when nobody is signed in", async () => {
     await postFollow("/digest/subscribe", { email: "me@example.com" });
     expect(where()).toEqual(["/c/digest/subscribe"]);

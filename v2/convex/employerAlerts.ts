@@ -75,7 +75,6 @@ import { one, placeholders, query } from "./lib/publicMirror";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
 import {
-  checkAndRecordRateLimit,
   checkRateLimit,
   recordRateLimitAttempt,
 } from "./lib/rateLimit";
@@ -87,7 +86,6 @@ import {
   noteRefusal,
   windowFor,
   CONFIRMATION_COOLDOWN_MS,
-  SUBSCRIBE_IP_LIMIT,
   SWEEP_RESUME_DELAY_MS,
 } from "./lib/alertBudgets";
 import { deliverAlert } from "./lib/alertDelivery";
@@ -121,7 +119,6 @@ import {
   type CaseMoveRow,
   type FollowScope,
 } from "../src/lib/employerCaseMoves";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
@@ -174,6 +171,7 @@ import {
   quarterOf,
   type FirmQuarter,
 } from "./lib/firmFollow";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("EmployerAlerts");
 
@@ -346,11 +344,8 @@ export const subscribe = internalMutation({
       return { ok: false, message: `We don't know that ${kind === "court" ? "court" : "employer"}.` };
     }
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "employer_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "employer_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
 
     // Only open jobs keep to a title and a state, and only in the form each is kept in.
     const jobTitle = toldByJobsRun(kind) ? (jobTitleOf(args.jobTitle ?? "") ?? undefined) : undefined;

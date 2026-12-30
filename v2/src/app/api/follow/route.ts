@@ -13,8 +13,10 @@ export const dynamic = "force-dynamic";
  * once is off, or the address was never proved). Signed out answers 401.
  *
  * POST /api/follow { path, body }: a follow form's own request, sent on with the session to the sign-up route it
- * would have posted to. The route there decides what starts at once (convex/lib/ownAddress.ts); this one adds nothing
- * and trusts nothing. JSON only, so another site can't send it from a form.
+ * would have posted to. The address followed is the account's own proved one, read with the session and never taken
+ * from the body; a body naming another is refused. The visitor's address goes on as nginx set it, believed by the
+ * sign-up route only from this server (convex/lib/callerIp.ts). JSON only, so another site can't send it from a form.
+ * A session that can't be read answers 401, and the form then posts the ordinary way.
  *
  * A route of its own so the public pages stay static. Never cached: `private, no-store`.
  */
@@ -63,14 +65,31 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
   const path = FOLLOW_PATHS.find((p) => p === sent?.path);
   const origin = convexHttpOrigin();
-  if (!path || !origin || typeof sent.body !== "object" || sent.body === null) {
+  if (!path || !origin || typeof sent.body !== "object" || sent.body === null || Array.isArray(sent.body)) {
     return answer({ ok: false, message: "Malformed request." }, 400);
   }
+  let own: string | null;
+  try {
+    own = await fetchQuery(api.accountAddress.mine, {}, { token });
+  } catch (error) {
+    console.warn("[follow] couldn't read the account's address:", String(error));
+    return signIn();
+  }
+  if (!own) return answer({ ok: false, message: "Your account has no confirmed address." }, 403);
+  const { email: named, ...fields } = sent.body as Record<string, unknown>;
+  if (named !== undefined && (typeof named !== "string" || named.trim().toLowerCase() !== own)) {
+    return answer({ ok: false, message: "Only your own address can be followed here." }, 403);
+  }
+  const visitor = request.headers.get("x-real-ip")?.trim();
   try {
     const res = await fetch(`${origin}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(sent.body),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        ...(visitor ? { "x-pt-client-ip": visitor } : {}),
+      },
+      body: JSON.stringify({ ...fields, email: own }),
     });
     return new NextResponse(await res.text(), { status: res.status, headers: { ...HEADERS, "Content-Type": "application/json" } });
   } catch (error) {

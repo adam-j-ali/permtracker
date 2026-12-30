@@ -83,14 +83,12 @@ import {
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
-import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor } from "./lib/newsConsent";
 import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { queueConfirmedWords } from "./lib/queueAlertPages";
 import { createLogger } from "./lib/logging";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
-import { CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
+import { CONFIRMATION_COOLDOWN_MS, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
 import { scaled } from "./lib/emailAllowance";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
@@ -100,6 +98,7 @@ import { queueReachedLines, queueReachedSubject } from "./lib/queueReachedWords"
 import type { Scheduler } from "convex/server";
 import { QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
 import { easternDay } from "./lib/time";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("QueueAlerts");
 
@@ -221,22 +220,9 @@ export const subscribe = internalMutation({
       return { ok: false, message: "Pick the month your case was filed." };
     }
 
-    // Per-caller limit. Skipped for "unknown" rather than bucketing every
-    // unresolvable caller together, which would let one script lock out all of
-    // them at once — the same reasoning as authRateLimit's fail-open.
     const own = await ownProvedAccount(ctx, email, args.accountUserId);
-    const ip = args.ip?.trim();
-    if (!own && ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(
-        ctx,
-        ip,
-        "queue_subscribe_ip",
-        SUBSCRIBE_IP_LIMIT,
-      );
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
-    }
+    const limited = await overSignUpLimit(ctx, "queue_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
 
     // One row per (address, queue). The by_email index cuts to this address's
     // rows (a handful at most); the queue match happens in JS because the

@@ -23,16 +23,16 @@ import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
-import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
-import { BUDGETS, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
+import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { cleanGroups, confirmWords, followsItem, i485FollowOpen, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("PolicyAlerts");
@@ -94,11 +94,8 @@ export const subscribe = internalMutation({
     const asked = cleanGroups(args.groups);
     if (!asked) return { ok: false, message: "Pick at least one kind of change." };
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "policy_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "policy_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
     const existing = await rowFor(ctx, email);
     const now = Date.now();
     const lastSent = existing?.lastConfirmationSentAt ?? 0;

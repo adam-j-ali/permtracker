@@ -31,11 +31,10 @@ import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
-import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
-import { BUDGETS, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
+import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
@@ -63,6 +62,7 @@ import {
   waitVisas,
   type WaitChange,
 } from "./lib/visaWaitFollows";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("PostedAlerts");
@@ -145,11 +145,8 @@ export const subscribe = internalMutation({
     const target = followTarget(args.form, args.office) ?? (await waitFollowTarget(ctx, args.form, args.office));
     if (!target) return { ok: false, message: isWaitTarget({ form: args.form }) ? "Pick a consulate and a visa." : "Pick a form, or a field office." };
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "posted_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "posted_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
     const existing = await ctx.db
       .query("postedAlerts")
       .withIndex("by_email_target", (q) => q.eq("email", email).eq("form", target.form).eq("office", target.office))

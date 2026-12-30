@@ -43,12 +43,11 @@ import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeT
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
-import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
-import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
+import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { claimHolds, deliverAlert, deliveredSince, type AlertItem } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_HOUR, daysBetween, easternDay, formatWeekdayDay } from "./lib/time";
 import { longDate } from "./lib/months";
@@ -65,6 +64,7 @@ import { blockNewsKinds, hookAccountsByEmail } from "./lib/alertWebhooks";
 import type { FollowNewsProps } from "../src/emails/FollowNews";
 import { allLinks, receiptNextSteps } from "./lib/alertNextSteps";
 import { enqueueEvent } from "./lib/webhookQueue";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("BlockAlerts");
 
@@ -328,11 +328,8 @@ export const subscribe = internalMutation({
     if (!isFollowable(args.block)) return { ok: false, message: "That isn't a receipt block." };
     const form = args.block !== DAILY_MOVES && args.form && FORM_RE.test(args.form) ? args.form : undefined;
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "block_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "block_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
     const existing = await ctx.db
       .query("blockAlerts")
       .withIndex("by_email_block", (q) => q.eq("email", email).eq("block", args.block))

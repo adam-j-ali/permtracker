@@ -225,7 +225,6 @@ import {
 } from "./lib/publicMirror";
 import { recordError } from "./lib/errorRecording";
 import {
-  checkAndRecordRateLimit,
   checkRateLimit,
   recordRateLimitAttempt,
 } from "./lib/rateLimit";
@@ -239,10 +238,8 @@ import {
   noteRefusal,
   windowFor,
   CONFIRMATION_COOLDOWN_MS,
-  SUBSCRIBE_IP_LIMIT,
   SWEEP_RESUME_DELAY_MS,
 } from "./lib/alertBudgets";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { formatInt } from "./lib/format";
 import { scaled } from "./lib/emailAllowance";
@@ -261,6 +258,7 @@ import {
 import { dayRecordMoved } from "./lib/caseDecisionDay";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { caseChangeLines } from "./lib/alertChangeWords";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { CASES_PER_ADDRESS, LIST_ENTRIES_MAX, uniqueCaseNumbers } from "../src/lib/caseList";
 
 const log = createLogger("CaseAlerts");
@@ -453,6 +451,9 @@ export const subscribe = internalMutation({
     }
     const caseNumber = parsed.caseNumber;
 
+    const limited = await overSignUpLimit(ctx, "case_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
     // The owner of the inbox, signed in: the account's own watch, started now.
     const own = await ownProvedAccount(ctx, email, args.accountUserId);
     if (own) {
@@ -460,22 +461,6 @@ export const subscribe = internalMutation({
       if (!watched.ok) return { ok: false, message: watched.message };
       await startTicked(ctx, email, args, args.source);
       return startedReply(watched.message);
-    }
-
-    // Per-caller limit. Skipped for "unknown" rather than bucketing every
-    // unresolvable caller together, which would let one script lock out all of
-    // them at once.
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(
-        ctx,
-        ip,
-        "case_subscribe_ip",
-        SUBSCRIBE_IP_LIMIT,
-      );
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
     }
 
     const existing = await ctx.db
@@ -689,6 +674,9 @@ export const subscribeList = internalMutation({
     }
     const asked = read.slice(0, MAX_CASES_PER_ADDRESS);
 
+    const limited = await overSignUpLimit(ctx, "case_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
     // The owner of the inbox, signed in: every case of the list is watched now.
     const own = await ownProvedAccount(ctx, email);
     if (own) {
@@ -709,14 +697,6 @@ export const subscribeList = internalMutation({
     }
 
     const reply = { ok: true, message: listReply(read.length) };
-
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "case_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
-    }
 
     // Every row the address holds: at the ceiling this is all of them, and one extra detects it.
     const forThisAddress = await ctx.db
