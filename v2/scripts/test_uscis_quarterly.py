@@ -395,6 +395,11 @@ def main() -> int:
     check("all_forms: a '-' median is None", i956["median_months"] is None)
     i730 = next(r for r in af.rows if r["form"] == "I-730")
     check("all_forms: an N/A median is None", i730["median_months"] is None)
+    dashed = {"form": "N-648", "received": 0, "approved": 0, "denied": 0, "completed": None, "pending": 0}
+    check("all_forms: an N-648 row of dashes was not counted", set(q.drop_unreported_zeros(dashed)[k] for k in ("received", "pending")) == {None})
+    unavailable = {"form": "I-881", "received": None, "approved": None, "denied": None, "completed": None, "pending": 0}
+    check("all_forms: a lone 0 waiting beside figures that aren't available is none", q.drop_unreported_zeros(unavailable)["pending"] is None)
+    check("all_forms: a small form's true zeros stay", q.drop_unreported_zeros({**dashed, "form": "N-644"}) == {**dashed, "form": "N-644"})
     check("all_forms: a median printed as 0 is no median", q.median_of(0.0) is None and q.median_of(0.5) == 0.5)
     name = "quarterly_all_forms_fy2026_q3_v2.xlsx"
     sheet = q.sheets_of(q.Listed(*q.identify(name), name, ""), (FIXTURES / name).read_bytes())[0][1]

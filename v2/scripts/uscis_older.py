@@ -21,6 +21,7 @@ from lib_uscis_sheets import (
     I130_COLUMNS, I130_GROUP_HEADINGS, I130_MEASURE_HEADINGS, I485_GROUP_HEADINGS, MONTHS, N400_COLUMNS,
     N400_GROUP_HEADINGS, OFFICE_COLUMNS, OFFICE_MEASURE_HEADINGS, Listed, Parsed, Refusal, csv_rows, heading,
     norm, quarter_bounds, reconcile_offices, reconcile_parts, strict_count, strip_footnote, withheld,
+    drop_unreported_zeros,
 )
 
 OFFICE_KINDS = {"n400": "n400_offices", "i485": "i485_offices", "i130": "i130_offices"}
@@ -455,8 +456,8 @@ OUTSIDE_TOTAL = ("DS-230", "EOIR")
 def form_row(p: Parsed, form: str, title: str, category: str, figures: dict[str, int | None]) -> None:
     # A pdf's footnote mark can land at the head of a title, or repeat a row that has no form number.
     title = form if form in ("Waivers", "Legalization") else re.sub(r"^\d{1,2} ", "", title)
-    p.rows.append({"form": form, "title": title, "category": category, "completed": None, "median_months": None,
-                   **{f"ytd_{m}": None for m in (*FIGURES, "completed")}, **{m: None for m in FIGURES}, **figures})
+    p.rows.append(drop_unreported_zeros({"form": form, "title": title, "category": category, "completed": None, "median_months": None,
+                                         **{f"ytd_{m}": None for m in (*FIGURES, "completed")}, **{m: None for m in FIGURES}, **figures}))
 
 
 def count_of(value: str, where: str) -> int | None:

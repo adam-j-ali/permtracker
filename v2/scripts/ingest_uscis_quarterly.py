@@ -180,6 +180,7 @@ from lib_uscis_sheets import (  # noqa: E402
     reconcile_n400,
     reconcile_offices,
     reconcile_parts,
+    drop_unreported_zeros,
     strict_count,
     strip_footnote,
     withheld,
@@ -691,7 +692,7 @@ def parse_all_forms(rows: list[dict[int, str]], listed: Listed) -> Parsed:
             if not title:
                 raise Refusal(f"{listed.name}: form {first!r} has no title")
         military = one_n400_time and form == "N-400" and "Military" in title
-        p.rows.append(drop_repeated_completions({
+        p.rows.append(drop_unreported_zeros(drop_repeated_completions({
             "form": form, "title": title, "category": cat,
             "received": cell_int(r.get(2)), "approved": cell_int(r.get(3)),
             "denied": cell_int(r.get(4)), "completed": cell_int(r.get(5)),
@@ -699,7 +700,7 @@ def parse_all_forms(rows: list[dict[int, str]], listed: Listed) -> Parsed:
             "ytd_received": cell_int(r.get(8)), "ytd_approved": cell_int(r.get(9)),
             "ytd_denied": cell_int(r.get(10)), "ytd_completed": cell_int(r.get(11)),
             "ytd_pending": cell_int(r.get(12)),
-        }))
+        })))
     reconcile_all_forms(p)
     return p
 
