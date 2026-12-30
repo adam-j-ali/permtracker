@@ -138,8 +138,8 @@ describe("FilterPanel", () => {
         idPrefix="t"
       />,
     );
-    // The PERM cases, never the list of PERM wages beside them.
-    const perm = screen.getByLabelText(/^PERM(?! wages)/);
+    // The PERM cases, never the lists beside them whose names start with PERM.
+    const perm = screen.getByLabelText(/^PERM(?! (wages|layoff))/);
     expect(perm.closest("label")).toHaveTextContent("440,000");
     fireEvent.click(perm);
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ programs: ["perm"], page: 1 }));
