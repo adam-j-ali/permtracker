@@ -26,6 +26,7 @@ import os
 import pathlib
 import sys
 import tempfile
+from datetime import datetime, timezone
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The alarm's copy kept on disk goes to a throwaway folder, never the server's /var/lib.
@@ -139,6 +140,20 @@ check("a page-cache cap that never finished is an alarm",
 check("a journal unwritten for over an hour is an alarm",
       "journal" in alarm.evaluate(healthy(journal_age_s=3700), None))
 check("a journal written in the last hour is not", "journal" not in alarm.evaluate(healthy(journal_age_s=600), None))
+_now = 1_798_630_000.0
+_iso = lambda back: datetime.fromtimestamp(_now - back, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+_log = [f"{_iso(900)} db: restarted permtracker-db after 3 failed checks",
+        f"{_iso(400)} db_write: restarted permtracker-db after 1 failed checks",
+        f"{_iso(200)} web_blue: restarted permtracker-web@blue after 3 failed checks",
+        f"{_iso(100)} db_lca_write: restarted permtracker-db-lca after 1 failed checks"]
+check("database restarts in the last 10 minutes are counted, nothing else", alarm.db_restarts(_log, _now) == 2)
+check("two of them are an alarm, one isn't",
+      "db-restarts" in alarm.evaluate(healthy(db_restarts=2), None)
+      and "db-restarts" not in alarm.evaluate(healthy(db_restarts=1), None))
+_gave = [f"{_iso(1200)} db_write: stopped restarting permtracker-db at once: still stuck after 2 restarts in 30 minutes"]
+check("the watchdog giving up is an alarm for half an hour, and isn't counted as a restart",
+      alarm.db_gave_up(_gave, _now) and not alarm.db_gave_up(_gave, _now + 900) and alarm.db_restarts(_gave, _now) == 0
+      and "db-restarts" in alarm.evaluate(healthy(db_gave_up=True), None))
 check("no system journal on disk at all is an alarm", "journal" in alarm.evaluate(healthy(journal_age_s=None), None))
 import tempfile as _tf, os as _os, time as _t
 with _tf.TemporaryDirectory() as d:

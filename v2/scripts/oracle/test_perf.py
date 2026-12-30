@@ -230,6 +230,30 @@ def test_site_audit_is_left_out() -> None:
           and not perf.site_audit_running(lambda: "inactive") and not perf.site_audit_running(lambda: 1 / 0))
 
 
+def test_sqld_counters() -> None:
+    print("sqld's counters")
+    got = perf.counters("\n".join([
+        "# TYPE libsql_server_writes_count counter",
+        "libsql_server_writes_count 31372",
+        'libsql_server_rows_written{namespace="default"} 72664',
+        "libsql_server_connection_create_time_sum 367.58291465299845",
+        'libsql_server_connection_create_time{quantile="0.5"} 0.004',
+        "libsql_server_query_latency 497028",
+    ]))
+    check("the totals kept are read, labelled or not, and nothing else",
+          got == {"writes_count": 31372, "rows_written": 72664, "connection_create_time_sum": 367.6}, str(got))
+
+
+def test_sqld_hour() -> None:
+    print("what each database server did in the hour")
+    prev = {"main": {"writes_count": 100, "reads_count": 50, "cpu_s": 10.0}}
+    now = {"main": {"writes_count": 130, "reads_count": 20, "cpu_s": 12.5, "wal_mb": 4.1}}
+    got = perf.sqld_hour(now, prev)["main"]
+    check("differences, and the whole total once a count went down",
+          got == {"wal_mb": 4.1, "writes_count": 30, "reads_count": 20, "cpu_s": 2.5}, str(got))
+    check("a first reading gives no differences", perf.sqld_hour(now, None) == {"main": {"wal_mb": 4.1}})
+
+
 def test_judge() -> None:
     print("what counts as a regression")
     fine = {"entityBuilds": {"n": 200, "p50": 0.34, "p90": 0.56}, "cached": {"n": 900, "p50": 0.016, "p90": 0.05}}
@@ -356,7 +380,8 @@ def test_data_rule() -> None:
 
 if __name__ == "__main__":
     for t in (test_logs, test_site_audit_is_left_out, test_tail, test_db, test_site_reads, test_source_maps, test_profile, test_judge,
-              test_rollup, test_assistants, test_data_rule):
+              test_rollup, test_assistants, test_data_rule,
+              test_sqld_counters, test_sqld_hour):
         t()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)

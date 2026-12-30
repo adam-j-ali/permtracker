@@ -174,6 +174,36 @@ def reads_only(requests: list[dict]) -> bool:
     return bool(sqls) and all(_READ.match(q) and not _WRITE.search(q) for q in sqls)
 
 
+# A write this long holds up every other writer (sqld takes a transaction away at 5 s) and names itself in the job's log.
+SLOW_WRITE_S = 3.0
+# The table a writing statement writes.
+_WRITTEN = re.compile(r"\b(?:INTO|UPDATE|DELETE\s+FROM|ALTER\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|"
+                      r"CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?\w+\s+ON)\s+(?!SET\b)([A-Za-z_]\w*)", re.I)
+
+
+def rows_changed(out: dict | None) -> int | None:
+    """The rows a pipeline's answer says it wrote, batches' steps included; None with no answer."""
+    if out is None:
+        return None
+    total = 0
+    for r in out.get("results") or []:
+        result = (r.get("response") or {}).get("result") or {}
+        for one in (result.get("step_results") or [result]):
+            total += int((one or {}).get("affected_row_count") or 0)
+    return total
+
+
+def note_slow_write(requests: list[dict], out: dict | None, seconds: float) -> None:
+    """One line for a write request that ran past SLOW_WRITE_S: the script, the tables, the rows and the seconds. The
+    seconds are the request's, so they include any wait inside sqld: the most it can have held the database."""
+    if seconds < SLOW_WRITE_S or reads_only(requests):
+        return
+    tables = sorted({t for sql in request_sqls(requests) for t in _WRITTEN.findall(sql)})
+    rows = rows_changed(out)
+    print(f"  [db] slow write: {os.path.basename(sys.argv[0])} wrote {', '.join(tables) or 'no named table'}, "
+          f"{'no answer' if rows is None else f'{rows:,} rows'}, {seconds:.1f} s", flush=True)
+
+
 def pipeline_home(requests: list[dict], *, strict: bool = True) -> str:
     """Which database a pipeline goes to; refuses one that names both.
 
@@ -846,9 +876,12 @@ class Database:
                 url + "/v2/pipeline", data=body,
                 headers={"Authorization": f"Bearer {self.token}",
                          "Content-Type": "application/json"})
+            out, sent_at = None, None
             try:
-                with write_turn(lock), urllib.request.urlopen(req, timeout=timeout) as resp:
-                    out = json.loads(resp.read())
+                with write_turn(lock):
+                    sent_at = time.monotonic()
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        out = json.loads(resp.read())
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 last = e
                 continue
@@ -862,6 +895,9 @@ class Database:
                     raise
                 last = e
                 continue
+            finally:
+                if sent_at is not None:
+                    note_slow_write(requests, out, time.monotonic() - sent_at)
             # A pipeline returns 200 even when a statement failed. Surfacing
             # that is the whole point: a loader that reports success over a
             # failed INSERT is worse than one that crashes.
