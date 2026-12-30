@@ -19,6 +19,9 @@
  *   - its page was refreshed after it was drawn (each copy writes its refreshes down, in REFRESHED);
  *   - it's older than HANDED_ON_DAYS, was drawn before NOTHING_BEFORE, or was anything but a page that answered 200.
  *
+ * The written refreshes cover this release's own pages too: Next remembers a refresh only while a copy runs, so after a
+ * restart it would show a page that was refreshed before it, and a new release one baked minutes before its data changed.
+ *
  * Only the disk part of a page's entry is ours. Tags, refreshes, the copy in memory, the build's own pages and every
  * other kind of entry stay Next's code. A file that can't be read counts as "not kept", so the page is drawn.
  *
@@ -47,6 +50,7 @@ const PAGE_KINDS = new Set(["APP_PAGE", "APP_ROUTE", "PAGES"]);
 const HEADER_BYTES = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HANDED_ON_DAYS = 3;
+const REFRESHES_KEPT_DAYS = 30;
 /** Raised to its own time by a release that corrects something no reader may be shown again. */
 const NOTHING_BEFORE = Date.parse("2026-12-30T00:00:00Z");
 
@@ -63,6 +67,7 @@ const TERMS = createHash("sha256")
   .digest("hex");
 
 const now = () => Math.floor(performance.timeOrigin + performance.now());
+const STARTED = now();
 
 /** Whether a read or a write is of a whole rendered page (never a fallback shell or a partly rendered one). */
 function wholePage(key, ctx) {
@@ -166,6 +171,15 @@ const EVERY_PAGE = "*";
 const refreshesFile = (copy) => path.join(DIR, REFRESHED, `${copy}.jsonl`);
 const refreshes = new Map(COPIES.map((copy) => [copy, { ino: 0, read: 0, at: new Map() }]));
 
+/** Adds a list's lines, `[ms, ...tags]` each, to when each tag was last refreshed. Throws on a line it can't read. */
+function addRefreshes(text, at) {
+  for (const line of text.split("\n").filter(Boolean)) {
+    const [when, ...tags] = JSON.parse(line);
+    for (const tag of tags) at.set(tag, Math.max(when, at.get(tag) ?? 0));
+  }
+  return at;
+}
+
 /** When each tag was last refreshed on a copy, by any release that ran there. Only what the file gained is read. */
 async function refreshedOn(copy) {
   const file = refreshesFile(copy);
@@ -177,35 +191,37 @@ async function refreshedOn(copy) {
   const handle = await open(file);
   const { buffer, bytesRead } = await handle.read(Buffer.alloc(size - from), 0, size - from, from).finally(() => handle.close());
   const whole = buffer.subarray(0, buffer.lastIndexOf("\n", bytesRead - 1) + 1);
-  for (const line of whole.toString("utf8").split("\n").filter(Boolean)) {
-    const [when, ...tags] = JSON.parse(line);
-    for (const tag of tags) seen.at.set(tag, Math.max(when, seen.at.get(tag) ?? 0));
-  }
+  addRefreshes(whole.toString("utf8"), seen.at);
   seen.read = Math.max(seen.read, from + whole.length);
   return seen.at;
 }
 
-const isLine = (line) => {
-  try {
-    return Array.isArray(JSON.parse(line));
-  } catch {
-    return false;
-  }
-};
-
 /**
- * This copy's own list, without the refreshes too old to matter to any page that may still be handed on. A list with a
- * line that can't be read (a copy stopped while writing) starts again from one line that refuses every page so far.
+ * This copy's own list, each tag once at its newest and nothing too old to matter. A list with a line that can't be read
+ * (a copy stopped while writing) starts again from one line that refuses every page so far.
  */
 async function trimRefreshes() {
   const file = refreshesFile(COPY);
   await mkdir(path.dirname(file), { recursive: true });
-  const lines = (await readFile(file, "utf8").catch(() => "")).split("\n").filter(Boolean);
-  const recent = (line) => JSON.parse(line)[0] > now() - HANDED_ON_DAYS * DAY_MS;
-  const kept = lines.every(isLine) ? lines.filter(recent) : [JSON.stringify([now(), EVERY_PAGE])];
-  if (kept.join("\n") === lines.join("\n")) return;
-  await writeFile(`${file}.tmp`, kept.map((line) => `${line}\n`).join(""));
+  let at;
+  try {
+    at = addRefreshes(await readFile(file, "utf8").catch(() => ""), new Map());
+  } catch {
+    at = new Map([[EVERY_PAGE, now()]]);
+  }
+  const kept = [...at].filter(([, when]) => when > now() - REFRESHES_KEPT_DAYS * DAY_MS);
+  await writeFile(`${file}.tmp`, kept.map(([tag, when]) => `${JSON.stringify([when, tag])}\n`).join(""));
   await rename(`${file}.tmp`, file);
+}
+
+/** Whether a page was refreshed, on any copy and by any release, since it was drawn. A list that can't be read says yes. */
+async function refreshedSince(entry) {
+  try {
+    const lists = await Promise.all(COPIES.map(refreshedOn));
+    return [...tagsOf(entry), EVERY_PAGE].some((tag) => lists.some((at) => (at.get(tag) ?? 0) >= entry.lastModified));
+  } catch {
+    return true;
+  }
 }
 
 let trimmed;
@@ -217,12 +233,7 @@ async function mayHandOn({ entry, build }, mine) {
   if (build.at >= mine.at || !build.deployment || !mine.deployment || entry.value.kind !== "APP_PAGE" || (entry.value.status ?? 200) !== 200) return false;
   if (typeof entry.cacheControl?.revalidate !== "number") return false;
   if (entry.lastModified < Math.max(NOTHING_BEFORE, now() - HANDED_ON_DAYS * DAY_MS)) return false;
-  const tags = [...tagsOf(entry), EVERY_PAGE];
-  for (const copy of COPIES) {
-    const at = await refreshedOn(copy);
-    if (tags.some((tag) => (at.get(tag) ?? 0) >= entry.lastModified)) return false;
-  }
-  return true;
+  return !(await refreshedSince(entry));
 }
 
 class PageCache extends FileSystemCache {
@@ -236,6 +247,13 @@ class PageCache extends FileSystemCache {
 
   async get(key, ctx) {
     if (!PACKED || !wholePage(key, ctx)) return super.get(key, ctx);
+    const own = await this.drawnHere(key, ctx);
+    if (!own) return this.handedOn(key);
+    return own.lastModified < STARTED && (await refreshedSince(own)) ? null : own;
+  }
+
+  /** This release's own page: in memory, packed, or as the build wrote it. */
+  async drawnHere(key, ctx) {
     if (!FileSystemCache.memoryCache?.get(key)) {
       const page = await readPacked(SLOT, key);
       if (page?.build.id === this.build.id) {
@@ -243,7 +261,7 @@ class PageCache extends FileSystemCache {
         return areTagsExpired(tagsOf(page.entry), page.entry.lastModified) ? null : page.entry;
       }
     }
-    return (await this.unwritten.get(key, ctx)) ?? this.handedOn(key);
+    return this.unwritten.get(key, ctx);
   }
 
   /**
@@ -259,7 +277,7 @@ class PageCache extends FileSystemCache {
     let newest = null;
     for (const slot of SLOTS) {
       const page = await readPacked(slot, key);
-      if (page && page.entry.lastModified > (newest?.entry.lastModified ?? 0) && (await mayHandOn(page, this.build).catch(() => false))) {
+      if (page && page.entry.lastModified > (newest?.entry.lastModified ?? 0) && (await mayHandOn(page, this.build))) {
         newest = page;
       }
     }
