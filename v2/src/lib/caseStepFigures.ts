@@ -435,6 +435,8 @@ function officeStep(summary: PlaceSummary | null, id: string): ReportedStep | nu
   return s ? reportedStep(s) : null;
 }
 
+const OWN_REPORTED: Partial<Record<EstimateStep, string>> = { n400: "n400-approved", i751: "i751", k1: "i129f" };
+
 export function buildStepFigures(input: {
   posted: UscisPosted | null;
   sample: SampleMonthsDoc | null;
@@ -453,6 +455,8 @@ export function buildStepFigures(input: {
   openOdds?: OpenOddsDoc | null;
   /** USCIS's newest quarter of form figures (getUscisFormQuarter), read for a DACA road. */
   formQuarter?: FormQuarterRows | null;
+  /** What people reported, for a road whose basis has no group of its own (OWN_REPORTED). */
+  ownReports?: ReportedSummary | null;
   /** A case on another form: the form, its visa class and what people reported of it. */
   other?: { id: string; form: string; visa: string | null; reports: ReportedSummary | null } | null;
 }): StepFiguresPayload {
@@ -466,7 +470,10 @@ export function buildStepFigures(input: {
   // in `opt`, and an I-751 road's petition its row in `i751`; nobody's reports date them, and our sample gives each form
   // its share by receipt month.
   // Their figure sets hold only our sample's share by receipt month, read like the green card steps'.
-  const sampled = (step: Exclude<EstimateStep, "other">): StepFigureSet => ({ official: null, measured: measured(SAMPLE_FORM[step], input.sample), community: null });
+  const sampled = (step: Exclude<EstimateStep, "other">): StepFigureSet => {
+    const id = OWN_REPORTED[step];
+    return { official: null, measured: measured(SAMPLE_FORM[step], input.sample), community: null, ...(id ? { reports: sideStep(input.ownReports ?? null, id) } : {}) };
+  };
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc"), transfer: officeStep(input.office.summary, "office-gc") }
     : null;

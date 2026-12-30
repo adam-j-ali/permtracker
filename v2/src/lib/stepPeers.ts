@@ -139,6 +139,9 @@ const I140_KIND: Readonly<Record<string, string>> = {
 };
 const KIND_WORDS: Readonly<Record<string, string>> = { eb1a: "EB-1A ", eb1b: "EB-1B ", eb1c: "EB-1C ", niw: "NIW ", perm: "PERM-based " };
 
+/** Whether a case's step has people to be set beside: the same rule compareStep draws by. */
+export const hasPeerTrack = (step: PeerStep, c: PeerCase): boolean => trackOf(step, c) !== null;
+
 function trackOf(step: PeerStep, c: PeerCase): Track | null {
   const reports = (id: string, said: string, from: string | null, to: string | null, by: "office" | "post" | null = null): Track =>
     ({ from, to, unit: "day", people: { from: "reports", id, by, said } });

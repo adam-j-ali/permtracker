@@ -33,6 +33,8 @@ export interface StepFiguresRequest {
    * DACA road's I-821D median, or a family road's I-130 medians; null for every other road.
    */
   quarterly: "n400" | "daca" | "family" | null;
+  /** Whether the road's steps are set beside everyone's reports (an N-400's, an I-751's, a K-1's petition). */
+  ownReports: boolean;
   /** The other form a case is on: its id, its number as USCIS writes it, and the visa class; null for every other kind. */
   other: { id: string; form: string; visa: string | null } | null;
 }
@@ -50,6 +52,7 @@ export function stepFiguresRequest(q: { office?: string | null; basis?: string |
     reported: basis === "family" ? "family" : basis === "employment" ? "employment" : null,
     office: known ? { code: known.code, name: known.name } : null,
     quarterly: basis === "n400" || basis === "daca" || basis === "family" ? basis : null,
+    ownReports: basis === "n400" || basis === "i751" || basis === "k1",
     other: otherOf(basis, q.form, q.class),
   };
 }
