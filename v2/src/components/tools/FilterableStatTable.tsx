@@ -780,6 +780,10 @@ export function FilterableStatTable<T>({
                 {noun} {floorWords}, of {corpusSize.toLocaleString("en-US")}. A name not listed
                 here is looked up across all of them.
               </>
+            ) : listLength === 1 ? (
+              <>
+                <strong className="font-bold">1</strong> in all
+              </>
             ) : (
               <>
                 All{" "}

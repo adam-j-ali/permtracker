@@ -388,7 +388,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                           render), so this list is the only place a pending number is indexable. */}
                       <details className="group/fold mt-6 border-t-2 border-border pt-4">
                         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold gap-1.5">
-                          All {formatInt(history.cases.length)} case numbers at this stage, as text
+                          {history.cases.length === 1 ? "The 1 case number" : `All ${formatInt(history.cases.length)} case numbers`} at this stage, as text
                           {" "}
                           <FoldCaret />
                         </summary>{" "}
@@ -457,8 +457,10 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             title="How long cases have waited here"
             lede={
               <>
-                The {formatInt(bands.known)} cases waiting now with a start on record, by how long they&apos;ve waited so
-                far{asOfText ? `, as of ${asOfText}` : ""}.
+                {bands.known === 1
+                  ? "The 1 case waiting now with a start on record, by how long it's waited so far"
+                  : `The ${formatInt(bands.known)} cases waiting now with a start on record, by how long they've waited so far`}
+                {asOfText ? `, as of ${asOfText}` : ""}.
               </>
             }
           >
