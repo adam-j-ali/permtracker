@@ -2774,5 +2774,10 @@
     "drawing": "podium",
     "credit": "Drawing: PERM Tracker",
     "alt": "A winners' podium with first place in green"
+  },
+  "changelog/every-month-has-an-answer": {
+    "drawing": "family",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Two adults and a child"
   }
 }
