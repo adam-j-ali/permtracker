@@ -276,6 +276,18 @@ export function chartSeries(doc: SampleBlocksDoc, forms: readonly string[]): Cha
   });
 }
 
+/**
+ * The approval chart's series for the five commonest forms, built once for each document read: a block page holds the
+ * 821 blocks' figures for minutes, and tallied and sorted all of them again on every build.
+ */
+const charted = new WeakMap<SampleBlocksDoc, ChartSeries[]>();
+
+export function approvalChart(doc: SampleBlocksDoc): ChartSeries[] {
+  let series = charted.get(doc);
+  if (!series) charted.set(doc, (series = chartSeries(doc, topForms(doc, 5))));
+  return series;
+}
+
 export interface MonthRow {
   month: string;
   counted: number;
