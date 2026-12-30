@@ -59,17 +59,17 @@ export function medianMoved(points: readonly LinePoint[], named: (slot: Slot) =>
 }
 
 /** The total before `newest` that carries `key`, skipping quarters without it. */
-function previous(totals: readonly FormTotal[], newest: FormTotal, key: "pending" | "received"): FormTotal | undefined {
+function previous(totals: readonly FormTotal[], newest: FormTotal, key: "pending" | "received" | "completed"): FormTotal | undefined {
   const at = totals.indexOf(newest);
   for (let i = at - 1; i >= 0; i--) if (totals[i]![key] != null) return totals[i];
   return undefined;
 }
 
-/** A form's count against the quarter before that carries it: fewer waiting is good, received is information. */
-export function countMoved(totals: readonly FormTotal[], newest: FormTotal | null, key: "pending" | "received", named: (slot: Slot) => string = slotNamed): FigureTrend | undefined {
+/** A form's count against the quarter before that carries it: fewer waiting and more decided are good, received is information. */
+export function countMoved(totals: readonly FormTotal[], newest: FormTotal | null, key: "pending" | "received" | "completed", named: (slot: Slot) => string = slotNamed): FigureTrend | undefined {
   const before = newest ? previous(totals, newest, key) : undefined;
   if (!newest || !before) return undefined;
-  return countVs(newest[key], before[key], named(before.slot), key === "pending" ? "fewer" : null);
+  return countVs(newest[key], before[key], named(before.slot), key === "pending" ? "fewer" : key === "completed" ? "more" : null);
 }
 
 /** The share approved against the quarter before, in points; within 1 point is level. */

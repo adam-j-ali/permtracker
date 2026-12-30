@@ -385,6 +385,12 @@ def main() -> int:
     check("all_forms: category carried from the label row", i140["category"] == "Employment Based")
     n648 = next(r for r in af.rows if r["form"] == "N-648")
     check("all_forms: N/A approvals are None, not zero", n648["approved"] is None and n648["completed"] == 5427)
+    printed = {"form": "N-648", "approved": 20439, "denied": 0, "completed": 20439, "ytd_approved": 90206, "ytd_denied": 0}
+    kept = q.drop_repeated_completions(printed)
+    check("all_forms: completions printed again as approvals aren't approvals",
+          (kept["approved"], kept["denied"], kept["ytd_approved"], kept["completed"]) == (None, None, None, 20439))
+    check("all_forms: another form approved in full keeps its approvals",
+          q.drop_repeated_completions({**printed, "form": "I-140"})["approved"] == 20439)
     i956 = next(r for r in af.rows if r["form"] == "I-956G")
     check("all_forms: a '-' median is None", i956["median_months"] is None)
     i730 = next(r for r in af.rows if r["form"] == "I-730")

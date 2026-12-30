@@ -9,7 +9,7 @@ import { Fragment } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { formatInt, formatShare } from "@/lib/format";
-import { MIN_WHOLE_YEARS, missingWords, yearCount, yearName, type CaseYear } from "@/lib/uscisYears";
+import { MIN_WHOLE_YEARS, missingWords, notSplit, yearCount, yearName, type CaseYear } from "@/lib/uscisYears";
 import { cn } from "@/lib/utils";
 import { deniedShareOfDecisions } from "@convex/lib/approval";
 
@@ -17,6 +17,7 @@ const DECIDED_KEY = [
   { label: "Approved", swatch: "bg-chart-green" },
   { label: "Denied", swatch: "bg-chart-red" },
 ] as const;
+const NOT_SPLIT_KEY = { label: "Decided, with no approvals or denials given", swatch: "bg-chart-blue" } as const;
 
 /** One year's column, or its dashed frame where the year can't be counted: with a quarter missing, or a figure withheld. */
 function column(y: CaseYear, value: number | null, tip: string, more: Partial<Column> = {}): Column {
@@ -30,6 +31,7 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
   const span = { first: yearName(rows[0]!), last: yearName(rows.at(-1)!) };
   // A withheld denial count (a small office's) still leaves the approvals to draw.
   const decided = rows.map((y) => {
+    if (notSplit(y)) return column(y, y.completed, `${yearCount(y.received)} received\n${yearCount(y.completed)} decided`, { parts: [{ value: y.completed!, fill: NOT_SPLIT_KEY.swatch, label: "Decided" }], mark: y.received ?? undefined });
     const value = y.approved === null ? null : y.approved + (y.denied ?? 0);
     return column(y, value, `${yearCount(y.received)} received\n${yearCount(y.approved)} approved\n${yearCount(y.denied)} denied`, {
       parts: [
@@ -47,6 +49,7 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
       parts: denied === null ? undefined : [{ value: denied * 100, fill: "bg-chart-red" }],
     });
   });
+  const keys = [...(rows.some((y) => y.approved !== null) ? DECIDED_KEY : []), ...(rows.some(notSplit) ? [NOT_SPLIT_KEY] : [])];
   const shareShown = share.filter((c) => !c.gap).length >= MIN_WHOLE_YEARS;
   return (
     <div className={cn("mt-6 grid grid-cols-1 gap-8 [&>*]:min-w-0", shareShown ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
@@ -55,7 +58,7 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
         <ColumnChart
           className="mt-3"
           columns={decided}
-          label={`${forms} approved and denied ${where} by fiscal year, with the number received`}
+          label={`${forms} decided ${where} by fiscal year, with the number received`}
           unit="decided"
           markKey="Received"
           gapKey="Year not counted"
@@ -63,7 +66,7 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
           last={span.last}
         />{" "}
         <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          {DECIDED_KEY.map((k) => (
+          {keys.map((k) => (
             <Fragment key={k.label}>
               {" "}
               <span className="flex items-center gap-2">

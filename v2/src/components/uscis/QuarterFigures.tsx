@@ -28,7 +28,9 @@ export function QuarterFigures({
   const words = FORM_PAGES.find((p) => p.form === form)?.outcomeWords;
   const share = approvedShare(q);
   const shareOf = (x: PackedQuarter | null) => (x ? approvedShare(x) : null);
-  const decided = (x: PackedQuarter | null) => (x && x.approved !== null && x.denied !== null ? x.approved + x.denied : null);
+  const split = q.approved !== null && q.denied !== null;
+  // A form USCIS doesn't split (the N-648) has its completions for what was decided.
+  const decided = (x: PackedQuarter | null) => (!x ? null : split ? (x.approved !== null && x.denied !== null ? x.approved + x.denied : null) : x.completed);
   const yearWords = (t: ReturnType<typeof quarterMoved>) => (t ? t.text.charAt(0).toUpperCase() + t.text.slice(1) : undefined);
   const info = <T extends { tone: string } | undefined>(t: T) => (t ? { ...t, tone: "info" as const } : undefined);
   return (
@@ -46,7 +48,7 @@ export function QuarterFigures({
       {decided(q) !== null ? (
         <Figure
           kind="official"
-          label={words ? upperFirst(`${words.granted}, ${words.refused}`) : "Approved or denied"}
+          label={!split ? "Decided" : words ? upperFirst(`${words.granted}, ${words.refused}`) : "Approved or denied"}
           icon={<GavelIcon weight="bold" className="text-primary-text" />}
           value={formatInt(decided(q)!)}
           trend={quarterMoved(decided(q), decided(before), before?.label ?? "", "good")}

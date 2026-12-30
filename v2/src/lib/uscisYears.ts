@@ -2,6 +2,7 @@
  * USCIS's quarterly counts added up to whole fiscal years (October to September): received, approved, denied, and
  * pending on the year's last day. A year counts only when all four of its quarters are held; one with a quarter
  * missing, or a cell USCIS withheld (it prints D for one to nine cases), is a gap and never a smaller sum or a zero.
+ * A form USCIS never splits into approvals and denials (the N-648) keeps its completions as what was decided.
  * The one exception is a form printed in several lines, where a line too small to matter may be left out and is said so.
  * A plain module: the pages and the tests read it; `src/lib/db/uscisQuarterly.ts` reads the rows.
  */
@@ -9,7 +10,7 @@
 import { formatInt, formatShare } from "@/lib/format";
 import { deniedShareOfDecisions } from "@convex/lib/approval";
 
-const COUNTS = ["received", "approved", "denied", "pending"] as const;
+const COUNTS = ["received", "approved", "denied", "completed", "pending"] as const;
 type Count = (typeof COUNTS)[number];
 
 export type QuarterCounts = Record<Count, number | null> & {
@@ -87,6 +88,7 @@ export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
       received: whole ? sum(list, "received") : null,
       approved: whole ? sum(list, "approved") : null,
       denied: whole ? sum(list, "denied") : null,
+      completed: whole ? sum(list, "completed") : null,
       // A stock, so the year's own last day alone.
       pending: whole ? sum(list.filter((r) => r.quarter === 4), "pending") : null,
     };
@@ -108,13 +110,14 @@ export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
       received: sum(list, "received"),
       approved: sum(list, "approved"),
       denied: sum(list, "denied"),
+      completed: sum(list, "completed"),
       pending: sum(list.filter((r) => r.quarter === latest), "pending"),
     };
   }
   // A fiscal year with nothing held at all leaves no row above: named as missing, never skipped over.
   const span: CaseYear[] = [];
   for (let fy = all[first]!.fy; fy <= all[lastAt]!.fy; fy++) {
-    span.push(all.find((y) => y.fy === fy) ?? { fy, missing: [...ALL_QUARTERS], received: null, approved: null, denied: null, pending: null });
+    span.push(all.find((y) => y.fy === fy) ?? { fy, missing: [...ALL_QUARTERS], received: null, approved: null, denied: null, completed: null, pending: null });
   }
   return { years: span, running, leftOut, asOf };
 }
@@ -122,6 +125,15 @@ export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
 export const wholeYears = (y: CaseYears): CaseYear[] => y.years.filter((r) => r.missing.length === 0 && (r.received !== null || r.approved !== null));
 
 export const hasLongView = (y: CaseYears): boolean => wholeYears(y).length >= MIN_WHOLE_YEARS;
+
+/** USCIS counted what it decided and gave no approvals or denials. */
+export const notSplit = (y: Pick<CaseYear, "approved" | "denied" | "completed">): boolean => y.approved === null && y.denied === null && y.completed !== null;
+
+/** The form's newest whole year has no approvals and denials apart, so neither do its headings. */
+export const decisionsOnly = (y: CaseYears): boolean => {
+  const last = wholeYears(y).at(-1);
+  return last !== undefined && notSplit(last);
+};
 
 /** A count, or that there is none to give; a year's short name. */
 export const yearCount = (n: number | null): string => (n === null ? "not counted" : formatInt(n));
@@ -138,36 +150,46 @@ const MOVED = 0.15;
 
 /**
  * One sentence on what changed: the last whole year against the average of the whole years before it, for the first of
- * approvals and cases received that moved by 15% or more. Null where nothing moved that much.
+ * approvals (or decisions, where USCIS doesn't split them) and cases received that moved by 15% or more. Only years
+ * counted the same way are compared. Null where nothing moved that much.
  */
 export function yearsSentence(y: CaseYears, forms: string, subject: string): string | null {
   const whole = wholeYears(y);
   const last = whole.at(-1);
   if (!last || whole.length < MIN_WHOLE_YEARS) return null;
-  for (const did of ["approved", "received"] as const) {
-    const before = whole.slice(0, -1).filter((r) => r[did] !== null);
+  const alone = notSplit(last);
+  for (const [did, verb] of [alone ? (["completed", "decided"] as const) : (["approved", "approved"] as const), ["received", "received"] as const]) {
+    const before = whole.slice(0, -1).filter((r) => r[did] !== null && notSplit(r) === alone);
     const now = last[did];
     if (now === null || before.length < 2) continue;
     const mean = before.reduce((n, r) => n + r[did]!, 0) / before.length;
     if (mean <= 0 || Math.abs(now / mean - 1) < MOVED) continue;
     const [from, to] = [before[0]!.fy, before.at(-1)!.fy];
     const span = to - from + 1 === before.length ? `from FY${from} to FY${to}` : `in the ${before.length} whole years between FY${from} and FY${to}`;
-    return `${subject[0]!.toUpperCase()}${subject.slice(1)} ${did} an average of ${formatInt(Math.round(mean))} ${forms} a year ${span}. In FY${last.fy} it ${did} ${formatShare(Math.abs(now / mean - 1))} ${now > mean ? "more" : "fewer"}.`;
+    return `${subject[0]!.toUpperCase()}${subject.slice(1)} ${verb} an average of ${formatInt(Math.round(mean))} ${forms} a year ${span}. In FY${last.fy} it ${verb} ${formatShare(Math.abs(now / mean - 1))} ${now > mean ? "more" : "fewer"}.`;
   }
   return null;
 }
 
 /** The heading and question a page asks for its yearly figures, in the words people search. */
-export const yearsTitle = (form: string): string => `${form} approval and denial rate by year`;
+export const yearsTitle = (form: string, years?: CaseYears): string => (years && decisionsOnly(years) ? `${form} decisions by year` : `${form} approval and denial rate by year`);
 
 /** The last whole year's figures in one answer, for the page's questions; null without a long view. */
 export function yearsAnswer(y: CaseYears, forms: string, subject: string): { q: string; a: string } | null {
   const last = wholeYears(y).at(-1);
-  if (!hasLongView(y) || !last || last.approved === null || last.denied === null) return null;
+  if (!hasLongView(y) || !last) return null;
+  const year = `In fiscal year ${last.fy} (October ${last.fy - 1} to September ${last.fy}) ${subject}`;
+  if (notSplit(last)) {
+    return {
+      q: `How many ${forms} does ${subject} decide each year?`,
+      a: `${year} decided ${formatInt(last.completed!)} ${forms}${last.received === null ? "" : ` and received ${formatInt(last.received)}`}. It doesn't say how many it approved or denied.`,
+    };
+  }
+  if (last.approved === null || last.denied === null) return null;
   const share = deniedShareOfDecisions(last.approved, last.denied);
   if (share === null) return null;
   return {
     q: `How many ${forms} does ${subject} approve and deny each year?`,
-    a: `In fiscal year ${last.fy} (October ${last.fy - 1} to September ${last.fy}) ${subject} approved ${formatInt(last.approved)} ${forms} and denied ${formatInt(last.denied)}, ${formatShare(share)} of those decided${last.received === null ? "" : `, and received ${formatInt(last.received)}`}.`,
+    a: `${year} approved ${formatInt(last.approved)} ${forms} and denied ${formatInt(last.denied)}, ${formatShare(share)} of those decided${last.received === null ? "" : `, and received ${formatInt(last.received)}`}.`,
   };
 }

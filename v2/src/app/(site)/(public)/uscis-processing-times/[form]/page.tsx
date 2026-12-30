@@ -22,7 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
-import { HourglassMediumIcon, SealCheckIcon, TrayIcon, UsersIcon } from "@phosphor-icons/react/ssr";
+import { GavelIcon, HourglassMediumIcon, SealCheckIcon, TrayIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 
 import { ReportedI140 } from "@/components/community/ReportedI140";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
@@ -1732,6 +1732,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 value={formatShare(share)}
                 note={`${formatInt(newest.approved ?? 0)} ${page.outcomeWords?.granted ?? "approved"}, ${formatInt(newest.denied ?? 0)} ${page.outcomeWords?.refused ?? "denied"}`}
               />
+            ) : newest?.completed && newest.approved === null ? (
+              // USCIS counts some forms' decisions without saying how many it approved.
+              <Figure kind="official"
+                label="Decided in the quarter"
+                icon={<GavelIcon weight="bold" className="text-primary-text" />}
+                trend={countMoved(totals, newest, "completed")}
+                visual={quarterLine(totals, (t) => t.completed, "Decided each quarter", countMoved(totals, newest, "completed")?.tone)}
+                value={formatInt(newest.completed)}
+                note="USCIS doesn't say how many it approved"
+              />
             ) : null}
           </FigureRow>{" "}
             </>
@@ -2241,7 +2251,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {longView ? (
         <YearsOfCases
           years={longView}
-          title={yearsTitle(page.form)}
+          title={yearsTitle(page.form, longView)}
           line={yearsFaq?.a}
           forms={`${page.form}s`}
           subject="USCIS"
