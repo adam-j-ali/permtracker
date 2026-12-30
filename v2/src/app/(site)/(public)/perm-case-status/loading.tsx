@@ -1,4 +1,7 @@
 import { Suspense, type ReactNode } from "react";
+
+import { LoadingPage } from "@/components/ui/loading-page";
+
 import { CASE_STATUS_FRAME, LookupSkeleton } from "./CaseStatusShell";
 import { LoadingHead, LoadingHeadBlank } from "./LoadingHead";
 
@@ -36,8 +39,10 @@ function Loading({ head }: { head: ReactNode }) {
 
 export default function CaseStatusLoading() {
   return (
-    <Suspense fallback={<Loading head={<LoadingHeadBlank />} />}>
-      <Loading head={<LoadingHead />} />
-    </Suspense>
+    <LoadingPage>
+      <Suspense fallback={<Loading head={<LoadingHeadBlank />} />}>
+        <Loading head={<LoadingHead />} />
+      </Suspense>
+    </LoadingPage>
   );
 }

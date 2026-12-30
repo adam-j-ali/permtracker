@@ -1,4 +1,5 @@
 import { uscisPublic } from "@/lib/uscis/torchClient";
+import { LoadingPage } from "@/components/ui/loading-page";
 
 import { UscisStatusLoading } from "./UscisStatusShell";
 
@@ -8,5 +9,9 @@ import { UscisStatusLoading } from "./UscisStatusShell";
  * address) and never calls notFound(), so this boundary can't turn a missing page into a soft 404.
  */
 export default function UscisCaseStatusLoading() {
-  return <UscisStatusLoading live={uscisPublic()} />;
+  return (
+    <LoadingPage>
+      <UscisStatusLoading live={uscisPublic()} />
+    </LoadingPage>
+  );
 }

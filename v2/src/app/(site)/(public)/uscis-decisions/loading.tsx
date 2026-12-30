@@ -1,3 +1,5 @@
+import { LoadingPage } from "@/components/ui/loading-page";
+
 import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
 
 /**
@@ -8,10 +10,12 @@ import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsSh
  */
 export default function DecisionsLoading() {
   return (
-    <div className={DECISIONS_FRAME}>
-      <div className="pt-10 sm:pt-12" />
-      <DecisionsHead loading />{" "}
-      <DecisionsSkeleton />
-    </div>
+    <LoadingPage>
+      <div className={DECISIONS_FRAME}>
+        <div className="pt-10 sm:pt-12" />
+        <DecisionsHead loading />{" "}
+        <DecisionsSkeleton />
+      </div>
+    </LoadingPage>
   );
 }

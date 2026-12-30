@@ -1,3 +1,5 @@
+import { LoadingPage } from "@/components/ui/loading-page";
+
 import { SponsorFinderLoading } from "./SponsorFinderShell";
 
 /**
@@ -6,5 +8,9 @@ import { SponsorFinderLoading } from "./SponsorFinderShell";
  * and never calls notFound(), so this boundary can't turn a missing page into a soft 404.
  */
 export default function Loading() {
-  return <SponsorFinderLoading />;
+  return (
+    <LoadingPage>
+      <SponsorFinderLoading />
+    </LoadingPage>
+  );
 }
