@@ -3,7 +3,7 @@ import Link from "next/link";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { LayoffTwoYearsTable } from "@/components/layoffs/LayoffTwoYearsTable";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { packTwoYears, TWO_YEARS_ID, type TwoYearDoc } from "@/lib/layoffTwoYears";
+import { openingArea, summaries, TWO_YEARS_ID, type TwoYearDoc } from "@/lib/layoffTwoYears";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -12,6 +12,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * show, and what they can't, with the employers in a table.
  */
 export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
+  const opening = openingArea(doc);
   return (
     <section id={TWO_YEARS_ID} className="mt-10 scroll-mt-14" aria-labelledby="two-years-heading">
       <h2 id="two-years-heading" className={SECTION_TITLE}>
@@ -33,7 +34,7 @@ export function LayoffTwoYearsSection({ doc }: { doc: TwoYearDoc }) {
         <KeepWhole>{"New York's April to December 2025 notices are in no list or download it offers, so they aren't counted."}</KeepWhole>
       </p>{" "}
       <SearchParamsBoundary>
-        <LayoffTwoYearsTable packed={packTwoYears(doc.areas)} since={doc.from} through={doc.through} />
+        <LayoffTwoYearsTable areas={summaries(doc)} openingKey={opening.key} openingRows={opening.rows} since={doc.from} through={doc.through} />
       </SearchParamsBoundary>
     </section>
   );

@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { SplitBar } from "@/components/data/FigureVisual";
+import { RequestFailed } from "@/components/tools/RequestFailed";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { useQueryString, writeQuery } from "@/components/ui/pagination";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { FIELD_BOX } from "@/lib/fieldBox";
-import { AREA_PARAM, DEFAULT_AREA, unpackTwoYearRows, withinShare, type PackedTwoYearAreas, type TwoYearArea, type TwoYearRow } from "@/lib/layoffTwoYears";
+import { dataFetch } from "@/lib/net/dataFetch";
+import { failureFromError, failureFromResponse, FetchFailureError, type FetchFailure } from "@/lib/fetchFailure";
+import { AREA_PARAM, withinShare, type TwoYearRow, type TwoYearSummary } from "@/lib/layoffTwoYears";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { formatWholeShare } from "@convex/lib/format";
 import { warnDate, warnStateName } from "@/lib/warnStates";
@@ -82,26 +85,54 @@ const COLUMNS: StatColumn<TwoYearRow>[] = [
   },
 ];
 
-const CSV = (area: Pick<TwoYearArea, "key">, through: string): CsvSpec<TwoYearRow> => ({
+const CSV = (area: Pick<TwoYearSummary, "key">, through: string): CsvSpec<TwoYearRow> => ({
   filename: `perm-within-two-years-of-layoff-notice-${area.key.toLowerCase()}-${through}.csv`,
   header: ["employer", "applications", "within_two_years_of_a_notice", "notices", "jobs_in_notices", "first_notice", "latest_notice", "permtracker_url"],
   row: (r) => [r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[0] ? `${SITE_URL}/perm-employers/${r[0]}` : null],
 });
 
-const GROUPS: { kind: TwoYearArea["kind"]; label: string }[] = [
+const GROUPS: { kind: TwoYearSummary["kind"]; label: string }[] = [
   { kind: "region", label: "Region" },
   { kind: "all", label: "Everywhere" },
   { kind: "state", label: "States" },
   { kind: "metro", label: "Metro areas" },
 ];
 
-const areaLabel = (a: Pick<TwoYearArea, "kind" | "label">) => (a.kind === "state" ? warnStateName(a.label) : a.label);
+const areaLabel = (a: Pick<TwoYearSummary, "kind" | "label">) => (a.kind === "state" ? warnStateName(a.label) : a.label);
 
-export function LayoffTwoYearsTable({ packed, since, through }: { packed: PackedTwoYearAreas; since: string; through: string }) {
-  const { areas } = packed;
+/** The picked area's rows: the opening area's came with the page, any other's is asked for once it's picked. */
+function useAreaRows(key: string, openingKey: string, openingRows: TwoYearRow[]) {
+  const [held, setHeld] = useState<{ key: string; rows: TwoYearRow[] | null; failure: FetchFailure | null }>({ key: openingKey, rows: openingRows, failure: null });
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (key === openingKey) return;
+    let live = true;
+    dataFetch(`/api/warn-notices?${new URLSearchParams({ area: key }).toString()}`, { headers: { Accept: "application/json" } })
+      .then(async (r) => {
+        if (!r.ok) throw new FetchFailureError(await failureFromResponse(r));
+        const body = (await r.json()) as { rows?: TwoYearRow[] };
+        if (!Array.isArray(body.rows)) throw new Error("malformed answer");
+        if (live) setHeld({ key, rows: body.rows, failure: null });
+      })
+      .catch((e: unknown) => {
+        if (live) setHeld({ key, rows: null, failure: failureFromError(e) });
+      });
+    return () => {
+      live = false;
+    };
+  }, [key, openingKey, tries]);
+  const current = key === openingKey ? { rows: openingRows, failure: null } : held.key === key ? held : { rows: null, failure: null };
+  const retry = () => {
+    setHeld({ key, rows: null, failure: null });
+    setTries((n) => n + 1);
+  };
+  return { rows: current.rows, failure: current.failure, retry };
+}
+
+export function LayoffTwoYearsTable({ areas, openingKey, openingRows, since, through }: { areas: TwoYearSummary[]; openingKey: string; openingRows: TwoYearRow[]; since: string; through: string }) {
   const picked = new URLSearchParams(useQueryString()).get(AREA_PARAM);
-  const area = areas.find((a) => a.key === picked) ?? areas.find((a) => a.key === DEFAULT_AREA) ?? areas[0]!;
-  const rows = useMemo(() => unpackTwoYearRows(packed, area.key), [packed, area.key]);
+  const area = areas.find((a) => a.key === picked) ?? areas.find((a) => a.key === openingKey)!;
+  const { rows, failure, retry } = useAreaRows(area.key, openingKey, openingRows);
   const share = withinShare(area);
   const selectId = useId();
   const sinceWords = warnDate(since.slice(0, 7), "long");
@@ -148,7 +179,13 @@ export function LayoffTwoYearsTable({ packed, since, through }: { packed: Packed
           />
         </div>
       )}{" "}
-      {rows.length > 0 ? (
+      {failure ? (
+        <RequestFailed what="The employer list" failure={failure} onRetry={retry} className="mt-6 bg-tint p-4 border-2 border-border" />
+      ) : rows === null ? (
+        <p className="mt-6 text-base text-muted-foreground" role="status">
+          Reading the employers.
+        </p>
+      ) : rows.length > 0 ? (
         <div className="mt-6">
           <FilterableStatTable<TwoYearRow>
             key={area.key}

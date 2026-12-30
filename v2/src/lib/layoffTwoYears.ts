@@ -39,31 +39,17 @@ export interface TwoYearDoc {
   areas: TwoYearArea[];
 }
 
-/** The areas as the page carries them: each company written once, rows naming it by number (a company sits in
- *  several areas, so the names are most of the weight). */
-export interface PackedTwoYearAreas {
-  companies: [slug: string | null, name: string][];
-  areas: (Omit<TwoYearArea, "rows"> & { rows: number[][] })[];
+/** An area without its rows: what the page carries for every area but the one it opens on, whose rows come with
+ *  it. The others are asked for when picked (`/api/warn-notices?area=`), so their rows never weigh the page down. */
+export type TwoYearSummary = Omit<TwoYearArea, "rows">;
+
+/** The area the page opens on: DEFAULT_AREA, or the first when the doc doesn't hold it. */
+export function openingArea(doc: TwoYearDoc): TwoYearArea {
+  return doc.areas.find((a) => a.key === DEFAULT_AREA) ?? doc.areas[0]!;
 }
 
-export function packTwoYears(areas: readonly TwoYearArea[]): PackedTwoYearAreas {
-  const companies: PackedTwoYearAreas["companies"] = [];
-  const at = new Map<string, number>();
-  const index = ([slug, name]: TwoYearRow) => {
-    const key = slug ?? name;
-    let i = at.get(key);
-    if (i === undefined) {
-      i = companies.push([slug, name]) - 1;
-      at.set(key, i);
-    }
-    return i;
-  };
-  return { companies, areas: areas.map((a) => ({ ...a, rows: a.rows.map((r) => [index(r), ...r.slice(2)] as number[]) })) };
-}
-
-export function unpackTwoYearRows(packed: PackedTwoYearAreas, key: string): TwoYearRow[] {
-  const area = packed.areas.find((a) => a.key === key);
-  return (area?.rows ?? []).map(([i, ...rest]) => [...packed.companies[i!]!, ...rest] as unknown as TwoYearRow);
+export function summaries(doc: TwoYearDoc): TwoYearSummary[] {
+  return doc.areas.map(({ rows: _rows, ...rest }) => rest);
 }
 
 /** The doc, or null when it isn't the shape this build reads. */

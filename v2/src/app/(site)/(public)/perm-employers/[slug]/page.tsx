@@ -1566,7 +1566,7 @@ export default async function EmployerPage({
           {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className={hasMatched ? "mb-6" : ""} /> : null}{" "}
           {hasMatched ? (
             <PhonePart title="The records that match it">
-              <WarnNoticeBand slug={canonicalSlug} rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} />{" "}
+              <WarnNoticeBand slug={canonicalSlug} rows={warn} pageName={row.name} level={3} className="mt-0" filed={await warnFiled().catch(softFail("perm-employers/[slug]/page.warnFiled", null))} twoYears={await twoYearsOf(canonicalSlug)} />{" "}
               <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
               <SafetyInspections slug={canonicalSlug} summary={osha} pageName={row.name} level={3} />{" "}
               <FederalExclusions rows={samRows} pageName={row.name} />{" "}
