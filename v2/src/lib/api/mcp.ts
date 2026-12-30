@@ -162,8 +162,8 @@ async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, args: Too
     logShapeMiss(toolName(e.id), fits.error.issues.slice(0, 3).map((i) => i.path.join(".") || "(the answer itself)").join(", "));
   }
   const short = compact(e.id, payload.data);
-  const sent = short.cuts.length
-    ? { ...payload, shortened: shortenedWords(short.cuts, wholeAt(e, args)), data: short.data }
+  const sent = short.cuts.length || short.slimmed
+    ? { ...payload, shortened: shortenedWords(short.cuts, wholeAt(e, args), short.slimmed), data: short.data }
     : { ...payload, data: short.data };
   return { content: [{ type: "text", text: JSON.stringify(sent) }], structuredContent: sent };
 }

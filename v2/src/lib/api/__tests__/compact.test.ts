@@ -9,7 +9,7 @@ const length = (v: unknown) => JSON.stringify(v).length;
 describe("an assistant's answer is short enough to be read", () => {
   it("leaves an answer that fits as it came", () => {
     const data = { months: months(20) };
-    expect(compact("getQueue", data)).toEqual({ data, cuts: [] });
+    expect(compact("getQueue", data)).toEqual({ data, cuts: [], slimmed: null });
   });
 
   it("keeps the figures and the newest twelve filing months of a receipt answer, under 12 KB", () => {
@@ -38,6 +38,34 @@ describe("an assistant's answer is short enough to be read", () => {
     const list = compact("listJudges", { judges: names }).data;
     expect((list.judges as unknown[])[0]).toEqual(names[0]);
     expect(length(list)).toBeLessThan(ANSWER_LIMIT);
+  });
+
+  it("keeps every subject's newest figure in a long table of periods", () => {
+    const figures = Array.from({ length: 40 }, (_, i) => i).flatMap((item) =>
+      Array.from({ length: 30 }, (_, q) => ({ table: "countries", item: `c${item}`, measure: "approved", period: String(1997 + q), value: q })),
+    );
+    const short = compact("getUscisFigures", { figures }).data.figures as typeof figures;
+    expect(new Set(short.map((r) => r.item)).size).toBe(40);
+    expect(short.filter((r) => r.period === "2026")).toHaveLength(40);
+    expect(length({ figures: short })).toBeLessThan(ANSWER_LIMIT);
+  });
+
+  it("never cuts where a figure came from, and names the addresses it left out", () => {
+    const sources = Array.from({ length: 8 }, (_, i) => `https://example.gov/${i}`);
+    const posts = Array.from({ length: 100 }, (_, i) => ({ slug: `post-${i}`, note: "x".repeat(400) }));
+    const { data, cuts } = compact("listCourts", { sources, note: "Cases we checked, a sample.", courts: posts });
+    expect(data.sources).toEqual(sources);
+    expect(data.note).toBe("Cases we checked, a sample.");
+    expect(shortenedWords(cuts, "https://permtracker.app/v1/consulates")).toContain("post-99");
+  });
+
+  it("keeps every consulate, each by its lines", () => {
+    const line = { asPrinted: "Dec-2026", month: "2026-12", monthsBehind: 0 };
+    const posts = Array.from({ length: 144 }, (_, i) => ({ slug: `post-${i}`, name: `Post ${i}`, scheduling: { employment: line, family: null }, issuedLast12Months: i, url: "x".repeat(200) }));
+    const { data, slimmed } = compact("listConsulates", { posts });
+    expect(data.posts).toHaveLength(144);
+    expect((data.posts as unknown[])[1]).toEqual({ slug: "post-1", employment: "Dec-2026", family: null, issuedLast12Months: 1 });
+    expect(slimmed).toContain("by slug");
   });
 
   it("names every record list and field in the catalogue", () => {
