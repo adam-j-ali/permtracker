@@ -144,7 +144,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
         <NextTool href="/uscis-case-status">Check my receipt</NextTool>{" "}
         {source ? (
           <p className="mt-1 text-sm text-muted-foreground">
-            <a href={source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+            <a href={source.href} target="_blank" rel="noopener noreferrer" className="link py-3">
               {source.label}
             </a>
             {`, read ${source.read}.`}
