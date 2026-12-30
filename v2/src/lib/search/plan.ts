@@ -13,7 +13,7 @@ import { RECEIVED_DAYS_ON } from "./receivedDays";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
 import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
-import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
+import { programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { idOf, type RecordId } from "./target";
 
