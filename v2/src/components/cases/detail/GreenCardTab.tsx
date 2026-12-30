@@ -68,6 +68,7 @@ import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { useBulletinLine } from "./useBulletinLine";
 import { bulletinSentence, i485FilingSentence } from "@/lib/visaAvailability";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
+import { PendingFormShares } from "./FormShares";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { VisaStatusCard } from "./VisaStatusCard";
@@ -373,6 +374,8 @@ export function I130Card({ caseData }: { caseData: CaseDetailData }) {
   );
 }
 
+const I485_FORMS = [["i485", "I-485"], ["ead", "I-765"], ["ap", "I-131"]] as const;
+
 export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const path = greenCardPathOf(caseData);
   const head = path === "consular" ? "ch-consular" : path === "adjustment" ? "ch-i485" : "";
@@ -498,6 +501,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {/* Its figures are employment-based (USCIS's posted time for those I-485s, people's employment timelines), and
           family cases never count in those, so a family case doesn't borrow them. */}
       {path === "adjustment" && !family ? <StepEstimatesCard caseData={caseData} permitCounts /> : null}
+
+      {/* How USCIS has been deciding each form the case still waits on: the share approved and asked for evidence. */}
+      <PendingFormShares caseData={caseData} forms={[...(family ? ([["i130", "I-130"]] as const) : []), ...(path === "adjustment" ? I485_FORMS : [])]} />
 
       <PlaceStepsForCase caseData={caseData as unknown as Record<string, unknown>} />
 

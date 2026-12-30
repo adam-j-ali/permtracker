@@ -13,9 +13,15 @@ import { Fold } from "@/components/ui/fold";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { formatInt, formatShare } from "@/lib/format";
+import { estimatePending, type EstimateCaseDates, type EstimateStep } from "@/lib/caseStepEstimates";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import type { FormFacts } from "@/lib/formFacts";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
+
+/** The shares of each form the case has filed and not had decided, on the pages with no step of their own to sit under. */
+export function PendingFormShares({ caseData, forms }: { caseData: EstimateCaseDates; forms: readonly (readonly [EstimateStep, string])[] }) {
+  return forms.filter(([step]) => estimatePending(step, caseData)).map(([step, form]) => <FormShares key={step} form={form} />);
+}
 
 export function FormShares({ form }: { form: string }) {
   const got = usePublicQuery<FormFacts>(`/api/step-estimates?${new URLSearchParams({ view: "form", form })}`);
