@@ -29,7 +29,8 @@ const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !=
 /**
  * A USCIS receipt's own fields (Dec 9 2026, the receipts' table): the month USCIS received it (kept as the month's first
  * day in filed_on), the day its status last moved, how long it has held its status (since the sample first saw it,
- * "or earlier" when the sample saw no move into it), the day the sample last checked it, and its block. USCIS
+ * "or earlier" when the sample saw no move into it), and its block. The day the sample last checked it is read as the
+ * page is shown (getCheckedDays). USCIS
  * publishes no employer, job, worksite, law firm or wage for a receipt, so those stay empty.
  */
 function receiptOf(r: SearchRow): Partial<SearchCase> {
@@ -40,7 +41,6 @@ function receiptOf(r: SearchRow): Partial<SearchCase> {
     received: filed ? filed.slice(0, 7) : null,
     receivedOn: textOrNull(r.received_on),
     movedOn: moved,
-    checkedOn: textOrNull(r.checked_on),
     block: textOrNull(r.block),
     ...(since ? { since, sinceOrEarlier: !moved } : {}),
   };

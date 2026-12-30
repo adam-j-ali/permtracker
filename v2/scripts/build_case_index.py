@@ -63,6 +63,7 @@ from lib_case_index import (  # noqa: E402
 from lib_days import ET, today_et  # noqa: E402
 from lib_db import Database, query_dicts, query_rows, read_doc, record_run, run_stmts, stmt, write_doc  # noqa: E402
 import lib_packed_receipts as packed  # noqa: E402
+import lib_receipt_changes as receipts
 import lib_search_changes as said  # noqa: E402
 from lib_local_db import LocalDatabase, room  # noqa: E402
 from lib_status_groups import is_known_dol_word  # noqa: E402
@@ -325,10 +326,11 @@ class Family:
     sources: tuple[Source, ...]
     target_prefix: str = ""  # the index's case number is the source key with this in front ("report:")
     columns: tuple[str, ...] = COLUMNS  # the target table's columns (the receipts' own: RECEIPT_COLUMNS)
+    read_live: tuple[str, ...] = ()  # columns a page reads from the source as it's shown: never compared or written
 
     @property
     def diff_columns(self) -> tuple[str, ...]:
-        return tuple(c for c in self.columns if c != "updated_at")
+        return tuple(c for c in self.columns if c != "updated_at" and c not in self.read_live)
 
 
 def families() -> dict[str, Family]:
@@ -359,13 +361,11 @@ def families() -> dict[str, Family]:
             Source("events", "lca_case_events", EVENTS, drives=False),
         )),
         "uscis": Family("uscis", RECEIPT_TABLE, ("uscis",), (
-            Source("sample", "uscis_sample_cases", "status, grp, form, checked_on, since_on, block, month, kind",
-                   key="receipt"),
-            Source("events", "uscis_sample_events", "on_day, from_grp, to_grp, from_status, to_status", key="receipt",
-                   drives=False),
-            Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False,
-                   only="+status LIKE 'Case Was Received%'"),
-        ), columns=RECEIPT_COLUMNS),
+            Source("sample", "uscis_sample_cases", ", ".join(receipts.CASE_COLUMNS), key="receipt"),
+            Source("events", "uscis_sample_events", ", ".join(receipts.EVENT_COLUMNS), key="receipt", drives=False),
+            Source("received", "uscis_sample_history", ", ".join(receipts.HISTORY_COLUMNS), key="receipt",
+                   drives=False, only=receipts.RECEIVED.format("+")),
+        ), columns=RECEIPT_COLUMNS, read_live=("checked_on",)),
         "report": Family("report", MAIN_TABLE, ("report",), (
             Source("report", "reported_cases", "*", key="case_id"),
         ), target_prefix="report:"),
@@ -1174,11 +1174,17 @@ MOVED_SLUGS_MAX = 20_000        # more than this and every DOL family is read wh
 DOL_FAMILIES = ("perm", "pwd", "seasonal", "lca")
 # A change to how a row is made reaches every row only by reading every row.
 RULE_FILES = ("lib_case_index.py", "lib_wage.py", "lib_status_groups.py", "data/pay_periods.json")
+# The receipts' night run (--nightly --family uscis): the ones lib_receipt_changes holds, and its share of all of them.
+RECEIPT_STATE_KEY = "search_receipts_state"
+RECEIPT_RULE_FILES = ("lib_case_index.py", "lib_status_groups.py", "lib_packed_receipts.py")
+RECEIPT_BATCH = 5000            # some hundred thousand are said a day (Dec 30 2026)
+WHOLE_CHUNK_SLICES = 200        # how often a whole read of the receipts saves where it is
+RECEIPT_WHOLE_BUDGET_S = 120 * 60  # inside the unit's 150 minutes; the next night goes on from there
 
 
-def rules_hash() -> str:
+def rules_hash(files: tuple[str, ...] = RULE_FILES) -> str:
     here = pathlib.Path(__file__).resolve().parent
-    return hashlib.sha256(b"".join((here / f).read_bytes() for f in RULE_FILES)).hexdigest()[:16]
+    return hashlib.sha256(b"".join((here / f).read_bytes() for f in files)).hexdigest()[:16]
 
 
 def eastern_hour() -> int:
@@ -1203,6 +1209,64 @@ def add_tallies(into: dict[str, Tally], more: dict[str, Tally]) -> None:
         for f in dataclasses.fields(Tally):
             if f.name != "next":
                 setattr(base, f.name, getattr(base, f.name) + getattr(t, f.name))
+
+
+def next_part(state: dict, name: str, read: Callable[..., Tally], limit: int) -> Tally:
+    """The next `limit` slices of a family from where its lap stands; a lap that ends sets how many slices it took."""
+    t = read(name, start=state["cursor"].get(name, ""), limit=limit)
+    state["lap"][name] = state["lap"].get(name, 0) + t.slices
+    state["cursor"][name] = t.next
+    if not t.next:
+        state["slices"][name], state["lap"][name] = state["lap"][name], 0
+    return t
+
+
+def nights_share(state: dict, name: str) -> int:
+    return math.ceil(state["slices"][name] / ROTATION_NIGHTS)
+
+
+def run_receipts_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, force: bool = False,
+                         log=print) -> tuple[dict[str, Tally], str]:
+    """The receipts said to have changed, by key in bounded batches, then this night's share of all of them, so anything
+    missed is caught within ROTATION_NIGHTS. A changed rule file reads all of them, over as many nights as it takes.
+    Answers its tallies, and what's left for the next night in words."""
+    began, started = time.monotonic(), int(time.time() * 1000)
+    state = read_doc(db, RECEIPT_STATE_KEY) or {}
+    for part in ("cursor", "slices", "lap"):
+        state.setdefault(part, {})
+    if state.get("rules") != rules_hash(RECEIPT_RULE_FILES):
+        state.update(rules=rules_hash(RECEIPT_RULE_FILES), whole=True, cursor={}, lap={})
+    check_room(db)
+    fam = families()["uscis"]
+    tallies: dict[str, Tally] = {}
+    after, told, left = "", 0, ""
+    while batch := receipts.waiting(db, started, after, RECEIPT_BATCH):
+        add_tallies(tallies, run_cases(db, [r for r, _ in batch], dry_run=False, watched_from_ms=watched_from_ms,
+                                       unknown=unknown))
+        receipts.read_done(db, batch)
+        after, told = batch[-1][0], told + len(batch)
+        time.sleep(pause)
+    log(f"uscis: {told:,} said to have changed, read by key")
+
+    def read(name: str, **part) -> Tally:
+        t = run_family(db, fam, dry_run=False, force=force, watched_from_ms=watched_from_ms, pause=pause,
+                       unknown=unknown, log=log, **part)
+        add_tallies(tallies, {name: t})
+        log(f"{name}: {t.built:,} built, {t.written:,} written, {t.deleted:,} deleted in {t.slices} slices")
+        return t
+
+    if state.get("whole"):
+        while next_part(state, "uscis", read, WHOLE_CHUNK_SLICES).next:
+            write_doc(db, RECEIPT_STATE_KEY, state)
+            if time.monotonic() - began > RECEIPT_WHOLE_BUDGET_S:
+                left = f"stopped at its {RECEIPT_WHOLE_BUDGET_S // 60} minutes, the whole read goes on the next night"
+                break
+        else:
+            state["whole"] = False
+    else:
+        next_part(state, "uscis", read, nights_share(state, "uscis"))
+    write_doc(db, RECEIPT_STATE_KEY, state)
+    return tallies, left
 
 
 def run_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, force: bool = False,
@@ -1254,11 +1318,7 @@ def run_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, for
         for name in DOL_FAMILIES:
             if name in read_whole or not per_lap.get(name):
                 continue
-            t = whole(name, start=cursor.get(name, ""), limit=math.ceil(per_lap[name] / ROTATION_NIGHTS))
-            lap[name] = lap.get(name, 0) + t.slices
-            cursor[name] = t.next
-            if not t.next:
-                per_lap[name], lap[name] = lap[name], 0
+            next_part(state, name, whole, nights_share(state, name))
         for kind in ("case", "employer", "firm"):
             said.read_done(db, kind, news.get(kind, []), started)
         state["day"], state["at"] = today.isoformat(), started
@@ -1322,7 +1382,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
     # The catch-up's runs carry their own name, so the health check judges how fresh the index is by them alone. So do
     # the receipts' (Dec 9 2026): the search's "Statuses as of" reads DOL's runs, and a receipts' run moves no DOL case.
     script = SCRIPT if args.changed_since_hours is None else f"{SCRIPT} --changed-since-hours"
-    if args.family == "uscis" and args.changed_since_hours is None:
+    if args.family == "uscis" and args.changed_since_hours is None:  # by hand or the night's, both its health check
         script = f"{SCRIPT} --family uscis"
     numbers: list[str] = []
     if args.changed_since_hours is not None:
@@ -1345,15 +1405,20 @@ def main(argv: list[str] | None = None, db=None) -> int:
         numbers += args.cases.split(",")
     if args.cases_file:
         numbers += pathlib.Path(args.cases_file).read_text().split()
-    if args.nightly and (args.dry_run or numbers or args.family or args.start or args.stop):
-        ap.error("--nightly runs alone")
+    if args.nightly and (args.dry_run or numbers or args.family not in (None, "uscis") or args.start or args.stop):
+        ap.error("--nightly runs alone, or with --family uscis")
     fams = families()
     wanted = args.family.split(",") if args.family else list(DEFAULT_FAMILIES)
     if [f for f in wanted if f not in fams]:
         ap.error(f"the families are {', '.join(FAMILY_ORDER)}")
-    moved = 0
+    moved, left = 0, ""
     try:
-        if args.nightly:
+        if "uscis" in wanted and not args.dry_run:
+            receipts.ensure(db)
+        if args.nightly and args.family:
+            tallies, left = run_receipts_nightly(db, watched_from_ms=WATCHED_FROM_MS, unknown=unknown,
+                                                 pause=args.pause, force=args.force)
+        elif args.nightly:
             got = run_nightly(db, watched_from_ms=WATCHED_FROM_MS, unknown=unknown, pause=args.pause, force=args.force)
             if got is None:
                 print("nothing waiting")
@@ -1377,6 +1442,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
         if not args.nightly and not args.dry_run and not args.cases and not args.cases_file:
             # The catch-up copies the moves of its window; a full run every move, filling any gap the catch-ups left.
             moved = sync_moves(db, since if args.changed_since_hours is not None else 0, WATCHED_FROM_MS)
+            if "uscis" in wanted and not (numbers or args.start or args.stop):
+                receipts.forget(db, int(started * 1000), RECEIPT_BATCH)
     except Exception as exc:  # noqa: BLE001 - recorded red, then raised: a failed read is never "no record"
         if not args.dry_run:
             record_run(db, script, status="error", rows_written=None, note=f"{type(exc).__name__}: {exc}"[:500],
@@ -1385,7 +1452,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
     refused = {n: t.refused_deletes for n, t in tallies.items() if t.refused_deletes}
     note = "; ".join(f"{n} {t.built:,} built, {t.written:,} written, {t.deleted:,} deleted" for n, t in tallies.items())
     if not args.dry_run and not args.cases and not args.cases_file:
-        note += f"; {moved:,} moves added"
+        more = left if args.nightly and args.family else f"{moved:,} moves added"
+        note += f"; {more}" if more else ""
     if unknown:
         note += "; words the site doesn't list: " + ", ".join(f"{w} ({c:,})" for w, c in unknown.most_common(8))
     if refused:

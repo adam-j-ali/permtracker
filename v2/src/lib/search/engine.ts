@@ -101,13 +101,13 @@ export interface SearchRow {
   moved?: string | null;
   /**
    * A USCIS receipt's own (Dec 9 2026, the receipts' table): the day its status last moved as our sample saw it (none
-   * when it hasn't moved since the sample first saw it), the day the sample first saw its status, the day it last
-   * checked it, and its block. Its filed_on is the first day of the month USCIS received it.
+   * when it hasn't moved since the sample first saw it), the day the sample first saw its status, and its block.
+   * The day it was last checked is read as the page is shown (getCheckedDays). Its filed_on is the first day of the
+   * month USCIS received it.
    */
   moved_on?: string | null;
   received_on?: string | null;
   since_on?: string | null;
-  checked_on?: string | null;
   block?: string | null;
   [column: string]: unknown;
 }

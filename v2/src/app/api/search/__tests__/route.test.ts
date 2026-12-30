@@ -45,11 +45,15 @@ main.exec(
 main.exec("CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, pwd_number TEXT)");
 main.exec("CREATE INDEX idx_pc_pwd_number ON perm_cases (pwd_number)");
 main.exec("INSERT INTO perm_cases VALUES ('G-100-26045-000001', 'P-100-26050-000004'), ('G-100-26101-000003', 'P-100-26050-009999')");
-const failing: { current: boolean; how?: string } = { current: false };
+// The sample's own table, where a receipt's last check is read from as the page is shown (not from the search's copy,
+// which holds the older day the fixture packs).
+main.exec("CREATE TABLE uscis_sample_cases (receipt TEXT PRIMARY KEY, checked_on TEXT)");
+main.exec("INSERT INTO uscis_sample_cases VALUES ('IOE0000000002', '2026-12-01')");
+const failing: { current: boolean; how?: string; checkedDays?: boolean } = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
   rows: vi.fn(async (sql: string, args: unknown[] = []) => {
-    if (failing.current) throw new Error(failing.how ?? "db down");
+    if (failing.current || (failing.checkedDays && sql.includes("uscis_sample_cases"))) throw new Error(failing.how ?? "db down");
     // Each half where the site's own rule sends it while the index has no database of its own.
     return (searchFallback(sql) === "lca" ? lca : main).prepare(sql).all(...(args as never[]));
   }),
@@ -76,6 +80,7 @@ describe("GET /api/search", () => {
     vi.stubEnv("SEARCH_API", "on");
     failing.current = false;
     failing.how = undefined;
+    failing.checkedDays = false;
     resetListPagingForTests();
     clearSearchAnswers();
   });
@@ -257,7 +262,7 @@ describe("GET /api/search", () => {
       status: "Case Was Approved",
       received: "2026-03",
       movedOn: "2026-11-20",
-      checkedOn: "2026-11-30",
+      checkedOn: "2026-12-01",
       block: "IOE00000",
       since: "2026-11-20",
       sinceOrEarlier: false,
@@ -265,6 +270,15 @@ describe("GET /api/search", () => {
       wageYearly: null,
     });
     expect(body.query).toBe("programs=uscis&form=I-485&sort=moved-desc");
+  });
+
+  it("shows the receipts without their last check when that day can't be read", async () => {
+    failing.checkedDays = true;
+    const r = await GET(get("programs=uscis&form=I-485&sort=moved-desc"));
+    expect(r.status).toBe(200);
+    const body = await json(r);
+    expect(body.rows.map((x) => x.caseNumber)).toEqual(["IOE0000000002", "IOE0000000003"]);
+    for (const row of body.rows) expect(row).not.toHaveProperty("checkedOn");
   });
 
   it("says a receipt the sample saw no move for has held its status since its first look, or earlier", async () => {

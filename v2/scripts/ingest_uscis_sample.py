@@ -48,6 +48,7 @@ from itertools import islice
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_db import VALUE_LIMIT  # noqa: E402
+import lib_receipt_changes  # noqa: E402
 
 SCRIPT = "ingest_uscis_sample.py"
 DATASET = "uscis-sample"
@@ -647,6 +648,7 @@ def ensure_events(db) -> None:
     db.script(DDL)
     add_missing_columns(db, "uscis_sample_events", EVENT_COLUMNS)
     db.script([DECIDED_INDEX])
+    lib_receipt_changes.ensure(db)
 
 
 def decided_day(first_seen: str, usc_on: str | None) -> str | None:
@@ -1741,6 +1743,7 @@ def load_typed(folder: str) -> int:
         print(f"refused: rows of kind {other[:3]}", file=sys.stderr)
         return 1
     db.script(DDL)
+    lib_receipt_changes.ensure(db)
     run_stmts(db, case_statements(list(rows.values()), [], []), per_request=500, one_commit=True)
     print(f"{len(rows):,} typed and nearby cases put in place")
     return 0 if record_run(db, f"{SCRIPT}:typed", status="ok", rows_written=len(rows),
@@ -2674,6 +2677,7 @@ def load_history(folder: str, budget_s: float | None = None, count_only: bool = 
         print(note)
         return 0 if record_run(db, run, status="ok", rows_written=0, note=note[:500], started_at=started) else 1
     db.script(HISTORY_DDL)
+    lib_receipt_changes.ensure(db)
     # The day's load diffs against the last whole load's file, a local read. With none (the first load, or one that
     # stopped) it diffs against the table. The file is set aside while this load writes and replaced only once the load
     # is whole, so a load that stops leaves no file, and the next one reads the table rather than a file it outran.
