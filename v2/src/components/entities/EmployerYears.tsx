@@ -1,3 +1,5 @@
+"use client";
+
 import { FoldedFigures } from "@/components/ui/phone-table";
 
 import { ROW_LINK } from "@/components/entities/caseRows";

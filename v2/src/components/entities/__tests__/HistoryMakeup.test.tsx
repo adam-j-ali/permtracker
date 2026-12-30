@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { FacetRow } from "@/lib/db/entityDetail";
 import type { HistoryMakeup as Makeup } from "@/lib/db/employerHistory";
 
-import { HistoryMakeup, historyYears } from "../HistoryMakeup";
+import { historyYears } from "@/lib/entityMakeup";
+import { HistoryMakeup } from "../HistoryMakeup";
 
 function facet(over: Partial<FacetRow> = {}): FacetRow {
   return { key: null, label: "x", code: null, n: 1, certified: 1, denied: 0, ...over };

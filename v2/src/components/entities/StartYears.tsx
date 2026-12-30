@@ -1,3 +1,5 @@
+"use client";
+
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { PagedTable } from "@/components/ui/paged-table";

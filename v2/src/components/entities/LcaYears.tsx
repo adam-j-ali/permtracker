@@ -1,3 +1,5 @@
+"use client";
+
 import { formatInt } from "@/lib/format";
 
 import { YearBars, fillYears, type YearCount } from "./YearBars";

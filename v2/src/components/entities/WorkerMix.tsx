@@ -1,3 +1,5 @@
+"use client";
+
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";

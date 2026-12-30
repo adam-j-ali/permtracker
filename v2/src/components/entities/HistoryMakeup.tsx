@@ -1,14 +1,11 @@
+"use client";
+
 import type { HistoryMakeup as Makeup } from "@/lib/db/employerHistory";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
-import { fySpan } from "@/lib/permEras";
+import { historyYears } from "@/lib/entityMakeup";
 
 import { IndustryMix, OccupationMix, PartyMix, PlaceMix, StateMix } from "./FilingMakeup";
-
-/** "FY2012 to FY2023", or "FY2019" for one year. */
-export function historyYears(m: Pick<Makeup, "fyFrom" | "fyTo">): string {
-  return fySpan(m.fyFrom, m.fyTo);
-}
 
 const GRID =
   "mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2";

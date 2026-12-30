@@ -9,7 +9,6 @@ import {
   DisclosureNote,
   EntityDataGap,
   LimitsPanel,
-  PeerList,
   RankLadder,
   ReliabilityBand,
   TITLE_LIMIT,
@@ -20,6 +19,7 @@ import {
   upperBoundPct,
   type PeerEntity,
 } from "../EntityContext";
+import { PeerList } from "../PeerList";
 import { MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
 import { employerTitleQualifiers } from "@/lib/employerAnswers";
 import { Z_95 } from "@convex/lib/wilson";

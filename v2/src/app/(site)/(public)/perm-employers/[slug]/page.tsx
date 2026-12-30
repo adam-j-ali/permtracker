@@ -33,11 +33,11 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import {
   DisclosureNote,
   LimitsPanel,
-  PeerList,
   ReliabilityBand,
   entityTitle,
   rateReliability,
 } from "@/components/tools/EntityContext";
+import { PeerList } from "@/components/tools/PeerList";
 import {
   EntityStatCards,
   FieldPositionPlate,
@@ -86,7 +86,7 @@ import { SizeBandNote } from "@/components/entities/SizeBandNote";
 import { EmployerYears } from "@/components/entities/EmployerYears";
 import { LcaYears } from "@/components/entities/LcaYears";
 import { WorkerMix } from "@/components/entities/WorkerMix";
-import { HistoryMakeup, historyYears } from "@/components/entities/HistoryMakeup";
+import { HistoryMakeup } from "@/components/entities/HistoryMakeup";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { IndustryMix, OccupationMix, PartyMix, PlaceMix, RecruitmentMix } from "@/components/entities/FilingMakeup";
 import { FilingsSearch } from "@/components/entities/FilingsSearch";
@@ -175,7 +175,7 @@ import { ProfileHeader, type ProfileFact, type ProfileTag } from "@/components/e
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 import { Chapter } from "@/components/entities/Chapter";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
-import { groupIndustries } from "@/components/entities/FilingMakeup";
+import { groupIndustries, historyYears } from "@/lib/entityMakeup";
 import { HOLD_STATUS } from "@/lib/employerStages";
 import { phase } from "@/lib/db/debarments";
 import { comparables, fieldDistribution } from "@/lib/db/entities";
@@ -1475,7 +1475,7 @@ export default async function EmployerPage({
                 rows={facets.occupation}
                 total={row.total}
                 period={CURRENT_PERIOD}
-                filingsHref={(r) => (r.key ? nameSearch(canonicalSlug, row.name, { occupation: r.key }) ?? null : null)}
+                search={byName ? { fixed: { q: row.name }, by: "occupation" } : undefined}
               />
             ) : null}
             {/* The header already names one industry and one worksite; a box would only repeat it. */}
@@ -1488,7 +1488,7 @@ export default async function EmployerPage({
                 title="Who files for them"
                 note="The law firm named on the application."
                 hrefBase="/perm-attorneys"
-                filingsHref={(r) => (r.key ? nameSearch(canonicalSlug, row.name, { firm: r.key }) ?? null : null)}
+                search={byName ? { fixed: { q: row.name }, by: "firm" } : undefined}
               />
             ) : null}
           </div>{" "}

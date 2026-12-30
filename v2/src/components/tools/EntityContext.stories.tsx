@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { LimitsPanel, PeerList, RankLadder, ReliabilityBand, rateReliability, type PeerEntity } from "./EntityContext";
+import { LimitsPanel, RankLadder, ReliabilityBand, rateReliability } from "./EntityContext";
+import { PeerList, type PeerEntity } from "./PeerList";
 import { EntityExplorer } from "./EntityExplorer";
 import { UscisAccountReader } from "./UscisAccountReader";
 
