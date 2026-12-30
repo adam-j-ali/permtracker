@@ -41,6 +41,9 @@ export function formatMonthShort(value: string | null | undefined): string | nul
   return name && year ? `${name.slice(0, 3)} ${year}` : full;
 }
 
+/** `formatMonthShort` for a month that's known to be one: the text itself when it isn't. */
+export const shortMonthName = (ym: string): string => formatMonthShort(ym) ?? ym;
+
 /** "2026-08-20" to "August 20, 2026". Used for DOL's own as-of stamps. */
 export function formatAsOf(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -83,6 +86,9 @@ export function formatAsOfShort(value: string | null | undefined): string | null
   const [name, ...rest] = full.split(" ");
   return name ? `${name.slice(0, 3)} ${rest.join(" ")}` : full;
 }
+
+/** `formatMonthDay` for a date that's known to be one: the text itself when it isn't. */
+export const shortDayName = (iso: string): string => formatMonthDay(iso) ?? iso;
 
 /** "2026-10-27" to "Oct 27": a chart label or a table cell where the year is plain. */
 export function formatMonthDay(value: string | null | undefined): string | null {
