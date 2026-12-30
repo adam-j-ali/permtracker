@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Fragment } from "react";
+import { cache, Fragment } from "react";
 
 import { SocCodeText } from "@/components/data/SocCodeText";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -34,6 +34,21 @@ function Listed<T>({ items, draw }: { items: readonly T[]; draw: (t: T) => React
   ));
 }
 
+/** The section's reads, once a request: a page starts them beside its own (`codeIntroReads`). */
+export const codeIntroReads = cache(async (code: string | null) => {
+  const soc = socGroup(code);
+  if (!soc) return null;
+  const [onet, titles, codes] = await Promise.all([
+    onetForSoc(soc),
+    titlesForCode(soc, 12),
+    getSocCodes().catch(softFail("soc/CodeIntro.getSocCodes", null)),
+  ]);
+  const neighbours = titles.filed.length
+    ? await codeNeighbours(soc, titles.filed).catch(softFail("soc/CodeIntro.codeNeighbours", []))
+    : [];
+  return { soc, onet, titles, codes, neighbours };
+});
+
 /**
  * The first section of an occupation page, answering "what is SOC 15-1252": the official description and Job Zone,
  * the job titles filed most under it, DOL's wage levels for it, the codes the same titles are also filed under, and
@@ -41,16 +56,9 @@ function Listed<T>({ items, draw }: { items: readonly T[]; draw: (t: T) => React
  * `DefinedTerm`.
  */
 export async function CodeIntro({ code, shown, name, url }: { code: string; shown: string; name: string | null; url: string }) {
-  const soc = socGroup(code);
-  if (!soc) return null;
-  const [onet, titles, codes] = await Promise.all([
-    onetForSoc(code),
-    titlesForCode(soc, 12),
-    getSocCodes().catch(softFail("soc/CodeIntro.getSocCodes", null)),
-  ]);
-  const neighbours = titles.filed.length
-    ? await codeNeighbours(soc, titles.filed).catch(softFail("soc/CodeIntro.codeNeighbours", []))
-    : [];
+  const read = await codeIntroReads(code);
+  if (!read) return null;
+  const { soc, onet, titles, codes, neighbours } = read;
   const job = onet?.occupations.find((o) => o.code === code) ?? onet?.occupations[0];
   const zone = job?.jobZone != null ? onet?.zones[String(job.jobZone)]?.name.replace(/^Job Zone [\w-]+: /, "") : null;
   // Where DOL prints no usable title, O*NET's own name for the job stands in.

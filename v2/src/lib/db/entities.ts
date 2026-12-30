@@ -298,8 +298,6 @@ export interface Comparables {
    * "other Wyoming firms" over six firms from anywhere is a false caption.
    */
   matched: "facet" | "volume";
-  /** How many rows the window held. Printed, so the reach is visible. */
-  scanned: number;
 }
 
 /**
@@ -314,52 +312,46 @@ export interface Comparables {
  * copy of a mapping is the only safe number of copies.
  */
 export async function comparables(args: ComparablesArgs): Promise<Comparables> {
+  const { kind, rank } = args;
   const reach = Math.min(Math.max(1, Math.floor(args.span ?? 60)), 500);
   const want = Math.min(Math.max(1, Math.floor(args.limit ?? 6)), 12);
-  const lo = Math.max(1, args.rank - reach);
-  const hi = args.rank + reach;
 
-  const window = await rows<NeighborDbRow>(
-    `SELECT ${NEIGHBOR_COLS} FROM perm_entities ` +
-      "WHERE kind = ? AND rank >= ? AND rank <= ? ORDER BY rank",
-    [args.kind, lo, hi],
-  );
-
-  let above: EntityNeighbor | null = null;
-  let below: EntityNeighbor | null = null;
-  const matching: EntityNeighbor[] = [];
-  const anyRank: EntityNeighbor[] = [];
-  for (const row of window) {
-    const lite = toNeighbor(row);
-    if (row.rank === args.rank - 1) above = lite;
-    if (row.rank === args.rank + 1) below = lite;
-    if (row.rank === args.rank) continue;
-    anyRank.push(lite);
-    if (args.state !== undefined && row.state !== args.state) continue;
-    if (args.codePrefix !== undefined && !(row.code ?? "").startsWith(args.codePrefix)) {
-      continue;
-    }
-    matching.push(lite);
-  }
+  // The database picks the rows shown: a wide span holds a thousand, to show six.
+  const facets = [
+    ...(args.state !== undefined ? [{ sql: "state = ?", arg: args.state }] : []),
+    ...(args.codePrefix !== undefined ? [{ sql: "code LIKE ?", arg: `${args.codePrefix}%` }] : []),
+  ];
+  // Nearest by rank is nearest by volume, and taking from both sides keeps
+  // the list from being six entities that are all bigger than the subject.
+  const nearest = async (within: number, where: typeof facets) => {
+    const got = await rows<NeighborDbRow>(
+      `SELECT ${NEIGHBOR_COLS} FROM perm_entities WHERE kind = ? AND rank BETWEEN ? AND ? AND rank <> ?` +
+        where.map((f) => ` AND ${f.sql}`).join("") +
+        " ORDER BY ABS(rank - ?), rank LIMIT ?",
+      [kind, Math.max(1, rank - within), rank + within, rank, ...where.map((f) => f.arg), rank, want],
+    );
+    return got.map(toNeighbor);
+  };
+  const [beside, matching] = await Promise.all([
+    rows<NeighborDbRow>(`SELECT ${NEIGHBOR_COLS} FROM perm_entities WHERE kind = ? AND rank IN (?, ?)`, [kind, rank - 1, rank + 1]),
+    facets.length ? nearest(reach, facets) : [],
+  ]);
+  const at = (r: number) => {
+    const row = beside.find((b) => b.rank === r);
+    return row ? toNeighbor(row) : null;
+  };
 
   // A facet that matched nothing is a real outcome, not an error: a firm may
   // be the only one filing from its state. Returning an empty list would
   // silently drop the module off the page, so fall back to volume peers and
   // SAY which happened, so the caller's heading can stay true.
-  const faceted = args.state !== undefined || args.codePrefix !== undefined;
-  const useFacet = faceted && matching.length > 0;
-  const candidates = useFacet ? matching : anyRank;
-
-  // Nearest by rank is nearest by volume, and taking from both sides keeps
-  // the list from being six entities that are all bigger than the subject.
-  candidates.sort((a, b) => Math.abs(a.rank - args.rank) - Math.abs(b.rank - args.rank));
-
+  const useFacet = matching.length > 0;
   return {
-    above,
-    below,
-    peers: candidates.slice(0, want),
+    above: at(rank - 1),
+    below: at(rank + 1),
+    // The nearest of any kind are never further off than the number wanted.
+    peers: useFacet ? matching : await nearest(Math.min(reach, want), []),
     matched: useFacet ? "facet" : "volume",
-    scanned: window.length,
   };
 }
 

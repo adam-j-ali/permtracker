@@ -62,6 +62,9 @@ EXTRA_TYPES = {"emp_payroll": "INTEGER", "emp_year": "INTEGER"}
 # 19,000 - comfortably under, and large enough that the round trip dominates.
 ROWS_PER_STMT = 500
 STMTS_PER_REQUEST = 4
+# Into the live table a request holds this many rows: each rewrites every index, and Cloudflare ends a request at 100
+# seconds. On a busy server 2,000 rows took longer, four tries in a row (Dec 30 2026).
+LIVE_ROWS_PER_REQUEST = 200
 
 SCHEMA = [
     "DROP TABLE IF EXISTS perm_cases_fts",
@@ -353,6 +356,7 @@ def main() -> int:
     placeholders = "(" + ",".join("?" * len(COLUMNS)) + ")"
     insert_head = f"INSERT OR REPLACE INTO perm_cases ({','.join(COLUMNS)}) VALUES "
 
+    rows_per_stmt, stmts_per_request = (LIVE_ROWS_PER_REQUEST, 1) if incremental else (ROWS_PER_STMT, STMTS_PER_REQUEST)
     sent = 0
     t0 = time.time()
     pending: list[dict] = []
@@ -390,7 +394,7 @@ def main() -> int:
             pending.append(case_update("perm_cases", "case_number", cols,
                                        [(r[0], *(r[CORE + i] for i in key)) for r in group]))
             narrowed += len(group)
-            if len(pending) >= STMTS_PER_REQUEST:
+            if len(pending) >= stmts_per_request:
                 flush_request()
 
     seen: set[str] = set()
@@ -411,11 +415,11 @@ def main() -> int:
                 continue
         batch.append(row)
         sent += 1
-        if len(batch) >= ROWS_PER_STMT:
+        if len(batch) >= rows_per_stmt:
             flush_stmt()
-            if len(pending) >= STMTS_PER_REQUEST:
+            if len(pending) >= stmts_per_request:
                 flush_request()
-                if sent % 50_000 < ROWS_PER_STMT * STMTS_PER_REQUEST:
+                if sent % 50_000 < rows_per_stmt * stmts_per_request:
                     rate = sent / max(time.time() - t0, 0.001)
                     log(f"    {sent:>7,} rows  ({rate:,.0f}/s)")
     flush_stmt()

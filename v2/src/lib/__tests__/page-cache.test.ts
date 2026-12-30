@@ -94,6 +94,23 @@ describe("the packed page cache", () => {
     expect(await read(cache())).toBeNull();
   });
 
+  it("remembers a refresh after the copy restarts, for a drawn page and for one the build wrote", async () => {
+    // What a restart loses: the pages in memory and Next's own list of refreshes.
+    const restarted = (): Cache => {
+      const { tagsManifest } = load("next/dist/server/lib/incremental-cache/tags-manifest.external");
+      tagsManifest.clear();
+      NextCache.memoryCache = undefined;
+      return cache();
+    };
+    await save(cache());
+    await soon();
+    await cache({ copy: "blue2" }).revalidateTag(TAG);
+    await soon();
+    expect(await read(restarted())).toBeNull();
+    await save(cache());
+    expect(await read(restarted())).not.toBeNull();
+  });
+
   it("serves the build's own page until a newer one is packed, and never copies or changes it", async () => {
     const owner = { kind: "APP_PAGE", sourceRoute: "/perm-queue/page" };
     const k = getRouteCacheKey("/perm-queue", owner as never);

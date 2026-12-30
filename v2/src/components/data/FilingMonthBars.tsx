@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { formatMonth } from "@/lib/dolFormat";
 import { ChartTips } from "@/components/data/ChartTips";
 import { chartMonths, type MonthCount } from "@/lib/filingMonths";
 import { formatInt } from "@/lib/format";
@@ -20,10 +21,8 @@ import { cn } from "@/lib/utils";
 
 export { chartMonths, type MonthCount };
 
-const MONTH_SHORT = (m: string) =>
-  new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
-const MONTH_LONG = (m: string) =>
-  new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+const MONTH_LONG = (m: string) => formatMonth(m) ?? m;
+const MONTH_SHORT = (m: string) => MONTH_LONG(m).slice(0, 3);
 
 export function FilingMonthBars({
   months,

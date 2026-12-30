@@ -283,8 +283,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const office = officeBySlug(slug);
   if (!office) notFound();
 
-  const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows, i130Rows, i485Years, i130Years] = await Promise.all([
-    getI485OfficeQuarters(),
+  const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows, i130Rows, i485Years, i130Years, famSummary] = await Promise.all([
+    getI485OfficeQuarters(office.code),
     getUscisPosted(),
     // People's own timelines from this office. A failed read is named on the page, never drawn as "nobody has shared".
     queryStatic(api.communityTimelines.office, { office: office.code }, revalidate).catch(
@@ -311,15 +311,13 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     // Whole fiscal years of each, for the long view. A failed read loses only that part.
     getOfficeCaseYears("I-485", office.code).catch(softFail("i485-by-field-office/[office].i485Years", null)),
     getOfficeCaseYears("I-130", office.code).catch(softFail("i485-by-field-office/[office].i130Years", null)),
+    // Family-based cases people reported here: their own step times, never mixed with the employment ones above.
+    getOfficeFamilySummary(office.code).catch(softFail<PlaceSummary | null>("i485-by-field-office/[office].famSummary", null)),
   ]);
   const i485Long = i485Years && hasLongView(i485Years) ? i485Years : null;
   const i130Long = i130Years && hasLongView(i130Years) ? i130Years : null;
   const i485YearsFaq = i485Long ? yearsAnswer(i485Long, "I-485s", theOffice(office)) : null;
   const i130YearsFaq = i130Long ? yearsAnswer(i130Long, "I-130s", theOffice(office)) : null;
-  // Family-based cases people reported here: their own step times, never mixed with the employment ones above.
-  const famSummary = await getOfficeFamilySummary(office.code).catch(
-    softFail<PlaceSummary | null>("i485-by-field-office/[office].famSummary", null),
-  );
   const famStepsMeasured = !!famSummary && famSummary.steps.some((st) => st.median !== null);
   const sampleShown = sample !== null && monthProgress(sample, "I-485").length > 0;
   const n400 = n400Rows ? officeFormHere(n400Rows) : null;

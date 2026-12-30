@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { PagedTable } from "@/components/ui/paged-table";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
@@ -74,6 +75,32 @@ function band(key: string, label: string, sub: string | undefined, pay: MarketPa
   };
 }
 
+/**
+ * Every read this section draws from, once a request. The cities come as text, so a page asking early
+ * (`occupationReads`) and the section asking later are one call.
+ */
+const occupationData = cache(async (soc: string, cityRows: string) => {
+  const [onet, national, projection, basis, areas] = await Promise.all([
+    onetForSoc(soc),
+    marketPayNational(soc),
+    projectionFor(soc),
+    dolBasisFor(soc),
+    filingAreas(JSON.parse(cityRows) as FacetRow[], 5),
+  ]);
+  const [areaPay, histories, related] = await Promise.all([
+    marketPayIn(soc, areas.map((a) => a.area)),
+    Promise.all(areas.map((a) => wageLevelHistory(soc, a.area))),
+    occupationSlugs((onet?.occupations[0]?.related ?? []).map((r) => r.code)),
+  ]);
+  return { onet, national, projection, basis, areas, areaPay, histories, related };
+});
+
+/** Starts the section's reads beside the page's own, rather than after them. */
+export async function occupationReads(code: string | null, cities: FacetRow[]): Promise<void> {
+  const soc = socGroup(code);
+  if (soc) await occupationData(soc, JSON.stringify(cities));
+}
+
 export async function OccupationReference({
   code,
   name,
@@ -87,18 +114,7 @@ export async function OccupationReference({
 }) {
   const soc = socGroup(code);
   if (!soc) return null;
-  const [onet, national, projection, basis, areas] = await Promise.all([
-    onetForSoc(soc),
-    marketPayNational(soc),
-    projectionFor(soc),
-    dolBasisFor(soc),
-    filingAreas(cities, 5),
-  ]);
-  const [areaPay, histories, related] = await Promise.all([
-    marketPayIn(soc, areas.map((a) => a.area)),
-    Promise.all(areas.map((a) => wageLevelHistory(soc, a.area))),
-    occupationSlugs((onet?.occupations[0]?.related ?? []).map((r) => r.code)),
-  ]);
+  const { onet, national, projection, basis, areas, areaPay, histories, related } = await occupationData(soc, JSON.stringify(cities));
   const payByArea = new Map(areaPay.map((p) => [p.area, p]));
   const newestLevels = (i: number) => {
     const h = histories[i] ?? [];

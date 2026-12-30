@@ -272,15 +272,17 @@ const OFFICE_COLS = [
   "all_received", "all_approved", "all_denied", "all_pending",
 ] as const;
 
+// Each column beside its camel-case name, worked out once: a page reads about a thousand rows of twenty.
+const OFFICE_FIELDS = OFFICE_COLS.map((c) => [c.replace(/_([a-z])/g, (_, ch: string) => ch.toUpperCase()), c] as const);
+
 function officeRow(r: Record<string, unknown>): OfficeRow {
-  const camel = (c: string) => c.replace(/_([a-z])/g, (_, ch: string) => ch.toUpperCase());
   const out: Record<string, unknown> = {
     state: String(r.state ?? ""),
     office: String(r.office),
     code: String(r.code),
     suppressed: Number(r.suppressed ?? 0),
   };
-  for (const c of OFFICE_COLS) out[camel(c)] = num(r[c]);
+  for (const [field, c] of OFFICE_FIELDS) out[field] = num(r[c]);
   return out as unknown as OfficeRow;
 }
 
@@ -325,13 +327,15 @@ export const getI485Offices = cache(async (): Promise<I485Offices | null> => {
 
 /**
  * Every quarter of the office file from PAGES_FROM_FY, oldest first: the years an office's own page draws. One
- * read of a small table, a hundred rows a quarter.
+ * read of a small table, a hundred rows a quarter. With `code`, that office's rows and the newest quarter's.
  */
-export const getI485OfficeQuarters = cache(async (): Promise<OfficeQuarter[]> => {
+export const getI485OfficeQuarters = cache(async (code?: string): Promise<OfficeQuarter[]> => {
+  // One office's page shows its own quarters and the others in the newest one only, a tenth of the rows.
+  const only = code ? " AND (code = ? OR (fy, quarter) = (SELECT fy, quarter FROM uscis_i485_offices ORDER BY fy DESC, quarter DESC LIMIT 1))" : "";
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, state, office, code, suppressed, quarter_end, source_file, ${OFFICE_COLS.join(", ")}
-       FROM uscis_i485_offices WHERE fy >= ? ORDER BY fy, quarter, rowid`,
-    [PAGES_FROM_FY],
+       FROM uscis_i485_offices WHERE fy >= ?${only} ORDER BY fy, quarter, rowid`,
+    code ? [PAGES_FROM_FY, code] : [PAGES_FROM_FY],
   ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
   const out: Array<OfficeQuarter & { byCode: Record<string, OfficeRow> }> = [];
   for (const r of list) {

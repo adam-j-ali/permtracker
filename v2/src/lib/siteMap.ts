@@ -587,6 +587,19 @@ function normalisePath(pathname: string): string {
   return pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
 }
 
+let addresses: { at: string; x: DataNavSection }[] | null = null;
+
+/**
+ * Every address a section answers to, the longest first: worked out once, on the first ask. A section of a page answers
+ * to its older addresses only; the page itself answers to its own entry.
+ */
+function sectionAddresses() {
+  addresses ??= [...SECTIONS, CALCULATORS]
+    .flatMap((x) => [...(x.href.includes("#") ? [] : [x.href]), ...(x.paths ?? [])].map((at) => ({ at, x })))
+    .sort((a, b) => b.at.length - a.at.length);
+  return addresses;
+}
+
 /**
  * Which section a URL belongs to, or null off the data surface.
  *
@@ -596,11 +609,7 @@ function normalisePath(pathname: string): string {
  */
 export function sectionForPath(pathname: string): DataNavSection | null {
   const path = normalisePath(pathname);
-  // A section of a page answers to its older addresses only; the page itself answers to its own entry.
-  const candidates = [...SECTIONS, CALCULATORS]
-    .flatMap((x) => [...(x.href.includes("#") ? [] : [x.href]), ...(x.paths ?? [])].map((at) => ({ at, x })))
-    .sort((a, b) => b.at.length - a.at.length);
-  const hit = candidates.find(({ at }) => path === at || path.startsWith(`${at}/`))?.x;
+  const hit = sectionAddresses().find(({ at }) => path === at || path.startsWith(`${at}/`))?.x;
   if (hit) return hit;
   if (path.startsWith(`${TOOLS_PREFIX}/`)) return CALCULATORS;
   return null;

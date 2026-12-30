@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMonth } from "@/lib/dolFormat";
 import { useState } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -11,8 +12,7 @@ import { formatInt, formatWholeShare } from "@/lib/format";
 
 // A year to a page by default, on any screen.
 const MONTHS_A_PAGE = 12;
-const label = (m: string) =>
-  new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+const label = (m: string) => formatMonth(m) ?? m;
 
 /**
  * The sample's shares by the month each case with an IOE number was filed, one form at a time, a year to a page: approved,
