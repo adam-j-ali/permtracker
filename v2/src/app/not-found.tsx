@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 
-import SiteHeader from "@/components/layout/SiteHeader";
-import Footer from "@/components/layout/Footer";
 import { NotFoundBody } from "@/components/layout/NotFoundBody";
+import { Footer, SiteHeader } from "@/components/layout/notFoundParts";
 
 /**
  * A 404 must not be indexable. Without this it inherits the site default and
