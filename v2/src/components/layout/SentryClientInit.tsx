@@ -38,7 +38,8 @@ export function SentryClientInit() {
     if (window.location.hostname !== "permtracker.app") return;
 
     const init = async () => {
-      const Sentry = await import("@sentry/nextjs");
+      // Only what's called is bundled: the whole namespace would bring Session Replay and the feedback widget.
+      const Sentry = await import(/* webpackExports: ["init", "consoleLoggingIntegration", "getClient"] */ "@sentry/nextjs");
 
       Sentry.init({
         dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
