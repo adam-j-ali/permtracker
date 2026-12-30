@@ -68,7 +68,7 @@ import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { useBulletinLine } from "./useBulletinLine";
 import { bulletinSentence, i485FilingSentence } from "@/lib/visaAvailability";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
-import { PendingFormShares } from "./FormShares";
+import { I485_FORMS, PendingFormShares } from "./FormShares";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { VisaStatusCard } from "./VisaStatusCard";
@@ -373,8 +373,6 @@ export function I130Card({ caseData }: { caseData: CaseDetailData }) {
     </div>
   );
 }
-
-const I485_FORMS = [["i485", "I-485"], ["ead", "I-765"], ["ap", "I-131"]] as const;
 
 export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const path = greenCardPathOf(caseData);

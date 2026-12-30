@@ -36,6 +36,7 @@ import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import type { CaseWithDates } from "@/lib/timeline";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
+import { I485_PERMIT_FORMS, PendingFormShares } from "./FormShares";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepAnswerCard, StepAnswerRoom } from "./StepAnswerCard";
@@ -1329,6 +1330,7 @@ function StepFacts({ step, caseData, answered }: { step: MyRoadStep; caseData?: 
       <div className="mt-3 space-y-2">
         {denied && caseData ? <I485DeniedNote caseData={caseData} /> : null}{" "}
         {pending && !answered ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
+        {pending ? <PendingFormShares caseData={caseData} forms={I485_PERMIT_FORMS} /> : null}{" "}
         {pending ? <StepWordsNote caseData={caseData} /> : null}{" "}
         {pending && !answered ? (
           <details className="group/fold border-2 border-border">

@@ -18,6 +18,10 @@ import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import type { FormFacts } from "@/lib/formFacts";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 
+/** The I-485's own forms, the petition aside: the green card tab lists all three, the person's road its two permits. */
+export const I485_PERMIT_FORMS = [["ead", "I-765"], ["ap", "I-131"]] as const;
+export const I485_FORMS = [["i485", "I-485"], ...I485_PERMIT_FORMS] as const;
+
 /** The shares of each form the case has filed and not had decided, on the pages with no step of their own to sit under. */
 export function PendingFormShares({ caseData, forms }: { caseData: EstimateCaseDates; forms: readonly (readonly [EstimateStep, string])[] }) {
   return forms.filter(([step]) => estimatePending(step, caseData)).map(([step, form]) => <FormShares key={step} form={form} />);
