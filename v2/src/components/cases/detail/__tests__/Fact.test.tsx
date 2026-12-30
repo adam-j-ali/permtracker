@@ -23,7 +23,7 @@ describe("a fact on the case page", () => {
   it("opens its box, says what else moves, saves both and gives the focus back", async () => {
     render(cert);
     fireEvent.click(screen.getByRole("button", { name: "Edit Certification date" }));
-    const box = screen.getByLabelText("Certification date");
+    const box = await screen.findByLabelText("Certification date");
     expect(box).toHaveFocus();
     fireEvent.change(box, { target: { value: "2026-06-15" } });
     expect(screen.getByRole("status")).toHaveTextContent("ETA 9089 Expiration Date will be");
@@ -32,10 +32,10 @@ describe("a fact on the case page", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Edit Certification date" })).toHaveFocus());
   });
 
-  it("sends nothing the form would refuse, and says why", () => {
+  it("sends nothing the form would refuse, and says why", async () => {
     render(cert);
     fireEvent.click(screen.getByRole("button", { name: "Edit Certification date" }));
-    fireEvent.change(screen.getByLabelText("Certification date"), { target: { value: "2025-09-01" } });
+    fireEvent.change(await screen.findByLabelText("Certification date"), { target: { value: "2025-09-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(update).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
@@ -45,7 +45,7 @@ describe("a fact on the case page", () => {
     update.mockRejectedValue(new Error("Server Error"));
     render(<FactButtons caseData={caseData} facts={[{ field: "sundayAdNewspaper", label: "Newspaper", kind: "text" }]} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit Newspaper" }));
-    fireEvent.change(screen.getByLabelText("Newspaper"), { target: { value: "Daily Example" } });
+    fireEvent.change(await screen.findByLabelText("Newspaper"), { target: { value: "Daily Example" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("That didn't save."));
     expect(screen.getByLabelText("Newspaper")).toHaveValue("Daily Example");
