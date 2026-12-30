@@ -42,7 +42,9 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
     });
   });
   const waiting = rows.map((y) => column(y, y.pending, `${yearCount(y.pending)} waiting on September 30`, { tone: "yellow" }));
-  const share = rows.map((y) => {
+  // Years USCIS never split have no share to draw, now or later.
+  const splitRows = rows.filter((y) => !notSplit(y));
+  const share = splitRows.map((y) => {
     const denied = y.approved === null || y.denied === null ? null : deniedShareOfDecisions(y.approved, y.denied);
     // In whole percents: the chart's scale starts at one, which a share would never reach.
     return column(y, denied === null ? null : denied * 100, denied === null ? "" : `${formatShare(denied)} of ${formatInt(y.approved! + y.denied!)} decisions denied`, {
@@ -100,8 +102,8 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
             unit="denied"
             format={(v) => formatShare(v / 100)}
             gapKey="Year not counted"
-            first={span.first}
-            last={span.last}
+            first={yearName(splitRows[0]!)}
+            last={yearName(splitRows.at(-1)!)}
           />
         </div>
       ) : null}
