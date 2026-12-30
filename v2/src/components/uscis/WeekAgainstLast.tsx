@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { formatAsOf } from "@/lib/dolFormat";
+import { formatAsOf, shortDayName } from "@/lib/dolFormat";
 import { formatCompact, formatInt } from "@/lib/format";
 import { weekChange, weekDirection, weekHolidays, weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -11,8 +11,9 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 export const WEEK_AGAINST_LAST_ID = "this-week";
 
 const words = (iso: string) => formatAsOf(iso) ?? iso;
-const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
-const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+// One formatter for the page: toLocaleDateString builds a new one on every call.
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+const weekday = (iso: string) => WEEKDAY.format(new Date(`${iso}T12:00:00Z`));
 
 export const weekQuestion = (form: string | null) => (form ? `Is USCIS approving more ${form}s this week?` : "Is USCIS approving more cases this week?");
 
@@ -58,7 +59,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
   const what = form ? `${form}s` : "Cases";
   const max = Math.max(1, ...pair.days.flatMap((d) => [d.now, d.before]));
   const label = `${what} approved each day, this week and the week before`;
-  const shut = weekHolidays(doc, short);
+  const shut = weekHolidays(doc, shortDayName);
   // Seven columns on a phone have no room for five digits: the count is rounded there, and whole in the chart's tip and table.
   const wide = pair.days.some((d) => d.now >= 10_000);
   const bar = (n: number, tone: string) => <span className={`block flex-1 border ${tone}`} style={{ height: `${Math.max(1, (n / max) * 100)}%` }} />;
@@ -73,10 +74,10 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
       </p>{" "}
       <div aria-hidden="true" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 border border-border bg-data-good" /> {`${short(doc.from)} to ${short(doc.to)}`}
+          <span className="size-3 border border-border bg-data-good" /> {`${shortDayName(doc.from)} to ${shortDayName(doc.to)}`}
         </span>{" "}
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 border border-data-info-ink bg-soft-info" /> {`${short(pair.days[0]!.dayBefore)} to ${short(pair.days[pair.days.length - 1]!.dayBefore)}`}
+          <span className="size-3 border border-data-info-ink bg-soft-info" /> {`${shortDayName(pair.days[0]!.dayBefore)} to ${shortDayName(pair.days[pair.days.length - 1]!.dayBefore)}`}
         </span>
       </div>{" "}
       <ChartTips label={label} className="mt-4 max-w-2xl">
@@ -84,7 +85,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
           {pair.days.map((d) => (
             <div
               key={d.day}
-              data-tip={`${weekday(d.day)}, ${short(d.day)}: ${formatInt(d.now)} approved\n${weekday(d.dayBefore)}, ${short(d.dayBefore)}: ${formatInt(d.before)} approved`}
+              data-tip={`${weekday(d.day)}, ${shortDayName(d.day)}: ${formatInt(d.now)} approved\n${weekday(d.dayBefore)}, ${shortDayName(d.dayBefore)}: ${formatInt(d.before)} approved`}
               className="flex h-full min-w-0 flex-1 items-end gap-px sm:gap-1"
             >
               {bar(d.before, "border-data-info-ink bg-soft-info")}
@@ -119,7 +120,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
             {pair.days.map((d) => (
               <Fragment key={d.day}>
                 <tr>
-                  <th scope="row">{`${weekday(d.day)}, ${short(d.day)}`}{" "}</th>
+                  <th scope="row">{`${weekday(d.day)}, ${shortDayName(d.day)}`}{" "}</th>
                   <td>{formatInt(d.now)}{" "}</td>
                   <td>{formatInt(d.before)}{" "}</td>
                 </tr>

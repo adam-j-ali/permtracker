@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { formatMonth } from "@/lib/dolFormat";
 import { ChartTips } from "@/components/data/ChartTips";
 import { formatInt } from "@/lib/format";
 import type { MonthlyPoint } from "@/lib/uscisMonthly";
@@ -12,8 +13,7 @@ import { cn } from "@/lib/utils";
  * month through 2025, about 23,000 by September 2026) reads at a glance against the years before it.
  */
 
-const MONTH_LONG = (m: string) =>
-  new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+const MONTH_LONG = (m: string) => formatMonth(m) ?? m;
 
 export function MonthlyDecisionBars({
   months,
