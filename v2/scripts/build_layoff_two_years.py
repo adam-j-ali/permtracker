@@ -186,14 +186,15 @@ def read_notices(db: Database) -> list[dict]:
 
 
 def read_starts(db: Database) -> dict[str, str]:
-    """state -> its earliest notice day since SINCE. A state whose current file holds only the newest months starts with
-    its finished years, and has no start until they're loaded."""
+    """state -> the day its list starts: its earliest notice since SINCE, or, for a state whose current file holds only
+    the newest months, the day its finished years start, and no start until they're loaded."""
     first: dict[str, str] = {}
     for state, url, day in query_rows(
             db, "SELECT state, source_url, MIN(notice_date) FROM warn_notices WHERE notice_date >= ? GROUP BY 1, 2", [SINCE]):
-        if state in warn_history.STATES and not warn_history.is_history(state, str(url or "")):
-            continue
-        first[state] = min(first.get(state, day), day)
+        if state not in warn_history.WHOLE_FROM:
+            first[state] = min(first.get(state, day), day)
+        elif warn_history.is_history(state, str(url or "")):
+            first[state] = warn_history.WHOLE_FROM[state]
     return first
 
 

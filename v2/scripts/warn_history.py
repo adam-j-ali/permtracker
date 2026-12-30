@@ -27,8 +27,9 @@ from lib_warn import (
 )
 from warn_states import SINCE
 
-# The states whose current file holds only the newest months: their earlier years are here or nowhere.
-STATES = ("CA", "NY")
+# The states whose current file holds only the newest months: their earlier years are here or nowhere, whole from these
+# days. New York's 2023 list also prints a few notices dated 2022, so its first notice isn't where the list starts.
+WHOLE_FROM = {"CA": SINCE, "NY": "2023-01-01"}
 # New York's April to December 2025: in neither a list nor a download.
 NY_MISSING = ("2025-04-01", "2025-12-31")
 # Seconds between two files from edd.ca.gov.
