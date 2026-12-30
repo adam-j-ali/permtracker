@@ -2305,9 +2305,8 @@ html.privacy-mask [data-private] ::placeholder {
   .mbt th { @apply py-2 pr-3 font-semibold max-sm:w-full; }
   .mbt td { @apply py-2 pr-3 text-right font-mono tabular-nums; }
   .mbt td:last-child { @apply pr-0 max-sm:hidden; font-family: inherit; font-variant-numeric: normal; }
-  .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint; }
+  .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 font-mono font-bold hover:bg-tint; }
   .blk-card { @apply block border-2 border-border bg-card p-4 hover:bg-tint focus-visible:outline-offset-2; }
-  .blk-id { @apply font-mono font-bold; }
   /* The columns a phone prints under a row's name (FoldedFigures), and the table of every DOL update: one short class a
      row, so /perm-queue stays under the size guard (Dec 22 2026). */
   .folded { @apply mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden; }
@@ -2364,10 +2363,11 @@ html.privacy-mask [data-private] ::placeholder {
   .report-rows > tr > td { @apply max-sm:whitespace-nowrap; }
   .report-rows > tr > td:nth-child(n + 4) { @apply hidden sm:table-cell; }
   .report-rows > tr > td:last-child { @apply whitespace-normal pr-0; }
-  .day-col { @apply relative flex h-full flex-1 items-end; }
-  .day-count { @apply absolute -top-6 left-1/2 -translate-x-1/2 font-bold tabular-nums text-foreground; }
-  .day-bar { @apply relative block w-full border-t-2 border-data-info-ink bg-chart-blue; }
-  .day-bar.day-bar-most { @apply bg-data-info; }
+  /* A column of DaysColumns: one element, its bar drawn after its count at --h. The count's line starts 22px above the
+     bar's top, whatever its height. */
+  .day-col { @apply relative flex h-full flex-1 flex-col items-center justify-end whitespace-nowrap font-bold tabular-nums text-foreground; }
+  .day-col-bar::after { content: ""; height: var(--h); margin-top: calc(1.5rem - 2px - 1lh); @apply block w-full shrink-0 border-t-2 border-data-info-ink bg-chart-blue; }
+  .day-col-most::after { @apply bg-data-info; }
   .bar-slot { @apply relative flex h-full items-end; }
   .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }
   .bar-name { @apply block overflow-visible whitespace-nowrap text-center; }
@@ -2398,6 +2398,8 @@ html.privacy-mask [data-private] ::placeholder {
   .blk-n { @apply font-mono text-sm tabular-nums text-muted-foreground; }
   .blk-meta { @apply text-sm text-muted-foreground; }
   .blk-meta-r { @apply text-right text-sm text-muted-foreground; }
+  /* A row's own words are the block's number, with no span round them; what follows is back in the page's type. */
+  .blk-row > span { @apply font-body font-normal; }
   .chart-tips:focus-visible,
   .chart-tips-scroll:focus-visible,
   .scroll-box:focus-visible {
@@ -2788,8 +2790,8 @@ html.privacy-mask [data-private] ::placeholder {
   @apply inline-flex min-h-11 items-center py-1;
 }
 
-/* A list of bulletin moves in one cell: each move kept on one line (the
-   history tables, 800 a page). Colour is inherited, never set here: in dark
+/* A list of bulletin moves in one cell: each move kept on one line (short ones by their no-break spaces, a dated one
+   by its span). Colour is inherited, never set here: in dark
    mode these tables sit on a light panel with dark ink. */
 /* Below 360px a move such as "2023 opened at Jun 22, 2022" is wider than its column, so it may wrap there. */
 .move-list > span {

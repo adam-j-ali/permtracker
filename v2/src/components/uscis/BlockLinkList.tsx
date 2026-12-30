@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /** One block's link: its name and the words beside it. */
 export type BlockLinkRow = readonly [block: string, meta: string];
@@ -20,8 +20,8 @@ export function BlockLinkList({ id, rows, metaRight = false }: { id: string; row
         <li key={block}>
           {" "}
           <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row">
-            <span className="blk-id">{block}</span>{" "}
-            <span className={metaRight ? "blk-meta-r" : "blk-meta"}>{keepWhole(meta)}</span>
+            {block}{" "}
+            <KeepWhole className={metaRight ? "blk-meta-r" : "blk-meta"}>{meta}</KeepWhole>
           </Link>
         </li>
       ))}

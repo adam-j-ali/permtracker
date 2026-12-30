@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import { formatDays, formatInt } from "@/lib/format";
 import type { ReportedBins } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
@@ -49,16 +51,15 @@ export function DaysColumns({ bins, noun = "cases" }: { bins: ReportedBins | nul
       <p className="font-bold text-foreground">{`${formatInt(half.n)} of ${formatInt(total)} ${noun} took ${span}`}</p>{" "}
       <div aria-hidden="true" className="max-w-xl pt-6">
         <div className="flex h-24 items-end gap-[3px] border-b-2 border-input">
+          {/* One element a column: the bar is drawn by the column itself at --h, and its count is the column's own words. */}
           {bins.counts.map((n, i) => (
-            <span key={i} data-tip={`${bucket(bins, i)}\n${formatInt(n)} of ${formatInt(total)} ${noun}`} className="day-col">
-              {n > 0 ? (
-                <span
-                  className={cn("day-bar", i >= half.from && i <= half.to && "day-bar-most")}
-                  style={{ height: `${Math.max(3, Math.round((n / most) * 100))}%` }}
-                >
-                  {counted(i) ? <span className="day-count">{formatInt(n)} </span> : null}
-                </span>
-              ) : null}
+            <span
+              key={i}
+              data-tip={`${bucket(bins, i)}\n${formatInt(n)} of ${formatInt(total)} ${noun}`}
+              className={cn("day-col", n > 0 && "day-col-bar", i >= half.from && i <= half.to && "day-col-most")}
+              style={n > 0 ? ({ "--h": `${Math.max(3, Math.round((n / most) * 100))}%` } as CSSProperties) : undefined}
+            >
+              {n > 0 && counted(i) ? `${formatInt(n)} ` : null}
             </span>
           ))}
         </div>{" "}

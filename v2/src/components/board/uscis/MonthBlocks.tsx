@@ -7,7 +7,7 @@ import { Fragment, useState } from "react";
 import { PART_FILL } from "@/components/board/MonthBars";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthBlocks, type PackedBlocks } from "@/lib/uscisMonthBars";
 import { withIoeNumbers } from "@convex/lib/receiptWords";
@@ -110,12 +110,10 @@ export function MonthBlocks({ packed, form, months, initial, monthHref }: MonthB
                 {" "}
                 <li>
                   <Link href={`/uscis-receipt-blocks/${b.block}#form=${form}`} className="blk-row">
-                    <span className="blk-id">{b.block}</span>{" "}
-                    <span className="blk-meta">
-                      {b.parts
-                        ? keepWhole(`${formatInt(b.total)} ${form}s, ${b.total ? formatShareOf(b.parts.approved, b.total) : "0%"} approved`)
-                        : "Only sampled"}
-                    </span>
+                    {b.block}{" "}
+                    <KeepWhole className="blk-meta">
+                      {b.parts ? `${formatInt(b.total)} ${form}s, ${b.total ? formatShareOf(b.parts.approved, b.total) : "0%"} approved` : "Only sampled"}
+                    </KeepWhole>
                   </Link>
                 </li>
               </Fragment>
