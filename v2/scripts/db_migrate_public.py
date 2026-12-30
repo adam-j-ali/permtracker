@@ -19,9 +19,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from entity_identity import entity_key  # noqa: E402
 from lib_address_names import holds_address  # noqa: E402
 from ingest_perm_disclosure import merge_state_months  # noqa: E402
-from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, insert_rows, missing_table, query_rows, stamp_freshness  # noqa: E402
+from lib_db import QUARTERLY_FILE_MAX_AGE_DAYS, Database, dicts_of, insert_rows, missing_table, query_rows, stamp_freshness  # noqa: E402
 from lib_soc import canonical_soc, official_titles  # noqa: E402
 from lib_slugs import carry_vanished, plan_aliases, plan_sticky_slugs, with_aliases  # noqa: E402
+from lib_withheld import matcher_for, without_crossing_joins  # noqa: E402
 
 SCHEMA = [
     # Only these two are rebuilt wholesale: every row in them is derived from the
@@ -190,6 +191,14 @@ def main() -> int:
 
     db = Database()
     log(f"  target: {db.url}")
+    # Before any write: a trade-name join that crosses a withheld name is taken back (lib_withheld.py).
+    try:
+        payload, back = without_crossing_joins(
+            payload, matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "employer", log=log))
+    except ValueError as exc:
+        log(f"  FATAL: refused before any write: {exc}")
+        return 1
+    log(f"  trade-name joins taken back: {back:,}")
 
     # Baseline the two accumulator tables before the schema runs: read afterwards,
     # a DROP re-added to SCHEMA would make "held before" 0 and VERIFY would pass
@@ -373,7 +382,8 @@ def main() -> int:
     # perm_entities in full, and a truncated copy here would become a second,
     # wrong source of truth.
     stats = {k: v for k, v in payload.items()
-             if k not in ("topEmployers", "topAttorneys", "topOccupations", "keyAliases", "stateMonths", "denialYears")}
+             if k not in ("topEmployers", "topAttorneys", "topOccupations", "keyAliases", "tradeJoins", "stateMonths",
+                         "denialYears")}
     docs = [
         ("disclosure_stats", json.dumps(stats), stamp),
         ("cases_meta", json.dumps(meta), stamp),

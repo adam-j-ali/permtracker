@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { officeFormFigures, officeFormHere, type OfficeFormQuarter } from "../officeFormCounts";
+import { approvalPaceWords, officeFormFigures, officeFormHere, type OfficeFormQuarter } from "../officeFormCounts";
 
 const q = (fy: number, quarter: number, counts: Partial<OfficeFormQuarter> = {}): OfficeFormQuarter => ({
   fy,
@@ -63,5 +63,35 @@ describe("officeFormFigures", () => {
 
   it("prints no change when the quarter before isn't held", () => {
     for (const f of officeFormFigures({ now: q(2026, 3), before: null })) expect(f.trend).toBeUndefined();
+  });
+});
+
+describe("approvalPaceWords", () => {
+  /** A quarter by its last day, the way the file gives it. */
+  const at = (fy: number, quarter: number, approved: number | null): OfficeFormQuarter =>
+    q(fy, quarter, { approved, quarterEnd: ["", `${fy - 1}-12-31`, `${fy}-03-31`, `${fy}-06-30`, `${fy}-09-30`][quarter]! });
+  const years = (from: number, to: number, approved: (fy: number, quarter: number) => number | null) =>
+    Array.from({ length: to - from + 1 }, (_, y) => [1, 2, 3, 4].map((k) => at(from + y, k, approved(from + y, k)))).flat();
+
+  it("gives the newest quarter and the year before by the workday, leaving out weekends and federal holidays", () => {
+    // July to September has 64 workdays in 2026 (July 3 and Labor Day off) and in 2025 (July 4 and Labor Day off).
+    const rows = [at(2025, 4, 4_124), at(2026, 1, 3_388), at(2026, 2, 472), at(2026, 3, 338), at(2026, 4, 796)];
+    expect(approvalPaceWords(rows.at(-1)!, rows)).toBe("It approved 796 in Jul to Sep 2026, about 12 a workday. A year earlier it was 4,124, about 64 a workday.");
+  });
+
+  it("ranks the quarter only near an end of a long record, counting a withheld quarter below it", () => {
+    const low = years(2024, 2026, (fy, k) => (fy === 2026 && k === 4 ? 100 : 5_000));
+    expect(approvalPaceWords(low.at(-1)!, low)).toContain("That's its lowest of the 12 quarters we hold since Oct to Dec 2023.");
+    const withheld = years(2024, 2026, (fy, k) => (fy === 2026 && k === 4 ? 100 : fy === 2024 && k === 1 ? null : 5_000));
+    expect(approvalPaceWords(withheld.at(-1)!, withheld)).toContain("second lowest of the 12");
+    const middle = years(2024, 2026, (fy, k) => fy * 10 + k + (fy === 2026 && k === 4 ? -15 : 0));
+    expect(approvalPaceWords(middle.at(-1)!, middle)).not.toContain("quarters we hold");
+    const short = low.slice(-8);
+    expect(approvalPaceWords(short.at(-1)!, short)).not.toContain("quarters we hold");
+  });
+
+  it("says nothing of a withheld quarter, and nothing of a year ago that isn't printed", () => {
+    expect(approvalPaceWords(at(2026, 4, null), [])).toBeNull();
+    expect(approvalPaceWords(at(2026, 4, 30), [at(2025, 4, null)])).toBe("It approved 30 in Jul to Sep 2026, fewer than one a workday.");
   });
 });

@@ -5,9 +5,12 @@ import Link from "next/link";
 import { EnvelopeSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { AccountAnswers } from "@/components/uscis/AccountAnswers";
 import { AccountEstimate } from "@/components/uscis/AccountEstimate";
 import { AccountSteps } from "@/components/uscis/AccountSteps";
+import { linkedLines } from "@/lib/uscis/accountAsks";
 import { accountSteps } from "@/lib/uscis/accountReader";
+import type { GroupFigures } from "@/lib/uscis/accountWait";
 import type { PastedCase, PastedLetter, PastedRequest } from "@/lib/uscis/pastedInput";
 import { crowdedDayLine } from "@/lib/uscisCrowdedDays";
 import { officeByCode, officeHref, theOffice } from "@/lib/uscisOffices";
@@ -15,8 +18,8 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 
 /**
- * What a USCIS account says about each case, as every door that reads a paste shows it: where the case is, how long
- * it's been in, when USCIS last touched it, anything it's waiting for, USCIS's own estimate, then each update with
+ * What a USCIS account says about each case, as every door that reads a paste shows it: what the person has to do and
+ * whether the wait is normal, then where the case is, how long it's been in, when USCIS last touched it, anything it's waiting for, USCIS's own estimate, then each update with
  * what its code means, and the letters. One case a card, the answers before the details.
  */
 
@@ -47,7 +50,7 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
       {name ? (
         <Fact label="Your case is at">
           {href ? (
-            <Link href={href} className="link">
+            <Link href={href} prefetch={false} className="link">
               {name}
             </Link>
           ) : (
@@ -68,7 +71,7 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
           {c.touched.silent ? (
             <span className="block text-sm font-normal text-soft">
               Newer than its last update below:{" "}
-              <Link href="/guides/uscis-silent-updates" className="link">
+              <Link href="/guides/uscis-silent-updates" prefetch={false} className="link">
                 a silent update
               </Link>
               . Something changed, and USCIS doesn&apos;t say what.
@@ -79,6 +82,10 @@ function Facts({ c, today }: { c: PastedCase; today: string }) {
     </dl>
   );
 }
+
+/** The first answer already says a single open request: what's left to say is one that was answered, or several open. */
+const besideTheAnswer = (requests: readonly PastedRequest[]): readonly PastedRequest[] =>
+  requests.filter((r) => !r.answered).length > 1 ? requests : requests.filter((r) => r.answered);
 
 function Requests({ requests, today }: { requests: readonly PastedRequest[]; today: string }) {
   return (
@@ -122,10 +129,22 @@ function Letters({ letters, id }: { letters: readonly PastedLetter[]; id: string
   );
 }
 
-export function AccountFindings({ found, today }: { found: readonly PastedCase[]; today: string }) {
+/** `group`: what we hold on everyone who filed the same month, for the page that has it; the case's own dialog doesn't. */
+export function AccountFindings({ found, today, group = null }: { found: readonly PastedCase[]; today: string; group?: GroupFigures | null }) {
   const uid = useId();
+  const links = linkedLines(found, today);
   return (
     <>
+      {links.length > 0 ? (
+        <section className="border-2 border-foreground bg-card p-4" aria-labelledby={`${uid}-links`}>
+          <h3 id={`${uid}-links`} className="font-heading text-lg font-bold">Which case waits on which</h3>{" "}
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-base">
+            {links.map((line) => (
+              <li key={line}>{keepWhole(line)} </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}{" "}
       {found.map((c, i) => {
         const updates = c.read?.updates ?? [];
         return (
@@ -133,8 +152,9 @@ export function AccountFindings({ found, today }: { found: readonly PastedCase[]
             <h3 id={`${uid}-case-${i}`} className="font-heading text-xl font-bold">
               {keepWhole(caseName(c))}
             </h3>{" "}
+            <AccountAnswers c={c} today={today} group={group} />{" "}
             <Facts c={c} today={today} />{" "}
-            <Requests requests={c.requests} today={today} />{" "}
+            <Requests requests={besideTheAnswer(c.requests)} today={today} />{" "}
             {c.estimate ? <AccountEstimate estimate={c.estimate} today={today} /> : null}{" "}
             {c.read && updates.length > 0 ? <AccountSteps steps={accountSteps(c.read, c.touched?.silent ? c.touched.on : null, c.touched?.at)} name={caseName(c)} form={c.form} /> : null}{" "}
             <Letters letters={c.letters} id={`${uid}-letters-${i}`} />

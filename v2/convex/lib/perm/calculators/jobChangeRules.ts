@@ -151,3 +151,7 @@ export function ruleLine(id: JobChangeRuleId): string {
   const r = JOB_CHANGE_RULES[id];
   return `${r.cite}: ${r.short}`;
 }
+
+/** What the check is and isn't, said wherever it answers. */
+export const JOB_CHANGE_LIMIT =
+  "This matches your answers against the regulations' own text. It isn't legal advice. USCIS decides on the evidence whether a job is similar or a withdrawal came in time, and an immigration attorney reads that evidence.";

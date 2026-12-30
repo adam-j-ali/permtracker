@@ -2744,5 +2744,20 @@
     "drawing": "crate",
     "credit": "Drawing: PERM Tracker",
     "alt": "A wooden crate of apples"
+  },
+  "changelog/n-400-field-office-month-by-month": {
+    "drawing": "certificate",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A framed certificate with a green ribbon"
+  },
+  "changelog/uscis-account-page-answers-first": {
+    "drawing": "plug",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A plug going into a socket"
+  },
+  "changelog/estimate-closer-to-your-case": {
+    "drawing": "after",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "Steps climbing to a green card"
   }
 }

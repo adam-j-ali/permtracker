@@ -36,6 +36,8 @@ export interface FormLine {
   titles: readonly string[];
   /** The FY2016 to FY2024 factsheet's row for the same cases, by its basis, when it has one. */
   factsheet?: string;
+  /** USCIS's median for this line counts the months to a first review, never to a decision (its own footnote). */
+  review?: true;
 }
 
 export interface FormPage {
@@ -530,7 +532,7 @@ const PAGES: readonly FormPage[] = [
     form: "I-918",
     name: "Petition for U Nonimmigrant Status",
     who: "A victim of a qualifying crime files it for U nonimmigrant status (the U visa), for themselves and eligible family members.",
-    lines: [{ key: "all", label: "Every I-918", inSentence: "I-918s", titles: ["Petition for U Nonimmigrant Status"] }],
+    lines: [{ key: "all", label: "Every I-918", inSentence: "I-918s", review: true, titles: ["Petition for U Nonimmigrant Status"] }],
     links: [LOOKUP, formLink("i-929", "The I-929, for a family member who never held U status"), ADJUST, HUB],
     terms: "i-918 i918 u visa u nonimmigrant crime victim processing time backlog pending waiting how many",
   },
@@ -771,11 +773,21 @@ export const FORM_PAGES: readonly FormPage[] = PAGES.map((p) => {
   return { ...p, links: [{ href: tracker, label: `${p.form} case status, and what each status means` }, ...p.links.filter((l) => l !== LOOKUP)] };
 });
 
+/** Said beside every median that stops at a first review: the I-918's bona fide determination. */
+export const REVIEW_IS_NO_DECISION = "That review, the bona fide determination, isn't the decision.";
+
+/** Said under a chart of such a line: USCIS changed what its median counts in FY2022. */
+export const REVIEW_SINCE = "Since FY2022 USCIS has counted this median to a first review, the bona fide determination. Earlier medians count to a decision.";
+
+/** What half a line's cases were within its median, said after their name. */
+export const halfSooner = (line: Pick<FormLine, "review">): string => (line.review ? "had a first review sooner" : "were decided sooner");
+
 /**
  * The form page's first figure in words: "USCIS decided half its I-765s filed with a pending I-485 within 6.4 months
  * in FY2026 Q3, its median." Built from the line's own phrase, never its label.
  */
-export function medianSentence(line: Pick<FormLine, "inSentence">, months: string, quarter: string): string {
+export function medianSentence(line: Pick<FormLine, "inSentence" | "review">, months: string, quarter: string): string {
+  if (line.review) return `USCIS gave half its ${line.inSentence} a first review within ${months} in ${quarter}, its median. ${REVIEW_IS_NO_DECISION}`;
   return `USCIS decided half its ${line.inSentence} within ${months} in ${quarter}, its median.`;
 }
 

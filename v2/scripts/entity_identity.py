@@ -6,8 +6,8 @@ dozens of spellings. Ranking first and disambiguating slugs afterwards - the
 old `-2`, `-3` suffix - gives every spelling its own page claiming to be a
 distinct firm, and every rank on every page is then wrong.
 
-Two rules live here. They are deliberately different in kind, and the second
-one is deliberately NOT applied to every population.
+The rules that live here are deliberately different in kind, and some are
+deliberately NOT applied to every population.
 
 ## Rule A - re-glue punctuation-shredded suffixes.  DETERMINISTIC.
 
@@ -89,6 +89,18 @@ title repeated itself. A key whose words are the same three or more words twice,
 Nov 25 2026 over 49,314 employer and firm names: 1 match. Two-word repeats ("Walla Walla") are left alone, and the
 next entity build points the vanished slug at the surviving page through perm_entity_alias.
 
+## Rule F - a trade name, or a trailing "(US)", beside the legal name.  EMPLOYERS.
+
+DOL prints "Maplebear dba Instacart" on one form and "Maplebear Inc" on another, and each got its own page holding part
+of the company's cases, wages and rank. `legal_name` reads the name before "d/b/a", "a/k/a" or "doing business as" and
+without a trailing "(US)", and Rule F joins a key to its legal name's key (the plain spelling's page, or the busiest of
+the trade-name spellings when no plain one is filed). `program_key` reads the same legal name, so the H-1B, wage-request
+and seasonal files agree. Measured Dec 30 2026 over 535,930 employer pages: 1,011 pairs, 971 by a trade name and 40 by
+"(US)", 977 confirmed by a shared state or industry, all 200 busiest and 100 drawn at random read by eye; 33 groups
+with no plain spelling. It refuses: a legal name in `scripts/data/unjoined_trade_names.json` (different state and trade
+on each side, or a name many companies share), a legal name that is one generic word ("Group"), a name that's all form
+words, and a bare "dba" that's part of the name ("Remote DBA Experts, LLC"). Law firms are measured but not joined.
+
 THE SLUG RULES ARE MIRRORED IN `src/lib/entitySlug.ts`. A key computed
 differently in the writer than in the reader is a detail page that 404s from
 its own index, so `scripts/test_entity_identity.py` asserts both against one
@@ -97,6 +109,8 @@ fixture set.
 from __future__ import annotations
 
 import html
+import json
+import pathlib
 import re
 
 # Words that say what kind of thing something is rather than which one.
@@ -163,9 +177,75 @@ def entity_key(name: str) -> str:
     return " ".join(words) or cleaned.strip()
 
 
-# "Acme Holdings d/b/a Acme Staffing": the legal name is the part before the
-# trade name, and the legal name is what the PERM entity was built from.
-_TRADE_NAME = re.compile(r"\s+(?:d\s*/\s*b\s*/\s*a|d\.b\.a\.?|dba|a\s*/\s*k\s*/\s*a|aka)\s+.*$", re.I)
+# "Acme Holdings d/b/a Acme Staffing": the legal name is the part before the trade name, and the legal name is what the
+# PERM entity was built from.
+TRADE_WORDS = re.compile(
+    r"[\s,(]+(?:d\s*/\s*b\s*/\s*a|d\.\s?b\.\s?a\.?|dba|doing business as|a\s*/\s*k\s*/\s*a|a\.k\.a\.?|aka)(?![a-z0-9])[\s:)]*",
+    re.I)
+_US_TAIL = re.compile(r"\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)[\s,.]*$", re.I)
+# A legal form in a name: "Visa Inc." names one company, "Visa" a brand that many filers share.
+FORM_WORD = re.compile(r"\b(inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b\.?",
+                       re.I)
+_UNJOINED = frozenset(json.loads(
+    (pathlib.Path(__file__).resolve().parent / "data" / "unjoined_trade_names.json").read_text())["keys"])
+
+
+def tidy_name(name: str) -> str:
+    """A cut name without its stray commas, the bracket that closed "(dba Y)", or a trailing "(US)"."""
+    name = name.strip(" ,")
+    if name.count(")") > name.count("("):
+        name = name.rstrip(")").strip()
+    return _US_TAIL.sub("", name).strip(" ,")
+
+
+def legal_name(name: str) -> str:
+    """The name without a trade name ("X dba Y" is X) or a trailing "(US)" (Rule F), or the name as printed where the
+    rule refuses."""
+    cut = TRADE_WORDS.search(name)
+    head = name
+    if cut:
+        before, after = name[:cut.start()], name[cut.end():]
+        # A bare "dba" whose first part has no legal form and whose second has one is a word of the name.
+        part_of_name = (cut.group().strip().lower() == "dba" and not FORM_WORD.search(before)
+                        and FORM_WORD.search(after))
+        head = name if part_of_name else before
+    head = tidy_name(head)
+    if head == name:
+        return name
+    words = re.findall(r"[a-z0-9]+", head.lower())
+    key = entity_key(head)
+    if (not any(w not in ENTITY_NOISE for w in words) or key in _GENERIC
+            or key.replace(" ", "") in _UNJOINED):
+        return name
+    return head
+
+
+def readable(name: str) -> str:
+    """HTML entities decoded (twice, for "&amp;amp;") and ".com" dropped."""
+    return re.sub(r"\.com\b", "", html.unescape(html.unescape(name or "")), flags=re.I)
+
+
+def unslug(value: str) -> str:
+    """A slug-shaped value (no space, a hyphen) read as words, its "d/b/a" and "a/k/a" put back together, so the
+    trade-name marker in it is seen. Anything else as it is."""
+    if " " in value or "-" not in value:
+        return value
+    words = value.replace("-", " ")
+    return re.sub(r"\b([da]) ([bk]) a\b", r"\1\2a", words, flags=re.I)
+
+
+def masker_keys(text: str, trade: bool = True) -> list[str]:
+    """Every key a withheld name is recognised by (lib_withheld, convex/lib/withheldNames.ts): `program_key`, the
+    whole name, and the name before the trade-name marker, plus (`trade`, for a cell's text) each name after it.
+
+    No refusal of Rule F applies: those decide which pages are joined, never what is hidden.
+    """
+    plain = unslug(readable(text))
+    first, *rest = TRADE_WORDS.split(plain)
+    forms = [plain, first, tidy_name(first)]
+    if trade:
+        forms += [form for part in rest for form in (part, tidy_name(part))]
+    return list(dict.fromkeys(k for k in (program_key(text), *map(entity_key, forms)) if k))
 
 
 def program_key(name: str) -> str:
@@ -176,7 +256,7 @@ def program_key(name: str) -> str:
 
     * HTML entities decoded. LCA rows print "JPMORGAN CHASE &amp; CO." (and,
       double-encoded, "&amp;amp;"), whose key gained a stray "amp".
-    * Only the legal name before "d/b/a" (or "a/k/a"). "FMR LLC d/b/a Fidelity
+    * Only the legal name (`legal_name`, Rule F). "FMR LLC d/b/a Fidelity
       Investments" is FMR LLC: 152 LCAs.
     * ".com" dropped. "Salesforce.com, Inc." is the company that now files as
       "Salesforce, Inc.": 5,645 LCAs.
@@ -187,10 +267,7 @@ def program_key(name: str) -> str:
     Public Sector LLC and Apple Payments Services LLC each file under their
     own names. Matching is equality, never a prefix.
     """
-    text = html.unescape(html.unescape(name or ""))
-    text = _TRADE_NAME.sub("", text)
-    text = re.sub(r"\.com\b", "", text, flags=re.I)
-    return entity_key(text)
+    return entity_key(legal_name(readable(name)))
 
 
 def _lev(a: str, b: str) -> int:
@@ -289,25 +366,67 @@ class SpacedKeyMap(dict):
         return default
 
 
-def identity_aliases(totals: dict[str, int], kind: str) -> dict[str, str]:
-    """Every alias the build applies to one kind: Rule D, then Rules B and C on top.
+def trade_aliases(totals: dict[str, int], legal: dict[str, str]) -> dict[str, str]:
+    """Rule F: map each key whose printed name states a trade name or "(US)" to its legal name's key.
+
+    `legal` holds, for those keys only, the key of the legal name (`entity_key(legal_name(name))`). The root is the
+    busiest plain spelling of the legal name (the same letters, gaps anywhere), else the busiest of the group.
+    """
+    busiest = lambda k: (-totals[k], k)  # noqa: E731
+    plain: dict[str, list[str]] = {}
+    for key in totals:
+        if key not in legal:
+            plain.setdefault(key.replace(" ", ""), []).append(key)
+    groups: dict[str, list[str]] = {}
+    for key, target in legal.items():
+        if key in totals:
+            groups.setdefault(target.replace(" ", ""), []).append(key)
+    out: dict[str, str] = {}
+    for tight, keys in groups.items():
+        root = min(plain.get(tight) or keys, key=busiest)
+        out.update((k, root) for k in keys if k != root)
+    return out
+
+
+def _pooled(totals: dict[str, int], alias: dict[str, str]) -> dict[str, int]:
+    pooled: dict[str, int] = {}
+    for k, n in totals.items():
+        root = alias.get(k, k)
+        pooled[root] = pooled.get(root, 0) + n
+    return pooled
+
+
+def identity_aliases(totals: dict[str, int], kind: str, legal: dict[str, str] | None = None) -> dict[str, str]:
+    """Every alias the build applies to one kind: Rule F (employers), then Rule D, then Rules B and C on top.
 
     Composed, so a spelling that is both spaced and mistyped still lands on the
     final root in one step.
     """
-    spacing = spacing_aliases(totals)
-    pooled: dict[str, int] = {}
-    for k, n in totals.items():
-        root = spacing.get(k, k)
-        pooled[root] = pooled.get(root, 0) + n
-    typo = typo_aliases(pooled, kind)
+    trade = trade_aliases(totals, legal or {}) if kind == "employer" else {}
+    pooled = _pooled(totals, trade)
+    spacing = spacing_aliases(pooled)
+    typo = typo_aliases(_pooled(pooled, spacing), kind)
     out: dict[str, str] = {}
     for k in totals:
-        root = spacing.get(k, k)
+        root = trade.get(k, k)
+        root = spacing.get(root, root)
         root = typo.get(root, root)
         if root != k:
             out[k] = root
     return out
+
+
+def by_printed_name(page_of, name: str, withheld=None):
+    """A page map's answer for an employer's printed name: its own key, else its legal name's (Rule F).
+
+    The legal name is asked only when the withheld lists (`withheld`, lib_withheld.Matcher of the employers) are
+    known and give both names one answer, so a withheld name's cases never move to another employer's page.
+    """
+    hit = page_of.get(entity_key(name))
+    if (hit is None and withheld is not None and withheld.known and (legal := legal_name(name)) != name
+            and withheld.page_for(name=name) == withheld.page_for(name=legal)):
+        hit = page_of.get(entity_key(legal))
+    return hit
 
 
 def typo_aliases(totals: dict[str, int], kind: str) -> dict[str, str]:

@@ -83,14 +83,13 @@ import {
   countedForms,
   blockRange,
   blockShareLine,
-  chartSeries,
+  approvalChart,
   countedExactly,
   neighbours,
   neighboursIn,
   numberOrderNote,
   paperBlockWords,
   parseBlock,
-  topForms,
 } from "@/lib/uscisSample";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { formatInt, formatWholeShare } from "@/lib/format";
@@ -235,7 +234,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     .filter((r) => r.choices.length > 0);
   const lead = forms.find((f) => f.form === "I-485") ?? forms[0];
   const total = forms.reduce((n, f) => n + f.counted, 0);
-  const series = online && doc && forms.length ? chartSeries(doc, topForms(doc, 5)) : [];
+  const series = online && doc && forms.length ? approvalChart(doc) : [];
   const hasMix = Boolean(mix && mix.total > 0);
   const formCount = mixRows ? Object.entries(mixRows.byForm).filter(([f, rows]) => f !== "" && rows.some((r) => r.n > 0)).length : 0;
   const hasCases = Boolean(lead) || hasMix;

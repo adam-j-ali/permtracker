@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_API_ERRORS, API_ERRORS, errorAnchor } from "../errors";
 import { ASSISTANT_TOOLS, toolFor } from "../mcpTools";
 import { ALL_ENDPOINTS, ENDPOINTS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, isTagged, openApiDocument, toolName } from "../openapi";
+import { BY_POST } from "../personalDates";
 import { sandboxAnswer } from "../sandbox";
 import { MetaSchema, ProblemSchema } from "../schemas";
 import { WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION } from "@convex/lib/webhookSign";
@@ -59,8 +60,8 @@ describe("the API description matches the API", () => {
       const src = readFileSync(file, "utf8");
       const exported = [...src.matchAll(/export (?:const|async function|function) (GET|POST|DELETE|PUT|PATCH)\b/g)].map((m) => m[1]).sort();
       const described = ALL_ENDPOINTS.filter((e) => e.path === path).map((e) => e.method ?? "GET").sort();
-      // The one GET the spec doesn't list: it refuses a date of birth in an address and names the POST.
-      if (path === "/dates/cspa_age") described.unshift("GET");
+      // The GETs the spec doesn't list: each refuses what describes one person in an address and names the POST.
+      if (BY_POST.some((c) => path === `/dates/${c}`)) described.unshift("GET");
       expect(exported, path).toEqual(described);
     }
   });
@@ -208,7 +209,7 @@ describe("every operation is described in full", () => {
 
   it("says who may call each one: a key by default, none for the keyless four", () => {
     const keyless = ops.filter(({ op }) => (op as unknown as { security?: unknown[] }).security?.length === 0).map(({ op }) => op.operationId).sort();
-    expect(keyless).toEqual(["getHealth", "lookupAnswer", "lookupEmployer", "lookupSoc"]);
+    expect(keyless).toEqual(["getHealth", "lookupAnswer", "lookupEmployer", "lookupSoc", "lookupUscisForm"]);
     expect(Object.keys(doc.components.securitySchemes).sort()).toEqual(["apiKeyHeader", "bearer"]);
   });
 

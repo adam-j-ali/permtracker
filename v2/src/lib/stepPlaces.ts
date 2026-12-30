@@ -6,7 +6,7 @@
 import { postNameFromSlug } from "@convex/lib/consularReport";
 
 import reported from "../../scripts/data/reported_steps.json";
-import { SEARCH_PATH } from "./search/address";
+import { SEARCH_PATH } from "./search/paths";
 import { officeByCode, officeHref } from "./uscisOffices";
 
 export interface PlaceRow {

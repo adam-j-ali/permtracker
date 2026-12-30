@@ -19,7 +19,6 @@ import {
   type Trip,
   RFE_MAX_RESPONSE_DAYS,
   rfeResponseDeadline,
-  type BulletinMonth,
   type CountryKey,
 } from "@convex/lib/perm";
 import { isValidISODate } from "@convex/lib/perm/dates";
@@ -46,78 +45,16 @@ import { EAD_CATEGORIES, eadExtension, eadVerdictText } from "@/lib/eadExtension
 import { permDeadlines } from "@/lib/permDeadlines";
 import { softFail } from "@/lib/softRead";
 
+import { CHECK_CALCULATIONS } from "./checkCalculations";
+import { Unreadable, asked, on, withinReach, type Asked, type Bulletins, type Calculation, type DateAsk, type Worked } from "./dateAsk";
 import type { ReadResult } from "./reads";
 
-/** What a calculation may be sent, by name. Dates are YYYY-MM-DD. */
-export type DateAsk = (name: string) => string;
-
-export interface DatedDay {
-  label: string;
-  date: string;
-  detail: string | null;
-}
-
-interface Worked {
-  dates: DatedDay[];
-  summary: string | null;
-  warnings: string[];
-  /** The visa bulletin the answer read, for a calculation that reads them. */
-  bulletin?: { usedMonth: string | null; readThrough: string | null };
-  /** The rules of this answer, when the rule it applies names them itself. */
-  rules?: string[];
-}
-
-/** Every visa bulletin held, both sets, oldest first: what the CSPA age is read from. */
-export interface Bulletins {
-  employment: readonly BulletinMonth[];
-  family: readonly BulletinMonth[];
-}
+export type { Bulletins, DateAsk, DatedDay } from "./dateAsk";
 
 /** What cspa_age reads. A birth date is among them, so /v1 takes them in a POST's body and never in an address. */
 export const CSPA_FIELDS = ["birthDate", "category", "country", "priorityDate", "petitionFiled", "petitionApproved", "childFiled", "chart"] as const;
 
-interface Calculation {
-  /** The page that calculates it. */
-  path: string;
-  rules: string[];
-  source: string;
-  /** The names this calculation reads; anything else packed into `values` is refused. */
-  takes: readonly string[];
-  work: (ask: Asked, today: string, bulletins: Bulletins | null) => Worked;
-}
-
 const FAILED = "Those dates couldn't be worked out.";
-
-/** What a caller's words couldn't give the calculation, said back to them. */
-class Unreadable extends Error {}
-
-/** The caller's values, checked as each calculation asks for them. */
-interface Asked {
-  text: DateAsk;
-  day: (name: string, what: string) => string;
-  maybeDay: (name: string, what: string) => string | undefined;
-}
-
-const asked = (get: DateAsk): Asked => {
-  const text: DateAsk = (name) => get(name).trim();
-  const maybeDay = (name: string, what: string) => {
-    const value = text(name);
-    if (!value) return undefined;
-    if (!isValidISODate(value)) throw new Unreadable(`${name}, ${what}, must be a real day as YYYY-MM-DD.`);
-    return value;
-  };
-  return {
-    text,
-    maybeDay,
-    day: (name, what) => {
-      const value = maybeDay(name, what);
-      if (!value) throw new Unreadable(`Send ${name}, ${what}, as YYYY-MM-DD.`);
-      return value;
-    },
-  };
-};
-
-const on = (label: string, date: string, detail: string | null = null): DatedDay => ({ label, date, detail });
 
 /** Whether a calculation reads the visa bulletin archive, so the caller reads it first. */
 export const needsBulletins = (calculation: string) => calculation === "cspa_age";
@@ -125,9 +62,6 @@ export const needsBulletins = (calculation: string) => calculation === "cspa_age
 /** The most trips one call reads, and the characters they take at "2024-01-05:2024-03-01," each. */
 const MAX_TRIPS = 100;
 export const TRIPS_MAX_LENGTH = MAX_TRIPS * 22;
-/** The filing days the trip count answers: from this one to this many years after today. */
-const EARLIEST_FILING_DAY = "1950-01-01";
-const FILING_YEARS_AHEAD = 10;
 
 /** "2024-01-05:2024-03-01,2025-02-01:2025-02-20": each trip's day left and day back. */
 function readTrips(sent: string): Trip[] {
@@ -323,11 +257,7 @@ export const DATE_CALCULATIONS = {
         throw new Unreadable("Send basis: five_years, or married_three_years for the three-year rule through a U.S. citizen spouse.");
       }
       const path = basis === "married_three_years" ? "three" : "five";
-      const filingOn = a.day("filingOn", "the day you'll file the N-400");
-      const latest = `${Number(today.slice(0, 4)) + FILING_YEARS_AHEAD}${today.slice(4)}`;
-      if (filingOn < EARLIEST_FILING_DAY || filingOn > latest) {
-        throw new Unreadable(`Send filingOn, the day you'll file, between ${long(EARLIEST_FILING_DAY)} and ${long(latest)}.`);
-      }
+      const filingOn = withinReach("filingOn", "the day you'll file", a.day("filingOn", "the day you'll file the N-400"), today);
       const trips = readTrips(a.text("trips"));
       if (trips.some((t) => t.returned > filingOn)) {
         throw new Unreadable("Send only trips you'll be back from by filingOn, or a later filingOn.");
@@ -453,6 +383,7 @@ export const DATE_CALCULATIONS = {
       };
     },
   },
+  ...CHECK_CALCULATIONS,
 } as const satisfies Record<string, Calculation>;
 
 export type DateCalculationName = keyof typeof DATE_CALCULATIONS;
@@ -469,7 +400,7 @@ export function calculateDates(calculation: string, get: DateAsk, today = easter
   if (unknown.length) return bad(`${calculation} doesn't take ${unknown.join(", ")}. It takes: ${c.takes.join(", ")}.`);
   let worked: Worked;
   try {
-    worked = c.work(asked((name) => get(name) || packed.get(name) || ""), today, bulletins);
+    worked = c.work(asked((name) => get(name) || packed.get(name) || "", today), today, bulletins);
   } catch (err) {
     if (err instanceof Unreadable) return bad(err.message);
     // Anything else is a fault: recorded by its calculation and kind alone, since its own words could hold a date sent.

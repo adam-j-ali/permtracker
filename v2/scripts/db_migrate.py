@@ -24,9 +24,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from entity_identity import entity_key  # noqa: E402
 from lib_slugs import with_aliases  # noqa: E402
+from lib_withheld import matcher_for, without_crossing_joins  # noqa: E402
 from lib_load_guard import drift_findings, sanity_findings  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, canon, canon_hash, case_update, missing_table, query_rows, read_doc, stmt,
+    Database, add_missing_columns, canon, canon_hash, case_update, dicts_of, missing_table, query_rows, read_doc, stmt,
     write_doc,
 )
 from lib_slugs import with_unique_slugs  # noqa: E402
@@ -286,7 +287,16 @@ def main() -> int:
     db = Database()
     log(f"  target:   {db.url}")
 
-    employers, firms = slug_maps(json.load(open(payload_path)))
+    # Before any write: a trade-name join that crosses a withheld name is taken back (lib_withheld.py).
+    try:
+        payload, back = without_crossing_joins(
+            json.load(open(payload_path)),
+            matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "employer", log=log))
+    except ValueError as exc:
+        log(f"  FATAL: refused before any write: {exc}")
+        return 1
+    log(f"  trade-name joins taken back: {back:,}")
+    employers, firms = slug_maps(payload)
 
     # The load guard, before any write. The parser recorded the file's shape in
     # the artifact's meta (which columns resolved per fiscal year, blank shares,

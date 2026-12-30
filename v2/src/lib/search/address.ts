@@ -36,10 +36,10 @@ import {
   type Source,
   type StatusGroup,
 } from "./query";
+import { FIND_PATH, SEARCH_PATH } from "./paths";
 
-export const SEARCH_PATH = "/case-search";
-/** Where the homepage's one box sends a line (src/app/find/route.ts reads it, src/lib/search/find.ts answers). */
-export const FIND_PATH = "/find";
+// FIND_PATH: where the homepage's one box sends a line (src/app/find/route.ts reads it, src/lib/search/find.ts answers).
+export { FIND_PATH, SEARCH_PATH };
 
 export type ViewMode = "list" | "period";
 

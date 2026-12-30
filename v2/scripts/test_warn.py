@@ -17,7 +17,7 @@ import warnings
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest_warn import fallback, page_matcher, prune, CA_PAGE, PRUNE_MIN_COVERAGE, TX_DATA_PAGE, TX_PAGE, _cmp, _site, assign_ids, prune_plan, rank_of, sponsor_matcher, SMALL_EXACT, BUSIER_BY, BUSY_FLOOR, parse_california, parse_new_york, parse_texas, parse_texas_api, parse_washington_page, write  # noqa: E402
+from ingest_warn import fallback, page_matcher, prune, CA_PAGE, PRUNE_MIN_COVERAGE, TX_DATA_PAGE, TX_PAGE, _cmp, _site, assign_ids, cover_key, prune_plan, rank_of, sponsor_matcher, SMALL_EXACT, BUSIER_BY, BUSY_FLOOR, parse_california, parse_new_york, parse_texas, parse_texas_api, parse_washington_page, write  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "fixtures", "ca_warn_2026-09-08.xlsx")
@@ -281,6 +281,18 @@ def main() -> int:
     ts = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "lib", "api", "employerLookup.ts")).read()
     for name, val in (("SMALL_EXACT", SMALL_EXACT), ("BUSIER_BY", BUSIER_BY), ("BUSY_FLOOR", BUSY_FLOOR)):
         check(f"export const {name} = {val};" in ts, f"{name} matches the keyless lookup's ({val})", f)
+    # The other names a notice prints: its legal name, a trade name its own words tie to it, no trailing "(US)".
+    from lib_warn import legal_name, printed_names
+    check(printed_names("Maplebear Inc. dba Instacart") == ["Maplebear Inc."], "a bare trade name of another word isn't read", f)
+    for joined in ("Acme, Inc. d/b/a Acme Foods", "Acme, Inc. (DBA Zed LLC)", "Acme, Inc., doing business as Zed Co"):
+        check(len(printed_names(joined)) == 2 and printed_names(joined)[0] == "Acme, Inc.", f"{joined!r} names both", f)
+    for franchise in ("Greenwich Foods, LLC d/b/a McDonald's", "Tides Hospitality, LLC dba Hampton Inn & Suites", "Crews dba Lemonade"):
+        check(len(printed_names(franchise)) == 1, f"{franchise!r}: the brand is someone else's page", f)
+    check(printed_names("Juniper Networks (US)") == ["Juniper Networks"], "a trailing (US) is dropped", f)
+    check(printed_names("Juniper (US) Networks") == [] and printed_names("Sandbar Grill") == [], "nothing else is read into a name", f)
+    check(legal_name("SK hynix NAND Product Solutions Corp. dba Solidigm") == "SK hynix NAND Product Solutions Corp.", "the legal name", f)
+    exact = sponsor_matcher([("zed", "zed", 1), ("zed labs", "zed-labs", 900)]).exact
+    check(exact("zed") == "zed" and exact("zed la") is None, "another printed name takes its exact key, never a busier neighbour", f)
     # The page map's read: only a missing table means "PERM sponsors only".
     import ingest_warn as iw
     real_q = iw.query_rows
@@ -344,6 +356,34 @@ def main() -> int:
         check(iw2.load_state("ny", None)[1] == "failed", "a 404 while downloads are allowed is still a failure", f)
     finally:
         iw2.fetch = real_fetch
+    # Finished years (warn_history.py): the PDF prints some years' dates with spaced digits, New York dates an
+    # amended notice by its first day, a current-file copy of a notice is kept once and a current file never prunes
+    # a finished year.
+    import warn_history as wh
+    pdf = [["Notice Date", "Effective\nDate", "Received\nDate", "Company", "City", "No. Of\nEmployees", "Layoff/Closure"],
+           ["06/22/2015", "0 3 / 2 5 / 2 0 16", "0 7 / 0 1 / 2 0 15", "Maxim", "San Jose", "1,150", "Closure Permanent"],
+           ["Summary by Month", "", "", "", "", "", ""]]
+    got = wh.parse_california_tables([pdf, pdf[1:]], "https://edd.ca.gov/x.pdf")
+    check(len(got) == 2 and got[0]["effective_date"] == "2016-03-25" and got[0]["employees"] == 1150,
+          "a PDF's spaced dates and counts read; later pages need no header", f)
+    check(wh._ends_in("https://x/warn-report-for-7-1-25-to-6-30-26.pdf") == 2026, "a yearly PDF's last year is read from its name", f)
+    ny = ('<table><tr><th>Company Name</th><th>Region</th><th>Date Posted</th><th>Notice Dated</th></tr>'
+          '<tr><td><a href="/warn-acme">Acme</a></td><td>Western</td><td>12/31/2024</td>'
+          '<td>7/9/2024 (Amended 10/28/2024)</td></tr></table>')
+    n = wh.parse_new_york_list(ny, "https://dol.ny.gov/2024-warn-notices")[0]
+    check(n["notice_date"] == "2024-07-09" and n["source_url"] == "https://dol.ny.gov/warn-acme" and n["county"] == "Western",
+          "New York's list: the first notice day, the notice's own page, its region", f)
+    old = {"id": "h", "company": "Acme, Inc.", "notice_date": "2026-07-01", "effective_date": "2026-09-01",
+           "site": "1 Main St Town CA 90000"}
+    now = {"id": "c", "company": "Acme Inc.", "notice_date": "2026-07-01", "effective_date": "2026-09-01",
+           "site": "1 Main St, Town CA 90000"}
+    check(wh.doubles([old], [now], cover_key) == {"h"}, "the current file's copy of a notice is the one kept", f)
+    check(wh.doubles([old], [dict(now, site="2 Oak Ave, Town CA 90000")], cover_key) == set(),
+          "two sites on one day are two notices", f)
+    check(wh.doubles([dict(old, effective_date=None, site=None)], [now], cover_key) == {"h"},
+          "a list that prints neither agrees with the file", f)
+    check(wh.is_history("CA", "https://edd.ca.gov/x.pdf") and not wh.is_history("WA", "https://x/y.pdf"),
+          "only California's PDFs and New York's lists are finished years", f)
     # The month, industry and state counts the layoffs page reads, on a made-up table.
     import json
     import sqlite3

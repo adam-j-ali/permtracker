@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { useKeptInRow } from "@/hooks/useKeptInRow";
 
 /**
  * A long page in named parts: the bar stays under the site header while the
@@ -56,7 +57,6 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
       root.style.setProperty("--bleed-l", `${Math.max(0, box.left - edge)}px`);
       root.style.setProperty("--bleed-r", `${Math.max(0, root.clientWidth - box.right)}px`);
     };
-    measure();
     const ro = new ResizeObserver(measure);
     ro.observe(root);
     ro.observe(nav);
@@ -101,7 +101,7 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
         pick();
       });
     };
-    pick();
+    onMove();
     window.addEventListener("scroll", onMove, { passive: true });
     window.addEventListener("resize", onMove, { passive: true });
     return () => {
@@ -111,17 +111,8 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
     };
   }, [items]);
 
-  // On a phone the bar scrolls sideways: keep the current part in view,
-  // without moving the page.
-  useEffect(() => {
-    const list = listRef.current;
-    const link = active ? list?.querySelector<HTMLElement>(`a[href="#${active}"]`) : null;
-    if (!list || !link) return;
-    const left = link.offsetLeft - list.offsetLeft;
-    if (left < list.scrollLeft || left + link.offsetWidth > list.scrollLeft + list.clientWidth) {
-      list.scrollLeft = Math.max(0, left - 16);
-    }
-  }, [active]);
+  // On a phone the bar scrolls sideways: the current part is kept in view.
+  useKeptInRow(listRef, `a[href="#${active}"]`, active);
 
   return (
     <nav

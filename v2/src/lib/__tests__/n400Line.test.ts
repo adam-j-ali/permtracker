@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { shiftMonth } from "@convex/lib/months";
-import { estimateN400Line, monthsToHalf, movedAnswer, replay, yearAhead, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
+import { estimateN400Line, monthsToHalf, movedAnswer, officeMonthly, replay, waitingAhead, yearAhead, type CountryMonth, type N400Quarter } from "@/lib/n400Line";
 import { answerWords, filedMonthWords, growthWords } from "@/lib/n400Words";
 
 const FIRST = "2024-10";
@@ -128,5 +128,32 @@ describe("movedAnswer", () => {
 
   it("leaves out a quarter's end before the filing day", () => {
     expect(movedAnswer(office(), country(), "2026-07-16").map((a) => a.on)).toEqual(["2026-09-30", "2026-11-30"]);
+  });
+});
+
+describe("an office month by month", () => {
+  it("meets USCIS's own waiting count at every quarter's end, and runs on through the months counted since", () => {
+    // 60 more waiting by June than the cases in and out explain: moved in from another office, 20 a month.
+    const moved = office({ "2026-06-30": { pending: 1_060 }, "2026-09-30": { pending: 1_060 } });
+    const months = officeMonthly(moved, country());
+    const by = Object.fromEntries(months.map((m) => [m.month, m]));
+    expect(months[0]!.month).toBe("2025-01");
+    expect(months.at(-1)!.month).toBe("2026-11");
+    expect(by["2026-03"]).toMatchObject({ received: 100, decided: 100, waiting: 1_000 });
+    expect([by["2026-04"]!.waiting, by["2026-05"]!.waiting, by["2026-06"]!.waiting]).toEqual([1_020, 1_040, 1_060]);
+    expect(by["2026-11"]!.waiting).toBe(1_060);
+  });
+
+  it("starts after the last quarter USCIS withheld, and draws nothing when the newest year isn't printed", () => {
+    expect(officeMonthly(office({ "2025-06-30": { pending: null } }), country())[0]!.month).toBe("2025-10");
+    expect(officeMonthly(office({ "2026-03-31": { decided: null } }), country())).toEqual([]);
+  });
+
+  it("carries the waiting count a year ahead at each speed, never below none", () => {
+    const line = estimateN400Line(office({ "2026-09-30": { decided: 150 } }), country(), "2026-07-16")!;
+    const year = waitingAhead(line, "year");
+    expect(year).toHaveLength(12);
+    expect(year.at(-1)).toEqual({ month: "2027-11", waiting: yearAhead(line)!.waiting });
+    expect(waitingAhead({ ...line, waiting: 10, arriving: 0 }, "year").at(-1)!.waiting).toBe(0);
   });
 });

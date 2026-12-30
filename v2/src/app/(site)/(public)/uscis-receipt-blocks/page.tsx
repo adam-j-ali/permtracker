@@ -70,7 +70,7 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { issuedWeek } from "@/lib/uscisIssued";
 import { formMonthPath, mixNote } from "@/lib/uscisMonthShare";
 import { openedMonths } from "@/lib/uscisMonthBars";
-import { blockCoverage, blockForms, blocksInMonth, blockStatusMix, chartSeries, dayMoves, mixCounts, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleMonthsDoc, topForms } from "@/lib/uscisSample";
+import { blockCoverage, blockForms, blocksInMonth, approvalChart, blockStatusMix, dayMoves, mixCounts, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
 import { CENTER_NUMBERS, IOE_NOT_HOW_FILED, IOE_NUMBERS, IOE_SOURCE, withIoeNumbers } from "@convex/lib/receiptWords";
 import { FaqList } from "@/components/tools/FaqList";
@@ -115,8 +115,7 @@ export default async function UscisReceiptBlocksPage() {
   const counted = whole
     .map((block) => ({ block, mix: blockStatusMix(Object.values(mixes[block] ?? {}).flat()) }))
     .filter((b) => b.mix.total > 0);
-  const forms = doc ? topForms(doc, 5) : [];
-  const series = doc ? chartSeries(doc, forms) : [];
+  const series = doc ? approvalChart(doc) : [];
   const held = doc
     ? Object.keys(doc.by_block)
         .sort()

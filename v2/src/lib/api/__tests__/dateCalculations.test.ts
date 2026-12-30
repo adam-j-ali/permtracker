@@ -12,7 +12,11 @@ import {
   n400TripsCheck,
   rfeResponseDeadline,
 } from "@convex/lib/perm";
-import { annualFeeDue } from "@/lib/asylumClock";
+import { checkJobChange } from "@convex/lib/perm";
+import { annualFeeDue, asylumClock } from "@/lib/asylumClock";
+import { asylumCourtClock } from "@/lib/asylumCourtClock";
+import { courtClockWords, runningLines, lineText, stoppedWords } from "@/lib/asylumClockWords";
+import { presenceAnswer, unlawfulPresence } from "@/lib/unlawfulPresence";
 import { CAP_GAP_NOTES } from "@/lib/calculatorRules";
 import { eadExtension } from "@/lib/eadExtension";
 import { permDeadlines } from "@/lib/permDeadlines";
@@ -58,6 +62,19 @@ const child = {
   childFiled: "no",
 };
 
+const asylumAsk = { filed: "2026-08-01" };
+const presenceAsk = { cameIn: "dated", from: "2025-03-01", left: "2026-04-06", noneOfThese: "yes" };
+const layoff = {
+  stage: "i140-approved",
+  i140Approved: "2026-08-01",
+  withdrawn: "no",
+  i485: "pending",
+  i485Filed: "2026-09-01",
+  status: "h1b",
+  reason: "laid-off",
+  lastDay: "2026-12-01",
+  newJob: "same-similar",
+};
 const CASES: Record<DateCalculationName, Case> = {
   cspa_age: {
     normal: child,
@@ -168,7 +185,87 @@ const CASES: Record<DateCalculationName, Case> = {
     edge: [{ filed: "2024-02-29" }, (a) => expect(first(a)).toBe(annualFeeDue("2024-02-29", TODAY))],
     refused: [{ filed: "2027-01-01" }, "after today"],
   },
+  asylum_clock: {
+    normal: asylumAsk,
+    expected: () => asylumClock({ filedOn: asylumAsk.filed, today: TODAY }).applyOn!,
+    edge: [{ filed: "2026-08-01", stoppedAt: "90" }, (a) => expect(a.dates.map((d) => d.label)).toEqual(["Filed"])],
+    refused: [{ filed: "2027-01-01" }, "after today"],
+  },
+  unlawful_presence: {
+    normal: presenceAsk,
+    expected: () => {
+      const r = unlawfulPresence({ cameIn: "dated", from: presenceAsk.from, left: presenceAsk.left, stops: [], today: TODAY });
+      return r?.kind === "bar" ? r.through! : "";
+    },
+    // Anything on the list that's true, or unsure, gets no date.
+    edge: [{ ...presenceAsk, noneOfThese: "no" }, (a) => expect([a.dates, a.summary?.startsWith("Ask an immigration attorney")]).toEqual([[], true])],
+    refused: [{ cameIn: "dated", from: "2025-03-01", left: "no" }, "Send noneOfThese"],
+  },
+  job_change: {
+    normal: layoff,
+    expected: () => "2027-01-30",
+    edge: [{ ...layoff, i485Filed: "under-180", i140Approved: "under-180" }, (a) => expect(a.dates.map((d) => d.label)).toEqual(["The 60 days end, at the latest, on"])],
+    refused: [{ ...layoff, newJob: "" }, "Send newJob"],
+  },
 };
+
+describe("the question tools give their pages' own answers", () => {
+  it("counts the asylum clock and says it in the calculator's sentences", () => {
+    const clock = asylumClock({ filedOn: asylumAsk.filed, today: TODAY });
+    const [first, second] = runningLines(clock, TODAY);
+    expect(answer("asylum_clock", asylumAsk).summary).toBe(`${first.map(lineText).join("")} ${lineText(second)}`);
+    expect(answer("asylum_clock", { ...asylumAsk, stoppedAt: "90" }).summary).toContain(stoppedWords(asylumClock({ filedOn: asylumAsk.filed, today: TODAY, stoppedAt: 90 })));
+    const hearings = [{ id: "0", date: "2026-10-01", kind: "master" as const, adjournment: "02" }];
+    const court = courtClockWords(asylumCourtClock({ filedOn: asylumAsk.filed, today: TODAY, hearings })!);
+    expect(answer("asylum_clock", { ...asylumAsk, hearings: "2026-10-01:02" }).summary).toBe(`${court.answer} ${court.detail}`);
+    expect(answer("asylum_clock", { ...asylumAsk, hearings: "2026-10-01" }).summary).toContain("Add the adjournment code");
+  });
+
+  it("refuses asylum input it can't count, and more hearings than it reads", () => {
+    const said = (values: Record<string, string>) => {
+      const r = run("asylum_clock", { ...asylumAsk, ...values });
+      return r.ok ? "" : r.message;
+    };
+    expect(said({ filed: "1949-12-31" })).toContain("between");
+    expect(said({ cardExpires: "2036-12-29" })).toContain("between");
+    expect(said({ hearings: "2036-12-29:02" })).toContain("between");
+    expect(said({ hearings: "2026-10-01:ZZ" })).toContain("day:code");
+    expect(said({ hearings: Array(101).fill("2026-10-01:02").join(",") })).toContain("at most 100");
+    expect(said({ daysSoFar: "10", stoppedAt: "20" })).toContain("one of");
+    expect(said({ daysSoFar: "900" })).toContain("more days than have passed");
+    expect(said({ remanded: "2026-10-01" })).toContain("judge decided");
+  });
+
+  it("says the unlawful presence verdict the calculator says, and keeps its limits", () => {
+    const r = unlawfulPresence({ cameIn: "dated", from: presenceAsk.from, left: presenceAsk.left, stops: [], today: TODAY })!;
+    const said = presenceAnswer(r, presenceAsk.left)!;
+    expect(answer("unlawful_presence", presenceAsk).summary).toBe([said.verdict, ...said.more].join(" "));
+    // D/S gets no date, whatever else is sent.
+    expect(answer("unlawful_presence", { cameIn: "ds" }).dates).toEqual([]);
+    const no = run("unlawful_presence", { ...presenceAsk, left: "2027-01-01" });
+    expect(no.ok ? "" : no.message).toContain("in the future");
+  });
+
+  it("gives the job change check's own findings and steps", () => {
+    const page = checkJobChange({
+      today: TODAY,
+      stage: "i140-approved",
+      i140Approved: { on: layoff.i140Approved },
+      withdrawn: "no",
+      i485: "pending",
+      i485Filed: { on: layoff.i485Filed },
+      status: "h1b",
+      reason: "laid-off",
+      lastDay: layoff.lastDay,
+      newJob: "same-similar",
+    });
+    const got = run("job_change", layoff);
+    if (!got.ok) throw new Error(got.message);
+    expect(got.data.findings).toMatchObject(page.findings.map((f) => ({ headline: f.headline, detail: f.detail })));
+    expect((got.data.steps as { text: string }[]).map((s) => s.text)).toEqual(page.steps.map((s) => s.text));
+    expect((got.data.dates as DatedDay[]).map((d) => d.date)).toEqual(page.dates.map((d) => d.on));
+  });
+});
 
 describe("the date calculations behind /v1/dates and calculate_date", () => {
   it.each(DATE_CALCULATION_NAMES)("%s gives its rule's day, holds its edge and refuses what it can't use", (name) => {

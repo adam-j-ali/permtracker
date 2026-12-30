@@ -5,20 +5,18 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { UscisCaseTimeline, type CaseExtras, type FiledWithYou, type InquiryRow } from "@/components/tools/UscisCaseTimeline";
+import { UscisCaseTimeline, type CaseExtras, type InquiryRow } from "@/components/tools/UscisCaseTimeline";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
 import { getSampleMonths } from "@/lib/db/uscisSample";
-import { outlookSet } from "@/lib/monthAhead";
-import { decidedShares, formFollow } from "@/lib/monthFollow";
+import { filedWithYouOf, outlooksOf } from "@/lib/filedWithYou";
+import { formFollow } from "@/lib/monthFollow";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
 import { softFail } from "@/lib/softRead";
 import { formPage } from "@/lib/uscisForms";
-import { formMonthPath } from "@/lib/uscisMonthShare";
-import { N400_OFFICES_PATH } from "@/lib/uscisOffices";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { medianCoversWholeForm, medianLineFor, pickMedian } from "@/lib/uscisInquiry";
@@ -101,9 +99,6 @@ const FAQS = [
   },
 ];
 
-/** How far back a receipt date finds its month's decided share: older cases are nearly all decided or long past asking. */
-const SHARE_MONTHS = 48;
-
 export default async function UscisCaseInquiryPage() {
   const [posted, quarter, sample, odds, followOpen] = await Promise.all([
     getUscisPosted(),
@@ -133,28 +128,10 @@ export default async function UscisCaseInquiryPage() {
   const formNames: Record<string, string> = {};
   for (const m of medians) if (!formNames[m.form]) formNames[m.form] = m.title.replace(/\s*\([^)]*\)\s*$/, "");
 
-  // Only forms with a page of their own: that page is where a month's answer opens.
-  const filedWithYou: FiledWithYou | null = sample
-    ? {
-        asOf: sample.as_of,
-        forms: Object.fromEntries(
-          [...new Set(rows.map((row) => row.form))].flatMap((form) => {
-            const page = formPage(form.toLowerCase());
-            const shares = page ? decidedShares(sample, form, SHARE_MONTHS) : null;
-            if (!page || !shares?.size) return [];
-            const officesHref = form === "N-400" ? N400_OFFICES_PATH : undefined;
-            return [[form, { shares: Object.fromEntries(shares), monthHref: formMonthPath(page.slug, "{month}"), officesHref }]];
-          }),
-        ),
-      }
-    : null;
-
   const posts = [...new Set(rows.map((row) => row.form))];
+  const filedWithYou = filedWithYouOf(sample, posts);
   const extras: CaseExtras = {
-    outlooks: Object.fromEntries(posts.flatMap((form) => {
-      const outlooks = outlookSet(odds, sample, form);
-      return outlooks.all || outlooks.byKind ? [[form, outlooks]] : [];
-    })),
+    outlooks: outlooksOf(odds, sample, posts),
     follows: Object.fromEntries(posts.flatMap((form) => {
       const follow = followOpen && sample ? formFollow(sample, form) : null;
       return follow ? [[form, follow]] : [];

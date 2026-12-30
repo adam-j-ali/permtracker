@@ -79,6 +79,23 @@ with tempfile.TemporaryDirectory() as tmp:
     check("PROBE: the same page unshared is counted", any(s.endswith("shared") for _u, _s, s in prune.groups(str(rel))))
     check("a page that's already gone frees nothing", prune.remove(str(rel / ".next/server/app/perm-queue")) == 0)
 
+# The site's packed pages (page-cache.cjs): one .zst names a page, is counted once, and goes with the least used.
+with tempfile.TemporaryDirectory() as tmp:
+    rel = pathlib.Path(tmp) / "abc-2"
+    (rel / ".next" / "server").mkdir(parents=True)
+    (rel / "server.js").write_text("")
+    cache = rel / ".next/server/route-cache/APP_PAGE/195f96ac/$"
+    page(cache / "both")
+    (cache / "both.zst").write_bytes(b"z" * 500)
+    (cache / "packed.zst").write_bytes(b"z" * 300)
+    got = {os.path.basename(stem): size for _u, size, stem in prune.groups(str(rel))}
+    check("a packed page counts by its one file, and beside Next's own files once", got == {"both": 4500, "packed": 300}, str(got))
+    os.utime(cache / "packed.zst", (1, 1))
+    order = [os.path.basename(stem) for _u, _s, stem in prune.oldest_first(list(prune.groups(str(rel))))]
+    check("a packed page's age is its file's", order == ["packed", "both"], str(order))
+    freed = [prune.remove(stem) for _u, _s, stem in prune.groups(str(rel))]
+    check("removing a page takes its packed file", sorted(freed) == [300, 4500] and not list(cache.rglob("*.*")), str(freed))
+
 # The whole run: roles from the slots, least recently used out first, the
 # budget per role, the report on disk.
 import json as _json, os as _os, re as _re, time as _time

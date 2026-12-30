@@ -14,19 +14,24 @@
  * @module
  */
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, use, useContext, type ReactNode } from "react";
 
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 
 const CaseCorpusContext = createContext<AppCaseCorpus | null>(null);
 
+/**
+ * `corpus` may still be on its way (CaseCorpus's `stream`): the Suspense above, the route's loading boundary, shows the
+ * page's skeleton meanwhile.
+ */
 export function CaseCorpusProvider({
-  corpus,
+  corpus: given,
   children,
 }: {
-  corpus: AppCaseCorpus | null;
+  corpus: AppCaseCorpus | null | PromiseLike<AppCaseCorpus | null>;
   children: ReactNode;
 }) {
+  const corpus = given && "then" in given ? use(given) : given;
   return <CaseCorpusContext.Provider value={corpus}>{children}</CaseCorpusContext.Provider>;
 }
 

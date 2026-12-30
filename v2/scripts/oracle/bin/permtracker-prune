@@ -109,8 +109,10 @@ FREE_FLOOR = 20 * GB
 # 35 GB since Nov 24 2026 (30 before): the caches grow about 5 GB between two runs after a deploy, and at 30 the disk
 # dipped to the alarm's 25 GB line between runs and couldn't climb past its clear line (30). test_prune.py holds it.
 KEEP_FREE = 35 * GB
-# A page group: the .meta file names it; these are its other pieces.
-PIECES = (".html", ".rsc", ".body", ".meta")
+# A page group: the .meta file names it, or the one packed file the site writes in place of all of them (page-cache.cjs).
+PACKED = ".zst"
+NAMED_BY = (".meta", PACKED)
+PIECES = (".html", ".rsc", ".body", ".meta", PACKED)
 # Pages rendered within two minutes of the unpack (the deploy's own health
 # check) count as the build's: never removed.
 MARGIN_S = 120
@@ -203,7 +205,7 @@ def read(path: str) -> str:
 
 
 # Where Next writes rendered pages. Next 16.3 moved them from server/app into
-# server/route-cache/<KIND>/<hash>/ (same .html/.meta/.rsc/.segments pieces);
+# server/route-cache/<KIND>/<hash>/ (same .html/.meta/.rsc/.segments pieces, or the site's one .zst);
 # with server/app alone this cap read "0 pages" from Oct 7 2026 while the
 # route cache grew, and on Oct 10 the disk filled to 100%. A missing
 # route-cache file is a cache miss (file-system-cache.js), so either folder's
@@ -218,10 +220,18 @@ def size_of(path: str) -> int:
         return 0
 
 
+def named_stat(stem: str) -> os.stat_result:
+    """The stat of the file that names a page; OSError when neither is there."""
+    try:
+        return os.stat(stem + ".meta")
+    except OSError:
+        return os.stat(stem + PACKED)
+
+
 def last_used(stem: str, st: os.stat_result) -> float:
-    """When a page was last written or served; `st` is its .meta file's."""
+    """When a page was last written or served; `st` is its naming file's."""
     used = st.st_mtime
-    for ext in (".html", ".body"):
+    for ext in (".html", ".body", PACKED):
         try:
             p = os.stat(stem + ext)
         except OSError:
@@ -253,28 +263,31 @@ def scan(release: str, kept: dict | None = None, now: float | None = None) -> tu
         inside = any(d == r or d.startswith(r + os.sep) for r in roots)
         mine: set[str] = set()
         for f in files:
-            if not inside or not f.endswith(".meta"):
+            ext = next((e for e in NAMED_BY if f.endswith(e)), None) if inside else None
+            if ext is None:
                 continue
-            name = f[: -len(".meta")]
+            name = f[: -len(ext)]
+            if ext == PACKED and name + ".meta" in here:
+                continue                # counted with the page's own .meta
             stem = os.path.join(d, name)
             key = os.path.relpath(stem, base)
             if key in old_pages:
                 pages[key] = old_pages[key]
-            elif key + ".meta" in old_other:
+            elif key + ext in old_other:
                 continue                # the build's own page: its files are counted below
             else:
                 step()
                 try:
-                    meta = os.stat(stem + ".meta")
+                    meta = os.stat(stem + ext)
                 except OSError:
                     continue
                 if meta.st_ctime <= unpacked + MARGIN_S or meta.st_nlink > 1:
                     continue            # the build's own page, which the two copies share: never removed
-                size = sum(size_of(stem + ext) for ext in PIECES if name + ext in here)
+                size = sum(size_of(stem + piece) for piece in PIECES if name + piece in here)
                 if name + ".segments" in dirs:
                     size += tree_size(stem + ".segments")
                 pages[key] = [last_used(stem, meta), size]
-            mine.update(name + ext for ext in PIECES)
+            mine.update(name + piece for piece in PIECES)
             mine.add(name + ".segments")
         # A page's segments were read with their page. Only a folder whose page is beside it: a page of its own can sit
         # under an address that merely ends in ".segments".
@@ -320,7 +333,7 @@ def oldest_first(pages: list):
     while heap:
         used, size, stem = heapq.heappop(heap)
         try:
-            now_used = last_used(stem, os.stat(stem + ".meta"))
+            now_used = last_used(stem, named_stat(stem))
         except OSError:
             now_used = used             # gone, or half gone: remove() takes what's left
         if now_used > used and heap and now_used > heap[0][0]:
@@ -344,7 +357,7 @@ def remove(stem: str) -> int:
     if DRY_RUN:
         return 0
     freed = 0
-    for ext in (".html", ".body", ".rsc", ".meta"):     # the page first
+    for ext in (PACKED, ".html", ".body", ".rsc", ".meta"):     # the page first
         try:
             size = os.lstat(stem + ext).st_size
             os.remove(stem + ext)

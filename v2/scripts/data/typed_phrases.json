@@ -120,6 +120,7 @@
   "f4 priority date": "/visa-bulletin/family",
   "f2b cutoff date": "/visa-bulletin/family",
   "company layoffs warn": "/layoffs",
+  "two year layoff ban perm": "/layoffs",
   "download perm data": "/open-data",
   "perm dataset csv": "/open-data",
   "perm api": "/developers",

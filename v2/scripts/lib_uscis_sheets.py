@@ -194,6 +194,21 @@ def quarter_bounds(text: str) -> tuple[str, str] | None:
     return (f"{y1}-{MONTHS[m1]:02d}-{int(d1 or 1):02d}", f"{y2}-{MONTHS[m2]:02d}-{int(d2):02d}")
 
 
+_COUNTS = ("received", "approved", "denied", "completed", "pending")
+
+
+def drop_unreported_zeros(row: dict) -> dict:
+    """An all-forms row without the dashes USCIS's own files show aren't zeros. The N-648 is filed by the thousand
+    each quarter, so a row of nothing but dashes (FY2020 Q2 to Q4) is a form not counted; and a lone 0 waiting
+    beside four figures that aren't available (the I-881, "data were unavailable") is one more of them."""
+    held = [k for k in _COUNTS if row.get(k) is not None]
+    nothing_counted = row["form"] == "N-648" and held and not any(row[k] for k in held)
+    lone_pending = held == ["pending"] and row["pending"] == 0
+    if not (nothing_counted or lone_pending):
+        return row
+    return {**row, **{f"{p}{k}": None for p in ("", "ytd_") for k in _COUNTS if not row.get(f"{p}{k}")}}
+
+
 def norm(s: object) -> str:
     return re.sub(r"\s+", " ", str(s or "")).strip()
 

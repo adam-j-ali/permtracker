@@ -105,12 +105,17 @@
    "pages": [
     "/perm-layoff-disclosures"
    ],
-   "api": "/lookup/answer",
-   "tool": "look_up what=answer",
+   "api": "/records/{list}",
+   "tool": "search_records list=layoff-years",
    "assistant": "navigate",
    "plugin": "no: command",
    "telegram": "no: line",
-   "extension": "no: extension"
+   "extension": "no: extension",
+   "sets": [
+    "layoff-years",
+    "layoff-employers",
+    "layoff-two-years"
+   ]
   },
   {
    "name": "RFIs, audits and denials at DOL",
@@ -374,13 +379,35 @@
    "extension": "no: extension"
   },
   {
-   "name": "Calculators that walk through facts",
+   "name": "Asylum work permit clock, unlawful presence and changing jobs",
    "pages": [
     "/tools/asylum-clock",
     "/tools/unlawful-presence",
-    "/tools/job-change-check",
+    "/tools/job-change-check"
+   ],
+   "api": "/dates/asylum_clock /dates/unlawful_presence /dates/job_change",
+   "tool": "calculate_date",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Which USCIS form to file",
+   "pages": [
+    "/tools/which-uscis-form"
+   ],
+   "api": "/lookup/form",
+   "tool": "look_up what=uscis_form",
+   "assistant": "navigate",
+   "plugin": "no: command",
+   "telegram": "no: line",
+   "extension": "no: extension"
+  },
+  {
+   "name": "Calculators that walk through facts",
+   "pages": [
     "/tools/which-green-card",
-    "/tools/which-uscis-form",
     "/calculators"
    ],
    "api": "/lookup/answer",

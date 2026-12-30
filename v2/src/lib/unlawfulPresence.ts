@@ -19,7 +19,10 @@
  * No source says whether the last day counts or how long "1 year" is in days, and the agency's own examples differ by a
  * day or two (399 days for March 2, 2025 to April 6, 2026). So a count within CLOSE_DAYS of a line gets no answer.
  */
+import { longDate, weekdayName } from "@convex/lib/months";
 import { dayFromNumber, dayNumber, daysBetween, sameDayYearsOn } from "@convex/lib/time";
+
+import { formatInt } from "./format";
 
 export const PRESENCE_READ = "2026-12-26";
 /** Unlawful presence before this day doesn't count. */
@@ -135,3 +138,56 @@ export function unlawfulPresence({ cameIn, from, left, stops, today }: PresenceI
   const through = left === null ? null : barThrough(left, years);
   return { kind: "bar", days, years, through, over: through !== null && through < today, oneYear };
 }
+
+const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+
+/** The verdict in one line, then what it means: what the calculator and the API both say. */
+export function presenceAnswer(r: PresenceResult, left: string | null): { verdict: string; more: string[] } | null {
+  if (r.kind === "error") return null;
+  if (r.kind === "attorney") return { verdict: "Ask an immigration attorney. We can't give you a date.", more: r.why };
+  if (r.kind === "close")
+    return {
+      verdict: `Too close to ${r.line} to call. Ask an immigration attorney.`,
+      more: [`We count ${days(r.days)}. The rules don't say whether your last day counts, and USCIS's own examples differ by a day or two.`],
+    };
+  if (r.kind === "none")
+    return left
+      ? { verdict: "From these dates, neither bar applies.", more: [`We count ${days(r.days)} of unlawful presence. The 3-year bar takes more than 180.`] }
+      : {
+          verdict: r.days === 0 ? "You have no unlawful presence yet, from these dates." : `You have ${days(r.days)} of unlawful presence so far.`,
+          more: [
+            `It passes 180 days on ${`${weekdayName(r.passes180)}, ${longDate(r.passes180)}`}. Leaving after that brings the 3-year bar.`,
+            "Don't plan to the last day: USCIS's own examples count a day or two differently.",
+          ],
+        };
+  if (r.through === null)
+    return {
+      verdict: `Leaving the US now would bring the ${r.years}-year bar.`,
+      more: [
+        `We count ${days(r.days)} of unlawful presence so far. The ${r.years} years start the day you leave, even on advance parole.`,
+        ...(r.years === 3 ? [`From about ${longDate(r.oneYear)}, it would be 10 years.`] : []),
+        "Talk to an immigration attorney before you leave. Some people can ask for a waiver first, on Form I-601A.",
+      ],
+    };
+  return r.over
+    ? {
+        verdict: `The ${r.years}-year bar ended on ${longDate(r.through)}.`,
+        more: [`We count ${days(r.days)} of unlawful presence. This stay no longer bars you, unless you applied before that day.`],
+      }
+    : {
+        verdict: `The ${r.years}-year bar applies through ${longDate(r.through)}.`,
+        more: [
+          `We count ${days(r.days)} of unlawful presence. Until then, you'd need a waiver for a visa, for entry or for a green card.`,
+          "The years keep running wherever you are. An application you file before they end stays barred, even if it's decided later.",
+        ],
+      };
+}
+
+export const PRESENCE_NOTES = [
+  "INA 212(a)(9)(B)(i)(I): more than 180 days but less than 1 year of unlawful presence, then leaving, bars a person for 3 years from the day they left.",
+  "INA 212(a)(9)(B)(i)(II): one year or more bars a person for 10 years from the day they left.",
+  "INA 212(a)(9)(C): more than 1 year in all, over any number of stays, then coming back or trying to without being admitted, is a permanent bar. After 10 years outside the US, a person can ask permission to apply again.",
+  "USCIS Policy Manual, volume 8, part O, chapter 5: the 3 and 10-year bars count one stay at a time, from April 1, 1997 on.",
+  "USCIS Policy Manual, volume 8, part O, chapter 6: the 3 or 10 years start the day a person leaves and run without a break, in or out of the US.",
+  "Adjudicator's Field Manual, chapter 40.9.2(b)(1)(E): after an I-94 with an end date, the count starts the next day.",
+] as const;

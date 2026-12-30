@@ -15,7 +15,11 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
 import { NextCodesTable } from "@/components/uscis/NextCodesTable";
 import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
+import { getOpenOdds } from "@/lib/db/uscisDecisions";
+import { getSampleMonths } from "@/lib/db/uscisSample";
+import { filedWithYouOf, outlooksOf } from "@/lib/filedWithYou";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { PhonePart } from "@/components/ui/phone-part";
@@ -23,6 +27,7 @@ import { formatInt } from "@/lib/format";
 import { searchCodes } from "@/lib/uscis/accountCodes";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FORM_PAGES } from "@/lib/uscisForms";
 
 /**
  * Open your case at USCIS, then paste what your own online account shows: each update by date, what its code means, and a way to add them to
@@ -148,7 +153,14 @@ const ENTRIES: BasicsEntry[] = FAQS.map((f) => ({ q: f.q, a: f.a }));
 // The account codes' figures come from the hourly summary of people's timelines.
 export const revalidate = 3600;
 
-export default function UscisAccountReaderPage() {
+export default async function UscisAccountReaderPage() {
+  const [sample, odds] = await Promise.all([
+    getSampleMonths().catch(softFail("uscis-account-reader.sampleMonths", null)),
+    getOpenOdds().catch(softFail("uscis-account-reader.openOdds", null)),
+  ]);
+  // Every form at once, so the browser picks the reader's own and nothing they paste is asked about.
+  const forms = FORM_PAGES.map((p) => p.form);
+  const group = { filedWithYou: filedWithYouOf(sample, forms), outlooks: outlooksOf(odds, sample, forms) };
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
@@ -168,7 +180,7 @@ export default function UscisAccountReaderPage() {
       />{" "}
 
       <div className="mt-8 max-w-6xl" data-answer>
-        <UscisAccountReader help={HELP} />{" "}
+        <UscisAccountReader help={HELP} group={group} />{" "}
         <ReceiptCadenceLine className="mt-6 max-w-2xl text-base leading-relaxed text-soft" />
       </div>{" "}
 

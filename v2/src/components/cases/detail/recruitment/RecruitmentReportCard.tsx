@@ -5,7 +5,7 @@ import { FileArchiveIcon, FileTextIcon } from "@phosphor-icons/react";
 
 import type { ApplicantEntry, RecruitmentReport } from "@convex/lib/perm/recruitment/applicantReport";
 import { Button } from "@/components/ui/button";
-import { buildAuditFile, type AuditDocument } from "@/lib/recruitment/auditFile";
+import type { AuditDocument } from "@/lib/recruitment/auditFile";
 import { toast } from "@/lib/toast";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -36,6 +36,8 @@ export function RecruitmentReportCard({
     setMaking(true);
     try {
       const madeOn = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
+      // Fetched on the press: the PDF library is the heaviest script a case page would otherwise carry.
+      const { buildAuditFile } = await import("@/lib/recruitment/auditFile");
       const bytes = await buildAuditFile({
         title: "Recruitment audit file",
         employer,

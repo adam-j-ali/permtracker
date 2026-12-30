@@ -211,6 +211,10 @@ def main() -> int:
     bem.Database = lambda *a, **k: capped  # noqa: E731
     try:
         sys.argv = ["build_employer_map.py", "--max-writes", "2", "--pause", "0"]
+        os.environ.pop("WITHHELD_EMPLOYERS", None)
+        check("without the withheld list the build stops before it writes",
+              (bem.main(), capped.main.conn.execute("SELECT name FROM sqlite_master WHERE name = ?", [bem.MAP]).fetchall()), (1, []))
+        os.environ["WITHHELD_EMPLOYERS"] = "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1||"
         code = bem.main()
         runs = capped.main.conn.execute("SELECT status, note FROM ingest_runs").fetchall()
         held = capped.main.conn.execute(f"SELECT COUNT(*) FROM {bem.MAP}").fetchone()[0]

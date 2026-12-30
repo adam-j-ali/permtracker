@@ -32,9 +32,12 @@ const ADJUSTMENT_ONLY = [
 ];
 const ABROAD_ONLY = ["National Visa Center case created", "NVC fees paid", "DS-260 submitted", "Documentarily complete (DQ)"];
 
-function openForm(caseData: CaseForTimeline): void {
+async function openForm(caseData: CaseForTimeline): Promise<void> {
   render(<CaseTimelineShare caseData={caseData} own />);
   fireEvent.click(screen.getByRole("button", { name: "Share my timeline" }));
+  // The form's script is fetched on that tap, and it fills from the case once it has mounted.
+  const day = Object.values(caseData).find((v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) as string;
+  await screen.findByDisplayValue(day);
 }
 const shown = (labels: readonly string[]) => labels.filter((l) => screen.queryByLabelText(l) !== null);
 const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement).value;
@@ -48,8 +51,8 @@ const picked = (question: string | RegExp) => cardsOf(question).find((b) => b.ge
 const asksRoute = () => screen.queryByRole("group", { name: /where does the case go/, hidden: true });
 
 describe("the share form on a case's page follows the case's road", () => {
-  it("asks a consular case its National Visa Center steps and interview, and nothing of an I-485", () => {
-    openForm({
+  it("asks a consular case its National Visa Center steps and interview, and nothing of an I-485", async () => {
+    await openForm({
       ebCategory: "EB-2",
       countryOfBirth: "IN",
       greenCardPath: "consular",
@@ -69,8 +72,8 @@ describe("the share form on a case's page follows the case's road", () => {
     expect(asksRoute()).toBeNull();
   });
 
-  it("asks an adjustment its I-485 dates and office, and nothing of the consulate", () => {
-    openForm({
+  it("asks an adjustment its I-485 dates and office, and nothing of the consulate", async () => {
+    await openForm({
       ebCategory: "EB-3-professional",
       countryOfBirth: "PH",
       greenCardPath: "adjustment",
@@ -87,8 +90,8 @@ describe("the share form on a case's page follows the case's road", () => {
     expect(categories()).not.toContain("F2A: spouse or child of a green card holder");
   });
 
-  it("asks a family case abroad its I-130 and offers only family categories, with no I-140, premium or PERM number", () => {
-    openForm({
+  it("asks a family case abroad its I-130 and offers only family categories, with no I-140, premium or PERM number", async () => {
+    await openForm({
       caseBasis: "family",
       familyCategory: "F2A",
       countryOfBirth: "MX",
@@ -113,18 +116,18 @@ describe("the share form on a case's page follows the case's road", () => {
     ]);
   });
 
-  it("still asks where the case finishes while the case hasn't said", () => {
-    openForm({ ebCategory: "EB-2", i140ApprovalDate: "2025-01-25" });
+  it("still asks where the case finishes while the case hasn't said", async () => {
+    await openForm({ ebCategory: "EB-2", i140ApprovalDate: "2025-01-25" });
     expect(asksRoute()).toBeInTheDocument();
     expect(value("I-140 approved")).toBe("2025-01-25");
   });
 
-  it("says a spouse's or child's case is a dependent's", () => {
-    openForm({ ebCategory: "EB-2", greenCardPath: "adjustment", i485FilingDate: "2025-08-01", householdRole: "spouse" });
+  it("says a spouse's or child's case is a dependent's", async () => {
+    await openForm({ ebCategory: "EB-2", greenCardPath: "adjustment", i485FilingDate: "2025-08-01", householdRole: "spouse" });
     expect(picked("Whose case this is")).toBe("A spouse or child (a dependent)");
   });
 
-  it("isn't offered on a road the green card timelines don't hold", () => {
+  it("isn't offered on a road the green card timelines don't hold", async () => {
     for (const caseData of [
       { caseBasis: "asylum", i485FilingDate: "2025-08-01" },
       { caseBasis: "tps", eadApprovalDate: "2025-08-01" },

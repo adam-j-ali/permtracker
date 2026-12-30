@@ -23,6 +23,7 @@ import { caseMarks, congressNote, decidedByWords, inquiryAnswer, ombudsmanFrom, 
 import { formatInt } from "@/lib/format";
 import { caseLead } from "@/lib/caseAnswer";
 import { FiledWithChoice } from "@/components/uscis/OutlookByKind";
+import type { FiledWithYou } from "@/lib/filedWithYou";
 import type { FiledWith } from "@/lib/i485FiledWith";
 import type { OutlookSet } from "@/lib/monthAhead";
 import type { MonthFollowChoice } from "@/lib/monthFollow";
@@ -52,20 +53,6 @@ export interface InquiryRow {
    * every category of the form together (the I-140's): it's said of the form, never dated on this case.
    */
   median: { months: number; quarter: string; wholeForm?: boolean } | null;
-}
-
-/** How many of the people who filed in each month are decided now, by form ("64%"), and the day it was counted. */
-export interface FiledWithYou {
-  asOf: string;
-  forms: Readonly<Record<string, FiledForm>>;
-}
-
-export interface FiledForm {
-  shares: Readonly<Record<string, string>>;
-  /** A month's own page, with "{month}" in it. */
-  monthHref: string;
-  /** Where a field office's own line is estimated, for a form that has one. */
-  officesHref?: string;
 }
 
 /** What the page's own figures add to the posted rows, by form. */

@@ -107,6 +107,16 @@ describe("filling a case from our record", () => {
     expect(await stored(t, id)).toMatchObject({ employerName: "Old Co", positionTitle: "Analyst" });
   });
 
+  it("gives a certified case its certification day and the I-140's last day in the same minute", async () => {
+    mirror.live = [{ case_number: PERM, filing_date: "2025-01-05", current_status: "CERTIFIED", employer_name: "Acme Inc.", job_title: "Engineer" }];
+    mirror.file = [{ case_number: PERM, decision_date: "2026-08-24" }];
+    const { t, user } = await account();
+    const id = await user.mutation(api.cases.create, { caseNumber: PERM, caseStatus: "pwd", progressStatus: "working" });
+    await settle(t);
+    // Certified August 24, 2026: its last valid day is 179 days on.
+    expect(await stored(t, id)).toMatchObject({ eta9089CertificationDate: "2026-08-24", eta9089ExpirationDate: "2027-02-19", eta9089CertificationFrom: "dol" });
+  });
+
   it("counts what it would fill on saved cases, and changes none", async () => {
     const { t, user } = await account();
     const id = await user.mutation(api.cases.create, { caseNumber: PERM, caseStatus: "pwd", progressStatus: "working" });

@@ -10,7 +10,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { YearsCharts } from "@/components/uscis/YearsCharts";
 import { SECTION_TITLE } from "@/lib/pageTitle";
-import { missingWords, wholeYears, yearCount, yearName, yearsAnswer, yearsSentence, type CaseYears } from "@/lib/uscisYears";
+import { COUNT_CHANGED, decisionsOnly, missingWords, notSplit, wholeYears, yearCount, yearName, yearsAnswer, yearsSentence, type CaseYears } from "@/lib/uscisYears";
 
 export const YEARS_ID = "by-year";
 
@@ -23,6 +23,7 @@ export function YearsOfCases({
   subject,
   where,
   rowsHref,
+  form,
   row = false,
 }: {
   /** A page with two of these names them apart. */
@@ -42,8 +43,11 @@ export function YearsOfCases({
   rowsHref: string;
   /** It follows another closed part on a phone. */
   row?: boolean;
+  /** The form, where USCIS once counted it another way. */
+  form?: string;
 }) {
   const rows = years.years;
+  const recounted = COUNT_CHANGED[form ?? ""];
   const last = wholeYears(years).at(-1);
   if (!last) return null;
   const sentence = yearsSentence(years, forms, subject);
@@ -51,6 +55,8 @@ export function YearsOfCases({
   const answer = yearsAnswer(years, forms, subject)?.a;
   const gaps = rows.filter((y) => y.missing.length > 0);
   const { running } = years;
+  // The first year counted the new way, where the years before it are counted another.
+  const changed = decisionsOnly(years) && rows.some((y) => y.approved !== null) ? rows.find(notSplit) : undefined;
   return (
     <PhonePart row={row} title={title} line={line}>
       <section id={id} className="mt-12 scroll-mt-24 max-sm:mt-4" aria-labelledby={`${id}-h`}>
@@ -70,11 +76,21 @@ export function YearsOfCases({
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
           Fiscal years run from October to September. Tap a column for its figures.
         </p>{" "}
-        <YearsCharts rows={rows} forms={forms} where={where} />{" "}
+        {changed ? (
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>{`USCIS stopped giving approvals and denials for ${forms}, and its counts from ${yearName(changed)} on are much higher than before, so the years before aren't comparable.`}</KeepWhole>
+          </p>
+        ) : null}{" "}
+        {recounted ? (
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>{`${recounted.why}.`}</KeepWhole>
+          </p>
+        ) : null}{" "}
+        <YearsCharts rows={rows} forms={forms} where={where} narrowWhy={recounted?.denials ? "USCIS counted denials another way" : undefined} />{" "}
         {running ? (
           <p className="mt-4 max-w-3xl text-base leading-relaxed">
             <KeepWhole>
-              {`FY${running.fy} so far (${running.quarters} of 4 quarters): ${yearCount(running.received)} received, ${yearCount(running.approved)} approved, ${yearCount(running.denied)} denied.`}
+              {`FY${running.fy} so far (${running.quarters} of 4 quarters): ${yearCount(running.received)} received, ${notSplit(running) ? `${yearCount(running.completed)} decided` : `${yearCount(running.approved)} approved, ${yearCount(running.denied)} denied`}.`}
             </KeepWhole>
           </p>
         ) : null}{" "}

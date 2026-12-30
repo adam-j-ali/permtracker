@@ -11,6 +11,29 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.40.0",
+    date: "2026-12-30",
+    changes: [
+      "A new record list, layoff-two-years: employers that filed PERM applications within two years of a WARN layoff notice, by state and region.",
+    ],
+  },
+  {
+    version: "1.39.0",
+    date: "2026-12-30",
+    changes: [
+      "A decided PERM case that was mailed to DOL now gives the day it was filed, from DOL's case status service. DOL's quarterly file gives the day it was typed in, up to ten months later. daysToDecision counts from the filing day.",
+    ],
+  },
+  {
+    version: "1.38.0",
+    date: "2026-12-30",
+    changes: [
+      "Three new date calculations, each a POST with a JSON body because it describes one person: POST /dates/asylum_clock (the asylum work permit clock), POST /dates/unlawful_presence (the 3 and 10-year bars) and POST /dates/job_change (what a layoff or a move does to a green card case). Assistants get them from calculate_date.",
+      "A new endpoint, /lookup/form: which USCIS form to file, one question at a time. No key needed. Assistants get it from look_up, what=uscis_form.",
+      "Two new record lists, layoff-years and layoff-employers: what employers answered to the layoff question on their PERM applications.",
+    ],
+  },
+  {
     version: "1.37.0",
     date: "2026-12-30",
     changes: [

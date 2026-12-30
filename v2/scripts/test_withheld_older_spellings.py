@@ -28,10 +28,11 @@ import build_firm_programs as bfp  # noqa: E402
 import build_firm_ranks as bfr  # noqa: E402
 import ingest_perm_history as iph  # noqa: E402
 import lca_history_rollups as lhr  # noqa: E402
-from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
+from entity_identity import SpacedKeyMap, by_printed_name, entity_key  # noqa: E402
+from ingest_perm_disclosure import merge_entities, trade_joins  # noqa: E402
 from lib_db import dicts_of  # noqa: E402
 from lib_sqlite_shim import SqliteTurso  # noqa: E402
-from lib_withheld import Matcher, env_entries, matcher_for, parse  # noqa: E402
+from lib_withheld import Matcher, env_entries, matcher_for, parse, without_crossing_joins  # noqa: E402
 
 FAILURES: list[str] = []
 
@@ -68,6 +69,77 @@ for name in ["Example Law Partners", "Exemplary Law Group", "Quiet Immigration G
 check("an employer entry never matches a firm", Matcher(parse("example-co|Example Law Group PLLC|Employer||1", "employer"),
                                                         "firm").page_for(name="Example Law Group PLLC") is None)
 check("no list, no match", not Matcher(None, "firm") and Matcher(None, "firm").page_for(name="Example Law Group") is None)
+
+print("a trade name is never joined across a withheld name (Rule F)")
+HELD = Matcher(parse("pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1", "employer"), "employer")
+
+
+def parsed(names: dict[str, int]) -> dict:
+    """The parser's employer payload for these spellings."""
+    bucket = {n: {"name": n, "certified": c, "denied": 0, "withdrawn": 0, "days": [100] * c, "wages": [],
+                  "state": ""} for n, c in names.items()}
+    row = lambda d: {"name": d["name"], "total": d["certified"], "certified": d["certified"], "denied": 0}  # noqa: E731
+    on: dict[str, str] = {}
+    off: dict[str, str] = {}
+    joined = merge_entities(bucket, lambda x: x["name"], "employer", on)
+    apart = merge_entities(bucket, lambda x: x["name"], "employer", off, trade=False)
+    return {"topEmployers": [row(d) for d in joined], "keyAliases": {"employer": on},
+            "tradeJoins": trade_joins(joined, apart, off, row)}
+
+
+def loaded(names: dict[str, int], lists: Matcher = HELD) -> list[tuple[str, int]]:
+    got, _ = without_crossing_joins(parsed(names), lists)
+    return sorted((r["name"], r["total"]) for r in got["topEmployers"])
+
+
+OWN, ITS_DBA = "Pellucid Orchard Farms LLC", "Pellucid Orchard Farms LLC dba Sunny Fruit"
+OTHER = {"Sunny Fruit Inc.": 10, "Sunny Fruit Inc. dba Pellucid Orchard Farms": 20}
+check("the parser joins by the public rules alone", parsed(OTHER)["topEmployers"][0]["total"] == 30)
+check("its own trade-name spelling stays joined", loaded({OWN: 30, ITS_DBA: 5}) == [(OWN, 35)])
+check("a withheld page is never named by the trade-name spelling", loaded({OWN: 5, ITS_DBA: 30}) == [(OWN, 5), (ITS_DBA, 30)],
+      str(loaded({OWN: 5, ITS_DBA: 30})))
+check("another employer's page never takes a withheld trade name's cases",
+      loaded(OTHER) == sorted(OTHER.items()), str(loaded(OTHER)))
+back, _ = without_crossing_joins(parsed(OTHER), HELD)
+check("and the alias goes with the join", back["keyAliases"]["employer"] == {})
+check("a join no list touches stays", loaded({"Acme Corp": 4, "Acme Corp dba Zed": 2}) == [("Acme Corp", 6)])
+try:
+    without_crossing_joins(parsed({"Acme Corp": 4, "Acme Corp dba Zed": 2}), Matcher(None, "employer"))
+    stopped = ""
+except ValueError as exc:
+    stopped = str(exc)
+check("without the lists the load stops, naming no one", "1 trade-name joins" in stopped and "Acme" not in stopped, stopped)
+pages = {entity_key("Sunny Fruit Inc."): "sunny-fruit-inc"}
+FILED = "Sunny Fruit Inc. dba Pellucid Orchard Farms"
+check("a row filed under a withheld trade name never reaches the other page",
+      by_printed_name(pages, FILED, HELD) is None and by_printed_name(pages, FILED, None) is None
+      and by_printed_name(pages, FILED, Matcher(None, "employer")) is None)
+check("while a plain trade name still does", by_printed_name(pages, "Sunny Fruit Inc. dba Zed", HELD) == "sunny-fruit-inc")
+slugs = {s: {"names": Counter({n: 1}), "programs": Counter({"lca": c}), "first": None, "last": None}
+         for s, n, c in [("sunny-fruit-inc", "Sunny Fruit Inc.", 2),
+                         ("sunny-fruit-dba-pellucid", "Sunny Fruit (dba Pellucid Orchard Farms)", 9),
+                         ("pellucid-orchard-farms-llc", OWN, 1), ("pellucid-dba-sunny", ITS_DBA, 8)]}
+rows, index_rows, _ = bem.plan(slugs, {"perm": {}, "alias": {}, "live": {}, "published": {}}, HELD)
+page_of = {r[0]: r[1] for r in rows}
+check("the program files keep them apart too", page_of["sunny-fruit-dba-pellucid"] != page_of["sunny-fruit-inc"],
+      str(page_of))
+check("a withheld page keeps its listed address, and the trade spelling's leads to it",
+      page_of["pellucid-dba-sunny"] == page_of["pellucid-orchard-farms-llc"] == "pellucid-orchard-farms-llc",
+      str(page_of))
+check("and is named without the trade name", [r[1] for r in index_rows if r[0] == "pellucid-orchard-farms-llc"] == [OWN],
+      str(index_rows))
+unknown = {r[0]: r[1] for r in bem.plan(slugs, {"perm": {}, "alias": {}, "live": {}, "published": {}})[0]}
+check("without the lists the program files join no trade name", len(set(unknown.values())) == 4, str(unknown))
+retired = {"perm": {"sunny-fruit-inc": ("Sunny Fruit Inc.", "sunny fruit", 9)},
+           "alias": {"sunny-fruit-dba-pellucid": "sunny-fruit-inc"}, "live": {}, "published": {}}
+kept = {r[0]: r[1] for r in bem.plan(slugs, retired, HELD)[0]}
+check("a retired address of a withheld trade name leads to no one else's page",
+      kept["sunny-fruit-dba-pellucid"] != "sunny-fruit-inc", str(kept))
+
+print("a list is known by its own setting")
+FIRMS_ONLY = {"WITHHELD_FIRMS": "example-law|Example Law|Law firm||1||"}
+check("the firms' list alone leaves the employers' unknown",
+      not matcher_for(None, "employer", FIRMS_ONLY).known and matcher_for(None, "firm", FIRMS_ONLY).known)
 
 print("where a builder finds the lists")
 with tempfile.TemporaryDirectory() as tmp:

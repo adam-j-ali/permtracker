@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import { type SentryBuildOptions, withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
@@ -14,6 +15,9 @@ const RETIRED_LANGUAGE_PAGES = ["/perm-case-status", "/perm-case-alerts", "/emai
  */
 const RECEIPT_NUMBER = "[A-Za-z]{3}[0-9]{10}";
 const LOOKUP_NUMBER = `[A-Za-z]{1,2}(?:-[A-Za-z])?-[0-9]{3}-[0-9]{5}-[0-9]{6}|[A-Za-z]-[0-9]{5}-[0-9]{5}|${RECEIPT_NUMBER}`;
+
+/** The forms people share by name alone. */
+const SHORT_FORMS = ["n-400", "i-485", "i-130", "i-140", "i-765", "i-131", "i-751", "i-90", "i-129", "i-129f", "i-539", "i-589", "n-600"] as const;
 
 /** Occupation pages that answered at a "-2" address until a rebuild gave each its own name back. */
 const OCCUPATION_SECOND_SLUGS = [
@@ -177,6 +181,8 @@ const nextConfig: NextConfig = {
   // runs them before every push. Every other build still checks.
   typescript: { ignoreBuildErrors: process.env.BUILD_SKIPS_TYPECHECK === "1" },
   output: "standalone",
+  // Next's own page cache with each rendered page packed into one file (page-cache.cjs says why). A dev copy keeps Next's.
+  ...(process.env.NODE_ENV === "production" ? { cacheHandler: path.join(process.cwd(), "page-cache.cjs") } : {}),
   deploymentId: process.env.DEPLOYMENT_ID || undefined,
   /*
    * Prerender budget per page, up from the 60s default. A degraded database
@@ -362,6 +368,19 @@ const nextConfig: NextConfig = {
       // it takes, because a site arguing its numbers are checkable does not
       // get to drop the list of times they were not.
       { source: "/corrections", destination: "/changelog/corrections", permanent: true },
+      // Short addresses people type or paste: a form's own name, with or without its hyphen. The N-400's opens on the
+      // page that says when one's own field office gets there.
+      ...SHORT_FORMS.flatMap((form) =>
+        [form, form.replace("-", "")].map((name) => ({ source: `/${name}`, destination: form === "n-400" ? "/n400-by-field-office" : `/uscis-processing-times/${form}`, permanent: true })),
+      ),
+      { source: "/perm", destination: "/perm-queue", permanent: true },
+      // A shared link cut at its hyphen.
+      { source: "/perm-", destination: "/perm-queue", permanent: true },
+      { source: "/pwd", destination: "/pwd-cases", permanent: true },
+      { source: "/support", destination: "/contact", permanent: true },
+      { source: "/consulates", destination: "/consular-posts", permanent: true },
+      { source: "/uscis-field-offices", destination: "/i485-by-field-office", permanent: true },
+      { source: "/h1b-employers/metro/:metro", destination: "/h1b-employers", permanent: true },
       // An update post renamed for what it now says.
       { source: "/changelog/a-picture-on-every-page", destination: "/changelog/green-card-wait-by-category", permanent: true },
       // The films of Oct 2026, under the names search engines and open tabs still hold (src/lib/constants/films.ts).
@@ -468,7 +487,8 @@ const nextConfig: NextConfig = {
       // A case number or receipt written into the address instead of the lookup's box: the lookup, on that number.
       { source: `/uscis-case-status/:receipt(${RECEIPT_NUMBER})`, destination: "/uscis-case-status?receipt=:receipt", permanent: true },
       { source: `/case/:number(${LOOKUP_NUMBER})`, destination: "/perm-case-status?case=:number", permanent: true },
-      { source: `/perm-cases/:number(${LOOKUP_NUMBER})`, destination: "/perm-case-status?case=:number", permanent: true },
+      { source: `/:list(perm-cases|perm|pwd|pwd-case|lca)/:number(${LOOKUP_NUMBER})`, destination: "/perm-case-status?case=:number", permanent: true },
+      { source: `/uscis-receipt/:number(${RECEIPT_NUMBER})`, destination: "/uscis-case-status?receipt=:number", permanent: true },
       // A form's name glued onto a lookup's address in a message ("permtracker.app/uscis-case-statusI-765"): the lookup.
       // Named pages only: Next matches these patterns without regard to case, so a rule over every path would cut the
       // end off a slug that happens to end in letters, a dash and digits.

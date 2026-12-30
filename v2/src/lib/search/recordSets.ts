@@ -36,6 +36,8 @@ import { ANNUAL_REPORT_DOC } from "@/lib/uscisAnnualReport";
 import { SIV_DOC } from "@/lib/siv";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
+import { LAYOFF_DOC, LAYOFF_PATH } from "@/lib/layoffDisclosures";
+import { TWO_YEARS_DOC } from "@/lib/layoffTwoYears";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
@@ -153,7 +155,7 @@ const H1B_RANKS: RecordSet = {
     count("lcas", "Certified H-1B LCAs", { bands: [1, 100, 1000, 10_000] }),
     count("positions", "Positions the LCAs cover"),
     count("transfers", "Positions marked change of employer"),
-    count("senior", "LCAs at wage level III or IV"),
+    count("senior", "LCAs naming wage level III or IV"),
     count("leveled", "LCAs with a wage level"),
     { key: "wage_median", label: "Median yearly wage", kind: "number", sql: "wage_median", unit: "dollars", bands: WAGE_BANDS },
     count("uscis_appr", "USCIS H-1B approvals", { bands: [0, 1, 100, 1000, 10_000] }),
@@ -886,7 +888,7 @@ const FORM_QUARTERS: RecordSet = {
   lead: ["form", "quarter_end", "received", "pending"],
   time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
-    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does.",
+    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does. Since FY2022 the I-918's median is to a first review (the bona fide determination), not a decision. I-589 denials include referrals to an immigration judge only from the report for FY2020's third quarter, and I-730 counts take in cases decided overseas from FY2026.",
 };
 
 /** USCIS's net backlog by form and the frontlog of unopened applications, each quarter (`uscis_net_backlog`). */
@@ -2833,6 +2835,129 @@ const DOL_YEARLY: RecordSet = {
     "From DOL's Selected Statistics, one sheet per program and fiscal year, rounded as DOL prints them. Where DOL's quarters don't add up to its year's applications received, the year's figure is shown as printed.",
 };
 
+/**
+ * What employers answered to Form 9089's layoff question, by fiscal year and, for the newest one, by employer
+ * (perm_docs, scripts/build_layoff_disclosures.py after each PERM load), as /perm-layoff-disclosures shows them.
+ */
+const LAYOFF_OUTCOMES = [
+  ["certified", "certified"],
+  ["denied", "denied"],
+  ["withdrawn", "withdrawn"],
+] as const;
+const LAYOFF_YEARS_FROM =
+  "(SELECT json_extract(y.value, '$.fy') AS fy, json_extract(y.value, '$.from') AS first_decision, " +
+  "json_extract(y.value, '$.through') AS through, json_extract(y.value, '$.cases') AS cases, " +
+  "json_extract(y.value, '$.answered') AS answered, json_extract(y.value, '$.yes') AS yes, " +
+  (["yes", "no"] as const)
+    .flatMap((a) => LAYOFF_OUTCOMES.map(([o]) => `json_extract(y.value, '$.${a}Outcomes.${o}') AS ${a}_${o}`))
+    .join(", ") +
+  ` FROM perm_docs AS d, json_each(d.json, '$.years') AS y WHERE d.key = '${LAYOFF_DOC}') AS layoff_years`;
+const LAYOFF_SOURCE =
+  "From DOL's PERM disclosure files, which print each decided application's answer to Form 9089's layoff question (Section G, Item 12) as Y or N. A blank answer is counted as unanswered, never as no. \"Decided through\" is the last decision day DOL's newest file holds for the year.";
+
+const LAYOFF_YEARS: RecordSet = {
+  key: "layoff-years",
+  label: "PERM layoff answers by year",
+  one: "fiscal year",
+  many: "fiscal years",
+  shelf: DOL_FIGURES,
+  table: "perm_docs",
+  from: LAYOFF_YEARS_FROM,
+  fields: [
+    { key: "fy", label: "Fiscal year decided", kind: "choice", sql: "fy", numeric: true, firstYear: 2016 },
+    { key: "first_decision", label: "Decided from", kind: "date", sql: "first_decision" },
+    { key: "through", label: "Decided through", kind: "date", sql: "through" },
+    count("cases", "Applications decided"),
+    count("answered", "Answered the question"),
+    count("yes", "Said yes to a layoff"),
+    ...(["yes", "no"] as const).flatMap((a) =>
+      LAYOFF_OUTCOMES.map(([o, words]) => count(`${a}_${o}`, `Said ${a}, ${words}`)),
+    ),
+  ],
+  title: "fy",
+  rowLink: { path: LAYOFF_PATH },
+  tie: ["fy"],
+  sort: { key: "fy", dir: "desc" },
+  lead: ["answered", "yes", "through"],
+  source: LAYOFF_SOURCE,
+};
+
+const LAYOFF_EMPLOYERS_FROM =
+  "(SELECT json_extract(d.json, '$.newestFy') AS fy, json_extract(d.json, '$.newestThrough') AS through, " +
+  "json_extract(r.value, '$.name') AS name, json_extract(r.value, '$.slug') AS slug, " +
+  "json_extract(r.value, '$.yes') AS yes, json_extract(r.value, '$.answered') AS answered, " +
+  "json_extract(r.value, '$.certified') AS certified " +
+  `FROM perm_docs AS d, json_each(d.json, '$.employers') AS r WHERE d.key = '${LAYOFF_DOC}') AS layoff_employers`;
+
+const LAYOFF_EMPLOYERS: RecordSet = {
+  key: "layoff-employers",
+  label: "Employers that said yes to a layoff",
+  one: "employer",
+  many: "employers",
+  shelf: DOL_FIGURES,
+  family: "employer",
+  table: "perm_docs",
+  from: LAYOFF_EMPLOYERS_FROM,
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    { key: "fy", label: "Fiscal year decided", kind: "choice", sql: "fy", numeric: true, firstYear: 2016 },
+    { key: "through", label: "Decided through", kind: "date", sql: "through" },
+    count("yes", "Applications that said yes", { bands: [1, 2, 10, 100] }),
+    count("answered", "Applications that answered", { bands: COUNT_BANDS }),
+    count("certified", "Of the yeses, certified"),
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug" },
+  tie: ["name", "slug"],
+  sort: { key: "yes", dir: "desc" },
+  lead: ["yes", "answered", "certified"],
+  source: `${LAYOFF_SOURCE} The employers that said yes at least once in DOL's newest decided fiscal year, each spelling counted on its page.`,
+};
+
+/**
+ * Each area's employers that filed PERM within two years of a layoff notice (perm_docs,
+ * scripts/build_layoff_two_years.py after every notice load), as /layoffs shows them. A row is the doc's array:
+ * [slug, name, applications, within, notices, jobs, first, latest].
+ */
+const TWO_YEAR_FROM =
+  "(SELECT json_extract(a.value, '$.label') AS area, json_extract(a.value, '$.kind') AS area_kind, " +
+  "json_extract(r.value, '$[0]') AS slug, json_extract(r.value, '$[1]') AS name, " +
+  "json_extract(r.value, '$[2]') AS applications, json_extract(r.value, '$[3]') AS within_two_years, " +
+  "json_extract(r.value, '$[4]') AS notices, json_extract(r.value, '$[5]') AS jobs, " +
+  "json_extract(r.value, '$[6]') AS first_notice, json_extract(r.value, '$[7]') AS latest_notice " +
+  `FROM perm_docs AS d, json_each(d.json, '$.areas') AS a, json_each(a.value, '$.rows') AS r WHERE d.key = '${TWO_YEARS_DOC}') AS two_years`;
+
+const TWO_YEAR_KINDS = { all: "Every state counted", region: "Region", state: "State", metro: "Metro area" } as const;
+
+const LAYOFF_TWO_YEARS: RecordSet = {
+  key: "layoff-two-years",
+  label: "PERM filings within two years of a layoff notice",
+  one: "employer in an area",
+  many: "employers by area",
+  shelf: DOL_FIGURES,
+  family: "employer",
+  table: "perm_docs",
+  from: TWO_YEAR_FROM,
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    { key: "area", label: "State or region", kind: "text", sql: "area" },
+    { key: "area_kind", label: "Kind of area", kind: "choice", sql: "area_kind", choices: TWO_YEAR_KINDS },
+    count("within_two_years", "Applications within two years", { bands: [1, 2, 10, 100] }),
+    count("applications", "Applications counted", { bands: COUNT_BANDS }),
+    count("notices", "Layoff notices"),
+    count("jobs", "Jobs in the notices"),
+    { key: "first_notice", label: "First notice", kind: "date", sql: "first_notice", stored: "either" },
+    { key: "latest_notice", label: "Latest notice", kind: "date", sql: "latest_notice", stored: "either" },
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug" },
+  tie: ["area", "name", "slug"],
+  sort: { key: "within_two_years", dir: "desc" },
+  lead: ["within_two_years", "applications", "area"],
+  source:
+    "Decided PERM applications filed since October 2024 whose employer had filed a WARN layoff notice in the same state or area in the 730 days before the filing. An application is counted only where its state's list of notices covers those days. A notice rarely lists job titles and small layoffs file none, so this isn't a count of applications DOL's proposed two-year bar would stop.",
+};
+
 /** Who USCIS's approved H-1B petitions were for, a row per year, kind and name (perm_docs, scripts/ingest_uscis_h1b_reports.py). */
 const H1B_WHO_KINDS = { country: "Country of birth", education: "Highest degree", occupation: "Kind of job", age: "Age" } as const;
 const H1B_DOC_YEARS = (list: string) =>
@@ -3783,6 +3908,8 @@ const REPORTED_CASES: RecordSet = {
   pending: [
     "listed", "kind", "category_code", "country", "office_name", "post_name", "found_in",
     "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry",
+    "i140_noid_issued", "i485_noid_issued", "card_made", "ead_round", "h4_ead_round", "i765_rfe_issued", "i765_rfe_answered",
+    "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued", "i129f_rfe_answered",
   ],
   fields: [
     ...REPORTED_WHO,
@@ -3792,6 +3919,9 @@ const REPORTED_CASES: RecordSet = {
     { key: "i140", label: "I-140 outcome", kind: "choice", sql: "i140_decision", choices: DECISION_WORDS },
     { key: "i485", label: "I-485 outcome", kind: "choice", sql: "i485_decision", choices: DECISION_WORDS },
     { key: "consular", label: "Consulate outcome", kind: "choice", sql: "consular_outcome", choices: CONSULATE_OUTCOMES },
+    ...(
+      [["ead_round", "I-485 work permit"], ["h4_ead_round", "H-4 work permit"]] as const
+    ).map(([key, label]): RecordField => ({ key, label: `${label}: first or renewal`, kind: "choice", sql: key, choices: { first: "First", renewal: "Renewal" } })),
     { key: "visa_available", label: "Visa available now", kind: "choice", sql: "visa_available", numeric: true, choices: YES_NO },
     ...(
       [
@@ -3814,6 +3944,7 @@ const REPORTED_CASES: RecordSet = {
         ["i140_premium_on", "I-140 premium asked for"],
         ["i140_rfe_issued", "I-140 RFE issued"],
         ["i140_rfe_answered", "I-140 RFE answered"],
+        ["i140_noid_issued", "I-140 notice of intent to deny"],
         ["i140_decided", "I-140 decided"],
         ["i485_receipt", "I-485 filed"],
         ["biometrics", "Biometrics"],
@@ -3821,10 +3952,12 @@ const REPORTED_CASES: RecordSet = {
         ["ap", "Travel document approved"],
         ["i485_rfe_issued", "I-485 RFE issued"],
         ["i485_rfe_answered", "I-485 RFE answered"],
+        ["i485_noid_issued", "I-485 notice of intent to deny"],
         ["transfer", "Moved to a field office"],
         ["interview_scheduled", "Interview scheduled"],
         ["interview", "Interview"],
         ["i485_decided", "I-485 decided"],
+        ["card_made", "Card made"],
         ["card", "Card arrived"],
         ["nvc_case", "NVC case created"],
         ["nvc_complete", "NVC documents accepted"],
@@ -3849,6 +3982,12 @@ const REPORTED_CASES: RecordSet = {
         ["stem_card", "STEM OPT card arrived"],
         ["i539_filed", "I-539 filed"],
         ["i539_approved", "I-539 approved"],
+        ["i765_rfe_issued", "Work permit (I-765) RFE issued"],
+        ["i765_rfe_answered", "Work permit (I-765) RFE answered"],
+        ["n400_rfe_issued", "N-400 RFE issued"],
+        ["n400_rfe_answered", "N-400 RFE answered"],
+        ["i751_rfe_issued", "I-751 RFE issued"],
+        ["i129f_rfe_answered", "I-129F RFE answered"],
       ] as const
     ).map(([key, label]): RecordField => ({ key: `on_${key}`, label, kind: "date", sql: key })),
     { key: "heard", label: "Last heard from", kind: "date", sql: "as_of" },
@@ -4092,6 +4231,9 @@ export const RECORD_SETS: readonly RecordSet[] = [
   RECRUITMENT_MONTHS,
   DOL_TIMES,
   DOL_YEARLY,
+  LAYOFF_YEARS,
+  LAYOFF_EMPLOYERS,
+  LAYOFF_TWO_YEARS,
   H1B_WHO,
   H1B_YEARS,
   AEWR,

@@ -37,13 +37,14 @@ import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
+from entity_identity import SpacedKeyMap, by_printed_name, entity_key  # noqa: E402
 from lib_naics import naics_title, normalize_naics  # noqa: E402
+from lib_withheld import matcher_for  # noqa: E402
 from lib_recruitment import LEAD_BANDS, STEP_LABEL, case_papers, lead_band, step_starts, steps_of  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import canonical_soc  # noqa: E402
 from lib_db import (  # noqa: E402
-    ET, Database, add_missing_columns, cell, et_date, insert_rows, record_run, rows_of,
+    ET, Database, add_missing_columns, cell, dicts_of, et_date, insert_rows, record_run, rows_of,
     stamp_freshness, write_doc,
 )
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
@@ -129,6 +130,8 @@ def slug_maps(db: Database):
         # A name spelled with the gaps elsewhere still finds its page (Rule D).
         out[kind] = m if kind == "occupation" else SpacedKeyMap(m, weight=lambda v: v[1])
         log(f"  {kind:11s} {len(m):,} slugs")
+    # What a trade name's legal-name fallback asks (entity_identity.by_printed_name).
+    out["withheld"] = matcher_for(lambda sql, a: dicts_of(db.execute(sql, a)), "employer", log=log)
     return out
 
 
@@ -164,7 +167,7 @@ def build_live_recent(db: Database, maps) -> tuple[list[dict], str]:
     matched = 0
     for r in got:
         name = cell(r[4]) or ""
-        hit = emp.get(entity_key(name)) if name else None
+        hit = by_printed_name(emp, name, maps.get("withheld")) if name else None
         if hit is not None:
             matched += 1
         case = cell(r[0])
@@ -868,8 +871,7 @@ def build_pending(db: Database, maps) -> list[dict]:
     matched = unmatched = unmatched_pending = 0
     for r in totals:
         name = cell(r[0])
-        key = entity_key(name)
-        hit = emp.get(key)
+        hit = by_printed_name(emp, name, maps.get("withheld"))
         pend = int(cell(r[2]) or 0)
         if hit is None:
             unmatched += 1
@@ -885,7 +887,7 @@ def build_pending(db: Database, maps) -> list[dict]:
             d["oldest"] = oldest
 
     for r in stages:
-        hit = emp.get(entity_key(cell(r[0])))
+        hit = by_printed_name(emp, cell(r[0]), maps.get("withheld"))
         if hit is None:
             continue
         d = acc.get(hit[0])
@@ -1001,7 +1003,8 @@ def build_facets(db: Database, maps, cache) -> list[list]:
         cert = 1 if st == "certified" else 0
         den = 1 if st == "denied" else 0
 
-        e = emp.get(entity_key(r["employer_name"])) if r.get("employer_name") else None
+        e = (by_printed_name(emp, r["employer_name"], maps.get("withheld"))
+             if r.get("employer_name") else None)
         a = att.get(entity_key(r["attorney_name"])) if r.get("attorney_name") else None
         code = canonical_soc(r.get("soc_code"))
         o = occ.get(code) if code else None

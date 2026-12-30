@@ -16,7 +16,7 @@ interface Props {
 
 export default function CaseDetailPage({ params }: Props) {
   return (
-    <CaseCorpus page="cases/[id]/page">
+    <CaseCorpus page="cases/[id]/page" stream>
       <ViewTransition update="none">
         <CaseDetailPageClient params={params} />
       </ViewTransition>

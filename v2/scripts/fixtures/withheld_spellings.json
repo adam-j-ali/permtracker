@@ -1,10 +1,27 @@
 {
   "about": "Made-up entries and cases, never a real name. `cells`: what the read layer's masker (convex/lib/withheldNames.ts) takes a firm's or an employer's printed name or slug for, held to one answer by scripts/test_withhold.py (lib_withheld.MaskRule) and src/lib/privacy/__tests__/withheld.test.ts. `rows`: the master search's case index; `refreshed` is what withhold.py's refresh writes from `settings` over those rows (scripts/test_withhold.py), and src/app/api/search/__tests__/withheld-looser-spellings.test.ts searches them under both.",
   "settings": {
-    "WITHHELD_EMPLOYERS": "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1||;j-q-vantreight|J. Q. Vantreight|Private household employer||3||",
+    "WITHHELD_EMPLOYERS": "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1||;j-q-vantreight|J. Q. Vantreight|Private household employer||3||;solutions-quay|Solutions|Employer||4||;lotus|Lotus|Employer||5||;quillfeather-law-group|Quillfeather Law Group|Employer||6||;tamsin-brightwater-us|Tamsin Brightwater (US)|Employer||7||",
     "WITHHELD_FIRMS": "harrowgate-lumen-law|Harrowgate Lumen Law|Law firm||2||"
   },
   "cells": [
+    {"kind": "employer", "text": "sunny-fruit-dba-pellucid-orchard-farms", "masked": true},
+    {"kind": "employer", "text": "pellucid-orchard-farms-dba-sunny-fruit", "masked": true},
+    {"kind": "employer", "text": "sunny-fruit-d-b-a-pellucid-orchard-farms", "masked": true},
+    {"kind": "employer", "text": "sunny-fruit-dba-pellucid-orchard-supply", "masked": false},
+    {"kind": "employer", "text": "Quillfeather Law Group dba Sunny Fruit", "masked": true},
+    {"kind": "employer", "text": "Quillfeather Law Group (dba Sunny Fruit)", "masked": true},
+    {"kind": "employer", "text": "Solutions dba Sunny Fruit", "masked": true},
+    {"kind": "employer", "text": "Lotus, LLC DBA: Sunny Inn", "masked": true},
+    {"kind": "employer", "text": "Pellucid Orchard Farms dba Sunny Fruit Holdings LLC", "masked": true},
+    {"kind": "employer", "text": "Pellucid Orchard Farms, doing business as Sunny Fruit", "masked": true},
+    {"kind": "employer", "text": "Pellucid Orchard Farms (US)", "masked": true},
+    {"kind": "employer", "text": "Tamsin Brightwater US Inc", "masked": true},
+    {"kind": "employer", "text": "Tamsin Brightwater", "masked": true},
+    {"kind": "employer", "text": "Sunny Fruit dba Pellucid Orchard Farms", "masked": true},
+    {"kind": "employer", "text": "Sunny Fruit LLC (a/k/a Pellucid Orchard Farms)", "masked": true},
+    {"kind": "employer", "text": "Sunny Fruit dba Pellucid Orchard Supply", "masked": false},
+    {"kind": "employer", "text": "Sunny Fruit dba Zed", "masked": false},
     { "kind": "firm", "text": "Harrowgate Lumen Law", "masked": true },
     { "kind": "firm", "text": "HARROWGATE LUMEN LAW, LLP", "masked": true },
     { "kind": "firm", "text": "Harrowgate Lumen Law P.L.L.C.", "masked": true },
@@ -56,7 +73,7 @@
     { "table": "lca_search", "program": "lca", "case_number": "I-200-26310-000008", "status_group": "approved", "filed_on": "2026-05-08", "employer": "Zed Labs", "employer_slug": "zed-labs", "firm": "Harrowgate-Lumen Law LLP", "firm_slug": null, "sources": "file" }
   ],
   "refreshed": {
-    "WITHHELD_EMPLOYERS": "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1|pellucid-orchard-farms-l-l-c|PELLUCID ORCHARD FARMS, L.L.C.;j-q-vantreight|J. Q. Vantreight|Private household employer||3||J Q VANTREIGHT",
+    "WITHHELD_EMPLOYERS": "pellucid-orchard-farms-llc|Pellucid Orchard Farms LLC|Employer||1|pellucid-orchard-farms-l-l-c|PELLUCID ORCHARD FARMS, L.L.C.;j-q-vantreight|J. Q. Vantreight|Private household employer||3||J Q VANTREIGHT;solutions-quay|Solutions|Employer||4||;lotus|Lotus|Employer||5||;quillfeather-law-group|Quillfeather Law Group|Employer||6||;tamsin-brightwater-us|Tamsin Brightwater (US)|Employer||7||",
     "WITHHELD_FIRMS": "harrowgate-lumen-law|Harrowgate Lumen Law|Law firm||2|harrowgate-lumen-law-p-l-l-c|HARROWGATE  LUMEN LAW^Harrowgate Lumen Law P.L.L.C.^HARROWGATE LUMEN LAW, LLP^Harrowgate-Lumen Law LLP"
   }
 }

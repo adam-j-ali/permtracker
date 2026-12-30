@@ -376,13 +376,12 @@ def env_entries(env: dict | None = None, path: str = SERVER_ENV) -> list[Entry] 
     return parse_env(found) if found else None
 
 
-def _keys(text: str) -> set[str]:
-    """A spelling's entity keys, whole and spaceless (entity_identity.program_key, the key the builders join a
-    spelling to a page by), each long enough to identify someone."""
-    from entity_identity import program_key  # standard library only
-    k = program_key(text)
-    tight = k.replace(" ", "")
-    return {k, "~" + tight} if len(tight) >= MIN_KEY else set()
+def _keys(text: str, trade: bool = True) -> list[str]:
+    """A spelling's entity keys, whole and spaceless (entity_identity.masker_keys, which also reads a trade name),
+    each long enough to identify someone. `trade` is off for an entry's own names."""
+    from entity_identity import masker_keys  # standard library only
+    return [key for k in masker_keys(text, trade) if len(k.replace(" ", "")) >= MIN_KEY
+            for key in (k, "~" + k.replace(" ", ""))]
 
 
 class Matcher:
@@ -405,11 +404,11 @@ class Matcher:
         for e in self.entries:
             for s in e.all_slugs():
                 self._slug.setdefault(s.lower(), e)
-                for k in _keys(s.replace("-", " ")):
+                for k in _keys(s.replace("-", " "), trade=False):
                     self._key.setdefault(k, e)
             for n in e.all_names():
                 self._name.setdefault(_squash(n).lower(), e)
-                for k in _keys(n):
+                for k in _keys(n, trade=False):
                     self._key.setdefault(k, e)
         for alias, target in (aliases or {}).items():
             e = self._slug.get(str(target).lower())
@@ -455,16 +454,17 @@ class Matcher:
 def matcher_for(q: Query | None, kind: str, env: dict | None = None, path: str = SERVER_ENV,
                 log: Callable[[str], None] | None = None) -> Matcher:
     """The matcher a builder uses: the settings (env_entries) and, when `q` is given, the aliases and page-map
-    spellings that point at an entry's slugs. Without the settings it matches nothing and `log` hears one line
-    that names no one; the site still masks every spelling it knows (convex/lib/withheldNames.ts)."""
+    spellings that point at an entry's slugs. Without this kind's own setting (an empty one is none, whatever the
+    other holds) it matches nothing, isn't `known`, and `log` hears one line that names no one; the site still masks
+    every spelling it knows (convex/lib/withheldNames.ts)."""
     entries = env_entries(env, path)
-    if entries is None:
+    mine = [e for e in entries or [] if e.kind == kind]
+    if not mine:
         if log:
-            log("withheld: the lists aren't set here, so no older spelling is folded onto a withheld page")
+            log(f"withheld: the {kind} list isn't set here, so no older spelling is folded onto a withheld page")
         return Matcher(None, kind)
-    mine = [e for e in entries if e.kind == kind]
     aliases: dict[str, str] = {}
-    if q is not None and mine:
+    if q is not None:
         slugs = sorted({s for e in mine for s in e.all_slugs()})
         marks = _marks(len(slugs))
         for r in _quiet(q, f"SELECT slug, target_slug FROM perm_entity_alias WHERE kind = ? AND target_slug IN ({marks})",
@@ -473,6 +473,39 @@ def matcher_for(q: Query | None, kind: str, env: dict | None = None, path: str =
         for r in _quiet(q, f"SELECT source_slug, page_slug FROM {PAGE_MAP[kind]} WHERE page_slug IN ({marks})", slugs):
             aliases[str(r["source_slug"])] = str(r["page_slug"])
     return Matcher(entries, kind, aliases)
+
+
+def without_crossing_joins(payload: dict, employers: Matcher) -> tuple[dict, int]:
+    """The parser's payload with every Rule F join that crosses a withheld name taken back, and how many were.
+
+    A join crosses when its spellings, their legal names and the page they join don't all give the lists' one
+    answer, or when a withheld entity's page would be named by a trade-name spelling. Its spellings then keep the
+    pages they have without the rule (`tradeJoins`, ingest_perm_disclosure.trade_joins). The parser's output is
+    public, so the check is here, where the lists are. Raises ValueError when there are joins and no lists: unknown
+    isn't empty.
+    """
+    from entity_identity import legal_name  # standard library only
+    from lib_slugs import slugify
+    groups = payload.get("tradeJoins") or []
+    if groups and not employers.known:
+        raise ValueError(f"the withheld lists aren't set, so {len(groups):,} trade-name joins can't be checked")
+
+    def crosses(group: dict) -> bool:
+        held = {employers.page_for(name=n) for s in group["spellings"] for n in (s, legal_name(s))}
+        held |= {employers.page_for(name=n, slug=slugify(n)) for n in group["joined"]}
+        return len(held) > 1 or (None not in held and any(legal_name(n) != n for n in group["joined"]))
+
+    back = [g for g in groups if crosses(g)]
+    if not back:
+        return payload, 0
+    gone = {n for g in back for n in g["joined"]}
+    keys = {k for g in back for k in g["keys"]}
+    aliases = {k: v for k, v in payload["keyAliases"]["employer"].items() if k not in keys}
+    for g in back:
+        aliases.update(g["aliases"])
+    rows = [r for r in payload["topEmployers"] if r["name"] not in gone] + [r for g in back for r in g["apart"]]
+    return {**payload, "topEmployers": rows,
+            "keyAliases": {**payload["keyAliases"], "employer": aliases}}, len(back)
 
 
 # ---------------------------------------------------------------------------
@@ -656,8 +689,10 @@ class MaskRule:
     """
 
     def __init__(self, entries: Iterable[Entry], kind: str):
-        from entity_identity import program_key  # standard library only
-        self._program_key = program_key
+        from entity_identity import TRADE_WORDS, masker_keys, unslug  # standard library only
+        self._unslug = unslug
+        self._masker_keys = masker_keys
+        self._trade_words = TRADE_WORDS
         self.entries = [e for e in entries if e.kind == kind]
         self._slug: dict[str, Entry] = {}
         self._name: dict[str, Entry] = {}
@@ -685,13 +720,13 @@ class MaskRule:
             self._starts.add(k.split(" ")[0])
 
     def _add_entity(self, text: str, e: Entry) -> None:
-        k = self._program_key(text)
-        tight = k.replace(" ", "")
-        if len(tight) < MIN_KEY:
-            return
-        self._entity.setdefault(k, e)
-        self._tight.setdefault(tight, e)
-        self._tight_starts.add(tight[:4])
+        for k in self._masker_keys(text, trade=False):
+            tight = k.replace(" ", "")
+            if len(tight) < MIN_KEY:
+                continue
+            self._entity.setdefault(k, e)
+            self._tight.setdefault(tight, e)
+            self._tight_starts.add(tight[:4])
 
     def entry_for(self, value: str | None) -> Entry | None:
         """The entry the masker takes this text for, or None."""
@@ -711,21 +746,25 @@ class MaskRule:
             if e is not None:
                 return e
         flat = _NOT_ALNUM.sub("", lower)
-        if flat[:4] not in self._tight_starts and not (flat.startswith("the") and flat[3:7] in self._tight_starts):
+        if (flat[:4] not in self._tight_starts and not (flat.startswith("the") and flat[3:7] in self._tight_starts)
+                and not self._trade_words.search(self._unslug(value))):
             return None
-        k = self._program_key(value)
-        return self._entity.get(k) or self._tight.get(k.replace(" ", ""))
+        for k in self._masker_keys(value):
+            e = self._entity.get(k) or self._tight.get(k.replace(" ", ""))
+            if e is not None:
+                return e
+        return None
 
 
 def mask_keys(e: Entry) -> set[str]:
     """The keys the masker joins a looser spelling to the entry by (MaskRule): each name's and slug's name key and
     entity key, those long enough to join anything (MIN_KEY)."""
-    from entity_identity import program_key  # standard library only
+    from entity_identity import masker_keys  # standard library only
     got: set[str] = set()
     for s in e.all_slugs():
-        got.update((name_key(s), program_key(s.replace("-", " "))))
+        got.update((name_key(s), *masker_keys(s.replace("-", " "), trade=False)))
     for n in e.all_names():
-        got.update((name_key(n), program_key(n)))
+        got.update((name_key(n), *masker_keys(n, trade=False)))
     return {k for k in got if len(k.replace(" ", "")) >= MIN_KEY}
 
 

@@ -176,10 +176,10 @@ export const getUscisFormRows = cache(async (form: string): Promise<FormQuarterR
  */
 export const getUscisFormYears = cache(async (form: string): Promise<CaseYears> => {
   const list = await rows<Record<string, unknown>>(
-    "SELECT fy, quarter, title, received, approved, denied, pending FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter",
+    "SELECT fy, quarter, title, received, approved, denied, completed, pending FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter",
     [form],
   );
-  return caseYears(list.map((r) => ({ ...yearCounts(r), line: String(r.title) })));
+  return caseYears(list.map((r) => ({ ...yearCounts(r), line: String(r.title) })), form);
 });
 
 function yearCounts(r: Record<string, unknown>): QuarterCounts {
@@ -189,6 +189,7 @@ function yearCounts(r: Record<string, unknown>): QuarterCounts {
     received: num(r.received),
     approved: num(r.approved),
     denied: num(r.denied),
+    completed: num(r.completed),
     pending: num(r.pending),
   };
 }
@@ -405,9 +406,9 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
   const list = await rows<Record<string, unknown>>(
     `SELECT fy, quarter, quarter_end, source_file, all_received, all_approved, all_denied, all_pending
        FROM ${table}
-      WHERE code = ? AND fy >= ?
+      WHERE code = ?
       ORDER BY fy, quarter`,
-    [code, PAGES_FROM_FY],
+    [code],
   );
   return {
     newest: { fy: Number(head.fy), quarter: Number(head.quarter) },

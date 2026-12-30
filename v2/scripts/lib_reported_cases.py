@@ -50,11 +50,13 @@ DATE_FIELDS = (
     # PERM.
     "perm_filed", "perm_audit", "perm_rfi", "perm_rfi_answered", "perm_decided", "priority_date",
     # The I-140, and the day premium processing was asked for when it came after filing.
-    "i140_receipt", "i140_premium_on", "i140_rfe_issued", "i140_rfe_answered", "i140_decided",
+    "i140_receipt", "i140_premium_on", "i140_rfe_issued", "i140_rfe_answered", "i140_noid_issued", "i140_decided",
     # Adjustment at a USCIS office.
-    "i485_receipt", "biometrics", "ead", "ap", "i485_rfe_issued", "i485_rfe_answered", "transfer",
+    "i485_receipt", "biometrics", "ead", "ap", "i485_rfe_issued", "i485_rfe_answered", "i485_noid_issued", "transfer",
     # The day USCIS scheduled the interview or sent its notice (kept since Dec 22 2026), then the interview itself.
-    "interview_scheduled", "interview", "i485_decided", "card",
+    "interview_scheduled", "interview", "i485_decided",
+    # The day the card was made (ordered or produced), apart from the day it came in the mail.
+    "card_made", "card",
     # Or the consular path.
     "nvc_welcome", "nvc_fees_paid", "ds260_submitted", "nvc_complete", "consular_scheduled", "consular_interview",
     # After the consulate's interview: the 221(g) (its reason in `hold_reason`), the documents it asked for sent, the
@@ -66,7 +68,9 @@ DATE_FIELDS = (
     "i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved", "stem_card",
     "i539_filed", "i539_approved",
     # A relative's petition's own evidence request, a fiancé(e)'s I-129F and an O-1 petition.
-    "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_rfe", "i129f_approved", "o1_filed", "o1_approved",
+    "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_rfe", "i129f_rfe_answered", "i129f_approved", "o1_filed", "o1_approved",
+    # The evidence requests on a work permit, citizenship and the removal of conditions: sent, and answered.
+    "i765_rfe_issued", "i765_rfe_answered", "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued",
     # After the green card: the conditions removed, and citizenship to the oath.
     "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied",
     "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
@@ -86,7 +90,8 @@ DATE_FIELDS = (
 # permits, and an I-539 that isn't an H-4's (its kind in `i539_kind`). A person who gave only these has no green card
 # case to list or count (`on_the_road`).
 PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
-               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_rfe", "i129f_approved", "o1_filed", "o1_approved",
+               "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_rfe", "i129f_rfe_answered", "i129f_approved", "o1_filed", "o1_approved",
+               "i765_rfe_issued", "i765_rfe_answered", "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued",
                "i751_filed", "i751_biometrics", "i751_interview", "i751_approved", "i751_denied",
                "n400_filed", "n400_biometrics", "n400_interview", "n400_approved", "n400_denied", "n400_oath",
                "i821_filed", "i821_biometrics", "i821_approved", "i821d_filed", "i821d_biometrics", "i821d_approved",
@@ -120,6 +125,8 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 "hold_reason",
                 # Whether a DACA request was the first one or a renewal.
                 "i821d_round",
+                # Whether the work permit given was a first one or a renewal: the I-485's and the H-4's.
+                "ead_round", "h4_ead_round",
                 *STATUS_ROUNDS)
 # USCIS reused earlier biometrics or took none; an interview it waived, or one a shared timeline says was held and gives no day for.
 STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("held", "waived")}
@@ -144,7 +151,8 @@ FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 # And what only a TPS or DACA timeline shared on its own gives (convex/lib/formTimeline.ts), read by that form's figures alone.
 STATUS_FORM_DATES = ("i821_rfe", "i821_denied", "i821d_rfe", "i821d_denied", "i821d_ead")
 # Another USCIS form shared on its own (scripts/data/other_forms.json): which one, its visa class, premium and days.
-OTHER_FORM_DATES = ("form_filed", "form_biometrics", "form_rfe", "form_interview", "form_approved", "form_denied")
+OTHER_FORM_DATES = ("form_filed", "form_biometrics", "form_rfe", "form_rfe_answered", "form_interview", "form_approved",
+                    "form_denied")
 # What a post about one form shared on its own holds (lib_post_dates.own_form), stored as it is read.
 POST_FORM_FIELDS = ("form_code", "form_class", *OTHER_FORM_DATES)
 FIGURE_FIELDS = ("interview_told", "i140_noid_end", "i485_noid_end", "consulate", "held_status", "held_rfe", "priority_given",
@@ -285,7 +293,7 @@ def check_record(r: dict) -> None:
         raise ValueError(f"i539_kind must be one of {I539_KINDS}, got {r['i539_kind']!r}")
     if r.get("tps_country") is not None and not re.fullmatch(r"[A-Z]{2}", str(r["tps_country"])):
         raise ValueError("tps_country must be a two-letter country code")
-    for f in (*STATUS_ROUNDS, "i821_round", "i821d_round"):
+    for f in (*STATUS_ROUNDS, "i821_round", "i821d_round", "ead_round", "h4_ead_round"):
         if r.get(f) is not None and r[f] not in EAD_ROUNDS:
             raise ValueError(f"{f} must be one of {EAD_ROUNDS}, got {r[f]!r}")
     for f, allowed in STEP_NOTES.items():

@@ -33,6 +33,15 @@ function Heading({ opening = false, onClick }: { opening?: boolean; onClick?: ()
   );
 }
 
+/** The share form for a page that opens it from a button of its own: fetched when it's drawn. */
+export function LazyShareTimeline(props: ComponentProps<typeof ShareTimeline>) {
+  return (
+    <Suspense fallback={<p role="status" className="text-base">Opening the form&hellip;</p>}>
+      <ShareTimeline {...props} />
+    </Suspense>
+  );
+}
+
 /**
  * The share form where a page is about something else: its heading alone until it's wanted, so the page doesn't carry the
  * form's script (about 50 KB) for the readers who never reach it. The script loads as the heading nears the screen; the form

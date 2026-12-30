@@ -37,6 +37,8 @@ export const USCIS_SAMPLE_PAGES = [
   "/tools/i140-trends",
   "/tools/i485-queue-position",
   "/tools/uscis-case-inquiry",
+  // Whether a pasted case's wait is normal, against everyone who filed the same month.
+  "/uscis-account-reader",
   "/uscis-processing-times",
   "/uscis-service-centers",
   "/visa-bulletin",

@@ -68,7 +68,7 @@ describe("JobDescriptionCard", () => {
     const onSave = vi.fn().mockRejectedValue(new Error("Server Error"));
     render(<JobDescriptionCard caseData={caseData({ jobDescription: "Old." })} jobDescProps={{ onSave, onClear: vi.fn() }} />);
     await userEvent.click(screen.getByRole("button", { name: "Edit the job description" }));
-    const box = screen.getByLabelText("Job description");
+    const box = await screen.findByLabelText("Job description");
     await userEvent.clear(box);
     await userEvent.type(box, "New words.");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -80,7 +80,7 @@ describe("JobDescriptionCard", () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<JobDescriptionCard caseData={caseData({ jobDescription: "Old." })} jobDescProps={{ onSave, onClear: vi.fn() }} />);
     await userEvent.click(screen.getByRole("button", { name: "Edit the job description" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
     // The description's title follows the case's position title, so none of its own is stored.
     expect(onSave).toHaveBeenCalledWith("", "Old.", undefined);
     await waitFor(() => expect(screen.queryByLabelText("Job description")).toBeNull());

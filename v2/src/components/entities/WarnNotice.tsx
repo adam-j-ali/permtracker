@@ -4,6 +4,8 @@ import type { WarnNotice as Notice } from "@/lib/db/warn";
 import { neutralPageEntry } from "@/lib/privacy/withheld";
 import { FILED_CAVEAT, filedLine, filedThroughLine, type WarnFiled } from "@/lib/warnFiled";
 import { warnDate, warnStateName } from "@/lib/warnStates";
+import { TWO_YEARS_PATH } from "@/lib/layoffTwoYears";
+import { formatInt } from "@/lib/format";
 
 /**
  * A sponsor's WARN notices, on its own page. One line per filing as the
@@ -26,6 +28,7 @@ export function WarnNoticeBand({
   level = 2,
   className = "mt-8",
   filed,
+  twoYears,
 }: {
   /** The page's own slug (src/lib/privacy/withheld.ts). */
   slug: string;
@@ -33,6 +36,8 @@ export function WarnNoticeBand({
   pageName: string;
   /** PERM cases filed since each notice; an employer it doesn't hold says nothing. */
   filed?: WarnFiled | null;
+  /** The employer's applications, and those filed within two years of a notice; absent when it isn't in that count. */
+  twoYears?: { applications: number; within: number } | null;
   /** 3 inside a page part that has its own heading. */
   level?: 2 | 3;
   className?: string;
@@ -55,6 +60,14 @@ export function WarnNoticeBand({
       </p>{" "}
       {filed && counts ? (
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">{`${FILED_CAVEAT} ${filedThroughLine(filed.through)}`}</p>
+      ) : null}{" "}
+      {twoYears ? (
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed">
+          {`${formatInt(twoYears.within)} of its ${formatInt(twoYears.applications)} PERM applications we can check came within two years of a notice in the same state: those filed since October 2024 and decided, in a state whose list of notices goes back far enough.`}{" "}
+          <Link href={TWO_YEARS_PATH} className="link">
+            Who files after a layoff
+          </Link>
+        </p>
       ) : null}{" "}
       <ul className="mt-4 divide-y divide-border/40 border-t border-border/40">
         <WarnNoticeItems rows={rows} counts={counts} linked={!neutralPageEntry("employer", slug)} />

@@ -86,7 +86,7 @@ describe("one way to share a timeline", () => {
       "src/components/tools/UscisAccountReader.tsx",
       "src/components/cases/detail/CaseTimelineShare.tsx",
     ];
-    const forms = matching(/<ShareTimeline(?:OnTap)?\b/);
+    const forms = matching(/<(?:Lazy)?ShareTimeline(?:OnTap)?\b/);
     for (const path of entryPoints) expect(forms, path).toContain(path);
     // The pages about one USCIS form ask through one part.
     const aboutAForm = matching(/<ShareFormDates\b/);

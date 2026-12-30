@@ -10,6 +10,10 @@
  * blank one is counted as unanswered, never as no.
  */
 
+/** The key perm_docs holds them under. */
+export const LAYOFF_DOC = "layoff_disclosures";
+export const LAYOFF_PATH = "/perm-layoff-disclosures";
+
 export interface LayoffOutcomes {
   certified: number;
   denied: number;

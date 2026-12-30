@@ -97,7 +97,7 @@ from xml.etree.ElementTree import iterparse
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_perm_disclosure as ipd  # noqa: E402
 from build_entity_detail import FACET_ROWS, city_key, city_labels, industry_label  # noqa: E402
-from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
+from entity_identity import SpacedKeyMap, by_printed_name, entity_key  # noqa: E402
 from lib_address_names import printed_employer, printed_firm  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
 from lib_recruitment import recruitment_fields  # noqa: E402
@@ -646,7 +646,7 @@ def write_years(db, folded: dict[tuple[str, int], list[int]], fys: list[int],
     return len(changed)
 
 
-def employer_slug_for(name: str | None, emp: dict[str, str]) -> str:
+def employer_slug_for(name: str | None, emp: dict[str, str], withheld: Matcher | None = None) -> str:
     """The employer's page slug when it has one, else its own name slugified.
 
     The case search finds an employer by slug prefix, so a row with no slug
@@ -656,7 +656,7 @@ def employer_slug_for(name: str | None, emp: dict[str, str]) -> str:
     """
     if not name:
         return ""
-    return emp.get(entity_key(name)) or slugify(name)
+    return by_printed_name(emp, name, withheld) or slugify(name)
 
 
 def firm_slug_for(name: str | None, att: dict[str, str], pages: frozenset[str] | set[str],
@@ -687,10 +687,10 @@ def firm_slug_for(name: str | None, att: dict[str, str], pages: frozenset[str] |
 
 
 def row_tuple(r: dict, emp: dict[str, str], att: dict[str, str], pages: frozenset[str] | None = None,
-              withheld: Matcher | None = None) -> tuple:
+              withheld: Matcher | None = None, employers: Matcher | None = None) -> tuple:
     e, a = r["employerName"], r["attorneyName"]
     return (r["caseNumber"], r["status"], r["receivedDate"], r["decisionDate"], r["days"],
-            r["fiscalYear"], e or None, employer_slug_for(e, emp),
+            r["fiscalYear"], e or None, employer_slug_for(e, emp, employers),
             r["state"], r["jobTitle"], r["socCode"], r["socTitle"], a or None,
             firm_slug_for(a, att, frozenset(dict.values(att)) if pages is None else pages, withheld),
             r["wage"], r["naics"], r["worksiteCity"],
@@ -733,13 +733,14 @@ def stored_fingerprints(db, fy: int) -> dict[str, tuple[str, tuple[str, ...]]]:
         after = str(rs[-1][0])
 
 
-def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None) -> int:
+def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None,
+                employers: Matcher | None = None) -> int:
     """New or changed rows whole; rows whose only change is in the fields after CORE
     by a narrow UPDATE."""
     by_fy: dict[int, list[tuple]] = defaultdict(list)
     pages = frozenset(dict.values(att))
     for r in rows:
-        by_fy[int(r["fiscalYear"])].append(row_tuple(r, emp, att, pages, withheld))
+        by_fy[int(r["fiscalYear"])].append(row_tuple(r, emp, att, pages, withheld, employers))
     written = 0
     for fy, tuples in by_fy.items():
         have = stored_fingerprints(db, fy)
@@ -1828,6 +1829,8 @@ def main() -> int:
     loaded = doc.setdefault("files", {})
     emp, att = slug_maps(db) if db else ({}, {})
     withheld = withheld_firms(db) if db else Matcher(None, "firm")
+    employers = (matcher_for(lambda sql, args: dicts_of(db.execute(sql, args)), "employer", log=log)
+                 if db else Matcher(None, "employer"))
     seen: set[str] = set()
     failures: list[str] = []
     wrote_years = wrote_cases = 0
@@ -1869,7 +1872,7 @@ def main() -> int:
         wrote_years += write_years(db, folded, sorted(by_fy))
         wrote_years += write_country_years(db, got["countries"],
                                            sorted({y for (_, y) in got["countries"]}))
-        wrote_cases += write_cases(db, got["rows"], emp, att, withheld)
+        wrote_cases += write_cases(db, got["rows"], emp, att, withheld, employers)
         loaded[name] = {"fy": fy, "cases": got["kept"], "caseRows": len(got["rows"]),
                         "matchedShare": match["matchedShare"], "resolved": got["resolved"],
                         "loadedAt": today_et().isoformat()}

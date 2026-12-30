@@ -967,9 +967,20 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "Our sample of USCIS cases",
     says: passage(
-      "Someone with a key to our API, or an AI assistant connected with one, can ask the same about one receipt number at a time.",
+      "Someone with a key to our API, or an AI assistant connected with a key or to an account, can ask the same about one receipt number at a time.",
       "We don't keep the number asked about, and asking doesn't add it to our sample.",
       400,
+    ),
+  },
+  {
+    name: "CONNECTOR_SIGN_IN_OPEN (an AI app connected to an account)",
+    // Set in Convex's environment (convex/lib/connectorOpen.ts), so the text stays whatever it says.
+    on: true,
+    heading: "API Keys",
+    says: passage(
+      "If you connect an AI app to your account, such as ChatGPT or Claude, we keep which app it is and when you connected it.",
+      "The record goes when you remove the app in Settings, after 60 days without use, or when you delete your account",
+      600,
     ),
   },
   {

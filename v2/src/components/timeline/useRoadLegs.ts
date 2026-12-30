@@ -102,7 +102,7 @@ export function useRoadLegs(caseData: Record<string, unknown>, today: string, { 
   const glance = pathGlance(path, today);
   const hereKey = hereKeyOf(path, glance.here?.index);
   const colorOf = (key: string): string => stepColor(path, key, hereKey);
-  const { figures } = useStepFigures(!timeline, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis);
+  const { figures } = useStepFigures(!timeline, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis, caseData);
   const usualOf = (s: PathStep): StepUsual | null =>
     timeline || ownForm || (s.state !== "now" && s.state !== "ahead") || !USUAL_ID[s.key] || (s.key === "petition" && caseData.caseBasis === "family")
       ? null

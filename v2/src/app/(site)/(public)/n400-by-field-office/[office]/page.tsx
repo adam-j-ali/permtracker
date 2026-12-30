@@ -23,7 +23,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
-import { LineGrowth } from "@/components/uscis/N400Compare";
+import { LineGrowth, LineMonths } from "@/components/uscis/N400Compare";
 import { N400LineTool } from "@/components/uscis/N400LineTool";
 import { N400Months, openMonths } from "@/components/uscis/N400Months";
 import { N400Replays } from "@/components/uscis/N400Replays";
@@ -40,10 +40,10 @@ import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters, getOfficeCaseYears } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
-import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
+import { approvalPaceWords, officeFormHere, perWorkday, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { replay, type LineReplay } from "@/lib/n400Line";
+import { officeMonthly, replay, type LineReplay } from "@/lib/n400Line";
 import { countryMonths, countsFor, N400_CIVILIAN, newFilerLines, officeQuarters, officeWaits } from "@/lib/n400Offices";
 import { filedMonthWords, growthWords, postedN400Words, rankWords } from "@/lib/n400Words";
 import { withSocialCard } from "@/lib/socialCard";
@@ -111,6 +111,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
   const middle = middleOf(postedRows.map((r) => r.posted!));
   const change = yearChange(history);
   const here = quarters ? officeFormHere(quarters) : null;
+  const approving = here && quarters ? approvalPaceWords(here.now, quarters.rows) : null;
 
   const postedDay = posted ? (longDate(posted.published) ?? posted.published) : "";
   const postedWords = own ? postedN400Words(own.posted!, office.name, postedDay) : null;
@@ -158,6 +159,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
           },
         ]
       : []),
+    ...(approving ? [{ q: `How many N-400s does USCIS approve in ${office.name}?`, a: approving }] : []),
     ...(growth ? [{ q: `Is the N-400 line in ${office.name} getting longer?`, a: `${growth}${ranked ? ` ${ranked}` : ""}` }] : []),
     {
       q: "Why three speeds and not one date?",
@@ -237,7 +239,8 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
               </>
             ) : null}
           </p>{" "}
-          <LineGrowth line={now} place={place} />
+          <LineGrowth line={now} place={place} />{" "}
+          <LineMonths months={officeMonthly(mine, country)} line={now} place={place} />
         </section>
       ) : null}{" "}
 
@@ -269,7 +272,7 @@ export default async function N400OfficePage({ params }: { params: Promise<{ off
       ) : null}{" "}
 
       {here || quarters === null ? (
-        <PhonePart row title="This office's counts" line={here && here.now.pending !== null ? `${formatInt(here.now.pending)} waiting on ${longDate(here.now.quarterEnd)}.` : undefined}>
+        <PhonePart row title="This office's counts" line={here && here.now.pending !== null ? `${formatInt(here.now.pending)} waiting on ${longDate(here.now.quarterEnd)}${here.now.approved ? `, ${perWorkday(here.now.approved, here.now.quarterEnd)} approved` : ""}.` : undefined}>
           <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <OfficeFormSection
               id="counts"

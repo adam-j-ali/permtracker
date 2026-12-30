@@ -45,7 +45,7 @@ describe("DolNumberFinder", () => {
     const onPick = vi.fn();
     render(<DolNumberFinder program="perm" day="2026-01-30" onPick={onPick} />);
     fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
-    fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
+    fireEvent.change(await screen.findByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     const use = await screen.findByRole("button", { name: "Use this number: G-100-26030-000123" });
     // Opened on the section's day, the day alone is read first (Dec 9 2026), then the employer on it. The employer's
     // read waits out the box's typing pause, which runs late on a busy machine: 5 seconds, not waitFor's default 1.
@@ -69,7 +69,7 @@ describe("DolNumberFinder", () => {
     render(<DolNumberFinder program="pwd" day={undefined} onPick={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
     expect(asked).toEqual([]);
-    fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
+    fireEvent.change(await screen.findByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     await waitFor(() => expect(asked).toEqual(["/api/find-case?program=pwd&employer=acme"]));
     expect(screen.queryByText(/Pick the filing date/)).toBeNull();
   });

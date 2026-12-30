@@ -37,7 +37,10 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
-import { CSPA_FIELDS, DATE_CALCULATION_NAMES, TRIPS_MAX_LENGTH } from "./dateCalculations";
+import { HEARINGS_MAX_LENGTH } from "./checkCalculations";
+import { DATE_CALCULATIONS, DATE_CALCULATION_NAMES, TRIPS_MAX_LENGTH } from "./dateCalculations";
+import type { PersonalCalculation } from "./personalDates";
+import { STEP_MAX } from "./formReads";
 import { API_CHANGES } from "./changes";
 import { errorAnchor, errorsWithStatus } from "./errors";
 import {
@@ -81,7 +84,7 @@ import {
 } from "./figureSchemas";
 import { receiptLookupOpen } from "./receiptLookupOpen";
 import { SAMPLE_RECEIPT_META, SAMPLE_RECEIPT_STATUS } from "./receiptStatusWords";
-import { SANDBOX_SOURCE, sandboxAnswer, sandboxCspaAge, sandboxCase } from "./sandbox";
+import { SANDBOX_SOURCE, sandboxAnswer, sandboxDates, sandboxCase } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import {
   CaseSchema,
@@ -91,6 +94,7 @@ import {
   EntitySchema,
   EntitySearchSchema,
   AnswerLookupSchema,
+  UscisFormStepSchema,
   EstimateSchema,
   ExportSchema,
   HealthSchema,
@@ -216,11 +220,25 @@ function sample(pathAndQuery: string, params: Record<string, string> = {}): { ex
 }
 
 const CSPA_SAMPLE = { birthDate: "2006-03-10", category: "EB2", country: "india", priorityDate: "2014-05-01", petitionFiled: "2015-02-01", petitionApproved: "2015-08-01", childFiled: "no" };
-const CspaAgeBody = z.object(Object.fromEntries(CSPA_FIELDS.map((name) => [name, z.string().optional()])));
-function cspaSample() {
-  const r = sandboxCspaAge((name) => (CSPA_SAMPLE as Record<string, string>)[name] ?? "");
-  if (!r.ok) throw new Error("openapi: the sandbox has no sample for cspa_age");
-  return { example: r.data, meta: r.meta };
+const ASYLUM_SAMPLE = { filed: "2026-06-01" };
+const PRESENCE_SAMPLE = { cameIn: "dated", from: "2025-03-02", left: "no", noneOfThese: "yes" };
+const JOB_SAMPLE = { stage: "i140-approved", i140Approved: "180-plus", withdrawn: "no", i485: "none", status: "h1b", reason: "laid-off", newJob: "none-yet" };
+
+/** A POST calculation's body and the sandbox's answer to its sample. */
+function personal(calculation: PersonalCalculation, sample: Record<string, string>, description: string) {
+  const r = sandboxDates(calculation, (name) => sample[name] ?? "");
+  if (!r.ok) throw new Error(`openapi: the sandbox has no sample for ${calculation}`);
+  const schema = z.object(Object.fromEntries(DATE_CALCULATIONS[calculation].takes.map((name) => [name, z.string().optional()])));
+  return {
+    tag: "Timing" as const,
+    path: `/dates/${calculation}`,
+    method: "POST" as const,
+    example: `/dates/${calculation}`,
+    counted: true,
+    sandboxOwn: true,
+    body: { description, schema, example: sample },
+    response: { schema: DateAnswerSchema, schemaName: "DateAnswer", example: r.data, meta: r.meta },
+  };
 }
 
 /** The batch's example: a pending case, the same number again, and a number the sandbox doesn't hold. */
@@ -1001,7 +1019,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     path: "/dates/{calculation}",
     summary: "Work out a filing date or deadline from your dates",
     description:
-      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), days in the US against the N-400's rules from trips abroad (citizenship_trips), a work permit's automatic extension (work_permit_extension) or the next annual asylum fee (annual_asylum_fee). A child's age under the Child Status Protection Act (cspa_age) takes a date of birth, so it's sent as a POST to /dates/cspa_age. Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
+      "A date worked out from the dates you send, by the same rule as the site's calculator: the PERM filing window (perm_filing), a wage determination's validity (pwd_validity), the answer to an audit letter (perm_audit) or a USCIS request for evidence (uscis_rfe), F-1 cap-gap (cap_gap), the I-751 window (i751_window), green card renewal (green_card_renewal), the earliest N-400 day (citizenship_early_filing), days in the US against the N-400's rules from trips abroad (citizenship_trips), a work permit's automatic extension (work_permit_extension), or the next annual asylum fee (annual_asylum_fee). Four more describe one person, so over the REST API each is a POST with a JSON body and never a query string: the asylum work permit clock (asylum_clock), unlawful presence and the 3 and 10-year bars (unlawful_presence), what changing jobs or a layoff does to a green card case (job_change) and a child's age under the Child Status Protection Act (cspa_age). Each answer names its rules and isn't legal advice. Nothing is saved. The H-1B six-year limit is /uscis/h1b-limit.",
     example: "/dates/pwd_validity?determined=2026-03-10",
     params: [
       { name: "calculation", in: "path", required: true, description: "Which date to work out.", enum: [...DATE_CALCULATION_NAMES], example: "pwd_validity" },
@@ -1015,7 +1033,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "mailed", in: "query", required: false, apiOnly: true, description: "yes if USCIS mailed the notice, no if it posted it to the online account, for uscis_rfe.", example: "yes", enum: ["yes", "no"] },
       { name: "requestedStart", in: "query", required: false, apiOnly: true, description: "The H-1B start date the petition asks for, for cap_gap.", example: "2027-10-01", format: "date" },
       { name: "approvedStart", in: "query", required: false, apiOnly: true, description: "The approved petition's start date, for cap_gap.", example: "2027-10-01", format: "date" },
-      { name: "filed", in: "query", required: false, apiOnly: true, description: "The day the H-1B petition was filed (cap_gap) or the day USCIS received the I-589 (annual_asylum_fee).", example: "2027-04-15", format: "date" },
+      { name: "filed", in: "query", required: false, apiOnly: true, description: "The day the H-1B petition was filed (cap_gap) or the day USCIS or the court received the I-589 (annual_asylum_fee).", example: "2027-04-15", format: "date" },
       { name: "optEnds", in: "query", required: false, apiOnly: true, description: "The last day of the OPT work authorization, for cap_gap.", example: "2027-06-30", format: "date" },
       { name: "cardExpires", in: "query", required: false, apiOnly: true, description: "The date printed on the card: the conditional green card (i751_window), green card (green_card_renewal) or work permit (work_permit_extension).", example: "2027-06-30", format: "date" },
       { name: "residentSince", in: "query", required: false, apiOnly: true, description: "The Resident since date on the green card, for citizenship_early_filing.", example: "2022-03-10", format: "date" },
@@ -1036,13 +1054,9 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
   },
   {
     id: "calculateCspaAge",
-    tag: "Timing",
-    path: "/dates/cspa_age",
-    method: "POST",
     summary: "Work out whether a child still counts as under 21",
     description:
       "A child's age under the Child Status Protection Act for a parent's green card, from the dates on the family's notices and every visa bulletin held. It says which bulletin month it used, asks by name for anything the answer turns on, and isn't legal advice. A date of birth is among what it takes, so everything goes in a JSON body, never in the address. Nothing is saved.",
-    example: "/dates/cspa_age",
     params: [
       { name: "birthDate", in: "body", required: true, description: "The child's date of birth.", example: "2006-03-10", format: "date" },
       { name: "category", in: "body", required: true, description: "The green card line, like EB2 or F2A.", example: "EB2", maxLength: 8 },
@@ -1053,10 +1067,57 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       { name: "childFiled", in: "body", required: false, description: "The day the child filed the I-485 or DS-260 or paid the visa fee, or no. Needed once the petition is approved.", example: "no", maxLength: 10 },
       { name: "chart", in: "body", required: false, description: "Needed when the child filed before 2025-08-15: the chart USCIS named for filing that month.", example: "finalAction", enum: ["finalAction", "datesForFiling"] },
     ],
-    counted: true,
-    sandboxOwn: true,
-    body: { description: "The dates from the family's notices, and nothing else.", schema: CspaAgeBody, example: CSPA_SAMPLE },
-    response: { schema: DateAnswerSchema, schemaName: "DateAnswer", ...cspaSample() },
+    ...personal("cspa_age", CSPA_SAMPLE, "The dates from the family's notices, and nothing else."),
+  },
+  {
+    id: "calculateAsylumClock",
+    summary: "Count the asylum work permit clock",
+    description:
+      "The 180-day clock on a pending asylum application (8 CFR 208.7): when the work permit application can be filed, when a card can be issued and what stops the count, by the same rule as /tools/asylum-clock. Send filed, then either daysSoFar, stoppedAt, or for an immigration court case the hearings with decided and remanded. It isn't legal advice. It describes one person's case, so everything goes in a JSON body, never in the address. Nothing is saved.",
+    params: [
+      { name: "filed", in: "body", required: true, description: "The day USCIS or the court received the complete Form I-589.", example: "2026-06-01", format: "date" },
+      { name: "where", in: "body", required: false, description: "Where the I-589 was first filed. uscis when left out.", example: "uscis", enum: ["uscis", "court"] },
+      { name: "daysSoFar", in: "body", required: false, description: "The days on the clock as USCIS or the court gives them while it runs.", example: 90 },
+      { name: "stoppedAt", in: "body", required: false, description: "The days on the clock when it stopped.", example: 120 },
+      { name: "recommendedApproval", in: "body", required: false, description: "yes when USCIS sent a notice of recommended approval.", example: "no", enum: ["yes", "no"] },
+      { name: "hearings", in: "body", required: false, description: "Each court hearing as day:adjournment code, comma-separated, to count a court case from them.", example: "2025-06-01:02,2025-09-01:45", maxLength: HEARINGS_MAX_LENGTH },
+      { name: "decided", in: "body", required: false, description: "The day the immigration judge decided the case.", example: "2026-02-01", format: "date" },
+      { name: "remanded", in: "body", required: false, description: "The day a higher court sent the case back.", example: "2026-09-01", format: "date" },
+      { name: "cardExpires", in: "body", required: false, description: "The date printed on the work permit, to say when to renew it.", example: "2027-06-30", format: "date" },
+    ],
+    ...personal("asylum_clock", ASYLUM_SAMPLE, "The days and answers about one asylum application, each a string."),
+  },
+  {
+    id: "calculateUnlawfulPresence",
+    summary: "Count unlawful presence against the 3 and 10-year bars",
+    description:
+      "Days of unlawful presence and the 3 and 10-year bars (INA 212(a)(9)), by the same rule as /tools/unlawful-presence. It isn't legal advice. It describes one person's stay, so everything goes in a JSON body, never in the address. Nothing is saved.",
+    params: [
+      { name: "cameIn", in: "body", required: true, description: "How they last came in: dated (an I-94 with an end date), ds (D/S or none) or uninspected.", example: "dated", enum: ["dated", "ds", "uninspected"] },
+      { name: "from", in: "body", required: false, description: "The I-94's end date, or the day they came in without being inspected.", example: "2025-03-02", format: "date" },
+      { name: "left", in: "body", required: false, description: "The day they left the US, or no while still here.", example: "no", maxLength: 10 },
+      { name: "noneOfThese", in: "body", required: false, description: "yes when none of the facts that stop or move the count is true (the error message lists them), else no.", example: "yes", enum: ["yes", "no"] },
+    ],
+    ...personal("unlawful_presence", PRESENCE_SAMPLE, "How the person came in, the dates and the answers, each a string."),
+  },
+  {
+    id: "calculateJobChange",
+    summary: "Check what a job change or layoff does to a green card case",
+    description:
+      "What a layoff or a change of jobs does to an employment green card case (the priority date, the I-140, a pending I-485 and the grace period), by the same rules as /tools/job-change-check. It isn't legal advice. It describes one person's case, so everything goes in a JSON body, never in the address. Nothing is saved.",
+    params: [
+      { name: "stage", in: "body", required: true, description: "How far the green card case has gone with this employer.", example: "i140-approved", enum: ["none", "pwd", "perm-filed", "perm-certified", "i140-pending", "i140-approved", "i140-denied"] },
+      { name: "i140Approved", in: "body", required: false, description: "The I-140's approval date, or under-180 or 180-plus days ago.", example: "180-plus", maxLength: 10 },
+      { name: "withdrawn", in: "body", required: false, description: "Whether the employer withdrew the I-140.", example: "no", enum: ["no", "yes", "unsure"] },
+      { name: "withdrawnLate", in: "body", required: false, description: "Whether by then it had been approved 180 days or the I-485 pending 180 days.", example: "unsure", enum: ["no", "yes", "unsure"] },
+      { name: "i485", in: "body", required: false, description: "The I-485's state.", example: "none", enum: ["none", "pending", "denied"] },
+      { name: "i485Filed", in: "body", required: false, description: "The day USCIS received the I-485, or under-180 or 180-plus days ago.", example: "under-180", maxLength: 10 },
+      { name: "status", in: "body", required: true, description: "The status now: h1b, grace-other (L-1, O-1, TN, E or H-1B1), ead-only or other.", example: "h1b", enum: ["h1b", "grace-other", "ead-only", "other"] },
+      { name: "reason", in: "body", required: true, description: "Why the job is ending.", example: "laid-off", enum: ["laid-off", "choice"] },
+      { name: "lastDay", in: "body", required: false, description: "The last paid day of the job.", example: "2026-12-01", format: "date" },
+      { name: "newJob", in: "body", required: true, description: "What the new job is.", example: "same-similar", enum: ["same-similar", "different", "none-yet"] },
+    ],
+    ...personal("job_change", JOB_SAMPLE, "The stage of the case and the facts of the job change, each a string."),
   },
   {
     id: "searchGroups",
@@ -1426,6 +1487,32 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
       },
     },
     tool: { title: "Find the page that answers a question" },
+  },
+  {
+    id: "lookupUscisForm",
+    tag: "Lookups",
+    path: "/lookup/form",
+    summary: "Find which USCIS form to file",
+    description:
+      "Which USCIS form to file for a green card, work permit, travel, status, citizenship, asylum, TPS, DACA or an appeal, one question at a time, as /tools/which-uscis-form asks them. Start with step=goal, then send the step of the option that's theirs until a result comes: the form, who files it, its fee and USCIS's own page. It can't tell whether they qualify. No key, under the same shared limits as the employer lookup.",
+    example: "/lookup/form?step=goal",
+    params: [{ name: "step", in: "query", required: false, description: "goal to start, then the step of an option.", example: "goal", maxLength: STEP_MAX }],
+    counted: false,
+    keyless: true,
+    response: {
+      schema: UscisFormStepSchema,
+      schemaName: "UscisFormStep",
+      example: {
+        step: "work",
+        question: "Is your green card application (I-485) pending?",
+        options: [{ label: "Yes", step: "r-ead-485" }, { label: "No", step: "r-ead-other" }],
+        result: null,
+        limits: ["Whether you qualify. A form being the right one doesn't mean USCIS will approve it."],
+        read: "2026-12-26",
+      },
+      meta: { source: "USCIS's page or instructions for each form, and its fee schedule", asOf: "2026-12-26", url: "https://permtracker.app/tools/which-uscis-form" },
+    },
+    tool: { title: "Find which USCIS form to file" },
   },
   {
     id: "exportRecords",

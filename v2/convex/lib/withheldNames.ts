@@ -64,7 +64,7 @@
  */
 
 import { addressesIn, holdsAddress, printedEmployer } from "./addressNames";
-import { programKey } from "./entityKey";
+import { hasTradeName, maskerKeys } from "./entityKey";
 
 export type WithheldKind = "employer" | "firm";
 
@@ -426,7 +426,24 @@ const LIKE_OVER_CALL = /\)\s*(like|glob)\s*$/i;
 const LOWERED = /\blower\(\s*(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)\s*\)/gi;
 const BETWEEN = /\bbetween\s*$|\bbetween\s+\?\s+and\s*$/i;
 
+/**
+ * What `scan` found, kept by statement: it reads only the statement's own text, and a page asks some 40 of them on
+ * every build, each scanned again with a pattern or more per placeholder (2 to 3 ms of a 40 ms build). An IN list
+ * makes a new text for each length, so the store is bounded: full, it starts over.
+ */
+const scans = new Map<string, Scanned>();
+const SCANS_MAX = 2_000;
+
 function scan(sql: string): Scanned {
+  const held = scans.get(sql);
+  if (held) return held;
+  const found = readStatement(sql);
+  if (scans.size >= SCANS_MAX) scans.clear();
+  scans.set(sql, found);
+  return found;
+}
+
+function readStatement(sql: string): Scanned {
   const b = blank(sql);
   const positions: number[] = [];
   for (let i = 0; i < b.length; i++) {
@@ -852,15 +869,16 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
   // printed spelling to its page by, so an older spelling the list doesn't hold is still the entity's.
   const byEntity = new Map<string, WithheldEntry[]>();
   const byTight = new Map<string, WithheldEntry[]>();
-  /** The first four letters of every such key, so most cells never pay for `programKey`. */
+  /** The first four letters of every such key, so most cells never pay for `maskerKeys`. */
   const tightStarts = new Set<string>();
   const addEntityKey = (text: string, e: WithheldEntry) => {
-    const k = programKey(text);
-    const tight = k.replace(/ /g, "");
-    if (tight.length < MIN_KEY) return;
-    add(byEntity, k, e);
-    add(byTight, tight, e);
-    tightStarts.add(tight.slice(0, 4));
+    for (const k of maskerKeys(text, false)) {
+      const tight = k.replace(/ /g, "");
+      if (tight.length < MIN_KEY) continue;
+      add(byEntity, k, e);
+      add(byTight, tight, e);
+      tightStarts.add(tight.slice(0, 4));
+    }
   };
   for (const e of entries) {
     for (const s of e.slugs) addEntityKey(s.replace(/-/g, " "), e);
@@ -877,9 +895,13 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
   const entityHit = (value: string, lower: string, kinds: KindMask): WithheldEntry | null => {
     const flat = lower.replace(/[^a-z0-9]+/g, "");
     // "The Example Law Group" keys without its "the".
-    if (!tightStarts.has(flat.slice(0, 4)) && !(flat.startsWith("the") && tightStarts.has(flat.slice(3, 7)))) return null;
-    const k = programKey(value);
-    return pick(byEntity.get(k), kinds) ?? pick(byTight.get(k.replace(/ /g, "")), kinds);
+    const starts = tightStarts.has(flat.slice(0, 4)) || (flat.startsWith("the") && tightStarts.has(flat.slice(3, 7)));
+    if (!starts && !hasTradeName(value)) return null;
+    for (const k of maskerKeys(value)) {
+      const e = pick(byEntity.get(k), kinds) ?? pick(byTight.get(k.replace(/ /g, "")), kinds);
+      if (e) return e;
+    }
+    return null;
   };
 
   /**
