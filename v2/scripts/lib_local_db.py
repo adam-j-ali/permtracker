@@ -14,6 +14,7 @@ with the database's own words, as `Database.pipeline` raises it. A request kind 
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import sqlite3
 from typing import Callable
@@ -22,6 +23,8 @@ from lib_db import Database, lit, pipeline_home, typed_cell
 
 # Bounded so a build doesn't take the memory the machine's other work needs: 128 MB of page cache per file.
 CACHE_KIB = 131072
+# How long a read of a database file waits out a writer before sqld is asked instead.
+READ_BUSY_S = 5
 # Rows ANALYZE samples per index on the case index's file.
 ANALYSIS_LIMIT = 2000
 
@@ -84,6 +87,25 @@ def open_search_file(path: pathlib.Path | str) -> sqlite3.Connection:
     # ANALYZE reads a sample of each index (13 s for the whole index on the Mac), not all of it.
     conn.execute(f"PRAGMA analysis_limit={ANALYSIS_LIMIT}")
     return conn
+
+
+#: The databases' files open for reading, by path, each with the file's inode.
+_READERS: dict[str, tuple[int, sqlite3.Connection]] = {}
+
+
+def read_file(path: str, requests: list[dict]) -> dict:
+    """A read-only pipeline answered from a database file the server writes: opened read-only with `query_only`, so
+    nothing here can write it, and reopened when another file sits at the path (a restore, a rollback)."""
+    inode = os.stat(path).st_ino
+    held = _READERS.get(path)
+    if held is None or held[0] != inode:
+        if held:
+            held[1].close()
+        conn = sqlite3.connect(f"{pathlib.Path(path).resolve().as_uri()}?mode=ro", uri=True, isolation_level=None,
+                               timeout=READ_BUSY_S, check_same_thread=False)
+        conn.execute("PRAGMA query_only=1")
+        held = _READERS[path] = (inode, conn)
+    return run_pipeline(held[1], requests)
 
 
 class SearchFileLocked(RuntimeError):

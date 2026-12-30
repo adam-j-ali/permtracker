@@ -5,12 +5,15 @@ Run: python3 scripts/test_lib_local_db.py
 """
 from __future__ import annotations
 
+import os
 import pathlib
+import sqlite3
 import sys
 import tempfile
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_db import query_dicts, query_rows, run_stmts, stmt  # noqa: E402
+from lib_db import Database, query_dicts, query_rows, run_stmts, stmt  # noqa: E402
 from lib_local_db import LocalDatabase  # noqa: E402
 
 FAILS: list[str] = []
@@ -32,7 +35,37 @@ def raises(name: str, fn, needle: str) -> None:
     check(name, "no error", f"an error naming {needle!r}")
 
 
+def file_reads() -> None:
+    """On the server a read is answered from the database's file and a write still goes to sqld."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "data"
+        con = sqlite3.connect(path)
+        con.executescript("CREATE TABLE perm_cases (case_number TEXT, n INTEGER); INSERT INTO perm_cases VALUES ('a', 7)")
+        con.close()
+        env = {"DATABASE_URL": "http://sqld.invalid", "DATABASE_AUTH_TOKEN": "t", "DATABASE_LOCAL_PATH": str(path)}
+        sent: list[bytes] = []
+
+        def server(req, timeout):
+            sent.append(req.data)
+            raise AssertionError("asked sqld")
+
+        with mock.patch.dict(os.environ, env), mock.patch("urllib.request.urlopen", server):
+            db = Database()
+            check("a read comes from the file, in sqld's shape", query_dicts(db, "SELECT * FROM perm_cases"),
+                  [{"case_number": "a", "n": "7"}])
+            for name, sql in (("a write goes to sqld", "DELETE FROM perm_cases"),
+                              ("a read the file can't answer goes to sqld", "SELECT * FROM no_such_table")):
+                before = len(sent)
+                try:
+                    db.execute(sql)
+                except AssertionError:
+                    pass
+                check(name, len(sent), before + 1)
+            check("an explicit server reads no file", Database("http://other.invalid", "t").read_files, {})
+
+
 def main() -> int:
+    file_reads()
     with tempfile.TemporaryDirectory() as tmp:
         d = pathlib.Path(tmp)
         db = LocalDatabase(d / "main.db", d / "lca.db", d / "search.db")
@@ -45,7 +78,6 @@ def main() -> int:
 
         # Each statement lands in its own file, the way the server's three databases hold them.
         def tables(name: str) -> set[str]:
-            import sqlite3
             con = sqlite3.connect(d / name)
             try:
                 return {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
