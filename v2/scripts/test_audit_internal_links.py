@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """audit_internal_links.py tells a dead page from the site refusing the crawl.
 
-A 404 is a dead link; a 429 or 503 is the front door's rate limit, reported as refused,
-and both fail the run. Checked against a small site served on this machine.
+A 404 is a dead link and fails the run. A 429 or 503 is the front door being busy: asked again, and if it's
+still refused the page is named as not read, never as dead, failing the run past a small share. Checked against a small site served on this machine.
 
     python3 scripts/test_audit_internal_links.py
 """
@@ -17,6 +17,7 @@ import threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import audit_internal_links as ail  # noqa: E402
+from lib_audit import BUSY_TRIES  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -27,17 +28,18 @@ def check(ok: bool, msg: str) -> None:
         FAILS.append(msg)
 
 
-LINKS = "".join(f'<a href="/p{i}">Page {i}</a>' for i in range(25))
-
-
 class Server(http.server.ThreadingHTTPServer):
     # The audit fetches 8 pages at once; the default listen queue of 5 refused one when the machine was busy
     # (pnpm check, Nov 8 2026), and a refused connection reads as a dead link.
     request_queue_size = 64
 
 
-def site(missing: str | None, busy: str | None, gated: str | None = None) -> http.server.ThreadingHTTPServer:
-    """Three source pages linking 25 good pages, plus one missing, one busy and one behind Cloudflare's browser check."""
+def site(missing: str | None, busy: str | None, gated: str | None = None, code: int = 503,
+         refusals: int = 99, pages: int = 25) -> http.server.ThreadingHTTPServer:
+    """Three source pages linking `pages` good pages, plus one missing, one behind Cloudflare's browser check and one
+    that answers `code` the first `refusals` times it's asked."""
+    links = "".join(f'<a href="/p{i}">Page {i}</a>' for i in range(pages))
+    asked: list[str] = []
     extra = "".join(f'<a href="{p}">Other page</a>' for p in (missing, busy, gated) if p)
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -49,14 +51,23 @@ def site(missing: str | None, busy: str | None, gated: str | None = None) -> htt
             if self.path == "/sitemaps/pages.xml":
                 body = "<urlset>" + "".join(f"<loc>http://127.0.0.1:{port}/s{i}</loc>" for i in range(3)) + "</urlset>"
             elif self.path.startswith("/s"):
-                body = f"<html><title>Source</title><h1>Source</h1>{LINKS}{extra}</html>"
+                body = f"<html><title>Source</title><h1>Source</h1>{links}{extra}</html>"
             elif self.path == missing:
                 self.send_response(404)
                 self.end_headers()
                 return
-            elif self.path == busy:
-                self.send_response(429)
+            elif self.path == busy and asked.count(busy) < refusals:
+                asked.append(busy)
+                self.send_response(code)
+                self.send_header("Retry-After", "0")
                 self.end_headers()
+                return
+            elif self.path == "/cut":
+                # A page that stops half way: more length promised than sent.
+                self.send_response(200)
+                self.send_header("Content-Length", "1000")
+                self.end_headers()
+                self.wfile.write(b"<html>")
                 return
             elif self.path == gated:
                 # Cloudflare's managed challenge: a 403 page with cf-mitigated: challenge.
@@ -76,9 +87,9 @@ def site(missing: str | None, busy: str | None, gated: str | None = None) -> htt
     return srv
 
 
-def run(missing: str | None = None, busy: str | None = None, gated: str | None = None) -> tuple[int, str]:
-    srv = site(missing, busy, gated)
-    ail.REFUSED.clear()
+def run(missing: str | None = None, busy: str | None = None, gated: str | None = None, **how) -> tuple[int, str]:
+    srv = site(missing, busy, gated, **how)
+    ail.NOT_READ.clear()
     ail.GATED.clear()
     sys.argv = ["audit_internal_links.py", "--base", f"http://127.0.0.1:{srv.server_address[1]}"]
     out = io.StringIO()
@@ -96,10 +107,17 @@ check(code == 0 and "control: crawled 3 pages" in text, "every link answering 20
 code, text = run(missing="/gone")
 check(code == 1 and "DEAD  /gone" in text, "a 404 is a dead link and fails")
 
-code, text = run(busy="/busy")
-check(code == 1 and "DEAD  /busy" not in text, "a 429 still fails the run, but isn't called dead")
-check("REFUSED  1 pages answered [429]" in text and "429  /busy" in text,
-      "the refusal is named as the rate limit, with the page")
+for refusal in (429, 503):
+    code, text = run(busy="/busy", code=refusal)
+    check(code == 1 and "DEAD  /busy" not in text, f"a {refusal} that stays is past the share, fails and isn't dead")
+    check("NOT READ  1 pages" in text and f"{refusal}  /busy" in text, f"the {refusal} is named as not read, with the page")
+    code, text = run(busy="/busy", code=refusal, refusals=BUSY_TRIES - 1)
+    check(code == 0 and "not read         : 0" in text, f"a {refusal} that clears is asked again and read")
+    code, text = run(busy="/busy", code=refusal, pages=150)
+    check(code == 0 and "warn: NOT READ  1 pages" in text, f"a few {refusal}s pass, still named")
+
+code, text = run(gated=None, busy="/cut", refusals=0)
+check(code == 1 and "DEAD  /cut" not in text and "no answer  /cut" in text, "a half-sent page is not read, and the crawl goes on")
 
 # Nov 30 2026: each receipt block's numbers page sits behind Cloudflare's browser check for every script, and the
 # morning crawl called it dead. A challenge is a page behind the check: named, never dead, and it fails nothing.

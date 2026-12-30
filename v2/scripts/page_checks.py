@@ -141,7 +141,9 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
          "keep": r"^\s+/\S*: ",
          # A page near its weight budget: named in the report though the check passes.
          "warn": r"^warn: ", "report_warns": True},
-        {"key": "links", "title": "Internal links", "cmd": [py, "scripts/audit_internal_links.py", "--base", base, "--pages", "40"], "limit": 900},
+        {"key": "links", "title": "Internal links", "cmd": [py, "scripts/audit_internal_links.py", "--base", base, "--pages", "40"], "limit": 900,
+         # Pages the busy site never answered: named in the report though a small share of them passes.
+         "warn": r"^warn: ", "report_warns": True},
         # Who made each page, when it changed, its sources and how to report a mistake (E-E-A-T).
         {"key": "trust", "title": "Authorship, dates, sources and corrections", "cmd": [py, "scripts/audit_trust.py", "--base", base, *(["--also", *pages] if extra else [])], "limit": 900},
         # Not a page check, but it needs the public database's credentials, which this job has: figures
