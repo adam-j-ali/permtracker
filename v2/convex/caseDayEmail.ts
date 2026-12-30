@@ -13,7 +13,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { CaseDay } from "../src/emails/CaseDay";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { isEmailVerified } from "./lib/auth";
-import { byDecisionThenNewest, CASE_DAY_ROWS_SHOWN, caseDayRow, caseDaySubject } from "./lib/caseDay";
+import { byDecisionThenNewest, CASE_DAY_ROWS_SHOWN, caseDayRow, caseDaySubject, type DayChange, lastMoves } from "./lib/caseDay";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { htmlAndText } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
@@ -40,6 +40,7 @@ const rowValidator = v.object({
   answer: v.union(v.string(), v.null()),
 });
 
+/** The accounts with a change waiting, the longest wait first, so a day the pool runs out leaves out the newest. */
 export const waitingAccounts = internalQuery({
   args: {},
   returns: v.array(v.id("users")),
@@ -48,7 +49,7 @@ export const waitingAccounts = internalQuery({
       .query("notifications")
       .withIndex("by_day_email", (q) => q.eq("dayEmailWaiting", true))
       .take(SCAN_MAX);
-    return [...new Set(rows.map((r) => r.userId))];
+    return [...new Set(rows.sort((a, b) => a.createdAt - b.createdAt).map((r) => r.userId))];
   },
 });
 
@@ -88,13 +89,15 @@ export const claim = internalMutation({
     }
     if (who.profile.dayEmailSentOn === today) return null;
 
-    const changes: { id: Id<"notifications">; final: boolean; at: number; row: ReturnType<typeof caseDayRow> }[] = [];
+    const told: Id<"notifications">[] = [];
+    const moves: { moved: string; at: number; change: DayChange; of: Doc<"cases"> }[] = [];
     for (const n of waiting) {
       const c = n.caseId ? await ctx.db.get(n.caseId) : null;
       if (!c || !n.dayEmail || c.deletedAt !== undefined || c.userId !== userId || c.isSample === true) continue;
-      changes.push({ id: n._id, final: n.dayEmail.final, at: n.createdAt, row: caseDayRow(c, n.dayEmail, today) });
+      told.push(n._id);
+      moves.push({ moved: `${c._id} ${n.dayEmail.changeType} ${n.dayEmail.caseNumber ?? ""}`, at: n.createdAt, change: n.dayEmail, of: c });
     }
-    if (changes.length === 0) {
+    if (moves.length === 0) {
       await release(ctx, waiting);
       return null;
     }
@@ -104,12 +107,12 @@ export const claim = internalMutation({
     }
     await release(ctx, waiting);
     await ctx.db.patch(who.profile._id, { dayEmailSentOn: today });
-    const ordered = byDecisionThenNewest(changes);
+    const ordered = byDecisionThenNewest(lastMoves(moves).map((m) => ({ ...m, final: m.change.final })));
     return {
       to: who.to,
-      rows: ordered.slice(0, CASE_DAY_ROWS_SHOWN).map((c) => c.row),
+      rows: ordered.slice(0, CASE_DAY_ROWS_SHOWN).map((m) => caseDayRow(m.of, m.change, today)),
       total: ordered.length,
-      notificationIds: ordered.map((c) => c.id),
+      notificationIds: told,
     };
   },
 });

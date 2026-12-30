@@ -121,7 +121,7 @@ describe("the day's email of case changes", () => {
     expect(await runDay(t)).toEqual({ sent: 0 });
     expect(SENT).toHaveLength(1);
     expect(SENT[0]!.subject).toBe("3 changes on your cases");
-    expect(SENT[0]!.text).toContain("within 30 days of the date on DOL");
+    expect(SENT[0]!.text).toContain("gives the day to answer by, usually 30 days out");
     expect(SENT[0]!.text).toContain("within 30 days of the date on the denial letter");
     expect(await waiting(t)).toHaveLength(0);
   });

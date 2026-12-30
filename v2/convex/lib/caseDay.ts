@@ -53,6 +53,8 @@ interface CaseForDay {
   caseBasis?: string;
   otherForm?: string;
   courtHearings?: readonly unknown[];
+  pwdRfiDueDate?: string;
+  pwdRfiSubmittedDate?: string;
   rfiEntries?: Entry[];
   rfeEntries?: (Entry & { form?: string; notice?: string })[];
 }
@@ -63,9 +65,10 @@ interface Entry {
   responseSubmittedDate?: string;
 }
 
-const waiting = <T extends Entry>(entries: T[]): T | undefined =>
+/** The open request whose answer is due first. One whose day has passed is an older request, never the new one. */
+const waiting = <T extends Entry>(entries: T[], today: string): T | undefined =>
   entries
-    .filter((e) => !e.responseSubmittedDate && e.responseDueDate)
+    .filter((e) => !e.responseSubmittedDate && e.responseDueDate && e.responseDueDate >= today)
     .sort((a, b) => a.responseDueDate!.localeCompare(b.responseDueDate!))[0];
 
 /**
@@ -77,8 +80,11 @@ export function answerLine(c: CaseForDay, change: DayChange, today: string): str
   const perm = change.caseNumber ? programOf(change.caseNumber) === "perm" : false;
 
   if (status === "RFI ISSUED") {
-    const rfi = waiting(dolRequestsLeft(c, c.rfiEntries ?? []));
-    return rfi ? `Answer DOL’s request by ${longDate(rfi.responseDueDate!)}.` : "Answer within 30 days of the date on DOL’s letter.";
+    const due = perm
+      ? waiting(dolRequestsLeft(c, c.rfiEntries ?? []), today)?.responseDueDate
+      : waiting([{ responseDueDate: c.pwdRfiDueDate, responseSubmittedDate: c.pwdRfiSubmittedDate }], today)?.responseDueDate;
+    if (due) return `Answer DOL’s request by ${longDate(due)}.`;
+    return perm ? "DOL’s letter gives the day to answer by, usually 30 days out." : "DOL’s notice gives the day to answer by.";
   }
   if (change.changeType === "stage" && status.includes("AUDIT")) {
     const audit = openAudit(c, today);
@@ -94,7 +100,7 @@ export function answerLine(c: CaseForDay, change: DayChange, today: string): str
   if (isMissedAppointment(change.newStatus)) return "USCIS counts 10 calendar days from the missed date to ask for a new one.";
   if (isIntentNotice(change.newStatus) || /REQUEST FOR (ADDITIONAL |INITIAL )?EVIDENCE|\bRFE\b/.test(status)) {
     if (change.answerBy) return `USCIS must receive your answer by ${longDate(change.answerBy)}.`;
-    const rfe = waiting(requestsLeft(c, c.rfeEntries ?? []));
+    const rfe = waiting(requestsLeft(c, c.rfeEntries ?? []), today);
     return rfe
       ? `${requestDueLabel(rfe.notice, rfe.form)} ${longDate(rfe.responseDueDate!)}.`
       : "USCIS’s notice gives the day it must receive your answer.";
@@ -113,6 +119,22 @@ export function caseDayRow(c: CaseForDay, change: DayChange, today: string): Cas
     tint: change.changeType === "stage" ? caseStatusTint(change.newStatus) : progressTint(change.newStatus),
     answer: answerLine(c, change, today),
   };
+}
+
+/**
+ * One change for each thing that moved: a case that moved twice since the last email is told once, by where it is now
+ * and where it was before the first move. An answer the first move asked for may no longer be wanted after the second.
+ */
+export function lastMoves<T extends { moved: string; at: number; change: DayChange }>(changes: readonly T[]): T[] {
+  const byThing = new Map<string, T>();
+  for (const c of [...changes].sort((a, b) => a.at - b.at)) {
+    const first = byThing.get(c.moved);
+    const from = first?.change.previousStatus;
+    // Moved and moved back: the newest move is what's left to tell.
+    const kept = from !== undefined && from !== c.change.newStatus;
+    byThing.set(c.moved, kept ? { ...c, change: { ...c.change, previousStatus: from } } : c);
+  }
+  return [...byThing.values()];
 }
 
 /** Decisions first, then the newest. */

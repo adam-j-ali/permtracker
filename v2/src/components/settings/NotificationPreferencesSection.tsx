@@ -211,7 +211,6 @@ interface ToggleRowProps {
   indented?: boolean;
 }
 
-/** A setting and its switch. Off-limits rows stay readable, in muted ink. */
 type StatusWhen = "now" | "daily" | "off";
 
 const STATUS_WHEN_OPTIONS: readonly { value: StatusWhen; label: string }[] = [
@@ -220,6 +219,7 @@ const STATUS_WHEN_OPTIONS: readonly { value: StatusWhen; label: string }[] = [
   { value: "off", label: "Off" },
 ];
 
+/** A setting and its switch. Off-limits rows stay readable, in muted ink. */
 function ToggleRow({
   id, label, description, checked, onCheckedChange,
   disabled = false, indented = false,
