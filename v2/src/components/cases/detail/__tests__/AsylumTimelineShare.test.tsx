@@ -84,12 +84,13 @@ describe("sharing from a saved asylum case", () => {
     fireEvent.click(box(/Asylum office decision/));
     expect(box(/What the office decided/).checked).toBe(false);
     press("Fill the form");
-    await screen.findByRole("button", { name: "Save my timeline" });
-    expect(text()).toContain("Feb 1, 2024");
+    // The form's script is fetched on that press, and it fills from the case once it has mounted.
+    await screen.findByText("Feb 1, 2024");
     press("Change what's copied");
     expect(document.activeElement).toBe(box(/I-589 filed/));
     fireEvent.click(box(/Fingerprints/));
     press("Fill the form");
+    await screen.findByText("Mar 5, 2026");
     fireEvent.click(await screen.findByRole("button", { name: "Save my timeline" }));
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(Object.keys(sent()[0]!).sort()).toEqual(["asylumInterviewOn", "asylumOffice", "category", "i589FiledOn", "key", "public"]);

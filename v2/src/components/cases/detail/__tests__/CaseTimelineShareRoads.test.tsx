@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { CaseTimelineShare } from "../CaseTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
@@ -35,8 +35,9 @@ const ABROAD_ONLY = ["National Visa Center case created", "NVC fees paid", "DS-2
 async function openForm(caseData: CaseForTimeline): Promise<void> {
   render(<CaseTimelineShare caseData={caseData} own />);
   fireEvent.click(screen.getByRole("button", { name: "Share my timeline" }));
-  // The form's script is fetched on that tap.
-  await screen.findAllByRole("button", { name: /^(Save|Update)/, hidden: true });
+  // The form's script is fetched on that tap, and it fills from the case once it has mounted.
+  const day = Object.values(caseData).find((v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) as string;
+  await screen.findByDisplayValue(day);
 }
 const shown = (labels: readonly string[]) => labels.filter((l) => screen.queryByLabelText(l) !== null);
 const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement).value;
@@ -64,8 +65,7 @@ describe("the share form on a case's page follows the case's road", () => {
     });
     expect(shown(ADJUSTMENT_ONLY)).toEqual([]);
     expect(shown(ABROAD_ONLY)).toEqual(ABROAD_ONLY);
-    // The form fills from the case once it has mounted.
-    await waitFor(() => expect(value("National Visa Center case created")).toBe("2025-03-01"));
+    expect(value("National Visa Center case created")).toBe("2025-03-01");
     expect(value("Interview")).toBe("2025-09-10");
     expect(value("I-140 approved")).toBe("2025-01-25");
     // The case already says where it finishes: no question about it, and no box that belongs to the other path.
