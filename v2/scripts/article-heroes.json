@@ -2764,5 +2764,10 @@
     "drawing": "news",
     "credit": "Drawing: PERM Tracker",
     "alt": "A folded newspaper"
+  },
+  "changelog/one-page-for-each-company": {
+    "drawing": "practice",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "An open briefcase holding case files"
   }
 }
