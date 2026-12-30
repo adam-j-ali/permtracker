@@ -4,6 +4,7 @@
  * Comprehensive validation schemas for case add/edit forms.
  * Integrates with lib/perm validators for PERM-specific rules.
  */
+import { generateNoteId } from './noteId';
 import { z } from 'zod';
 import { format, parseISO } from 'date-fns';
 import type { Id } from '@convex/_generated/dataModel';
@@ -67,7 +68,6 @@ import {
   PROGRESS_STATUSES,
 } from '../perm';
 import { getMethodCategory } from '@convex/lib/perm/recruitment/methodCategories';
-import { newEntryId } from '@convex/lib/ids';
 import { captureError } from '@/lib/sentry';
 
 // Re-export isISODateString for backward compatibility
@@ -229,12 +229,8 @@ export type CourtHearingEntry = z.infer<typeof courtHearingSchema>;
 
 export type NoteEntry = z.infer<typeof noteSchema>;
 
-/**
- * Generate a unique ID for a new note
- */
-export function generateNoteId(): string {
-  return newEntryId('note');
-}
+export { generateNoteId };
+
 export type RFIEntry = z.infer<typeof rfiEntrySchema>;
 export type RFEEntry = z.infer<typeof rfeEntrySchema>;
 

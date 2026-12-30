@@ -194,6 +194,10 @@ RETRY_UNITS = ("permtracker-uscis@", "permtracker-sweep@")
 # A run longer than this is a load the live server only takes at night, 1 to 5 AM Eastern.
 RETRY_LIGHT_S = 10 * 60
 RETRY_NIGHT = range(1, 5)
+# Two that run every evening from 10:35 PM and end by 1:30 AM so the 1:50 and 3:40 AM loads have the processor: started
+# again in the night they only slow those loads, and their next own run is hours away. Dec 30 2026: both ran again beside
+# the loads, which wrote a tenth of the night before's rows.
+RETRY_NEVER = ("permtracker-uscis@search-receipts.service", "permtracker-uscis@uscis-history-count.service")
 RETRY_MIN_MEM_MB = 1024
 REPAIRS = "health/repairs.log"
 # A copy of this job's memory on disk, read only when /run is empty after a restart. Dec 13 2026, 1:30 AM EST: the
@@ -469,11 +473,11 @@ def unit_info(show: str) -> dict[str, dict]:
 def retries_due(info: dict[str, dict], tried: dict | None, release: str | None, now: float, uptime: float) -> list[str]:
     """The failed jobs to start once more now. `uptime` is the clock systemd's own times are on. A job is tried once
     after its failed run, then again only when another release has gone live since the last try. A long one waits for
-    the night."""
+    the night, and the two in RETRY_NEVER for their own next run."""
     night = datetime.fromtimestamp(now, ET).hour in RETRY_NIGHT
     due = []
     for unit, i in sorted(info.items()):
-        if i.get("type") != "oneshot" or i.get("state") != "failed" or not unit.startswith(RETRY_UNITS):
+        if i.get("type") != "oneshot" or i.get("state") != "failed" or not unit.startswith(RETRY_UNITS) or unit in RETRY_NEVER:
             continue
         try:
             start, end = int(i["start"]) / 1e6, int(i["end"]) / 1e6

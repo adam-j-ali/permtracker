@@ -33,9 +33,8 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { type PageContext, serializePageContext } from '@/lib/ai/page-context';
-import { rateLimitFrom, formatWait, type CutShort } from '@/lib/ai/limits';
+import { rateLimitFrom, formatWait, HISTORY_FOR_MODEL, type CutShort } from '@/lib/ai/limits';
 import { summarizeToolResult } from '@/components/chat/tool-result-summary';
-import { HISTORY_FOR_MODEL } from '@/lib/ai/chatTurn';
 
 interface UseChatWithPersistenceOptions {
   conversationId?: Id<'conversations'>;

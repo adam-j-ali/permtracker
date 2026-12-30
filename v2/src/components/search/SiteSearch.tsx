@@ -20,7 +20,7 @@ import { CircleNotchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { trackPaletteOpened } from "@/lib/funnelEvents";
-import { FIND_PATH } from "@/lib/search/address";
+import { FIND_PATH } from "@/lib/search/paths";
 import { NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 
 const SearchPalette = dynamic(() => import("./SearchPalette"), { ssr: false });

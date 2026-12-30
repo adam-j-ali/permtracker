@@ -26,7 +26,7 @@ vi.mock("@convex-dev/auth/react", () => ({
   useAuthToken: () => null,
 }));
 
-vi.mock("@/hooks", () => ({ useNotificationToasts: vi.fn() }));
+vi.mock("@/hooks/useNotificationToasts", () => ({ useNotificationToasts: vi.fn() }));
 vi.mock("@/components/notifications", () => ({
   NotificationBell: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="notification-bell">{children}</div>

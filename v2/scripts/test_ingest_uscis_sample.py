@@ -1469,7 +1469,13 @@ def test_a_load_dates_its_own_moves():
             check(m.date_new_moves(db, folder) == 0, "a handful the file lacks doesn't")
             db.execute("UPDATE uscis_sample_events SET decided_on = '2026-12-23' WHERE decided_on IS NULL")
             before = len(counted)
-            check(m.date_new_moves(db, folder) == 0 and len(counted) == before, "with nothing undated it does nothing")
+            stamp = lambda day: db.execute(  # noqa: E731
+                "INSERT OR REPLACE INTO perm_docs (key, json, computed_at) VALUES (?, '{}', ?)",
+                [m.DAILY_MOVES_KEY, int(dt.datetime.fromisoformat(f"{day}T12:00:00-05:00").timestamp() * 1000)])
+            stamp("2026-12-25")
+            check(m.date_new_moves(db, folder) == 0 and len(counted) == before, "with nothing undated and the days counted today it does nothing")
+            stamp("2026-12-24")
+            check(m.date_new_moves(db, folder) == 0 and len(counted) == before + 1, "days last counted yesterday are counted again")
     finally:
         lib_days.today_et, m.write_day_figures, m.UNDATED_FLOOR = was
 

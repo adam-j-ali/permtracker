@@ -13,7 +13,9 @@ import { useState, type ComponentProps } from "react";
  * server to answer. Next has no hover-only setting (`prefetch={false}` turns
  * hover off too), so this is the pattern its docs give: pre-loading stays off
  * until the first sign of intent, then it's the default again. A link in a
- * page's own sentences keeps the default.
+ * page's own sentences keeps the default, except on a page opened tens of
+ * thousands of times a day (an employer's, a receipt block's): there a plain
+ * link asks the server for a page almost nobody goes on to.
  */
 export function IntentLink({ prefetch, onMouseEnter, onTouchStart, onFocus, ...rest }: ComponentProps<typeof Link>) {
   const [armed, setArmed] = useState(false);

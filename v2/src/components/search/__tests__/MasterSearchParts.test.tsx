@@ -138,8 +138,8 @@ describe("FilterPanel", () => {
         idPrefix="t"
       />,
     );
-    // The PERM cases, never the lists beside them whose names start with PERM.
-    const perm = screen.getByLabelText(/^PERM(?! (wages|layoff))/);
+    // Asked for by its key: other lists' names start with PERM too.
+    const perm = document.getElementById("t-program-perm")!;
     expect(perm.closest("label")).toHaveTextContent("440,000");
     fireEvent.click(perm);
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ programs: ["perm"], page: 1 }));

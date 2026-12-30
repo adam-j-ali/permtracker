@@ -866,7 +866,7 @@ def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
     since = (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat()
     sent = os.path.join(folder, "sample-history.csv")
     path = sent if os.path.exists(sent) else kept_copy(folder, "sample-history.csv")
-    synced = ""
+    synced, wrote = "", 0
     if path:
         wrote, short = sync_moves(db, path, today_et(), budget_s)
         if wrote:
@@ -875,7 +875,14 @@ def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
     undated = undated_moves(db, since, unread_only=True)
     waiting = sum(len(v) for v in undated.values())
     if not waiting:
-        # The days are counted again at night: every count they feed stops at the last finished day.
+        # The days are counted once a day even so: every count they feed stops at the last finished day, which moves at
+        # midnight. The history's step counts them too, but only when it gets to its end (Dec 30 2026: cut short, and forty
+        # figures by day still told the day before's).
+        if not days_counted_on(db, today_et()):
+            cases = kept_copy(folder, "sample-cases.csv")
+            counted = write_day_figures(db, cases, settled_day(cases))
+            synced = f"{synced}; {counted}" if synced else counted
+            note_pages_changed("the figures by day")
         print(synced or "every change seen has its day")
         return 0 if not synced or record_run(db, run, status="ok", rows_written=wrote, note=synced, started_at=started) else 1
     stopped = None
@@ -1291,6 +1298,16 @@ DAILY_MOVES_SQL = ("SELECT form, from_grp, to_grp, to_status, COUNT(*) FROM usci
                    "GROUP BY 1, 2, 3, 4")
 
 
+DAILY_MOVES_KEY = "uscis_sample_daily_moves"
+
+
+def days_counted_on(db, day: dt.date) -> bool:
+    """Whether write_day_figures has run on this Eastern day, by the stamp on the largest document it writes."""
+    from lib_db import et_date
+
+    return et_date(db.scalar("SELECT computed_at FROM perm_docs WHERE key = ?", [DAILY_MOVES_KEY])) == day.isoformat()
+
+
 def write_daily_moves(db, settled: dt.date | None, today: dt.date) -> int:
     """Write 'uscis_sample_daily_moves': each day's changes by kind, every form together and each busy one. Returns the
     changes counted; none keeps the last document."""
@@ -1303,7 +1320,7 @@ def write_daily_moves(db, settled: dt.date | None, today: dt.date) -> int:
     forms = daily_moves({day: list(query_rows(db, DAILY_MOVES_SQL, [day])) for day in days}, DAILY_MOVES_FLOOR)
     total = sum(map(sum, forms[""]))
     if total and settled:
-        write_doc(db, "uscis_sample_daily_moves", {"from": days[0], "to": days[-1], "settled": settled.isoformat(),
+        write_doc(db, DAILY_MOVES_KEY, {"from": days[0], "to": days[-1], "settled": settled.isoformat(),
                                                    "kinds": KINDS, "forms": forms})
     return total
 

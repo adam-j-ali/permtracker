@@ -689,6 +689,9 @@ check("...then again once another release is", alarm.retries_due({JOB: job(2000,
 check("an unreadable release never counts as another one", alarm.retries_due({JOB: job(2000, 2100)}, _tried, None, _noon, 9000) == [])
 check("a long job waits for the night", alarm.retries_due({JOB: _long}, None, "r1", _noon, 9000) == []
       and alarm.retries_due({JOB: _long}, None, "r1", _night, 9000) == [JOB])
+check("the two evening jobs that end before the night's loads are never started beside them", alarm.RETRY_NEVER
+      and alarm.retries_due({u: _long for u in alarm.RETRY_NEVER}, None, "r1", _night, 9000) == []
+      and all((HERE / "systemd" / u.replace(".service", ".timer")).exists() for u in alarm.RETRY_NEVER))
 check("a job that ran well, a service, and a job that only starts others are left alone", alarm.retries_due(
     {JOB: job(1000, 1100, "inactive"), "permtracker-uscis@x.service": job(1000, 1100, type="notify"),
      "permtracker-cron@dispatch-convex-backup.service": _short, "permtracker-backup.service": _short}, None, "r1", _noon, 9000) == [])

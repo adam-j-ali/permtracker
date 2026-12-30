@@ -6,8 +6,9 @@
  * Plain data, so the server passes a scheme to the client picker as it is.
  */
 
-import { EMPTY_QUERY, searchToParams, type Program, type Sort } from "@/lib/search/query";
+import type { Program, Sort } from "@/lib/search/query";
 import type { Period } from "@/lib/search/periods";
+import { sortFor, writeSpan } from "@/lib/search/spans";
 import { programWords, type SeasonalProgram } from "@/lib/seasonalPrograms";
 
 export interface StepMeasure {
@@ -177,11 +178,11 @@ export function seasonalStep(program: SeasonalProgram): StepScheme {
 
 /** The full search for a picture's cases: the scheme's programs, its date inside the period. */
 export function casesHref(s: StepSeriesScheme, p: Pick<Period, "start" | "end">): string {
-  const q = {
-    ...EMPTY_QUERY,
-    programs: [...s.search.programs],
-    sort: s.search.sort,
-    ...(s.search.date === "decided" ? { decidedFrom: p.start, decidedTo: p.end } : { filedFrom: p.start, filedTo: p.end }),
-  };
-  return `/case-search?${searchToParams(q).toString()}`;
+  const { programs, date, sort } = s.search;
+  const out = new URLSearchParams({ programs: programs.join(",") });
+  writeSpan(out, date, p.start, p.end);
+  const dates = { filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null, receivedFrom: null, receivedTo: null };
+  const asked = date === "decided" ? { decidedFrom: p.start, decidedTo: p.end } : { filedFrom: p.start, filedTo: p.end };
+  if (sort !== sortFor({ ...dates, ...asked })) out.set("sort", sort);
+  return `/case-search?${out.toString()}`;
 }

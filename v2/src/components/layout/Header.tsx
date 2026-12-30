@@ -21,7 +21,7 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { LogoMark } from "./LogoMark";
 import { NotificationBell, NotificationDropdown } from "@/components/notifications";
 import { AppSearch } from "@/components/search/AppSearch";
-import { useNotificationToasts } from "@/hooks";
+import { useNotificationToasts } from "@/hooks/useNotificationToasts";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

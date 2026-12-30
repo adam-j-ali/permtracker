@@ -2759,5 +2759,10 @@
     "drawing": "after",
     "credit": "Drawing: PERM Tracker",
     "alt": "Steps climbing to a green card"
+  },
+  "changelog/who-files-after-a-layoff": {
+    "drawing": "news",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A folded newspaper"
   }
 }

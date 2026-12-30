@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, ShareNetworkIcon, CheckIcon } from "@phosphor-icons/react";
 
 import { useSecondTap } from "@/components/data/useSecondTap";
@@ -535,6 +535,21 @@ function ShareButton({ title, text, url }: { title: string; text: string; url: s
   );
 }
 
+/** The picture's numbers as a table, drawn the first time it's opened: a closed one costs the page's load nothing. */
+function Numbers(props: ComponentProps<typeof StepTable>) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details className="group/fold group mt-3" onToggle={(e) => e.currentTarget.open && setOpened(true)}>
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold underline decoration-2 underline-offset-4">
+        See the numbers
+        {" "}
+        <FoldCaret />
+      </summary>{" "}
+      <div className="mt-2">{opened ? <StepTable {...props} /> : null}</div>
+    </details>
+  );
+}
+
 const pictureTitle = (sc: StepSeriesScheme, unit: string) =>
   sc.title[(unit === "quarter" || unit === "fy" ? "month" : unit) as keyof StepSeriesScheme["title"]] ?? sc.title.day;
 
@@ -648,16 +663,7 @@ export function StepPictures(props: StepPickProps) {
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
               </Link>
             </div>{" "}
-            <details className="group/fold group mt-3">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold underline decoration-2 underline-offset-4">
-                See the numbers
-                {" "}
-                <FoldCaret />
-              </summary>{" "}
-              <div className="mt-2">
-                <StepTable bars={b.bars} measures={scheme.measures} caption={`${title}, ${periodLabel(b.window)}`} markHead={key} />
-              </div>
-            </details>
+            <Numbers bars={b.bars} measures={scheme.measures} caption={`${title}, ${periodLabel(b.window)}`} markHead={key} />
           </figure>
         );
         if (!folds(props.fold, i)) return <Fragment key={scheme.key}>{picture}</Fragment>;
