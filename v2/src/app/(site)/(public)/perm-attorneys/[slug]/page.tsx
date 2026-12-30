@@ -31,12 +31,12 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import {
   DisclosureNote,
   LimitsPanel,
-  PeerList,
   RankLadder,
   ReliabilityBand,
   entityTitle,
   rateReliability,
 } from "@/components/tools/EntityContext";
+import { PeerList } from "@/components/tools/PeerList";
 import {
   EntityStatCards,
   FieldPositionPlate,

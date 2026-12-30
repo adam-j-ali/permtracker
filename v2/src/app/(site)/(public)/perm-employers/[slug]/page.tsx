@@ -33,11 +33,11 @@ import { CrumbData } from "@/components/seo/CrumbData";
 import {
   DisclosureNote,
   LimitsPanel,
-  PeerList,
   ReliabilityBand,
   entityTitle,
   rateReliability,
 } from "@/components/tools/EntityContext";
+import { PeerList } from "@/components/tools/PeerList";
 import {
   EntityStatCards,
   FieldPositionPlate,

@@ -38,10 +38,10 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import {
   DisclosureNote,
   LimitsPanel,
-  PeerList,
   RankLadder,
   ReliabilityBand,
 } from "@/components/tools/EntityContext";
+import { PeerList } from "@/components/tools/PeerList";
 import {
   EntityStatCards,
   FieldPositionPlate,
