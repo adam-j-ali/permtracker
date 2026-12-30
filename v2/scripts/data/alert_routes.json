@@ -132,6 +132,16 @@
       "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
     },
     {
+      "id": "alarm.db-restarts",
+      "runs": "alarm",
+      "channel": "phone",
+      "level": "urgent",
+      "remindHours": 6,
+      "section": "server",
+      "what": "The watchdog restarted a database twice in 10 minutes: it is stuck again as fast as it is freed.",
+      "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
+    },
+    {
       "id": "alarm.sampler",
       "runs": "alarm",
       "channel": "phone",

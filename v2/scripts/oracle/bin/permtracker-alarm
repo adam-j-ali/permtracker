@@ -47,6 +47,7 @@ midnight Eastern and the journal says "not sent".
   sampler     the health sampler has written nothing for 30 minutes
   page-cache  the page-cache cap has not finished for 2.5 hours
   backup      the nightly backup's last success is over 30 hours old
+  db-restarts the watchdog restarted a database twice in 10 minutes
   journal     nothing has reached the journal on disk for an hour. When the
               disk filled on Oct 10 2026, journald fell back to keeping its
               log in memory and stayed there after space came back; the
@@ -200,6 +201,8 @@ RETRY_NIGHT = range(1, 5)
 RETRY_NEVER = ("permtracker-uscis@search-receipts.service", "permtracker-uscis@uscis-history-count.service")
 RETRY_MIN_MEM_MB = 1024
 REPAIRS = "health/repairs.log"
+# A database restarted twice this close together is stuck again as fast as the watchdog frees it.
+RESTARTS_WINDOW_S = 10 * 60
 # A copy of this job's memory on disk, read only when /run is empty after a restart. Dec 13 2026, 1:30 AM EST: the
 # Sunday restart emptied /run, and the disk alarm on since Dec 11 emailed and pushed as new at 1:33 AM. Writing the
 # copy is best effort: a full disk leaves the copy old and changes nothing else.
@@ -216,6 +219,7 @@ TODO = {
     "page-cache-blind": "Read the email for the release, then raise the cap's budget or clear that release's pages.",
     "backup": "ssh permtracker, then systemctl status permtracker-backup, and run it by hand once fixed.",
     "journal": "journalctl --flush was run. If this lasts, check the disk.",
+    "db-restarts": "ssh permtracker, then read health/db-restarts.log for what was running, and stop the job writing.",
 }
 
 DRY_RUN = "--dry-run" in sys.argv
@@ -321,6 +325,8 @@ def evaluate(snap: dict, rate: float | None, already_on=()) -> dict[str, str]:
         if age is None or age > limit:
             when = "never" if age is None else f"{age / 3600:.1f} hours ago"
             on[key] = f"{what} last finished {when}"
+    if (snap.get("db_restarts") or 0) >= 2:
+        on["db-restarts"] = f"the database was restarted {snap['db_restarts']} times in 10 minutes"
     if snap.get("uncounted"):
         on["page-cache-blind"] = ("Next holds pages the page-cache cap doesn't count: "
                                   + "; ".join(snap["uncounted"]))
@@ -336,7 +342,7 @@ def unit_key(unit: str) -> str:
 ROUTE_OF = {
     "disk": "alarm.disk", "disk-crit": "alarm.disk-critical", "memory": "alarm.memory", "backup": "alarm.backup",
     "sampler": "alarm.sampler", "page-cache": "alarm.page-cache", "page-cache-blind": "alarm.page-cache-blind",
-    "journal": "alarm.journal",
+    "journal": "alarm.journal", "db-restarts": "alarm.db-restarts",
 }
 
 
@@ -742,7 +748,30 @@ def snapshot(now: float) -> dict:
         "cache_headroom_gb": headroom,
         "backup_age_s": age_of(APP / "backups" / "LAST_OK", now),
         "journal_age_s": journal_age(now),
+        "db_restarts": db_restarts(repair_lines(), now),
     }
+
+
+def db_restarts(lines: list[str], now: float) -> int:
+    """The watchdog's database restarts in the last RESTARTS_WINDOW_S, from the repairs log."""
+    n = 0
+    for line in lines:
+        stamp, _, what = line.partition(" ")
+        if " restarted permtracker-db" not in " " + what:
+            continue
+        try:
+            at = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+        n += 0 <= now - at < RESTARTS_WINDOW_S
+    return n
+
+
+def repair_lines() -> list[str]:
+    try:
+        return (APP / REPAIRS).read_text().splitlines()[-50:]
+    except OSError:
+        return []
 
 
 def journal_age(now: float) -> float | None:
@@ -844,6 +873,7 @@ TITLES = {
     "sampler": "the health sampler stopped", "page-cache": "the page-cache cap stopped",
     "backup": "the nightly backup is late",
     "journal": "the server's log isn't reaching the disk",
+    "db-restarts": "the database keeps getting stuck",
     "page-cache-blind": "the page-cache cap can't see some pages",
 }
 # What each alarm clearing means, said as the good news. The Oct 10 2026 clear
@@ -855,6 +885,7 @@ CLEARED = {
     "sampler": "the health sampler is running again", "page-cache": "the page-cache cap is running again",
     "backup": "the nightly backup has run",
     "journal": "the server's log is reaching the disk again",
+    "db-restarts": "the database hasn't needed another restart",
     "page-cache-blind": "the page-cache cap can see every page again",
 }
 

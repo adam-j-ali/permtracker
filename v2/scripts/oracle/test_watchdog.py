@@ -48,6 +48,7 @@ case "$url" in
       *"SELECT 1"*) [ "${LCA_READ:-ok}" = down ] && exit 7 ;;
     esac
     echo '{"results":[{"type":"ok"},{"type":"ok"},{"type":"ok"}]}'; exit 0 ;;
+  *:9097/metrics) echo "libsql_server_writes_count 5"; exit 0 ;;
   *:8081/__pt/nginx-alive) [ "${NGINX_ALIVE:-1}" = 1 ] && exit 0 || exit 7 ;;
   *:8081/*) [ "${APP_VIA_NGINX:-1}" = 1 ] && exit 0 || exit 22 ;;
   *:3001/api/health|*:3011/api/health) exit 0 ;;
@@ -59,13 +60,21 @@ case "$1" in
   is-active) case "$3" in permtracker-web@blue|permtracker-web@blue2) exit 0 ;; *) exit 3 ;; esac ;;
   is-enabled) [ "$3" = permtracker-db-lca ] && [ "${LCA_UNIT:-0}" = 1 ] && exit 0; exit 1 ;;
   restart) echo "$2" >> "$WD_ROOT/restarts" ;;
-  show) case "$4" in MainPID) echo 1 ;; CPUUsageNSec) echo "${DB_CPU_NS:-0}" ;; esac ;;
+  show) echo 1 ;;
   list-units) echo "permtracker-uscis@quarterly.service loaded activating start" ;;
 esac
 exit 0
 """
 
 
+# The five seconds between the two readings: BUSY threads each use 100 ticks, and WRITES=1 moves 8 MB.
+FAKE_SLEEP = r"""#!/bin/bash
+n=$(( $(cat "$WD_ROOT/samples" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$WD_ROOT/samples"
+i=0
+while [ "$i" -lt "${BUSY:-0}" ]; do i=$((i+1)); echo "$i (tokio) R 0 0 0 0 0 0 0 0 0 0 $((n * 100)) 0" > "$WD_ROOT/proc/1/task/$i/stat"; done
+[ "${WRITES:-0}" = 1 ] && echo "write_bytes: $((n * 8388608))" > "$WD_ROOT/proc/1/io"
+exit 0
+"""
 # One program on the database's port, in a unit of its own; its command line must never reach the log.
 FAKE_SS = r"""#!/bin/bash
 echo '0 0 127.0.0.1:5000 127.0.0.1:8080 users:(("python3",pid=2,fd=4))'
@@ -89,16 +98,20 @@ def setup(root: pathlib.Path) -> pathlib.Path:
     (srv / "app" / "env" / "blue2.env").write_text("PORT=3011\n")
     bindir = root / "bin"
     bindir.mkdir()
-    for pid, name, body in (("1", "io", "write_bytes: 0\n"), ("2", "cgroup", "0::/system.slice/permtracker-gsc.service\n")):
-        (root / "proc" / pid).mkdir(parents=True)
-        (root / "proc" / pid / name).write_text(body)
-    for name, body in (("curl", FAKE_CURL), ("systemctl", FAKE_SYSTEMCTL), ("ss", FAKE_SS)):
+    files = {"1/io": "write_bytes: 0\n", "2/cgroup": "0::/system.slice/permtracker-gsc.service\n",
+             **{f"1/task/{i}/stat": f"{i} (tokio) R 0 0 0 0 0 0 0 0 0 0 0 0\n" for i in range(1, 9)}}
+    for name, body in files.items():
+        (root / "proc" / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / "proc" / name).write_text(body)
+    (root / "etc" / "permtracker").mkdir(parents=True)
+    (root / "etc" / "permtracker" / "db-admin.env").write_text("LIBSQL_ADMIN_AUTH_KEY=admin-key\n")
+    for name, body in (("curl", FAKE_CURL), ("systemctl", FAKE_SYSTEMCTL), ("ss", FAKE_SS), ("sleep", FAKE_SLEEP)):
         (bindir / name).write_text(body)
         (bindir / name).chmod(0o755)
     script = root / "watchdog"
     script.write_text(SCRIPT.read_text().replace("/srv/permtracker", str(srv))
                       .replace("/run/permtracker", str(srv / "run"))
-                      .replace('"/proc/', f'"{root}/proc/'))
+                      .replace('"/proc/', f'"{root}/proc/').replace("/etc/permtracker", f"{root}/etc/permtracker"))
     script.chmod(0o755)
     return srv
 
@@ -111,43 +124,28 @@ def run(root: pathlib.Path, times: int, **env: str) -> list[str]:
     return path.read_text().split() if path.exists() else []
 
 
-def earlier_run(srv: pathlib.Path) -> None:
-    """The state a run two minutes ago would have left: no processor time used, nothing written."""
-    (srv / "run").mkdir(exist_ok=True)
-    (srv / "run" / "watchdog.state").write_text(f"seen_pid=1 seen_cpu=0 seen_wb=0 seen_t={int(time.time()) - 120}\n")
-
-
 def stuck_writes() -> None:
-    busy = str(110 * 10**9)  # 110 s of processor in the 120 s since: one processor, nearly whole
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
         srv = setup(root)
-        earlier_run(srv)
-        got = run(root, 1, DB_WRITE="locked", DB_CPU_NS=busy)
-        check("a busy server writing nothing restarts at the first failed write", got == ["permtracker-db"], str(got))
+        got = run(root, 1, DB_WRITE="locked", BUSY="6")
+        check("threads busy and nothing written: restarted at the first failed write", got == ["permtracker-db"], str(got))
         ran = (srv / "health" / "db-restarts.log").read_text()
-        check("...after writing down what ran, by unit name",
-              "running permtracker-uscis@quarterly.service" in ran and "connected permtracker-gsc.service" in ran
-              and "python3" not in ran, ran)
-    with tempfile.TemporaryDirectory() as tmp:
-        root = pathlib.Path(tmp)
-        srv = setup(root)
-        earlier_run(srv)
-        (root / "proc" / "1" / "io").write_text(f"write_bytes: {200 * 2**20}\n")
-        got = run(root, 1, DB_WRITE="locked", DB_CPU_NS=busy)
-        check("a load that's writing waits for three failed checks", got == [], str(got))
-    with tempfile.TemporaryDirectory() as tmp:
-        root = pathlib.Path(tmp)
-        srv = setup(root)
-        earlier_run(srv)
-        got = run(root, 1, DB_WRITE="locked", DB_CPU_NS=str(10 * 10**9))
-        check("so does a quiet server", got == [], str(got))
-    with tempfile.TemporaryDirectory() as tmp:
-        root = pathlib.Path(tmp)
-        srv = setup(root)
-        earlier_run(srv)
-        got = run(root, 1, DB_CPU_NS=busy)
-        check("a busy server whose writes answer is left alone", got == [], str(got))
+        check("...after writing down what ran by unit name, and the counters",
+              all(w in ran for w in ("6 busy threads", "running permtracker-uscis@quarterly.service",
+                                     "connected permtracker-gsc.service", "counter libsql_server_writes_count 5"))
+              and "python3" not in ran and "admin-key" not in ran, ran)
+        got = run(root, 1, DB_WRITE="locked", BUSY="6")
+        check("stuck again straight after: restarted again, past the 30-minute limit",
+              got == ["permtracker-db"] * 2, str(got))
+    for name, env, want in (("a writer that's moving bytes waits for three failed checks", {"BUSY": "6", "WRITES": "1"}, []),
+                            ("one busy thread (an index build) waits too", {"BUSY": "1"}, []),
+                            ("a write that answers is left alone", {"BUSY": "6", "DB_WRITE": "ok"}, [])):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            setup(root)
+            got = run(root, 1, **{"DB_WRITE": "locked", **env})
+            check(name, got == want, str(got))
 
 
 def main() -> int:

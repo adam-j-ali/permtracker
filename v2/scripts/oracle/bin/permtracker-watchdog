@@ -9,15 +9,15 @@
 # repair is logged to health/repairs.log, which the health report counts and the
 # morning email shows.
 #
-# A write lock sqld will never give up is restarted at the first failed write
-# check, not the third (Dec 30 2026: its writers spun for 19 minutes). The signs,
-# measured that morning over the two minutes between runs: about one processor
-# busy (75 to 108%, against 5 to 12% on a quiet one) while almost nothing
-# reaches the disk (0.2 MB a minute, against 80 to 140 MB while a load writes).
-# The main database only: nothing on the site writes to the LCA one, and its
-# long index builds look the same.
-# Before any database restart, health/db-restarts.log gets what was running, by
-# unit name alone, never a command line.
+# A write lock sqld will never give up is restarted at once, not after three
+# failed checks or the 30-minute limit (Dec 30 2026: its writers spun for 19
+# minutes, and again right after a restart). Its signs, read over 5 s when a
+# write check fails: almost nothing reaches the disk while several of sqld's
+# threads use the processor. Bytes moving means a slow writer, which waits as
+# before; one busy thread is an index build. The alarm says when a database is
+# restarted twice in 10 minutes.
+# Before any database restart, health/db-restarts.log gets what was running by
+# unit name alone (never a command line) and sqld's own counters.
 #
 # While a deploy runs, the web copies and nginx are not checked: the deploy
 # starts, warms and checks its own copies and rolls back on a failure, and its
@@ -37,8 +37,12 @@ STATE=/run/permtracker/watchdog.state
 LOG=$H/repairs.log
 RAN=$H/db-restarts.log
 now=$(date +%s)
-SPIN_CPU_PCT=60
-SPIN_WRITE_MB_MIN=10
+# The signs of a stuck lock, over SAMPLE_S: under FLAT_BYTES written, and at
+# least BUSY_THREADS threads that each used BUSY_TICKS (hundredths of a second).
+SAMPLE_S=5
+FLAT_BYTES=1048576
+BUSY_THREADS=4
+BUSY_TICKS=5
 
 declare -A fails last
 # shellcheck disable=SC1090
@@ -75,49 +79,55 @@ tunnel_ok() { curl -sf -m 5 http://127.0.0.1:20241/ready >/dev/null; }
 deploying=0
 if [ -f "$H/deploying" ] && [ $(( now - $(stat -c %Y "$H/deploying") )) -lt 1200 ]; then deploying=1; fi
 
-# The main database's processor share and megabytes written a minute since the
-# last run, empty when it restarted in between or the runs are too far apart.
-db_pct='' db_mb=''
-measure_db() {
-  local pid cpu wb dt
-  pid=$(systemctl show permtracker-db -p MainPID --value)
-  cpu=$(systemctl show permtracker-db -p CPUUsageNSec --value)
-  wb=$(sed -n 's/^write_bytes: //p' "/proc/$pid/io" 2>/dev/null)
-  [[ $pid =~ ^[1-9][0-9]*$ && $cpu =~ ^[0-9]+$ && $wb =~ ^[0-9]+$ ]] || return 0
-  dt=$(( now - ${seen_t:-0} ))
-  if [ "${seen_pid:-}" = "$pid" ] && [ "$dt" -ge 60 ] && [ "$dt" -le 600 ]; then
-    db_pct=$(( (cpu - seen_cpu) / (dt * 10000000) ))
-    db_mb=$(( (wb - seen_wb) * 60 / dt / 1048576 ))
-  fi
-  seen_pid=$pid seen_cpu=$cpu seen_wb=$wb seen_t=$now
-}
-spinning() { [ -n "$db_pct" ] && [ "$db_pct" -gt "$SPIN_CPU_PCT" ] && [ "$db_mb" -lt "$SPIN_WRITE_MB_MIN" ]; }
+written() { sed -n 's/^write_bytes: //p' "/proc/$1/io" 2>/dev/null; }
+# Each thread's processor time, user and system, in ticks.
+ticks() { awk '{ s = $0; sub(/^.*\) /, "", s); split(s, a, " "); print FILENAME, a[12] + a[13] }' "/proc/$1/task/"*/stat 2>/dev/null; }
 
-# The units running, and the ones connected to a database's port.
-what_ran() { # name, port
-  local pid
-  echo "$(date -u +%FT%TZ) $1: main database ${db_pct:-?}% of a processor, ${db_mb:-?} MB written a minute"
+signs='' stuck_names=' '
+stuck() { # unit
+  local pid wb wb2 before busy
+  pid=$(systemctl show "$1" -p MainPID --value)
+  [[ $pid =~ ^[1-9][0-9]*$ ]] || return 1
+  wb=$(written "$pid"); before=$(ticks "$pid")
+  sleep "$SAMPLE_S"
+  wb2=$(written "$pid")
+  busy=$(awk -v least="$BUSY_TICKS" 'NR == FNR { t[$1] = $2; next } ($1 in t) && $2 - t[$1] >= least { n++ } END { print n + 0 }' \
+         <(echo "$before") <(ticks "$pid"))
+  [[ $wb =~ ^[0-9]+$ && $wb2 =~ ^[0-9]+$ ]] || return 1
+  signs="$busy busy threads, $(( (wb2 - wb) / 1024 )) KB written in $SAMPLE_S s"
+  [ $(( wb2 - wb )) -lt "$FLAT_BYTES" ] && [ "$busy" -ge "$BUSY_THREADS" ]
+}
+is_stuck() { [[ $stuck_names == *" $1 "* ]]; }
+
+# The units running, the ones connected to the database, and its counters.
+what_ran() { # name, port, admin port
+  local pid key
+  echo "$(date -u +%FT%TZ) $1: ${signs:-no signs read}"
   systemctl list-units --type=service --state=activating,running --plain --no-legend 'permtracker-*' | awk '{print "  running " $1}'
   for pid in $(ss -Htnp state established "( dport = :$2 )" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
     sed -n 's#^0::.*/#  connected #p' "/proc/$pid/cgroup" 2>/dev/null
   done | sort | uniq -c
+  key=$(sed -n 's/^LIBSQL_ADMIN_AUTH_KEY=//p' /etc/permtracker/db-admin.env 2>/dev/null)
+  # The key goes to curl through a file descriptor, never its command line.
+  curl -sf -m 10 -H @<(printf 'Authorization: basic %s\n' "$key") "http://127.0.0.1:$3/metrics" 2>/dev/null |
+    awk '/^libsql_server_(writes_count|reads_count|query_count|rows_written|concurrent_connections|connection_create_time_(sum|count))[ {]/ { print "  counter " $0 }'
 }
 
 note() { # name, passed?
   if [ "$2" = 1 ]; then fails[$1]=0; else fails[$1]=$(( ${fails[$1]:-0} + 1 )); fi
 }
 
-check_db() { # name, port
-  local n=$1 p=$2
+check_db() { # name, port, unit
+  local n=$1 p=$2 unit=$3
   db_ok "$p" && note "$n" 1 || note "$n" 0
   # Only when reads answer: a database that is down entirely is the read check's case.
   if [ "${fails[$n]}" = 0 ]; then db_write_ok "$p" && note "${n}_write" 1 || note "${n}_write" 0; else fails[${n}_write]=0; fi
+  if [ "${fails[${n}_write]}" -gt 0 ] && stuck "$unit"; then stuck_names+="${n}_write "; fi
 }
-measure_db
-check_db db 8080
+check_db db 8080 permtracker-db
 lca_on=0
 systemctl is-enabled --quiet permtracker-db-lca && lca_on=1
-if [ "$lca_on" = 1 ]; then check_db db_lca 8082; else fails[db_lca]=0; fails[db_lca_write]=0; fi
+if [ "$lca_on" = 1 ]; then check_db db_lca 8082 permtracker-db-lca; else fails[db_lca]=0; fails[db_lca_write]=0; fi
 # Both copies: the live one serves visitors, the idle one is the instant
 # rollback, and a rollback onto a hung copy would take the site down.
 # blue2/green2 are each slot's second copy (one per CPU); a stopped one is the
@@ -137,20 +147,17 @@ if systemctl is-enabled --quiet cloudflared; then tunnel_ok && note tunnel 1 || 
 # Oct 26 2026 a planned 320-second index build held it, three checks failed,
 # and the restart killed the build. Its read check keeps the usual three.
 need() {
-  case "$1" in
-    db_lca_write) echo 30 ;;
-    db_write) if spinning; then echo 1; else echo 3; fi ;;
-    *) echo 3 ;;
-  esac
+  if is_stuck "$1"; then echo 1; return; fi
+  case "$1" in db_lca_write) echo 30 ;; *) echo 3 ;; esac
 }
 
 repair() { # name, unit
   local n=$1 unit=$2
   [ "${fails[$n]:-0}" -ge "$(need "$n")" ] || return 0
-  if [ $(( now - ${last[$n]:-0} )) -lt 1800 ]; then return 0; fi
+  if ! is_stuck "$n" && [ $(( now - ${last[$n]:-0} )) -lt 1800 ]; then return 0; fi
   case "$n" in
-    db|db_write) what_ran "$n" 8080 >> "$RAN" 2>/dev/null || true ;;
-    db_lca|db_lca_write) what_ran "$n" 8082 >> "$RAN" 2>/dev/null || true ;;
+    db|db_write) what_ran "$n" 8080 9097 >> "$RAN" 2>/dev/null || true ;;
+    db_lca|db_lca_write) what_ran "$n" 8082 9098 >> "$RAN" 2>/dev/null || true ;;
   esac
   systemctl restart "$unit"
   echo "$(date -u +%FT%TZ) $n: restarted $unit after ${fails[$n]} failed checks" >> "$LOG" 2>/dev/null || true
@@ -185,4 +192,4 @@ if [ -f "$RAN" ]; then
   tail -n 300 "$RAN" > "$RAN.tmp" 2>/dev/null && mv "$RAN.tmp" "$RAN"
   chmod 644 "$RAN" 2>/dev/null || true
 fi
-{ declare -p fails; declare -p last; declare -p seen_pid seen_cpu seen_wb seen_t 2>/dev/null; } > "$STATE"
+{ declare -p fails; declare -p last; } > "$STATE"
