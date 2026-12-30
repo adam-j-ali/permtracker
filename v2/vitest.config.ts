@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // Near addresses, the build plugins and Convex's sign-in mocked (Dec 30 2026).
+  "src/app/__tests__/near-addresses.test.ts",
   // The note of how an account found the site, Convex mocked (Dec 29 2026).
   "src/hooks/__tests__/useKeepFoundUs.test.tsx",
   // The assistants' sign-in endpoints, Convex mocked (Dec 29 2026).

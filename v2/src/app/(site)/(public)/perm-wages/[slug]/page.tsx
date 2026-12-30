@@ -76,6 +76,7 @@ import { aliasTarget, entityFacets, stateFacetCoverage, type FacetRow, type Stat
 import { canDrawStateMap, mapStates, type MapEra } from "@/lib/stateMap";
 import { stateName } from "@/lib/usStateNames";
 import { comparables, fieldDistribution, getBySlug } from "@/lib/db/entities";
+import { nearOccupationPage } from "@/lib/db/nearPages";
 import { OccupationReference, occupationReads } from "@/components/reference/OccupationReference";
 import { CodeTitles } from "@/components/soc/CodeTitles";
 import { ProfileHeader, type ProfileFact, type ProfileTag } from "@/components/entities/ProfileHeader";
@@ -171,7 +172,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const row = await loadSubject(slug);
   if (!row) {
-    const target = await aliasTarget(KIND, slug);
+    const target = (await aliasTarget(KIND, slug)) ?? (await nearOccupationPage(slug));
     // A miss must be decided HERE, not in the page body: the (public)
     // loading.tsx streams a 200 before the body runs, so a notFound() thrown
     // later can swap the UI but never the status - measured live as junk
@@ -232,7 +233,7 @@ export default async function OccupationPage({
   void facetsRead.catch(softFail("perm-wages/[slug]/page.entityFacets", null));
   const row = await loadSubject(slug);
   if (!row) {
-    const target = await aliasTarget(KIND, slug);
+    const target = (await aliasTarget(KIND, slug)) ?? (await nearOccupationPage(slug));
     if (target) permanentRedirect(`${BASE}/${target}`);
     notFound();
   }

@@ -9,5 +9,5 @@ import dynamic from "next/dynamic";
 
 export const SiteHeader = dynamic(() => import("@/components/layout/SiteHeader"));
 export const Footer = dynamic(() => import("@/components/layout/Footer"));
-export const UniversalCaseBox = dynamic(() => import("@/components/search/UniversalCaseBox").then((m) => m.UniversalCaseBox));
+export const NotFoundSearch = dynamic(() => import("@/components/search/NotFoundSearch").then((m) => m.NotFoundSearch));
 export const NotFoundSuggestions = dynamic(() => import("@/components/search/NotFoundSuggestions").then((m) => m.NotFoundSuggestions));

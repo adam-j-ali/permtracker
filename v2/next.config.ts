@@ -19,6 +19,75 @@ const LOOKUP_NUMBER = `[A-Za-z]{1,2}(?:-[A-Za-z])?-[0-9]{3}-[0-9]{5}-[0-9]{6}|[A
 /** The forms people share by name alone. */
 const SHORT_FORMS = ["n-400", "i-485", "i-130", "i-140", "i-765", "i-131", "i-751", "i-90", "i-129", "i-129f", "i-539", "i-589", "n-600"] as const;
 
+/**
+ * Addresses that were never pages here, each asked for by people or their assistants and answered by one page
+ * (the server's log, Dec 2026). A near name of an employer, a job, an office or a status is src/lib/nearAddress.ts's.
+ */
+const ASKED_FOR: readonly [source: string, destination: string][] = [
+  // The feed readers' usual addresses.
+  ["/feed", "/feed.xml"],
+  ["/rss", "/feed.xml"],
+  ["/blog/feed", "/feed.xml"],
+  ["/blog/rss", "/feed.xml"],
+  ["/docs", "/developers"],
+  ["/docs/api", "/developers"],
+  ["/api-docs", "/developers"],
+  ["/docs/mcp", "/developers/mcp"],
+  ["/docs/mcp-server", "/developers/mcp"],
+  ["/docs/:section/mcp", "/developers/mcp"],
+  // The API is at /v1, and the MCP server at /mcp. A 308 keeps the method, headers and body.
+  ["/api/v1", "/v1"],
+  ["/api/v1/:path*", "/v1/:path*"],
+  ["/v1/mcp", "/mcp"],
+  ["/mcp/v1", "/mcp"],
+  ["/bug-bounty", "/security#report"],
+  ["/responsible-disclosure", "/security#report"],
+  ["/security/bug-bounty", "/security#report"],
+  ["/legal/bug-bounty", "/security#report"],
+  ["/legal/security", "/security"],
+  ["/legal/terms", "/terms"],
+  ["/legal/sub-processors", "/privacy"],
+  ["/security/subprocessors", "/privacy"],
+  ["/trust", "/security"],
+  ["/trust/subprocessors", "/privacy"],
+  // What it costs is answered on the home page's questions.
+  ["/pricing", "/#faq"],
+  ["/company", "/about"],
+  ["/perm-states", "/perm-by-state"],
+  ["/perm-industry", "/perm-industries"],
+  ["/perm-industry/:code", "/perm-industries/:code"],
+  ["/perm-occupations", "/perm-wages"],
+  ["/perm-occupations/:job", "/perm-wages/:job"],
+  ["/perm-jobs", "/perm-wages"],
+  ["/perm-jobs/:job", "/perm-wages/:job"],
+  ["/perm-employers/city/:city", "/perm-cities/:city"],
+  ["/perm-updates/today", "/perm-queue#today"],
+  ["/consulates/:post", "/consular-posts/:post"],
+  ["/uscis", "/after-perm"],
+  ["/uscis/receipt-blocks/:path*", "/uscis-receipt-blocks/:path*"],
+  ["/uscis/processing-times/:path*", "/uscis-processing-times/:path*"],
+  ["/uscis/receipt-status", "/uscis-case-status"],
+  ["/uscis/i485", "/uscis-processing-times/i-485"],
+  ["/immigration-courts/judges", "/immigration-judges"],
+  // Guides and tools under another name.
+  ["/guides/what-is-perm-labor-certification", "/blog/what-is-perm-labor-certification"],
+  ["/guides/i485-by-field-office", "/i485-by-field-office"],
+  ["/guides/immigrant-visa-pause", "/guides/immigrant-visa-interview-pause"],
+  ["/guides/immigrant-visa-interviews-paused", "/guides/immigrant-visa-interview-pause"],
+  ["/guides/consulate-interviews-paused", "/guides/immigrant-visa-interview-pause"],
+  ["/guides/i140-premium-processing", "/guides/i140-processing-times-and-premium"],
+  ["/tools/h1b-lottery-odds", "/h1b-lottery-odds"],
+  ["/tools/niw-processing-time", "/niw-processing-time"],
+  ["/tools/wage-level-calculator", "/tools/wage-levels"],
+  ["/tools/pwd-expiration-calculator", "/tools/pwd-validity"],
+  ["/tools/perm-rfi-audit-deadline", "/tools/rfi-deadline"],
+  ["/tools/which-green-card-fits", "/tools/which-green-card"],
+  ["/tools/n400-early-filing-date", "/tools/n400-early-filing"],
+  ["/tools/child-age-out", "/tools/cspa-age-calculator"],
+  ["/tools/visas-issued-abroad", "/visa-issuances"],
+  ["/tools/track-a-prevailing-wage-request", "/pwd-cases"],
+];
+
 /** Occupation pages that answered at a "-2" address until a rebuild gave each its own name back. */
 const OCCUPATION_SECOND_SLUGS = [
   "agricultural-sciences-teachers-postsecondary",
@@ -366,6 +435,11 @@ const nextConfig: NextConfig = {
       // by whatever turned the text into a link. No page's address ends in one of these marks, so the address
       // without them is the page that was meant.
       { source: "/:path(.*[^\\).,;:])([\\).,;:]+)", destination: "/:path", permanent: true },
+      // The same with a backtick, and a Markdown link copied with its second half ("…/IOE09376](https:/…").
+      { source: "/:path(.*?):ticks((?:%60|`)+)", destination: "/:path", permanent: true },
+      { source: "/:path(.*?):bracket((?:\\]|%5D)(?:\\(|%28)):rest(.*)", destination: "/:path", permanent: true },
+      // A fragment that arrived encoded ("/uscis-processing-times/i-131%23this-week").
+      { source: "/:path(.*?)%23:part([a-z0-9-]+)", destination: "/:path#:part", permanent: true },
       // Old links to /demo land on the data surface: the product is free, so
       // the calculators and signup ARE the trial. Tutorials and resources
       // merged into guides. /corrections points at the corrections log
@@ -480,6 +554,7 @@ const nextConfig: NextConfig = {
       { source: "/global-visa-wait-times", destination: "/visa-wait-times", permanent: true },
       { source: "/llm.txt", destination: "/llms.txt", permanent: true },
       { source: "/llms-full.txt", destination: "/llms.txt", permanent: true },
+      ...ASKED_FOR.map(([source, destination]) => ({ source, destination, permanent: true })),
       // No state list for a territory with no filings: the all-states page, temporary in case one appears.
       { source: "/h1b-employers/american-samoa", destination: "/h1b-employers", permanent: false },
       // Addresses people and checkers ask for that the site answers elsewhere (server logs, Dec 14 2026): a vendor review's

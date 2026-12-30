@@ -129,6 +129,8 @@ import { unifiedRows } from "@/lib/flagMerge";
 import { liveEmployerRecord } from "@/lib/db/liveEmployers";
 import { getEmployerPrograms } from "@/lib/db/employerPrograms";
 import { employerMatch, pageForSpelling } from "@/lib/db/employerSlugs";
+import { nearEmployerPage } from "@/lib/db/nearPages";
+import { asSlug } from "@/lib/nearAddress";
 import { employerHeld } from "@/lib/db/employerHeld";
 import { getSponsorProfile } from "@/lib/db/sponsorIndex";
 import { SponsorProfile } from "@/components/entities/SponsorProfile";
@@ -313,6 +315,14 @@ function nameSearch(slug: string, name: string, extra: Partial<Record<"occupatio
   return neutralPageEntry(KIND, slug) ? undefined : caseSearchHref({ q: name, ...extra });
 }
 
+/** An address typed as a name ("Acme Trust, Inc"), or a name that's nearly one we hold. */
+async function redirectNearName(slug: string): Promise<void> {
+  const clean = asSlug(slug);
+  if (clean && clean !== slug) permanentRedirect(`${BASE}/${clean}`);
+  const near = await nearEmployerPage(slug);
+  if (near) permanentRedirect(`${BASE}/${near}`);
+}
+
 /**
  * Last stop before a 404: a spelling with no page of its own that the nightly
  * map assigns to another page ("salesforce-com-inc" to Salesforce's), or an
@@ -322,6 +332,7 @@ function nameSearch(slug: string, name: string, extra: Partial<Record<"occupatio
 async function redirectSpelling(slug: string): Promise<never> {
   const to = await spellingPageOf(slug);
   if (to) permanentRedirect(`${BASE}/${to.page}`);
+  await redirectNearName(slug);
   notFound();
 }
 

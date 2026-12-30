@@ -91,6 +91,21 @@ export interface PathSuggestions {
   family: (Family & { query: string; searchHref: string }) | null;
 }
 
+/** A case number or a receipt inside an address, which the box reads whole. */
+const NUMBER_IN_PATH = /[A-Za-z]{1,2}(?:-[A-Za-z])?-[0-9]{3}-[0-9]{5}-[0-9]{6}|[A-Za-z]{3}[0-9]{10}/;
+/** More than this isn't what anyone asked for. */
+const ASKED_MAX = 80;
+
+/** What a missed address asked for, as words for the search box: its number, or its last part read as words. */
+export function askedWords(path: string): string {
+  const clean = path.split(/[?#]/)[0] ?? "";
+  const number = NUMBER_IN_PATH.exec(clean)?.[0];
+  if (number) return number.toUpperCase();
+  const last = clean.split("/").filter(Boolean).at(-1);
+  const asked = last ? words([last]) : "";
+  return asked.length <= ASKED_MAX && /[\p{L}\p{N}]/u.test(asked) ? asked : "";
+}
+
 const PAGE_LIMIT = 3;
 const PAGE_MIN = 0.6;
 

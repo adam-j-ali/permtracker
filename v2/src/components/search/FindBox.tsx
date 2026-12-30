@@ -111,18 +111,20 @@ export interface FindBoxProps {
    * same rule: never a whole example number.
    */
   examples?: readonly string[];
+  /** Words already in the box: the 404 page's, from the address that missed. */
+  initialValue?: string;
 }
 
 const NO_EXAMPLES: readonly string[] = [];
 
-export function FindBox({ className, source, placeholder, examples }: FindBoxProps) {
+export function FindBox({ className, source, placeholder, examples, initialValue = "" }: FindBoxProps) {
   const router = useRouter();
   const inputId = React.useId();
   const listId = React.useId();
   const lineId = React.useId();
   const formRef = React.useRef<HTMLFormElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [value, setValue] = React.useState("");
+  const [value, setValue] = React.useState(initialValue);
   const [focused, setFocused] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
   const [picked, setPicked] = React.useState<(typeof KINDS)[number] | null>(null);

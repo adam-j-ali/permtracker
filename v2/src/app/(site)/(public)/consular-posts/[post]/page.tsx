@@ -38,6 +38,8 @@ import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { postPage } from "@/lib/consular/postCountries";
+import { countryOfPost } from "@/lib/consular/countryWaitPage";
+import { nearPost } from "@/lib/nearAddress";
 import { countriesOf } from "@/lib/consular/postNamed";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { theCountry, waitHrefForCountry } from "@/lib/visaWaitCountries";
@@ -136,8 +138,15 @@ const WORK_TITLE_FRAMES = [
 
 /** A consulate with no immigrant visas (WorkPostPage), or the 404. */
 async function workPostMetadata(slug: string): Promise<Metadata> {
-  const post = (await getWorkPosts()).find((p) => p.slug === slug);
-  if (!post) notFound();
+  const work = await getWorkPosts();
+  const post = work.find((p) => p.slug === slug);
+  if (!post) {
+    // A city with its country after it, or a country with one consulate.
+    const all = [...(await getConsularIndex()).posts, ...work].map((p) => ({ slug: p.slug, country: countryOfPost(p.slug) }));
+    const near = nearPost(slug, all);
+    if (near) permanentRedirect(`/consular-posts/${near}`);
+    notFound();
+  }
   const path = `/consular-posts/${post.slug}`;
   const fitted = fitTitle(post.name, WORK_TITLE_FRAMES);
   const description = workPostDescription(post.name);

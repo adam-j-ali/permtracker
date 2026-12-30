@@ -12,7 +12,7 @@ import {
   NewspaperIcon,
 } from "@phosphor-icons/react/ssr";
 
-import { NotFoundSuggestions, UniversalCaseBox } from "@/components/layout/notFoundParts";
+import { NotFoundSearch, NotFoundSuggestions } from "@/components/layout/notFoundParts";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";
@@ -29,14 +29,14 @@ const DOORS = [
 ] as const;
 
 /**
- * What every 404 says: the case-number box, a "did you mean" read from the
+ * What every 404 says: the site's search box, holding what was asked for, a "did you mean" read from the
  * address that missed, and the places people most often mean. Shared by the
  * root 404 (which draws the site's header and footer itself) and the site's
  * own 404 (which sits inside them).
  */
 export function NotFoundBody({
   title = "Page not found",
-  lead = "This page doesn't exist or has moved. If you were after a case, put its number here.",
+  lead = "This page doesn't exist or has moved. The box holds what you asked for: search it, or put in a case number.",
 }: {
   /** What isn't there, and what to check, when the page can say more than that it's missing. */
   title?: string;
@@ -50,7 +50,7 @@ export function NotFoundBody({
         {keepWhole(lead)}
       </p>{" "}
       <div className="object mt-6 p-5 sm:p-6">
-        <UniversalCaseBox source="not-found" flatFinder />{" "}
+        <NotFoundSearch />{" "}
         <NotFoundSuggestions />
       </div>{" "}
 
