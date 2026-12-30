@@ -5,7 +5,8 @@
  * to it, or scrolled: the page jumped.
  *
  * The boot script also opens any closed fold holding the address's target before the browser jumps there: opened after
- * the jump, it pushed everything under it down the screen.
+ * the jump, it pushed everything under it down the screen. A fold that a link opens by name (`data-linked`, the share
+ * form's `#share`) opens the same way.
  *
  * `foldAtStart` reads everything from the element and the address and is written out as text, so it names nothing
  * outside itself. It answers whether this width folds the group at all; `keep` leaves it as it stands.
@@ -26,4 +27,4 @@ export function foldAtStart(fold: HTMLDetailsElement, keep: boolean): boolean {
   return shuts;
 }
 
-export const FOLD_BOOT = `(function(){var start=${foldAtStart.toString()};var seen=new MutationObserver(function(){document.querySelectorAll("details[data-shut]:not([data-settled])").forEach(function(d){d.setAttribute("data-settled","");start(d,false)});var id=location.hash.slice(1),at=id&&document.getElementById(id);for(var f=at&&at.closest("details");f;f=f.parentElement.closest("details"))f.open=true});seen.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",function(){seen.disconnect()})})();`;
+export const FOLD_BOOT = `(function(){var start=${foldAtStart.toString()};var seen=new MutationObserver(function(){document.querySelectorAll("details[data-shut]:not([data-settled])").forEach(function(d){d.setAttribute("data-settled","");start(d,false)});var id=location.hash.slice(1),at=id&&document.getElementById(id);for(var f=at&&at.closest("details");f;f=f.parentElement.closest("details"))f.open=true;var l=id&&document.querySelector('details[data-linked="'+CSS.escape(id)+'"]');if(l)l.open=true});seen.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",function(){seen.disconnect()})})();`;
