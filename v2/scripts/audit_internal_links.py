@@ -21,6 +21,7 @@ wording would be ignored within a week; this one is meant to be read.
 """
 import argparse
 import html
+import http.client
 import re
 import sys
 import urllib.error
@@ -94,7 +95,7 @@ def fetch(url: str, timeout: int = 45) -> str | None:
         elif e.code == 403 and (e.headers.get("cf-mitigated") or "").lower() == "challenge":
             GATED.add(url)
         return None
-    except OSError:  # a timeout or a dropped connection
+    except (OSError, http.client.HTTPException):  # a timeout, a dropped connection or a half-sent page
         NOT_READ[url] = "no answer"
         return None
 

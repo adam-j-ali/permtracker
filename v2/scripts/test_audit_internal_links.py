@@ -62,6 +62,13 @@ def site(missing: str | None, busy: str | None, gated: str | None = None, code: 
                 self.send_header("Retry-After", "0")
                 self.end_headers()
                 return
+            elif self.path == "/cut":
+                # A page that stops half way: more length promised than sent.
+                self.send_response(200)
+                self.send_header("Content-Length", "1000")
+                self.end_headers()
+                self.wfile.write(b"<html>")
+                return
             elif self.path == gated:
                 # Cloudflare's managed challenge: a 403 page with cf-mitigated: challenge.
                 self.send_response(403)
@@ -108,6 +115,9 @@ for refusal in (429, 503):
     check(code == 0 and "not read         : 0" in text, f"a {refusal} that clears is asked again and read")
     code, text = run(busy="/busy", code=refusal, pages=150)
     check(code == 0 and "warn: NOT READ  1 pages" in text, f"a few {refusal}s pass, still named")
+
+code, text = run(gated=None, busy="/cut", refusals=0)
+check(code == 1 and "DEAD  /cut" not in text and "no answer  /cut" in text, "a half-sent page is not read, and the crawl goes on")
 
 # Nov 30 2026: each receipt block's numbers page sits behind Cloudflare's browser check for every script, and the
 # morning crawl called it dead. A challenge is a page behind the check: named, never dead, and it fails nothing.
