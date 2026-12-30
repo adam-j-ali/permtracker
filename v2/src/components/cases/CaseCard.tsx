@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { caseStageVisual } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/caseStageVisual";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { countShownDates, formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { useCardMutations } from "./useCardMutations";

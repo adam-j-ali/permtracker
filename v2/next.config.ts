@@ -250,6 +250,9 @@ const nextConfig: NextConfig = {
   webpack: (config, { isServer }) => {
     if (!isServer && config.optimization) {
       config.optimization.concatenateModules = false;
+      // The rules in convex/lib and the barrel over them only declare things, so a page that imports one name from
+      // `@/lib/perm` takes that file alone, not every rule the site has.
+      config.module?.rules.push({ test: /[\\/](convex[\\/]lib|src[\\/]lib[\\/]perm)[\\/]/, sideEffects: false });
     }
     if (!isServer && config.output) {
       config.output.chunkLoadingGlobal = chunkLoadingGlobal(process.env.DEPLOYMENT_ID);

@@ -1,11 +1,12 @@
 "use client";
 
 import { Fragment, useCallback, useMemo, useState } from "react";
-import { CheckIcon, CopyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { BADGE_THEMES, type BadgeSpec, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
 import { renderBadge, renderUnavailable } from "@/lib/badgeRender";
 import { choiceVariants } from "@/components/ui/choice";
+import { CopyButton } from "@/components/ui/copy-button";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
@@ -127,34 +128,6 @@ function Chip({
       className={choiceVariants({ on: active })}
     >
       {children}{" "}
-    </button>
-  );
-}
-
-export function CopyButton({ text }: { text: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const copy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState("copied");
-      setTimeout(() => setState("idle"), 2000);
-    } catch {
-      // Clipboard access can be refused: an insecure origin, a permission
-      // policy, an older browser. Say so rather than showing a success that
-      // did not happen. The snippet is selectable either way.
-      setState("failed");
-      setTimeout(() => setState("idle"), 4000);
-    }
-  }, [text]);
-
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      className={buttonVariants({ variant: "outline", size: "default", className: "shrink-0" })}
-    >
-      {state === "copied" ? <CheckIcon size={16} weight="bold" aria-hidden="true" /> : <CopyIcon size={16} weight="bold" aria-hidden="true" />}
-      {state === "copied" ? "Copied" : state === "failed" ? "Select the line to copy" : "Copy"}
     </button>
   );
 }

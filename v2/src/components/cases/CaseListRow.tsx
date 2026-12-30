@@ -23,7 +23,7 @@ import { CaseBadges } from "./CaseCardParts";
 import { VisaStatusChip } from "@/components/consular/VisaStatusParts";
 import { readerToday } from "@/lib/readerToday";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
-import { caseStageVisual } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/caseStageVisual";
 import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";

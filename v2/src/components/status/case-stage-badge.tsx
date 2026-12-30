@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { CaseStatus } from "@/lib/perm"
-import { caseStageVisual } from "./stage-visuals"
+import { caseStageVisual } from "./caseStageVisual"
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** Fallback for unknown/invalid stages (defensive coding) */

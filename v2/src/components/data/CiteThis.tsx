@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
-import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { CopyButton } from "@/components/ui/copy-button";
 
 /**
  * "Cite this page": the page's title, PERM Tracker, the date its data runs

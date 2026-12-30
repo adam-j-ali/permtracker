@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 
-import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { CopyButton } from "@/components/ui/copy-button";
 import { renderBadge } from "@/lib/badgeRender";
 import { SITE_URL } from "@/lib/constants/site";
 import { EMBEDS, embedSnippet } from "@/lib/embeds";
