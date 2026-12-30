@@ -5,7 +5,7 @@
  * and the tests read one rule.
  */
 
-import { FIND_PATH } from "./address";
+import { FIND_PATH } from "./paths";
 
 /** The most names one list looks up: each is a search of the name index. The rest are named and left out. */
 export const NAMES_MAX = 25;
