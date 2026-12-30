@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useQuery } from "convex/react";
 import { FilePlusIcon } from "@phosphor-icons/react";
 
+import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useCarriedRecord } from "@/hooks/useCarriedDates";
@@ -21,8 +24,14 @@ import { RoadNumberForm } from "./RoadNumberForm";
 export function CarriedRecordCard() {
   const record = useCarriedRecord();
   const onboarding = useOnboardingOptional();
+  // A number already on one of their cases was saved another way: nothing to ask.
+  const held = useQuery(api.cases.numbersHeld, record ? {} : "skip");
+  const saved = Boolean(record && held?.includes(record.caseNumber));
+  useEffect(() => {
+    if (saved && record) forgetCarriedRecord(record.caseNumber);
+  }, [saved, record]);
   const href = record ? dolCarryHref(record) : null;
-  if (!record || !href || onboarding?.showWizard) return null;
+  if (!record || !href || held === undefined || saved || onboarding?.showWizard) return null;
   const waiting = onboarding?.side === "waiting";
   const about = [record.employer, record.title].filter(Boolean).join(", ");
   const drop = () => {
