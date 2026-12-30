@@ -131,7 +131,7 @@ describe("the block rows", () => {
     expect(rows.mock.calls.every((c) => String(c[0]).includes("uscis_sample_block_rows"))).toBe(true);
   });
 
-  it("reads the document before the table exists, and when the table holds no row for the block", async () => {
+  it("reads an estimate's document before the table exists", async () => {
     rows.mockImplementation(async (sql: string) => {
       if (sql.includes("uscis_sample_block_rows")) throw new Error("SQLite error: no such table: uscis_sample_block_rows");
       return [];
@@ -140,14 +140,6 @@ describe("the block rows", () => {
     const { getPaperBlockFigures } = await import("../uscisSample");
     expect(await getPaperBlockFigures("EAC359021")).toEqual({ _draws: 7 });
     expect(String(one.mock.calls[0]?.[0])).toContain("uscis_sample_paper_blocks");
-
-    vi.resetModules();
-    one.mockReset();
-    rows.mockImplementation(async () => []);
-    one.mockResolvedValue({ as_of: "2026-11-30", mix: mixJson });
-    const again = await import("../uscisSample");
-    expect((await again.getBlockMix("IOE09366"))?.as_of).toBe("2026-11-30");
-    expect(String(one.mock.calls[0]?.[0])).toContain("uscis_sample_block_mix");
   });
 
   it("throws on any other failure, so a page keeps its last good render", async () => {

@@ -338,7 +338,7 @@ const kindDay = cache(async (kind: "online" | "paper" | "mix"): Promise<string |
  * `blockRows` where no row is an answer: empty for blocks the load counted nothing in. Null only while the kind has no
  * rows at all, when the documents are read; an empty block read all 4.9 MB of one to learn it held nothing.
  */
-async function loadedRows(kind: "online" | "paper" | "mix", where: string, args: readonly unknown[]) {
+async function loadedRows(kind: "online" | "paper", where: string, args: readonly unknown[]) {
   const own = await blockRows(kind, where, args);
   if (!own || own.length) return own;
   return (await kindDay(kind)) ? own : null;
@@ -497,69 +497,41 @@ const mixRows = (raw: unknown): MixRow[] =>
     n: Number(n) || 0,
   }));
 
-/** A block's part of the document: {form: rows} since Nov 26 2026, or one list for every form before (read as ""). */
-const byFormOf = (raw: unknown): Record<string, MixRow[]> =>
-  Array.isArray(raw)
-    ? { "": mixRows(raw) }
-    : Object.fromEntries(Object.entries((raw ?? {}) as Record<string, unknown>).map(([form, rows]) => [form, mixRows(rows)]));
+/** A block's stored counts, {form: rows}. */
+const byFormOf = (json: string): Record<string, MixRow[]> =>
+  Object.fromEntries(Object.entries(JSON.parse(json) as Record<string, unknown>).map(([form, list]) => [form, mixRows(list)]));
 
 /**
- * One block's counts for its card ('uscis_sample_block_mix', counted by the nightly load), form by form: only that
- * block's part of the document is read. Null before the first load; a block the sample holds no case in reads as none.
+ * One block's counts for its card (uscis_sample_block_rows, kind "mix", counted by the sample's load), form by form.
+ * Null before the first load; a block the sample holds no case in reads as none.
  */
 export const getBlockMix = cache(async (block: string): Promise<BlockMixRows | null> => {
   if (!isBlock(block)) return null;
-  const own = await loadedRows("mix", "block = ?", [block]);
-  if (own) return own[0] ? { as_of: own[0].as_of, byForm: byFormOf(JSON.parse(own[0].json)) } : { as_of: (await kindDay("mix"))!, byForm: {} };
-  const row = await one<{ as_of: string | null; mix: string | null }>(
-    "SELECT json_extract(json, '$.as_of') AS as_of, json_extract(json, ?) AS mix FROM perm_docs WHERE key = 'uscis_sample_block_mix'",
-    [`$.by_block.${block}`],
-  );
-  if (!row || !row.as_of) return null;
-  return { as_of: String(row.as_of), byForm: row.mix ? byFormOf(JSON.parse(String(row.mix))) : {} };
+  const [row] = (await blockRows("mix", "block = ?", [block])) ?? [];
+  if (row) return { as_of: row.as_of, byForm: byFormOf(row.json) };
+  const day = await getBlockMixAsOf();
+  return day ? { as_of: day, byForm: {} } : null;
 });
 
-/** Several blocks' counts in one read (the list of blocks counted in full): each block's part of the document only. */
+/** Several blocks' counts in one read (the list of blocks counted in full). */
 export const getBlockMixes = cache(async (blocks: readonly string[]): Promise<Record<string, Record<string, MixRow[]>>> => {
   const wanted = blocks.filter((b) => isBlock(b));
   if (!wanted.length) return {};
-  const own = await loadedRows("mix", inList(wanted.length), wanted);
-  if (own) return Object.fromEntries(own.map((r) => [r.block, byFormOf(JSON.parse(r.json))]));
-  const got = await rows<{ block: string; mix: string }>(
-    `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
-      WHERE perm_docs.key = 'uscis_sample_block_mix' AND j.key IN (${wanted.map(() => "?").join(", ")})`,
-    [...wanted],
-  );
-  return Object.fromEntries(got.map((r) => [String(r.block), byFormOf(JSON.parse(String(r.mix)))]));
+  return Object.fromEntries(((await blockRows("mix", inList(wanted.length), wanted)) ?? []).map((r) => [r.block, byFormOf(r.json)]));
 });
 
+/** Every block but the online receipts' (IOE), which are most of the rows and have an estimate of their own. */
+const PAPER_BLOCKS = "(block < 'IOE' OR block >= 'IOF')";
+
 /**
- * Every block the stored counts hold and its cases of every form ('uscis_sample_block_mix'), for the blocks the
- * estimate doesn't cover yet: paper receipts' (Nov 29 2026). `head` narrows to one run of numbers ("EAC359"); left
- * out, every block. One read of the document; a failed read throws.
+ * Paper receipts' blocks and the cases of every form counted in each, for the blocks the estimate doesn't cover yet
+ * (Nov 29 2026). `head` reads one run of numbers ("EAC359") in place of all of them; a failed read throws.
  */
 export const getMixBlockTotals = cache(async (head?: string): Promise<Record<string, number>> => {
-  const own = await loadedRows("mix", head ? "block >= ? AND block < ?" : "1 = 1", head ? [head, `${head}~`] : []);
-  if (own) {
-    const out: Record<string, number> = {};
-    for (const r of own) {
-      const forms = byFormOf(JSON.parse(r.json));
-      out[r.block] = Object.values(forms).reduce((n, list) => n + list.reduce((k, row) => k + row.n, 0), 0);
-    }
-    return out;
-  }
-  const where = head ? " AND j.key >= ? AND j.key < ?" : "";
-  const got = await rows<{ block: string; mix: string }>(
-    `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
-      WHERE perm_docs.key = 'uscis_sample_block_mix'${where}`,
-    head ? [head, `${head}~`] : [],
+  const own = await blockRows("mix", head ? "block >= ? AND block < ?" : PAPER_BLOCKS, head ? [head, `${head}~`] : []);
+  return Object.fromEntries(
+    (own ?? []).map((r) => [r.block, Object.values(byFormOf(r.json)).reduce((n, list) => n + list.reduce((k, row) => k + row.n, 0), 0)]),
   );
-  const out: Record<string, number> = {};
-  for (const r of got) {
-    const forms = byFormOf(JSON.parse(String(r.mix)));
-    out[String(r.block)] = Object.values(forms).reduce((n, list) => n + list.reduce((k, row) => k + row.n, 0), 0);
-  }
-  return out;
 });
 
 /** Receipts one signed-in read of the app's own receipts asks about at most (`getReceiptsLastStatus`). */
@@ -633,15 +605,8 @@ export const getBlockReceivedSpans = cache(async (): Promise<Record<string, Bloc
   return out;
 });
 
-/** The day the block counts were made ('uscis_sample_block_mix'), for the card's frame; null before the first load. */
-export const getBlockMixAsOf = cache(async (): Promise<string | null> => {
-  const day = await kindDay("mix");
-  if (day) return day;
-  const row = await one<{ as_of: string | null }>(
-    "SELECT json_extract(json, '$.as_of') AS as_of FROM perm_docs WHERE key = 'uscis_sample_block_mix'",
-  );
-  return row?.as_of ? String(row.as_of) : null;
-});
+/** The day the block counts were made, for the card's frame; null before the first load. */
+export const getBlockMixAsOf = cache(async (): Promise<string | null> => kindDay("mix"));
 
 /**
  * A receipt slice inside a block, or a block itself (convex/lib/receiptSlices.ts): its cases counted by the slice one
@@ -668,31 +633,17 @@ export const getSliceCases = cache(async (prefix: string): Promise<SliceFigures 
 });
 
 /**
- * A slice wider than a block: each of its blocks' stored counts ('uscis_sample_block_mix', one row a block in
- * uscis_sample_block_rows), read as a range of that table's key; the document's part of the same range before the rows
- * table exists. `as_of` is the newest day among them.
+ * A slice wider than a block: each of its blocks' stored counts, read as a range of the rows' key. `as_of` is the
+ * newest day among them.
  */
 export const getSliceBlockMixes = cache(
   async (prefix: string): Promise<{ as_of: string | null; byBlock: Record<string, Record<string, MixRow[]>> }> => {
     const slice = parseSlice(prefix);
     if (!slice || slice.kind !== "wide") return { as_of: null, byBlock: {} };
     const held = new Set(slice.blocks);
-    const own = await blockRows("mix", "block >= ? AND block < ?", [slice.from, slice.to]);
-    if (own !== null) {
-      const mine = own.filter((r) => held.has(String(r.block)));
-      const asOf = mine.reduce<string | null>((d, r) => (d === null || String(r.as_of) > d ? String(r.as_of) : d), null);
-      return { as_of: asOf, byBlock: Object.fromEntries(mine.map((r) => [String(r.block), byFormOf(JSON.parse(String(r.json)))])) };
-    }
-    const got = await rows<{ block: string; mix: string }>(
-      `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
-        WHERE perm_docs.key = 'uscis_sample_block_mix' AND j.key >= ? AND j.key < ?`,
-      [slice.from, slice.to],
-    );
-    const mine = got.filter((r) => held.has(String(r.block)));
-    return {
-      as_of: mine.length ? await getBlockMixAsOf() : null,
-      byBlock: Object.fromEntries(mine.map((r) => [String(r.block), byFormOf(JSON.parse(String(r.mix)))])),
-    };
+    const mine = ((await blockRows("mix", "block >= ? AND block < ?", [slice.from, slice.to])) ?? []).filter((r) => held.has(r.block));
+    const asOf = mine.reduce<string | null>((d, r) => (d === null || r.as_of > d ? r.as_of : d), null);
+    return { as_of: asOf, byBlock: Object.fromEntries(mine.map((r) => [r.block, byFormOf(r.json)])) };
   },
 );
 
