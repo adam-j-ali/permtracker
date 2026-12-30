@@ -52,6 +52,7 @@ import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
 import { getStageStats, stageDurationFor } from "@/lib/db/stageStats";
+import { isTimedStage } from "@/lib/stageStatsShape";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatShareOf, formatWholeShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -482,9 +483,10 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <b className="font-bold">
                   Of the {formatInt(watched.eligible)} cases our check saw arrive and has followed for at least{" "}
                   {watched.days} days, {formatInt(watched.left)} had left by then.
-                </b>{" "}
-                A typical time for the whole step can only be printed once half of them have left, and this page will
-                show it on its own then.
+                </b>
+                {isTimedStage(status)
+                  ? " A typical time for the whole step can only be printed once half of them have left, and this page will show it on its own then."
+                  : ""}
               </p>
             ) : null}{" "}
             {isRecon ? (
