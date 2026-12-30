@@ -426,7 +426,24 @@ const LIKE_OVER_CALL = /\)\s*(like|glob)\s*$/i;
 const LOWERED = /\blower\(\s*(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)\s*\)/gi;
 const BETWEEN = /\bbetween\s*$|\bbetween\s+\?\s+and\s*$/i;
 
+/**
+ * What `scan` found, kept by statement: it reads only the statement's own text, and a page asks some 40 of them on
+ * every build, each scanned again with a pattern or more per placeholder (2 to 3 ms of a 40 ms build). An IN list
+ * makes a new text for each length, so the store is bounded: full, it starts over.
+ */
+const scans = new Map<string, Scanned>();
+const SCANS_MAX = 2_000;
+
 function scan(sql: string): Scanned {
+  const held = scans.get(sql);
+  if (held) return held;
+  const found = readStatement(sql);
+  if (scans.size >= SCANS_MAX) scans.clear();
+  scans.set(sql, found);
+  return found;
+}
+
+function readStatement(sql: string): Scanned {
   const b = blank(sql);
   const positions: number[] = [];
   for (let i = 0; i < b.length; i++) {

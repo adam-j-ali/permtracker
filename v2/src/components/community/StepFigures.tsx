@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
 import { STAGE_GROUPS, waitingLine } from "@/lib/stepStages";
+import { shortMonthName } from "@/lib/dolFormat";
 
 /** A list's page on a phone, where `pages` asks for one. */
 const PHONE_STEPS = 5;
@@ -65,21 +66,18 @@ export interface AgencyMark {
 }
 
 const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
-const monthName = (ym: string) =>
-  new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
-
 const monthLine = (m: StepMonth) =>
   m.median !== null
-    ? `${monthName(m.month)}: ${formatDays(m.median)}, ${cases(m.n)}`
+    ? `${shortMonthName(m.month)}: ${formatDays(m.median)}, ${cases(m.n)}`
     : m.n === 0
-      ? `${monthName(m.month)}: none finished`
-      : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
+      ? `${shortMonthName(m.month)}: none finished`
+      : `${shortMonthName(m.month)}: ${cases(m.n)}, too few for a median`;
 
 /** One month's line, or one for a run of months with nobody. */
 function runLine(run: readonly StepMonth[]): string {
   if (run.length === 1) return monthLine(run[0]!);
   const [first, last] = [...run].map((m) => m.month).sort().filter((_, i, all) => i === 0 || i === all.length - 1);
-  return `${monthName(first!)} to ${monthName(last!)}: none finished`;
+  return `${shortMonthName(first!)} to ${shortMonthName(last!)}: none finished`;
 }
 
 /** A row's last line: the bar, then its months. The key's scale uses the same columns, so every bar meets it. */

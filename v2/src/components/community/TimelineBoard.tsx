@@ -31,6 +31,7 @@ import { BOARD_STOPS, rowMarks, rowMonth, rowStart, stopName } from "@convex/lib
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
 import { SECTION_TITLE } from "@/lib/pageTitle";
+import { shortMonthName, shortDayName } from "@/lib/dolFormat";
 
 /**
  * The visual half of the green card timelines page, server-rendered, no
@@ -45,9 +46,6 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const label = <T extends { id: string; label: string }>(list: readonly T[], id: string | null) =>
   id ? (list.find((x) => x.id === id)?.label ?? id) : null;
-
-const monthName = (ym: string) =>
-  new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
 
 const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 /** " (average 240 days, 9 in 10 within 410)" after a median, where the same days are enough for one. */
@@ -196,9 +194,6 @@ export function BoardKey({ rows }: { rows: readonly BoardRow[] }) {
   return <MarkKey marks={BOARD_STOPS.filter((s) => drawn.has(s.id)).map((s) => ({ id: s.id, look: markLook(s.id), words: s.short }))} />;
 }
 
-const dayName = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-
 /**
  * The approvals people reported this week, so a day like a wave of work permits shows as a count. Each step prints
  * once RECENT_MIN people report it in the week; below that it reads "fewer than" the floor, never one person's date.
@@ -225,7 +220,7 @@ export function RecentApprovals({
         Approvals reported this week
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-        {`${dayName(recent.from)} to ${dayName(recent.through)}, by the dates people added.`}
+        {`${shortDayName(recent.from)} to ${shortDayName(recent.through)}, by the dates people added.`}
       </p>{" "}
       {counted.length > 0 ? (
         <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
@@ -293,7 +288,7 @@ const startText = (r: BoardRow) => {
   const at = rowMonth(r);
   if (!start) return "No month yet";
   if (!at) return stopName(start.id);
-  return at.id === start.id ? `${stopName(start.id)}, ${monthName(at.month)}` : `${stopName(start.id)} (${stopName(at.id)} ${monthName(at.month)})`;
+  return at.id === start.id ? `${stopName(start.id)}, ${shortMonthName(at.month)}` : `${stopName(start.id)} (${stopName(at.id)} ${shortMonthName(at.month)})`;
 };
 
 export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
