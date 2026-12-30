@@ -112,13 +112,15 @@ export function QueueReadings({ points, className }: { points: readonly QueueRea
                           className="point-at"
                           style={{ left: `${x(p)}%`, top: `${y(p)}%` }}
                         >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "block rounded-full border-2",
-                              end ? "size-4 border-foreground bg-primary" : named.has(i) ? "size-3.5 border-data-info-ink bg-card" : sorted.length <= DOTTED ? "size-2 border-data-info-ink bg-data-info" : "hidden",
-                            )}
-                          />
+                          {end || named.has(i) || sorted.length <= DOTTED ? (
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "block rounded-full border-2",
+                                end ? "size-4 border-foreground bg-primary" : named.has(i) ? "size-3.5 border-data-info-ink bg-card" : "size-2 border-data-info-ink bg-data-info",
+                              )}
+                            />
+                          ) : null}
                         </span>
                         {named.has(i) ? (
                           <span

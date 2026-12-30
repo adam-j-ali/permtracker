@@ -12,14 +12,17 @@ const SECTION_MARK = /§ (?=\d)/g;
  *
  * Text with a name in it comes back in one span of its own, so it's still one piece wherever it sits: in a
  * flex row (a figure's label beside its icon, an inline-flex link) loose runs would each become a flex item,
- * spaced by the row's gap and wrapping apart. Text with no name comes back as it was.
+ * spaced by the row's gap and wrapping apart. Text with no name comes back as it was. `className` makes that one
+ * span the caller's own (a row's small words), so a page of a thousand rows doesn't nest a span in a span.
  */
-export function KeepWhole({ children }: { children: string }) {
+export function KeepWhole({ children, className }: { children: string; className?: string }) {
   const text = children.replace(SECTION_MARK, "§\u00a0");
   const runs = programNameRuns(text);
-  if (!runs.some((r) => r.name)) return <>{text}</>;
+  if (!runs.some((r) => r.name)) return className ? <span className={className}>{text}</span> : <>{text}</>;
+  // Text that's nothing but one name needs no wrapper round its own span.
+  if (runs.length === 1 && !className) return <span className="whitespace-nowrap">{text}</span>;
   return (
-    <span>
+    <span className={className}>
       {runs.map((r, i) =>
         r.name ? (
           <span key={i} className="whitespace-nowrap">
