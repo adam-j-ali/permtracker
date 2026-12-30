@@ -140,10 +140,14 @@ ASSIST_CASES = [
 ]
 
 # (who, Cloudflare's verdict, the audit key, user agent, whether the per-address limits apply)
+# $pt_audit on every request but our own checks': the default in the server's key file (permtracker-audit-key.conf, which isn't
+# in the repository). An empty one here let a rule pass that could never match on the server (Dec 30 2026).
+NOT_AUDIT = "0"
+
 PERSON_CASES = [
-    ("a visitor", "false", "", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", True),
-    ("a person's browsing agent", "true", "", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", True),
-    ("a verified crawler", "true", "", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", False),
+    ("a visitor", "false", NOT_AUDIT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", True),
+    ("a person's browsing agent", "true", NOT_AUDIT, "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", True),
+    ("a verified crawler", "true", NOT_AUDIT, "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", False),
     ("the site's own audit", "false", "1", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", False),
 ]
 
@@ -270,7 +274,7 @@ def run(conf_text: str) -> None:
         case = next((v for k, _, v in (a.partition("=") for a in args.split("&")) if k == "case"), "")
         env = {"uri": uri, "is_args": "?" if args else "", "arg_case": case, "args": args,
                "http_next_router_prefetch": prefetch, "http_user_agent": ua,
-               "http_x_pt_verified_bot": "", "pt_audit": ""}
+               "http_x_pt_verified_bot": "", "pt_audit": NOT_AUDIT}
         return (eval_map(head, "pt_lookup_key", env) != "", eval_map(head, "pt_lookup_all", env),
                 eval_map(head, "pt_stale_label", env))
 
@@ -364,7 +368,7 @@ def run(conf_text: str) -> None:
     headless = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
     googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 
-    def refuse(ua: str, site: str = "", mode: str = "", verified: str = "", audit: str = "", addr: str = "203.0.113.9") -> str:
+    def refuse(ua: str, site: str = "", mode: str = "", verified: str = "", audit: str = NOT_AUDIT, addr: str = "203.0.113.9") -> str:
         env = {"http_user_agent": ua, "http_sec_fetch_site": site, "http_sec_fetch_mode": mode,
                "http_x_pt_verified_bot": verified, "pt_audit": audit, "remote_addr": addr}
         return eval_map(head, "pt_api_refuse", env)
@@ -404,7 +408,7 @@ def run(conf_text: str) -> None:
     check("data routes: who is let through and who is refused", not wrong, "; ".join(wrong))
 
     # A range inside a receipt block: crawlers get 410, everyone the page is for still gets it.
-    def range_refuse(ua: str, uri: str = "/uscis-receipt-blocks/IOE0936270", audit: str = "") -> str:
+    def range_refuse(ua: str, uri: str = "/uscis-receipt-blocks/IOE0936270", audit: str = NOT_AUDIT) -> str:
         return eval_map(head, "pt_range_refuse", {"http_user_agent": ua, "uri": uri, "pt_audit": audit})
 
     gptbot = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.3; +https://openai.com/gptbot"
@@ -936,6 +940,7 @@ def probe() -> None:
         "a header-setting location left without a Cache-Control": good.replace(
             '        proxy_hide_header Cache-Control;\n        add_header Cache-Control "private, no-store" always;\n', "        proxy_hide_header Cache-Control;\n", 1),
         "upstream keeps idle connections past Node's": good.replace("    keepalive_timeout 4s;\n", "", 1),
+        "a rule that expects an empty audit value": good.replace('"~^1:0::', '"~^1:::'),
         "Meta's allowance dropped from a page": good.replace("        limit_req zone=pt_meta burst=15 nodelay;\n", "", 1),
         "Perplexity's allowance dropped from a page": good.replace("        limit_req zone=pt_perplexity burst=15 nodelay;\n", "", 1),
         "Perplexity limited only when verified": good.replace("map $http_user_agent $pt_perplexity_key", "map $pt_bot_key $pt_perplexity_key", 1),
