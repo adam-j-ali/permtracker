@@ -74,7 +74,7 @@ describe("pages for employers with no PERM record", () => {
     // are all in the older files has a page; its years come from the same small table the PERM page's chart reads.
     const page = source("app/(site)/(public)/perm-employers/[slug]/page.tsx");
     const body = page.slice(page.indexOf("async function OtherEmployerPage("), page.indexOf("export async function generateStaticParams("));
-    expect(body).toMatch(/record\.lca \? lcaYears\(slug\)\.catch\(softFail\("perm-employers\/\[slug\]\/page\.lcaYears", \[\]\)\) : \[\]/);
+    expect(body).toMatch(/record\.lca && has\("lcaYears"\) \? lcaYears\(slug\)\.catch\(softFail\("perm-employers\/\[slug\]\/page\.lcaYears", \[\]\)\) : \[\]/);
     expect(body).toMatch(/<LcaYears years=\{lcaYearRows\} className="mt-8"[^>]*\/>/);
     expect(source("../scripts/build_employer_map.py")).toContain('HISTORY_SPELLINGS = "history_lca_spellings"');
   });

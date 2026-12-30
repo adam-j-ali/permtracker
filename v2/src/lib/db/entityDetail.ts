@@ -32,7 +32,7 @@ import { unstable_cache } from "next/cache";
 import type { EntityKind } from "@/lib/entityPayload";
 import { mergeSocSpellings } from "@/lib/facetClean";
 
-import { getEntityBySlug } from "./publicData";
+import { entityRecord, getEntityBySlug } from "./publicData";
 import { one, rows } from "./client";
 
 // ---------------------------------------------------------------------------
@@ -97,11 +97,7 @@ export async function resolveEntity(
 
 /** How many spellings this entity absorbed. Printed, never implied. */
 export async function absorbedCount(kind: EntityKind, slug: string): Promise<number> {
-  const r = await one<{ n: number }>(
-    "SELECT count(*) AS n FROM perm_entity_alias WHERE kind = ? AND target_slug = ?",
-    [kind, slug],
-  );
-  return r?.n ?? 0;
+  return Number((await entityRecord(kind, slug))?.absorbed ?? 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +372,7 @@ export async function nameVariants(
   // VINTAGES for one job, which is a different problem with a different
   // answer and does not belong under this heading.
   if (kind === "occupation") return [];
-  const mergeKey = await entityMergeKey(kind, slug);
+  const mergeKey = (await entityRecord(kind, slug))?.merge_key ?? null;
   if (!mergeKey) return [];
   const root = mergeKey.split(" ")[0] ?? "";
   if (root.length < 4 || GENERIC_ROOTS.has(root)) return [];
@@ -401,17 +397,6 @@ export async function nameVariants(
   // would be a directory rather than a variant set. Withhold instead.
   if (found.length > MAX_VARIANTS) return [];
   return found;
-}
-
-/** The merge key for one entity. Read here rather than widened into
- * `EntityRow`, because `publicData.ts` owns that projection and one extra
- * column on it would be paid for by every index page that never uses it. */
-async function entityMergeKey(kind: EntityKind, slug: string): Promise<string | null> {
-  const r = await one<{ merge_key: string | null }>(
-    "SELECT merge_key FROM perm_entities WHERE kind = ? AND slug = ?",
-    [kind, slug],
-  );
-  return r?.merge_key ?? null;
 }
 
 // ---------------------------------------------------------------------------

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { one } from "./client";
+import { entityRecord } from "./publicData";
 import { tableColumns } from "./tableColumns";
 import type { EntityKind } from "@/lib/entityPayload";
 import { parseTimesDoc, waitFigure, type EntityTimes, type TimesDoc } from "@/lib/entityTimes";
@@ -21,7 +22,7 @@ type Row = Record<(typeof COLUMNS)[number], unknown>;
 export const getEntityTimes = cache(async (kind: EntityKind, slug: string): Promise<EntityTimes | null> => {
   const have = await tableColumns("perm_entities");
   if (!COLUMNS.every((c) => have.has(c))) return null;
-  const r = await one<Row>(`SELECT ${COLUMNS.join(", ")} FROM perm_entities WHERE kind = ? AND slug = ?`, [kind, slug]);
+  const r = (await entityRecord(kind, slug)) as Row | null;
   if (!r) return null;
   return {
     perm: waitFigure(r.perm_12m_n, r.perm_12m_p25, r.perm_12m_p50, r.perm_12m_p75),

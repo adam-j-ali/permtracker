@@ -5,6 +5,7 @@ import { cache } from "react";
 
 import { NEWER_FROM_FY, medianOffset, type ProgramLine } from "../employerPrograms";
 import { one } from "./client";
+import { employerHeld } from "./employerHeld";
 import { employerMatch, type EmployerMatch } from "./employerSlugs";
 import { employerOlderFiles } from "./olderFiles";
 import { getSeasonalTotals } from "./seasonalProfile";
@@ -91,13 +92,18 @@ async function ledgerRead<T>(
   }
 }
 
-async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch): Promise<ProgramLine> {
+async function programLine(
+  program: "perm" | "pwd" | "lca",
+  match: EmployerMatch,
+  /** Whether the published and the live table hold anything for these spellings: an empty one isn't read. */
+  holds: { published: boolean; live: boolean },
+): Promise<ProgramLine> {
   const t = TABLES[program];
   const where = match.where;
   // The published file's own visa column; the live table names it `visa_type`, applied below.
   const filed = t.visaClass ? `${where} AND visa_class = '${t.visaClass}'` : where;
   const [counts, live] = await Promise.all([
-    ledgerRead<{ n: number | string; wage_n: number | string }>(
+    !holds.published ? null : ledgerRead<{ n: number | string; wage_n: number | string }>(
       program,
       (index) =>
         `SELECT COUNT(*) AS n, ` +
@@ -105,13 +111,16 @@ async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch
         `FROM ${t.published} INDEXED BY ${index} WHERE ${filed}`,
       [MIN_ANNUAL, MAX_ANNUAL, ...match.args],
     ),
-    t.live
+    t.live && holds.live
       ? one<{ n: number | string }>(
           `SELECT COUNT(*) AS n FROM ${t.live} INDEXED BY ${openIndex(t.live)} WHERE ${where} AND is_final = 0` +
             (t.visaType ? " AND visa_type = ?" : ""),
           t.visaType ? [...match.args, t.visaType] : match.args,
         ).catch(softFail(`employerPrograms.${program}Pending`, null))
-      : Promise.resolve(null),
+      : // A table with nothing for these spellings has nothing waiting; a program with no live table says nothing.
+        t.live
+        ? { n: 0 }
+        : null,
   ]);
   const published = Number(counts?.n ?? 0);
   const wageN = Number(counts?.wage_n ?? 0);
@@ -189,11 +198,14 @@ function withOlder(line: ProgramLine, older: number | null, fromFy: number): Pro
 export const getEmployerPrograms = cache(async (slug: string): Promise<EmployerPrograms | null> => {
   const match = await employerMatch(slug);
   if (!match) return null;
+  const has = await employerHeld(slug);
   const [perm, pwd, lca, seasonal, older] = await Promise.all([
-    programLine("perm", match),
-    programLine("pwd", match),
-    programLine("lca", match),
-    seasonalLine(match).catch(softFail("employerPrograms.seasonalLine", null)),
+    programLine("perm", match, { published: true, live: false }),
+    programLine("pwd", match, { published: has("pwdFile"), live: has("pwdLive") }),
+    programLine("lca", match, { published: has("lcaFile"), live: has("lcaLive") }),
+    has("seasonalFile") || has("seasonalLive")
+      ? seasonalLine(match).catch(softFail("employerPrograms.seasonalLine", null))
+      : null,
     // PERM FY2008 to FY2023 and LCAs FY2008 to FY2019, counted when DOL's older files load: one read, shared with
     // the LCA panel. No catch: a ledger without them would print the newer files alone as every year.
     employerOlderFiles(slug),

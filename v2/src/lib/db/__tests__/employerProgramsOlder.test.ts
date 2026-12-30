@@ -10,6 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const one = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown>>();
 vi.mock("../client", () => ({ one, rows: vi.fn(), exec: vi.fn() }));
+// Every record holds something here: what a part with nothing skips is employerHeld.test.ts's.
+vi.mock("../employerHeld", () => ({ employerHeld: vi.fn(async () => () => true) }));
 vi.mock("../employerSlugs", () => ({
   employerMatch: vi.fn(async () => ({ where: "employer_slug IN (?)", args: ["acme"], basis: "map", spellings: 1 })),
 }));
