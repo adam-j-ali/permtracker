@@ -12,6 +12,7 @@ import { withIoeNumbers } from "@convex/lib/receiptWords";
 import { inquiryOfficeAt, stepWords, type Segment, type StepInquiry } from "@/lib/caseInquiry";
 import { formatInt } from "@/lib/format";
 import { I130_MOVED_ID } from "@/lib/i130Moved";
+import { I485_KINDS_LINE, mixesKinds } from "@/lib/i485Kinds";
 import { longWaitsShare } from "@/lib/longWaits";
 import { officeByCode, officeHref, theOffice } from "@/lib/uscisOffices";
 import { monthsLabel, monthsPhrase, quarterMonths } from "@/lib/uscisQuarterlyShape";
@@ -55,7 +56,7 @@ export function stepNewsLines(s: StepInquiry, whose: "your" | "this"): NewsLine[
     });
   }
   if (over && s.overYear) {
-    lines.push({ key: "over", segments: [{ text: `${cap(what)} has waited over a year. So have ${longWaitsShare(over)} of the ${withIoeNumbers(`${s.form}s`)} open now.` }] });
+    lines.push({ key: "over", segments: [{ text: `${cap(what)} has waited over a year. So have ${longWaitsShare(over)} of the ${withIoeNumbers(`${s.form}s`)} open now.${mixesKinds(s.form) ? ` ${I485_KINDS_LINE}` : ""}` }] });
   }
   const at = office ? officeByCode(office.code) : undefined;
   if (office && at) {

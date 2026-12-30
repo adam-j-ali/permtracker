@@ -26,6 +26,7 @@ import { kindNote, petitionKindOf } from "@convex/lib/petitionKind";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import { I485_KINDS_LINE, mixesKinds } from "@/lib/i485Kinds";
 import type { JobOrderTiming } from "@/lib/jobOrderTiming";
 import { outlookView, type FormOutlook } from "@/lib/monthAhead";
 import { estimateN400Line, yearSpeed } from "@/lib/n400Line";
@@ -1213,7 +1214,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "measured",
       label: KIND_LABELS.measured,
       value: formatWholeShare(row.share),
-      note: `Approved so far, of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? `, ${theirs ? "their" : "your"} month` : ""}. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${aheadWords(step, figures, c)}`,
+      note: `Approved so far, of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? `, ${theirs ? "their" : "your"} month` : ""}. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${step === "i485" && mixesKinds("I-485", row.month) ? ` ${I485_KINDS_LINE}` : ""}${aheadWords(step, figures, c)}`,
     });
   }
 
