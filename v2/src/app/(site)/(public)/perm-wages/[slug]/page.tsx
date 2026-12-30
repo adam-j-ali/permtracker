@@ -227,7 +227,8 @@ export default async function OccupationPage({
   const { slug } = await params;
   // Keyed by the address alone, so it's asked beside the row rather than after it: the job's metros hang off it.
   const facetsRead = entityFacets(KIND, slug);
-  facetsRead.catch(() => {}); // the page's batch below still fails on it; a redirect or a 404 never gets that far
+  // A redirect or a 404 leaves it unread, so a failure is recorded here; the page's batch below still fails on it.
+  void facetsRead.catch(softFail("perm-wages/[slug]/page.entityFacets", null));
   const row = await loadSubject(slug);
   if (!row) {
     const target = await aliasTarget(KIND, slug);
