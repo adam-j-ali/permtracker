@@ -257,6 +257,54 @@ function lineFrom(o: OfficeMonths, filed: string): N400Line | null {
   };
 }
 
+/** One month at an office: what came in, what was decided, and what was waiting when it ended. */
+export interface OfficeMonth {
+  month: string;
+  received: number;
+  decided: number;
+  waiting: number;
+}
+
+/**
+ * The office month by month: each printed quarter shared into its months as the country's were, and the months counted
+ * since at the office's usual share. What was waiting is USCIS's own count at each quarter's end, and between two of them
+ * follows what came in and went out; the little the two counts don't explain (cases moved between offices) is spread
+ * evenly. Starts at the first run of printed quarters with none withheld since. Empty when the newest four aren't printed.
+ */
+export function officeMonthly(quarters: readonly N400Quarter[], country: readonly CountryMonth[]): OfficeMonth[] {
+  const o = officeMonths(quarters, country);
+  if (!o) return [];
+  const pendingAt = new Map(quarters.flatMap((q) => (q.pending === null || q.received === null || q.decided === null ? [] : [[monthIndex(q.end) - o.first, q.pending] as const])));
+  const newest = monthIndex(o.newest) - o.first;
+  let start = newest;
+  while (start - QUARTER_MONTHS >= -1 && pendingAt.has(start - QUARTER_MONTHS)) start -= QUARTER_MONTHS;
+  const out: OfficeMonth[] = [];
+  let waiting = pendingAt.get(start)!;
+  for (let i = start + 1; i < o.received.length; i++) {
+    const end = i + ((((newest - i) % QUARTER_MONTHS) + QUARTER_MONTHS) % QUARTER_MONTHS);
+    const span = Array.from({ length: QUARTER_MONTHS }, (_, k) => end - k);
+    // Past the newest quarter there's no count to meet, so the flow stands as it is.
+    const apart = i > newest ? 0 : pendingAt.get(end)! - pendingAt.get(end - QUARTER_MONTHS)! - total(span.map((k) => o.received[k]! - o.decided[k]!));
+    waiting += o.received[i]! - o.decided[i]! + apart / QUARTER_MONTHS;
+    out.push({ month: monthFromIndex(o.first + i), received: Math.round(o.received[i]!), decided: Math.round(o.decided[i]!), waiting: Math.round(waiting) });
+  }
+  return out;
+}
+
+/** How many more, or fewer, are waiting after a month of the last year's receipts at one speed, in whole cases. */
+const monthlyChange = (line: N400Line, speed: LineSpeed): number => Math.round(line.arriving - speed.perMonth);
+
+/** What would be waiting at the end of each of the next 12 months, at one of the line's speeds and the last year's receipts. */
+export function waitingAhead(line: N400Line, key: SpeedKey): { month: string; waiting: number }[] {
+  const speed = line.speeds.find((s) => s.key === key);
+  if (!speed) return [];
+  const change = monthlyChange(line, speed);
+  return Array.from({ length: YEAR }, (_, i) => ({
+    month: monthFromIndex(monthIndex(line.countedTo) + i + 1),
+    waiting: Math.max(0, line.waiting + change * (i + 1)),
+  }));
+}
+
 /** The line's speed over the last 12 counted months, the one an answer leads with. */
 export const yearSpeed = (line: N400Line): LineSpeed | null => line.speeds.find((s) => s.key === "year") ?? null;
 
@@ -270,13 +318,13 @@ export function monthsToHalf(line: N400Line): number | null {
 export function yearAhead(line: N400Line): { received: number; decided: number; change: number; waiting: number; by: string } | null {
   const speed = yearSpeed(line);
   if (!speed) return null;
-  const change = Math.round(line.arriving - speed.perMonth);
+  const end = waitingAhead(line, speed.key)[YEAR - 1]!;
   return {
     received: Math.round(line.arriving),
     decided: Math.round(speed.perMonth),
-    change,
-    waiting: Math.max(0, line.waiting + change * YEAR),
-    by: monthFromIndex(monthIndex(line.countedTo) + YEAR),
+    change: monthlyChange(line, speed),
+    waiting: end.waiting,
+    by: end.month,
   };
 }
 

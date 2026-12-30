@@ -183,7 +183,22 @@ def main() -> int:
     check(read("Finally! My dependent's EAD changed to new card is being produced today. Biometrics date - Jan 17th",
                kind="mixed", posted=dt.date(2024, 3, 7)) is None, "a dependent's case")
     r = read("I485 RD: 08/14/2025 Green card produced: 11/05/2026", kind="i485", posted=dt.date(2026, 11, 6))
-    check(r == {"i485_receipt": "2025-08-14", "card": "2026-11-05"}, f"the green card's production: {r}")
+    check(r == {"i485_receipt": "2025-08-14", "card_made": "2026-11-05"}, f"the green card's production: {r}")
+    r = read("I485 RD: 08/14/2025 Green card mailed: 11/09/2026", kind="i485", posted=dt.date(2026, 11, 10))
+    check(r == {"i485_receipt": "2025-08-14", "card": "2026-11-09"}, f"mailed is no day the card was made: {r}")
+    r = read("New card is being produced Feb 06, 2026", kind="i485", posted=dt.date(2026, 2, 6))
+    check(r is None, f"a card's making alone is never a report: {r}")
+    r = read("I485 RD: 08/14/2025 Green card ordered: 11/05/2026", kind="i485", posted=dt.date(2026, 11, 6))
+    check(r == {"i485_receipt": "2025-08-14", "card_made": "2026-11-05"}, f"ordered is made: {r}")
+    r = read("My I-485 approved 11/02/2026, card produced 11/05/2026", kind="i485", posted=dt.date(2026, 11, 8))
+    check(r.get("card_made") == "2026-11-05" and "card" not in r, f"an approval and the card made are a report: {r}")
+    r = read("My I-485 approved 11/04/2026, card produced 11/03/2026", kind="i485", posted=dt.date(2026, 11, 8))
+    check(r.get("i485_decided") == "2026-11-04" and r.get("card_made") == "2026-11-03",
+          f"a card made the day before the approval message costs nothing: {r}")
+    r = read("N-400 filed 1/5/2026\nN-400 RFE issued 3/2/2026\nN-400 RFE response sent 3/20/2026\nN-400 approved 3/30/2026", kind="mixed", posted=dt.date(2026, 4, 1))
+    check(r.get("n400_rfe_issued") == "2026-03-02" and r.get("n400_rfe_answered") == "2026-03-20", f"an N-400 request and its answer: {r}")
+    r = read("My I-140 filed 1/25/2026\nMy I-140 NOID issued 3/22/2026\nMy I-140 approved 3/30/2026", kind="mixed", posted=dt.date(2026, 4, 1))
+    check(r.get("i140_noid_issued") == "2026-03-22" and "i140_rfe_issued" not in r, f"a notice of intent to deny is no evidence request: {r}")
     r = read("EAD card produced 11/05/2026, biometrics 09/10/2026", kind="i485", posted=dt.date(2026, 11, 6))
     check(r is None or "card" not in r, f"an EAD card isn't the green card: {r}")
 
@@ -685,7 +700,7 @@ def main() -> int:
     got = full("I filed my I-485 on 1/5/2026. I have responded to medical RFE on 5/29/2026.")
     check((got.get("i485_rfe_answered"), got.get("i485_rfe_issued")) == ("2026-05-29", None), f"a response is never the request: {got}")
     got = full("I-485 filed 1/5/2026, approved 3/2/2026. Card was produced on 3/9/2026.")
-    check(got.get("card") == "2026-03-09", f"the card's day in a green card post: {got}")
+    check((got.get("card_made"), got.get("card")) == ("2026-03-09", None), f"a produced day is the card made: {got}")
     check("card" not in full("I-485 and EAD filed 1/5/2026. Card was produced on 3/9/2026."), "a work permit's card is not the green card")
     check(full("My PWD was filed on 11/15/2023.").get("pwd_filed") == "2023-11-15", "a wage request was filed")
     other = json.loads((Path(__file__).parent / "data" / "other_forms.json").read_text())
@@ -704,6 +719,7 @@ def main() -> int:
     for told in ("My wife filed her I-751 on 3/2/2026.", "My husband's I-485 was filed 3/2/2026",
                  "N-400 filed 3/2/2026", "I filed N-400 on 3/2/2024 and my friend says it's slow"):
         check(lone(told) is None, f"never a relative's, nobody's or hearsay: {told}")
+    check(dq("my search on the status tool shows processing DQ of March 2026") is None, "the tool's processing month is no DQ")
 
     print(f"{failures} failed")
     return 1 if failures else 0

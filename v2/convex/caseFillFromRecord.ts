@@ -4,8 +4,8 @@
  * box, an import, setup, the extension, the API, a suggestion), because it runs on the server after the save.
  *
  * What was typed always wins: only an empty field is written, and a filing day only when it draws no refusal the case
- * didn't already have (lib/fillGuard.ts). A decision's day isn't filled here: the certification day has its own rule
- * (certificationFromDol.ts). A receipt number fills nothing, because our receipt sample holds no filing day.
+ * didn't already have (lib/fillGuard.ts). The certification day has its own rule (certificationFromDol.ts), asked once
+ * the status is in. A receipt number fills nothing, because our receipt sample holds no filing day.
  *
  * @module convex/caseFillFromRecord
  */
@@ -14,6 +14,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { isApproval } from "../src/lib/caseStatusVocabulary";
 import { dolCarriedFields, type DolCarried, type DolCarriedFields } from "../src/lib/dolCarried";
 import { normaliseFlagCaseNumber, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 import { SEASONAL_FINAL_STATUSES } from "../src/lib/seasonalStatuses";
@@ -136,6 +137,10 @@ async function write(ctx: MutationCtx, c: Doc<"cases">, fill: ReturnType<typeof 
   }
   if (Object.keys(patch).length === 0) return false;
   await saveFilled(ctx, c, patch as Partial<Doc<"cases">>, { datesChanged, source: "caseFillFromRecord.calendar" });
+  // A case DOL has certified takes its certification day now, with the I-140's last day, before the next sweep would.
+  if (fill.status && isApproval(fill.status)) {
+    await ctx.scheduler.runAfter(0, internal.certificationFromDol.fillCaseFromDol, { caseId: c._id });
+  }
   return true;
 }
 

@@ -1,6 +1,10 @@
 import type { FigureTrend } from "@/components/data/FigureRow";
 import { slotNamed } from "@/lib/uscisForms";
+import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { countVs } from "@/lib/uscisTrends";
+import { formatInt } from "@convex/lib/format";
+import { shiftMonth } from "@convex/lib/months";
+import { countBusinessDays } from "@convex/lib/perm/dates/businessDays";
 
 /**
  * One form at one office in USCIS's quarterly office files (the N-400 and the I-130): what the office received,
@@ -75,4 +79,38 @@ export function officeFormFigures(here: OfficeFormHere): OfficeFormFigure[] {
     fig("denied", "Denied", null),
     fig("pending", "Pending at the quarter's end", "fewer"),
   ];
+}
+
+/** How many quarters an office needs before its newest one is ranked among them. */
+const RANK_FROM = 12;
+/** The places named at either end of the record; one in the middle says nothing. */
+const PLACES = ["", "second ", "third "];
+
+/** Workdays in the quarter ending on a day: weekdays that aren't federal holidays. */
+const quarterWorkdays = (quarterEnd: string) => countBusinessDays(`${shiftMonth(quarterEnd.slice(0, 7), -2)}-01`, quarterEnd);
+
+/** "about 12 a workday", for what an office approved in one quarter. */
+export function perWorkday(approved: number, quarterEnd: string): string {
+  const pace = approved / quarterWorkdays(quarterEnd);
+  return pace < 1 ? "fewer than one a workday" : `about ${formatInt(Math.round(pace))} a workday`;
+}
+
+/**
+ * What the office approves in a workday now and a year ago, and where the newest quarter stands in its whole record when
+ * it's near either end. A withheld quarter holds one to nine cases, so it ranks below every printed one. Null when the
+ * newest quarter's approvals are withheld or none.
+ */
+export function approvalPaceWords(now: OfficeFormQuarter, history: readonly OfficeFormQuarter[]): string | null {
+  if (!now.approved) return null;
+  const said = [`It approved ${formatInt(now.approved)} in ${quarterMonths(now.fy, now.quarter)}, ${perWorkday(now.approved, now.quarterEnd)}.`];
+  const yearAgo = history.find((q) => index(q) === index(now) - 4);
+  if (yearAgo?.approved) said.push(`A year earlier it was ${formatInt(yearAgo.approved)}, ${perWorkday(yearAgo.approved, yearAgo.quarterEnd)}.`);
+  const first = history[0];
+  if (first && history.length >= RANK_FROM) {
+    const others = history.filter((q) => index(q) !== index(now)).map((q) => q.approved ?? 0);
+    const place = (end: string, beyond: number) => (PLACES[beyond] === undefined ? null : `${PLACES[beyond]}${end}`);
+    const stands = place("lowest", others.filter((n) => n < now.approved!).length) ?? place("highest", others.filter((n) => n > now.approved!).length);
+    if (stands) said.push(`That's its ${stands} of the ${history.length} quarters we hold since ${quarterMonths(first.fy, first.quarter)}.`);
+  }
+  return said.join(" ");
 }

@@ -88,7 +88,7 @@ export const warnForSlug = cache(async (slug: string, limit = 10): Promise<WarnN
 });
 
 /** The PERM cases filed since each employer's notices (`@/lib/warnFiled`); null until the job has counted them. */
-export const warnFiled = cache(async (): Promise<WarnFiled | null> => doc<WarnFiled>("warn_filed_since"));
+export const warnFiled = cache(async (): Promise<WarnFiled | null> => doc<WarnFiled>("warn_filed_since", { once: true }));
 
 /**
  * One month's notices by state, or with no month the newest one that has begun. The bounds are months alone: a state

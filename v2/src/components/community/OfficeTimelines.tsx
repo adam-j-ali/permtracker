@@ -15,6 +15,7 @@ import { ShareTimelineOnTap } from "./ShareTimelineOnTap";
 import { StepsByStage } from "./StepFigures";
 import { AccountCodes, contactsText, h4Text, rfeText, updatesText } from "./TimelineBoard";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { shortMonthName } from "@/lib/dolFormat";
 
 /**
  * "Timelines people shared from this office": what happened to I-485s at one USCIS office, as the people waiting
@@ -38,9 +39,6 @@ type OfficeTimelineRow = OfficeTimelineView["rows"][number];
 
 const label = <T extends { id: string; label: string }>(list: readonly T[], id: string | null) =>
   id ? (list.find((x) => x.id === id)?.label ?? id) : "";
-
-const monthName = (ym: string) =>
-  new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
 
 const STOP_NAME = Object.fromEntries(DATE_FIELDS.map((f) => [f.id, f.short as string])) as Record<string, string>;
 
@@ -81,7 +79,7 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
       rows={rows.map((r, i) => (
             <tr key={i} className="border-t-2 border-border/40 align-top">
               <th scope="row" className="px-3 py-3 text-left font-normal tabular-nums">
-                {r.filedMonth ? `${monthName(r.filedMonth)} ` : "No month yet "}
+                {r.filedMonth ? `${shortMonthName(r.filedMonth)} ` : "No month yet "}
                 {r.rfe ? (
                   <span className="block text-sm text-muted-foreground">
                     <KeepWhole>{`${rfeText({ form: "i485", ...r.rfe })} `}</KeepWhole>

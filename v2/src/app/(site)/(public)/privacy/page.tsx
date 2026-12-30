@@ -89,7 +89,7 @@ export default function PrivacyPage() {
         <PagePicture name="safe" />{" "}
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 29, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 30, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -1655,6 +1655,16 @@ export default function PrivacyPage() {
                 deliveries for 30 days. If you use API webhooks, the receipt
                 alerts and block follows you confirm can also be sent to your
                 webhook addresses
+              </li>{" "}
+              <li>
+                If you connect an AI app to your account, such as ChatGPT or
+                Claude, we keep which app it is and when you connected it. We
+                keep the codes that let it in only as one-way hashes. Its calls
+                are counted the way a key&rsquo;s are. It can read our public
+                records and look up a USCIS receipt within your limits. It
+                can&rsquo;t see your saved cases or anything about your clients.
+                The record goes when you remove the app in Settings, after 60
+                days without use, or when you delete your account
               </li>
             </ul>{" "}
 
@@ -3161,8 +3171,8 @@ export default function PrivacyPage() {
               our sample checks each week, with the numbers around it, and is counted apart from the sample&apos;s
               random draw. Asking us to check a receipt block keeps only the block and when it was asked. Your IP
               address is used only to limit how many blocks one connection can ask for in a day. If you type a receipt number our sample has checked, the lookup shows the last status we
-              saw for it and the day we saw it. Someone with a key to our API, or an AI assistant connected with one, can
-              ask the same about one receipt number at a time. The answer gives the form, the last status we saw and its
+              saw for it and the day we saw it. Someone with a key to our API, or an AI assistant connected with
+              a key or to an account, can ask the same about one receipt number at a time. The answer gives the form, the last status we saw and its
               dates, and the month USCIS received the case. It holds no name, and it doesn&apos;t repeat the number. We
               don&apos;t keep the number asked about, and asking doesn&apos;t add it to our sample. We count only how many
               lookups each account makes in a day. If you ask through an AI assistant, the company that runs it also

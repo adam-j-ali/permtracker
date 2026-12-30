@@ -306,7 +306,7 @@ export default async function UscisProcessingTimesPage() {
             <MoreText gist="Half take less than USCIS's median, and 8 in 10 less than its longer time." className="mt-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>
-                {`Half take less: USCIS's median, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median.`}
+                {`Half take less: USCIS's median, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median. The I-918's median is to a first review, not a decision.`}
               </KeepWhole>
             </p>
             </MoreText>

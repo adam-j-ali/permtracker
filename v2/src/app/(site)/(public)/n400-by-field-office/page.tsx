@@ -15,7 +15,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
-import { MilitaryLine, monthsOfWork, OfficeWaits } from "@/components/uscis/N400Compare";
+import { LineMonths, MilitaryLine, monthsOfWork, OfficeWaits } from "@/components/uscis/N400Compare";
 import { N400LineTool } from "@/components/uscis/N400LineTool";
 import { NewCitizens } from "@/components/ohss/YearbookSections";
 import { getOhssYearbook } from "@/lib/db/ohssYearbook";
@@ -34,7 +34,7 @@ import { getN400Counts, getN400Military } from "@/lib/db/n400Offices";
 import { getPostedDecided } from "@/lib/db/postedDecided";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
-import { replay, yearAhead, yearSpeed, type LineReplay, type N400Line } from "@/lib/n400Line";
+import { officeMonthly, replay, yearAhead, yearSpeed, type LineReplay, type N400Line } from "@/lib/n400Line";
 import { countryMonths, N400_CIVILIAN, n400Place, newFilerLines, officeQuarters, officeWaits, WHOLE_COUNTRY } from "@/lib/n400Offices";
 import { growthWords, rangeWords, waitsWords } from "@/lib/n400Words";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -240,7 +240,8 @@ export default async function N400ByFieldOfficePage() {
               <p className="mt-4 max-w-3xl text-base leading-relaxed">
                 <KeepWhole>{`${growthWords(now.line, "USCIS") ?? ""} ${formatInt(growing)} of ${lines.size} field offices took in more than they decided.`}</KeepWhole>
               </p>
-            ) : null}
+            ) : null}{" "}
+            {now ? <LineMonths months={officeMonthly(all, country)} line={now.line} place={n400Place(WHOLE_COUNTRY)} national /> : null}
           </section>
         </PhonePart>
       ) : null}{" "}

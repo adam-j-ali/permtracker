@@ -40,8 +40,11 @@ export interface DeviceFacts {
   justInstalled: boolean;
 }
 
-/** In-app browsers: Facebook, Instagram, Messenger, LinkedIn, Snapchat, Line, TikTok, and Android's web view. */
-const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|MessengerForiOS|LinkedInApp|Snapchat|\bLine\/|musical_ly|BytedanceWebview|; wv\)/;
+/** In-app browsers: Facebook, Instagram, Messenger, LinkedIn, Snapchat, Line, TikTok, WeChat, Telegram, and Android's web view. */
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|MessengerForiOS|LinkedInApp|Snapchat|\bLine\/|musical_ly|BytedanceWebview|MicroMessenger|Telegram|; wv\)/;
+
+/** Whether a page is open in another app's own browser, which shares no sign-in with the person's real one. */
+export const openedInsideApp = (userAgent: string): boolean => IN_APP.test(userAgent);
 
 export function isIos(f: Pick<DeviceFacts, "userAgent" | "platform" | "maxTouchPoints">): boolean {
   if (/iPhone|iPad|iPod/.test(f.userAgent)) return true;

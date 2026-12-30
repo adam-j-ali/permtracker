@@ -28,6 +28,7 @@ import {
 import { MS_PER_DAY } from "@/lib/time";
 
 import { one, rows } from "./client";
+import { parsedOnce } from "./parsedOnce";
 import { permHistoryYear, permYearView, wageView, type PermYearView } from "./wageViews";
 import { OLDER_YEAR_REFUSAL } from "@/lib/wagePlaceFilters";
 import { socGroupClause } from "@/lib/socCode";
@@ -310,14 +311,17 @@ export async function getEntityBySlug(
  *
  * Exported so a sibling reader (alphabet.ts) uses this parse rather than a
  * second copy: two doc readers is two places for `computedAt` to go missing.
+ * `once` is for a big document no caller changes (see parsedOnce).
  */
-export async function doc<T>(key: string): Promise<T | null> {
+export async function doc<T>(key: string, { once = false }: { once?: boolean } = {}): Promise<T | null> {
   const r = await one<{ json: string; computed_at: number }>(
     "SELECT json, computed_at FROM perm_docs WHERE key = ?",
     [key],
   );
   if (!r) return null;
-  return { ...(JSON.parse(r.json) as object), computedAt: r.computed_at } as T;
+  const parse = (json: string) => JSON.parse(json) as object;
+  const value = once ? parsedOnce(key, r.json, parse) : parse(r.json);
+  return { ...value, computedAt: r.computed_at } as T;
 }
 
 /**

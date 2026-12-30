@@ -111,6 +111,15 @@ export function isPlaceholderJudge(raw: string): boolean {
  * by EOIR's code in both addresses.
  */
 export function shownJudges(doc: EoirJudgesDoc): ShownJudge[] {
+  let list = listed.get(doc);
+  if (!list) listed.set(doc, (list = nameAndRank(doc)));
+  return list;
+}
+
+/** One list for each document read: naming and ranking every judge cost a page build several ms, twice. */
+const listed = new WeakMap<EoirJudgesDoc, ShownJudge[]>();
+
+function nameAndRank(doc: EoirJudgesDoc): ShownJudge[] {
   const named = doc.judges.filter(
     (j): j is EoirJudge & { name: string } => !!j.name && j.name.trim() !== "" && !isPlaceholderJudge(j.name) && j.decisions > 0,
   );

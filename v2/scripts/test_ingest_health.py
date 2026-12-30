@@ -182,10 +182,10 @@ def main() -> int:
     # both use because they also want `computed_at` for their staleness cutoff.
     # The first version of this gate matched only the helper and reported two
     # perfectly-read docs as unread - the gate was the defect, as usual.
-    # A third: the key in a constant (`BOARD_DOC = "board"`) that a doc(...) call reads by name.
+    # A third: the key in a constant (`BOARD_DOC = "board"`) that a doc(...) call or a read's text (`key = '${BOARD_DOC}'`) names.
     def via_constant(k: str) -> bool:
         return any(
-            _re.search(rf"""doc(?:<[^()]*?>)?\(\s*{name}\s*\)""", corpus)
+            _re.search(rf"""doc(?:<[^()]*?>)?\(\s*{name}\s*\)|key\s*=\s*'\$\{{{name}\}}'""", corpus)
             for name in _re.findall(rf"""const\s+(\w+)\s*=\s*["']{_re.escape(k)}["']""", corpus)
         )
     # A fourth: a point read that passes the key as its argument, and a named set of keys (`*_DOCS = {...}`).

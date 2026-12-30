@@ -154,7 +154,7 @@ const H1B_RANKS: RecordSet = {
     count("lcas", "Certified H-1B LCAs", { bands: [1, 100, 1000, 10_000] }),
     count("positions", "Positions the LCAs cover"),
     count("transfers", "Positions marked change of employer"),
-    count("senior", "LCAs at wage level III or IV"),
+    count("senior", "LCAs naming wage level III or IV"),
     count("leveled", "LCAs with a wage level"),
     { key: "wage_median", label: "Median yearly wage", kind: "number", sql: "wage_median", unit: "dollars", bands: WAGE_BANDS },
     count("uscis_appr", "USCIS H-1B approvals", { bands: [0, 1, 100, 1000, 10_000] }),
@@ -887,7 +887,7 @@ const FORM_QUARTERS: RecordSet = {
   lead: ["form", "quarter_end", "received", "pending"],
   time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
-    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does.",
+    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does. Since FY2022 the I-918's median is to a first review (the bona fide determination), not a decision. I-589 denials include referrals to an immigration judge only from the report for FY2020's third quarter, and I-730 counts take in cases decided overseas from FY2026.",
 };
 
 /** USCIS's net backlog by form and the frontlog of unopened applications, each quarter (`uscis_net_backlog`). */
@@ -3863,6 +3863,8 @@ const REPORTED_CASES: RecordSet = {
   pending: [
     "listed", "kind", "category_code", "country", "office_name", "post_name", "found_in",
     "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry",
+    "i140_noid_issued", "i485_noid_issued", "card_made", "ead_round", "h4_ead_round", "i765_rfe_issued", "i765_rfe_answered",
+    "n400_rfe_issued", "n400_rfe_answered", "i751_rfe_issued", "i129f_rfe_answered",
   ],
   fields: [
     ...REPORTED_WHO,
@@ -3872,6 +3874,9 @@ const REPORTED_CASES: RecordSet = {
     { key: "i140", label: "I-140 outcome", kind: "choice", sql: "i140_decision", choices: DECISION_WORDS },
     { key: "i485", label: "I-485 outcome", kind: "choice", sql: "i485_decision", choices: DECISION_WORDS },
     { key: "consular", label: "Consulate outcome", kind: "choice", sql: "consular_outcome", choices: CONSULATE_OUTCOMES },
+    ...(
+      [["ead_round", "I-485 work permit"], ["h4_ead_round", "H-4 work permit"]] as const
+    ).map(([key, label]): RecordField => ({ key, label: `${label}: first or renewal`, kind: "choice", sql: key, choices: { first: "First", renewal: "Renewal" } })),
     { key: "visa_available", label: "Visa available now", kind: "choice", sql: "visa_available", numeric: true, choices: YES_NO },
     ...(
       [
@@ -3894,6 +3899,7 @@ const REPORTED_CASES: RecordSet = {
         ["i140_premium_on", "I-140 premium asked for"],
         ["i140_rfe_issued", "I-140 RFE issued"],
         ["i140_rfe_answered", "I-140 RFE answered"],
+        ["i140_noid_issued", "I-140 notice of intent to deny"],
         ["i140_decided", "I-140 decided"],
         ["i485_receipt", "I-485 filed"],
         ["biometrics", "Biometrics"],
@@ -3901,10 +3907,12 @@ const REPORTED_CASES: RecordSet = {
         ["ap", "Travel document approved"],
         ["i485_rfe_issued", "I-485 RFE issued"],
         ["i485_rfe_answered", "I-485 RFE answered"],
+        ["i485_noid_issued", "I-485 notice of intent to deny"],
         ["transfer", "Moved to a field office"],
         ["interview_scheduled", "Interview scheduled"],
         ["interview", "Interview"],
         ["i485_decided", "I-485 decided"],
+        ["card_made", "Card made"],
         ["card", "Card arrived"],
         ["nvc_case", "NVC case created"],
         ["nvc_complete", "NVC documents accepted"],
@@ -3929,6 +3937,12 @@ const REPORTED_CASES: RecordSet = {
         ["stem_card", "STEM OPT card arrived"],
         ["i539_filed", "I-539 filed"],
         ["i539_approved", "I-539 approved"],
+        ["i765_rfe_issued", "Work permit (I-765) RFE issued"],
+        ["i765_rfe_answered", "Work permit (I-765) RFE answered"],
+        ["n400_rfe_issued", "N-400 RFE issued"],
+        ["n400_rfe_answered", "N-400 RFE answered"],
+        ["i751_rfe_issued", "I-751 RFE issued"],
+        ["i129f_rfe_answered", "I-129F RFE answered"],
       ] as const
     ).map(([key, label]): RecordField => ({ key: `on_${key}`, label, kind: "date", sql: key })),
     { key: "heard", label: "Last heard from", kind: "date", sql: "as_of" },

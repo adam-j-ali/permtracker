@@ -27,7 +27,10 @@ function otherSteps(form: (typeof otherForms.forms)[number]): string[] {
   const approved = classes
     ? classes.filter((c) => !("as" in c)).flatMap((c) => ("premiumApart" in form ? [`${own}-${c.id}-premium`, `${own}-${c.id}-regular`] : [`${own}-${c.id}`]))
     : "approvedStep" in form ? [] : [own];
-  return [...approved, ...form.dates.flatMap((d) => (d in DAY_FIGURES ? [`${own}-${DAY_FIGURES[d]!.id}`] : []))];
+  const days = form.dates.flatMap((d) => (d in DAY_FIGURES ? [`${own}-${DAY_FIGURES[d]!.id}`] : []));
+  // An evidence request has an answer's day too (the I-129F's is a figure beside the case, FORM_SIDE).
+  const answered = form.dates.includes("afterRfeOn") && form.id !== "i129f" ? [`${own}-rfe-answer`] : [];
+  return [...approved, ...days, ...answered];
 }
 
 /** Each form's figures beside those listed by hand: the other forms', while they can be shared. */
@@ -39,18 +42,18 @@ const withOtherForms = (side: Readonly<Record<string, readonly string[]>>): Read
 /** Figures beside the case (the summary's `side`) a form's page draws after its steps, once each has enough cases. */
 export const FORM_SIDE = withOtherForms({
   // The filing window by category, then how long a denial took: every step above counts approvals alone.
-  "I-140": ["cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw"],
-  "I-485": ["i485j", "i485-denied"],
+  "I-140": ["cert-to-i140-eb2", "cert-to-i140-eb3", "i140-noid", "i140-denied-niw"],
+  "I-485": ["i485j", "i485-noid", "i485-denied", "card-made", "card-made-mail"],
   "I-130": ["i130-rfe-answer", "i130-interview"],
-  "I-129F": ["i129f"],
+  "I-129F": ["i129f", "i129f-rfe-answer"],
   "I-751": ["i751-bio", "i751-interview", "i751", "i751-denied"],
-  "N-400": ["n400-bio", "n400-interview", "n400-approved", "n400", "n400-denied"],
+  "N-400": ["n400-bio", "n400-interview", "n400-approved", "n400", "n400-rfe-answer", "n400-denied"],
   "I-730": ["i730"],
   // Its work permit's wait is on the I-765's page too, and here once a TPS case shared on its own can give one.
   "I-821": ["i821-bio", "i821-rfe", "i821", "i821-first", "i821-renewal", "i821-denied", ...(STATUS_TIMELINES_OPEN ? ["ead-tps-first", "ead-tps-renewal"] : [])],
   "I-821D": ["i821d-bio", "i821d-rfe", "i821d", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-denied"],
   "I-129": ["o1-premium", "o1-regular"],
-  "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone",
+  "I-765": ["i765-rfe-answer", "opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone",
     ...["asylum", "tps", "parole"].flatMap((k) => ["first", "renewal", "card"].map((t) => `ead-${k}-${t}`))],
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
 });
