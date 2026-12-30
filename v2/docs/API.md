@@ -66,7 +66,8 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `convex/webhooks.ts`. They're the site's own email alerts, sent to the key's account's proved address only, through
 > the same `uscisAlerts.subscribe` and `blockAlerts.subscribe` (so the same confirmation email, cooldown, pools and
 > per-address ceilings) and the preference page's own stop (`emailPrefs.disableForEmail`). Nothing goes out until the
-> click in the confirmation email. The daily email of the blocks that moved (the reserved block `DAILY`, signed up for
+> click in the confirmation email, unless `OWN_ADDRESS_STARTS_AT_ONCE` is on (`convex/lib/ownAddressSwitch.ts`):
+> then it starts at once (`state: "on"`), since the address is the account's own proved one. The daily email of the blocks that moved (the reserved block `DAILY`, signed up for
 > on /uscis-receipt-blocks) follows no block, so the block list leaves it out and the API can't ask for it. Once
 > confirmed, they're also told to the account's own webhook endpoints that ask
 > for `receipt.status_changed` (a watched receipt's every move, queued in `uscisAlerts.recordResults`) or

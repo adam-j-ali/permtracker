@@ -124,7 +124,9 @@ export const setAnalyticsOff = mutation({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
     if (profile) {
-      await ctx.db.patch(profile._id, { analyticsOff: off });
+      // Off also forgets how the browser found the site; the person's own answer to the question stays.
+      const heard = profile.foundUs?.heard;
+      await ctx.db.patch(profile._id, { analyticsOff: off, ...(off ? { foundUs: heard ? { heard } : undefined } : {}) });
       return null;
     }
     const user = await ctx.db.get(userId);
@@ -622,6 +624,7 @@ export const updateUserProfile = mutation({
     emailDeadlineReminderVisaStatus: v.optional(v.boolean()),
     emailDeadlineReminderNvc: v.optional(v.boolean()),
     emailStatusUpdates: v.optional(v.boolean()),
+    emailStatusUpdatesDaily: v.optional(v.boolean()),
     emailClientDates: v.optional(v.boolean()),
     emailClientAsks: v.optional(v.boolean()),
     emailRfeAlerts: v.optional(v.boolean()),

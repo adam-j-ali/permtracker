@@ -18,6 +18,7 @@ import "server-only";
 import { approvalDay } from "@convex/lib/blockApprovals";
 import { monthYear, shiftMonth } from "@convex/lib/months";
 
+import { I485_KINDS_NOTE, mixesKinds } from "@/lib/i485Kinds";
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, postSlug, type IvCell } from "@/lib/consular/scheduling";
 import {
@@ -578,6 +579,7 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
       data: {
         form,
         forms,
+        ...(mixesKinds(form) ? { note: I485_KINDS_NOTE } : {}),
         // The month table's three groups: the rest are near zero for a receipt month, and every group made it 59 KB.
         months: rows.map((r) => ({
           month: r.month,

@@ -1,3 +1,4 @@
+import { I485_KINDS_LINE } from "@/lib/i485Kinds";
 import { describe, expect, it } from "vitest";
 
 import { inquiryAsks, stepInquiry, type InquiryAsk, type PostedCutoffs, type StepNews } from "../caseInquiry";
@@ -47,7 +48,7 @@ describe("stepNewsLines", () => {
     expect(lines({ over })).toEqual([]);
     expect(lines({ over }, { ...ASK, receipt: "2025-12-22" })).toEqual([]);
     expect(lines({ over }, { ...ASK, receipt: "2025-12-21" })).toEqual([
-      ["over", "Your I-485 has waited over a year. So have 23% of the I-485s with IOE numbers open now."],
+      ["over", `Your I-485 has waited over a year. So have 23% of the I-485s with IOE numbers open now. ${I485_KINDS_LINE}`],
     ]);
   });
 

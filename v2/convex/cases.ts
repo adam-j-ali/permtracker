@@ -111,6 +111,7 @@ import { receiptsOfCase } from "./lib/caseReceipts";
 import { accountEmail, alertsOwnReceipts, startReceiptAlert } from "./caseReceipts";
 import { queueRecordedApprovals } from "./congratsNotes";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
+import { scheduleFillForNewNumbers, scheduleRecordFill } from "./lib/recordFill";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
 import {
@@ -1151,6 +1152,7 @@ export async function insertCaseByCreateRules(
     }
   }
 
+  await scheduleRecordFill(ctx, [caseId]);
   return caseId;
 }
 
@@ -1931,6 +1933,7 @@ export const update = mutation({
     // Google Calendar sync (best-effort, non-blocking), when the save changed what the calendar reads and the case's own
     // sync isn't off.
     const updatedCase = await ctx.db.get(args.id);
+    if (updatedCase) await scheduleFillForNewNumbers(ctx, oldDoc!, updatedCase);
     if (updatedCase && updatedCase.calendarSyncEnabled !== false && calendarReads(oldDoc!) !== calendarReads(updatedCase)) {
       try {
         const syncResult = await scheduleCalendarSync(ctx, oldDoc!.userId, args.id);
@@ -3301,6 +3304,7 @@ export const importCases = mutation({
     let importedCount = 0;
     let skippedCount = 0;
     let replacedCount = 0;
+    const made: Id<"cases">[] = [];
     const replaced: Array<{ was: Id<"cases">; now: Id<"cases"> }> = [];
     const validationWarnings: Array<{
       caseIndex: number;
@@ -3597,10 +3601,12 @@ export const importCases = mutation({
       }
 
       importedCount++;
+      made.push(caseId);
       if (was) replaced.push({ was, now: caseId });
     }
 
     if (importedCount > 0) await lookAfterCase(ctx, userId);
+    await scheduleRecordFill(ctx, made);
     return { importedCount, skippedCount, replacedCount, replaced, validationWarnings };
   },
 });

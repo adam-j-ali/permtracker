@@ -33,6 +33,8 @@ export interface AssistantTool {
   words?: Readonly<Record<string, string>>;
   /** One call that works. */
   example: Readonly<Record<string, string>>;
+  /** Set on a tool that answers an account alone: its words while an app can sign in to one (src/lib/connector). */
+  signInDescription?: string;
 }
 
 const KINDS = { employer: "Employer", law_firm: "LawFirm", occupation: "Occupation" } as const;
@@ -69,14 +71,18 @@ const byValue = (selector: string, values: Readonly<Record<string, string>>) =>
 
 const RECEIPTS = receiptLookupOpen();
 
+const receiptWords = (needs: string) =>
+  `The last status we saw for one USCIS receipt number, and the day. ${needs} Only for the person's own case, or one whose owner asked: one number, no ranges. USCIS's page is the authority. checked: false means we haven't looked at that number yet.`;
+
 /** One receipt number's last status, for a caller with a key. Offered only while the lookup is open. */
 const RECEIPT_STATUS: AssistantTool = {
   name: "get_receipt_status",
   title: "Get one receipt number's last status",
   description:
-    "The last status we saw for one USCIS receipt number, and the day. Needs a free API key. For the person's own case, or one whose owner asked, one number and no ranges. It is the last status we saw; USCIS's page is the authority. checked: false means we haven't checked it, not that there's no such case.",
+    receiptWords("Needs a free API key."),
+  signInDescription: receiptWords("Needs a PERM Tracker sign-in or a free API key."),
   ops: { getReceiptStatus: {} },
-  words: { receipt: "Three letters and ten digits, one number." },
+  words: { receipt: "Three letters and ten digits." },
   example: { receipt: EXAMPLE_RECEIPT },
 };
 
@@ -418,3 +424,6 @@ export const RETIRED_TOOLS: Readonly<Record<string, string>> = {
   find_soc_code: "look_up",
   ...Object.fromEntries([...OP_BY_NAME].flatMap(([name, id]) => (TOOL_OF.get(id)!.name === name ? [] : [[name, TOOL_OF.get(id)!.name]]))),
 };
+
+/** Whether a tool by this name is offered and answers an account alone. */
+export const needsAccount = (name: string): boolean => ASSISTANT_TOOLS.some((t) => t.name === name && t.signInDescription !== undefined);

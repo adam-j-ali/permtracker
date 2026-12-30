@@ -2,7 +2,14 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { APP_SEGMENTS, isAppPath, isFieldFocusClick, redactIdentifiers, scrubClickEvent } from "../analyticsRedact";
+import {
+  APP_SEGMENTS,
+  isAppPath,
+  isFieldFocusClick,
+  redactEvent,
+  redactIdentifiers,
+  scrubClickEvent,
+} from "../analyticsRedact";
 
 const CHAIN_APP =
   'button.btn:text="Open case for Jane Client"attr__aria-label="Jane Client, Acme Inc"nth-child="2"nth-of-type="1";' +
@@ -79,6 +86,12 @@ describe("click events never carry a client's details or a filing's identifiers"
     expect(redactIdentifiers("Software Engineer, 2026")).toBe("Software Engineer, 2026");
   });
 
+  it("finds a number a clicked row's text runs into its neighbours", () => {
+    expect(redactIdentifiers("CaseG-100-26001-000001Certified")).toBe("Case[redacted]Certified");
+    expect(redactIdentifiers("FiledA-08123-123452 years ago")).toBe("Filed[redacted]2 years ago");
+    expect(redactIdentifiers("ReceiptIOE0000000000182 days")).not.toContain("IOE0000000000");
+  });
+
   it("knows every folder of the signed-in app", () => {
     const root = join(process.cwd(), "src/app/(authenticated)");
     const routes = readdirSync(root).filter(
@@ -86,6 +99,16 @@ describe("click events never carry a client's details or a filing's identifiers"
     );
     expect(routes.length).toBeGreaterThan(3);
     expect([...APP_SEGMENTS].sort()).toEqual(routes.sort());
+  });
+});
+
+describe("where a session started", () => {
+  it("has its case number taken out with the visit-link switch off, where signed-in browsers keep a cookie today", () => {
+    const event = {
+      properties: { $session_entry_url: "https://permtracker.app/perm-case-status?case=G-100-26001-000001" },
+    };
+    redactEvent(event);
+    expect(event.properties.$session_entry_url).toBe("https://permtracker.app/perm-case-status?case=redacted");
   });
 });
 

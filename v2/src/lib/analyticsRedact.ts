@@ -13,6 +13,7 @@
  * that switch into its click recorder through an internal refresh this code can't see.
  */
 import { INVITE_KEY_SOURCE } from "../../convex/lib/inviteKeys";
+import { mapStrings } from "./mapStrings";
 
 /**
  * The signed-in app's first path segments: the folders of src/app/(authenticated).
@@ -28,16 +29,17 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
   "timeline",
 ]);
 
-/** The shapes of one filing's number. */
+/**
+ * The shapes of one filing's number, matched wherever they sit: a clicked row's text runs its cells together
+ * ("CaseG-100-24123-456789Certified"), so a rule that waits for a word's edge lets the number through.
+ */
 const NUMBERS: readonly RegExp[] = [
-  // Each shape starts at a word's edge or right after a %-escape (a number inside an encoded return address), and
-  // ends where no letter or digit follows, so a carried receipt's "_I-140" doesn't shelter it.
   // FLAG case numbers for every program: G-100-, P-100-, I-200-, H-300-, C-500-, JO-A-300- ...
-  /(?:(?<=%[0-9A-F]{2})|\b)(?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6}(?![A-Z0-9])/gi,
+  /(?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6}/gi,
   // Old-form PERM numbers.
-  /(?:(?<=%[0-9A-F]{2})|\b)A-\d{5}-\d{5}(?![A-Z0-9])/gi,
+  /A-\d{5}-\d{5}/gi,
   // USCIS receipt numbers (the USCIS lookup keeps saved ones on screen).
-  /(?:(?<=%[0-9A-F]{2})|\b)[A-Z]{3}\d{10}(?![A-Z0-9])/gi,
+  /[A-Z]{3}\d{10}/gi,
 ];
 
 /** Shapes that identify one filing or one person. */
@@ -98,12 +100,13 @@ export function redactIdentifiers(s: string): string {
 }
 
 /**
- * Pages whose address is itself a key: a recruitment record shared by link (src/app/share). Nothing from them goes
- * to PostHog, not even a page view: the address would carry the key, and the page shows a client's applicants.
+ * Pages whose address is itself a key: a recruitment record shared by link (src/app/share), and an app's request to
+ * sign in (/connect-app, which carries the app's one-time values). Nothing from them goes to PostHog, not even a page
+ * view: the address would carry the key, and the page shows a client's applicants or an account's address.
  * instrumentation-client.ts never starts PostHog on one (its flags request carries the address and passes no
  * before_send), and before_send drops any event that names one anyway.
  */
-const PRIVATE_PAGE = /^\/share(?:\/|$)/i;
+const PRIVATE_PAGE = /^\/(?:share|connect-app)(?:\/|$)/i;
 
 /** Whether a page's path is one of those pages. */
 export function isPrivatePath(path: string): boolean {
@@ -126,37 +129,49 @@ export function isLinkedSearchMiss(event: { event?: string; properties?: Record<
   return event?.event === "search_miss" && event.properties?.$is_identified !== false;
 }
 
-/** The event fields that hold a page address. */
-const ADDRESS_FIELDS = [
-  "$current_url",
-  "$referrer",
-  "$pathname",
-  "url",
-  "$initial_current_url",
-  "$initial_referrer",
-  "$initial_pathname",
-] as const;
+/** All a detached missed search carries: the words and their kind, and what PostHog needs to take the event. An
+ * allowlist, so an id a newer SDK adds can't tie the words to anyone. */
+const SEARCH_MISS_KEPT = ["token", "kind", "query", "$lib", "$host", "$insert_id", "$time"] as const;
+
+/**
+ * A missed search from a browser that keeps a cookie, cut loose from it: a later sign-in would otherwise join the words
+ * to the account, and the Privacy Policy says they're never tied to one. Cookie-free events carry no such id.
+ */
+export function detachSearchMiss(
+  event:
+    | { event?: string; properties?: Record<string, unknown>; $set?: unknown; $set_once?: unknown }
+    | null
+    | undefined,
+  id: () => string = () => `search-miss-${Math.random().toString(36).slice(2)}`,
+): void {
+  const props = event?.properties;
+  if (event?.event !== "search_miss" || !props || props.distinct_id === "$posthog_cookieless") return;
+  event.properties = {
+    ...Object.fromEntries(SEARCH_MISS_KEPT.filter((key) => key in props).map((key) => [key, props[key]])),
+    distinct_id: id(),
+    $process_person_profile: false,
+  };
+  delete event.$set;
+  delete event.$set_once;
+}
 
 /**
  * Parameters whose whole value is private whatever its shape: a looked-up case (`case`),
  * a USCIS receipt (`receipt`), a number carried to the person's road (`road`, src/lib/carriedCase.ts) and the
  * sealed review-link token (`t`, which opens to the reader's address on our server), and any password box or the code
  * Settings asks for. A plain `code` stays: it's a page's own word (a USCIS account code). The name must start at a `?`
- * or `&`, so `showcase=` and `format=` are left alone; inside an encoded return address (sign-in's `next`) the
- * same names start at `%3F` or `%26`, and the value ends at the next `%26`.
+ * or `&`, or start a query reported on its own without its question mark, so `showcase=` and `format=` are left alone;
+ * inside an encoded return address (sign-in's `next`) the same names start at `%3F` or `%26`, and the value ends at the
+ * next `%26`. In a sentence or a clicked element's markup the value also ends at a space or a quote.
  */
-const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
-
-/** The same parameters inside a sentence, where the value also ends at a space or a quote, and at the start of a query
- * reported on its own, without its question mark. */
-const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
+const PRIVATE_PARAMS = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t|[a-z]*password|emailcode)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
 
 /**
  * A string with every share key, private parameter, and case or receipt number replaced, for an error report: a
  * page's address can hold one. Email addresses are left to the caller's own rule (Sentry's labels them), and an envelope's own delivery address looks like one.
  */
 export function redactNumbers(s: string): string {
-  let out = redactShareKey(s).replace(PRIVATE_PARAMS_IN_TEXT, "$1redacted");
+  let out = redactShareKey(s).replace(PRIVATE_PARAMS, "$1redacted");
   for (const re of NUMBERS) out = out.replace(re, REDACTED);
   return out;
 }
@@ -166,52 +181,29 @@ export function redactNumbers(s: string): string {
 const ENCODED_EMAIL = /[\w.+-]{1,64}%40[\w-]{1,63}(?:\.[\w-]{1,63})+/gi;
 
 /**
- * Take what identifies a filing or a person out of every page address in one bag of
- * event fields, in place: the private parameters by name, then any identifier by its
- * shape (a case number typed into the site search rides in `q=`).
- *
- * String surgery rather than `new URL()`: these fields are sometimes a bare path
- * ("/perm-case-status?case=X"), which `new URL()` throws on, and a throw inside
- * before_send would drop the event. The path stays, so the page is still measurable.
+ * One page address, or any text that may hold one, with its private parameters, encoded email addresses and
+ * identifiers taken out; the path stays, so the page is still measurable. String surgery rather than `new URL()`: an
+ * address is sometimes a bare path ("/perm-case-status?case=X"), which `new URL()` throws on.
  */
-export function redactAddresses(props: Record<string, unknown> | undefined): void {
-  if (!props) return;
-  for (const key of ADDRESS_FIELDS) {
-    const v = props[key];
-    if (typeof v !== "string") continue;
-    props[key] = redactAddress(v);
-  }
-}
-
-/** One page address with its private parameters, encoded email addresses and identifiers taken out; the path stays. */
 export function redactAddress(v: string): string {
   let address = v.replace(PRIVATE_PARAMS, "$1redacted");
   if (address.includes("%40")) address = address.replace(ENCODED_EMAIL, REDACTED);
   return redactIdentifiers(address);
 }
 
-type AddressBag = Record<string, unknown> | undefined;
-
-/** `value` as a bag of fields, when it is one. */
-function bag(value: unknown): AddressBag {
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
-}
+/** PostHog's own keys and account ids: random letters and digits that could look like a receipt number by chance. */
+const IDS: ReadonlySet<string> = new Set(["token", "distinct_id", "$user_id", "$anon_distinct_id", "$device_id"]);
 
 /**
- * Every place one event carries a page address: its own fields, and the person
- * properties it sets. A signed-in person's first page (`$initial_current_url`) rides in
- * `$set_once` on every event, at the top of the event or inside its properties
- * depending on the event.
+ * Take what identifies a filing or a person out of everything one event says, in place: every string at any depth, in
+ * its own fields and in the person properties it sets. A list of the fields that hold an address misses the next one:
+ * a session's first address and the copy of the address inside each page-speed reading both went out that way.
  */
-export function redactEventAddresses(
-  event: { properties?: AddressBag; $set?: AddressBag; $set_once?: AddressBag } | null | undefined,
+export function redactEvent(
+  event: { properties?: unknown; $set?: unknown; $set_once?: unknown } | null | undefined,
 ): void {
   if (!event) return;
-  redactAddresses(event.properties);
-  redactAddresses(event.$set);
-  redactAddresses(event.$set_once);
-  redactAddresses(bag(event.properties?.$set));
-  redactAddresses(bag(event.properties?.$set_once));
+  for (const bag of [event.properties, event.$set, event.$set_once]) mapStrings(bag, redactAddress, IDS);
 }
 
 /** The page's path, from the event's own fields. */

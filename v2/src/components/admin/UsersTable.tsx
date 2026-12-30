@@ -134,6 +134,12 @@ const COLUMNS: {
     className: "min-w-[110px]",
   },
   {
+    key: "foundUs",
+    label: "How they found us",
+    render: (u) => <span className="whitespace-normal">{u.foundUs}</span>,
+    className: "min-w-[220px] max-w-[320px]",
+  },
+  {
     key: "userType",
     label: "Type",
     editable: "userType",

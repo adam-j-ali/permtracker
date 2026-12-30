@@ -40,6 +40,7 @@ describe("the daily email budget table", () => {
       ["USCIS receipt alerts", BUDGETS.uscisAlert.limit],
       ["day-7 emails", BUDGETS.daySeven.limit],
       ["check-in notes", BUDGETS.checkIn.limit],
+      ["daily case updates", BUDGETS.caseDay.limit],
       ["premium processing reminders", BUDGETS.premiumReminder.limit],
       ["inquiry reminders", BUDGETS.inquiryReminder.limit],
       ["filing month confirmations", BUDGETS.monthConfirm.limit],

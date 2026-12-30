@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { foundUsValidator } from "./lib/foundUs";
 import { alertUseValidator } from "./lib/alertUses";
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
 import { suggestedDateFieldValidator } from "./lib/suggestedDateFields";
@@ -210,6 +211,10 @@ export default defineSchema({
     // The notice that NVC has reached a case's own day, its own: absent means on (lib/nvcDayNotice.ts).
     emailDeadlineReminderNvc: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
+    // Case updates once a day instead of at once, when they're on (convex/caseDayEmail.ts).
+    emailStatusUpdatesDaily: v.optional(v.boolean()),
+    // The Eastern day the last of those emails was claimed, so an account gets one a day at most.
+    dayEmailSentOn: v.optional(v.string()),
     /** A client suggests a date for a case the firm shares (suggestedDates.ts): absent means on. */
     emailClientDates: v.optional(v.boolean()),
     /** A law firm asks for something on a case it shares (clientAsks.ts): absent means on. */
@@ -329,7 +334,7 @@ export default defineSchema({
       v.literal("userType"), v.literal("emailVerified"), v.literal("verificationMethod"),
       v.literal("deletedCases"), v.literal("termsVersion"),
       v.literal("termsAccepted"), v.literal("lastCaseUpdate"), v.literal("deletedAt"),
-      v.literal("userId"), v.literal("authProviders"), v.literal("audience"), v.literal("role")
+      v.literal("userId"), v.literal("authProviders"), v.literal("audience"), v.literal("role"), v.literal("foundUs")
     )),
     adminSortOrder: v.optional(v.union(v.literal("asc"), v.literal("desc"))),
 
@@ -410,6 +415,9 @@ export default defineSchema({
     // When the owner was told an attorney-side account joined, and that it added its first case (convex/practiceNews.ts).
     practiceToldAt: v.optional(v.number()),
     practiceCaseToldAt: v.optional(v.number()),
+    // How the account found the site, saved at sign-up from a browser allowed to keep it, and the person's own answer
+    // (convex/foundUs.ts).
+    foundUs: v.optional(foundUsValidator),
 
     // Timestamps
     createdAt: v.number(),
@@ -748,6 +756,18 @@ export default defineSchema({
     // Email status
     emailSent: v.boolean(),
     emailSentAt: v.optional(v.number()),
+    // A case change waiting for the account's one email of the day (convex/caseDayEmail.ts), cleared when it's claimed.
+    dayEmailWaiting: v.optional(v.boolean()),
+    dayEmail: v.optional(
+      v.object({
+        previousStatus: v.string(),
+        newStatus: v.string(),
+        changeType: v.union(v.literal("stage"), v.literal("progress")),
+        final: v.boolean(),
+        answerBy: v.optional(v.string()),
+        caseNumber: v.optional(v.string()),
+      }),
+    ),
 
     // Timestamps
     createdAt: v.number(),
@@ -755,7 +775,8 @@ export default defineSchema({
   })
     .index("by_user_id", ["userId"])
     .index("by_user_and_unread", ["userId", "isRead"])
-    .index("by_case_id", ["caseId"]),
+    .index("by_case_id", ["caseId"])
+    .index("by_day_email", ["dayEmailWaiting", "userId"]),
 
   // Chatbot conversation tracking
   conversations: defineTable({
@@ -3644,6 +3665,46 @@ export default defineSchema({
     .index("by_hash", ["keyHash"])
     .index("by_key_id", ["keyId"])
     .index("by_user", ["userId"]),
+
+  /**
+   * Apps a person connected to their account (convex/connectorTokens.ts). Every code and token is kept only as its
+   * SHA-256. `familyHash` names the connection inside its refresh tokens; `appId` names it in the usage counts.
+   */
+  connectorGrants: defineTable({
+    userId: v.id("users"),
+    appId: v.string(),
+    clientId: v.string(),
+    scope: v.string(),
+    resource: v.string(),
+    createdAt: v.number(),
+    familyHash: v.string(),
+    accessHash: v.string(),
+    accessExpiresAt: v.number(),
+    refreshHash: v.string(),
+    refreshExpiresAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_access", ["accessHash"])
+    .index("by_family", ["familyHash"])
+    .index("by_refresh_expiry", ["refreshExpiresAt"]),
+
+  /** A yes not yet traded for tokens: one use, one minute, bound to the app, its address and its PKCE challenge. */
+  connectorCodes: defineTable({
+    userId: v.id("users"),
+    codeHash: v.string(),
+    clientId: v.string(),
+    redirectUri: v.string(),
+    challenge: v.string(),
+    scope: v.string(),
+    resource: v.string(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+    /** The connection this code made, ended if the code comes back. */
+    grantId: v.optional(v.id("connectorGrants")),
+  })
+    .index("by_hash", ["codeHash"])
+    .index("by_user", ["userId"])
+    .index("by_expiry", ["expiresAt"]),
 
   /**
    * Browsers signed in to the Chrome extension (convex/extensionLink.ts). Only the SHA-256 of a session token is

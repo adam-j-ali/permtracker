@@ -46,6 +46,13 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The note of how an account found the site, Convex mocked (Dec 29 2026).
+  "src/hooks/__tests__/useKeepFoundUs.test.tsx",
+  // The assistants' sign-in endpoints, Convex mocked (Dec 29 2026).
+  "src/lib/connector/__tests__/endpoints.test.ts",
+  "src/lib/connector/__tests__/toolSignIn.test.ts",
+  // Where a follow form sends itself, the held numbers mocked (Dec 29 2026).
+  "src/lib/__tests__/postFollow.test.ts",
   // The USCIS page readers' year bound, the database client mocked (Dec 29 2026).
   "src/lib/db/__tests__/uscisQuarterlyYears.test.ts",
   // Listing a relative's case in the chat, the Convex client mocked (Dec 28 2026).
@@ -225,6 +232,9 @@ const ISOLATED_UNIT_FILES = [
   // Mocks posthog-js; in the shared pool the mock would leak into every
   // file that imports @/lib/analytics after it.
   "src/lib/__tests__/analyticsConsent.test.ts",
+  // Mock posthog-js, or start the real library: either would leak into the shared pool.
+  "src/lib/__tests__/visitLinks.test.ts",
+  "src/lib/__tests__/visitJoin.test.ts",
   // Added 2026-10-17: makes one real guide read as a draft by mocking
   // @/lib/content, which every content test imports.
   "src/lib/content/__tests__/drafts.test.ts",

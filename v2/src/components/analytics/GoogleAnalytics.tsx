@@ -5,29 +5,27 @@
  * address with private parameters and identifiers taken out, and in the places whose law asks first, asks: two
  * buttons along the foot of the screen, the answer kept in this browser. Nothing at all without the measurement ID,
  * for a browser switched off or sending the privacy signal, or on a page whose address is itself a key (/share/*).
+ *
+ * With the visit-link switch on (src/lib/visitConsent.ts) the one question covers PostHog's cookie too, so it's asked
+ * even without the measurement ID and a yes starts both.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { analyticsOffHere } from "@/lib/analytics";
+import { analytics, analyticsOffHere } from "@/lib/analytics";
 import { isPrivatePath } from "@/lib/analyticsRedact";
 import { trueReferrer } from "@/lib/cameFrom";
 import { edgeCountryOnce } from "@/lib/edgeCountry";
 import { isLocalDevHost } from "@/lib/localHost";
 import { dropWaitingCounts, sendWaitingCounts } from "@/lib/ga4Counts";
-import { asksFirst, GA4_CONSENT_KEY, GA4_ID, gaAddress } from "@/lib/ga4";
+import { GA4_ID, gaAddress } from "@/lib/ga4";
+import { forgetVisit } from "@/lib/foundUs";
+import { cookieAnswer, saveCookieAnswer, visitConsent } from "@/lib/visitConsent";
+import { VISIT_LINKS_ON } from "@/lib/visitLinks";
 
 type Gtag = (...args: unknown[]) => void;
 type GaWindow = Window & { dataLayer?: unknown[]; gtag?: Gtag };
-
-function readConsent(): string | null {
-  try {
-    return window.localStorage.getItem(GA4_CONSENT_KEY);
-  } catch {
-    return null;
-  }
-}
 
 function start(): void {
   const w = window as GaWindow;
@@ -51,10 +49,11 @@ export function GoogleAnalytics() {
   const sent = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!GA4_ID || analyticsOffHere() || isPrivatePath(window.location.pathname)) return;
+    if ((!GA4_ID && !VISIT_LINKS_ON) || analyticsOffHere() || isPrivatePath(window.location.pathname)) return;
     // A local server counts nothing, as PostHog (instrumentation-client.ts), unless asked to for a check.
-    if (isLocalDevHost(window.location.hostname) && process.env.NEXT_PUBLIC_GA4_LOCAL !== "1") return;
-    const answer = readConsent();
+    const localCheck = process.env.NEXT_PUBLIC_GA4_LOCAL === "1" || process.env.NEXT_PUBLIC_POSTHOG_LOCAL === "1";
+    if (isLocalDevHost(window.location.hostname) && !localCheck) return;
+    const answer = cookieAnswer();
     if (answer === "no") {
       dropWaitingCounts();
       return;
@@ -65,7 +64,8 @@ export function GoogleAnalytics() {
     }
     let live = true;
     void edgeCountryOnce().then((country) => {
-      if (live) setState(asksFirst(country) ? "ask" : "on");
+      const consent = visitConsent(country);
+      if (live) setState(consent === "ask" ? "ask" : consent === "yes" ? "on" : "off");
     });
     return () => {
       live = false;
@@ -73,7 +73,7 @@ export function GoogleAnalytics() {
   }, []);
 
   useEffect(() => {
-    if (state !== "on" || analyticsOffHere()) return;
+    if (!GA4_ID || state !== "on" || analyticsOffHere()) return;
     start();
     const w = window as GaWindow;
     // A page whose address is a key sends nothing, even reached inside the app after GA started: gtag's own off switch
@@ -92,14 +92,21 @@ export function GoogleAnalytics() {
 
   if (state !== "ask") return null;
   const choose = (answer: "yes" | "no") => {
-    try {
-      window.localStorage.setItem(GA4_CONSENT_KEY, answer);
-    } catch {
-      // Storage refused: the answer holds for this page load only.
+    saveCookieAnswer(answer);
+    if (answer === "no") {
+      dropWaitingCounts();
+      forgetVisit();
+    } else if (VISIT_LINKS_ON) {
+      analytics.keepVisit();
     }
-    if (answer === "no") dropWaitingCounts();
     setState(answer === "yes" ? "on" : "off");
   };
+  const plain =
+    "min-h-11 border-2 border-foreground bg-card px-5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  const filled =
+    "min-h-11 border-2 border-foreground bg-primary px-5 font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  // Saying no is as easy as saying yes: with the switch on, both buttons are the same size and weight.
+  const equal = `${plain} min-w-32`;
   return (
     <section data-notice
       aria-label="Analytics cookies"
@@ -107,7 +114,9 @@ export function GoogleAnalytics() {
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base leading-relaxed">
-          Count this visit with Google Analytics? It sets cookies so we can see how people find the site.{" "}
+          {VISIT_LINKS_ON
+            ? "We use cookies to see how people find and use the site, so we can make it better."
+            : "Count this visit with Google Analytics? It sets cookies so we can see how people find the site."}{" "}
           <Link href="/privacy#product-analytics" className="link">
             Privacy Policy
           </Link>
@@ -116,14 +125,14 @@ export function GoogleAnalytics() {
           <button
             type="button"
             onClick={() => choose("yes")}
-            className="min-h-11 border-2 border-foreground bg-primary px-5 font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={VISIT_LINKS_ON ? equal : filled}
           >
-            Allow
+            {VISIT_LINKS_ON ? "OK" : "Allow"}
           </button>{" "}
           <button
             type="button"
             onClick={() => choose("no")}
-            className="min-h-11 border-2 border-foreground bg-card px-5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={VISIT_LINKS_ON ? equal : plain}
           >
             No thanks
           </button>

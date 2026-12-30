@@ -5,13 +5,14 @@ import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { CASES_PER_ADDRESS, LIST_TEXT_MAX, readCaseList } from "@/lib/caseList";
-import { isQueued } from "@/lib/alertReply";
+import { replyKind, type ReplyKind } from "@/lib/alertReply";
 import { AlertDone, AlertNote, EmailField, OptInFold } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { announceWatchChange, browserStore, rememberAsked } from "@/lib/caseWatchMemory";
 import { easternDay } from "@/lib/time";
 import { formatInt } from "@convex/lib/format";
@@ -41,7 +42,7 @@ const UNREAD_SHOWN = 4;
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
-  | { kind: "done"; message: string; queued: boolean }
+  | { kind: "done"; message: string; reply: ReplyKind }
   | { kind: "refused"; message: string };
 
 export function CaseListAlertForm({ source, className }: { source: string; className?: string }) {
@@ -79,21 +80,17 @@ export function CaseListAlertForm({ source, className }: { source: string; class
     }
     setState({ kind: "sending" });
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: address,
-          caseNumbers: numbers,
-          source: `${source}-list`,
-          news: news || undefined,
-          newsletter: newsletter || undefined,
-        }),
+      const res = await postFollow("/case-alert/subscribe-list", {
+        email: address,
+        caseNumbers: numbers,
+        source: `${source}-list`,
+        news: news || undefined,
+        newsletter: newsletter || undefined,
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
       // The server's own words, whatever the code. A fallback only when there's no body to read.
       const message = body?.message ?? "That didn't go through. Try again in a moment.";
-      setState(res.ok ? { kind: "done", message, queued: isQueued(body) } : { kind: "refused", message });
+      setState(res.ok ? { kind: "done", message, reply: replyKind(body) } : { kind: "refused", message });
       if (res.ok) {
         // Each case's own page then says "you asked" in place of its form. Only what this browser did.
         const store = browserStore();
@@ -112,7 +109,7 @@ export function CaseListAlertForm({ source, className }: { source: string; class
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} onFix={() => setState({ kind: "idle" })} className={className} />;
+    return <AlertDone message={state.message} kind={state.reply} email={email} onFix={() => setState({ kind: "idle" })} className={className} />;
   }
 
   return (

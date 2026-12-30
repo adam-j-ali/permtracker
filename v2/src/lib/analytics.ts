@@ -12,11 +12,13 @@
  *   analytics.capture("case_created", { case_id: id });
  */
 
+import { forgetVisit, noteVisit } from "@/lib/foundUs";
 import { GA4_ID } from "@/lib/ga4";
 import posthog from "posthog-js";
 
 /**
- * COOKIE-FREE UNLESS SIGNED IN.
+ * COOKIE-FREE UNTIL THE BROWSER MAY KEEP A COOKIE (visitConsent.ts, behind its build switch; off, the only browsers
+ * that keep one are signed-in ones).
  *
  * PostHog starts with `cookieless_mode: "on_reject"` and
  * `opt_out_capturing_by_default: true` (src/instrumentation-client.ts), so a
@@ -183,6 +185,7 @@ function identify(
  * counting until someone signs in again.
  */
 function reset(): void {
+  forgetVisit();
   whenAnalyticsReady(() => {
     try {
       posthog.reset();
@@ -211,6 +214,30 @@ function consentForAccount(): void {
 }
 
 /**
+ * Give a browser that may keep analytics storage PostHog's cookie, so a later sign-in joins this visit to the account.
+ * No "$opt_in" event, and the SDK's own guard keeps the load's page view the only one. It also notes the visit for the
+ * account to record at sign-up. Call it directly only from PostHog's own start; everywhere else, `keepVisit`.
+ */
+export function keepVisitNow(): void {
+  try {
+    if (!posthog.has_opted_in_capturing()) posthog.opt_in_capturing({ captureEventName: false });
+  } catch {
+    // PostHog not initialized: nothing to keep.
+  }
+  noteVisit();
+}
+
+/** A browser switched off, or sending the privacy signal, gives up a cookie it was given earlier. */
+export function dropKeptVisitNow(): void {
+  forgetVisit();
+  try {
+    if (posthog.has_opted_in_capturing()) posthog.opt_out_capturing();
+  } catch {
+    // PostHog not initialized: nothing kept.
+  }
+}
+
+/**
  * Turn PostHog off completely on this browser (staff accounts, and accounts
  * that switched usage analytics off in Settings). The flag is
  * what before_send checks; opt_out_capturing() alone would only fall back to
@@ -222,6 +249,7 @@ function optOut(): void {
   } catch {
     // Storage blocked — before_send can't see the flag, nothing else to do
   }
+  forgetVisit();
   stopGoogleAnalytics();
   whenAnalyticsReady(() => {
     try {
@@ -267,6 +295,7 @@ function visitorOptOut(): void {
   } catch {
     // Storage blocked — before_send can't see the flag, nothing else to do
   }
+  forgetVisit();
   stopGoogleAnalytics();
   whenAnalyticsReady(() => {
     try {
@@ -292,6 +321,7 @@ export const analytics = {
   identify,
   reset,
   consentForAccount,
+  keepVisit: () => whenAnalyticsReady(keepVisitNow),
   optOut,
   optIn,
   visitorOptOut,

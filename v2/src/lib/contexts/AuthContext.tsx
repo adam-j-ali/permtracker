@@ -23,7 +23,7 @@ import { createContext, useContext, useState, useCallback, useEffect, ReactNode 
 import { updateToastAuthState } from "@/lib/toast";
 import { analytics } from "@/lib/analytics";
 import { dropAllDrafts } from "@/lib/forms/caseDraft";
-import { forgetCarried, forgetCarriedNumber } from "@/lib/carriedCase";
+import { forgetCarried, forgetCarriedNumber, forgetCarriedRecord } from "@/lib/carriedCase";
 import { clearRecentSearches } from "@/lib/search/recentSearches";
 import { clearSeen, deviceStore } from "@/lib/uscis/updatesSeen";
 import { forgetSignedIn } from "@/lib/search/ownNumbers";
@@ -101,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // days and be offered to whoever signs in next.
       forgetCarried();
       forgetCarriedNumber();
+      forgetCarriedRecord();
     }
     clearRecentSearches();
     clearSeen(deviceStore());

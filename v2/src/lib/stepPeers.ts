@@ -24,6 +24,7 @@ import type { AppCaseCorpus } from "./db/appCaseCorpus";
 import { REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleMonthFigure, type StepFiguresPayload } from "./caseStepEstimates";
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
+import { I485_KINDS_LINE, mixesKinds } from "./i485Kinds";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
 import type { StepWindow } from "./greenCard/window";
 import { officeByCode } from "./uscisOffices";
@@ -388,6 +389,8 @@ export interface MonthStanding {
   counted: number;
   /** Every case, or a random part of them. */
   whole: boolean;
+  /** What not to read into it (an I-485 month from the break on, lib/i485Kinds). */
+  note?: string;
 }
 
 /** A form's cases from one filing month in our sample; null for a month it hasn't enough of, or no answer to give. */
@@ -397,7 +400,7 @@ export function sampleStanding(measured: { months: readonly SampleMonthFigure[] 
   if (!m || !said || m.open === undefined || m.counted < REPORTED_MIN_PEOPLE) return null;
   // The sample can't tell a DACA renewal from a first request, which USCIS isn't deciding: the group says it holds both.
   const both = form === "I-821D" ? ", renewals and first requests together," : "";
-  return { who: `${withIoeNumbers(`${form}s`)}${both} filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false };
+  return { who: `${withIoeNumbers(`${form}s`)}${both} filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false, ...(mixesKinds(form, filed.slice(0, 7)) ? { note: I485_KINDS_LINE } : {}) };
 }
 
 export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: { corpus?: Pick<AppCaseCorpus, "backlog"> | null; figures: StepFiguresPayload | null }): MonthStanding | null {

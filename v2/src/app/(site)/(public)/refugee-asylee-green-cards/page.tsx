@@ -24,6 +24,7 @@ import {
   waitingTogether,
   type HumanitarianGroup,
 } from "@/lib/humanitarianGreenCards";
+import { HUMANITARIAN_PATH } from "@/lib/i485Kinds";
 import { toCsv } from "@/lib/lists/csv";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
@@ -34,7 +35,7 @@ import { longDate, monthTick, monthYear } from "@convex/lib/months";
 
 /** "Is USCIS still approving refugee green cards?" The I-485s of refugees, people granted asylum and Cubans, by month. */
 
-const PATH = "/refugee-asylee-green-cards";
+const PATH = HUMANITARIAN_PATH;
 const TITLE = "Refugee and Asylee Green Card Approvals";
 const DESCRIPTION =
   "How many green cards USCIS approves each month for refugees, people granted asylum and Cubans, how many wait, and what's on hold.";
@@ -167,9 +168,13 @@ export default async function RefugeeAsyleeGreenCardsPage() {
               label="Green cards approved each month, and how many waited"
               noun="months"
               nameLabel="Month"
-              columns={[...read.groups.map((g) => ({ label: g.name === "People granted asylum" ? "Asylum" : g.name })), { label: "All three waiting", fold: true }]}
+              columns={[
+                ...read.groups.map((g, i) => ({ label: g.name === "People granted asylum" ? "Asylum" : g.name, fold: i === read.groups.length - 1 })),
+                { label: "All three waiting", fold: true },
+              ]}
               rows={years.map(({ month }) => ({
                 name: monthTick(`${month}-01`) ?? month,
+                day: month,
                 figures: [
                   ...read.groups.map((g) => {
                     const n = g.months.find((m) => m.month === month)?.point?.approved ?? null;

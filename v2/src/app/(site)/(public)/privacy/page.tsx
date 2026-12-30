@@ -6,6 +6,7 @@
  *
  */
 
+import { VISIT_LINKS_ON } from "@/lib/visitLinks";
 import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN, OTHER_FORM_TIMELINES_OPEN, STATUS_TIMELINES_OPEN, TPS_COUNTRY_FLOOR } from "@convex/lib/formTimelineSwitches";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
@@ -33,6 +34,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { OWN_ADDRESS_STARTS_AT_ONCE } from "@convex/lib/ownAddressSwitch";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -1051,6 +1053,14 @@ export default function PrivacyPage() {
                 you’re signed in with a confirmed address and choose to watch
                 your own case during setup, that alert starts at once
               </li>{" "}
+              {OWN_ADDRESS_STARTS_AT_ONCE ? (
+                <li>
+                  {"If you're signed in with a confirmed address and ask to follow something at that same address, it " +
+                    "starts at once with no confirmation email, and every email still has a link that stops it. Any " +
+                    "other address gets the confirmation email. With the mark in your browser that says you're signed " +
+                    "in, our follow forms also fill your own address in for you"}
+                </li>
+              ) : null}{" "}
               <li>
                 Your IP address is used only to limit how many sign-ups one
                 address can make. It’s kept in our rate-limit records, not with
@@ -1972,9 +1982,12 @@ export default function PrivacyPage() {
               how people reach the site: the page, the site you came from, your
               browser and device, and your approximate country and city, which
               Google estimates from your IP address without keeping it. It sets
-              cookies to tell visits apart. In the European Union, the United
-              Kingdom and Switzerland it asks first and sets none until you
-              agree. The analytics switch at the foot of every page turns it
+              cookies to tell visits apart.{" "}
+              {VISIT_LINKS_ON
+                ? "Where the law asks first (User Identification, below), it sets none until you say OK to the one " +
+                  "question we ask, which covers it and PostHog."
+                : "In the European Union, the United Kingdom and Switzerland it asks first and sets none until you agree."}{" "}
+              The analytics switch at the foot of every page turns it
               off. Google acts as our processor. We also tell Google Analytics
               when a visit ends in a new account or an alert, never whose or for
               which case.
@@ -1999,21 +2012,59 @@ export default function PrivacyPage() {
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
               User Identification
             </h3>{" "}
-            <p className="text-soft leading-relaxed">
-              When you aren’t signed in, PostHog runs in cookie-free mode: it
-              sets no cookies and stores nothing in your browser. PostHog’s
-              servers count visits with a one-way hash of your IP address,
-              browser type and our site name, mixed with a random value that
-              changes every day and is deleted once that day is processed, so a
-              visit today can’t be linked to a visit tomorrow.
-            </p>{" "}
-            <p className="text-soft leading-relaxed mt-4">
-              When you’re signed in, analytics events are linked to your
-              account to help us understand usage patterns, and PostHog uses a
-              cookie and local storage to keep that link. Your identity is
-              reset when you sign out, and analytics goes back to cookie-free
-              mode.
-            </p>{" "}
+            {VISIT_LINKS_ON ? (
+              <>
+                <p className="text-soft leading-relaxed">
+                  We use cookies to see how people find and use the site, so we can make it better. Where the law asks
+                  first (the European Union and the rest of the European Economic Area, the United Kingdom, Switzerland,
+                  and wherever we can’t tell your country), nothing is stored until you say OK, and No thanks keeps it
+                  that way. Everywhere else, PostHog keeps a cookie and local storage from your first visit. A browser
+                  sending Global Privacy Control, or switched off with the switch at the foot of every page, gets neither.
+                </p>{" "}
+                <p className="text-soft leading-relaxed mt-4">
+                  Without them, PostHog runs in cookie-free mode: it sets no cookies and stores nothing in your browser.
+                  PostHog’s servers count visits with a one-way hash of your IP address, browser type and our site name,
+                  mixed with a random value that changes every day and is deleted once that day is processed, so a visit
+                  today can’t be linked to a visit tomorrow.
+                </p>{" "}
+                <p className="text-soft leading-relaxed mt-4">
+                  When you sign in, analytics events are linked to your account, including the ones from earlier visits
+                  that your cookie had kept, such as the first page you opened and the site you came from. PostHog uses a
+                  cookie and local storage to keep that link. Your identity is reset when you sign out.
+                </p>{" "}
+                <h3 id="how-you-found-us" className="font-heading text-lg font-bold mt-6 mb-3">
+                  How you found us
+                </h3>{" "}
+                <p className="text-soft leading-relaxed">
+                  When you create an account, we save with it how you first reached the site: the name of the site you came
+                  from (never the address of its page or what you searched for), the first page you opened, a campaign
+                  label if the link carried one, the first day you visited and how many days you visited in that browser.
+                  We save it only from a browser that may keep cookies, as above, and never a case or receipt number. After
+                  you save your first case we may ask how you heard about us; you can skip the question, and we keep your
+                  answer with your account. We use both to learn what brings people to the site. They’re in your data export
+                  and are deleted with your account, and switching usage analytics off in Settings removes everything but
+                  your answer.
+                </p>{" "}
+              </>
+            ) : (
+              <>
+                <p className="text-soft leading-relaxed">
+                  When you aren’t signed in, PostHog runs in cookie-free mode: it
+                  sets no cookies and stores nothing in your browser. PostHog’s
+                  servers count visits with a one-way hash of your IP address,
+                  browser type and our site name, mixed with a random value that
+                  changes every day and is deleted once that day is processed, so a
+                  visit today can’t be linked to a visit tomorrow.
+                </p>{" "}
+                <p className="text-soft leading-relaxed mt-4">
+                  When you’re signed in, analytics events are linked to your
+                  account to help us understand usage patterns, and PostHog uses a
+                  cookie and local storage to keep that link. Your identity is
+                  reset when you sign out, and analytics goes back to cookie-free
+                  mode.
+                </p>{" "}{" "}
+              </>
+            )}{" "}
             <p className="text-soft leading-relaxed mt-4">
               You can switch usage analytics off at any time with the switch at
               the foot of every page: while it’s off, this browser sends PostHog
@@ -2565,12 +2616,15 @@ export default function PrivacyPage() {
                 29, 2026
               </li>{" "}
               <li>
-                <strong>Analytics:</strong> if you aren’t signed in, PostHog
-                stores nothing in your browser (cookie-free mode, Section 7).
-                If you’re signed in, it uses a cookie and local storage to link
-                your events to your account. Analytics data is routed through
-                our domain (permtracker.app/ingest) rather than directly to
-                PostHog
+                <strong>Analytics:</strong>{" "}
+                {VISIT_LINKS_ON
+                  ? "PostHog keeps a cookie and local storage to tell your visits apart and, once you sign in, to link " +
+                    "them to your account; not where the law asks first until you say OK, and never for a browser " +
+                    "sending Global Privacy Control or switched off (cookie-free mode, Section 7). How you first reached " +
+                    "the site is kept in local storage until it’s saved with your account or you sign out. "
+                  : "if you aren’t signed in, PostHog stores nothing in your browser (cookie-free mode, Section 7). " +
+                    "If you’re signed in, it uses a cookie and local storage to link your events to your account. "}
+                Analytics data is routed through our domain (permtracker.app/ingest) rather than directly to PostHog
               </li>{" "}
               <li>
                 <strong>Google Analytics:</strong> cookies named _ga and _ga_

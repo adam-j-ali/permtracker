@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.35.0",
+    date: "2026-12-29",
+    changes: [
+      "/uscis/receipt-months sends a note for the I-485: from March 2025 on its filing months hold many more refugee, asylum and Cuban cases, so more of each is still open, and it isn't the odds for a family or job case.",
+      "The assistant server shortens its longest answers to what a chat can hold and says what it left out. The API's answers stay whole.",
+    ],
+  },
+  {
     version: "1.34.0",
     date: "2026-12-29",
     changes: [

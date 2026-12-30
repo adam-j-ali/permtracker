@@ -11,7 +11,7 @@
  */
 
 import { useId, useState } from "react";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { cn } from "@/lib/utils";
 import { AlertDone, AlertNote, EmailField, OptInBox, OptInFold } from "@/components/alerts/AlertParts";
 import { Choices } from "@/components/alerts/Choices";
@@ -24,6 +24,7 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { type BulletinLine, usePickedLine } from "@/components/bulletin/PickedLine";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { FILING_CHART } from "@convex/lib/bulletinChartWords";
@@ -160,7 +161,7 @@ export function BulletinAlertForm({
   const [newsletter, setNewsletter] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [queued, setQueued] = useState(false);
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   const endpoint = convexSiteUrl("/bulletin-alert/subscribe");
   if (!endpoint) return null;
@@ -174,25 +175,21 @@ export function BulletinAlertForm({
     setEmail(address);
     setStatus("sending");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: address,
-          category,
-          country,
-          chart: chart === FILING_CHART ? FILING_CHART : undefined,
-          priorityDate: (BULLETIN_DATE_OPEN && own) || undefined,
-          source: extraOptIn?.checked ? `${source}${extraOptIn.sourceSuffix}` : source,
-          news: news || extraOptIn?.checked || undefined,
-          newsletter: newsletter || undefined,
-        }),
+      const res = await postFollow("/bulletin-alert/subscribe", {
+        email: address,
+        category,
+        country,
+        chart: chart === FILING_CHART ? FILING_CHART : undefined,
+        priorityDate: (BULLETIN_DATE_OPEN && own) || undefined,
+        source: extraOptIn?.checked ? `${source}${extraOptIn.sourceSuffix}` : source,
+        news: news || extraOptIn?.checked || undefined,
+        newsletter: newsletter || undefined,
       });
       const body = (await res.json().catch(() => null)) as
         | { ok?: boolean; message?: string }
         | null;
       setMessage(body?.message ? String(body.message) : "Something went wrong. Try again in a moment.");
-      setQueued(isQueued(body));
+      setReply(replyKind(body));
       setStatus(res.ok ? "done" : "error");
       trackAlertSignup("bulletin", res.ok ? "accepted" : "refused", { source, status: res.status });
       if (res.ok && extraOptIn?.checked) extraOptIn.onSigned?.();
@@ -206,8 +203,8 @@ export function BulletinAlertForm({
   if (status === "done") {
     return (
       <div className={bare ? undefined : "object p-5 sm:p-6"}>
-        <p className="font-heading text-xl font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />{" "}
+        <p className="font-heading text-xl font-bold">{replyHeading(reply)}</p>{" "}
+        <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} className="mt-2" />{" "}
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Once confirmed, you&apos;ll hear from us when a new bulletin moves your cutoff, and not otherwise.
         </p>

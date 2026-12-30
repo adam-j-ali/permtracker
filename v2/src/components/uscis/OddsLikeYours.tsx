@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
 import { MonthOutlook } from "@/components/uscis/MonthOutlook";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
 import { getSampleMonths } from "@/lib/db/uscisSample";
@@ -30,6 +31,7 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
       <p className="mt-3 font-heading text-3xl font-bold">{oddsHeadline(doc, mine)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(doc, form, mine))}</p>{" "}
       {ahead ? <MonthOutlook as="h3" view={ahead} form={form} filed={monthYear(month) ?? month} className="mt-6 max-w-2xl" /> : null}{" "}
+      <KindsBreakNote form={form} month={month} className="mt-4 max-w-2xl" />{" "}
       {form === "N-400" ? (
         <p>
           <Link href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center font-semibold">

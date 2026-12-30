@@ -11,7 +11,7 @@
  */
 
 import * as React from "react";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { formText } from "@/lib/forms/formText";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export function PrefsRequestForm() {
     "idle",
   );
   const [message, setMessage] = React.useState("");
-  const [queued, setQueued] = React.useState(false);
+  const [reply, setReply] = React.useState<ReplyKind>("sent");
 
   const endpoint = convexSiteUrl("/prefs/request");
   if (!endpoint) return null;
@@ -45,7 +45,7 @@ export function PrefsRequestForm() {
       });
       const body = (await res.json()) as { ok?: boolean; message?: string };
       setMessage(body.message ? String(body.message) : "Something went wrong. Try again in a moment.");
-      setQueued(isQueued(body));
+      setReply(replyKind(body));
       setState(res.ok ? "done" : "error");
     } catch {
       setMessage("Couldn't reach the server. Try again in a moment.");
@@ -56,11 +56,11 @@ export function PrefsRequestForm() {
   if (state === "done") {
     return (
       <div className="object p-5">
-        <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
+        <p className="font-heading text-lg font-bold">{replyHeading(reply)}</p>{" "}
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           {message}
         </p>
-        {queued ? null : <OpenMailbox address={email} className="mt-4" />}
+        {reply === "queued" ? null : <OpenMailbox address={email} className="mt-4" />}
       </div>
     );
   }

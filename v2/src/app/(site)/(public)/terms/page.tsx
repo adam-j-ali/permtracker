@@ -6,6 +6,7 @@
  *
  */
 
+import { VISIT_LINKS_ON } from "@/lib/visitLinks";
 import type { Metadata } from "next";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { withSocialCard } from "@/lib/socialCard";
@@ -640,9 +641,13 @@ export default function TermsPage() {
               usage and page-speed measurements) and Sentry for error
               tracking. Analytics data from PostHog is routed through our
               domain (permtracker.app/ingest) rather than directly to a
-              third-party domain. If you aren’t signed in, PostHog runs in
-              cookie-free mode and stores nothing in your browser; if you’re
-              signed in, your analytics events are linked to your account
+              third-party domain.{" "}
+              {VISIT_LINKS_ON
+                ? "PostHog keeps a cookie and local storage in your browser to tell visits apart, not where the law asks " +
+                  "first until you say OK; without them it runs in cookie-free mode and stores nothing. Once you sign " +
+                  "in, your analytics events, earlier visits included, are linked to your account"
+                : "If you aren’t signed in, PostHog runs in cookie-free mode and stores nothing in your browser; if " +
+                  "you’re signed in, your analytics events are linked to your account"}{" "}
               unless you switch usage analytics off in Settings, in which case
               your browser sends nothing to PostHog. From December 14 to December 27, 2026, session replay was on
               in the signed-in app only; it masked form inputs and on-screen text, and our Privacy Policy describes

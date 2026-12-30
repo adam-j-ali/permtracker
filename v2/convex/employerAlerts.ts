@@ -63,6 +63,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
 import {
@@ -74,7 +75,6 @@ import { one, placeholders, query } from "./lib/publicMirror";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
 import {
-  checkAndRecordRateLimit,
   checkRateLimit,
   recordRateLimitAttempt,
 } from "./lib/rateLimit";
@@ -86,7 +86,6 @@ import {
   noteRefusal,
   windowFor,
   CONFIRMATION_COOLDOWN_MS,
-  SUBSCRIBE_IP_LIMIT,
   SWEEP_RESUME_DELAY_MS,
 } from "./lib/alertBudgets";
 import { deliverAlert } from "./lib/alertDelivery";
@@ -120,7 +119,6 @@ import {
   type CaseMoveRow,
   type FollowScope,
 } from "../src/lib/employerCaseMoves";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
@@ -173,6 +171,7 @@ import {
   quarterOf,
   type FirmQuarter,
 } from "./lib/firmFollow";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("EmployerAlerts");
 
@@ -318,15 +317,19 @@ export const subscribe = internalMutation({
      * both are skipped. Every per-address check still runs.
      */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     throttled: v.optional(v.boolean()),
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };
@@ -341,11 +344,8 @@ export const subscribe = internalMutation({
       return { ok: false, message: `We don't know that ${kind === "court" ? "court" : "employer"}.` };
     }
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "employer_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "employer_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
 
     // Only open jobs keep to a title and a state, and only in the form each is kept in.
     const jobTitle = toldByJobsRun(kind) ? (jobTitleOf(args.jobTitle ?? "") ?? undefined) : undefined;
@@ -373,6 +373,19 @@ export const subscribe = internalMutation({
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(MAX_EMPLOYERS_PER_ADDRESS + 1);
     const now = Date.now();
+    // The owner of the inbox, signed in: staged and confirmed here, this follow alone.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      if (!existing && forThisAddress.length >= MAX_EMPLOYERS_PER_ADDRESS) {
+        return { ok: false, message: `One address can follow ${MAX_EMPLOYERS_PER_ADDRESS}, and yours already does. Stop one to follow this.` };
+      }
+      const id = existing?._id ?? (await ctx.db.insert("employerAlerts", { email, slug, employerName: args.employerName, createdAt: now, source: args.source }));
+      await ctx.db.patch(id, staged);
+      const row = (await ctx.db.get(id)) as Doc<"employerAlerts">;
+      await confirmRows(ctx, [row]);
+      await ctx.scheduler.runAfter(0, internal.employerAlerts.seedTold, { email });
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(`Following ${args.employerName} now. We'll email ${email}.`);
+    }
     const lastSent = forThisAddress.reduce((a, r) => Math.max(a, r.lastConfirmationSentAt ?? 0), 0);
     if (lastSent > 0 && now - lastSent < CONFIRMATION_COOLDOWN_MS) {
       // No second email inside the ten minutes, and no lost request: held, and named by one follow-up when they
@@ -654,6 +667,53 @@ async function rowsForToken(
   return rows;
 }
 
+/** Confirm what's staged on these rows: what a click does, and what an account's own proved request does at once. */
+async function confirmRows(ctx: MutationCtx, all: Doc<"employerAlerts">[]) {
+  // Kept apart, because one name can be confirmed for its H-1B filings while its PERM cases were followed before.
+  const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], jobs: [] as string[], searches: [] as string[], courts: [] as string[], pages: [] as { href: string; label: string }[] });
+  const confirmed = lists();
+  const active = lists();
+  const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope, picks: { jobTitle?: string; jobState?: string; jobSays?: SearchSays }) => {
+    const kind = followKind(key);
+    to.employers.push(name);
+    const filter: JobFilter = { title: picks.jobTitle, state: picks.jobState, says: picks.jobSays };
+    to.pages.push({ href: followUrl(key, filter), label: FOLLOW_PAGE_LABEL[kind] });
+    if (kind === "jobs") return void to.jobs.push(jobsAt(name, scope, filter));
+    if (kind === "search") return void to.searches.push(`${searchWords(filter)} at every employer we read, ${howOften(scope)} at most`);
+    (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : kind === "court" ? to.courts : scope === "each" ? to.everyCase : to.groups).push(name);
+  };
+  const now = Date.now();
+  for (const row of all) {
+    // Only a fresh request stages a slug; a replayed link finds nothing to do.
+    if (row.pendingSlug === undefined) {
+      if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) {
+        add(active, row.employerName, row.slug, followScope(row.scope), row);
+      }
+      continue;
+    }
+    const moved = row.slug !== row.pendingSlug;
+    const scope = followScope(row.pendingScope);
+    const name = row.pendingName ?? row.employerName;
+    const picks = { jobTitle: row.pendingJobTitle, jobState: row.pendingJobState, jobSays: row.pendingJobSays };
+    await ctx.db.patch(row._id, {
+      confirmedAt: row.confirmedAt ?? now,
+      slug: row.pendingSlug,
+      employerName: name,
+      scope,
+      ...picks,
+      ...NOTHING_STAGED,
+      unsubscribedAt: undefined,
+      followingFrom: easternDay(now),
+      // What the page already showed them is not news: case moves and new jobs count from this click.
+      caseToldThrough: now,
+      ...(moved || row.unsubscribedAt !== undefined ? { toldMoves: [] } : {}),
+    });
+    await recordConsentAtConfirm(ctx, row.email);
+    add(confirmed, name, row.pendingSlug, scope, picks);
+  }
+  return { confirmed, active };
+}
+
 export const confirmByToken = internalMutation({
   args: { token: v.string() },
   returns: v.union(
@@ -682,48 +742,7 @@ export const confirmByToken = internalMutation({
   ),
   handler: async (ctx, args) => {
     const all = await rowsForToken(ctx, args.token, "employer-confirm");
-    // Kept apart, because one name can be confirmed for its H-1B filings while its PERM cases were followed before.
-    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], jobs: [] as string[], searches: [] as string[], courts: [] as string[], pages: [] as { href: string; label: string }[] });
-    const confirmed = lists();
-    const active = lists();
-    const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope, picks: { jobTitle?: string; jobState?: string; jobSays?: SearchSays }) => {
-      const kind = followKind(key);
-      to.employers.push(name);
-      const filter: JobFilter = { title: picks.jobTitle, state: picks.jobState, says: picks.jobSays };
-      to.pages.push({ href: followUrl(key, filter), label: FOLLOW_PAGE_LABEL[kind] });
-      if (kind === "jobs") return void to.jobs.push(jobsAt(name, scope, filter));
-      if (kind === "search") return void to.searches.push(`${searchWords(filter)} at every employer we read, ${howOften(scope)} at most`);
-      (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : kind === "court" ? to.courts : scope === "each" ? to.everyCase : to.groups).push(name);
-    };
-    const now = Date.now();
-    for (const row of all) {
-      // Only a fresh request stages a slug; a replayed link finds nothing to do.
-      if (row.pendingSlug === undefined) {
-        if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) {
-          add(active, row.employerName, row.slug, followScope(row.scope), row);
-        }
-        continue;
-      }
-      const moved = row.slug !== row.pendingSlug;
-      const scope = followScope(row.pendingScope);
-      const name = row.pendingName ?? row.employerName;
-      const picks = { jobTitle: row.pendingJobTitle, jobState: row.pendingJobState, jobSays: row.pendingJobSays };
-      await ctx.db.patch(row._id, {
-        confirmedAt: row.confirmedAt ?? now,
-        slug: row.pendingSlug,
-        employerName: name,
-        scope,
-        ...picks,
-        ...NOTHING_STAGED,
-        unsubscribedAt: undefined,
-        followingFrom: easternDay(now),
-        // What the page already showed them is not news: case moves and new jobs count from this click.
-        caseToldThrough: now,
-        ...(moved || row.unsubscribedAt !== undefined ? { toldMoves: [] } : {}),
-      });
-      await recordConsentAtConfirm(ctx, row.email);
-      add(confirmed, name, row.pendingSlug, scope, picks);
-    }
+    const { confirmed, active } = await confirmRows(ctx, all);
     if (confirmed.employers.length === 0) {
       return active.employers.length > 0 ? { email: all[0]!.email, ...active, already: true as boolean | undefined } : null;
     }

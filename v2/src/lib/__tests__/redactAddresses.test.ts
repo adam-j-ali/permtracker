@@ -8,8 +8,7 @@ import {
   isLinkedSearchMiss,
   isPrivatePageEvent,
   isPrivatePath,
-  redactAddresses,
-  redactEventAddresses,
+  redactEvent,
   redactIdentifiers,
   redactShareKey,
 } from "@/lib/analyticsRedact";
@@ -24,14 +23,14 @@ import { newTeamKey, teamAcceptUrl } from "@convex/lib/team";
  */
 
 const run = (props: Record<string, unknown>) => {
-  redactAddresses(props);
+  redactEvent({ properties: props });
   return props;
 };
 
-describe("redactAddresses", () => {
+describe("redactEvent", () => {
   it("is wired into before_send, and the start-up file keeps no copy of its own", () => {
     const src = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
-    expect(src).toContain("redactEventAddresses(event);");
+    expect(src).toContain("redactEvent(event);");
     expect(src).not.toMatch(/function redact\w*\(/);
   });
 
@@ -49,7 +48,7 @@ describe("redactAddresses", () => {
       // The same first page, as posthog-js sends it with every event once someone is identified.
       $set_once: { $initial_current_url: lookup, $initial_referrer: "https://permtracker.app/uscis-case-status?receipt=IOE0000000000" },
     };
-    redactEventAddresses(event);
+    redactEvent(event);
     expect(event.properties.$current_url).toBe(clean);
     expect(event.properties.$set.$current_url).toBe(clean);
     expect(event.properties.$set_once.$initial_current_url).toBe(clean);
@@ -58,10 +57,25 @@ describe("redactAddresses", () => {
     expect(event.$set_once.$initial_referrer).toBe("https://permtracker.app/uscis-case-status?receipt=redacted");
   });
 
+  it("reads every string at any depth: a page-speed reading carries its own copy of the address", () => {
+    const lookup = "https://permtracker.app/perm-case-status?case=G-100-26125-868956";
+    const entry = { toJSON: () => ({ entryType: "navigation", name: lookup }) };
+    const properties = {
+      $web_vitals_LCP_event: { value: 812, $current_url: lookup, entries: [entry] },
+      a_field_added_later: ["IOE0000000000"],
+      // Random letters and digits that look like a receipt number: the account's own id stays whole.
+      distinct_id: "k17abc1234567890xyz",
+    };
+    redactEvent({ properties });
+    expect(JSON.stringify(properties)).not.toMatch(/868956|IOE0/);
+    expect(properties.$web_vitals_LCP_event).toMatchObject({ value: 812, entries: [{ entryType: "navigation" }] });
+    expect(properties.distinct_id).toBe("k17abc1234567890xyz");
+  });
+
   it("leaves an event with no bags, or none at all, alone", () => {
-    expect(() => redactEventAddresses(undefined)).not.toThrow();
-    expect(() => redactEventAddresses({})).not.toThrow();
-    expect(() => redactEventAddresses({ properties: { $set: "not a bag", $set_once: 3 } })).not.toThrow();
+    expect(() => redactEvent(undefined)).not.toThrow();
+    expect(() => redactEvent({})).not.toThrow();
+    expect(() => redactEvent({ properties: { $set: "not a bag", $set_once: 3 } })).not.toThrow();
   });
 
   it("redacts a case number from a full URL", () => {
@@ -194,7 +208,7 @@ describe("redactAddresses", () => {
   });
 
   it("survives a missing bag and values that aren't strings", () => {
-    expect(() => redactAddresses(undefined)).not.toThrow();
+    expect(() => redactEvent({ properties: undefined })).not.toThrow();
     expect(run({ $current_url: 42 }).$current_url).toBe(42);
   });
 });
@@ -248,7 +262,7 @@ describe("a shared recruitment record", () => {
   it("is dropped in before_send too, before anything else reads the event", () => {
     const src = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
     expect(src).toMatch(/if \(isPrivatePageEvent\(event\)\) return null;/);
-    expect(src.indexOf("isPrivatePageEvent(event)")).toBeLessThan(src.indexOf("redactEventAddresses(event);"));
+    expect(src.indexOf("isPrivatePageEvent(event)")).toBeLessThan(src.indexOf("redactEvent(event);"));
   });
 
   it("takes the key out of any address that carries it", () => {

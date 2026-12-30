@@ -4,13 +4,14 @@
  * a fresh act by the inbox's owner, which a replayed confirm link never is, so a line left before may come back. It
  * starts over then: its first alert is the next movement, not everything since the opt-out.
  */
+import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { recordConsentAtConfirm } from "./policyConsentStore";
 
 export async function turnOnLine(
   ctx: MutationCtx,
   email: string,
-  line: { category: string; country: string },
+  line: { category: string; country: string; chart?: Doc<"bulletinAlerts">["chart"] },
   source: string,
   now: number,
   /** The reader's own date; left out, a date the alert already holds stays. */
@@ -18,7 +19,7 @@ export async function turnOnLine(
 ): Promise<void> {
   const existing = await ctx.db
     .query("bulletinAlerts")
-    .withIndex("by_email_series", (q) => q.eq("email", email).eq("category", line.category).eq("country", line.country).eq("chart", undefined))
+    .withIndex("by_email_series", (q) => q.eq("email", email).eq("category", line.category).eq("country", line.country).eq("chart", line.chart))
     .first();
   const own = priorityDate !== undefined ? { priorityDate } : {};
   if (existing) {
@@ -31,7 +32,7 @@ export async function turnOnLine(
       ...own,
     });
   } else {
-    await ctx.db.insert("bulletinAlerts", { email, category: line.category, country: line.country, createdAt: now, source, confirmedAt: now, ...own });
+    await ctx.db.insert("bulletinAlerts", { email, category: line.category, country: line.country, chart: line.chart, createdAt: now, source, confirmedAt: now, ...own });
   }
   await recordConsentAtConfirm(ctx, email);
 }

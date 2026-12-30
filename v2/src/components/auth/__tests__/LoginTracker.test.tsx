@@ -23,7 +23,10 @@ vi.mock("convex/react", () => ({
   useQuery: (ref: string) => (ref === "users:isPostHogExcluded" ? server.excluded : { _id: "u1", fullName: "A Person" }),
 }));
 vi.mock("@convex/_generated/api", () => ({
-  api: { users: { recordMyLogin: "users:recordMyLogin", currentUserProfile: "users:currentUserProfile", isPostHogExcluded: "users:isPostHogExcluded" } },
+  api: {
+    users: { recordMyLogin: "users:recordMyLogin", currentUserProfile: "users:currentUserProfile", isPostHogExcluded: "users:isPostHogExcluded" },
+    foundUs: { saveVisit: "foundUs:saveVisit" },
+  },
 }));
 
 const { LoginTracker } = await import("../LoginTracker");

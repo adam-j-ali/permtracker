@@ -36,18 +36,18 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SEND_SPACING_MS } from "./lib/emailLimits";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
-import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
-import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
+import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { claimHolds, deliverAlert, deliveredSince, type AlertItem } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_HOUR, daysBetween, easternDay, formatWeekdayDay } from "./lib/time";
 import { longDate } from "./lib/months";
@@ -64,6 +64,7 @@ import { blockNewsKinds, hookAccountsByEmail } from "./lib/alertWebhooks";
 import type { FollowNewsProps } from "../src/emails/FollowNews";
 import { allLinks, receiptNextSteps } from "./lib/alertNextSteps";
 import { enqueueEvent } from "./lib/webhookQueue";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("BlockAlerts");
 
@@ -317,19 +318,18 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain, which already passed the per-IP limit and the pool's room. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
-  returns: v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
-  handler: async (ctx, args) => {
+  returns: v.object({ ok: v.boolean(), message: v.string(), started: v.optional(v.boolean()), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
     if (!isFollowable(args.block)) return { ok: false, message: "That isn't a receipt block." };
     const form = args.block !== DAILY_MOVES && args.form && FORM_RE.test(args.form) ? args.form : undefined;
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "block_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "block_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
     const existing = await ctx.db
       .query("blockAlerts")
       .withIndex("by_email_block", (q) => q.eq("email", email).eq("block", args.block))
@@ -339,6 +339,16 @@ export const subscribe = internalMutation({
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(MAX_BLOCKS_PER_ADDRESS + 1);
     const now = Date.now();
+    // The owner of the inbox, signed in: staged and confirmed here, this follow alone.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      if (!existing && forThisAddress.length >= MAX_BLOCKS_PER_ADDRESS) {
+        return { ok: false, message: `One address can follow ${MAX_BLOCKS_PER_ADDRESS} blocks, and yours already does. Stop one to follow this.` };
+      }
+      const id = existing?._id ?? (await ctx.db.insert("blockAlerts", { email, block: args.block, createdAt: now, source: args.source }));
+      await ctx.db.patch(id, { pendingBlock: args.block, pendingForm: form });
+      await confirmRows(ctx, [(await ctx.db.get(id)) as Doc<"blockAlerts">]);
+      return startedReply(`We'll email ${email} about ${blockFollowName(args.block)}.`);
+    }
     const lastSent = forThisAddress.reduce((a, r) => Math.max(a, r.lastConfirmationSentAt ?? 0), 0);
     if (lastSent > 0 && now - lastSent < CONFIRMATION_COOLDOWN_MS) {
       const followed = existing !== null && existing.pendingBlock === undefined && existing.confirmedAt !== undefined && existing.unsubscribedAt === undefined;
@@ -508,35 +518,41 @@ async function rowsForToken(ctx: MutationCtx, token: string, purpose: "block-con
   return rows;
 }
 
+/** Confirm what's staged on these rows: what a click does, and what an account's own proved request does at once. */
+async function confirmRows(ctx: MutationCtx, all: Doc<"blockAlerts">[]) {
+  const confirmed: string[] = [];
+  const active: string[] = [];
+  const now = Date.now();
+  for (const row of all) {
+    if (row.pendingBlock === undefined) {
+      if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) active.push(row.block);
+      continue;
+    }
+    const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", row.pendingBlock as string)).first();
+    await ctx.db.patch(row._id, {
+      confirmedAt: row.confirmedAt ?? now,
+      block: row.pendingBlock,
+      form: row.pendingForm,
+      pendingBlock: undefined,
+      pendingForm: undefined,
+      confirmationOwed: undefined,
+      unsubscribedAt: undefined,
+      followingFrom: easternDay(now),
+      toldKeys: earnedKeys(snap, row.pendingForm),
+      hookToldKeys: undefined,
+    });
+    await recordConsentAtConfirm(ctx, row.email);
+    confirmed.push(row.pendingBlock as string);
+  }
+  return { confirmed, active };
+}
+
 export const confirmByToken = internalMutation({
   args: { token: v.string() },
   returns: v.union(v.object({ email: v.string(), blocks: v.array(v.string()), already: v.optional(v.boolean()) }), v.null()),
   handler: async (ctx, args) => {
     const all = await rowsForToken(ctx, args.token, "block-confirm");
-    const confirmed: string[] = [];
-    const active: string[] = [];
-    const now = Date.now();
-    for (const row of all) {
-      if (row.pendingBlock === undefined) {
-        if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) active.push(row.block);
-        continue;
-      }
-      const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", row.pendingBlock as string)).first();
-      await ctx.db.patch(row._id, {
-        confirmedAt: row.confirmedAt ?? now,
-        block: row.pendingBlock,
-        form: row.pendingForm,
-        pendingBlock: undefined,
-        pendingForm: undefined,
-        confirmationOwed: undefined,
-        unsubscribedAt: undefined,
-        followingFrom: easternDay(now),
-        toldKeys: earnedKeys(snap, row.pendingForm),
-        hookToldKeys: undefined,
-      });
-      await recordConsentAtConfirm(ctx, row.email);
-      confirmed.push(row.pendingBlock as string);
-    }
+    const { confirmed, active } = await confirmRows(ctx, all);
     if (confirmed.length === 0) return active.length > 0 ? { email: all[0]!.email, blocks: active, already: true } : null;
     return { email: all[0]!.email, blocks: confirmed };
   },

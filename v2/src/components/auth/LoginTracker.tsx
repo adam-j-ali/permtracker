@@ -38,6 +38,7 @@ import { inBackground } from "@/lib/saveGuard";
 import { captureError } from "@/lib/sentry";
 import { LAST_LOGIN_KEY } from "@/components/error/auth-error";
 import { markSignedIn } from "@/lib/search/ownNumbers";
+import { useKeepFoundUs } from "@/hooks/useKeepFoundUs";
 
 const DEBOUNCE_MS = 30 * 1000; // 30 seconds — avoid double-counting
 
@@ -64,6 +65,8 @@ export function LoginTracker() {
     api.users.isPostHogExcluded,
     isAuthenticated ? undefined : "skip"
   );
+
+  useKeepFoundUs(profile, isExcluded);
 
   // Handle PostHog opt-out for excluded users
   // The account's flag follows the server: set while the account is excluded or switched off, cleared once it isn't.

@@ -36,7 +36,7 @@ describe("an account email waiting for a retry", () => {
   });
 
   it("is dropped once its own switch is off, and the others still go", async () => {
-    expect(await sent(ALL, { emailStatusUpdates: false })).toEqual(without("notification:status change"));
+    expect(await sent(ALL, { emailStatusUpdates: false })).toEqual(without("notification:status change", "notification:case day"));
     expect(await sent(ALL, { emailStatusUpdates: true, emailClientDates: false })).toEqual(without("notification:suggested dates"));
     expect(await sent(ALL, { emailStatusUpdates: true, emailDeadlineReminders: false })).toEqual(
       without("notification:sendDeadlineDigestEmail"),
@@ -59,7 +59,7 @@ describe("an account email waiting for a retry", () => {
   });
 
   it("names every kind as its send does", () => {
-    const code = ["notificationActions", "daySevenEmail", "checkInEmail"].map((f) => readFileSync(`convex/${f}.ts`, "utf8")).join("\n");
+    const code = ["notificationActions", "daySevenEmail", "checkInEmail", "caseDayEmail"].map((f) => readFileSync(`convex/${f}.ts`, "utf8")).join("\n");
     for (const kind of ALL) {
       const named = code.includes(`sendOrQueue(ctx, "${kind}"`) || code.includes(`logContext: "${kind.replace("notification:", "")}"`);
       expect(named, kind).toBe(true);

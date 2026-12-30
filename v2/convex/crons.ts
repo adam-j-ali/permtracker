@@ -334,6 +334,13 @@ crons.cron(
   {}
 );
 
+/**
+ * The day's one email of case changes (convex/caseDayEmail.ts), after DOL's evening check (8:10 PM Eastern) and the
+ * watched cases' check that follows it. Both UTC hours cover 9:30 PM Eastern across daylight time; the run does nothing
+ * at any other hour.
+ */
+crons.cron("case-day-email", "30 1,2 * * *", internal.caseDayEmail.run, {});
+
 // ============================================================================
 // PER-CASE STATUS ALERTS
 // ============================================================================
@@ -780,6 +787,9 @@ crons.daily(
   internal.estimateRecords.scoreDue,
   {},
 );
+
+/** Nightly: connected apps unused past their life, and yesterday's sign-in codes (convex/connectorApps.ts). */
+crons.daily("connected-apps-prune", { hourUTC: 9, minuteUTC: 40 }, internal.connectorApps.prune, {});
 
 // ============================================================================
 // FAILED RUNS

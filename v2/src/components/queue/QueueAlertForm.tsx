@@ -25,7 +25,7 @@ import type { DolQueue } from "@convex/lib/mailKinds";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { AlertDone, AlertSend, OptInBox } from "@/components/alerts/AlertParts";
 import { MonthAnswer } from "@/components/alerts/MonthAnswer";
 import { Choices } from "@/components/alerts/Choices";
@@ -34,6 +34,7 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { QueuePushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { QueueTelegramAlert } from "@/components/tools/TelegramAlert";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -141,7 +142,7 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
   const [selectedQueue, setSelectedQueue] = useState(queue);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [queued, setQueued] = useState(false);
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   const now = at[selectedQueue];
   const options = filingMonthOptions(newestMonth, now?.month);
@@ -167,20 +168,16 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
       const endpoint = convexSiteUrl("/queue-alert/subscribe");
       if (!endpoint) throw new Error("Convex URL isn’t configured");
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: address,
-          filingMonth,
-          role: role || undefined,
-          source,
-          queue: selectedQueue,
-          news: news || undefined,
-        }),
+      const response = await postFollow("/queue-alert/subscribe", {
+        email: address,
+        filingMonth,
+        role: role || undefined,
+        source,
+        queue: selectedQueue,
+        news: news || undefined,
       });
       const result = (await response.json()) as { ok: boolean; message: string; queued?: boolean };
-      setQueued(isQueued(result));
+      setReply(replyKind(result));
       setStatus(result.ok ? "done" : "error");
       setMessage(result.message);
       trackAlertSignup("queue", result.ok ? "accepted" : "refused", { source, queue: selectedQueue });
@@ -200,8 +197,8 @@ export function QueueAlertForm({ source, newestMonth, at, queue = "perm", allowP
   if (status === "done") {
     return (
       <div className={frame}>
-        <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
+        <p className="font-heading text-lg font-bold">{replyHeading(reply)}</p>{" "}
+        <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CaseAlertForm } from "../CaseAlertForm";
 import { BulletinAlertForm } from "../BulletinAlertForm";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind } from "@/lib/alertReply";
 
 /**
  * A queued confirmation must not be headed "Check your inbox".
@@ -45,10 +45,11 @@ async function submit(email: string) {
 
 describe("replyHeading", () => {
   it("names the queue only when the server said so", () => {
-    expect(replyHeading(isQueued(QUEUED))).toBe("Your email is in a short queue");
-    expect(replyHeading(isQueued(SENT))).toBe("Check your inbox");
-    expect(isQueued(null)).toBe(false);
-    expect(isQueued({ queued: "true" })).toBe(false);
+    expect(replyHeading(replyKind(QUEUED))).toBe("Your email is in a short queue");
+    expect(replyHeading(replyKind(SENT))).toBe("Check your inbox");
+    expect(replyKind(null)).toBe("sent");
+    expect(replyKind({ queued: "true", started: "true" })).toBe("sent");
+    expect(replyKind({ ok: true, started: true })).toBe("started");
   });
 });
 

@@ -30,7 +30,8 @@
  * other: the API calls the same `subscribe` (so the same confirmation email,
  * cooldown, pools and per-address ceilings) and the same stop the preference
  * page makes (emailPrefs.disableForEmail). Nothing goes out until the click
- * in the confirmation email. They aren't webhook watches and don't count in
+ * in the confirmation email, unless OWN_ADDRESS_STARTS_AT_ONCE is on
+ * (lib/ownAddressSwitch.ts): the address is the key account's own proved one. They aren't webhook watches and don't count in
  * the plan's watches. Once confirmed, they're also told to the account's
  * endpoints that ask for receipt.status_changed or receipt_block.updated
  * (convex/lib/alertWebhooks.ts).
@@ -909,15 +910,16 @@ export const apiAddAlert = mutation({
         const message = `Your account's address already watches ${MAX_RECEIPTS_PER_ADDRESS} receipts, the most one address can. Stop one to watch this.`;
         return { ok: false, message, code: "plan_room" };
       }
-      const r: { ok: boolean; message: string; full?: boolean } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
+      const r: { ok: boolean; message: string; full?: boolean; started?: boolean } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
         email,
         receipt,
         source: "api",
+        accountUserId: k.userId,
       });
       if (!r.ok) return r.full ? { ok: false, message: r.message, code: "busy" } : { ok: false, message: r.message };
       const after = await rowOf();
       const id = after ? (after._id as string) : null;
-      return { ok: true, kind: "receipt", target: receipt, form: null, id, state: "pending", already: false, message: CONFIRM_MESSAGE };
+      return { ok: true, kind: "receipt", target: receipt, form: null, id, state: r.started ? "on" : "pending", already: false, message: r.started ? r.message : CONFIRM_MESSAGE };
     }
 
     const block = blockOfInput(args.target.slice(0, 40));
@@ -941,11 +943,11 @@ export const apiAddAlert = mutation({
       const message = `Your account's address already follows ${MAX_BLOCKS_PER_ADDRESS} blocks, the most one address can. Stop one to follow this.`;
       return { ok: false, message, code: "plan_room" };
     }
-    const r: { ok: boolean; message: string } = await ctx.runMutation(internal.blockAlerts.subscribe, { email, block, form, source: "api" });
+    const r: { ok: boolean; message: string; started?: boolean } = await ctx.runMutation(internal.blockAlerts.subscribe, { email, block, form, source: "api", accountUserId: k.userId });
     if (!r.ok) return { ok: false, message: r.message };
     const after = await rowOf();
     const id = after ? (after._id as string) : null;
-    return { ok: true, kind: "block", target: block, form: form ?? null, id, state: "pending", already: false, message: CONFIRM_MESSAGE };
+    return { ok: true, kind: "block", target: block, form: form ?? null, id, state: r.started ? "on" : "pending", already: false, message: r.started ? r.message : CONFIRM_MESSAGE };
   },
 });
 

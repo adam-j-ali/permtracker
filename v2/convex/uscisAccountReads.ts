@@ -301,6 +301,7 @@ export async function saveReads(
           changeType: "progress",
           // A receipt alert already emails this receipt's changes; the account's word then shows in the app only.
           email: !(email && (await receiptAlertOn(ctx, email, read.receipt))),
+          ...(evidence?.open && evidence.dueOn ? { answerBy: evidence.dueOn } : {}),
         });
       }
       changed++;

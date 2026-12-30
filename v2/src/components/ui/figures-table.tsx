@@ -14,6 +14,8 @@ export interface FiguresRow {
   href?: string;
   /** A code printed after the name. */
   note?: string;
+  /** The day or month a name stands for (ISO): the names then sort by it, and stay on one line. */
+  day?: string;
   figures: readonly (readonly [value: number | null, words: string])[];
 }
 
@@ -38,6 +40,7 @@ export function FiguresTable({
   columns: readonly { label: string; fold?: boolean }[];
   rows: readonly FiguresRow[];
 }) {
+  const dated = rows.some((r) => r.day);
   return (
     <PagedTable
       drawPageOnly
@@ -49,7 +52,7 @@ export function FiguresTable({
       bodyClassName="figure-rows bg-card"
       boxClassName="border-t-2 border-[var(--object-border)]"
       columns={[
-        { label: nameLabel, className: "px-3 py-3 max-[359px]:px-1.5 text-sm font-bold", keys: rows.map((r) => r.name) },
+        { label: nameLabel, className: "px-3 py-3 max-[359px]:px-1.5 text-sm font-bold", keys: rows.map((r) => (dated ? (r.day ?? null) : r.name)), date: dated },
         ...columns.map((c, i) => ({ ...c, className: FIGURE_TH, keys: rows.map((r) => r.figures[i]![0]), descending: true })),
       ]}
       rows={rows.map((r) => (
@@ -59,6 +62,8 @@ export function FiguresTable({
               <Link href={r.href} className="link inline-flex min-h-11 items-center">
                 {keepWhole(r.name)}
               </Link>
+            ) : r.day ? (
+              <span className="whitespace-nowrap">{r.name}</span>
             ) : (
               keepWhole(r.name)
             )}{" "}

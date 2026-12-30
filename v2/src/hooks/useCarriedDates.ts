@@ -9,11 +9,13 @@ import {
   encodeCarriedNumber,
   readCarried,
   readCarriedNumber,
+  storedRecordQuery,
   subscribeCarried,
   type CarriedDates,
   carriedReceipt,
   type CarriedNumber,
 } from "@/lib/carriedCase";
+import { readDolCarry, type DolCarried } from "@/lib/dolCarried";
 import { carriedPasted } from "@/lib/uscis/pastedCarry";
 
 /** The encoded form is the snapshot: a string compares equal between reads, an object wouldn't. */
@@ -52,6 +54,12 @@ function pastedSnapshot(): string {
   const n = carriedPasted().flatMap((r) => carriedReceipt(r.receipt, r.form) ?? [])[0];
   return n ? encodeCarriedNumber(n) : "";
 }
+/** DOL's record from "Add to my cases" that isn't saved or dropped yet (src/lib/carriedCase.ts), or null. */
+export function useCarriedRecord(): DolCarried | null {
+  const query = useSyncExternalStore(subscribeCarried, () => storedRecordQuery(), () => "");
+  return useMemo(() => (query ? readDolCarry(new URLSearchParams(query)) : null), [query]);
+}
+
 const never = () => () => {};
 
 /** The first receipt of a paste on its way to being saved (src/lib/uscis/pastedCarry.ts), so setup's box starts with it. */

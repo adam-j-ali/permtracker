@@ -34,7 +34,7 @@ export function paceTrend(c: StepComparison, month: MonthStanding | null = null)
  * month says shares, with approvals apart from the rest.
  */
 function MonthRing({ month }: { month: MonthStanding }) {
-  const { approved, share, counted, whole, who } = month;
+  const { approved, share, counted, whole, who, note } = month;
   const said = (n: number) => (whole ? formatInt(Math.round(n * counted)) : formatShareOf(n * counted, counted));
   const parts =
     approved === null
@@ -52,7 +52,8 @@ function MonthRing({ month }: { month: MonthStanding }) {
       </RingChart>{" "}
       <p className="mt-2 text-sm leading-snug text-soft">
         <KeepWhole>{whole ? `Every one of the ${formatInt(counted)} ${who}.` : `${formatInt(counted)} ${who}, from our sample.`}</KeepWhole>
-      </p>
+      </p>{" "}
+      {note ? <p className="mt-2 text-sm leading-snug text-soft"><KeepWhole>{note}</KeepWhole></p> : null}
     </div>
   );
 }
