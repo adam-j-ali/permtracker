@@ -96,7 +96,7 @@ import { useAccountUpdates } from "@/components/cases/useAccountUpdates";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { tileId, type MyCaseField } from "@/lib/myCase/fields";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
-import { END, myCaseRoad, stepStarted, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
+import { END, myCaseRoad, stepStarted, waitingSince, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { i140PremiumCounts } from "@/lib/perm";
 import { guidePageOf, RECRUITMENT_GUIDE } from "@/lib/recruitment/guide";
 import { cn } from "@/lib/utils";
@@ -155,9 +155,6 @@ import { WorkPermitCounts } from "./WorkPermitCounts";
 import { YourTimeline } from "./YourTimeline";
 import { FoldCaret } from "@/components/data/Fold";
 import { Fold } from "@/components/ui/fold";
-
-/** The day a step's form was filed. */
-const filedOn = (s: MyRoadStep): string | null => s.dates.find((d) => /FilingDate$/.test(d.field) && d.value)?.value ?? null;
 
 const SKIP_KEY = (caseId: string) => `pt-myroad-skip-${caseId}`;
 
@@ -292,7 +289,7 @@ export function MyCaseDetails({
             step={{ id: dated.step, name: datedByEstimate(roadData, dated.step) ?? datedStep.title }}
             window={dated}
             line={datedLine}
-            started={filedOn(datedStep) ?? road.steps.map(filedOn).find(Boolean) ?? null}
+            started={waitingSince(road.steps, datedStep)}
             today={today}
           />
         ) : pending ? (

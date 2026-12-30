@@ -14,7 +14,7 @@ import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CardPicture } from "@/components/ui/page-picture";
 import { stepPicture } from "@/lib/dayPictures";
-import { myCaseRoad } from "@/lib/myCase/road";
+import { myCaseRoad, waitingSince } from "@/lib/myCase/road";
 import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
 import { readerToday } from "@/lib/readerToday";
 import { roadDeadlines } from "@/lib/greenCard/doNow";
@@ -313,7 +313,7 @@ function RoadCard({
           </div>{" "}
           {window && dated ? (
             <div className="flex-1 basis-full lg:basis-0">
-              <StepWindowAnswer c={c} step={dated} w={window} today={today} />
+              <StepWindowAnswer c={c} step={{ name: dated.name, started: dated.started ?? waitingSince(myCaseRoad(c).steps) }} w={window} today={today} />
             </div>
           ) : null}
         </div>{" "}

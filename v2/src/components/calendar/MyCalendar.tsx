@@ -15,6 +15,7 @@ import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
 import { caseRoadView, stepOfWindow, type RoadWindow } from "@/lib/caseRoadView";
 import { printedDay } from "@/lib/greenCard/answer";
 import { accountCalendar, byDay, type AccountCase, type CalendarCase, type CalendarDayGroup, type AskedCase, type SharedCalendarCase } from "@/lib/myCase/accountCalendar";
+import { myCaseRoad, waitingSince } from "@/lib/myCase/road";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ interface CaseWindow {
 function caseWindow(c: CalendarCase, w: RoadWindow | null | undefined, today: string): CaseWindow | null {
   const step = w ? stepOfWindow(c.row, w, caseRoadView(c.row as never)) : null;
   if (!w || !step || (w.to < today && step.state !== "now")) return null;
-  return { cases: [c], w, step: { name: step.name, started: step.started ?? null } };
+  return { cases: [c], w, step: { name: step.name, started: step.started ?? waitingSince(myCaseRoad(c.row).steps) } };
 }
 
 /** The soonest first, and one entry for cases at the same step with the same days. */

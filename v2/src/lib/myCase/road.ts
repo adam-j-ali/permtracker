@@ -215,6 +215,14 @@ const CONSULAR_FIELDS = [
   "visaIssuedDate", "usEntryDate",
 ] as const;
 
+const filedOn = (s: MyRoadStep): string | null => s.dates.find((d) => /FilingDate$/.test(d.field) && d.value)?.value ?? null;
+
+/**
+ * The day the current wait is counted from, for a step that holds no date of its own (a decision, filed in an earlier
+ * step): the step's own filing day, else the road's first. The case page, the calendar and the cases list all say it.
+ */
+export const waitingSince = (steps: readonly MyRoadStep[], at?: MyRoadStep): string | null => (at && filedOn(at)) ?? steps.map(filedOn).find(Boolean) ?? null;
+
 /**
  * `i485j`: whether a case may keep the I-485's Supplement J receipt yet (I485J_RECEIPTS_OPEN,
  * convex/lib/i485jReceipts.ts). Closed, the I-485 step shows it only when the case already holds one.
