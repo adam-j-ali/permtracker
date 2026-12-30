@@ -67,11 +67,18 @@ const MONTHS_TO_DRAW = 6;
 
 const monthPoint = (month: string, values: SeriesPoint["values"]): SeriesPoint => ({ key: month, label: monthYear(month) ?? month, tick: monthTick(month) ?? month, values });
 
-/** An office's N-400s month by month: received against decided, then what's waiting, carried a year ahead at two speeds. */
-export function LineMonths({ months, line, place }: { months: readonly OfficeMonth[]; line: N400Line; place: string }) {
+/**
+ * An office's N-400s, or the whole country's (`national`), month by month: received against decided, then what's waiting,
+ * carried a year ahead at two speeds.
+ */
+export function LineMonths({ months, line, place, national = false }: { months: readonly OfficeMonth[]; line: N400Line; place: string; national?: boolean }) {
   if (months.length < MONTHS_TO_DRAW) return null;
   const [year, before] = [waitingAhead(line, "year"), waitingAhead(line, "before")];
   const last = months.length - 1;
+  const printed = monthYear(line.quarterEnd.slice(0, 7));
+  const counted = national
+    ? `USCIS counts what's waiting at each quarter's end. The months between, and after ${printed}, are worked out from its monthly counts.`
+    : `USCIS counts each office by quarter, and we share a quarter into its months the way the whole country's fell. The months after ${printed} are worked out from the national count.`;
   const waiting = [
     // The lines ahead leave from the last month counted.
     ...months.map((m, i) => monthPoint(m.month, { waiting: m.waiting, year: i === last ? m.waiting : null, before: i === last && before.length > 0 ? m.waiting : null })),
@@ -88,7 +95,7 @@ export function LineMonths({ months, line, place }: { months: readonly OfficeMon
         <SeriesLines className="mt-3" points={waiting} series={before.length > 0 ? WAITING : WAITING.slice(0, 2)} label={`N-400s waiting in ${place} at each month's end, and a year ahead at two speeds`} unit="Cases waiting" counts={["case", "cases"]} />
       </div>{" "}
       <p className="text-base leading-relaxed text-muted-foreground lg:col-span-2">
-        {keepWhole(`USCIS counts each office by quarter, and we share a quarter into its months the way the whole country's fell. The months after ${monthYear(line.quarterEnd.slice(0, 7))} are worked out from the national count. The dashed lines are sums, not USCIS's plans.`)}
+        {keepWhole(`${counted} The dashed lines are sums, not USCIS's plans.`)}
       </p>
     </div>
   );
