@@ -107,6 +107,17 @@ export function withTyped(q: SearchQuery, line: string): SearchQuery {
   return listed ? { ...q, text: null, numbers: listed.split(","), page: 1 } : { ...q, text: line || null, page: 1 };
 }
 
+/**
+ * On a fresh load the server draws the empty search, and the address's own is read only once the page runs: the
+ * overview and the examples an empty search shows would be drawn, then taken away under the reader. This marks the
+ * search's own box, before the first paint, when the address narrows it (the keys that only sort or page it, and a
+ * link's tracking, don't).
+ */
+const ARRIVED_SEARCHING = String.raw`if(/[?&](?!(?:sort|order|page|per|view|grain|lens|compare|focus|fbclid|gclid|msclkid|utm_\w+)=)[^=&]+=[^&]/.test(location.search))document.currentScript.parentNode.setAttribute("data-arrived","")`;
+
+/** Left out of an arrival whose address already searches, as it will be once that address is read. */
+const UNTIL_READ = "[[data-arrived]_&]:hidden";
+
 const MODE_OPTIONS: { value: SearchView["mode"]; label: string }[] = [
   { value: "list", label: "List" },
   { value: "period", label: "Bars by period" },
@@ -427,14 +438,15 @@ export function MasterSearch({
   }
 
   return (
-    <div ref={top} className="scroll-mt-24">
+    <div ref={top} className="scroll-mt-24" suppressHydrationWarning>
+      {!ready && !preset ? <script dangerouslySetInnerHTML={{ __html: ARRIVED_SEARCHING }} /> : null}
       {readsReceipts || caseKind ? <meta name="robots" content="noindex, follow" /> : null}
       {box}{" "}
       {between ? null : sheet}{" "}
-      {!searched && !preset ? overview : null}{" "}
+      {!searched && !preset ? <div className={cn(!ready && UNTIL_READ)}>{overview}</div> : null}{" "}
       {afterBox}{" "}
       {!searched && !preset ? (
-        <div className="mt-4">
+        <div className={cn("mt-4", !ready && UNTIL_READ)}>
           <p className="text-sm font-semibold">Or start from one of these</p>{" "}
           <ul className="mt-2 flex flex-wrap gap-2">
             {EXAMPLES.map((e) => (
@@ -493,7 +505,8 @@ export function MasterSearch({
             programs={query.programs}
           />
           ) : null}{" "}
-          <div className={cn(dol && "mt-5", "flex flex-wrap items-center gap-2")}>
+          {/* A line's room for the chips the address names, until it's read. */}
+          <div className={cn(dol && "mt-5", "flex flex-wrap items-center gap-2", !ready && "[[data-arrived]_&]:min-h-11")}>
             <FilterChips query={query} names={names} counts={chipCounts} onChange={(q) => show(q)} />
           </div>{" "}
           {/* Words that name an immigration court, a judge or a nationality: its page, or its decisions in this search. A
@@ -615,8 +628,9 @@ export function MasterSearch({
                     rows={answer?.rows ?? []}
                     sort={query.sort}
                     onSort={(sort) => show({ ...query, sort, page: 1 })}
-                    busy={!list.data && answer !== seeded}
+                    busy={!list.data && (!answer || answer !== seeded)}
                     socNames={socNames}
+                    per={per}
                     // The server's page is the wide screen's: a phone shows its own ten until its page arrives.
                     phoneMax={answer === seeded && !perChosen ? 10 : undefined}
                   />{" "}
