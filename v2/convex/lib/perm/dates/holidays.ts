@@ -111,6 +111,15 @@ function formatISODate(date: Date): string {
  * @returns Array of federal holidays with weekend shifts applied
  */
 export function getFederalHolidays(year: number): FederalHoliday[] {
+  let known = byYear.get(year);
+  if (!known) byYear.set(year, (known = holidaysOf(year)));
+  return known;
+}
+
+/** Each year's list is worked out once: a page asks about thousands of days, and every ask builds the year's dates. */
+const byYear = new Map<number, FederalHoliday[]>();
+
+function holidaysOf(year: number): FederalHoliday[] {
   const holidays: FederalHoliday[] = [];
 
   // Fixed holidays
