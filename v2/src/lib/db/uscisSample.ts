@@ -36,12 +36,13 @@ export interface SampleMeta {
   cases: number;
 }
 
-/** `kept` parses the text once a process (parsedOnce), for a big document no caller changes. */
-const doc = async <T,>(key: string, kept = false): Promise<T | null> => {
+/** The document as stored, the same object each time with `once` (parsedOnce, for a big one no caller changes): what's worked
+ *  out from it is kept against it. The shared reader (publicData.ts) adds the write time, so it hands out a new object. */
+const doc = async <T,>(key: string, { once = false }: { once?: boolean } = {}): Promise<T | null> => {
   const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = ?", [key]);
   if (!row) return null;
   const parse = (json: string) => JSON.parse(json) as T;
-  return kept ? parsedOnce(key, String(row.json), parse) : parse(String(row.json));
+  return once ? parsedOnce(key, String(row.json), parse) : parse(String(row.json));
 };
 
 export const getSampleMeta = cache(async (): Promise<SampleMeta | null> => {
@@ -227,7 +228,7 @@ export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLast
 export const getSampleSteps = cache(async (): Promise<StepTimesDoc | null> => doc<StepTimesDoc>("uscis_sample_steps"));
 
 /** What usually comes next after each status, by form ('uscis_sample_next', the history load); null before the first. */
-export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => doc<NextStatusesDoc>("uscis_sample_next", true));
+export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => doc<NextStatusesDoc>("uscis_sample_next", { once: true }));
 
 /** How often USCIS meets the premium clock, by form ('uscis_sample_premium', the history load); null before the first. */
 export const getSamplePremium = cache(async (): Promise<PremiumClocksDoc | null> => doc<PremiumClocksDoc>("uscis_sample_premium"));
