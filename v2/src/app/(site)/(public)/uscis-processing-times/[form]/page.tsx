@@ -133,7 +133,7 @@ import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { daySpan, decisionsOver, decisionsReach, monthlyWords } from "@/lib/decisionsOverTime";
 import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
-import { estimateMonthsAhead, outlookView } from "@/lib/monthAhead";
+import { outlookSet, outlookView } from "@/lib/monthAhead";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { centerHref } from "@/lib/serviceCenters";
@@ -683,7 +683,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const waitedLong = sample ? longWaits(sample, page.form) : null;
   const openOdds = await getOpenOdds().catch(softFail("uscis-processing-times/[form]/page.odds", null));
   const odds = formOdds(openOdds, page.form);
-  const outlook = estimateMonthsAhead(openOdds, sample, page.form);
+  const outlooks = outlookSet(openOdds, sample, page.form);
+  const outlook = outlooks.all;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
   // A step too few people reported is named with its count, never left out.
@@ -849,7 +850,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // The I-130's own month picker drives this one too; every other form's has its own.
   const empties = monthEmpties ? (
     <SearchParamsBoundary>
-      <MonthEmpties lines={monthEmpties} outlook={outlook} opened={marked ?? null} picker={!filed} />
+      <MonthEmpties lines={monthEmpties} outlooks={outlooks} opened={marked ?? null} picker={!filed} />
     </SearchParamsBoundary>
   ) : null;
   const yourMonth = filed ? (

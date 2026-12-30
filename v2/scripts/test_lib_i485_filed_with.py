@@ -39,8 +39,8 @@ check(kinds(A, T, W) == ["alone"], "no petition beside it")
 
 told: list[tuple] = []
 paper = m.Packages(lambda item, kind: told.append((item, kind)))
-paper.add("MSC2200000001", A, "p")
-paper.add("MSC2200000002", E, "q")
+paper.add("MSC3500000001", A, "p")
+paper.add("MSC3500000002", E, "q")
 paper.close()
 check(told == [("p", "alone")], "a paper receipt's package isn't read")
 
@@ -56,7 +56,7 @@ months = m.MonthsByKind(("waiting", "rfe"))
 for n, form, month, grp in ((1, A, "2026-01", "approved"), (2, E, "2026-01", "approved"), (10, A, "2026-01", "waiting"),
                             (20, A, "2026-01", "rfe"), (30, A, "", "waiting")):
     months.add(f"IOE{n:010d}", {"form": form, "month": month, "grp": grp})
-check(months.out() == {"i130": {"2026-01": [1, 0]}, "i140": {}, "alone": {"2026-01": [2, 2]}},
-      "each kind's cases and open cases by month; an undated one left out")
+check(months.out() == {"i130": {"2026-01": [1, 0, 1]}, "i140": {}, "alone": {"2026-01": [2, 2, 0]}},
+      "each kind's cases, open and approved cases by month; an undated one left out")
 print(f"{fails} failed")
 raise SystemExit(1 if fails else 0)

@@ -11,7 +11,7 @@ import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
 import { getSampleMonths } from "@/lib/db/uscisSample";
-import { estimateMonthsAhead } from "@/lib/monthAhead";
+import { outlookSet } from "@/lib/monthAhead";
 import { decidedShares, formFollow } from "@/lib/monthFollow";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
@@ -152,8 +152,8 @@ export default async function UscisCaseInquiryPage() {
   const posts = [...new Set(rows.map((row) => row.form))];
   const extras: CaseExtras = {
     outlooks: Object.fromEntries(posts.flatMap((form) => {
-      const outlook = estimateMonthsAhead(odds, sample, form);
-      return outlook ? [[form, outlook]] : [];
+      const outlooks = outlookSet(odds, sample, form);
+      return outlooks.all || outlooks.byKind ? [[form, outlooks]] : [];
     })),
     follows: Object.fromEntries(posts.flatMap((form) => {
       const follow = followOpen && sample ? formFollow(sample, form) : null;

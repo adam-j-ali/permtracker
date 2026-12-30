@@ -85,6 +85,7 @@ import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { receiptThing, savedForCase, type SavedByField, type UpdateDoors } from "@/lib/uscis/accountUpdates";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
+import { filedWithOf } from "@/lib/i485FiledWith";
 import { ReceiptStanding } from "@/components/receipts/ReceiptStanding";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
@@ -974,7 +975,7 @@ function RoadStep({
           ) : null,
         )}{" "}
         {receipts.map((r) => (
-          <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} />
+          <ReceiptStanding key={`standing-${r.field}`} receipt={r.number} form={r.form} payload={samples} filedWith={filedWithOf(caseData ?? {})} />
         ))}{" "}
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} form={samples?.figures?.[r.number]?.form ?? r.form} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}

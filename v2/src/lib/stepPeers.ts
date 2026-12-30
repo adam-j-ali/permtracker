@@ -21,9 +21,10 @@ import { recruitmentBegan } from "@convex/lib/road/recruitmentDays";
 import { daysBetween } from "@convex/lib/time";
 
 import type { AppCaseCorpus } from "./db/appCaseCorpus";
-import { REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleMonthFigure, type StepFiguresPayload } from "./caseStepEstimates";
+import { figuresForCase, REPORTED_MIN_PEOPLE, reportsAgree, type EstimateCaseDates, type SampleMonthFigure, type StepFiguresPayload } from "./caseStepEstimates";
 import { postNameFromSlug } from "./consular/postName";
 import { formatInt } from "./format";
+import { FILED_WITH_WORDS, type FiledWith } from "./i485FiledWith";
 import { I485_KINDS_LINE, mixesKinds } from "./i485Kinds";
 import { peerHistogram, type PeerHistogram } from "./greenCard/pictures";
 import type { StepWindow } from "./greenCard/window";
@@ -394,13 +395,14 @@ export interface MonthStanding {
 }
 
 /** A form's cases from one filing month in our sample; null for a month it hasn't enough of, or no answer to give. */
-export function sampleStanding(measured: { months: readonly SampleMonthFigure[] } | null | undefined, form: string, filed: string): MonthStanding | null {
+export function sampleStanding(measured: { months: readonly SampleMonthFigure[]; filedWith?: FiledWith } | null | undefined, form: string, filed: string): MonthStanding | null {
   const m = measured?.months.find((x) => x.month === filed.slice(0, 7));
   const said = monthYear(filed.slice(0, 7));
   if (!m || !said || m.open === undefined || m.counted < REPORTED_MIN_PEOPLE) return null;
   // The sample can't tell a DACA renewal from a first request, which USCIS isn't deciding: the group says it holds both.
   const both = form === "I-821D" ? ", renewals and first requests together," : "";
-  return { who: `${withIoeNumbers(`${form}s`)}${both} filed in ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false, ...(mixesKinds(form, filed.slice(0, 7)) ? { note: I485_KINDS_LINE } : {}) };
+  const kind = measured?.filedWith ? ` ${FILED_WITH_WORDS[measured.filedWith]}` : "";
+  return { who: `${withIoeNumbers(`${form}s`)}${kind}${both} ${kind ? "in" : "filed in"} ${said}`, share: 1 - m.open, approved: m.share, counted: m.counted, whole: false, ...(mixesKinds(form, filed.slice(0, 7), measured?.filedWith) ? { note: I485_KINDS_LINE } : {}) };
 }
 
 export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: { corpus?: Pick<AppCaseCorpus, "backlog"> | null; figures: StepFiguresPayload | null }): MonthStanding | null {
@@ -411,7 +413,7 @@ export function monthStanding(step: PeerStep, c: PeerCase, { corpus, figures }: 
     const m = corpus?.backlog?.find((b) => b.month === filed);
     return m && m.total > 0 ? { who: `PERMs filed in ${said}`, share: m.decided / m.total, approved: null, counted: m.total, whole: true } : null;
   }
-  if (step === "adjustment") return sampleStanding(figures?.steps.i485?.measured, "I-485", filed);
+  if (step === "adjustment") return sampleStanding(figures && figuresForCase(figures, c).steps.i485?.measured, "I-485", filed);
   return step === "petition" && c.caseBasis === "family" ? sampleStanding(figures?.steps.i130?.measured, "I-130", filed) : null;
 }
 

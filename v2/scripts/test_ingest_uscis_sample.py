@@ -203,9 +203,9 @@ def test_frozen_estimates_kept_only_when_sent():
     db.execute("INSERT INTO perm_docs (key, json, computed_at) VALUES ('uscis_sample_month_estimates', ?, 0)",
                [json.dumps(kept)])
     ingest_uscis_sample.write_figures(db, {"as_of": "2026-12-08", "by_month": {}, "by_block": {}}, 0,
-                                      by_kind={"i130": {"2026-04": [10, 4]}, "i140": {}, "alone": {}})
+                                      by_kind={"i130": {"2026-04": [10, 4, 5]}, "i140": {}, "alone": {}})
     got = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_months'"))
-    check(got["kinds"]["I-485"]["i130"] == {"2026-04": [10, 4]} and "by_month" in got,
+    check(got["kinds"]["I-485"]["i130"] == {"2026-04": [10, 4, 5]} and "by_month" in got,
           f"each kind's months go beside the pooled ones: {str(got)[:120]}")
     got = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_month_estimates'"))
     check(got == kept, f"figures with no frozen months leave the kept document untouched: {str(got)[:100]}")

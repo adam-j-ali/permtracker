@@ -6,9 +6,11 @@
  * It's shown only where the sum holds: it's worked out for the newest filing months and set against where the months
  * filed that much earlier stand today, and a form it misses by too much shows nothing. That leaves out by itself a form
  * USCIS speeds up or slows down between one filing month and the next. The N-400 goes in filing order and has its own
- * line (n400Line.ts).
+ * line (n400Line.ts). An I-485 is also worked out by the petition filed with it (i485FiledWith.ts), each kind by its
+ * own months, pace and check.
  */
 import { meetsFloor } from "@/lib/floors";
+import { FILED_WITH, FILED_WITH_WORDS, oddsOfKind, sampleOfKind, type FiledWith } from "@/lib/i485FiledWith";
 import { spanDays, type OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { formatInt } from "@convex/lib/format";
@@ -50,6 +52,8 @@ export interface MonthOutlook {
 
 export interface FormOutlook {
   form: string;
+  /** Set when the figures are one kind of I-485's. */
+  filedWith?: FiledWith;
   /** The month the figures stand in, `YYYY-MM`. */
   asOf: string;
   /** The days the pace was counted over. */
@@ -62,8 +66,18 @@ export interface FormOutlook {
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-/** Null for a form with too little to go on, or whose sum doesn't hold. */
-export function estimateMonthsAhead(odds: OpenOddsDoc | null, sample: SampleMonthsDoc | null, form: string): FormOutlook | null {
+/**
+ * Null for a form with too little to go on, or whose sum doesn't hold. `filedWith` asks for one kind of I-485, worked
+ * out from that kind alone; before a load has written the kinds it's ignored, and the answer is every I-485's.
+ */
+export function estimateMonthsAhead(odds: OpenOddsDoc | null, sample: SampleMonthsDoc | null, form: string, filedWith?: FiledWith | null): FormOutlook | null {
+  if (filedWith && form === "I-485") {
+    const [kindOdds, kindSample] = [oddsOfKind(odds, filedWith), sampleOfKind(sample, filedWith)];
+    if (kindOdds && kindSample) {
+      const own = estimateMonthsAhead(kindOdds, kindSample, form);
+      return own && { ...own, filedWith };
+    }
+  }
   if (!odds?.forms[form] || !sample || OWN_LINE.includes(form)) return null;
   const days = spanDays(odds);
   const waiting = new Map(odds.forms[form].map(([m, n, approved, ended]) => [monthIndex(m), { n, left: approved + ended }]));
@@ -117,6 +131,20 @@ export function estimateMonthsAhead(odds: OpenOddsDoc | null, sample: SampleMont
   return months.length > 0 ? { form, asOf, days, horizons, months } : null;
 }
 
+/** A form's answer for every case, and for an I-485 each kind's beside it; `byKind` is null until the kinds are held. */
+export interface OutlookSet {
+  all: FormOutlook | null;
+  byKind: Readonly<Record<FiledWith, FormOutlook | null>> | null;
+}
+
+export function outlookSet(odds: OpenOddsDoc | null, sample: SampleMonthsDoc | null, form: string): OutlookSet {
+  const held = form === "I-485" && !!odds?.kinds?.[form] && !!sample?.kinds?.[form];
+  return {
+    all: estimateMonthsAhead(odds, sample, form),
+    byKind: held ? (Object.fromEntries(FILED_WITH.map((k) => [k, estimateMonthsAhead(odds, sample, form, k)])) as Record<FiledWith, FormOutlook | null>) : null,
+  };
+}
+
 /** Past this many of 100 decided there's nothing left to say about the rest. */
 const NEARLY_ALL = 95;
 
@@ -125,6 +153,8 @@ const of100 = (n: number) => (n <= 0 ? "Under 1 of 100" : n >= 99 ? "Nearly all"
 
 export interface OutlookView {
   headline: string;
+  /** The words naming the kind the figures are for, when they're one kind's: "filed with an I-130". */
+  kind?: string;
   /** Decided now, then at each horizon. */
   bars: { key: string; when: string; share: number; text: string; now: boolean }[];
   /** What the figures assume, and how far off the sum has been. */
@@ -141,14 +171,17 @@ export function outlookView(outlook: FormOutlook, month: string): OutlookView | 
     return share == null ? [] : [{ months, missed, share, when: name(shiftMonth(outlook.asOf, months)) }];
   });
   const [first, last] = [ahead[0]!, ahead[ahead.length - 1]!];
+  const kind = outlook.filedWith && FILED_WITH_WORDS[outlook.filedWith];
+  const those = kind ? ` of those ${kind}` : "";
   const headline = row.half === null
-    ? `${of100(last.share)} are decided by ${last.when}, at this pace.`
+    ? `${of100(last.share)}${kind ? ` ${kind}` : ""} are decided by ${last.when}, at this pace.`
     : row.half === HALF_LATER
-      ? "Half aren't decided within two years, at this pace."
-      : `Half are decided by about ${name(row.half)}.`;
+      ? `Half${those} aren't decided within two years, at this pace.`
+      : `Half${those} are decided by about ${name(row.half)}.`;
   const off = [...new Set([first, last])].map((a) => `${a.missed} at ${a.months} months`);
   return {
     headline,
+    ...(kind ? { kind } : {}),
     bars: [
       { key: "now", when: "Now", share: row.now, text: of100(row.now), now: true },
       ...ahead.map((a) => ({ key: `${a.months}`, when: `By ${a.when}`, share: a.share, text: of100(a.share), now: false })),

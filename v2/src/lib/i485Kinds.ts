@@ -4,6 +4,7 @@
  * month is still open, which says nothing about a family or job case. One break and one sentence, for every surface that
  * sets I-485 months side by side or places one reader in one. Pure.
  */
+import type { FiledWith } from "@/lib/i485FiledWith";
 
 /** The first filing month of the break. */
 export const I485_KINDS_FROM = "2025-03";
@@ -18,7 +19,10 @@ export const I485_KINDS_NOTE =
 /** For one line about one month, where the note above won't fit. */
 export const I485_KINDS_LINE = "Many of the open ones are refugee, asylum and Cuban cases, so it isn't a guide for a family or job case.";
 
-/** Whether I-485 figures over `month` (or over every month, with none named) need the note. */
-export function mixesKinds(form: string, month?: string): boolean {
-  return form === "I-485" && (month === undefined || month >= I485_KINDS_FROM);
+/**
+ * Whether I-485 figures over `month` (or over every month, with none named) need the note. Cases filed with an I-130 or
+ * an I-140 (`filedWith`) hold none of the three, so their figures don't.
+ */
+export function mixesKinds(form: string, month?: string, filedWith?: FiledWith | null): boolean {
+  return form === "I-485" && filedWith !== "i130" && filedWith !== "i140" && (month === undefined || month >= I485_KINDS_FROM);
 }

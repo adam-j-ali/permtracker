@@ -28,6 +28,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { I485_KINDS_LINE, mixesKinds } from "@/lib/i485Kinds";
 import type { JobOrderTiming } from "@/lib/jobOrderTiming";
+import { FILED_WITH_WORDS, filedWithOf, type FiledWith } from "@/lib/i485FiledWith";
 import { outlookView, type FormOutlook } from "@/lib/monthAhead";
 import { estimateN400Line, yearSpeed } from "@/lib/n400Line";
 import { countryMonths, officeQuarters, type N400Counts } from "@/lib/n400Offices";
@@ -87,7 +88,8 @@ export interface ReportedStep {
 
 export interface StepFigureSet {
   official: OfficialTime | null;
-  measured: { asOf: string; months: SampleMonthFigure[] } | null;
+  /** `filedWith` is set when the months are one kind of I-485's (figuresForCase). */
+  measured: { asOf: string; months: SampleMonthFigure[]; filedWith?: FiledWith } | null;
   community: ReportedStep | null;
 }
 
@@ -194,6 +196,8 @@ export interface StepFiguresPayload {
    * the page. Only the two forms the card draws a measured figure for.
    */
   ahead?: Partial<Record<AheadStep, FormOutlook | null>>;
+  /** The I-485's sample figures and months ahead again for each petition it can be filed with (figuresForCase). */
+  i485ByKind?: Partial<Record<FiledWith, { measured: StepFigureSet["measured"]; ahead: FormOutlook | null }>>;
   /** USCIS's posted time for O petitions on Form I-129 (src/lib/o1Posted.ts O_POSTED); null when it can't be read. */
   o1?: OfficialTime | null;
   /** USCIS's posted time for an F-1 student's work permit, I-765 category (c)(3); null when it can't be read. */
@@ -1159,6 +1163,21 @@ export function h1bPaceLead(own: { by: string; days: number; n: number; premium:
 }
 
 /**
+ * The figures a case is read beside: once the kinds are held and the case's dates say what its I-485 was filed with,
+ * the I-485's sample share and months ahead are that kind's own, and nothing where that kind's sum doesn't hold.
+ */
+export function figuresForCase(figures: StepFiguresPayload, c: EstimateCaseDates): StepFiguresPayload {
+  const kind = filedWithOf(c);
+  const own = kind ? figures.i485ByKind?.[kind] : undefined;
+  if (!kind || !own) return figures;
+  return {
+    ...figures,
+    steps: { ...figures.steps, i485: { ...figures.steps.i485, measured: own.measured && { ...own.measured, filedWith: kind } } },
+    ahead: { ...figures.ahead, i485: own.ahead },
+  };
+}
+
+/**
  * What's ahead for a pending step's filing month, to follow the measured figure; nothing while the visa bulletin holds
  * an I-485, where the pace of others' approvals says nothing about this one.
  */
@@ -1172,7 +1191,8 @@ function aheadWords(step: EstimateStep, figures: StepFiguresPayload, c: Estimate
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
-export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, theirs = false): StepEstimate[] {
+export function stepEstimates(step: EstimateStep, payload: StepFiguresPayload, c: EstimateCaseDates, theirs = false): StepEstimate[] {
+  const figures = figuresForCase(payload, c);
   const set = figures.steps[step];
   const words = wordsOf(step, c);
   const { filed, reportedFrom, decided } = caseClock(step, c);
@@ -1214,7 +1234,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "measured",
       label: KIND_LABELS.measured,
       value: formatWholeShare(row.share),
-      note: `Approved so far, of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? `, ${theirs ? "their" : "your"} month` : ""}. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${step === "i485" && mixesKinds("I-485", row.month) ? ` ${I485_KINDS_LINE}` : ""}${aheadWords(step, figures, c)}`,
+      note: `Approved so far, of the ${words.sample}${m.filedWith ? ` ${FILED_WITH_WORDS[m.filedWith]}` : ""} USCIS received in ${monthWords(row.month)}${own ? `, ${theirs ? "their" : "your"} month` : ""}. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.${step === "i485" && mixesKinds("I-485", row.month, m.filedWith) ? ` ${I485_KINDS_LINE}` : ""}${aheadWords(step, figures, c)}`,
     });
   }
 
@@ -1247,7 +1267,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
  * one already decided, adds none.
  */
 export function ownStepFigures(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, theirs: boolean): StepEstimate[] {
-  const set = figures.steps[step];
+  const set = figuresForCase(figures, c).steps[step];
   if (!set) return [];
   const { filed, decided } = caseClock(step, c);
   if (!filed || decided) return [];

@@ -77,7 +77,7 @@ class Packages:
 
 class MonthsByKind:
     """A counter for ingest_uscis_sample's one read of the cases (add, out): each kind's I-485s by the month filed, as
-    [cases, still open]. `open_groups` are the sample's groups that mean no decision yet."""
+    [cases, still open, approved]. `open_groups` are the sample's groups that mean no decision yet."""
 
     def __init__(self, open_groups) -> None:
         self._open = frozenset(open_groups)
@@ -90,9 +90,10 @@ class MonthsByKind:
     def _count(self, item, kind: str) -> None:
         month, grp = item
         if month:
-            t = self._months[kind].setdefault(month, [0, 0])
+            t = self._months[kind].setdefault(month, [0, 0, 0])
             t[0] += 1
             t[1] += grp in self._open
+            t[2] += grp == "approved"
 
     def out(self) -> dict[str, dict[str, list[int]]]:
         self._packages.close()
