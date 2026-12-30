@@ -262,6 +262,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Which employers sponsor the most green cards?](https://permtracker.app/perm-employers)
 - [Who sponsors my kind of job?](https://permtracker.app/sponsor-finder)
 - [Has this sponsor reported layoffs on its PERM filings?](https://permtracker.app/perm-layoff-disclosures)
+- [Which employers filed PERM within two years of a layoff?](https://permtracker.app/layoffs#two-years)
 - [Has this sponsor filed layoff notices with the state?](https://permtracker.app/layoffs)
 - [Has this sponsor been barred from filing?](https://permtracker.app/debarments)
 - [Which law firms file the most?](https://permtracker.app/law-firm-rankings)

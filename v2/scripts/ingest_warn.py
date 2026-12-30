@@ -1108,6 +1108,8 @@ def main() -> int:
     from lib_dol_records import refresh_pages, refresh_refused  # noqa: PLC0415
     if a.runner != "server":
         note += f"; filings counted since notices for {write_filed_since(db)} employers"
+        from build_layoff_two_years import write_two_years  # noqa: PLC0415 - imports the page matcher's modules
+        note += f"; {write_two_years(db)}"
     refreshed = refresh_pages([slug for slug, _ in moved.most_common()], "warn")
     note += f"; {len(moved)} employer pages moved, {refreshed}"
     # A one-state run is recorded under its own name, with no space, so a clean load of one state

@@ -45,7 +45,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/immigration-courts": ["immigration court wait times", "immigration court backlog"],
   "/immigration-judges": ["immigration judge lookup"],
   "/l-1-visa-processing-time": ["l1 processing time", "l1 visa processing time"],
-  "/layoffs": ["company layoffs warn", "layoffs"],
+  "/layoffs": ["company layoffs warn", "layoffs", "two year layoff ban perm"],
   "/lca-cases": [
     "lca case status", "lca status", "lca search", "lca lookup", "lca check", "lca tracker", "lca tracking", "lca finder",
     "lca filing status", "lca case status check", "check lca status", "lca status check", "lca status check online",

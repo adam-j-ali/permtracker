@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.39.0",
+    date: "2026-12-30",
+    changes: [
+      "A new record list, layoff-two-years: employers that filed PERM applications within two years of a WARN layoff notice, by state and region.",
+    ],
+  },
+  {
     version: "1.38.0",
     date: "2026-12-30",
     changes: [

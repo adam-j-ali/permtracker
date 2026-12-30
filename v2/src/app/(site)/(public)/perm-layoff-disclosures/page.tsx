@@ -16,6 +16,7 @@ import { LayoffTopShare } from "@/components/layoffs/LayoffTopShare";
 import { LayoffMonthsPick } from "@/components/layoffs/LayoffMonthsPick";
 import { LayoffYearEmployers } from "@/components/layoffs/LayoffYearEmployers";
 import { LayoffYears } from "@/components/layoffs/LayoffYears";
+import { TWO_YEARS_PATH } from "@/lib/layoffTwoYears";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { CitedBy } from "@/components/press/CitedBy";
@@ -170,6 +171,13 @@ export default async function Page() {
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
           Every PERM application asks whether the employer laid off workers in the job&apos;s occupation, in the area, in the
           six months before filing.
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed">
+          DOL has proposed looking back two years.{" "}
+          <Link href={TWO_YEARS_PATH} className="link">
+            Who filed PERM within two years of a layoff notice
+          </Link>
+          .
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed">
           Laid off yourself?{" "}

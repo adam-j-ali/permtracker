@@ -37,6 +37,7 @@ import { SIV_DOC } from "@/lib/siv";
 import { H1B_ANNUAL_DOC } from "@/lib/h1bAnnual";
 import { DOL_YEARLY_DOC, DOL_YEARLY_NAMES, DOL_YEARLY_PROGRAMS } from "@/lib/dolYearly";
 import { LAYOFF_DOC, LAYOFF_PATH } from "@/lib/layoffDisclosures";
+import { TWO_YEARS_DOC } from "@/lib/layoffTwoYears";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
@@ -2913,6 +2914,50 @@ const LAYOFF_EMPLOYERS: RecordSet = {
   source: `${LAYOFF_SOURCE} The employers that said yes at least once in DOL's newest decided fiscal year, each spelling counted on its page.`,
 };
 
+/**
+ * Each area's employers that filed PERM within two years of a layoff notice (perm_docs,
+ * scripts/build_layoff_two_years.py after every notice load), as /layoffs shows them. A row is the doc's array:
+ * [slug, name, applications, within, notices, jobs, first, latest].
+ */
+const TWO_YEAR_FROM =
+  "(SELECT json_extract(a.value, '$.label') AS area, json_extract(a.value, '$.kind') AS area_kind, " +
+  "json_extract(r.value, '$[0]') AS slug, json_extract(r.value, '$[1]') AS name, " +
+  "json_extract(r.value, '$[2]') AS applications, json_extract(r.value, '$[3]') AS within_two_years, " +
+  "json_extract(r.value, '$[4]') AS notices, json_extract(r.value, '$[5]') AS jobs, " +
+  "json_extract(r.value, '$[6]') AS first_notice, json_extract(r.value, '$[7]') AS latest_notice " +
+  `FROM perm_docs AS d, json_each(d.json, '$.areas') AS a, json_each(a.value, '$.rows') AS r WHERE d.key = '${TWO_YEARS_DOC}') AS two_years`;
+
+const TWO_YEAR_KINDS = { all: "All states", region: "Region", state: "State", metro: "Metro area" } as const;
+
+const LAYOFF_TWO_YEARS: RecordSet = {
+  key: "layoff-two-years",
+  label: "PERM filings within two years of a layoff notice",
+  one: "employer in an area",
+  many: "employers by area",
+  shelf: DOL_FIGURES,
+  family: "employer",
+  table: "perm_docs",
+  from: TWO_YEAR_FROM,
+  fields: [
+    { key: "name", label: "Employer", kind: "text", sql: "name", words: true },
+    { key: "area", label: "State or region", kind: "text", sql: "area" },
+    { key: "area_kind", label: "Kind of area", kind: "choice", sql: "area_kind", choices: TWO_YEAR_KINDS },
+    count("within_two_years", "Applications within two years", { bands: [1, 2, 10, 100] }),
+    count("applications", "Applications filed since October 2024", { bands: COUNT_BANDS }),
+    count("notices", "Layoff notices"),
+    count("jobs", "Jobs in the notices"),
+    { key: "first_notice", label: "First notice", kind: "date", sql: "first_notice", stored: "either" },
+    { key: "latest_notice", label: "Latest notice", kind: "date", sql: "latest_notice", stored: "either" },
+  ],
+  title: "name",
+  link: { kind: "employer", slug: "slug" },
+  tie: ["area", "name", "slug"],
+  sort: { key: "within_two_years", dir: "desc" },
+  lead: ["within_two_years", "applications", "area"],
+  source:
+    "Decided PERM applications filed since October 2024 whose employer had filed a WARN layoff notice in the same state or area in the 730 days before the filing. A notice rarely lists job titles and small layoffs file none, so this isn't a count of applications DOL's proposed two-year bar would stop.",
+};
+
 /** Who USCIS's approved H-1B petitions were for, a row per year, kind and name (perm_docs, scripts/ingest_uscis_h1b_reports.py). */
 const H1B_WHO_KINDS = { country: "Country of birth", education: "Highest degree", occupation: "Kind of job", age: "Age" } as const;
 const H1B_DOC_YEARS = (list: string) =>
@@ -4188,6 +4233,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   DOL_YEARLY,
   LAYOFF_YEARS,
   LAYOFF_EMPLOYERS,
+  LAYOFF_TWO_YEARS,
   H1B_WHO,
   H1B_YEARS,
   AEWR,

@@ -113,7 +113,8 @@
    "extension": "no: extension",
    "sets": [
     "layoff-years",
-    "layoff-employers"
+    "layoff-employers",
+    "layoff-two-years"
    ]
   },
   {
