@@ -20,14 +20,14 @@ const DECIDED_KEY = [
 const NOT_SPLIT_KEY = { label: "Decided, with no approvals or denials given", swatch: "bg-chart-blue" } as const;
 
 /** One year's column, or its dashed frame where the year can't be counted: with a quarter missing, or a figure withheld. */
-function column(y: CaseYear, value: number | null, tip: string, more: Partial<Column> = {}): Column {
-  const why = y.missing.length ? missingWords(y) : "USCIS withheld a count";
+function column(y: CaseYear, value: number | null, tip: string, more: Partial<Column> = {}, reason = "USCIS withheld a count"): Column {
+  const why = y.missing.length ? missingWords(y) : reason;
   return value === null
     ? { key: yearName(y), value: 0, gap: true, label: yearName(y), tip: `${yearName(y)}\nNot counted: ${why}` }
     : { key: yearName(y), value, label: yearName(y), tip: `${yearName(y)}\n${tip}`, ...more };
 }
 
-export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[]; forms: string; where: string }) {
+export function YearsCharts({ rows, forms, where, narrowWhy }: { rows: readonly CaseYear[]; forms: string; where: string; narrowWhy?: string }) {
   const span = { first: yearName(rows[0]!), last: yearName(rows.at(-1)!) };
   // A withheld denial count (a small office's) still leaves the approvals to draw.
   const decided = rows.map((y) => {
@@ -43,11 +43,11 @@ export function YearsCharts({ rows, forms, where }: { rows: readonly CaseYear[];
   });
   const waiting = rows.map((y) => column(y, y.pending, `${yearCount(y.pending)} waiting on September 30`, { tone: "yellow" }));
   const share = rows.map((y) => {
-    const denied = y.approved === null || y.denied === null ? null : deniedShareOfDecisions(y.approved, y.denied);
+    const denied = y.narrowDenials || y.approved === null || y.denied === null ? null : deniedShareOfDecisions(y.approved, y.denied);
     // In whole percents: the chart's scale starts at one, which a share would never reach.
     return column(y, denied === null ? null : denied * 100, denied === null ? "" : `${formatShare(denied)} of ${formatInt(y.approved! + y.denied!)} decisions denied`, {
       parts: denied === null ? undefined : [{ value: denied * 100, fill: "bg-chart-red" }],
-    });
+    }, y.narrowDenials ? narrowWhy : undefined);
   });
   const keys = [...(rows.some((y) => y.approved !== null) ? DECIDED_KEY : []), ...(rows.some(notSplit) ? [NOT_SPLIT_KEY] : [])];
   const shareShown = share.filter((c) => !c.gap).length >= MIN_WHOLE_YEARS;

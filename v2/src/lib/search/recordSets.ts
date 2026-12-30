@@ -154,7 +154,7 @@ const H1B_RANKS: RecordSet = {
     count("lcas", "Certified H-1B LCAs", { bands: [1, 100, 1000, 10_000] }),
     count("positions", "Positions the LCAs cover"),
     count("transfers", "Positions marked change of employer"),
-    count("senior", "LCAs at wage level III or IV"),
+    count("senior", "LCAs naming wage level III or IV"),
     count("leveled", "LCAs with a wage level"),
     { key: "wage_median", label: "Median yearly wage", kind: "number", sql: "wage_median", unit: "dollars", bands: WAGE_BANDS },
     count("uscis_appr", "USCIS H-1B approvals", { bands: [0, 1, 100, 1000, 10_000] }),
@@ -887,7 +887,7 @@ const FORM_QUARTERS: RecordSet = {
   lead: ["form", "quarter_end", "received", "pending"],
   time: { dates: [{ field: "quarter_end", finest: "quarter" }], figure: "received" },
   source:
-    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does.",
+    "From USCIS's quarterly data on every form (from FY2013, with a few quarters missing; older years name lines differently and mostly print no median): for each form and line, the cases received, approved, denied and completed in the quarter, those pending at its end, and the median months to complete. USCIS's median is the middle case, not the posted 80% time. A sum over forms leaves out DS-230 and EOIR Adjustment, as USCIS's own total does. Since FY2022 the I-918's median is to a first review (the bona fide determination), not a decision. I-589 denials include referrals to an immigration judge only from the report for FY2020's third quarter, and I-730 counts take in cases decided overseas from FY2026.",
 };
 
 /** USCIS's net backlog by form and the frontlog of unopened applications, each quarter (`uscis_net_backlog`). */

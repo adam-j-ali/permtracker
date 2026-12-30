@@ -24,6 +24,8 @@ export type CaseYear = Record<Count, number | null> & {
   fy: number;
   /** The quarters of the year with no copy held. */
   missing: number[];
+  /** The denials leave out cases the newer years count (see DENIALS_COUNTED_SINCE), so no share is drawn. */
+  narrowDenials?: true;
 };
 
 export interface CaseYears {
@@ -35,7 +37,20 @@ export interface CaseYears {
   leftOut: boolean;
   /** The newest quarter held, as "2026-Q3"; empty when none is. */
   asOf: string;
+  /** The first fiscal year whose counts aren't comparable with the years before it (COUNT_CHANGED). */
+  anewFrom?: number;
 }
+
+/**
+ * Forms whose own footnotes say a year's counts changed what they count, by the first fiscal year counted the new way.
+ * `denials`: only the denials changed, so no share of them is drawn before that year. Otherwise every count did, and no
+ * year is compared across it. The I-589's referrals to an immigration judge are denials from the report for FY2020's
+ * third quarter; the I-730's counts take in cases decided overseas from FY2026.
+ */
+export const COUNT_CHANGED: Readonly<Record<string, { fy: number; denials?: true; why: string }>> = {
+  "I-589": { fy: 2021, denials: true, why: "USCIS has counted a referral to an immigration judge as a denial only since 2020, so no share of denials is drawn before FY2021" },
+  "I-730": { fy: 2026, why: "From FY2026 USCIS's I-730 counts take in cases decided overseas, so earlier years aren't comparable" },
+};
 
 /** How many whole years a page needs before it shows the long view. */
 export const MIN_WHOLE_YEARS = 3;
@@ -49,7 +64,10 @@ const WITHHELD_AT_MOST = 9;
 /** The four quarters of a fiscal year. */
 const ALL_QUARTERS = [1, 2, 3, 4];
 
-export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
+export function caseYears(rows: readonly QuarterCounts[], form = ""): CaseYears {
+  const changed = COUNT_CHANGED[form];
+  const narrowBefore = changed?.denials ? changed.fy : 0;
+  const basisFrom = changed && !changed.denials ? { anewFrom: changed.fy } : {};
   const peak = new Map<string, number>();
   for (const r of rows) {
     for (const k of COUNTS) {
@@ -85,6 +103,7 @@ export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
     return {
       fy,
       missing,
+      ...(fy < narrowBefore ? { narrowDenials: true as const } : {}),
       received: whole ? sum(list, "received") : null,
       approved: whole ? sum(list, "approved") : null,
       denied: whole ? sum(list, "denied") : null,
@@ -97,7 +116,7 @@ export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
   const first = all.findIndex(whole);
   const end = all.at(-1);
   const asOf = end ? `${end.fy}-Q${Math.max(...byYear.get(end.fy)!.map((r) => r.quarter))}` : "";
-  if (first < 0) return { years: [], running: null, leftOut, asOf };
+  if (first < 0) return { years: [], running: null, leftOut, asOf, ...basisFrom };
   const lastAt = all.findLastIndex(whole);
   const newest = all[all.length - 1]!;
   let running: CaseYears["running"] = null;
@@ -119,7 +138,7 @@ export function caseYears(rows: readonly QuarterCounts[]): CaseYears {
   for (let fy = all[first]!.fy; fy <= all[lastAt]!.fy; fy++) {
     span.push(all.find((y) => y.fy === fy) ?? { fy, missing: [...ALL_QUARTERS], received: null, approved: null, denied: null, completed: null, pending: null });
   }
-  return { years: span, running, leftOut, asOf };
+  return { years: span, running, leftOut, asOf, ...basisFrom };
 }
 
 export const wholeYears = (y: CaseYears): CaseYear[] => y.years.filter((r) => r.missing.length === 0 && (r.received !== null || r.approved !== null));
@@ -159,7 +178,8 @@ export function yearsSentence(y: CaseYears, forms: string, subject: string): str
   if (!last || whole.length < MIN_WHOLE_YEARS) return null;
   const alone = notSplit(last);
   for (const [did, verb] of [alone ? (["completed", "decided"] as const) : (["approved", "approved"] as const), ["received", "received"] as const]) {
-    const before = whole.slice(0, -1).filter((r) => r[did] !== null && notSplit(r) === alone);
+    const anew = y.anewFrom ?? 0;
+    const before = whole.slice(0, -1).filter((r) => r[did] !== null && notSplit(r) === alone && r.fy >= anew === last.fy >= anew);
     const now = last[did];
     if (now === null || before.length < 2) continue;
     const mean = before.reduce((n, r) => n + r[did]!, 0) / before.length;

@@ -647,6 +647,15 @@ def drop_repeated_completions(row: dict) -> dict:
     return row
 
 
+# The footnote on a file whose military N-400 row repeats the median of every N-400.
+ALL_N400_TIMES = "Processing Times shown are for all N-400 Applications"
+
+
+def median_of(months: float | None) -> float | None:
+    """A printed median, or None where USCIS prints 0 (a dash in Excel): there's no time, never a time of nothing."""
+    return months or None
+
+
 def parse_all_forms(rows: list[dict[int, str]], listed: Listed) -> Parsed:
     p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
     header_at = None
@@ -661,6 +670,7 @@ def parse_all_forms(rows: list[dict[int, str]], listed: Listed) -> Parsed:
             break
     if header_at is None or not p.quarter_end:
         raise Refusal(f"{listed.name}: no header row or quarter range found")
+    one_n400_time = any(ALL_N400_TIMES in norm(v) for r in rows for v in r.values())
     category = ""
     for r in rows[header_at + 1:]:
         first = norm(r.get(0))
@@ -680,11 +690,12 @@ def parse_all_forms(rows: list[dict[int, str]], listed: Listed) -> Parsed:
             form, cat = strip_footnote(first), category
             if not title:
                 raise Refusal(f"{listed.name}: form {first!r} has no title")
+        military = one_n400_time and form == "N-400" and "Military" in title
         p.rows.append(drop_repeated_completions({
             "form": form, "title": title, "category": cat,
             "received": cell_int(r.get(2)), "approved": cell_int(r.get(3)),
             "denied": cell_int(r.get(4)), "completed": cell_int(r.get(5)),
-            "pending": cell_int(r.get(6)), "median_months": cell_float(r.get(7)),
+            "pending": cell_int(r.get(6)), "median_months": None if military else median_of(cell_float(r.get(7))),
             "ytd_received": cell_int(r.get(8)), "ytd_approved": cell_int(r.get(9)),
             "ytd_denied": cell_int(r.get(10)), "ytd_completed": cell_int(r.get(11)),
             "ytd_pending": cell_int(r.get(12)),

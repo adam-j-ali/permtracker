@@ -596,7 +596,7 @@ def pdf_quarter_table(p: Parsed, text: str) -> None:
             values += values
         figures = {f"{prefix}{m}": count_of(v, f"{p.name} {form} {prefix}{m}")
                    for prefix, block in (("", values[:5]), ("ytd_", values[5:])) for m, v in zip(counts, block)}
-        figures["median_months"] = None if median in ("N/A", "NA", "D", "-") else float(median)
+        figures["median_months"] = None if median in ("N/A", "NA", "D", "-") else float(median) or None
         form_row(p, form, title, cat, figures)
 
 

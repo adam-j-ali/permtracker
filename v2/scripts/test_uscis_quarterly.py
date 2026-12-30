@@ -395,6 +395,13 @@ def main() -> int:
     check("all_forms: a '-' median is None", i956["median_months"] is None)
     i730 = next(r for r in af.rows if r["form"] == "I-730")
     check("all_forms: an N/A median is None", i730["median_months"] is None)
+    check("all_forms: a median printed as 0 is no median", q.median_of(0.0) is None and q.median_of(0.5) == 0.5)
+    name = "quarterly_all_forms_fy2026_q3_v2.xlsx"
+    sheet = q.sheets_of(q.Listed(*q.identify(name), name, ""), (FIXTURES / name).read_bytes())[0][1]
+    footnoted = q.parse_all_forms(sheet + [{0: "20 Processing Times shown are for all N-400 Applications for Naturalization."}], q.Listed(*q.identify(name), name, ""))
+    naturalized = {r["title"]: r["median_months"] for r in footnoted.rows if r["form"] == "N-400"}
+    check("all_forms: the military N-400 has no median where USCIS printed every N-400's",
+          (naturalized["Application for Naturalization (Military)"], naturalized["Application for Naturalization"]) == (None, 9.5), str(naturalized))
     check("all_forms: six I-485 rows keyed by title", sum(1 for r in af.rows if r["form"] == "I-485") == 6)
     check("all_forms: the TOTAL row is kept", any(r["form"] == "TOTAL" for r in af.rows))
     check("all_forms: I-131 with glue joins its three siblings", sum(1 for r in af.rows if r["form"] == "I-131") == 2)

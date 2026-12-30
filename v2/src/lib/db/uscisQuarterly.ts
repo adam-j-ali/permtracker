@@ -179,7 +179,7 @@ export const getUscisFormYears = cache(async (form: string): Promise<CaseYears> 
     "SELECT fy, quarter, title, received, approved, denied, completed, pending FROM uscis_form_quarters WHERE form = ? ORDER BY fy, quarter",
     [form],
   );
-  return caseYears(list.map((r) => ({ ...yearCounts(r), line: String(r.title) })));
+  return caseYears(list.map((r) => ({ ...yearCounts(r), line: String(r.title) })), form);
 });
 
 function yearCounts(r: Record<string, unknown>): QuarterCounts {

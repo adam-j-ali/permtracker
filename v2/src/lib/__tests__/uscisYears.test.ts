@@ -65,4 +65,18 @@ describe("caseYears", () => {
     );
     expect(yearsSentence(got, "N-648s", "USCIS")).toBe("USCIS decided an average of 4,000 N-648s a year from FY2021 to FY2022. In FY2023 it decided 50% fewer.");
   });
+
+  it("marks the I-589's years before referrals were denials, so no share is drawn for them", () => {
+    const got = caseYears([...year(2020), ...year(2021)], "I-589");
+    expect(got.years.map((y) => [y.fy, y.narrowDenials ?? false])).toEqual([[2020, true], [2021, false]]);
+    expect(got.years[0]).toMatchObject({ denied: 80 });
+    expect(caseYears(year(2019), "I-140").years[0]!.narrowDenials).toBeUndefined();
+  });
+
+  it("never compares an I-730 year that takes in overseas cases with the years before", () => {
+    const grown = [1, 2, 3, 4].map((n) => q(2026, n, { approved: 800, received: 1000 }));
+    const rows = [...year(2023), ...year(2024), ...year(2025), ...grown];
+    expect(yearsSentence(caseYears(rows, "I-730"), "I-730s", "USCIS")).toBeNull();
+    expect(yearsSentence(caseYears(rows, "I-140"), "I-140s", "USCIS")).not.toBeNull();
+  });
 });

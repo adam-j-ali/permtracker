@@ -102,7 +102,9 @@ import {
   formPage,
   formTotals,
   lineSeries,
+  halfSooner,
   medianSentence,
+  REVIEW_SINCE,
   quarterSlots,
   slotShort,
   type FormPage,
@@ -324,7 +326,9 @@ async function describe(p: FormPage): Promise<string> {
   }
   const now = [...lineSeries(rows, p.lines[0], quarterSlots(rows))].reverse().find((x) => x.row?.medianMonths != null)?.row;
   if (!now || now.medianMonths === null) return descriptionOf(p);
-  const said = `USCIS decided half its ${p.lines[0].inSentence} within ${monthsPhrase(now.medianMonths)} (${quarterMonths(now.fy, now.quarter)})${now.pending === null ? "" : `, with ${formatInt(now.pending)} waiting`}.`;
+  const said = p.lines[0].review
+    ? medianSentence(p.lines[0], monthsPhrase(now.medianMonths), quarterMonths(now.fy, now.quarter))
+    : `USCIS decided half its ${p.lines[0].inSentence} within ${monthsPhrase(now.medianMonths)} (${quarterMonths(now.fy, now.quarter)})${now.pending === null ? "" : `, with ${formatInt(now.pending)} waiting`}.`;
   return withTail(said, ["Every quarter, each office's posted time, and a check of your own receipt.", "Every quarter, and a check of your own receipt."]);
 }
 
@@ -1450,7 +1454,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         called={h1b ? "Every kind of I-129 together: H-1B, L-1, O-1 and more" : undefined}
         value={monthsLabel(leadNow.row.medianMonths)}
         unit={leadNow.row.medianMonths === 1 ? "month" : "months"}
-        says={`Half of ${lead.line.inSentence} were decided sooner${isI140 ? ", premium included" : ""}`}
+        says={`Half of ${lead.line.inSentence} ${halfSooner(lead.line)}${isI140 ? ", premium included" : ""}`}
         when={`USCIS's median for ${quarterMonths(leadNow.slot.fy, leadNow.slot.quarter)}${postedBar && postedDay ? `, and its times posted ${postedDay}` : ""}`}
         bars={postedBar ? [{ label: "Half within", text: monthsPhrase(leadNow.row.medianMonths), from: 0, to: leadNow.row.medianMonths, tone: "now" }, postedBar] : []}
         trend={medianMoved(lead.points, monthsOf)}
@@ -1701,7 +1705,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 icon={<HourglassMediumIcon weight="bold" />}
                 trend={medianMoved(lead.points)}
                 value={monthsPhrase(leadNow.row.medianMonths)}
-                note={lines.length > 1 ? lead.line.label : "Half were decided sooner"}
+                note={lines.length > 1 ? lead.line.label : `Half ${halfSooner(lead.line)}`}
               />
             ) : null}{" "}
             {newest?.pending != null ? (
@@ -1797,7 +1801,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                           value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
                           under:
                             lead && leadNow?.row?.medianMonths != null
-                              ? [`USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
+                              ? [lead.line.review ? `Half of ${lead.line.inSentence} had a first review within this` : `USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
                               : [shareWords],
                         }
                   }
@@ -1899,7 +1903,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                           <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
                           <ColumnChart
                             columns={cols}
-                            label={`${page.form}, ${line.label}: median months to a decision${whole.length > 0 ? ", each fiscal year and then" : ","} each quarter`}
+                            label={`${page.form}, ${line.label}: median months${line.review ? "" : " to a decision"}${whole.length > 0 ? ", each fiscal year and then" : ","} each quarter`}
                             first={cols[0]!.key}
                             last={cols[cols.length - 1]!.key}
                             unit="months"
@@ -1913,6 +1917,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                               {`The blue columns are whole fiscal years, ${whole[0]!.key} to ${whole[whole.length - 1]!.key}, from USCIS's factsheet. The green ones are quarters.`}
                             </p>
                           ) : null}
+                          {line.review ? <p className="mt-2 text-sm text-soft">{REVIEW_SINCE}{" "}</p> : null}
                         </li>
                       </Fragment>
                     );
@@ -2258,6 +2263,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           where="at USCIS"
           rowsHref={searchRows("uscis-form-quarters", { form: page.form })}
           row
+          form={page.form}
         />
       ) : null}{" "}
       <PetitionsByYear family="u_visa" data={uFigures} />{" "}
