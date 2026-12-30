@@ -236,5 +236,4 @@ export function useGreenCardHome({
     compares: card.compares,
     track: trackClick,
   };
-
 }
