@@ -14,8 +14,9 @@ import { officeByCode, officeHref, officePlace } from "@/lib/uscisOffices";
 import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** The groups a case waits in by where it's handled, each with its public page: its USCIS office and its consulate. */
-export function placesOf(c: { i485FieldOffice?: string | null; consularPost?: string | null }): { href: string; words: string }[] {
-  const office = c.i485FieldOffice ? officeByCode(c.i485FieldOffice) : undefined;
+export function placesOf(c: { caseBasis?: string | null; i485FieldOffice?: string | null; consularPost?: string | null }): { href: string; words: string }[] {
+  // A case on another USCIS form (an N-600) keeps its office to date it alone: no office page is its.
+  const office = c.i485FieldOffice && c.caseBasis !== "other" ? officeByCode(c.i485FieldOffice) : undefined;
   const officePage = office ? officeHref(office.code) : null;
   return [
     ...(office && officePage ? [{ href: officePage, words: `Everyone waiting at ${officePlace(office)}` }] : []),
@@ -27,7 +28,7 @@ export function placesOf(c: { i485FieldOffice?: string | null; consularPost?: st
  * On a firm's case: its other cases that are possibly the same person's (convex/lib/possibleMatches.ts), and the
  * groups this case waits in. Only for the firm to open and judge; nothing here links or changes a case.
  */
-export function PersonCasesCard({ caseId, caseData }: { caseId: Id<"cases">; caseData: { i485FieldOffice?: string | null; consularPost?: string | null } }) {
+export function PersonCasesCard({ caseId, caseData }: { caseId: Id<"cases">; caseData: { caseBasis?: string | null; i485FieldOffice?: string | null; consularPost?: string | null } }) {
   const found = useQuery(api.households.possibleOthers, { caseId });
   const matches = found?.matches ?? [];
   const places = placesOf(caseData);

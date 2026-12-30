@@ -262,7 +262,7 @@ const H4_STAY_ESTIMATES: readonly OwnRoadEstimate[] = [{ step: "h4StayDecision",
 const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => isH4StatusOnly(c) ? H4_STAY_ESTIMATES : OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
 
 /** The form each of those estimates is the decision of. */
-const FORM_DATED: Partial<Record<EstimateStep, string>> = { i821: "I-821", i821d: "I-821D", n400: "N-400", o1: "I-129", opt: "I-765", k1: "I-129F", i485: "I-485", h4: "I-765", h4Stay: "I-539", i751: "I-751" };
+const FORM_DATED: Partial<Record<EstimateStep, string>> = { i821: "I-821", tpsEad: "I-765", dacaEad: "I-765", i821d: "I-821D", n400: "N-400", o1: "I-129", opt: "I-765", k1: "I-129F", i485: "I-485", h4: "I-765", h4Stay: "I-539", i751: "I-751" };
 /** A case on another form is named by its own number. */
 const formDated = (c: object, step: EstimateStep): string | undefined => (step === "other" ? otherCaseForm(c) : FORM_DATED[step]);
 

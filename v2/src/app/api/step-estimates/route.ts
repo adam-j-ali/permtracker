@@ -56,7 +56,7 @@ export async function GET(request: Request) {
   // The case's field office, when the page sends one (a known office's code only, so its own figures come along), and
   // whose reports date it, by its basis: the one rule the Monday email reads too (stepFiguresRequest).
   const params = new URL(request.url).searchParams;
-  const { reported, office: known, quarterly, other } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis"), form: params.get("form"), class: params.get("class") });
+  const { reported, office: known, quarterly, other, ownReports } = stepFiguresRequest({ office: params.get("office"), basis: params.get("basis"), form: params.get("form"), class: params.get("class") });
   // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
   const kept = { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } };
   if (params.get("view") === "asylum") {
@@ -131,8 +131,8 @@ export async function GET(request: Request) {
     getPremiumSpeed().then(premiumSpeed).catch(softFail("step-estimates.premiumSpeed", null)),
     getJobOrderTiming(),
     getOpenOdds().catch(softFail("step-estimates.openOdds", null)),
-    // Another form's reported days are beside everyone's, not by basis (scripts/lib_reported_summary.py _other_form_steps).
-    other ? read("reported", getReportedSummary) : Promise.resolve(null),
+    // Another form's reported days, and an N-400's, an I-751's and a K-1 petition's, are beside everyone's, not by basis (scripts/lib_reported_summary.py _other_form_steps).
+    other || ownReports ? read("reported", getReportedSummary) : Promise.resolve(null),
   ]);
   const here = n400Rows ? officeFormHere(n400Rows) : null;
   const counts = ({ fy, quarter, received, approved, denied, pending }: OfficeFormQuarter) => ({ fy, quarter, received, approved, denied, pending });
@@ -156,6 +156,7 @@ export async function GET(request: Request) {
     n400Line: n400Counts && known ? { office: known.code, name: known.name, counts: countsFor(n400Counts, known.code) } : null,
     formQuarter,
     openOdds,
+    ownReports: ownReports ? otherReports : null,
     other: other ? { ...other, reports: otherReports } : null,
   });
   return NextResponse.json(

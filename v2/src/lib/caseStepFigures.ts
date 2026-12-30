@@ -30,7 +30,7 @@ import type { OpenOddsDoc } from "@/lib/openOdds";
 import { monthProgress, monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
-import { otherPostedSubtypes } from "@convex/lib/otherForm";
+import { otherFormAsksOffice, otherPostedSubtypes } from "@convex/lib/otherForm";
 import otherForms from "../../scripts/data/other_forms.json";
 
 /**
@@ -231,13 +231,22 @@ export function k1PostedTime(posted: UscisPosted | null, today: string): Officia
 
 /**
  * USCIS's posted time for another form, from its newest posting while it's current: the rows of the case's own kind
- * (otherPostedSubtypes), shortest to longest across their offices, since a case holds none. Null where no row is its.
+ * (otherPostedSubtypes). The case's own field office where its form is posted by office (otherFormAsksOffice) and USCIS
+ * posts one there; else shortest to longest across the offices. Null where no row is its.
  */
-export function otherPostedTime(posted: UscisPosted | null, today: string, other: { id: string; form: string; visa: string | null }): OfficialTime | null {
+export function otherPostedTime(
+  posted: UscisPosted | null,
+  today: string,
+  other: { id: string; form: string; visa: string | null },
+  office: { code: string; name: string } | null = null,
+  officeOpen?: boolean,
+): OfficialTime | null {
   if (!posted || !isCurrent(posted, today)) return null;
   const subtypes = otherPostedSubtypes(other.id, other.visa);
   const rows = posted.newest.flatMap((r) => (r.form === other.form && subtypes.includes(r.subtype) && r.posted !== null ? [{ ...r, posted: r.posted }] : []));
   if (rows.length === 0) return null;
+  const own = office && otherFormAsksOffice(other.id, officeOpen) ? rows.find((r) => r.office === office.code) : undefined;
+  if (own) return { min: own.posted, max: own.posted, postedOn: posted.published, where: `${office!.name} field office` };
   const months = rows.map((r) => r.posted);
   const places = [...new Set(rows.map((r) => (/^all field offices$/i.test(r.officeLabel ?? "") ? "field offices" : (r.officeLabel ?? r.office))))];
   return { min: Math.min(...months), max: Math.max(...months), postedOn: posted.published, where: places.length > 2 ? "offices that decide it" : places.join(" and the ") };
@@ -432,6 +441,8 @@ function officeStep(summary: PlaceSummary | null, id: string): ReportedStep | nu
   return s ? reportedStep(s) : null;
 }
 
+const OWN_REPORTED: Partial<Record<EstimateStep, string>> = { n400: "n400-approved", i751: "i751", k1: "i129f" };
+
 export function buildStepFigures(input: {
   posted: UscisPosted | null;
   sample: SampleMonthsDoc | null;
@@ -450,6 +461,8 @@ export function buildStepFigures(input: {
   openOdds?: OpenOddsDoc | null;
   /** USCIS's newest quarter of form figures (getUscisFormQuarter), read for a DACA road. */
   formQuarter?: FormQuarterRows | null;
+  /** What people reported, for a road whose basis has no group of its own (OWN_REPORTED). */
+  ownReports?: ReportedSummary | null;
   /** A case on another form: the form, its visa class and what people reported of it. */
   other?: { id: string; form: string; visa: string | null; reports: ReportedSummary | null } | null;
 }): StepFiguresPayload {
@@ -463,7 +476,10 @@ export function buildStepFigures(input: {
   // in `opt`, and an I-751 road's petition its row in `i751`; nobody's reports date them, and our sample gives each form
   // its share by receipt month.
   // Their figure sets hold only our sample's share by receipt month, read like the green card steps'.
-  const sampled = (step: Exclude<EstimateStep, "other">): StepFigureSet => ({ official: null, measured: measured(SAMPLE_FORM[step], input.sample), community: null });
+  const sampled = (step: Exclude<EstimateStep, "other">): StepFigureSet => {
+    const id = OWN_REPORTED[step];
+    return { official: null, measured: measured(SAMPLE_FORM[step], input.sample), community: null, ...(id ? { reports: sideStep(input.ownReports ?? null, id) } : {}) };
+  };
   const office = input.office?.summary
     ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc"), transfer: officeStep(input.office.summary, "office-gc") }
     : null;
@@ -488,7 +504,7 @@ export function buildStepFigures(input: {
       k1: sampled("k1"),
       other: { official: null, measured: measured(input.other?.form, input.sample), community: input.other ? sideStep(input.other.reports, otherReportedStep(input.other.id, input.other.visa)) : null },
     },
-    ...(input.other ? { other: otherPostedTime(input.posted, input.today, input.other) } : {}),
+    ...(input.other ? { other: otherPostedTime(input.posted, input.today, input.other, input.office ?? null) } : {}),
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     i485RfeDecision: sideStep(input.summary, "i485-rfe-decision"),

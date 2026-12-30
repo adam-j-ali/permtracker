@@ -74,7 +74,7 @@ describe("a family case's green card tab", () => {
   it("reads the family bulletin's line from the I-130's filing day, with no alert switch", async () => {
     render(<GreenCardTab caseData={family()} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(String(fetchMock.mock.calls[0]![0])).toBe("/api/bulletin-line?set=family&category=F2A&country=mexico");
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain("/api/bulletin-line?set=family&category=F2A&country=mexico");
     expect(whole("Priority date Apr 1, 2023, the I-130's filing day.")).toBeInTheDocument();
     // The priority date (Apr 1 2023) is after the Final Action cutoff (Feb 15 2023) and before the Dates for Filing
     // one (Jul 1 2024): estimatePriorityDate reads the first as not current and the second as current.

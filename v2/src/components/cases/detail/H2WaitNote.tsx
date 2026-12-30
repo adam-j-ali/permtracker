@@ -18,6 +18,7 @@ import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { visaPetitionWhen } from "@/lib/caseStepEstimates";
 import { jobOrderWords, savedJobOrderView } from "@/lib/jobOrderTiming";
 import { isSeasonalApplication } from "@/lib/seasonalForms";
+import { FormShares } from "./FormShares";
 import { fmtISODate } from "./case-detail-utils";
 
 export function H2WaitNote({ caseId, caseData, today }: { caseId: string; caseData: Record<string, unknown>; today: string }): ReactNode {
@@ -54,12 +55,18 @@ export function H2WaitNote({ caseId, caseData, today }: { caseId: string; caseDa
       </Link>
     );
   }
-  return when ? (
+  if (!when && !atUscis) return null;
+  return (
     <div className="space-y-2 text-base">
-      <p>
-        <KeepWhole>{when.line}</KeepWhole>
-      </p>{" "}
-      <ExpectedSign w={when.w} today={today} />
+      {when ? (
+        <>
+          <p>
+            <KeepWhole>{when.line}</KeepWhole>
+          </p>{" "}
+          <ExpectedSign w={when.w} today={today} />
+        </>
+      ) : null}{" "}
+      {atUscis ? <FormShares form="I-129" /> : null}
     </div>
-  ) : null;
+  );
 }

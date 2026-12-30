@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import type { AsylumMonth, FearRow, I140PlaceRow } from "@/lib/uscisRecords";
+import type { AsylumMonth, FearRow, I140PlaceRow, I407Row } from "@/lib/uscisRecords";
 import { beforeFirstLoad } from "./firstLoad";
 import { rows } from "./client";
 
@@ -73,5 +73,20 @@ export const getI140Places = cache(async (only?: string): Promise<I140PlaceRow[]
     category: String(r.category),
     count: Number(r.n),
     quarters: covered.get(`${r.fy}|${r.measure}|${r.place_kind}`)?.sort((a, b) => a - b).join(",") ?? "",
+  }));
+});
+
+/** Green cards given up (Form I-407), by office and quarter: a few hundred rows. */
+export const getI407Rows = cache(async (): Promise<I407Row[]> => {
+  const list = await rows<Record<string, unknown>>("SELECT fy, quarter_end, office, code, place, processed FROM uscis_i407_offices").catch(
+    beforeFirstLoad<Record<string, unknown>[]>([]),
+  );
+  return list.map((r) => ({
+    fy: Number(r.fy),
+    quarterEnd: String(r.quarter_end),
+    office: String(r.office),
+    code: String(r.code),
+    place: String(r.place),
+    processed: num(r.processed),
   }));
 });

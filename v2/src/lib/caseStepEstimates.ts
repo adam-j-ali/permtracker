@@ -91,6 +91,11 @@ export interface StepFigureSet {
   /** `filedWith` is set when the months are one kind of I-485's (figuresForCase). */
   measured: { asOf: string; months: SampleMonthFigure[]; filedWith?: FiledWith } | null;
   community: ReportedStep | null;
+  /**
+   * People's reports of a step that no posted time or our own count dates from them (an N-400, an I-751, a K-1's petition):
+   * shown beside the step, never read for a window.
+   */
+  reports?: ReportedStep | null;
 }
 
 /** One field office's own reported figures (src/lib/db/reportedSummary.ts getOfficeSummary), sent when the page asks
@@ -1238,7 +1243,7 @@ export function stepEstimates(step: EstimateStep, payload: StepFiguresPayload, c
     });
   }
 
-  const r = set.community;
+  const r = set.community ?? set.reports;
   if (!r) {
     out.push(missing("reported", "community", "The cases people reported"));
   } else if (r.median === null || r.p25 === null || r.p75 === null) {
@@ -1273,7 +1278,7 @@ export function ownStepFigures(step: EstimateStep, figures: StepFiguresPayload, 
   if (!filed || decided) return [];
   const has: SourceKind[] = [
     ...(set.measured?.months.some((m) => m.month === filed.slice(0, 7)) ? (["measured"] as const) : []),
-    ...(set.community?.median != null ? (["community"] as const) : []),
+    ...((set.community ?? set.reports)?.median != null ? (["community"] as const) : []),
   ];
   return stepEstimates(step, figures, c, theirs).filter((e) => has.includes(e.kind));
 }
