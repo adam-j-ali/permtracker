@@ -241,6 +241,8 @@ def timeline_record(row: dict) -> dict:
         "i140_noid_end": _noid_end(noid.get("i140"), row.get("i140ApprovedOn"), row.get("i140DeniedOn")),
         "i485_noid_end": _noid_end(noid.get("i485"), row.get("greenCardOn"), row.get("i485DeniedOn")),
         "i140_rfe_answered": i140_rfe.get("respondedOn"),
+        # A notice of intent to deny is dated as an evidence request is, on its own field.
+        "i140_noid_issued": noid.get("i140", {}).get("issuedOn"), "i485_noid_issued": noid.get("i485", {}).get("issuedOn"),
         "i485_rfe_issued": i485_rfe.get("issuedOn"),
         "i485_rfe_answered": i485_rfe.get("respondedOn"),
         # A spouse's H-4 papers; the work permit's route as Convex resolved it (h4EadRoute), or None when nothing says.

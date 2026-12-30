@@ -183,7 +183,15 @@ def main() -> int:
     check(read("Finally! My dependent's EAD changed to new card is being produced today. Biometrics date - Jan 17th",
                kind="mixed", posted=dt.date(2024, 3, 7)) is None, "a dependent's case")
     r = read("I485 RD: 08/14/2025 Green card produced: 11/05/2026", kind="i485", posted=dt.date(2026, 11, 6))
-    check(r == {"i485_receipt": "2025-08-14", "card": "2026-11-05"}, f"the green card's production: {r}")
+    check(r == {"i485_receipt": "2025-08-14", "card": "2026-11-05", "card_made": "2026-11-05"}, f"the green card's production: {r}")
+    r = read("I485 RD: 08/14/2025 Green card mailed: 11/09/2026", kind="i485", posted=dt.date(2026, 11, 10))
+    check(r == {"i485_receipt": "2025-08-14", "card": "2026-11-09"}, f"mailed is no day the card was made: {r}")
+    r = read("New card is being produced Feb 06, 2026", kind="i485", posted=dt.date(2026, 2, 6))
+    check(r is None, f"one card under two names is one step, never a report on its own: {r}")
+    r = read("N-400 filed 1/5/2026\nN-400 RFE issued 3/2/2026\nN-400 RFE response sent 3/20/2026\nN-400 approved 3/30/2026", kind="mixed", posted=dt.date(2026, 4, 1))
+    check(r.get("n400_rfe_issued") == "2026-03-02" and r.get("n400_rfe_answered") == "2026-03-20", f"an N-400 request and its answer: {r}")
+    r = read("My I-140 filed 1/25/2026\nMy I-140 NOID issued 3/22/2026\nMy I-140 approved 3/30/2026", kind="mixed", posted=dt.date(2026, 4, 1))
+    check(r.get("i140_noid_issued") == "2026-03-22" and "i140_rfe_issued" not in r, f"a notice of intent to deny is no evidence request: {r}")
     r = read("EAD card produced 11/05/2026, biometrics 09/10/2026", kind="i485", posted=dt.date(2026, 11, 6))
     check(r is None or "card" not in r, f"an EAD card isn't the green card: {r}")
 

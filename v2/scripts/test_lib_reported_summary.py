@@ -208,7 +208,8 @@ def main() -> int:
     check([x["id"] for x in rs.SIDE_STEPS] == [
         "rfe-answer", "rfe-decision", "i485-rfe-answer", "i485-rfe-decision", "i485j", "h4-i539", "h4-ead-together", "h4-ead-alone",
         "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
-        "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
+        "stem-premium", "stem-regular", "stem-card", "i140-noid", "i485-noid", "card-made", "card-made-mail",
+        "i765-rfe-answer", "n400-rfe-answer", "i129f-rfe-answer", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
         *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")),
         "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-first", "i821-renewal", "i821-bio", "i821-rfe", "i821-denied",
         "i821d-bio", "i821d", "i821d-first", "i821d-renewal", "i821d-ead", "i821d-rfe", "i821d-denied", "i730", "wage-redetermination",
