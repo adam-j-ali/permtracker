@@ -1,7 +1,8 @@
 "use client";
 
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
-import { STAGE_VISUALS, caseStageVisual } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/caseStageVisual";
+import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import type { RecentActivityItem } from "@convex/lib/dashboardTypes";
 import { WidgetRow } from "./widget-primitives";
 import { CaseWho, hasWho } from "@/components/cases/CaseWho";

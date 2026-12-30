@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { caseStageVisual, STAGE_VISUALS } from "./stage-visuals";
+import { caseStageVisual } from "./caseStageVisual";
+import { STAGE_VISUALS } from "./stage-visuals";
 
 const tag = (c: Partial<Parameters<typeof caseStageVisual>[0]>) => caseStageVisual({ caseStatus: "i485", ...c }).label;
 

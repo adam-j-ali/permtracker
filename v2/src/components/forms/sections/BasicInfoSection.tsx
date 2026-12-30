@@ -14,7 +14,7 @@ import { PROGRESS_STATUSES } from "@convex/lib/perm/statusTypes";
 import { formatProgressStatus } from "@convex/lib/notificationHelpers";
 import { caseRoadOf, isSelfPetition, type CaseBasis, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
-import { caseStageVisual } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/caseStageVisual";
 import { useBasicInfoSection, type BasicInfoValues } from "@/components/forms/useCaseFormSection";
 import { JobTitleField } from "@/components/forms/sections/JobFields";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
