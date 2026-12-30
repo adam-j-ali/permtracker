@@ -183,3 +183,43 @@ export function stateCodeOfPlace(place: string): string | undefined {
 
 /** USCIS's name for a state code, as its I-140 files print it. */
 export const i140PlaceOfState = (code: string): string => (code === "VI" ? "Virgin Islands" : US_STATE_NAMES[code]!);
+
+export interface I407Row {
+  fy: number;
+  /** The last day of the quarter the row covers. */
+  quarterEnd: string;
+  office: string;
+  code: string;
+  /** The country the office is in, as USCIS's file groups it. */
+  place: string;
+  /** Null where USCIS left the count blank. */
+  processed: number | null;
+}
+
+export interface I407Office {
+  office: string;
+  code: string;
+  place: string;
+  /** The count in each fiscal year held, null where every one of its quarters was blank. */
+  byYear: Record<number, number | null>;
+  total: number;
+}
+
+/** USCIS's I-407 counts summed by office and fiscal year, the largest offices first, with the days they run from and to. */
+export function i407ByOffice(rows: readonly I407Row[]): { offices: I407Office[]; years: number[]; first: string; last: string } | null {
+  if (!rows.length) return null;
+  const byCode = new Map<string, I407Office>();
+  for (const r of rows) {
+    const o = byCode.get(r.code) ?? { office: r.office, code: r.code, place: r.place, byYear: {}, total: 0 };
+    o.byYear[r.fy] = add(o.byYear[r.fy] ?? null, r.processed);
+    o.total += r.processed ?? 0;
+    byCode.set(r.code, o);
+  }
+  const ends = rows.map((r) => r.quarterEnd).sort();
+  return {
+    offices: [...byCode.values()].sort((a, b) => b.total - a.total || a.office.localeCompare(b.office)),
+    years: [...new Set(rows.map((r) => r.fy))].sort((a, b) => a - b),
+    first: ends[0]!,
+    last: ends[ends.length - 1]!,
+  };
+}
