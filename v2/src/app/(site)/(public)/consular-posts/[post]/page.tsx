@@ -38,6 +38,8 @@ import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { postPage } from "@/lib/consular/postCountries";
+import { countryOfPost } from "@/lib/consular/countryWaitPage";
+import { nearPost } from "@/lib/nearAddress";
 import { countriesOf } from "@/lib/consular/postNamed";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { theCountry, waitHrefForCountry } from "@/lib/visaWaitCountries";
@@ -134,10 +136,19 @@ const WORK_TITLE_FRAMES = [
   (n: string) => `${n} Visa Wait Times`,
 ];
 
+/** An address that names no consulate: a city with its country after it, or a country with one consulate, else the 404. */
+async function nearPostOrNotFound(slug: string, work: readonly { slug: string }[]): Promise<never> {
+  const all = [...(await getConsularIndex()).posts, ...work].map((p) => ({ slug: p.slug, country: countryOfPost(p.slug) }));
+  const near = nearPost(slug, all);
+  if (near) permanentRedirect(`/consular-posts/${near}`);
+  notFound();
+}
+
 /** A consulate with no immigrant visas (WorkPostPage), or the 404. */
 async function workPostMetadata(slug: string): Promise<Metadata> {
-  const post = (await getWorkPosts()).find((p) => p.slug === slug);
-  if (!post) notFound();
+  const work = await getWorkPosts();
+  const post = work.find((p) => p.slug === slug);
+  if (!post) return nearPostOrNotFound(slug, work);
   const path = `/consular-posts/${post.slug}`;
   const fitted = fitTitle(post.name, WORK_TITLE_FRAMES);
   const description = workPostDescription(post.name);
@@ -200,9 +211,10 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const slug = await postOf(params);
   const [post, index] = await Promise.all([getPostDetail(slug), getConsularIndex()]);
   if (!post) {
-    const work = (await getWorkPosts()).find((p) => p.slug === slug);
-    if (!work) notFound();
-    return <WorkPostPage post={work} revalidate={revalidate} />;
+    const work = await getWorkPosts();
+    const found = work.find((p) => p.slug === slug);
+    if (!found) return nearPostOrNotFound(slug, work);
+    return <WorkPostPage post={found} revalidate={revalidate} />;
   }
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.

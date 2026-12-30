@@ -32,6 +32,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { codeHref, zoneLabelOf, type TitleAnswer, type TitleCode } from "@/lib/socFinder";
 import { keyOfSlug } from "@/lib/socTitleKey";
+import { knownJobTitle } from "@/lib/db/nearPages";
 import { finderHref, DEFAULT_FILTERS } from "@/lib/sponsorFinder";
 import { withSocialCard } from "@/lib/socialCard";
 import { socGroup } from "@/lib/socCode";
@@ -73,6 +74,12 @@ function describe(a: TitleAnswer): string {
   return `Employers filed ${a.title} under ${top.soc} ${top.codeTitle} in ${formatShareOf(top.filings, a.total)} of ${formatInt(a.total)} filings in DOL's files${others}.`;
 }
 
+/** A title with no page of its own that employers did file: the finder's answer for it. Otherwise not found. */
+async function finderOrNotFound(slug: string): Promise<never> {
+  if (keyOfSlug(slug) && (await knownJobTitle(slug))) permanentRedirect(`/soc-codes?q=${encodeURIComponent(slug.replaceAll("-", " "))}`);
+  notFound();
+}
+
 /**
  * A code typed where a title goes (/soc-codes/15-1252: its searches are "15-1252 soc code" and "soc code 15-1252")
  * goes to that code's own page, dotted or not. A 2010 code BLS replaced by one code goes to today's; replaced by
@@ -96,7 +103,7 @@ export async function generateMetadata({ params }: { params: Promise<{ title: st
   const slug = (await params).title;
   await codeAddress(slug);
   const a = await answerFor(slug);
-  if (!a) notFound();
+  if (!a) return finderOrNotFound(slug);
   const path = `/soc-codes/${slug}`;
   const filed = filedCodes(a);
   const frame = socTitleFrame(titleCodes(filed, a.total));
@@ -146,7 +153,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
   const slug = (await params).title;
   await codeAddress(slug);
   const [a, codes] = await Promise.all([answerFor(slug), getSocCodes()]);
-  if (!a) notFound();
+  if (!a) return finderOrNotFound(slug);
   const path = `/soc-codes/${slug}`;
   const filed = filedCodes(a);
   const onetOnly = a.codes.filter((c) => c.filings === 0);

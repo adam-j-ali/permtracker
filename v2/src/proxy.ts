@@ -3,7 +3,7 @@ import {
   createRouteMatcher,
   nextjsMiddlewareRedirect,
 } from "@convex-dev/auth/nextjs/server";
-import type { NextFetchEvent, NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { refuseAuthPost } from "@/lib/auth/authGate";
 import { afterSignIn, loginHrefFor } from "@/lib/auth/returnTo";
 import { KEEP_COOKIE, KEEP_SECONDS, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
@@ -12,6 +12,7 @@ import { googleWindowReturn } from "@/lib/auth/googleWindowReturn";
 import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
 import { noteSentTokens, signedInLately } from "@/lib/auth/recentSignIn";
 import { SIGNED_IN_SECTIONS, isSignedInPath } from "@/lib/auth/signedInSections";
+import { isNearFamily, nearAddress } from "@/lib/nearAddress";
 
 // Protected routes (auth required) — unknown routes fall through to Next.js (404 naturally)
 const isProtectedRoute = createRouteMatcher([
@@ -107,6 +108,18 @@ const keptAuth = authWith({ maxAge: KEEP_SECONDS });
  * never ran for a sign-in (src/lib/auth/authGate.ts).
  */
 async function handler(request: NextRequest, event: NextFetchEvent) {
+  // A near address answers before anything else. A public address the rule leaves alone needs nothing from here,
+  // unless it carries the code Google sign-in lands with.
+  const { pathname } = request.nextUrl;
+  if (isNearFamily(pathname)) {
+    const near = nearAddress(pathname);
+    if (near) {
+      const to = new URL(near, request.url);
+      to.search = request.nextUrl.search;
+      return NextResponse.redirect(to, 308);
+    }
+    if (!request.nextUrl.searchParams.has("code")) return NextResponse.next();
+  }
   if (request.method === "POST" && isConvexAuthApiRoute(request)) {
     const refused = await refuseAuthPost(request);
     if (refused) return refused;
@@ -165,6 +178,20 @@ export const config = {
     "/api/uscis-sandbox",
     { source: "/uscis-case-status", has: [{ type: "cookie", key: "pt_uscis_sandbox" }] },
     { source: "/api/uscis-case-status", has: [{ type: "cookie", key: "pt_uscis_sandbox" }] },
+    // Addresses that are nearly one of ours (src/lib/nearAddress.ts), by the first part of each.
+    "/employers/:name",
+    "/employer/:name",
+    "/company/:name",
+    "/perm-sponsors/:name",
+    "/h1b-employers/:name",
+    "/perm-states/:state",
+    "/i485-by-field-office/:office",
+    "/n400-by-field-office/:office",
+    "/uscis-field-offices/:office",
+    "/uscis-case-status/:words",
+    "/uscis-processing-times/:form/:rest*",
+    "/visa-bulletin/:line/:rest*",
+    "/uscis-receipt-blocks/:block/:rest*",
     { source: "/:path*", has: [{ type: "query", key: "code" }] },
   ],
 };

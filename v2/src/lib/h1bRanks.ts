@@ -241,7 +241,8 @@ const FROM_SLUG: Record<string, string> = Object.fromEntries(
 
 /** The two-letter code for an address segment, or null. */
 export function stateFromSlug(slug: string): string | null {
-  return FROM_SLUG[slug.toLowerCase()] ?? null;
+  const key = slug.toLowerCase();
+  return Object.hasOwn(FROM_SLUG, key) ? FROM_SLUG[key]! : null;
 }
 
 /** "the whole country", or the state's name. */

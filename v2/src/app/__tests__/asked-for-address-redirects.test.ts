@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
 import { describe, expect, it, vi } from "vitest";
+
+import { land } from "../../../test-utils/redirects";
 
 /**
  * Addresses the server's log showed people, assistants, search engines and messages asking for, that answered 404:
@@ -18,35 +18,8 @@ vi.mock("@sentry/nextjs/config", () => ({ withSentryConfig: (c: unknown) => c })
 vi.mock("@serwist/next", () => ({ default: () => (c: unknown) => c }));
 vi.mock("@next/bundle-analyzer", () => ({ default: () => (c: unknown) => c }));
 
-type Redirect = { source: string; destination: string; permanent?: boolean };
-
 const APP = join(__dirname, "..");
 const PUBLIC_PAGES = join(APP, "(site)", "(public)");
-
-async function redirects(): Promise<Redirect[]> {
-  const config = (await import("../../../next.config")).default as { redirects: () => Promise<Redirect[]> };
-  return config.redirects();
-}
-
-/** Where an address lands after one hop, as Next's router works it out (resolve-routes, "handle redirect"), or null. */
-async function land(address: string): Promise<{ to: string; permanent: boolean } | null> {
-  const url = new URL(address, "https://permtracker.app");
-  const query = Object.fromEntries(url.searchParams);
-  for (const rule of await redirects()) {
-    const match = getPathMatch(rule.source, {
-      strict: true,
-      removeUnnamedParams: true,
-      sensitive: false,
-      regexModifier: (re: string) => re.replace(/\^/, "^(?!\\/_next)").replace(/\$$/, "(?:\\/)?$"),
-    });
-    const params = match(url.pathname);
-    if (!params) continue;
-    const { parsedDestination } = prepareDestination({ appendParamsToQuery: false, destination: rule.destination, params, query });
-    const search = new URLSearchParams(parsedDestination.query as Record<string, string>).toString();
-    return { to: `${parsedDestination.pathname}${search ? `?${search}` : ""}${parsedDestination.hash ?? ""}`, permanent: rule.permanent === true };
-  }
-  return null;
-}
 
 describe("addresses people ask for that were never pages", () => {
   it.each([

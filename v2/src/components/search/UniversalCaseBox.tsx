@@ -25,6 +25,7 @@ export function UniversalCaseBox({
   employerName,
   footnote,
   note,
+  initialValue,
 }: {
   /** For the lookup event: which page's box sent it. */
   source: string;
@@ -40,10 +41,12 @@ export function UniversalCaseBox({
   footnote?: ReactNode;
   /** A line under the box that the page needs said (an index's own note). */
   note?: ReactNode;
+  /** Words already in the box (the 404 page's). */
+  initialValue?: string;
 }) {
   return (
     <div className={cn(className)}>
-      <FindBox examples={FIND_EXAMPLES} source={source} />{" "}
+      <FindBox examples={FIND_EXAMPLES} source={source} initialValue={initialValue} />{" "}
       {note ? <p className="mt-2 text-sm text-muted-foreground">{note}</p> : null}{" "}
       <NoNumber
         searchHref={searchHref}
