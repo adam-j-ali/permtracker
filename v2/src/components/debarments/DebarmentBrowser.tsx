@@ -119,7 +119,7 @@ function Row({ d, off = false, phoneOff }: { d: DebarmentView; off?: boolean; /*
   return (
     <li
       hidden={off}
-      className={`grid grid-cols-1 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_11rem_minmax(0,14rem)] sm:gap-x-4 ${d.phase === "ended" ? "text-muted-foreground" : ""} ${phoneOff ?? ""}`}
+      className={`grid grid-cols-1 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_11rem_minmax(0,14rem)] sm:gap-x-4 lg:grid-cols-[minmax(0,1fr)_16rem_minmax(0,14rem)] ${d.phase === "ended" ? "text-muted-foreground" : ""} ${phoneOff ?? ""}`}
     >
       <div>
         <span className="font-bold">{d.entity}</span>{" "}
