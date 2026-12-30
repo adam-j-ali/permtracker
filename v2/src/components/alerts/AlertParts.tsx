@@ -1,13 +1,15 @@
 import { CheckCircleIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { AccountOffer } from "@/components/alerts/AccountOffer";
+import { useOwnAddress } from "@/components/alerts/useOwnAddress";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { OpenMailbox } from "@/components/ui/open-mailbox";
 import type { CarriedNumber } from "@/lib/carriedCase";
 import { mailboxOf } from "@/lib/mailbox";
 import { MAIL_KINDS } from "@/lib/mailKinds";
+import type { ReplyKind } from "@/lib/alertReply";
 import { cn } from "@/lib/utils";
 import { EMAIL_MAX } from "@convex/lib/emailShape";
 
@@ -35,6 +37,14 @@ export function EmailField({
   invalid?: boolean;
   className?: string;
 }) {
+  // A signed-in reader's own proved address is filled in once, if the box is still empty.
+  const own = useOwnAddress();
+  const offered = useRef(false);
+  useEffect(() => {
+    if (!own || offered.current) return;
+    offered.current = true;
+    if (!value) onChange(own);
+  }, [own, value, onChange]);
   return (
     <input
       maxLength={EMAIL_MAX}
@@ -64,9 +74,14 @@ export function EmailField({
  * has been sent, which is when they apply. `inAccount`: the form sits on the reader's own signed-in page.
  */
 export function AlertNote({ limit, id, className, inAccount = false }: { limit?: string; id?: string; className?: string; inAccount?: boolean }) {
+  const own = useOwnAddress();
   return (
     <p data-next-step id={id} className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
-      {inAccount ? "" : "No account needed. "}You confirm by email first, and every email has a link that turns it off.{limit ? ` ${limit}` : ""}
+      {own
+        ? "Your account\u2019s own address starts at once; any other address confirms by email first. "
+        : `${inAccount ? "" : "No account needed. "}You confirm by email first, and `}
+      {own ? "Every email has a link that turns it off." : "every email has a link that turns it off."}
+      {limit ? ` ${limit}` : ""}
     </p>
   );
 }
@@ -107,9 +122,9 @@ export function AlertSend({ id, email, onEmail, error, sending, cta, button }: {
  * What replaces a form once it's sent: the server's own words, verbatim (they
  * are the same for every address on purpose), then the fixed rules.
  */
-export function AlertDone({ message, queued, email, carry, onFix, className }: {
+export function AlertDone({ message, kind = "sent", email, carry, onFix, className }: {
   message: string;
-  queued?: boolean;
+  kind?: ReplyKind;
   /** The address the form just used: it's named, and a free account for it is offered under the line. */
   email?: string;
   /** Takes the form back to the address box, for one that was typed wrong. */
@@ -119,7 +134,16 @@ export function AlertDone({ message, queued, email, carry, onFix, className }: {
   carry?: CarriedNumber | null;
   className?: string;
 }) {
+  const queued = kind === "queued";
   const address = email?.trim();
+  if (kind === "started") {
+    return (
+      <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-base leading-relaxed text-soft", className)}>
+        <CheckCircleIcon className="mt-1 size-5 shrink-0 text-data-good-ink" weight="fill" aria-hidden="true" />{" "}
+        <b className="font-semibold text-foreground">{message}</b>
+      </p>
+    );
+  }
   const done = (
     <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-base leading-relaxed text-soft", !email && className)}>
       <CheckCircleIcon className="mt-1 size-5 shrink-0 text-data-good-ink" weight="fill" aria-hidden="true" />{" "}

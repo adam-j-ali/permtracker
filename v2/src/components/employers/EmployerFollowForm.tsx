@@ -36,6 +36,8 @@ import { cn } from "@/lib/utils";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
+import { replyKind, type ReplyKind } from "@/lib/alertReply";
 import { EmployerPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { EmployerTelegramAlert } from "@/components/tools/TelegramAlert";
 
@@ -82,6 +84,7 @@ export function EmployerFollowForm({
   }, [oneWay]);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   const endpoint = convexSiteUrl("/employer-alert/subscribe");
   if (!endpoint) return null;
@@ -95,12 +98,9 @@ export function EmployerFollowForm({
     setEmail(address);
     setStatus("sending");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, slug, source, ...(jobs ? { kind, scope, title, state, ...(searching ? { says } : {}) } : oneWay ? { kind } : { scope }) }),
-      });
+      const res = await postFollow("/employer-alert/subscribe", { email: address, slug, source, ...(jobs ? { kind, scope, title, state, ...(searching ? { says } : {}) } : oneWay ? { kind } : { scope }) });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      setReply(replyKind(body));
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       setStatus(res.ok ? "done" : "error");
       trackAlertSignup("employer", res.ok ? "accepted" : "refused", { source, status: res.status, scope });
@@ -112,7 +112,7 @@ export function EmployerFollowForm({
   }
 
   if (status === "done") {
-    return <AlertDone message={message} email={email} onFix={() => setStatus("idle")} />;
+    return <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} />;
   }
 
   return (

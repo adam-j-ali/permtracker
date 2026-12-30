@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { type SentryBuildOptions, withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { convexHttpOrigin } from "./src/lib/convexSite";
 
 /** The languages the site published pages in until Oct 31 2026, and the data pages each had a copy of. */
 const RETIRED_LANGUAGES = ["es", "zh", "pt-br", "ko", "vi"] as const;
@@ -270,14 +271,8 @@ const nextConfig: NextConfig = {
     //
     // DERIVED FROM THE CLOUD URL, not from an env var of its own: a rewrite
     // keyed on a second variable that production lacks would silently not
-    // register, and every emailed link would 404. Convex
-    // serves HTTP actions from the `.convex.site` twin of the `.convex.cloud`
-    // deployment, which is the same derivation ContactForm and QueueAlertForm
-    // already do client-side. One variable to keep in sync instead of two, and
-    // the one that must exist for the app to work at all.
-    const convexSite =
-      process.env.NEXT_PUBLIC_CONVEX_SITE_URL ??
-      process.env.NEXT_PUBLIC_CONVEX_URL?.replace(".convex.cloud", ".convex.site");
+    // register, and every emailed link would 404 (convexHttpOrigin).
+    const convexSite = convexHttpOrigin();
     // Since Oct 2 2026 nginx answers these paths itself (straight to the same
     // backend, never stored, never framed: scripts/oracle/nginx/permtracker.conf,
     // "EMAIL LINKS"), so these rewrites are the fallback for running without it.

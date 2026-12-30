@@ -20,6 +20,8 @@
 import { timeIsUp } from "@/lib/auth/idleClock";
 import { browserStore, type KeyValueStore } from "@/lib/caseWatchMemory";
 
+/** Where a page asks for the account's proved address, and posts a follow at it (src/lib/postFollow.ts). */
+export const OWN_FOLLOW_PATH = "/api/follow";
 /** Where a page asks for the numbers. */
 export const OWN_NUMBERS_PATH = "/api/my-numbers";
 /** The mark the signed-in app leaves. Holds no detail of the account. */
@@ -84,6 +86,7 @@ export function hasSignedInMark(store: KeyValueStore | null = browserStore()): b
 /** Sign-out: the mark goes, and so do the numbers held in this tab. */
 export function forgetSignedIn(store: KeyValueStore | null = browserStore()): void {
   held = null;
+  heldAddress = null;
   try {
     store?.removeItem(SIGNED_IN_MARK);
   } catch {
@@ -166,5 +169,35 @@ export function loadOwnNumbers(now: number = Date.now()): Promise<OwnNumbers | n
       return null;
     });
   held = { at: now, answer };
+  return answer;
+}
+
+let heldAddress: { at: number; answer: Promise<string | null> } | null = null;
+
+/**
+ * The address a follow can start at once: the signed-in account's own proved one (convex/accountAddress.ts), or null
+ * (signed out, never proved, or not answered). Asked and kept like the numbers above, and nothing is asked without the
+ * mark. An address that couldn't be read is asked again next time, and the form meanwhile works as it does signed out.
+ */
+export function loadOwnAddress(now: number = Date.now()): Promise<string | null> {
+  if (typeof window === "undefined" || window.location.pathname.startsWith("/embed/")) return Promise.resolve(null);
+  if (!hasSignedInMark()) return Promise.resolve(null);
+  if (heldAddress && now - heldAddress.at < OWN_NUMBERS_FRESH_MS) return heldAddress.answer;
+  const answer = fetch(OWN_FOLLOW_PATH, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } })
+    .then(async (res) => {
+      if (res.status === 401) {
+        forgetSignedIn();
+        return null;
+      }
+      if (!res.ok) throw new Error(`follow address answered ${res.status}`);
+      const email = ((await res.json()) as { email?: unknown }).email;
+      return typeof email === "string" && email ? email : null;
+    })
+    .catch((error: unknown) => {
+      console.warn("[own address] couldn't be read:", String(error));
+      if (heldAddress?.at === now) heldAddress = null;
+      return null;
+    });
+  heldAddress = { at: now, answer };
   return answer;
 }

@@ -61,7 +61,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
-import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteQueued, SUBSCRIBE_IP_LIMIT, windowFor } from "./lib/alertBudgets";
+import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteQueued, windowFor } from "./lib/alertBudgets";
 import { boxText, nextStepsText, receiptNextSteps, receiptsBox } from "./lib/alertNextSteps";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
@@ -73,10 +73,12 @@ import { actionUrl, SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { startReceiptAlert } from "./caseReceipts";
+import { RECEIPT_ALERT_ONE_CLICK } from "./lib/caseReceipts";
 import { prefsLink } from "./lib/prefsLink";
-import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { checkedLabel, easternDay, MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { stopsReach } from "./lib/movedFrom";
@@ -109,6 +111,7 @@ import { newestDay, owedChange } from "./lib/receiptDates";
 import { alertUseOffer, offerText, owedByEmail } from "./lib/alertUses";
 import { longDate } from "./lib/months";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
 
@@ -129,7 +132,6 @@ const RETRY_ADDRESSES = 100;
 /** Unconfirmed sign-ups one clean-up run deletes. */
 const EXPIRE_BATCH = 500;
 
-
 function unsubscribeSecret(): string {
   const secret = process.env.UNSUBSCRIBE_SECRET;
   if (!secret) throw new Error("UNSUBSCRIBE_SECRET is not configured");
@@ -142,6 +144,7 @@ function officeOf(receipt: string): string | null {
 }
 
 const replyValidator = v.object({
+  started: v.optional(v.boolean()),
   ok: v.boolean(),
   message: v.string(),
   throttled: v.optional(v.boolean()),
@@ -174,6 +177,8 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain: the per-IP limit and the pool were passed on the first call. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: replyValidator,
   handler: async (ctx, args): Promise<Reply> => {
@@ -190,10 +195,20 @@ export const subscribe = internalMutation({
       dolCaseNumber = parsed.caseNumber;
     }
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "uscis_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
+    const limited = await overSignUpLimit(ctx, "uscis_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
+    // The owner of the inbox, signed in: the account's own receipt alert, started now.
+    const own = RECEIPT_ALERT_ONE_CLICK ? await ownProvedAccount(ctx, email, args.accountUserId) : null;
+    if (own) {
+      const watch = await startReceiptAlert(ctx, own, email, receipt, args.source ?? "uscis-alert-form");
+      if (watch.state !== "on") return { ok: false, message: watch.message };
+      if (dolCaseNumber) {
+        const row = await ctx.db.query("uscisWatches").withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt)).first();
+        if (row) await ctx.db.patch(row._id, { dolCaseNumber });
+      }
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(watch.message);
     }
 
     // Before anything about the address or the receipt is read, so a full beta answers everyone alike.

@@ -182,6 +182,7 @@ import {
   type MutationCtx,
 } from "./_generated/server";
 import { getCurrentUserId, isEmailVerified } from "./lib/auth";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { ratingLink, ratingsOn } from "./alertRatings";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -224,7 +225,6 @@ import {
 } from "./lib/publicMirror";
 import { recordError } from "./lib/errorRecording";
 import {
-  checkAndRecordRateLimit,
   checkRateLimit,
   recordRateLimitAttempt,
 } from "./lib/rateLimit";
@@ -238,10 +238,8 @@ import {
   noteRefusal,
   windowFor,
   CONFIRMATION_COOLDOWN_MS,
-  SUBSCRIBE_IP_LIMIT,
   SWEEP_RESUME_DELAY_MS,
 } from "./lib/alertBudgets";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { formatInt } from "./lib/format";
 import { scaled } from "./lib/emailAllowance";
@@ -260,6 +258,7 @@ import {
 import { dayRecordMoved } from "./lib/caseDecisionDay";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { caseChangeLines } from "./lib/alertChangeWords";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { CASES_PER_ADDRESS, LIST_ENTRIES_MAX, uniqueCaseNumbers } from "../src/lib/caseList";
 
 const log = createLogger("CaseAlerts");
@@ -416,17 +415,21 @@ export const subscribe = internalMutation({
      * both are skipped. Every per-address check still runs.
      */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     /** True only when a rate limit refused it, so the HTTP layer can answer
      *  429 for throttling and 400 for a malformed field. */
     throttled: v.optional(v.boolean()),
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
 
     // Shape checks first: they are free, and rejecting here costs an attacker a
@@ -448,20 +451,16 @@ export const subscribe = internalMutation({
     }
     const caseNumber = parsed.caseNumber;
 
-    // Per-caller limit. Skipped for "unknown" rather than bucketing every
-    // unresolvable caller together, which would let one script lock out all of
-    // them at once.
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(
-        ctx,
-        ip,
-        "case_subscribe_ip",
-        SUBSCRIBE_IP_LIMIT,
-      );
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
+    const limited = await overSignUpLimit(ctx, "case_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
+    // The owner of the inbox, signed in: the account's own watch, started now.
+    const own = await ownProvedAccount(ctx, email, args.accountUserId);
+    if (own) {
+      const watched = await watchCaseForUser(ctx, own, caseNumber, args.source ?? "case-alert-form");
+      if (!watched.ok) return { ok: false, message: watched.message };
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(watched.message);
     }
 
     const existing = await ctx.db
@@ -655,10 +654,12 @@ export const subscribeList = internalMutation({
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     throttled: v.optional(v.boolean()),
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     // Shape checks first, as in `subscribe`: free, and a refusal here costs no rate-limit row.
     if (!isPlausibleEmail(email)) {
@@ -672,15 +673,30 @@ export const subscribeList = internalMutation({
       };
     }
     const asked = read.slice(0, MAX_CASES_PER_ADDRESS);
-    const reply = { ok: true, message: listReply(read.length) };
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "case_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
+    const limited = await overSignUpLimit(ctx, "case_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
+    // The owner of the inbox, signed in: every case of the list is watched now.
+    const own = await ownProvedAccount(ctx, email);
+    if (own) {
+      let watching = 0;
+      let refusal: string | null = null;
+      for (const caseNumber of asked) {
+        const r = await watchAtProvedAddress(ctx, email, caseNumber, args.source ?? "case-list-form");
+        if (r.watching) watching += 1;
+        else refusal = r.message;
       }
+      if (watching === 0) return { ok: false, message: refusal ?? "None of those could be watched." };
+      await finishProvedWatches(ctx, email);
+      await startTicked(ctx, email, args, args.source);
+      const cases = watching === 1 ? "case" : "cases";
+      return startedReply(
+        `Watching ${formatInt(watching)} ${cases}. We'll email ${email} when DOL's status changes.${refusal ? ` ${refusal}` : ""}`,
+      );
     }
+
+    const reply = { ok: true, message: listReply(read.length) };
 
     // Every row the address holds: at the ceiling this is all of them, and one extra detects it.
     const forThisAddress = await ctx.db
@@ -852,55 +868,63 @@ export async function watchCaseForUser(
       return { ok: sent.ok, message: sent.message, caseNumber, confirmationSent: sent.ok };
     }
 
-    const now = Date.now();
-    const existing = await ctx.db
-      .query("caseStatusAlerts")
-      .withIndex("by_email_case", (q) => q.eq("email", email).eq("caseNumber", caseNumber))
-      .first();
-    if (existing?.caseClosedAt !== undefined && existing.unsubscribedAt === undefined) {
-      return {
-        ok: true,
-        message: "DOL decided this case over a year ago and nothing has moved since, so there's nothing left to watch.",
-        caseNumber,
-      };
-    }
-    if (existing) {
-      // Their own signed-in request, so it may put an address back on the
-      // list it left: this is a fresh act by the inbox's owner, which a
-      // replayed token never is.
-      await ctx.db.patch(existing._id, {
-        confirmedAt: existing.confirmedAt ?? now,
-        pendingCaseNumber: undefined,
-        unsubscribedAt: undefined,
-      });
-    } else {
-      const held = await ctx.db
-        .query("caseStatusAlerts")
-        .withIndex("by_email", (q) => q.eq("email", email))
-        .take(MAX_CASES_PER_ADDRESS);
-      if (held.length >= MAX_CASES_PER_ADDRESS) {
-        return {
-          ok: false,
-          message: `One address can watch ${MAX_CASES_PER_ADDRESS} cases, and yours already does.`,
-        };
-      }
-      await ctx.db.insert("caseStatusAlerts", {
-        email,
-        caseNumber,
-        createdAt: now,
-        source,
-        confirmedAt: now,
-      });
-    }
-    await recordConsentAtConfirm(ctx, email);
-    // The first alert must be a change, not today's status restated.
-    await ctx.scheduler.runAfter(0, internal.caseAlerts.seedLastSeen, { email });
+    const watched = await watchAtProvedAddress(ctx, email, caseNumber, source);
+    if (watched.watching) await finishProvedWatches(ctx, email);
+    return { ok: watched.ok, message: watched.message, caseNumber };
+  }
+}
+
+/**
+ * Watch one case at an address already proved, on the address's own say: a fresh act by the inbox's owner, so it may
+ * put back an address that left. `watching` says an alert is on; consent and the first reading are the caller's
+ * (`finishProvedWatches`), once for however many it asks for.
+ */
+async function watchAtProvedAddress(
+  ctx: MutationCtx,
+  email: string,
+  caseNumber: string,
+  source: string,
+): Promise<{ ok: boolean; message: string; watching: boolean }> {
+  const now = Date.now();
+  const existing = await ctx.db
+    .query("caseStatusAlerts")
+    .withIndex("by_email_case", (q) => q.eq("email", email).eq("caseNumber", caseNumber))
+    .first();
+  if (existing?.caseClosedAt !== undefined && existing.unsubscribedAt === undefined) {
     return {
       ok: true,
-      message: `Watching it. We'll email ${email} when DOL's status changes.`,
-      caseNumber,
+      message: "DOL decided this case over a year ago and nothing has moved since, so there's nothing left to watch.",
+      watching: false,
     };
   }
+  if (existing) {
+    await ctx.db.patch(existing._id, {
+      confirmedAt: existing.confirmedAt ?? now,
+      pendingCaseNumber: undefined,
+      confirmationOwed: undefined,
+      unsubscribedAt: undefined,
+    });
+  } else {
+    const held = await ctx.db
+      .query("caseStatusAlerts")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .take(MAX_CASES_PER_ADDRESS);
+    if (held.length >= MAX_CASES_PER_ADDRESS) {
+      return {
+        ok: false,
+        message: `One address can watch ${MAX_CASES_PER_ADDRESS} cases, and yours already does.`,
+        watching: false,
+      };
+    }
+    await ctx.db.insert("caseStatusAlerts", { email, caseNumber, createdAt: now, source, confirmedAt: now });
+  }
+  return { ok: true, message: `Watching it. We'll email ${email} when DOL's status changes.`, watching: true };
+}
+
+async function finishProvedWatches(ctx: MutationCtx, email: string): Promise<void> {
+  await recordConsentAtConfirm(ctx, email);
+  // The first alert must be a change, not today's status restated.
+  await ctx.scheduler.runAfter(0, internal.caseAlerts.seedLastSeen, { email });
 }
 
 /**

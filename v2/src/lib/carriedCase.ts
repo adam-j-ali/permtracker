@@ -23,6 +23,7 @@
 import { ROAD_FORMS, classifyRoadNumber, type RoadForm } from "@convex/lib/roadNumbers";
 import { formatAsOf } from "@/lib/dolFormat";
 import { isIsoDate } from "@/lib/dateCoverage";
+import { dolCarryHref, readDolCarry, type DolCarried } from "@/lib/dolCarried";
 
 export interface CarriedDates {
   /** The prevailing wage determination date. */
@@ -291,4 +292,55 @@ export function carriedNumberNoun(n: CarriedNumber): string {
   if (placed.kind === "perm") return "PERM case";
   if (placed.kind === "pwd") return "wage request";
   return n.form ? `${n.form} receipt` : "USCIS receipt";
+}
+
+/* ------------------------------------------------------------------ */
+/* DOL's record from "Add to my cases", until it's saved or dropped.   */
+/* ------------------------------------------------------------------ */
+
+const RECORD_STORE_KEY = "pt:carried-record";
+
+/** The record an address carries: in its own query (`?add=`), or in the page it asks to come back to (`?next=`). */
+export function recordIn(search: string): DolCarried | null {
+  const params = new URLSearchParams(search);
+  const direct = readDolCarry(params);
+  if (direct) return direct;
+  const next = params.get("next");
+  const at = next?.indexOf("?") ?? -1;
+  return next && at >= 0 ? readDolCarry(new URLSearchParams(next.slice(at))) : null;
+}
+
+export function rememberCarriedRecord(record: DolCarried, now: number = Date.now()): void {
+  const href = dolCarryHref(record);
+  if (!href) return;
+  try {
+    store()?.setItem(RECORD_STORE_KEY, JSON.stringify({ add: href.slice(href.indexOf("?")), at: now }));
+  } catch {
+    // A full or refusing store: the address still carries the record.
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CARRIED_EVENT));
+}
+
+/** The stored record's query while it's fresh, "" otherwise: a string, so it compares equal between reads. */
+export function storedRecordQuery(now: number = Date.now()): string {
+  try {
+    const raw = store()?.getItem(RECORD_STORE_KEY);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { add?: unknown; at?: unknown };
+    if (typeof parsed.at !== "number" || now - parsed.at > CARRIED_KEEP_MS || now < parsed.at) return "";
+    return typeof parsed.add === "string" ? parsed.add : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Once that number is on a case or the road, or the person said no. With a number, another record is left alone. */
+export function forgetCarriedRecord(caseNumber?: string): void {
+  if (caseNumber !== undefined && readDolCarry(new URLSearchParams(storedRecordQuery()))?.caseNumber !== caseNumber) return;
+  try {
+    store()?.removeItem(RECORD_STORE_KEY);
+  } catch {
+    // Nothing stored, or nothing to remove.
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CARRIED_EVENT));
 }

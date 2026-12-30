@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { analytics } from "@/lib/analytics";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { forgetCarried } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
-import { useCarriedDates } from "@/hooks/useCarriedDates";
+import { useCarriedDates, useCarriedRecord } from "@/hooks/useCarriedDates";
 import { plainError } from "@/lib/caseWriteErrors";
 import type { ImportResult } from "@/lib/import";
 import { carriedList } from "@/lib/import/carriedList";
@@ -123,6 +123,12 @@ function CasesByNumber({ onNext }: CreateCaseStepProps) {
   // Dates brought from the public deadline calculator (src/lib/carriedCase.ts):
   // this first case is saved with them, and its stage then follows them.
   const { dates: carried } = useCarriedDates();
+  // A case someone chose "Add to my cases" for, before signing up: its number starts in the box.
+  const record = useCarriedRecord();
+  const { setText } = byNumber;
+  useEffect(() => {
+    if (record) setText((now) => now || record.caseNumber);
+  }, [record, setText]);
   const handOpen = byHand || Boolean(carried);
   const { rows, parsed, ready, reading, busy, held } = byNumber;
   const addedSome = rows?.some((r) => r.state === "added") ?? false;

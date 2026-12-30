@@ -22,22 +22,22 @@
  */
 import { v } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, query, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SEND_SPACING_MS } from "./lib/emailLimits";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startedReply, type SignUpReply } from "./lib/ownAddress";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { recordError } from "./lib/errorRecording";
-import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
-import { BUDGETS, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
+import { BUDGETS, CONFIRMATION_COOLDOWN_MS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { MS_PER_HOUR, easternDay } from "./lib/time";
 import { ISO_MONTH_RE, monthYear } from "./lib/months";
@@ -57,6 +57,7 @@ import {
   MONTH_ENDS, monthMail, monthTarget,
   telegramMonthOpen,
 } from "./lib/monthAlerts";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { FOLLOW_PUSH_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("MonthAlerts");
@@ -144,9 +145,11 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain, which already passed the per-IP limit and the pool's room. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
-  returns: v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
-  handler: async (ctx, args) => {
+  returns: v.object({ ok: v.boolean(), message: v.string(), started: v.optional(v.boolean()), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const target = monthTarget(args.form);
     if (target && !target.open) return { ok: false, message: target.closed };
     const email = args.email.trim().toLowerCase();
@@ -155,11 +158,8 @@ export const subscribe = internalMutation({
     const refusal = monthFollowRefusal(args.form, args.month, placeOf(await stateOf(ctx, args.form)), easternDay().slice(0, 7));
     if (refusal) return { ok: false, message: refusal };
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "month_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-    }
+    const limited = await overSignUpLimit(ctx, "month_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
     const existing = await ctx.db
       .query("monthAlerts")
       .withIndex("by_email_form", (q) => q.eq("email", email).eq("form", args.form))
@@ -169,6 +169,16 @@ export const subscribe = internalMutation({
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(MAX_FOLLOWS_PER_ADDRESS + 1);
     const now = Date.now();
+    // The owner of the inbox, signed in: staged and confirmed here, this follow alone.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      if (!existing && forThisAddress.length >= MAX_FOLLOWS_PER_ADDRESS) {
+        return { ok: false, message: `One address can follow ${MAX_FOLLOWS_PER_ADDRESS} months, and yours already does. Stop one to follow this.` };
+      }
+      const id = existing?._id ?? (await ctx.db.insert("monthAlerts", { email, form: args.form, month: args.month, createdAt: now, source: args.source }));
+      await ctx.db.patch(id, { pendingMonth: args.month });
+      await confirmRows(ctx, [(await ctx.db.get(id)) as Doc<"monthAlerts">]);
+      return startedReply(`We'll email ${email} when your month is reached.`);
+    }
     const lastSent = forThisAddress.reduce((a, r) => Math.max(a, r.lastConfirmationSentAt ?? 0), 0);
     if (lastSent > 0 && now - lastSent < CONFIRMATION_COOLDOWN_MS) {
       const followed = existing !== null && existing.pendingMonth === undefined && existing.confirmedAt !== undefined
@@ -321,6 +331,36 @@ export const sendConfirmation = internalAction({
 
 const followValidator = v.object({ form: v.string(), month: v.string(), reached: v.union(v.string(), v.null()) });
 
+/** Confirm what's staged on these rows: what a click does, and what an account's own proved request does at once. */
+async function confirmRows(ctx: MutationCtx, all: Doc<"monthAlerts">[]) {
+  const confirmed: { form: string; month: string; reached: string | null }[] = [];
+  const active: { form: string; month: string; reached: string | null }[] = [];
+  const now = Date.now();
+  for (const row of all) {
+    if (row.pendingMonth === undefined) {
+      if (isLive(row)) active.push({ form: row.form, month: row.month, reached: null });
+      continue;
+    }
+    // One link confirms every month an address asked for; a kind whose switch is off waits, whatever the link says.
+    if (!monthTarget(row.form)?.open) continue;
+    const reached = (await stateOf(ctx, row.form))?.reached ?? null;
+    const answered = isReached(row.pendingMonth, reached);
+    await ctx.db.patch(row._id, {
+      confirmedAt: row.confirmedAt ?? now,
+      month: row.pendingMonth,
+      pendingMonth: undefined,
+      confirmationOwed: undefined,
+      unsubscribedAt: undefined,
+      sendingAt: undefined,
+      answeredAt: answered ? now : undefined,
+      answeredMonth: answered ? (reached ?? undefined) : undefined,
+    });
+    await recordConsentAtConfirm(ctx, row.email);
+    confirmed.push({ form: row.form, month: row.pendingMonth, reached: answered ? reached : null });
+  }
+  return { confirmed, active };
+}
+
 /**
  * The confirm page's POST: every staged month of the address made live. A month USCIS has already reached is the
  * page's own answer, never news: that follow is answered at once, and the page says so instead of an email.
@@ -332,31 +372,7 @@ export const confirmByToken = internalMutation({
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "month-confirm");
     if (!email) return null;
     const all = await ctx.db.query("monthAlerts").withIndex("by_email", (q) => q.eq("email", email)).take(MAX_FOLLOWS_PER_ADDRESS);
-    const confirmed: { form: string; month: string; reached: string | null }[] = [];
-    const active: { form: string; month: string; reached: string | null }[] = [];
-    const now = Date.now();
-    for (const row of all) {
-      if (row.pendingMonth === undefined) {
-        if (isLive(row)) active.push({ form: row.form, month: row.month, reached: null });
-        continue;
-      }
-      // One link confirms every month an address asked for; a kind whose switch is off waits, whatever the link says.
-      if (!monthTarget(row.form)?.open) continue;
-      const reached = (await stateOf(ctx, row.form))?.reached ?? null;
-      const answered = isReached(row.pendingMonth, reached);
-      await ctx.db.patch(row._id, {
-        confirmedAt: row.confirmedAt ?? now,
-        month: row.pendingMonth,
-        pendingMonth: undefined,
-        confirmationOwed: undefined,
-        unsubscribedAt: undefined,
-        sendingAt: undefined,
-        answeredAt: answered ? now : undefined,
-        answeredMonth: answered ? (reached ?? undefined) : undefined,
-      });
-      await recordConsentAtConfirm(ctx, row.email);
-      confirmed.push({ form: row.form, month: row.pendingMonth, reached: answered ? reached : null });
-    }
+    const { confirmed, active } = await confirmRows(ctx, all);
     if (confirmed.length === 0) return active.length > 0 ? { email, follows: active, already: true } : null;
     return { email, follows: confirmed };
   },

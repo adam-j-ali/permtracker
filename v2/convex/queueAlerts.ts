@@ -83,12 +83,12 @@ import {
 import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
-import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor } from "./lib/newsConsent";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
+import { queueConfirmedWords } from "./lib/queueAlertPages";
 import { createLogger } from "./lib/logging";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
-import { CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
+import { CONFIRMATION_COOLDOWN_MS, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
 import { scaled } from "./lib/emailAllowance";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
@@ -98,6 +98,7 @@ import { queueReachedLines, queueReachedSubject } from "./lib/queueReachedWords"
 import type { Scheduler } from "convex/server";
 import { QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
 import { easternDay } from "./lib/time";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("QueueAlerts");
 
@@ -193,17 +194,21 @@ export const subscribe = internalMutation({
      * both are skipped. Every per-address check still runs.
      */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     /** True only when a rate limit refused the request, so the HTTP layer can
      *  answer 429 for throttling and 400 for a malformed field. */
     throttled: v.optional(v.boolean()),
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
 
     // Shape checks first: they are free, and rejecting here costs an attacker
@@ -215,21 +220,9 @@ export const subscribe = internalMutation({
       return { ok: false, message: "Pick the month your case was filed." };
     }
 
-    // Per-caller limit. Skipped for "unknown" rather than bucketing every
-    // unresolvable caller together, which would let one script lock out all of
-    // them at once — the same reasoning as authRateLimit's fail-open.
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(
-        ctx,
-        ip,
-        "queue_subscribe_ip",
-        SUBSCRIBE_IP_LIMIT,
-      );
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
-    }
+    const own = await ownProvedAccount(ctx, email, args.accountUserId);
+    const limited = await overSignUpLimit(ctx, "queue_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
 
     // One row per (address, queue). The by_email index cuts to this address's
     // rows (a handful at most); the queue match happens in JS because the
@@ -250,6 +243,18 @@ export const subscribe = internalMutation({
     // while sending nothing, and the caller's retry is then swallowed by this
     // very cooldown and answered "check your inbox" for an email that never
     // went out.
+    if (own) {
+      // The owner of the inbox, signed in: the row is written and confirmed here, this queue's alone.
+      const id =
+        existing?._id ??
+        (await ctx.db.insert("dolQueueAlerts", { email, filingMonth: args.filingMonth, queue, role: args.role, createdAt: now, source: args.source }));
+      await ctx.db.patch(id, { pendingFilingMonth: args.filingMonth });
+      const row = await ctx.db.get(id);
+      const done = await confirmRows(ctx, [row as Doc<"dolQueueAlerts">]);
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(queueConfirmedWords(queue, args.filingMonth, done?.alreadyReached ?? false));
+    }
+
     if (existing) {
       const withinCooldown =
         existing.lastConfirmationSentAt !== undefined &&
@@ -488,6 +493,87 @@ async function rowsForToken(
   return rows;
 }
 
+/** Confirm the given rows: what a click does, and what an account's own proved request does at once. */
+async function confirmRows(ctx: MutationCtx, rows: Doc<"dolQueueAlerts">[]) {
+  const latest = await ctx.db
+    .query("dolProcessingTimes")
+    .withIndex("by_fetched")
+    .order("desc")
+    .first();
+
+  // One address can now hold one row per queue (PERM, PWD OEWS, PWD
+  // non-OEWS). A confirm click proves inbox access for the address, so it
+  // confirms every row that is confirmable - exactly as the case-alert
+  // confirm covers every staged case for the address.
+  let primary: { email: string; filingMonth: string; alreadyReached: boolean; queue: DolQueue } | null =
+    null;
+  const queuesToNotify = new Set<DolQueue>();
+
+  for (const row of rows) {
+    // A confirm token never expires and is replayable by anyone who can
+    // read the original email, including a corporate link scanner. So it
+    // cannot be treated as a fresh act of consent: once someone has opted
+    // out, replaying an older confirm link must NOT put them back on the
+    // list. Only a new subscribe request (which stages a pending month) can.
+    if (row.unsubscribedAt !== undefined && row.pendingFilingMonth === undefined) {
+      continue;
+    }
+
+    // Reset the send ONLY when the month genuinely moved. `subscribe`
+    // stages `pendingFilingMonth` on every request including a re-submit of
+    // the month already on file, so a truthiness check here cleared
+    // `notifiedAt` for an unchanged month, put the row back in the sweep,
+    // and mailed a second "one alert per subscriber, ever".
+    const monthChanged =
+      row.pendingFilingMonth !== undefined &&
+      row.pendingFilingMonth !== row.filingMonth;
+    const filingMonth = row.pendingFilingMonth ?? row.filingMonth;
+    const queue: DolQueue = row.queue ?? "perm";
+
+    await ctx.db.patch(row._id, {
+      confirmedAt: row.confirmedAt ?? Date.now(),
+      filingMonth,
+      pendingFilingMonth: undefined,
+      unsubscribedAt: undefined,
+      ...(monthChanged ? { notifiedAt: undefined } : {}),
+    });
+    await recordConsentAtConfirm(ctx, row.email);
+
+    // Most signups name a month the queue has ALREADY passed: the form
+    // offers every month back to 2020 and the frontier sits inside that
+    // range. Without this they would wait for the next DOL publication
+    // (realistically a month) to be told about something that was already
+    // true when they signed up.
+    const frontier = latest ? frontierFor(queue, latest) : null;
+    const alreadyReached =
+      frontier !== null &&
+      filingMonth <= frontier &&
+      (monthChanged || !row.notifiedAt);
+    if (alreadyReached) queuesToNotify.add(queue);
+
+    // The page renders one month; rows are rare enough that the row this
+    // click most plausibly came from (a staged change, else the first
+    // confirmable) is the honest one to show.
+    if (primary === null || monthChanged) {
+      primary = { email: row.email, filingMonth, alreadyReached, queue };
+    }
+  }
+
+  if (latest) {
+    for (const queue of queuesToNotify) {
+      const frontier = frontierFor(queue, latest);
+      if (frontier !== null) {
+        await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, {
+          frontier,
+          asOf: latest.permAsOf,
+          queue,
+        });
+      }
+    }
+  }
+  return primary;
+}
+
 export const confirmByToken = internalMutation({
   args: { token: v.string() },
   returns: v.union(
@@ -503,85 +589,9 @@ export const confirmByToken = internalMutation({
     const rows = await rowsForToken(ctx, args.token, "queue-confirm");
     if (rows.length === 0) return null;
 
-    const latest = await ctx.db
-      .query("dolProcessingTimes")
-      .withIndex("by_fetched")
-      .order("desc")
-      .first();
-
-    // One address can now hold one row per queue (PERM, PWD OEWS, PWD
-    // non-OEWS). A confirm click proves inbox access for the address, so it
-    // confirms every row that is confirmable - exactly as the case-alert
-    // confirm covers every staged case for the address.
-    let primary: { email: string; filingMonth: string; alreadyReached: boolean; queue: DolQueue } | null =
-      null;
-    const queuesToNotify = new Set<DolQueue>();
-
-    for (const row of rows) {
-      // A confirm token never expires and is replayable by anyone who can
-      // read the original email, including a corporate link scanner. So it
-      // cannot be treated as a fresh act of consent: once someone has opted
-      // out, replaying an older confirm link must NOT put them back on the
-      // list. Only a new subscribe request (which stages a pending month) can.
-      if (row.unsubscribedAt !== undefined && row.pendingFilingMonth === undefined) {
-        continue;
-      }
-
-      // Reset the send ONLY when the month genuinely moved. `subscribe`
-      // stages `pendingFilingMonth` on every request including a re-submit of
-      // the month already on file, so a truthiness check here cleared
-      // `notifiedAt` for an unchanged month, put the row back in the sweep,
-      // and mailed a second "one alert per subscriber, ever".
-      const monthChanged =
-        row.pendingFilingMonth !== undefined &&
-        row.pendingFilingMonth !== row.filingMonth;
-      const filingMonth = row.pendingFilingMonth ?? row.filingMonth;
-      const queue: DolQueue = row.queue ?? "perm";
-
-      await ctx.db.patch(row._id, {
-        confirmedAt: row.confirmedAt ?? Date.now(),
-        filingMonth,
-        pendingFilingMonth: undefined,
-        unsubscribedAt: undefined,
-        ...(monthChanged ? { notifiedAt: undefined } : {}),
-      });
-      await recordConsentAtConfirm(ctx, row.email);
-
-      // Most signups name a month the queue has ALREADY passed: the form
-      // offers every month back to 2020 and the frontier sits inside that
-      // range. Without this they would wait for the next DOL publication
-      // (realistically a month) to be told about something that was already
-      // true when they signed up.
-      const frontier = latest ? frontierFor(queue, latest) : null;
-      const alreadyReached =
-        frontier !== null &&
-        filingMonth <= frontier &&
-        (monthChanged || !row.notifiedAt);
-      if (alreadyReached) queuesToNotify.add(queue);
-
-      // The page renders one month; rows are rare enough that the row this
-      // click most plausibly came from (a staged change, else the first
-      // confirmable) is the honest one to show.
-      if (primary === null || monthChanged) {
-        primary = { email: row.email, filingMonth, alreadyReached, queue };
-      }
-    }
-
-    if (latest) {
-      for (const queue of queuesToNotify) {
-        const frontier = frontierFor(queue, latest);
-        if (frontier !== null) {
-          await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, {
-            frontier,
-            asOf: latest.permAsOf,
-            queue,
-          });
-        }
-      }
-      // Confirming any alert also confirms a pending product-news opt-in for
-      // the address: the confirmation email named both, and the click proves
-      // the same inbox for both.
-    }
+    const primary = await confirmRows(ctx, rows);
+    // Confirming any alert also confirms a pending product-news opt-in for the address: the confirmation email
+    // named both, and the click proves the same inbox for both.
     if (primary) {
       await ctx.runMutation(internal.emailPrefs.confirmNewsForEmail, {
         email: primary.email,

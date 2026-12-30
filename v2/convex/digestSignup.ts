@@ -23,17 +23,17 @@ import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { ReactElement } from "react";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
-import { CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT } from "./lib/alertBudgets";
+import { CONFIRMATION_COOLDOWN_MS } from "./lib/alertBudgets";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { recordError } from "./lib/errorRecording";
-import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsletterFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
+import { overSignUpLimit } from "./lib/signUpLimit";
 
 const log = createLogger("DigestSignup");
 
@@ -53,25 +53,30 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain when it replays a request a full pool held back. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     throttled: v.optional(v.boolean()),
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };
     }
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(ctx, ip, "digest_subscribe_ip", SUBSCRIBE_IP_LIMIT);
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
+    const limited = await overSignUpLimit(ctx, "digest_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
+    // The owner of the inbox, signed in: on the list now.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      await startTicked(ctx, email, { newsletter: true }, args.source ?? "digest-form");
+      return startedReply(`You're on the weekly digest. We'll send it to ${email}.`);
     }
 
     const existing = await ctx.db

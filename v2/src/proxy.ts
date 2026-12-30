@@ -153,6 +153,8 @@ export const config = {
     "/api/case-documents/:path*",
     // The public lookup boxes read the signed-in person's own numbers here, so the session is refreshed first.
     "/api/my-numbers",
+    // A follow form reads the account's proved address and sends its follow with the session here.
+    "/api/follow",
     // Settings reads where the account's own numbers stand here, with the signed-in session.
     "/api/account-numbers",
     // An H-1B or H-2 case page reads its employer's record here with the signed-in session.

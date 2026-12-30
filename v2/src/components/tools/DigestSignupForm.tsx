@@ -4,9 +4,10 @@ import { useId, useState } from "react";
 
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
-import { isQueued } from "@/lib/alertReply";
+import { replyKind, type ReplyKind } from "@/lib/alertReply";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { formText } from "@/lib/forms/formText";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
-  | { kind: "done"; message: string; queued: boolean }
+  | { kind: "done"; message: string; reply: ReplyKind }
   | { kind: "refused"; message: string };
 
 export function DigestSignupForm({ source = "alerts-page", className }: { source?: string; className?: string }) {
@@ -35,15 +36,11 @@ export function DigestSignupForm({ source = "alerts-page", className }: { source
     setEmail(address);
     setState({ kind: "sending" });
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, source }),
-      });
+      const res = await postFollow("/digest/subscribe", { email: address, source });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
       const message =
         body?.message || "That didn't go through. Try again in a moment, or check the case on DOL's own status page.";
-      setState(res.ok ? { kind: "done", message, queued: isQueued(body) } : { kind: "refused", message });
+      setState(res.ok ? { kind: "done", message, reply: replyKind(body) } : { kind: "refused", message });
       trackAlertSignup("digest", res.ok ? "accepted" : "refused", { source, status: res.status });
     } catch {
       trackAlertSignup("digest", "error", { source });
@@ -51,7 +48,7 @@ export function DigestSignupForm({ source = "alerts-page", className }: { source
     }
   }
 
-  if (state.kind === "done") return <AlertDone message={state.message} queued={state.queued} email={email} onFix={() => setState({ kind: "idle" })} className={className} />;
+  if (state.kind === "done") return <AlertDone message={state.message} kind={state.reply} email={email} onFix={() => setState({ kind: "idle" })} className={className} />;
 
   return (
     <form method="post" onSubmit={submit} className={cn("print:hidden", className)}>

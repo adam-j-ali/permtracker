@@ -36,10 +36,12 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startTicked, startedReply, type SignUpReply } from "./lib/ownAddress";
+import { turnOnLine } from "./lib/bulletinTurnOn";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { bulletinNextSteps, nextStepsText } from "./lib/alertNextSteps";
 import { dropQueued } from "./lib/alertOutboxStore";
-import { BUDGETS, noteRefusal, windowFor, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
+import { BUDGETS, noteRefusal, windowFor, CONFIRMATION_COOLDOWN_MS, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
 import { scaled } from "./lib/emailAllowance";
 import { monthLabel } from "./lib/newsletterCompose";
 import { SITE_URL, actionUrl } from "./lib/links";
@@ -62,7 +64,6 @@ import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { createLogger } from "./lib/logging";
-import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
@@ -70,6 +71,7 @@ import { bulletinChangeLines, cutoffInWords, cutoffWay } from "./lib/alertChange
 import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { bulletinDateProblem, bulletinStopped, ownDateVerdict } from "./lib/bulletinDate";
 import { easternDay } from "./lib/time";
+import { overSignUpLimit } from "./lib/signUpLimit";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("BulletinAlerts");
@@ -130,15 +132,19 @@ export const subscribe = internalMutation({
      * both are skipped. Every per-address check still runs.
      */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     throttled: v.optional(v.boolean()),
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
   }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<SignUpReply> => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };
@@ -149,17 +155,14 @@ export const subscribe = internalMutation({
       if (problem) return { ok: false, message: problem };
     }
 
-    const ip = args.ip?.trim();
-    if (ip && ip !== "unknown" && !args.fromQueue) {
-      const perIp = await checkAndRecordRateLimit(
-        ctx,
-        ip,
-        "bulletin_subscribe_ip",
-        SUBSCRIBE_IP_LIMIT,
-      );
-      if (!perIp.allowed) {
-        return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
-      }
+    const limited = await overSignUpLimit(ctx, "bulletin_subscribe_ip", { email, ip: args.ip, fromQueue: args.fromQueue });
+    if (limited) return limited;
+
+    // The owner of the inbox, signed in: the line is on now.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      await turnOnLine(ctx, email, { category: args.category, country: args.country, chart: args.chart }, args.source ?? "bulletin-form", Date.now(), priorityDate);
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(`We'll email ${email} when the ${cutoffName(args.chart)} for ${seriesLabel(args.category, args.country)} moves.`);
     }
 
     const existing = await ctx.db

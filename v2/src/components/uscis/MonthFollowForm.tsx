@@ -22,7 +22,7 @@ import { SelectInput } from "@/components/forms/SelectInput";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { AlertDone, AlertSend } from "@/components/alerts/AlertParts";
 import { MonthAnswer } from "@/components/alerts/MonthAnswer";
 import { Choices } from "@/components/alerts/Choices";
@@ -33,6 +33,7 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import type { MonthFollowChoice } from "@/lib/monthFollow";
 
 /** The form's words where the month isn't a USCIS form's (a consulate's month). */
@@ -79,7 +80,7 @@ function MonthFollow({
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [queued, setQueued] = useState(false);
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   const asked = useUrlSearchParams().get(FILED_PARAM) ?? pageMonth;
   const [followed, setFollowed] = useState<string | null>(null);
@@ -114,13 +115,9 @@ function MonthFollow({
     setStatus("sending");
     setMessage("");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, form: picked!.form, month, source }),
-      });
+      const res = await postFollow("/month-alert/subscribe", { email: address, form: picked!.form, month, source });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
-      setQueued(isQueued(body));
+      setReply(replyKind(body));
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       setStatus(res.ok && body?.ok ? "done" : "error");
       trackAlertSignup("month", res.ok && body?.ok ? "accepted" : "refused", { source, status: res.status, form: picked!.form });
@@ -134,8 +131,8 @@ function MonthFollow({
   if (status === "done") {
     return (
       <div className={className}>
-        <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
+        <p className="font-heading text-lg font-bold">{replyHeading(reply)}</p>{" "}
+        <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }
