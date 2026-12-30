@@ -12,7 +12,7 @@ as the pages read them, so Convex finds the month USCIS has reached by the pages
     python3 scripts/block_update.py <written.json> --blocks --check-pages  # an asked block's own load (Dec 14 2026)
 
 The estimate (sample-figures.json) covers the online blocks. A paper block (Nov 29 2026) is counted from the cases the
-load just stored ('uscis_sample_block_mix'), until the estimate reaches paper numbers too. If that read fails the
+load just stored (uscis_sample_block_rows, kind 'mix'), until the estimate reaches paper numbers too. If that read fails the
 online blocks still go and the run ends red.
 """
 from __future__ import annotations
@@ -147,10 +147,10 @@ def month_body(figures: dict) -> dict | None:
 
 
 def read_mix() -> dict:
-    """The stored mix's blocks, as the load just wrote them; raises when it can't be read."""
-    from lib_db import Database, read_doc
-    doc = read_doc(Database(), "uscis_sample_block_mix") or {}
-    return doc.get("by_block") or {}
+    """Every block's counts by form, as the load just wrote them; raises when they can't be read."""
+    from lib_db import Database, query_rows
+    got = query_rows(Database(), "SELECT block, json FROM uscis_sample_block_rows WHERE kind = 'mix'")
+    return {str(block): json.loads(counts) for block, counts in got}
 
 
 def read_approvals(as_of: str) -> dict:

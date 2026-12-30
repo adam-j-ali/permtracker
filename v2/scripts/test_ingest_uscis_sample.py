@@ -175,8 +175,10 @@ def test_load_one_commit():
                   f"a load writes its cases in one transaction a request ({len(writes)} requests)")
             check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases")) == 1200, "every case is written")
             doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_block_mix'") or "{}")
-            check(doc.get("as_of") == "2026-11-25" and doc.get("by_block", {}).get("IOE00000") == {"I-765": [["waiting", "Case Was Received", 1200]]},
-                  f"the load saves each block's counts for its card: {str(doc)[:120]}")
+            row = db.scalar("SELECT json FROM uscis_sample_block_rows WHERE kind = 'mix' AND block = 'IOE00000'")
+            check(json.loads(row or "{}") == {"I-765": [["waiting", "Case Was Received", 1200]]},
+                  f"the load saves each block's counts for its card in the block's own row: {str(row)[:120]}")
+            check(doc.get("as_of") == "2026-11-25" and "by_block" not in doc, f"their document holds the day alone: {str(doc)[:120]}")
             paper = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_paper_blocks'") or "{}")
             online = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_blocks'") or "{}")
             check(paper.get("by_block") == {"EAC359021": {"_draws": 40}} and list(online.get("by_block", {})) == ["IOE00000"],
