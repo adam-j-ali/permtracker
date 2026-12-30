@@ -30,6 +30,7 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { pastTheEdge } from "./lib_phone_checks.mjs";
+import { sendAuditKeyOnCheckedRoutes } from "./lib_audit_routes.mjs";
 import { install } from "./lib_touch_checks.mjs";
 
 const argv = process.argv.slice(2);
@@ -565,6 +566,8 @@ try {
     ...(ENGINE === "firefox" ? {} : { isMobile: true, deviceScaleFactor: 2 }),
     ...(SIGNED_IN ? { storageState: SIGNED_IN } : {}),
   });
+  // The pages and data routes behind Cloudflare's browser check get the audit key, so they're walked as a person sees them.
+  await sendAuditKeyOnCheckedRoutes(context, base);
   const queue = [...paths];
   // The pages left when the browser or the server goes are named at the end, never counted as looked at.
   const stop = (why, path) => {

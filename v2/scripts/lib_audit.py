@@ -13,6 +13,7 @@ import os
 import pathlib
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -64,7 +65,28 @@ def pace(url: str) -> None:
         time.sleep(slot - now)
 
 
+# A refusal from the front door: 429 (too many from this address) or 503 (the whole app has all the requests it
+# takes at once, which the audit key doesn't skip). It says nothing about the page, so it's asked again after the
+# wait it names, up to BUSY_TRIES times in all.
+BUSY_CODES = (429, 503)
+BUSY_TRIES = 4
+BUSY_WAIT_S = 15.0  # when the answer names no Retry-After
+
+
+def _wait_named(e: urllib.error.HTTPError) -> float:
+    try:
+        return min(float(e.headers.get("Retry-After", "")), 60.0)
+    except ValueError:
+        return BUSY_WAIT_S
+
+
 def audit_urlopen(req: urllib.request.Request, timeout: float):
-    """urllib's urlopen, paced for a remote site."""
-    pace(req.full_url)
-    return urllib.request.urlopen(req, timeout=timeout)
+    """urllib's urlopen, paced for a remote site, and patient with a busy one."""
+    for attempt in range(1, BUSY_TRIES + 1):
+        pace(req.full_url)
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code not in BUSY_CODES or attempt == BUSY_TRIES:
+                raise
+            time.sleep(_wait_named(e))
