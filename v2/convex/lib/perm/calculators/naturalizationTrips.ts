@@ -64,6 +64,9 @@ export const PRESUMED_BREAK_AFTER_DAYS = 180;
 /** This many days abroad on one trip break continuous residence. */
 export const BREAK_AT_DAYS = 365;
 
+/** What two February 29ths moving in or out of the period can add to a skip. */
+const LEAP_SLACK_DAYS = 3;
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const iso = (d: Date) => format(d, 'yyyy-MM-dd');
 const later = (a: string, b: string) => (a > b ? a : b);
@@ -116,15 +119,20 @@ export function n400TripsCheck(input: { path: NaturalizationPath; filingOn: stri
 /**
  * The first filing day from `from` on, with no trips but the ones listed, on which the count is met: enough days in the
  * US and no trip that breaks residence. `unpresumed` asks also that no trip is left raising the presumption. Each day
- * is put to n400TripsCheck itself. Past the last return plus the whole period nothing listed counts, so a day exists.
+ * tried is put to n400TripsCheck itself. Past the last return plus the whole period nothing listed counts, so a day
+ * exists. A day later, at most one more day is in the US and a trip has at most one day less inside the period, so after
+ * a day that fails, the days still short (or a trip's days over its limit) can be skipped, less a slack for leap days.
  */
 export function n400FirstFilingDay(input: { path: NaturalizationPath; from: string; trips: readonly Trip[]; unpresumed?: boolean }): string {
   let day = realDay('from', input.from);
+  const clear = (v: TripVerdict) => v !== 'breaks' && (!input.unpresumed || v !== 'presumed');
+  /** The most days of one trip that can stay inside the period. */
+  const limit = input.unpresumed ? PRESUMED_BREAK_AFTER_DAYS : BREAK_AT_DAYS - 1;
   for (;;) {
     const r = n400TripsCheck({ path: input.path, filingOn: day, trips: input.trips });
-    const clear = (v: TripVerdict) => v !== 'breaks' && (!input.unpresumed || v !== 'presumed');
     if (r.presenceMet && r.trips.every((t) => clear(t.verdict))) return day;
-    day = nextDay(day);
+    const short = Math.max(r.needDays - r.presentDays, ...r.trips.map((t) => (clear(t.verdict) ? 0 : t.inPeriod - limit)));
+    day = iso(addDays(parseISO(day), Math.max(1, short - LEAP_SLACK_DAYS)));
   }
 }
 
@@ -132,6 +140,7 @@ export function n400FirstFilingDay(input: { path: NaturalizationPath; from: stri
  * The first day to file again after a trip that broke residence: four years and one day after the return, two years and
  * one day on the three-year path (8 CFR 316.5(c)(1)(ii)). A leap year inside the last year of it can leave 365 days of
  * the trip in the period on that day, which the Policy Manual still counts as a break, so the later day is given.
+ * The loop starts with at most 365 days of the trip in the period, so it steps once at most and needs no skip.
  */
 export function n400RefileDay(path: NaturalizationPath, trip: Trip): string {
   let day = nextDay(iso(anniversary(parseISO(trip.returned), NATURALIZATION_RESIDENCE_YEARS[path] - 1).at));

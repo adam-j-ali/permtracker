@@ -919,8 +919,8 @@ AUTONOMOUS: No confirmation needed.`,
     uscisProcessingTimes: {
       description: chatRecordWords.uscisProcessingTimes,
       inputSchema: UscisProcessingTimesInputSchema,
-      execute: async ({ form, office, visa }: { form?: string; office?: string; visa?: string }) =>
-        publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null, visa: visa ?? null })),
+      execute: async ({ form, office, visa, zip, state }: { form?: string; office?: string; visa?: string; zip?: string; state?: string }) =>
+        publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null, visa: visa ?? null, zip: zip ?? null, state: state ?? null })),
     },
 
     lcaWages: {

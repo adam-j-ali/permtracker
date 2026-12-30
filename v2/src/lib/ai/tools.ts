@@ -1635,6 +1635,8 @@ export const UscisProcessingTimesInputSchema = z.object({
     .optional()
     .describe('The code USCIS posts an office\'s times under, like NBC or SCD. Never guess one: for a field office by its name, use timesAtPlace. With it, each time\'s history since March 2022 comes too.'),
   visa: z.string().max(20).optional().describe('One visa class\'s rows: o1, l1, e2, tn, p1, r1, student, b2 or reentry.'),
+  zip: z.string().max(10).optional().describe('Their ZIP code: the offices that serve it.'),
+  state: z.string().max(2).optional().describe('A state\'s two letters: the offices that serve it.'),
 });
 export const LcaWagesInputSchema = z.object({
   soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),

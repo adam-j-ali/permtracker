@@ -338,6 +338,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/uscisDecisions.test.ts",
   // Added 2026-12-02. Mocks ../client and server-only for the LCA months' parser.
   "src/lib/db/__tests__/lcaDecidedMonths.test.ts",
+  // Added 2026-12-29. Switches the receipt lookup on for the whole list of the site's parts.
+  "src/lib/__tests__/reach-coverage.test.ts",
   // Added 2026-11-23. Mocks ../client and sets per-test answers.
   "src/lib/db/__tests__/wageDeterminations.test.ts",
   "src/lib/db/__tests__/caseWageContext.test.ts",

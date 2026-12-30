@@ -19,7 +19,7 @@
  */
 
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
-export const VERSION = "0.10.0";
+export const VERSION = "0.11.0";
 
 /** What `health()` answers. */
 export interface Health {
@@ -710,8 +710,8 @@ export class PermTracker {
   }
 
   /** USCIS's posted processing times: every form unless `form`, every office unless `office` (with one, each time's history). */
-  processingTimes(by: { form?: string; office?: string; visa?: string } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/uscis/processing-times", { form: by.form, office: by.office, visa: by.visa });
+  processingTimes(by: { form?: string; office?: string; visa?: string; zip?: string; state?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/processing-times", { form: by.form, office: by.office, visa: by.visa, zip: by.zip, state: by.state });
   }
 
   /** The N-400 at each field office, or one; with a filing month (YYYY-MM), when everyone who filed then is likely decided. */
@@ -767,7 +767,7 @@ export class PermTracker {
 
   /**
    * A filing date or deadline from your own dates, by the site's calculator rules: "perm_filing", "pwd_validity",
-   * "perm_audit", "uscis_rfe", "cap_gap", "i751_window", "green_card_renewal", "citizenship_early_filing",
+   * "perm_audit", "uscis_rfe", "cap_gap", "i751_window", "green_card_renewal", "citizenship_early_filing", "citizenship_trips",
    * "work_permit_extension", "annual_asylum_fee" or "cspa_age". `dates` takes that calculation's parameters, such as
    * { determined: "2026-03-10" }. cspa_age takes a date of birth, so its dates go in a POST's body, never the address.
    * A calculated estimate, not legal advice.
