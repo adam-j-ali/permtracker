@@ -12,6 +12,11 @@ import {
   greenCardRenewalWindow,
   i751FilingWindow,
   n400EarliestFiling,
+  n400FirstFilingDay,
+  n400RefileDay,
+  overlappingTrips,
+  n400TripsCheck,
+  type Trip,
   RFE_MAX_RESPONSE_DAYS,
   rfeResponseDeadline,
   type BulletinMonth,
@@ -29,6 +34,7 @@ import {
   GREEN_CARD_RENEWAL_RULES,
   I751_RULES,
   N400_RULES,
+  N400_TRIP_RULES,
   PERM_FILING_RULES,
   PWD_VALIDITY_RULES,
   RFI_RULES,
@@ -115,6 +121,23 @@ const on = (label: string, date: string, detail: string | null = null): DatedDay
 
 /** Whether a calculation reads the visa bulletin archive, so the caller reads it first. */
 export const needsBulletins = (calculation: string) => calculation === "cspa_age";
+
+/** "2024-01-05:2024-03-01,2025-02-01:2025-02-20": each trip's day left and day back. */
+function readTrips(sent: string): Trip[] {
+  const trips = sent
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((t) => {
+      const [left = "", returned = "", extra] = t.split(":");
+      if (extra !== undefined || !isValidISODate(left) || !isValidISODate(returned) || returned < left) {
+        throw new Unreadable("Send trips as day left:day back, comma-separated, each YYYY-MM-DD with the return not before the departure.");
+      }
+      return { left, returned };
+    });
+  if (overlappingTrips(trips)) throw new Unreadable("Two of those trips overlap. Check the dates.");
+  return trips;
+}
 
 /** A value that's a real day or the one word that says there's none; anything else is refused, naming it. */
 function dayOr(a: Asked, name: string, what: string, none: string): string | null {
@@ -276,6 +299,40 @@ export const DATE_CALCULATIONS = {
         ],
         summary: null,
         warnings: r.leapDay ? ["A February 29 anniversary fell in a year without one and was counted on March 1."] : [],
+      };
+    },
+  },
+  citizenship_trips: {
+    path: "/tools/n400-physical-presence",
+    rules: N400_TRIP_RULES,
+    source: "Worked out from the dates sent, by INA 316(a) and 319(a) and the USCIS Policy Manual, Volume 12",
+    takes: ["filingOn", "basis", "trips"],
+    work: (a) => {
+      const basis = a.text("basis");
+      if (basis !== "five_years" && basis !== "married_three_years") {
+        throw new Unreadable("Send basis: five_years, or married_three_years for the three-year rule through a U.S. citizen spouse.");
+      }
+      const path = basis === "married_three_years" ? "three" : "five";
+      const filingOn = a.day("filingOn", "the day you'll file the N-400");
+      const trips = readTrips(a.text("trips"));
+      const r = n400TripsCheck({ path, filingOn, trips });
+      const broken = r.trips.filter((t) => t.verdict === "breaks");
+      const presumed = r.trips.filter((t) => t.verdict === "presumed");
+      const clear = r.presenceMet && !broken.length;
+      return {
+        dates: [
+          on("The period starts", r.periodStart, `${r.presentDays} days in the US of the ${r.needDays} needed; ${r.daysAbroad} days abroad.`),
+          ...(clear && !presumed.length ? [] : [on("First day your trips allow, with no more of them", n400FirstFilingDay({ path, from: filingOn, trips, unpresumed: true }))]),
+          ...broken.map((t) => on("First day to file again after a break", n400RefileDay(path, t), `The trip from ${long(t.left)} to ${long(t.returned)} breaks continuous residence.`)),
+        ],
+        summary: broken.length
+          ? "A trip of a year or more breaks your residence."
+          : !r.presenceMet
+            ? "Not enough days in the US yet."
+            : presumed.length
+              ? "Enough days, and a long trip to explain."
+              : "Enough days, and no trip over 180 days.",
+        warnings: presumed.map((t) => `The trip from ${long(t.left)} to ${long(t.returned)} is over 180 days, so USCIS presumes it broke your residence unless you show it didn't.`),
       };
     },
   },

@@ -36,6 +36,12 @@ export const N400_RULES = [
   "Physical presence is counted separately: at least 30 months (913 days) of the five years, or 18 months (548 days) of the three, in the United States. So is living 3 months in your state or USCIS district, which may fall inside the 90 days (8 CFR 334.2(b)).",
 ];
 
+export const N400_TRIP_RULES = [
+  "USCIS Policy Manual, Volume 12, Part D, Chapter 4: the day you leave and the day you come back count as days in the United States.",
+  "Policy Manual, Volume 12, Part D, Chapter 4 and Part G, Chapter 3: at least 913 days in the United States of the five years before filing, or 548 of the three on the marriage rule.",
+  "Policy Manual, Volume 12, Part D, Chapter 3: an absence over 180 days and under a year is presumed to break continuous residence, which you can overcome with evidence. A year or more breaks it unless an approved Form N-470 preserved it.",
+];
+
 export const CAP_GAP_RULES = [
   "8 CFR 214.2(f)(5)(vi)(A): an F-1 student named in a timely filed, nonfrivolous H-1B cap petition asking for a change of status keeps the status and any OPT work authorization until April 1 of that fiscal year, or the approved petition's start date if earlier.",
   "8 CFR 214.2(f)(5)(vi)(B): the extension ends on the petition's rejection, denial, revocation or withdrawal, or the change of status being denied or withdrawn.",

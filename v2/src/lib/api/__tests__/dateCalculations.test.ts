@@ -7,6 +7,9 @@ import {
   greenCardRenewalWindow,
   i751FilingWindow,
   n400EarliestFiling,
+  n400FirstFilingDay,
+  n400RefileDay,
+  n400TripsCheck,
   rfeResponseDeadline,
 } from "@convex/lib/perm";
 import { annualFeeDue } from "@/lib/asylumClock";
@@ -131,6 +134,23 @@ const CASES: Record<DateCalculationName, Case> = {
       (a) => expect(first(a)).toBe(n400EarliestFiling({ residentSince: "2024-02-29", path: "five" }).earliest),
     ],
     refused: [{ residentSince: "2022-03-10" }, "Send basis"],
+  },
+  citizenship_trips: {
+    normal: { filingOn: "2027-03-10", basis: "five_years", trips: "2025-06-01:2025-06-20" },
+    expected: () => n400TripsCheck({ path: "five", filingOn: "2027-03-10", trips: [{ left: "2025-06-01", returned: "2025-06-20" }] }).periodStart,
+    // A trip of over a year breaks residence, so the answer gives both days it can file again.
+    edge: [
+      { filingOn: "2027-03-10", basis: "married_three_years", trips: "2025-01-05:2026-02-05" },
+      (a) => {
+        const trip = { left: "2025-01-05", returned: "2026-02-05" };
+        expect(a.dates.map((d) => d.date)).toEqual(expect.arrayContaining([
+          n400RefileDay("three", trip),
+          n400FirstFilingDay({ path: "three", from: "2027-03-10", trips: [trip], unpresumed: true }),
+        ]));
+        expect(a.summary).toBe("A trip of a year or more breaks your residence.");
+      },
+    ],
+    refused: [{ filingOn: "2027-03-10", basis: "five_years", trips: "2025-06-20:2025-06-01" }, "day left:day back"],
   },
   work_permit_extension: {
     normal: ead,

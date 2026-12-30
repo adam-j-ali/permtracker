@@ -15,6 +15,9 @@ export const API_CHANGES: readonly ApiChange[] = [
     date: "2026-12-29",
     changes: [
       "/uscis/receipt-months has a new field for the I-485, monthsAheadByFiledWith: monthsAhead again for the cases filed with an I-130, with an I-140 and on their own, each from that group alone. It appears once the groups are told apart. monthsAhead is still every I-485's.",
+      "/uscis/processing-times takes zip and state for the USCIS field and asylum offices that serve a place, and with a form and no office it answers filing: the edition date and the filing fees.",
+      "/dates/citizenship_trips counts days in the US against the N-400's residence and presence rules from trips abroad. Assistants get it from calculate_date.",
+      "/consulates answers who waits at the National Visa Center (waitingList), State's own words to the court, and what it has said about second interviews for cases refused under the 75-country pause.",
     ],
   },
   {

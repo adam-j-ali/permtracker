@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional, Sequence
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated",
                   "receipt.status_changed", "receipt_block.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
@@ -304,10 +304,18 @@ class PermTracker:
         office unless office."""
         return self.get("/uscis/step-times", {"form": form, "office": office})
 
-    def processing_times(self, form: Optional[str] = None, office: Optional[str] = None, visa: Optional[str] = None) -> Answer:
+    def processing_times(
+        self,
+        form: Optional[str] = None,
+        office: Optional[str] = None,
+        visa: Optional[str] = None,
+        zip: Optional[str] = None,
+        state: Optional[str] = None,
+    ) -> Answer:
         """USCIS's posted processing times: every form unless form, every office unless office (with one, each time's
-        history). With visa (l1, tn, o1 and the like), one visa class's rows alone."""
-        return self.get("/uscis/processing-times", {"form": form, "office": office, "visa": visa})
+        history). With visa (l1, tn, o1 and the like), one visa class's rows alone. With a form, filing gives its edition and
+        fees. zip or state adds the field offices that serve it."""
+        return self.get("/uscis/processing-times", {"form": form, "office": office, "visa": visa, "zip": zip, "state": state})
 
     def n400_offices(self, office: Optional[str] = None, filed: Optional[str] = None) -> Answer:
         """The N-400 at each field office, or one; with a filing month (YYYY-MM), when everyone who filed then is likely
@@ -353,7 +361,7 @@ class PermTracker:
 
     def calculate_date(self, calculation: str, **dates: object) -> Answer:
         """A filing date or deadline from your own dates, by the site's calculator rules: perm_filing, pwd_validity,
-        perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing,
+        perm_audit, uscis_rfe, cap_gap, i751_window, green_card_renewal, citizenship_early_filing, citizenship_trips,
         work_permit_extension, annual_asylum_fee or cspa_age. dates takes that calculation's parameters, such as
         determined="2026-03-10". cspa_age takes a date of birth, so its dates go in a POST's body, never the address.
         A calculated estimate, not legal advice."""

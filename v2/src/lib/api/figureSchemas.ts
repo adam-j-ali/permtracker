@@ -317,6 +317,51 @@ export const UscisProcessingTimesSchema = z
     form: z.string().nullable().describe("The form asked for, or null for every form."),
     office: z.string().nullable().describe("The office asked for, or null for every office."),
     visa: z.string().nullable().describe("The visa class asked for, or null."),
+    filing: z
+      .looseObject({
+        edition: z
+          .looseObject({
+            printed: z.string().nullable().describe("The newest edition date as USCIS prints it, mm/dd/yy. Null when USCIS posted a newer one whose date couldn't be read."),
+            read: day("The day USCIS's words on it were last read"),
+            changed: z.string().regex(DAY_RE).nullable().describe("The day USCIS posted the form's newest change on its updates list, as YYYY-MM-DD."),
+            note: z.string().nullable().describe("Which editions USCIS takes today, where its words say."),
+          })
+          .nullable()
+          .describe("The form's edition."),
+        fees: z
+          .array(z.looseObject({ what: z.string().nullable().describe("Which filing the figure is for, or null for the form's own fee."), paper: z.number().describe("Dollars to file on paper."), online: z.number().nullable().describe("Dollars to file online, or null where USCIS prints none.") }).describe("One fee."))
+          .nullable()
+          .describe("The filing fees. Null where none is on record."),
+        alsoCharged: z.string().nullable().describe("Other fees that go with it, in a few words."),
+        feesReadOn: z.string().nullable().describe("The day the fee schedule was read."),
+        feesSource: z.string().nullable().describe("The form's entry in USCIS's fee schedule."),
+        uscisPage: z.string().nullable().describe("USCIS's page for the form."),
+      })
+      .nullable()
+      .describe("The form's edition and fees, when a form is asked for without an office or visa class. Null otherwise, or when they can't be read."),
+    localOffices: z
+      .looseObject({
+        zip: z.string().nullable().describe("The ZIP code asked about, or null."),
+        state: z.string().nullable().describe("The state asked about, or null."),
+        listAsOf: day("The day of USCIS's list of ZIP codes"),
+        offices: z
+          .array(
+            z
+              .looseObject({
+                code: z.string().describe("The office's code, as USCIS posts times under it."),
+                name: z.string().describe("The field office."),
+                n400Time: z.string().nullable().describe("The time USCIS posts there for an N-400, as its words."),
+                familyI485Time: z.string().nullable().describe("The time it posts for a family-based I-485, as its words."),
+                url: z.string().nullable().describe("The office's page."),
+                counties: z.array(z.string()).nullable().describe("The counties it serves, whole or in part. Null for a ZIP code."),
+              })
+              .describe("One field office."),
+          )
+          .describe("The field offices that serve it."),
+        asylumOffices: z.array(z.string()).describe("The asylum offices whose ZIP codes it has."),
+      })
+      .nullable()
+      .describe("Which USCIS offices serve the ZIP code or state asked about, from USCIS's own list. Null without zip or state."),
     decisions: z
       .looseObject({
         quarter: z
@@ -1242,8 +1287,13 @@ const interviewPause = z
     sinceAsSaid: z.string().describe("The same, in words: State gave no exact day."),
     summary: z.string().describe("What State did, in plain words."),
     checkedOn: day("The day the sources were last read"),
+    secondInterviews: z.string().describe("The cases refused under the 75-country pause that were sent back for review, what State told the court about them, and which posts hold their second interviews."),
     sources: z
-      .array(z.looseObject({ label: z.string().describe("What the source is."), url: z.string().describe("Where it is."), date: day("The date of the source") }).describe("One source."))
+      .array(
+        z
+          .looseObject({ label: z.string().describe("What the source is."), url: z.string().describe("Where it is."), date: day("The date of the source"), quote: z.string().describe("The source's own words.") })
+          .describe("One source."),
+      )
       .describe("State's own words to the court."),
   })
   .describe("The worldwide pause on immigrant visa interviews, from the record the site's consulate pages show.");
@@ -1336,6 +1386,17 @@ export const ConsulatesSchema = z
       })
       .nullable()
       .describe("The step before the consulate: how far behind the National Visa Center is, from State's weekly page. Null when no reading could be read."),
+    waitingList: z
+      .looseObject({
+        asOf: day("The November 1 State counted the newest year to"),
+        years: z
+          .array(z.looseObject({ asOf: day("That year's November 1") }).describe("One year: applicants by category (F1 to F4, E1 to E5, EW, E3S), the family total F, the employment total E and everyone, ALL."))
+          .describe("Every year State has published, newest first."),
+        employmentByCountry: z.array(z.looseObject({ country: z.string().describe("The country."), applicants: count("Employment-based applicants waiting.") }).describe("One country.")).describe("The newest year's employment-based applicants by country, as State lists them."),
+        url: z.string().describe("The page that shows it."),
+      })
+      .nullable()
+      .describe("Immigrant visa applicants waiting at the National Visa Center, families included: consular cases only, so anyone adjusting status at USCIS isn't in it. Null when State's list couldn't be read."),
     visaStatuses: z
       .looseObject({
         url: z.string().describe("The page that explains each one."),

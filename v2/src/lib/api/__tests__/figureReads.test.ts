@@ -4,6 +4,8 @@
  * can't be read is named rather than sent as "none", and no answer ever holds a receipt number.
  */
 import { VISA_STATUSES } from "@convex/lib/visaStatus";
+import { FORM_FACTS } from "@/lib/uscisFormFacts";
+import { servingOffices } from "@/lib/stateOffices";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import type { AsylumFigures } from "@/lib/asylumFigures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,6 +75,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
 const getUscisPosted = vi.fn();
 const getPostedBefore = vi.fn(async (_form: string | null) => null as unknown);
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted(), getPostedBefore: (form: string | null) => getPostedBefore(form) }));
+vi.mock("@/lib/db/formEditions", () => ({ getFormEditions: async () => null }));
 const getRfeMonths = vi.fn();
 const getRfeSummary = vi.fn();
 vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
@@ -911,6 +914,18 @@ describe("USCIS's own figures", () => {
     expect(r).toMatchObject({ ok: true, data: { previousPostedOn: "2026-10-15", unreadable: [], times: expect.arrayContaining([expect.objectContaining({ subtype: row!.subtype, previousMonths: 6 })]) } });
   });
 
+  it("answers a form's fees from the fee schedule, and the offices that serve a ZIP code or a state", async () => {
+    const r = await readUscisProcessingTimes({ form: "I-485", state: "TX" });
+    fits("getUscisProcessingTimes", r);
+    expect(r.ok && r.data.filing).toMatchObject({ fees: FORM_FACTS["I-485"]!.fee!.lines.map((l) => ({ paper: l.paper, online: l.online ?? null })) });
+    expect(r.ok && r.data.localOffices).toMatchObject({ state: "TX", offices: servingOffices("TX").map((o) => expect.objectContaining({ code: o.code })) });
+    const zip = await readUscisProcessingTimes({ zip: "77002" });
+    fits("getUscisProcessingTimes", zip);
+    expect(zip.ok && zip.data.localOffices).toMatchObject({ zip: "77002", offices: [expect.objectContaining({ code: "HOU" })] });
+    expect(await readUscisProcessingTimes({ zip: "1234" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readUscisProcessingTimes({ state: "ZZ" })).toMatchObject({ ok: false, status: 400 });
+  });
+
   it("says the form's newest median as its page does, and names it when it can't be read", async () => {
     const plain = await readUscisProcessingTimes();
     if (!plain.ok) throw new Error("no posting");
@@ -1029,7 +1044,7 @@ describe("the consulates", () => {
     publicDoc.mockResolvedValueOnce({ readings: [{ asOf: "2026-12-14", createdThrough: "2026-12-01", reviewedThrough: "2026-10-20", creationLagDays: 13, reviewLagDays: 55 }] });
     const r = await readConsulates();
     fits("listConsulates", r);
-    expect(publicDoc).toHaveBeenLastCalledWith("nvc_timeframes");
+    expect(publicDoc).toHaveBeenCalledWith("nvc_timeframes");
     expect(r.ok && r.data.nationalVisaCenter).toMatchObject({ asOf: "2026-12-14", creatingCasesSentOn: "2026-12-01", creatingDaysBehind: 13, reviewingDocumentsSentOn: "2026-10-20", reviewingDaysBehind: 55 });
     const said = r.ok ? (r.data.visaStatuses as { statuses: { status: string; otherVisas: { means: string } | null }[] }).statuses : [];
     expect(said.map((s) => s.status)).toEqual(VISA_STATUSES.map((s) => s.label));

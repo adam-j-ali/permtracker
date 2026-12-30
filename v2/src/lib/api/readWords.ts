@@ -24,13 +24,13 @@ export const READ_WORDS = {
   searchGroups: "City, industry, country and state find DOL's PERM decisions by that field.",
   group: "A city, industry or country has decisions by year and who filed most; a state its denial rate, biggest occupations and employers.",
   calculateDate:
-    "A date from the person's own dates, by the site's calculators. values is a query string of these keys. perm_filing: determined (wage determination issued), firstStep, lastStep (last day of the job order, ads and notice; extra steps count from their first day, except the last to begin), noSundayPaper (yes or no). pwd_validity: determined. perm_audit: letterDate. uscis_rfe: noticeDate, responseDays, mailed (yes or no). cap_gap: requestedStart, filed, optEnds, approvedStart. i751_window and green_card_renewal: cardExpires. citizenship_early_filing: residentSince, basis (five_years, married_three_years), marriedOn. work_permit_extension: cardExpires, category (like C09), renewalReceived, sameCategory, i94Until. annual_asylum_fee: filed (the I-589). cspa_age (will a child age out): birthDate, category, country, priorityDate, petitionFiled, petitionApproved (or pending), childFiled (or no). A calculated estimate, not legal advice.",
+    "A date from the person's own dates, by the site's calculators. values is a query string of these keys. perm_filing: determined (wage determination issued), firstStep, lastStep (last day of the job order, ads and notice; extra steps count from their first day, except the last to begin), noSundayPaper (yes or no). pwd_validity: determined. perm_audit: letterDate. uscis_rfe: noticeDate, responseDays, mailed (yes or no). cap_gap: requestedStart, filed, optEnds, approvedStart. i751_window and green_card_renewal: cardExpires. citizenship_early_filing: residentSince, basis (five_years, married_three_years), marriedOn. citizenship_trips (days abroad): filingOn, basis, trips (left:returned, comma-separated). work_permit_extension: cardExpires, category (like C09), renewalReceived, sameCategory, i94Until. annual_asylum_fee: filed (the I-589). cspa_age (will a child age out): birthDate, category, country, priorityDate, petitionFiled, petitionApproved (or pending), childFiled (or no). A calculated estimate, not legal advice.",
   lookupSoc: "the SOC codes for a job title, or a code's own details",
   getLcaWages: "what employers offered in certified H-1B LCAs, with the median and spread (an offer, never what a person was paid)",
   getWageLevels: "DOL's Level I to IV prevailing wages in each wage area of a state",
   receiptSample: "Shares approved in PERM Tracker's sample of USCIS receipts: estimates with a 95% margin.",
   noWholeReceipt: "Takes no whole receipt number.",
-  getUscisProcessingTimes: "what USCIS posts by form and office, and whether it went up or down",
+  getUscisProcessingTimes: "what USCIS posts by form and office, and whether it went up or down; with a form its edition and fees; zip or state: the offices that serve it",
   getUscisStepTimes: "how long each step took in our receipt sample",
   getUscisMonthSoFar: "a form's approvals this month by day, its pace, this week against last, and which filing months are being approved",
   getUscisDecisions: "a form's approvals and denials over any time, our count and USCIS's kept apart, and each week's median wait",
@@ -48,7 +48,7 @@ export const READ_WORDS = {
   getUscisRfeRates: "evidence requests on I-129 petitions",
   getUscisQuarterlyFigures: "DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures",
   consulates:
-    "State's immigrant visa interview lines: every consulate, or with slug one, its history and visas issued by month (K-1 too). interviewPause: the worldwide pause. The list has the National Visa Center (nationalVisaCenter), CEAC status meanings (visaStatuses) and travel ban countries (entryProclamation).",
+    "State's immigrant visa interview lines: every consulate, or with slug one, its history and visas issued by month (K-1 too). interviewPause: the worldwide pause. The list has the National Visa Center (nationalVisaCenter), who waits there (waitingList), CEAC status meanings (visaStatuses) and travel ban countries (entryProclamation).",
   getCourt: "cases waiting, decisions, median days and how they ended",
   getJudge: "decisions and shares by year, shares only from 10 decisions; they follow the cases assigned and predict nothing",
   getTimelines:
