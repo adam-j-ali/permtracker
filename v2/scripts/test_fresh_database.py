@@ -154,7 +154,7 @@ def main() -> int:
     print("the case-corpus load on a database with no perm_cases")
     fresh = SqliteDb()
     try:
-        got = dbm.existing_fingerprints(fresh)
+        got = dbm.stored_rows(fresh)
     except sqlite3.Error as e:
         got = f"raised: {e}"
     check("an incremental load finds nothing stored, so it falls back to the full load", got == {}, str(got))

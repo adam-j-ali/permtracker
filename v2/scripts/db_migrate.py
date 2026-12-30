@@ -17,8 +17,10 @@ from __future__ import annotations
 import gzip
 import json
 import pathlib
+import re
 import sys
 import time
+from typing import Sequence
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -27,7 +29,7 @@ from lib_slugs import with_aliases  # noqa: E402
 from lib_withheld import matcher_for, without_crossing_joins  # noqa: E402
 from lib_load_guard import drift_findings, sanity_findings  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, canon, canon_hash, case_update, dicts_of, missing_table, query_rows, read_doc, stmt,
+    Database, add_missing_columns, canon, case_update, dicts_of, missing_table, query_rows, read_doc, stmt,
     write_doc,
 )
 from lib_slugs import with_unique_slugs  # noqa: E402
@@ -49,11 +51,7 @@ COLUMNS = [
     # "a layoff in this occupation in the six months before filing".
     "layoff",
 ]
-# The first CORE columns are the ones every load has carried since the table
-# was made. The two after them (the employer's NAICS code and the worksite city)
-# are unindexed, so an incremental load that finds only those different UPDATEs
-# them in place: one row write, where an INSERT OR REPLACE would also rewrite
-# every index.
+# The first CORE columns are the ones every load has carried since the table was made; a live table may lack the rest.
 CORE = 15
 EXTRA = COLUMNS[CORE:]
 # An EXTRA column added to a live table is TEXT unless named here.
@@ -62,9 +60,11 @@ EXTRA_TYPES = {"emp_payroll": "INTEGER", "emp_year": "INTEGER"}
 # 19,000 - comfortably under, and large enough that the round trip dominates.
 ROWS_PER_STMT = 500
 STMTS_PER_REQUEST = 4
-# Into the live table a request holds this many rows: each rewrites every index, and Cloudflare ends a request at 100
-# seconds. On a busy server 2,000 rows took longer, four tries in a row (Dec 30 2026).
+# Into the live table, a request that inserts rows or changes an indexed column holds this many. sqld gives a write five
+# seconds with the lock; past that every other writer spins on the processor until it ends, and 500 rows across all 22
+# indexes took longer: nothing was saved for 16 minutes and pages took 15 seconds (Dec 30 2026).
 LIVE_ROWS_PER_REQUEST = 200
+LIVE_PAUSE_MAX_S = 5
 
 SCHEMA = [
     "DROP TABLE IF EXISTS perm_cases_fts",
@@ -164,6 +164,8 @@ INDEXES = [
     # statistics (build_pwd_links.py) both look a PERM up this way (Oct 28 2026).
     "CREATE INDEX idx_pc_pwd_number    ON perm_cases(pwd_number)",
 ]
+# The columns a changed row pays an index write for.
+INDEXED = {c for c in COLUMNS if re.search(rf"\b{c}\b", " ".join(ddl.split("(", 1)[1] for ddl in INDEXES))}
 
 
 def log(msg: str) -> None:
@@ -233,32 +235,21 @@ def rows_from(cases_path: pathlib.Path, employers, firms):
             )
 
 
-def row_fingerprint(row: tuple) -> str:
-    """A short hash of everything except the key.
+def canon_row(row: Sequence) -> tuple[str, ...]:
+    """Every column after the key, canonicalised, so a stored row and the file's compare value by value. Interned:
+    most values (a status, a state, an occupation) repeat across the table's 432,000 rows."""
+    return tuple(sys.intern(canon(v)) for v in row[1:])
 
-    Cheap change detection. A quarterly disclosure file is a superset of the
-    last one: most rows are byte-identical, a few thousand have a new decision,
-    and the rest are new cases, so writing only what moved is a fraction of
-    rewriting every row and every index.
+
+def stored_rows(db: Database) -> dict[str, tuple[str, ...]]:
+    """case_number -> its stored columns (`canon_row`), for everything already in the table.
+
+    A quarterly file is a superset of the last one: most rows are identical, a few thousand changed and the rest are
+    new, so a load writes only the columns that moved. Read in pages: the whole table in one response is tens of
+    megabytes of JSON, past the pipeline's response cap. A database with no perm_cases yet (a rebuilt one) has nothing
+    stored, so the caller falls back to the full load, whose SCHEMA creates the table.
     """
-    return canon_hash(row[1:CORE])
-
-
-def extras_of(row: tuple) -> tuple[str, ...]:
-    """The unindexed columns, canonicalised, compared on their own."""
-    return tuple(canon(v) for v in row[CORE:])
-
-
-def existing_fingerprints(db: Database) -> dict[str, tuple[str, tuple[str, ...]]]:
-    """case_number -> (fingerprint of the core columns, the extras) for
-    everything already stored.
-
-    Read in pages: the whole table in one response is tens of megabytes of JSON,
-    past the pipeline's response cap. A database with no perm_cases yet (a
-    rebuilt one) has nothing stored, so the caller falls back to the full load,
-    whose SCHEMA creates the table.
-    """
-    out: dict[str, str] = {}
+    out: dict[str, tuple[str, ...]] = {}
     if not query_rows(db, "PRAGMA table_info(perm_cases)"):
         return out
     page = 20000
@@ -268,9 +259,7 @@ def existing_fingerprints(db: Database) -> dict[str, tuple[str, tuple[str, ...]]
                               "WHERE case_number > ? ORDER BY case_number LIMIT ?", [after, page])
         if not rows:
             break
-        for r in rows:
-            vals = tuple(r)
-            out[str(vals[0])] = (row_fingerprint(vals), extras_of(vals))
+        out.update((str(r[0]), canon_row(r)) for r in rows)
         after = str(rows[-1][0])
         if len(rows) < page:
             break
@@ -342,8 +331,8 @@ def main() -> int:
         added = add_missing_columns(db, "perm_cases", {c: EXTRA_TYPES.get(c, "TEXT") for c in EXTRA})
         if added:
             log(f"  added column(s) {added} to the live table")
-        log("  incremental: reading existing fingerprints")
-        have = existing_fingerprints(db)
+        log("  incremental: reading the stored rows")
+        have = stored_rows(db)
         log(f"    {len(have):,} rows already stored")
         if not have:
             log("    table is empty - falling back to a full load")
@@ -374,13 +363,16 @@ def main() -> int:
         nonlocal pending
         if not pending:
             return
+        started = time.time()
         db.pipeline(pending + [{"type": "close"}])
         pending = []
+        if incremental:
+            # The other writers get as long as this one took.
+            time.sleep(min(time.time() - started, LIVE_PAUSE_MAX_S))
 
     skipped = 0
-    # Narrow rows grouped by which EXTRA columns differ, so a statement sets only
-    # those: a column added later (the layoff answer, Nov 3 2026) is one column
-    # across every stored row, and writing all twenty-five measured 50 rows a second.
+    # Changed rows grouped by which columns differ, so a statement sets only those and SQLite rewrites only the indexes
+    # that hold them: a company's new page address is five indexes, an industry code none.
     narrow: dict[tuple[int, ...], list[tuple]] = {}
     narrowed = 0
 
@@ -390,9 +382,8 @@ def main() -> int:
             group = narrow.pop(key, [])
             if not group:
                 continue
-            cols = [EXTRA[i] for i in key]
-            pending.append(case_update("perm_cases", "case_number", cols,
-                                       [(r[0], *(r[CORE + i] for i in key)) for r in group]))
+            pending.append(case_update("perm_cases", "case_number", [COLUMNS[i] for i in key],
+                                       [(r[0], *(r[i] for i in key)) for r in group]))
             narrowed += len(group)
             if len(pending) >= stmts_per_request:
                 flush_request()
@@ -402,16 +393,15 @@ def main() -> int:
         if incremental:
             seen.add(str(row[0]))
             stored = have.get(str(row[0]))
-            if stored and stored[0] == row_fingerprint(row):
-                mine = extras_of(row)
-                if stored[1] == mine:
+            if stored:
+                changed = tuple(i for i, (a, b) in enumerate(zip(stored, canon_row(row)), start=1) if a != b)
+                if not changed:
                     skipped += 1
-                else:
-                    changed = tuple(i for i, (a, b) in enumerate(zip(stored[1], mine)) if a != b)
-                    group = narrow.setdefault(changed, [])
-                    group.append(row)
-                    if len(group) >= narrow_rows(len(changed)):
-                        flush_narrow(changed)
+                    continue
+                group = narrow.setdefault(changed, [])
+                group.append(row)
+                if len(group) >= narrow_rows(changed):
+                    flush_narrow(changed)
                 continue
         batch.append(row)
         sent += 1
@@ -426,8 +416,7 @@ def main() -> int:
     flush_narrow()
     flush_request()
     log(f"  wrote {sent:,} rows in {time.time() - t0:,.0f}s"
-        + (f"  ({skipped:,} unchanged, skipped; {narrowed:,} updated in "
-           f"{', '.join(EXTRA)} only)" if incremental else ""))
+        + (f"  ({skipped:,} unchanged, skipped; {narrowed:,} updated in the columns that changed)" if incremental else ""))
 
     if incremental:
         # A case DOL no longer publishes leaves the table, as a full load would leave it out: the case table and
@@ -440,8 +429,8 @@ def main() -> int:
                 log(f"  FATAL: {len(stale):,} stored cases are missing from DOL's files, past {STALE_SHARE:.0%} of the "
                     f"table; nothing removed (e.g. {', '.join(stale[:5])})")
                 return 1
-            for i in range(0, len(stale), 500):
-                part = stale[i:i + 500]
+            for i in range(0, len(stale), LIVE_ROWS_PER_REQUEST):
+                part = stale[i:i + LIVE_ROWS_PER_REQUEST]
                 db.execute(f"DELETE FROM perm_cases WHERE case_number IN ({','.join('?' * len(part))})", part)  # nosemgrep
             log(f"  removed {len(stale):,} cases DOL's newest files no longer publish (e.g. {', '.join(stale[:3])})")
         # The indexes already exist and were maintained by the writes above.
@@ -478,8 +467,12 @@ NARROW_PARAMS = 10_200
 NARROW_ROWS_MAX = 1000
 
 
-def narrow_rows(columns: int) -> int:
-    return max(NARROW_ROWS, min(NARROW_ROWS_MAX, NARROW_PARAMS // (2 * columns + 1)))
+def narrow_rows(changed: tuple[int, ...]) -> int:
+    """How many rows one UPDATE of these columns (positions in COLUMNS) may hold."""
+    if any(COLUMNS[i] in INDEXED for i in changed):
+        return LIVE_ROWS_PER_REQUEST
+    return max(NARROW_ROWS, min(NARROW_ROWS_MAX, NARROW_PARAMS // (2 * len(changed) + 1)))
+
 
 FINGERPRINT_KEY = "perm_cases_fingerprint"
 
