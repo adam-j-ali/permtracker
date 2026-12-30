@@ -774,6 +774,8 @@ function makeUscisFigures(db: DatabaseSync): void {
       h4_ead_filed TEXT, h4_ead_approved TEXT, i485j_filed TEXT, i485j_approved TEXT, opt_filed TEXT, opt_approved TEXT, opt_card TEXT, stem_filed TEXT,
       stem_approved TEXT, stem_card TEXT, i539_filed TEXT, i539_approved TEXT, category TEXT, center TEXT, i140_decision TEXT, i485_decision TEXT,
       consular_outcome TEXT, premium TEXT, i140_rfe TEXT, visa_available INTEGER, nonimmigrant_status TEXT, as_of TEXT, listed INTEGER, kind TEXT,
+      i140_noid_issued TEXT, i485_noid_issued TEXT, card_made TEXT, ead_round TEXT, h4_ead_round TEXT, i765_rfe_issued TEXT, i765_rfe_answered TEXT,
+      n400_rfe_issued TEXT, n400_rfe_answered TEXT, i751_rfe_issued TEXT, i129f_rfe_answered TEXT,
       category_code TEXT, country TEXT, office_name TEXT, post_name TEXT, found_in TEXT);
     INSERT INTO reported_cases (case_id, i485_receipt, i485_decided, priority_date, i485_decision, premium, visa_available, nonimmigrant_status, as_of, listed, kind,
       category_code, country, office_name, post_name, found_in) VALUES

@@ -236,6 +236,7 @@ def main() -> int:
     check([noid.get(k) for k in ("i140_rfe", "i140_noid_end", "i140_rfe_issued", "i140_rfe_answered", "i485_rfe_issued")] == ["noid", "denied", None, None, None],
           f"its author's own word says how it ended: {noid}")
     check(noid["i485_noid_end"] == "approved", "and the form's own decision does when they didn't say")
+    check((noid["i140_noid_issued"], noid["i485_noid_issued"]) == (tl["rfeIssuedOn"], "2026-09-01"), "the notice's own day, on its own field")
     pair = b.timeline_record({**tl, "moreRfes": [{"form": "i140", "notice": "noid", "issuedOn": "2026-02-20"}]})
     check((pair["i140_rfe"], pair["i140_rfe_issued"], pair["i140_rfe_answered"]) == ("noid", "2026-01-30", "2026-02-10"), "an RFE beside it keeps its own days")
     check(b.timeline_record({**tl, "rfeNotice": "rfe"})["i140_rfe"] == "rfe" and b.timeline_record(tl).get("i140_noid_end") is None, "one that doesn't say is an RFE")

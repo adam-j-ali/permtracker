@@ -206,6 +206,9 @@ def _other_form_steps() -> tuple:
                 if fid == "i129f" and said["field"] == "rfe":  # the I-129F's own days, which posts give too
                     asked = {**asked, "from": "i129f_filed", "to": "i129f_rfe", "only": {}}
                 out.append(asked)
+                if said["field"] == "rfe" and fid != "i129f":  # posts give the I-129F's own days (SIDE_STEPS)
+                    out.append({**asked, "id": f"own-{fid}-rfe-answer", "label": f"{name} RFE issued to answered",
+                                "from": "form_rfe", "to": "form_rfe_answered"})
     return tuple(out)
 
 
@@ -246,6 +249,13 @@ SIDE_STEPS = (
        premium_field="stem_premium", premium_since=None, infer_regular="paper", note=PAPER_REGULAR_NOTE),
     _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
     # From timelines shared here (MORE_PAPERS_OPEN in convex/lib/communityTimeline.ts).
+    _s("i140-noid", "I-140 filed to a notice of intent to deny (NOID)", "i140_receipt", "i140_noid_issued", "side"),
+    _s("i485-noid", "I-485 filed to a notice of intent to deny (NOID)", "i485_receipt", "i485_noid_issued", "side"),
+    _s("card-made", "Green card approved to the card being made", "i485_decided", "card_made", "side"),
+    _s("card-made-mail", "Green card made to the card in the mail", "card_made", "card", "side"),
+    *(_s(f"{f}-rfe-answer", f"{name} RFE issued to answered", f"{f}_rfe_issued" if f != "i129f" else "i129f_rfe",
+         f"{f}_rfe_answered", "side")
+      for f, name in (("i765", "Work permit (I-765)"), ("n400", "N-400"), ("i129f", "I-129F"))),
     _s("i130-rfe-answer", "I-130 RFE issued to answered", "i130_rfe_issued", "i130_rfe_answered", "side"),
     # A K-1 is neither an employment case nor a family one, so its petition counts from whichever case holds it.
     _s("i129f", "I-129F for a fiancé(e), filed to approved", "i129f_filed", "i129f_approved", "side", every=True),
@@ -422,6 +432,11 @@ INFER_REGULAR = {True: lambda c, _s: _inferred_regular(c), "h1b": lambda c, _s: 
                  "paper": _inferred_regular_paper}
 
 
+# A renewal's work permit beside a first filing: which card the day belongs to can't be told, so the first-permit
+# figures leave the case out.
+FIRST_PERMIT_ROUND = {("i485_receipt", "ead"): "ead_round", ("h4_ead_filed", "h4_ead_approved"): "h4_ead_round"}
+
+
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     """(the day the step finished, its days) for every case that holds both ends: one value a case."""
     prem, first, route = step["premium"], step.get("from_first"), step.get("route")
@@ -437,6 +452,9 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
             continue
         if route and c.get("h4_ead_route") != route:
+            continue
+        said_round = FIRST_PERMIT_ROUND.get((step["from"], step["to"]))
+        if said_round and c.get(said_round) == "renewal":
             continue
         if step.get("premium_is") and c.get("premium") != step["premium_is"]:
             continue
@@ -614,11 +632,11 @@ def most_at(cases: list[dict], step: dict, today: dt.date, window: int | None, q
 
 def stage(c: dict) -> str:
     """The furthest step a case reports (the board's waitingStage, with the consulate's own stage)."""
-    if c.get("visa_issued") or c.get("passport_returned") or c.get("us_entry") or c.get("card") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
+    if c.get("visa_issued") or c.get("passport_returned") or c.get("us_entry") or c.get("card") or c.get("card_made") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
         return "done"
     if c.get("nvc_case") or c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("consular_admin_processing") or c.get("post"):
         return "consular"
-    if any(c.get(f) for f in ("i485_receipt", "biometrics", "ead", "ap", "transfer", "interview_scheduled", "interview")):
+    if any(c.get(f) for f in ("i485_receipt", "biometrics", "ead", "ap", "transfer", "interview_scheduled", "interview", "i485_noid_issued")):
         return "i485"
     if c.get("i140_decided") and c.get("i140_decision") in (None, "approved"):
         return "approved"
