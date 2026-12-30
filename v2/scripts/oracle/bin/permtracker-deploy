@@ -227,10 +227,18 @@ mark_deploying(){ # $H/deploying holds the time a release began, and goes when t
   "${SITE[@]}" sh -c 'rm -f "$1.tmp" && date +%s > "$1.tmp" && mv -fT "$1.tmp" "$1"' mark "$H/deploying"
   trap '"${SITE[@]}" rm -f "$H/deploying"' EXIT
 }
+# The pages the sign-in check runs in front of. Dec 30 2026: a setting broke that check on one copy, the health route and
+# the board never touch it, and people signing in or up met an error for 70 minutes.
+DOORS="/login /signup /dashboard"
+doors_open(){ # $1 port: each answers a page or a redirect
+  local d
+  for d in $DOORS; do curl -fsS -o /dev/null --max-time 15 -H "Host: permtracker.app" -H "X-Forwarded-Proto: https" "http://127.0.0.1:$1$d" || return 1; done
+}
 healthy(){ # $1 port
   for i in $(seq 1 90); do
     if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:$1/api/health" \
-       && curl -fsS -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$1/perm-queue"; then return 0; fi
+       && curl -fsS -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$1/perm-queue" \
+       && doors_open "$1"; then return 0; fi
     sleep 2
   done; return 1
 }

@@ -154,6 +154,22 @@ _gave = [f"{_iso(1200)} db_write: stopped restarting permtracker-db at once: sti
 check("the watchdog giving up is an alarm for half an hour, and isn't counted as a restart",
       alarm.db_gave_up(_gave, _now) and not alarm.db_gave_up(_gave, _now + 900) and alarm.db_restarts(_gave, _now) == 0
       and "db-restarts" in alarm.evaluate(healthy(db_gave_up=True), None))
+# Dec 30 2026, 8:16 to 9:26 AM EST: every signed-in page failed on one of the two copies and nothing said so.
+_page = lambda path, status=200, agent="Mozilla/5.0 Chrome/155", verified="-": (  # noqa: E731
+    f'{_now - 60} {status} 7018 {verified} "{path}" "{agent}" - 0')
+_front = lambda *lines: alarm.page_errors(alarm.page_requests(list(lines), _now - 600), _now - 600)  # noqa: E731
+_broken = _front(*[_page("/dashboard?tab=1", 500)] * 7, *[_page("/dashboard", 307)] * 2, *[_page("/perm-queue")] * 90)
+check("a part of the site failing is an alarm that names it", "/dashboard failed 7 of 9 times"
+      in alarm.evaluate(healthy(page_errors=_broken), None).get("pages", ""), str(_broken))
+check("a few errors in a busy part aren't", "pages" not in alarm.evaluate(healthy(page_errors=_front(
+      *[_page("/perm-employers/acme", 500)] * 6, *[_page("/perm-employers/acme")] * 200)), None))
+check("the busy page, crawlers and our own checks are never counted", _front(
+      *[_page("/signup", 503)] * 9, *[_page("/signup", 500, agent="AhrefsBot/7.0")] * 9,
+      *[_page("/signup", 500, verified="true")] * 9) == {})
+check("once on, it clears when the errors stop, not at the line", "pages" in alarm.evaluate(
+      healthy(page_errors={"/dashboard": (3, 12)}), None, {"pages": {}})
+      and "pages" not in alarm.evaluate(healthy(page_errors={"/dashboard": (3, 12)}), None)
+      and "pages" not in alarm.evaluate(healthy(page_errors={}), None, {"pages": {}}))
 check("no system journal on disk at all is an alarm", "journal" in alarm.evaluate(healthy(journal_age_s=None), None))
 import tempfile as _tf, os as _os, time as _t
 with _tf.TemporaryDirectory() as d:

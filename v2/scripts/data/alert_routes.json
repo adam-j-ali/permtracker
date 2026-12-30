@@ -142,6 +142,16 @@
       "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
     },
     {
+      "id": "alarm.pages",
+      "runs": "alarm",
+      "channel": "phone",
+      "level": "urgent",
+      "remindHours": 6,
+      "section": "server",
+      "what": "One part of the site is answering people with errors: at least 5 in 10 minutes, and a fifth of what they asked it for.",
+      "repeat": "Once when it starts and once when it clears. The email comes again every 6 hours while it lasts."
+    },
+    {
       "id": "alarm.sampler",
       "runs": "alarm",
       "channel": "phone",

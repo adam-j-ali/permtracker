@@ -55,6 +55,7 @@ for _lib in ("/usr/local/lib/permtracker", str(pathlib.Path(__file__).resolve().
     if _lib not in sys.path:
         sys.path.append(_lib)
 import site_files
+from front_log import DEFEND_LINE, DEFEND_LOG
 
 APP = pathlib.Path("/srv/permtracker")
 HEALTH = APP / "health"
@@ -63,7 +64,6 @@ STATE = pathlib.Path(os.environ.get("PT_STATE_DIR", "/var/lib/permtracker-perf")
 HISTORY = STATE / "perf.jsonl"
 DB_PREV = STATE / "perf-dbstats.json"
 ACCESS = pathlib.Path("/var/log/nginx/access.log")
-DEFEND = pathlib.Path("/var/log/permtracker-busy/defend.log")
 ADMIN_KEY = pathlib.Path("/etc/permtracker/db-admin.env")
 WINDOW_S = 3600
 HISTORY_DAYS = 30
@@ -274,12 +274,6 @@ def page_costs(lines: list[str], since: float) -> dict:
         "cached": pool(lambda f, k, a: a == "HIT"),
         "byType": rows[:20],
     }
-
-
-# The defense log's line (nginx pt_defend), read the same way permtracker-defend reads it: time, status, ASN, verified
-# crawler, path, browser line, the pre-load flag (since Oct 20 2026) and the audit key (since Dec 8 2026). The flag
-# is a field by place, never "the last one": the audit key went after it and the pre-load count read 0 for hours.
-DEFEND_LINE = re.compile(r'^(\d+(?:\.\d+)?) (\d{3}) (\S+) (\S+) "([^"]*)" "(.*)"(?: (\S+))?(?: (\S+))?$')
 
 
 def preload_share(lines: list[str], since: float) -> dict:
@@ -940,7 +934,7 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001
         errors["pages"] = f"{type(e).__name__}: {e}"
     try:
-        pre = preload_share(read_window(DEFEND, since, defend_log_time), since)
+        pre = preload_share(read_window(DEFEND_LOG, since, defend_log_time), since)
     except Exception as e:  # noqa: BLE001
         errors["preloads"] = f"{type(e).__name__}: {e}"
     snap = None
