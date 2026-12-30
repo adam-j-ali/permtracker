@@ -20,6 +20,13 @@ import { unseenRequestLine } from "./ownRequests";
 export const CHAT_MAX_STEPS = 10;
 
 /**
+ * Saved turns the chat sends to the model ahead of the session's own: the
+ * newest of the conversation, for a session that began after a reload. The
+ * summary covers older turns. Read by useChatWithPersistence and the route.
+ */
+export const HISTORY_FOR_MODEL = 20;
+
+/**
  * Output tokens per reply. 8,000 sits well under every model's own output
  * limit in the chain (Gemini's 65,536, read from Google's model list on
  * Oct 12 2026). Groq keeps its own lower cap in providers.ts, because its
