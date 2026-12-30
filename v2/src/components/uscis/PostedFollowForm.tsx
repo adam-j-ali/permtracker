@@ -15,13 +15,14 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
 import { FollowPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
 export function PostedFollowForm({
@@ -48,7 +49,7 @@ export function PostedFollowForm({
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [queued, setQueued] = useState(false);
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   const endpoint = convexSiteUrl("/posted-alert/subscribe");
   if (!endpoint) return null;
@@ -67,13 +68,9 @@ export function PostedFollowForm({
     setStatus("sending");
     setMessage("");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, form, ...(office ? { office: office.code } : {}), source }),
-      });
+      const res = await postFollow("/posted-alert/subscribe", { email: address, form, ...(office ? { office: office.code } : {}), source });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
-      setQueued(isQueued(body));
+      setReply(replyKind(body));
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       setStatus(res.ok && body?.ok ? "done" : "error");
       trackAlertSignup("posted", res.ok && body?.ok ? "accepted" : "refused", { source, status: res.status, form, office: office?.code });
@@ -87,8 +84,8 @@ export function PostedFollowForm({
   if (status === "done") {
     return (
       <div className={className}>
-        <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
+        <p className="font-heading text-lg font-bold">{replyHeading(reply)}</p>{" "}
+        <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }

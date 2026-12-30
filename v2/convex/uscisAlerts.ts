@@ -73,6 +73,9 @@ import { actionUrl, SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { startReceiptAlert } from "./caseReceipts";
+import { RECEIPT_ALERT_ONE_CLICK } from "./lib/caseReceipts";
 import { prefsLink } from "./lib/prefsLink";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
@@ -142,6 +145,7 @@ function officeOf(receipt: string): string | null {
 }
 
 const replyValidator = v.object({
+  started: v.optional(v.boolean()),
   ok: v.boolean(),
   message: v.string(),
   throttled: v.optional(v.boolean()),
@@ -174,6 +178,8 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain: the per-IP limit and the pool were passed on the first call. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: replyValidator,
   handler: async (ctx, args): Promise<Reply> => {
@@ -188,6 +194,19 @@ export const subscribe = internalMutation({
       const parsed = typedDol.length <= 64 ? normaliseFlagCaseNumber(typedDol) : null;
       if (!parsed) return { ok: false, message: DOL_REPLY };
       dolCaseNumber = parsed.caseNumber;
+    }
+
+    // The owner of the inbox, signed in: the account's own receipt alert, started now.
+    const own = RECEIPT_ALERT_ONE_CLICK ? await ownProvedAccount(ctx, email, args.accountUserId) : null;
+    if (own) {
+      const watch = await startReceiptAlert(ctx, own, email, receipt, args.source ?? "uscis-alert-form");
+      if (watch.state !== "on") return { ok: false, message: watch.message };
+      if (dolCaseNumber) {
+        const row = await ctx.db.query("uscisWatches").withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt)).first();
+        if (row) await ctx.db.patch(row._id, { dolCaseNumber });
+      }
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(watch.message);
     }
 
     const ip = args.ip?.trim();

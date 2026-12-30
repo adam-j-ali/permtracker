@@ -33,6 +33,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { OWN_ADDRESS_STARTS_AT_ONCE } from "@convex/lib/ownAddressSwitch";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -1051,6 +1052,14 @@ export default function PrivacyPage() {
                 you’re signed in with a confirmed address and choose to watch
                 your own case during setup, that alert starts at once
               </li>{" "}
+              {OWN_ADDRESS_STARTS_AT_ONCE ? (
+                <li>
+                  {"If you're signed in with a confirmed address and ask to follow something at that same address, it " +
+                    "starts at once with no confirmation email, and every email still has a link that stops it. Any " +
+                    "other address gets the confirmation email. With the mark in your browser that says you're signed " +
+                    "in, our follow forms also fill your own address in for you"}
+                </li>
+              ) : null}{" "}
               <li>
                 Your IP address is used only to limit how many sign-ups one
                 address can make. It’s kept in our rate-limit records, not with

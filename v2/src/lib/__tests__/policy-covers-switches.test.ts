@@ -10,6 +10,7 @@ import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, FOLLOW_PUSH_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
+import { OWN_ADDRESS_STARTS_AT_ONCE } from "@convex/lib/ownAddressSwitch";
 import { JOB_SEARCH_TEXT_LIVE } from "@convex/lib/jobSearchText";
 import { LISTED_SEARCH_OPEN, LISTED_SEARCH_TEXT_LIVE } from "@convex/lib/listedSearchText";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
@@ -559,6 +560,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: RECEIPT_ALERT_ONE_CLICK,
     heading: "Receipt alerts",
     says: /signed\s+in\s+with\s+a\s+confirmed\s+address\s+and\s+choose\s+&quot;Email\s+me\s+changes&quot;\s+on\s+a\s+receipt\s+saved\s+on\s+your\s+case,\s+that\s+alert\s+starts\s+at\s+once/,
+  },
+  {
+    name: "OWN_ADDRESS_STARTS_AT_ONCE (a follow at the account's own proved address starts at once)",
+    on: OWN_ADDRESS_STARTS_AT_ONCE,
+    heading: "Email Alerts Without an Account",
+    says: /signed\s+in\s+with\s+a\s+confirmed\s+address\s+and\s+ask\s+to\s+follow\s+something\s+at\s+that\s+same\s+address,\s+it/,
   },
   {
     name: "ALERT_NEWS_IN_APP (a receipt's change in the app's notifications)",

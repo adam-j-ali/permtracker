@@ -5,13 +5,15 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 
 import { cn } from "@/lib/utils";
 import { programNoun, type FlagProgram } from "@/lib/flagCaseNumber";
-import { isQueued } from "@/lib/alertReply";
+import { replyKind, type ReplyKind } from "@/lib/alertReply";
 import { AlertDone, AlertNote, EmailField, OptInFold } from "@/components/alerts/AlertParts";
+import { useOwnAddress } from "@/components/alerts/useOwnAddress";
 import { Button } from "@/components/ui/button";
 import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { announceWatchChange, browserStore, checkDays, forgetAsked, noteCheck, readAsked, rememberAsked, subscribeWatch } from "@/lib/caseWatchMemory";
 import { easternDay } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
@@ -71,7 +73,7 @@ const SOURCE: Record<FlagProgram, string> = {
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
-  | { kind: "done"; message: string; queued: boolean }
+  | { kind: "done"; message: string; reply: ReplyKind }
   | { kind: "refused"; message: string };
 
 export function CaseAlertForm({
@@ -104,6 +106,7 @@ export function CaseAlertForm({
   const [news, setNews] = useState(false);
   const [newsletter, setNewsletter] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
+  const own = useOwnAddress();
   // What this browser remembers of the case. The server's render and the first paint know nothing (null, 0), so
   // the markup matches; the browser's own answer follows at once.
   const askedOn = useSyncExternalStore(subscribeWatch, () => readAsked(browserStore(), caseNumber), () => null);
@@ -125,16 +128,12 @@ export function CaseAlertForm({
     setEmail(address);
     setState({ kind: "sending" });
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: address,
-          caseNumber,
-          source: from,
-          news: news || undefined,
-          newsletter: newsletter || undefined,
-        }),
+      const res = await postFollow("/case-alert/subscribe", {
+        email: address,
+        caseNumber,
+        source: from,
+        news: news || undefined,
+        newsletter: newsletter || undefined,
       });
       const body = (await res.json().catch(() => null)) as
         | { ok?: boolean; message?: string }
@@ -144,7 +143,7 @@ export function CaseAlertForm({
       const message =
         body?.message ??
         "That didn't go through. Try again in a moment, or check the case on DOL's own status page.";
-      setState(res.ok ? { kind: "done", message, queued: isQueued(body) } : { kind: "refused", message });
+      setState(res.ok ? { kind: "done", message, reply: replyKind(body) } : { kind: "refused", message });
       // The day is kept so the next visit says "you asked" in place of the form. This visit keeps the server's reply,
       // and the same form elsewhere on the page (the answer's, and the box the result ends with) says "you asked" at once.
       if (res.ok) {
@@ -167,7 +166,7 @@ export function CaseAlertForm({
       announceWatchChange();
       setState({ kind: "idle" });
     };
-    return <AlertDone message={state.message} queued={state.queued} email={email} carry={cleanCarriedNumber(caseNumber)} onFix={fix} className={className} />;
+    return <AlertDone message={state.message} kind={state.reply} email={email} carry={cleanCarriedNumber(caseNumber)} onFix={fix} className={className} />;
   }
 
   if (askedOn) {
@@ -180,7 +179,7 @@ export function CaseAlertForm({
           {step
             ? `We email when ${step.next} may follow it, ${until}. `
             : "We email the moment DOL changes its status. "}
-          If no confirmation email came, look in your spam folder, or{" "}
+          {own ? "If an email is still waiting for your confirmation, you can" : "If no confirmation email came, look in your spam folder, or"}{" "}
           <button
             type="button"
             className="link inline-flex min-h-11 items-center font-semibold"
@@ -191,7 +190,7 @@ export function CaseAlertForm({
           >
             ask again
           </button>
-          .
+          {own ? " and it starts at once." : "."}
         </p>
       </div>
     );

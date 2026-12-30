@@ -20,11 +20,12 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startedReply } from "./lib/ownAddress";
 import { actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
@@ -133,8 +134,10 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain, which already passed the per-IP limit and the pool's room. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
-  returns: v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
+  returns: v.object({ ok: v.boolean(), message: v.string(), started: v.optional(v.boolean()), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
@@ -157,6 +160,16 @@ export const subscribe = internalMutation({
       .query("postedAlerts")
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(MAX_FOLLOWS_PER_ADDRESS + 1);
+    // The owner of the inbox, signed in: staged and confirmed here, this follow alone.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      if (!existing && forThisAddress.length >= MAX_FOLLOWS_PER_ADDRESS) {
+        return { ok: false, message: `One address can follow ${MAX_FOLLOWS_PER_ADDRESS}, and yours already does. Stop one to follow this.` };
+      }
+      const id = existing?._id ?? (await ctx.db.insert("postedAlerts", { email, ...target, createdAt: Date.now(), source: args.source }));
+      await ctx.db.patch(id, { pending: true });
+      await confirmRows(ctx, [(await ctx.db.get(id)) as Doc<"postedAlerts">]);
+      return startedReply(`We'll email ${email} when USCIS posts a new figure for ${followWords(target)}.`);
+    }
     if (!existing && forThisAddress.length >= MAX_FOLLOWS_PER_ADDRESS) return { ok: true, message: NEUTRAL_REPLY };
 
     const now = Date.now();
@@ -306,6 +319,34 @@ export const sendConfirmation = internalAction({
 // Confirm
 // ============================================================================
 
+/** Confirm what's staged on these rows: what a click does, and what an account's own proved request does at once. */
+async function confirmRows(ctx: MutationCtx, all: Doc<"postedAlerts">[]) {
+  const newest = await newestPosting(ctx);
+  const now = Date.now();
+  const confirmed: string[] = [];
+  const active: string[] = [];
+  let wait = false;
+  for (const row of all) {
+    if (isLive(row) || row.pending === true) wait ||= isWaitTarget(row);
+    if (row.pending !== true) {
+      if (isLive(row)) active.push(followWords(row));
+      continue;
+    }
+    await ctx.db.patch(row._id, {
+      confirmedAt: row.confirmedAt ?? now,
+      pending: undefined,
+      confirmationOwed: undefined,
+      unsubscribedAt: undefined,
+      sendingAt: undefined,
+      toldThrough: isWaitTarget(row) ? new Date(now).toISOString() : newest,
+      told: isWaitTarget(row) ? await figureNow(ctx, targetOf(row)) : undefined,
+    });
+    await recordConsentAtConfirm(ctx, row.email);
+    confirmed.push(followWords(row));
+  }
+  return { confirmed, active, wait };
+}
+
 /**
  * The confirm page's POST: every staged follow of the address made live. Each hears about postings after the newest
  * one held now: a figure that changed before the click is the page's news, never an email.
@@ -317,29 +358,7 @@ export const confirmByToken = internalMutation({
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "posted-confirm");
     if (!email) return null;
     const all = await ctx.db.query("postedAlerts").withIndex("by_email", (q) => q.eq("email", email)).take(MAX_FOLLOWS_PER_ADDRESS);
-    const newest = await newestPosting(ctx);
-    const now = Date.now();
-    const confirmed: string[] = [];
-    const active: string[] = [];
-    let wait = false;
-    for (const row of all) {
-      if (isLive(row) || row.pending === true) wait ||= isWaitTarget(row);
-      if (row.pending !== true) {
-        if (isLive(row)) active.push(followWords(row));
-        continue;
-      }
-      await ctx.db.patch(row._id, {
-        confirmedAt: row.confirmedAt ?? now,
-        pending: undefined,
-        confirmationOwed: undefined,
-        unsubscribedAt: undefined,
-        sendingAt: undefined,
-        toldThrough: isWaitTarget(row) ? new Date(now).toISOString() : newest,
-        told: isWaitTarget(row) ? await figureNow(ctx, targetOf(row)) : undefined,
-      });
-      await recordConsentAtConfirm(ctx, row.email);
-      confirmed.push(followWords(row));
-    }
+    const { confirmed, active, wait } = await confirmRows(ctx, all);
     if (confirmed.length === 0) return active.length > 0 ? { email, follows: active, wait, already: true } : null;
     return { email, follows: confirmed, wait };
   },

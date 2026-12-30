@@ -14,8 +14,9 @@ import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { FIELD_BOX } from "@/lib/fieldBox";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
@@ -45,7 +46,7 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [queued, setQueued] = useState(false);
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   useEffect(() => {
     const onPick = (e: Event) => {
@@ -75,13 +76,9 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
     setStatus("sending");
     setMessage("");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, column, post, source }),
-      });
+      const res = await postFollow("/posted-alert/subscribe", { email: address, column, post, source });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
-      setQueued(isQueued(body));
+      setReply(replyKind(body));
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       setStatus(res.ok && body?.ok ? "done" : "error");
       trackAlertSignup("posted", res.ok && body?.ok ? "accepted" : "refused", { source, status: res.status, form: column });
@@ -106,8 +103,8 @@ export function VisaWaitFollow({ countries, source, className }: { countries: re
     <div id="follow" ref={box} className={`scroll-mt-24 ${className ?? ""}`}>
       {status === "done" ? (
         <>
-          <p className="font-heading text-lg font-bold">{replyHeading(queued)}</p>{" "}
-          <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
+          <p className="font-heading text-lg font-bold">{replyHeading(reply)}</p>{" "}
+          <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} className="mt-2" />
         </>
       ) : (
         <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={ids.note} className="print:hidden">

@@ -36,6 +36,8 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startTicked, startedReply } from "./lib/ownAddress";
+import { turnOnLine } from "./lib/bulletinTurnOn";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { bulletinNextSteps, nextStepsText } from "./lib/alertNextSteps";
 import { dropQueued } from "./lib/alertOutboxStore";
@@ -130,10 +132,14 @@ export const subscribe = internalMutation({
      * both are skipped. Every per-address check still runs.
      */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
   returns: v.object({
     ok: v.boolean(),
     message: v.string(),
+    /** True when it started at once: the account's own proved address, no email. */
+    started: v.optional(v.boolean()),
     throttled: v.optional(v.boolean()),
     /** True when a full pool queued it (convex/confirmationQueue.ts). */
     queued: v.optional(v.boolean()),
@@ -147,6 +153,13 @@ export const subscribe = internalMutation({
     if (priorityDate !== undefined) {
       const problem = bulletinDateProblem(priorityDate, easternDay());
       if (problem) return { ok: false, message: problem };
+    }
+
+    // The owner of the inbox, signed in: the line is on now.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      await turnOnLine(ctx, email, { category: args.category, country: args.country, chart: args.chart }, args.source ?? "bulletin-form", Date.now(), priorityDate);
+      await startTicked(ctx, email, args, args.source);
+      return startedReply(`We'll email ${email} when the ${cutoffName(args.chart)} for ${seriesLabel(args.category, args.country)} moves.`);
     }
 
     const ip = args.ip?.trim();

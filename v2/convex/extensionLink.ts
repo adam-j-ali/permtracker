@@ -253,6 +253,7 @@ export const watch = mutation({
       email,
       receipt,
       source: "extension",
+      accountUserId: session.userId,
     });
     return { ok: r.ok, message: r.message };
   },

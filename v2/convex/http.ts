@@ -801,7 +801,7 @@ http.route({
       ip: callerIp(req),
     });
     const status = result.ok ? 200 : result.throttled ? 429 : result.full ? 503 : 400;
-    return json({ ok: result.ok, message: result.message, ...(result.queued ? { queued: true } : {}) }, status);
+    return json({ ok: result.ok, message: result.message, ...(result.queued ? { queued: true } : {}), ...(result.started ? { started: true } : {}) }, status);
   }),
 });
 

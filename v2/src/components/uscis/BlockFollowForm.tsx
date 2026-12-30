@@ -21,6 +21,8 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
+import { replyKind, type ReplyKind } from "@/lib/alertReply";
 import { BlockPushAlert } from "@/components/tools/UscisPushAlerts";
 import { BlockTelegramAlert } from "@/components/tools/TelegramAlert";
 import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
@@ -65,6 +67,7 @@ export function BlockFollowForm({
   const form = useBlockForm();
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [reply, setReply] = useState<ReplyKind>("sent");
   const [alsoCheck, setAlsoCheck] = useState(true);
 
   const endpoint = convexSiteUrl("/block-alert/subscribe");
@@ -83,12 +86,9 @@ export function BlockFollowForm({
     }
     setStatus("sending");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, block: target, form: !daily && block && form !== "all" ? form : undefined, source }),
-      });
+      const res = await postFollow("/block-alert/subscribe", { email: address, block: target, form: !daily && block && form !== "all" ? form : undefined, source });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      setReply(replyKind(body));
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       setStatus(res.ok ? "done" : "error");
       if (res.ok && check?.offered && alsoCheck) void check.ask();
@@ -108,7 +108,7 @@ export function BlockFollowForm({
   if (status === "done") {
     return (
       <>
-        <AlertDone message={message} email={defaultEmail ? undefined : email} onFix={() => setStatus("idle")} />{" "}
+        <AlertDone message={message} kind={reply} email={defaultEmail ? undefined : email} onFix={() => setStatus("idle")} />{" "}
         {standing}
       </>
     );

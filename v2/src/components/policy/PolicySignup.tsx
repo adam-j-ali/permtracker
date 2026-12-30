@@ -11,9 +11,10 @@ import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts
 import { FollowPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { isQueued, replyHeading } from "@/lib/alertReply";
+import { replyHeading, replyKind, type ReplyKind } from "@/lib/alertReply";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { CARD_TITLE } from "@/lib/pageTitle";
@@ -45,7 +46,7 @@ export function PolicySignup({
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [queued, setQueued] = useState(false);
+  const [reply, setReply] = useState<ReplyKind>("sent");
 
   const endpoint = convexSiteUrl("/policy-alert/subscribe");
   if (!endpoint) return null;
@@ -64,13 +65,9 @@ export function PolicySignup({
     setStatus("sending");
     setMessage("");
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, groups, source }),
-      });
+      const res = await postFollow("/policy-alert/subscribe", { email: address, groups, source });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
-      setQueued(isQueued(body));
+      setReply(replyKind(body));
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       setStatus(res.ok && body?.ok ? "done" : "error");
       trackAlertSignup("policy", res.ok && body?.ok ? "accepted" : "refused", { source, status: res.status });
@@ -85,8 +82,8 @@ export function PolicySignup({
   if (status === "done") {
     return (
       <div className={box}>
-        <h2 className={CARD_TITLE}>{replyHeading(queued)}</h2>{" "}
-        <AlertDone message={message} queued={queued} email={email} onFix={() => setStatus("idle")} className="mt-2" />
+        <h2 className={CARD_TITLE}>{replyHeading(reply)}</h2>{" "}
+        <AlertDone message={message} kind={reply} email={email} onFix={() => setStatus("idle")} className="mt-2" />
       </div>
     );
   }

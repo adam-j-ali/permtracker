@@ -12,11 +12,12 @@
  */
 import { v } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { ownProvedAccount, startedReply } from "./lib/ownAddress";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
@@ -83,8 +84,10 @@ export const subscribe = internalMutation({
     ip: v.optional(v.string()),
     /** Set only by the confirmation queue's drain, which already passed the per-IP limit and the pool's room. */
     fromQueue: v.optional(v.boolean()),
+    /** The signed-in account asking, when it asked by a door that carries no identity (lib/ownAddress.ts). */
+    accountUserId: v.optional(v.id("users")),
   },
-  returns: v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
+  returns: v.object({ ok: v.boolean(), message: v.string(), started: v.optional(v.boolean()), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
@@ -105,6 +108,15 @@ export const subscribe = internalMutation({
     const groups = withFollowed(asked, held);
     // Already following exactly these: nothing to confirm, and the same words as any other sign-up.
     if (existing && isLive(existing) && existing.groups.join() === groups.join()) return { ok: true, message: NEUTRAL_REPLY };
+
+    // The owner of the inbox, signed in: followed now.
+    if (await ownProvedAccount(ctx, email, args.accountUserId)) {
+      const id = existing?._id ?? (await ctx.db.insert("policyAlerts", { email, groups, createdAt: now, source: args.source }));
+      await ctx.db.patch(id, { pendingGroups: groups });
+      const row = (await ctx.db.get(id)) as Doc<"policyAlerts">;
+      await confirmStaged(ctx, { ...row, pendingGroups: groups });
+      return startedReply(`We'll email ${email} when a change you picked is recorded.`);
+    }
 
     if (cooling) {
       // Inside the last confirmation's ten minutes: that email's link confirms whatever is staged when it's clicked,
@@ -188,6 +200,20 @@ export const sendConfirmation = internalAction({
 // Confirm
 // ============================================================================
 
+/** Make the staged kinds the followed ones: what a click does, and what an account's own proved request does at once. */
+async function confirmStaged(ctx: MutationCtx, row: Doc<"policyAlerts"> & { pendingGroups: string[] }) {
+  const now = Date.now();
+  await ctx.db.patch(row._id, {
+    groups: row.pendingGroups,
+    pendingGroups: undefined,
+    confirmedAt: row.confirmedAt ?? now,
+    unsubscribedAt: undefined,
+    sendingAt: undefined,
+    toldThrough: isLive(row) && row.toldThrough !== undefined ? row.toldThrough : now,
+  });
+  await recordConsentAtConfirm(ctx, row.email);
+}
+
 /**
  * The confirm page's POST: the staged kinds made live. A new follow hears about what's recorded after the click; one
  * that only changes its kinds keeps its place, so nothing owed is lost.
@@ -201,16 +227,7 @@ export const confirmByToken = internalMutation({
     const row = await rowFor(ctx, email);
     if (!row) return null;
     if (row.pendingGroups === undefined) return isLive(row) ? { email, groups: row.groups, already: true } : null;
-    const now = Date.now();
-    await ctx.db.patch(row._id, {
-      groups: row.pendingGroups,
-      pendingGroups: undefined,
-      confirmedAt: row.confirmedAt ?? now,
-      unsubscribedAt: undefined,
-      sendingAt: undefined,
-      toldThrough: isLive(row) && row.toldThrough !== undefined ? row.toldThrough : now,
-    });
-    await recordConsentAtConfirm(ctx, email);
+    await confirmStaged(ctx, { ...row, pendingGroups: row.pendingGroups });
     return { email, groups: row.pendingGroups };
   },
 });

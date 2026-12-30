@@ -7,9 +7,10 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { AlertDone, AlertNote, EmailField, OptInFold } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
-import { isQueued } from "@/lib/alertReply";
+import { replyKind, type ReplyKind } from "@/lib/alertReply";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { postFollow } from "@/lib/postFollow";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ import { CASE_NUMBER_TEXT_MAX } from "@/lib/tidyCaseNumber";
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
-  | { kind: "done"; message: string; queued: boolean }
+  | { kind: "done"; message: string; reply: ReplyKind }
   | { kind: "refused"; message: string };
 
 const INPUT =
@@ -79,21 +80,17 @@ export function UscisWatchForm({
     setEmail(address);
     setState({ kind: "sending" });
     try {
-      const res = await fetch(endpoint!, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: address,
-          receipt: number,
-          dolCaseNumber: dolNumber || undefined,
-          source,
-          news: news || undefined,
-          newsletter: newsletter || undefined,
-        }),
+      const res = await postFollow("/uscis-alert/subscribe", {
+        email: address,
+        receipt: number,
+        dolCaseNumber: dolNumber || undefined,
+        source,
+        news: news || undefined,
+        newsletter: newsletter || undefined,
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
       const message = body?.message ?? "That didn't go through. Try again in a moment.";
-      setState(res.ok ? { kind: "done", message, queued: isQueued(body) } : { kind: "refused", message });
+      setState(res.ok ? { kind: "done", message, reply: replyKind(body) } : { kind: "refused", message });
       trackAlertSignup("uscis", res.ok ? "accepted" : "refused", { source, status: res.status, withDol: dolNumber.length > 0 });
     } catch {
       trackAlertSignup("uscis", "error", { source });
@@ -105,7 +102,7 @@ export function UscisWatchForm({
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} email={email} onFix={() => setState({ kind: "idle" })} carry={carriedReceipt(receipt ?? typedReceipt, null)} className={className} />;
+    return <AlertDone message={state.message} kind={state.reply} email={email} onFix={() => setState({ kind: "idle" })} carry={carriedReceipt(receipt ?? typedReceipt, null)} className={className} />;
   }
 
   const refused = state.kind === "refused";

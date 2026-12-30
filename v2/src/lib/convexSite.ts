@@ -15,5 +15,10 @@ export function convexSiteUrl(path: `/${string}`): string | null {
   return `${FORM_RELAY}${path}`;
 }
 
+/** The deployment's HTTP routes' own host (the `.convex.site` twin of the client URL), for the server; null when none was built in. */
+export function convexHttpOrigin(): string | null {
+  return process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? process.env.NEXT_PUBLIC_CONVEX_URL?.replace(".convex.cloud", ".convex.site") ?? null;
+}
+
 /** The site's own path in front of every form's Convex route. */
 export const FORM_RELAY = "/c";
