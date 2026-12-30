@@ -17,6 +17,12 @@ describe("what an analytics event says moved", () => {
     const event = { event: "$web_vitals", properties: { $web_vitals_CLS_value: 0.4 } as Record<string, unknown> };
     addShiftTarget(event);
     expect(event.properties.shift_moved).toBe("input#case.field.wide[data-private]");
+
+    // An id with a digit in it can name a record.
+    box.id = "row-j57a2";
+    noteShift({ value: 0.5, hadRecentInput: false, sources: [{ node: box }] });
+    addShiftTarget(event);
+    expect(event.properties.shift_moved).toBe("input.field.wide[data-private]");
   });
 
   it("says nothing for a shift under the line or on another event", () => {
