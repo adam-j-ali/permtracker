@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
 import { Sparkline } from "@/components/data/Sparkline";
@@ -65,7 +65,7 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
         at < half && "lg:border-r-2",
       )}
     >
-      <Link
+      <IntentLink
         href={card.h.href}
         className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_auto_1.25rem] lg:gap-x-4 lg:py-5"
       >
@@ -91,7 +91,7 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
           </span>
         ) : null}{" "}
         <CaretRightIcon aria-hidden="true" weight="bold" className="mt-1 hidden size-5 lg:col-start-4 lg:row-start-1 lg:block" />
-      </Link>
+      </IntentLink>
     </li>
   );
 }

@@ -5,7 +5,7 @@
  * contents list beside it on a wide screen.
  */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PageUseful } from "@/components/data/PageUseful";
 import TableOfContents from "./TableOfContents";
@@ -27,13 +27,13 @@ export default function ArticleBody({ title, url, children }: ArticleBodyProps) 
 
           {/* Who stands behind it, and where a mistake goes: on every article. */}
           <p className="mt-10 border-t border-border pt-6 text-base leading-relaxed text-soft">
-            <Link href="/editorial-standards" className="link">
+            <IntentLink href="/editorial-standards" className="link">
               How we write and check our guides
-            </Link>
+            </IntentLink>
             . Spotted an error?{" "}
-            <Link href="/contact" className="link">
+            <IntentLink href="/contact" className="link">
               Tell us
-            </Link>
+            </IntentLink>
             .
           </p>{" "}
 

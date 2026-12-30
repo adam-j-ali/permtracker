@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
@@ -37,14 +37,14 @@ export const HOME_FAQS: HomeFaqItem[] = [
     rich: (
       <>
         Two things, both free. Anyone waiting on a case can{" "}
-        <Link href="/perm-case-status" className="link"><KeepWhole>{"look up a PERM, prevailing wage or H-1B LCA number"}</KeepWhole></Link>,
+        <IntentLink href="/perm-case-status" className="link"><KeepWhole>{"look up a PERM, prevailing wage or H-1B LCA number"}</KeepWhole></IntentLink>,
         pending ones included. They see the federal record and where DOL&apos;s queue
         stands, and they can get an email when the status changes. They can also search every filing by
         employer, law firm, state or occupation, with no account. Past PERM,{" "}
-        <Link href="/uscis-case-status" className="link">a USCIS receipt number</Link>{" "}
+        <IntentLink href="/uscis-case-status" className="link">a USCIS receipt number</IntentLink>{" "}
         shows the last status our sample saw for it, with an email when it changes. For attorneys,
         paralegals and HR teams, and anyone following their own case, there&apos;s{" "}
-        <Link href="/for-attorneys" className="link">a case-management app</Link>. It computes every
+        <IntentLink href="/for-attorneys" className="link">a case-management app</IntentLink>. It computes every
         deadline per case, with reminders, calendar sync, import and encrypted client data, and keeps each
         case&apos;s USCIS receipts with one-click alerts, family-based cases included.
       </>
@@ -69,7 +69,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
     rich: (
       <>
         Yes. Enter the case number on the homepage or on{" "}
-        <Link href="/perm-case-status" className="link">the case status page</Link>{" "}
+        <IntentLink href="/perm-case-status" className="link">the case status page</IntentLink>{" "}
         <KeepWhole>
           {"and it shows DOL's current status and when it was last seen. It also shows how many cases DOL is " +
             "working ahead of yours, and an estimate when the data supports one. It takes every DOL number: a PERM " +
@@ -111,7 +111,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
             "reminders run 1 to 30 days out with quiet hours and calendar sync. A weekly case summary arrives on " +
             "Mondays in any week something changed, and an AI assistant answers questions over your own cases."}
         </KeepWhole>{" "}
-        <Link href="/for-attorneys" className="link">How the software works <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" /></Link>
+        <IntentLink href="/for-attorneys" className="link">How the software works <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" /></IntentLink>
       </>
     ),
   },
@@ -130,7 +130,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
         names, case and receipt numbers and email addresses while you share your
         screen. The public data pages carry only DOL&apos;s published
         records, with no client data at all.{" "}
-        <Link href="/security" className="link">Security details <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" /></Link>
+        <IntentLink href="/security" className="link">Security details <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" /></IntentLink>
       </>
     ),
   },

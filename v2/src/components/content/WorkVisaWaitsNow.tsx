@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { waitRow } from "@/components/consular/waitRow";
 import { ArticleFigure } from "@/components/content/ArticleFigure";
@@ -23,9 +23,9 @@ export async function WorkVisaWaitsNow({ country }: { country: string }) {
   const work = workWaits(data?.newest ?? []);
   const cells = countryWaits(work, country);
   const all = (
-    <Link href="/visa-wait-times" className="link">
+    <IntentLink href="/visa-wait-times" className="link">
       Every consulate&apos;s wait
-    </Link>
+    </IntentLink>
   );
   if (!reading || cells.length === 0) return <p>{all}</p>;
   // Drawn against every consulate's longest wait, as the waits page draws it.
@@ -42,9 +42,9 @@ export async function WorkVisaWaitsNow({ country }: { country: string }) {
           {followOpen ? (
             <>
               {" "}
-              <Link href="/visa-wait-times#follow" className="link">
+              <IntentLink href="/visa-wait-times#follow" className="link">
                 Email me when one changes
-              </Link>
+              </IntentLink>
             </>
           ) : null}
         </>

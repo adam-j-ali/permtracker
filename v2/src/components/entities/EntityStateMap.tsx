@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { choiceVariants } from "@/components/ui/choice";
@@ -324,9 +324,9 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
             {shown.extra ? <p className="mt-1 text-base">{shown.extra}</p> : null}{" "}
             {office?.state === shown.state ? <p className="text-sm text-muted-foreground">{keepWhole(office.label)}</p> : null}{" "}
             {pinned === shown.state && shown.href ? (
-              <Link href={shown.href} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+              <IntentLink href={shown.href} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
                 {shown.linkText ?? `Its ${noun} in ${stateName(shown.state)}`}
-              </Link>
+              </IntentLink>
             ) : null}
           </>
         ) : (

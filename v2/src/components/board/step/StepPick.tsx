@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, ShareNetworkIcon, CheckIcon } from "@phosphor-icons/react";
 
@@ -658,10 +658,10 @@ export function StepPictures(props: StepPickProps) {
             ) : null}{" "}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <ShareButton title={`${title}, ${name}`} text={shareText} url={shareUrl} />{" "}
-              <Link href={casesHref(scheme, b.window)} className={cn(choiceVariants({ on: false }), "gap-2 font-semibold")}>
+              <IntentLink href={casesHref(scheme, b.window)} className={cn(choiceVariants({ on: false }), "gap-2 font-semibold")}>
                 See these cases in the full search
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-              </Link>
+              </IntentLink>
             </div>{" "}
             <Numbers bars={b.bars} measures={scheme.measures} caption={`${title}, ${periodLabel(b.window)}`} markHead={key} />
           </figure>

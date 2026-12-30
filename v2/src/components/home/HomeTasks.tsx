@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
@@ -24,7 +24,7 @@ export function HomeTasks({ className }: { className?: string }) {
         {HOME_TASKS.map((t) => (
           <Fragment key={t.href}>
             <li>
-              <Link
+              <IntentLink
                 href={t.href}
                 className="group flex h-full flex-col border-2 border-foreground bg-card text-center hover:bg-tint"
               >
@@ -32,7 +32,7 @@ export function HomeTasks({ className }: { className?: string }) {
                 <span className="flex grow items-center justify-center text-balance px-2 py-3 font-heading text-[0.9375rem] font-bold leading-tight group-hover:underline sm:text-base">
                   {t.name}
                 </span>
-              </Link>
+              </IntentLink>
             </li>{" "}
           </Fragment>
         ))}

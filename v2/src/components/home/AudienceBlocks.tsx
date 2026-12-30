@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ABOUT_TWO_HALVES } from "@/lib/constants/about";
 import { FILM_ATTORNEYS } from "@/lib/constants/films";
@@ -50,9 +50,9 @@ export function AudienceBlocks() {
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base text-soft">Put in a case&apos;s dates once and every PERM deadline is worked out, with a reminder before each. It&apos;s free.</p>{" "}
           {/* The page's one lime action is the case box above; this is the next door, so it's an outline button. */}
-          <Link href="/for-attorneys" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-5" })}>
+          <IntentLink href="/for-attorneys" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-5" })}>
             How the software works
-          </Link>
+          </IntentLink>
         </div>{" "}
         <div>
           <ExplainerFilm film={FILM_ATTORNEYS} />{" "}

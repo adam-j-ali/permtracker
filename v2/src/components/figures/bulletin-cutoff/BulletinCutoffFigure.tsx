@@ -14,7 +14,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import "@/components/iso/iso.css";
 import { lineSlug } from "@/lib/bulletinLines";
 import { HEIGHT, WIDTH, buildRail } from "./geometry";
@@ -297,9 +297,9 @@ export default function BulletinCutoffFigure({ run }: { run: BulletinRun }) {
           <summary className={SUMMARY_CLASS}>What this shows{" "}<FoldCaret /></summary>{" "}
           <p className="mt-1 leading-relaxed">
         {captionOf(run)}{" "}
-        <Link href={`/visa-bulletin/categories/${lineSlug(run.category, run.country)}`} className="link">
+        <IntentLink href={`/visa-bulletin/categories/${lineSlug(run.category, run.country)}`} className="link">
           <KeepWhole>{`Every ${run.label} bulletin, month by month`}</KeepWhole>
-        </Link>
+        </IntentLink>
         .
       </p>
         </details>

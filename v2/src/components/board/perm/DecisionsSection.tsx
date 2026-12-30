@@ -26,7 +26,7 @@
 
 import { longDate as dateWords } from "@convex/lib/months";
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -270,12 +270,12 @@ export async function DecisionsSection({ part = "board", afterChart }: {
               ].map(({ href, label }) => (
                 <Fragment key={href}>
                   <li>
-                    <Link
+                    <IntentLink
                       href={href}
                       className="link inline-flex min-h-11 items-center"
                     >
                       {label}
-                    </Link>
+                    </IntentLink>
                   </li>{" "}
                 </Fragment>
               ))}
@@ -430,19 +430,19 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           <h2 className="font-heading text-lg font-bold">How many filed ahead of your month?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Pace alone doesn&apos;t place a case in the queue. The{" "}
-            <Link
+            <IntentLink
               href="/tools/perm-timeline-calculator"
               className="link"
             >
               decision estimator
-            </Link>{" "}
+            </IntentLink>{" "}
             reads how many filings sit ahead of your month, and{" "}
-            <Link
+            <IntentLink
               href="/perm-queue#wait"
               className="link"
             >
               processing times
-            </Link>{" "}
+            </IntentLink>{" "}
             carries DOL&apos;s own position.
           </p>
         </div>
@@ -450,19 +450,19 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           <h2 className="font-heading text-lg font-bold">Want the cases themselves?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Every decision counted here is one row in the{" "}
-            <Link
+            <IntentLink
               href="/perm-cases"
               className="link"
             >
               case browser
-            </Link>
+            </IntentLink>
             , and the{" "}
-            <Link
+            <IntentLink
               href="/methodology"
               className="link"
             >
               methodology
-            </Link>{" "}
+            </IntentLink>{" "}
             says how each figure is computed.
           </p>
         </div>
@@ -512,12 +512,12 @@ export async function DecisionsSection({ part = "board", afterChart }: {
 
       {/* The record's own page: every case DOL moved on any day, and the record since FY2008. */}
       <p className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
-        <Link href="/perm-decision-activity#day" className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href="/perm-decision-activity#day" className="link inline-flex min-h-11 items-center font-semibold">
           Every case DOL moved on any day
-        </Link>{" "}
-        <Link href="/perm-decision-activity" className="link inline-flex min-h-11 items-center font-semibold">
+        </IntentLink>{" "}
+        <IntentLink href="/perm-decision-activity" className="link inline-flex min-h-11 items-center font-semibold">
           The whole record since 2007, week by week
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

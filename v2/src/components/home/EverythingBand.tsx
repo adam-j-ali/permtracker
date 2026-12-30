@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { RoadBoard } from "@/components/home/RoadBoard";
 import { answerOf, type StepAnswerValue } from "@/lib/stepAnswer";
@@ -99,9 +99,9 @@ export async function EverythingBand() {
           Off the main road:{" "}
           {BESIDE.map((b, i) => (
             <Fragment key={b.href}>
-              <Link href={b.href} className="link">
+              <IntentLink href={b.href} className="link">
                 {b.label}
-              </Link>
+              </IntentLink>
               {i < BESIDE.length - 2 ? ", " : i === BESIDE.length - 2 ? " and " : "."}
             </Fragment>
           ))}

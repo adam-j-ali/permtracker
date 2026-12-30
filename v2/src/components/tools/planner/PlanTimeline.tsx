@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { Fragment, type ReactNode } from "react";
 
@@ -222,13 +222,13 @@ function StepLabel({ s, n, today, sides }: { s: PlanStep; n: number; today: stri
         {n}
       </span>{" "}
       <div className="min-w-0 leading-snug">
-        <Link
+        <IntentLink
           href={STEP_HREF[s.key]}
           className="group inline-flex min-h-11 items-center gap-1.5 font-heading text-xl font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {s.name}{" "}
           <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 text-soft transition-transform motion-safe:group-hover:translate-x-0.5" />
-        </Link>{" "}
+        </IntentLink>{" "}
         {headline(s, today) ? <p className={cn("text-lg font-bold tabular-nums", inkOf(s))}>{headline(s, today)}</p> : null}{" "}
         <p className="text-sm tabular-nums text-soft">{keepWhole(when(s, today))}</p>{" "}
         {sides.map((side) => (

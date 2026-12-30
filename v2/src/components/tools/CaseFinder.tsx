@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -444,9 +444,9 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
             The day lists start on {longDate(FILINGS_FROM)}.{" "}
             {boxFilled(name) ? (
               <>
-                <Link href={searchHref} className="link">
+                <IntentLink href={searchHref} className="link">
                   Search every filing by this employer
-                </Link>
+                </IntentLink>
                 .
               </>
             ) : null}
@@ -553,9 +553,9 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
               <p className="mt-3 text-sm text-muted-foreground">
                 More fit than one list carries, so a case can be missing here. Fill in another box or bring the dates
                 closer, or{" "}
-                <Link href={searchHref} className="link">
+                <IntentLink href={searchHref} className="link">
                   open the full search
-                </Link>
+                </IntentLink>
                 .
               </p>
             ) : null}{" "}
@@ -588,14 +588,14 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
             {boxFilled(name) || wholeDayHref ? (
               <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
                 {boxFilled(name) ? (
-                  <Link href={searchHref} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={searchHref} className="link inline-flex min-h-11 items-center">
                     Search every filing by this employer
-                  </Link>
+                  </IntentLink>
                 ) : null}{" "}
                 {wholeDayHref && (answer.period === undefined || answer.period.filed > 0) ? (
-                  <Link href={wholeDayHref} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={wholeDayHref} className="link inline-flex min-h-11 items-center">
                     See everything filed that day
-                  </Link>
+                  </IntentLink>
                 ) : null}
               </p>
             ) : null}

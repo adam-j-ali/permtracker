@@ -1,6 +1,6 @@
 import { NextTool } from "@/components/tools/NextTool";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -143,18 +143,18 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
       ) : null}{" "}
       <nav aria-label="Other months" className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-border pt-6">
         {before ? (
-          <Link href={`/pwd-cases/${before}`} className="link inline-flex min-h-11 items-center gap-1.5">
+          <IntentLink href={`/pwd-cases/${before}`} className="link inline-flex min-h-11 items-center gap-1.5">
             <ArrowLeftIcon aria-hidden="true" className="size-4" weight="bold" /> {formatMonth(before)}
-          </Link>
+          </IntentLink>
         ) : null}{" "}
         {after ? (
-          <Link href={`/pwd-cases/${after}`} className="link inline-flex min-h-11 items-center gap-1.5">
+          <IntentLink href={`/pwd-cases/${after}`} className="link inline-flex min-h-11 items-center gap-1.5">
             {formatMonth(after)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
-          </Link>
+          </IntentLink>
         ) : null}{" "}
-        <Link href="/pwd-cases" className="link inline-flex min-h-11 items-center sm:ml-auto">
+        <IntentLink href="/pwd-cases" className="link inline-flex min-h-11 items-center sm:ml-auto">
           Where wage requests stand
-        </Link>
+        </IntentLink>
       </nav>
       <DataProvenance datasets={["pwd-status", "pw-disclosure"]} />
     </div>

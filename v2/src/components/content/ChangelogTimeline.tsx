@@ -8,7 +8,7 @@
  * Oct 15 2026). Plain server markup, nothing animates in.
  */
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { PostSummary } from "@/lib/content/types";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -80,9 +80,9 @@ export default function ChangelogTimeline({ posts, id }: ChangelogTimelineProps)
             </div>{" "}
             <h2 className="mt-1.5 font-heading text-lg font-bold leading-snug">
               {/* The padding makes a one-line title a 44px tap target without moving the text. */}
-              <Link href={`/changelog/${entry.post.slug}`} className="inline-block py-2.5 -my-2.5">
+              <IntentLink href={`/changelog/${entry.post.slug}`} className="inline-block py-2.5 -my-2.5">
                 <span className="hover-underline">{keepWhole(meta.title)}</span>
-              </Link>
+              </IntentLink>
             </h2>{" "}
             <p className="mt-1 leading-relaxed text-soft">{keepWhole(meta.description)}</p>
           </li>

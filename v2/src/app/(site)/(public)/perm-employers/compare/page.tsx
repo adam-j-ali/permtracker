@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { COMPARE_FRAME, CompareHead } from "./CompareShell";
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { EmployerComparePicker } from "@/components/entities/EmployerComparePicker";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -154,12 +154,12 @@ export default async function CompareEmployersPage({
             <span className="text-sm font-bold">Try one</span>{" "}
             {EXAMPLES.map((e) => (
               <Fragment key={e.label}>
-                <Link
+                <IntentLink
                   href={compareHref(e.slugs)}
                   className="inline-flex min-h-11 items-center border-2 border-dashed border-foreground/50 bg-background px-3 text-sm font-bold hover:border-solid hover:bg-sage"
                 >
                   {keepWhole(e.label)}
-                </Link>{" "}
+                </IntentLink>{" "}
               </Fragment>
             ))}
           </div>{" "}
@@ -198,9 +198,9 @@ export default async function CompareEmployersPage({
                 {sides.map((s) => (
                   <Fragment key={s.entity.canonicalSlug}>
                     <th scope="col" className="px-4 py-3 text-left">
-                      <Link href={entityHref("employer", s.entity.canonicalSlug)} className="link font-heading text-base">
+                      <IntentLink href={entityHref("employer", s.entity.canonicalSlug)} className="link font-heading text-base">
                         {s.entity.row.name}
-                      </Link>{" "}
+                      </IntentLink>{" "}
                     </th>
                   </Fragment>
                 ))}
@@ -277,17 +277,17 @@ export default async function CompareEmployersPage({
             </li>
           </ul>{" "}
           <p className="mt-3 text-base">
-            <Link href="/tools/job-change-check#exact-days" className="link">
+            <IntentLink href="/tools/job-change-check#exact-days" className="link">
               Check your own dates
-            </Link>
+            </IntentLink>
             , read{" "}
-            <Link href="/guides/three-180-day-clocks" className="link">
+            <IntentLink href="/guides/three-180-day-clocks" className="link">
               the three 180-day clocks
-            </Link>
+            </IntentLink>
             , or see{" "}
-            <Link href="/tools/h1b-six-year-limit" className="link">
+            <IntentLink href="/tools/h1b-six-year-limit" className="link">
               <KeepWhole>{"how H-1B time past six years works"}</KeepWhole>
-            </Link>
+            </IntentLink>
             .
           </p>
         </section>

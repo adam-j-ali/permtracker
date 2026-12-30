@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CheckIcon, ImageSquareIcon, WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -484,9 +484,9 @@ export function ShareTimeline({
         {saved && key ? (
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-border pt-4">
             {kind === "asylum" ? (
-              <Link href={ASYLUM_REPORTED_HREF} className="link inline-flex min-h-11 basis-full items-center text-base font-semibold">
+              <IntentLink href={ASYLUM_REPORTED_HREF} className="link inline-flex min-h-11 basis-full items-center text-base font-semibold">
                 What everyone&apos;s asylum dates add up to
-              </Link>
+              </IntentLink>
             ) : (
               <Button type="button" variant="outline" onClick={async () => flash("link", await copy(`${SITE_URL}${formPage ? `/uscis-processing-times/${formPage.toLowerCase()}` : sharePath}`))}>
                 {copied === "link" ? "Link copied" : `Copy the link to ${formPage ? `the ${formPage} page` : shareLabel}`}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PageSection } from "@/components/data/PageSection";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
@@ -64,9 +64,9 @@ export function DecidedTimeline({ read }: { read: DecidedTimelineRead | null }) 
           {pwd ? (
             <>
               The wage request this case names:{" "}
-              <Link href={`/perm-case-status?case=${encodeURIComponent(pwd.number)}`} className="link font-mono">
+              <IntentLink href={`/perm-case-status?case=${encodeURIComponent(pwd.number)}`} className="link font-mono">
                 {pwd.number}
-              </Link>
+              </IntentLink>
               .{" "}
             </>
           ) : null}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { Fragment } from "react";
 
@@ -100,9 +100,9 @@ export async function JourneyNow({ part = "road" }: { part?: "road" | "perm" }) 
                   {i + 1}
                 </span>{" "}
                 <span>
-                  <Link href={STEP_HREF[s.key]} className="link inline-flex min-h-11 items-center gap-1 font-heading text-lg font-bold sm:min-h-0">
+                  <IntentLink href={STEP_HREF[s.key]} className="link inline-flex min-h-11 items-center gap-1 font-heading text-lg font-bold sm:min-h-0">
                     {s.name} <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   <span className="block text-sm text-soft">{keepWhole(s.who)}</span>
                 </span>
               </div>{" "}
@@ -127,9 +127,9 @@ export async function JourneyNow({ part = "road" }: { part?: "road" | "perm" }) 
       )}{" "}
       <figcaption className="mt-3 text-sm leading-relaxed text-soft">
         {`Lengths come from DOL's and USCIS's own records, read ${longDate(easternDay()) ?? "today"}. ${permOnly ? `The I-140's fee is from USCIS's fee schedule, edition ${FEE_SCHEDULE.edition}, for an employer of 26 or more.` : `Fees come from USCIS's fee schedule, edition ${FEE_SCHEDULE.edition}, for one adult filing inside the US with a work permit and a travel document, sponsored by an employer of 26 or more.`} The PERM's own costs, its attorney and ads included, are the employer's by law (20 CFR 656.12(b)). `}
-        <Link href="/tools/green-card-timeline" className="link">
+        <IntentLink href="/tools/green-card-timeline" className="link">
           Date every step for your own case
-        </Link>
+        </IntentLink>
         .
       </figcaption>
     </figure>

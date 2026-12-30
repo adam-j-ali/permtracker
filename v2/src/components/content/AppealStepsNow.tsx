@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { StageMoves } from "@/components/rfi/StepByStep";
 import { getStageStats } from "@/lib/db/stageStats";
@@ -18,9 +18,9 @@ export async function AppealStepsNow() {
     return (
       <p>
         The live figures are unavailable for the moment. The{" "}
-        <Link href="/perm-rfi-audit#step-by-step" className="link">
+        <IntentLink href="/perm-rfi-audit#step-by-step" className="link">
           RFI, audit and appeal page
-        </Link>{" "}
+        </IntentLink>{" "}
         carries them.
       </p>
     );

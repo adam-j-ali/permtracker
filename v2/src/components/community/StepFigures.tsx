@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { MonthRows, runsOf } from "@/components/community/MonthRows";
@@ -244,9 +244,9 @@ function StepRow({
           {most ? (
             <p>
               {`${formatInt(most.n)} of the ${cases(s.n)} are at ${most.name}, so this figure is mostly that consulate's wait.`}{" "}
-              <Link href={`/consular-posts/${most.post}`} className="link">
+              <IntentLink href={`/consular-posts/${most.post}`} className="link">
                 {`The figures for ${most.name} alone`}
-              </Link>
+              </IntentLink>
               .
             </p>
           ) : null}{" "}
@@ -311,9 +311,9 @@ function WaitingRow({ s, agency, shareHref }: { s: Figure; agency?: string; shar
           {/* The ask, where the gap is: the page's own share form. */}
           {shareHref ? (
             <p>
-              <Link href={shareHref} className="link inline-flex min-h-11 items-center">
+              <IntentLink href={shareHref} className="link inline-flex min-h-11 items-center">
                 Add your dates for this step
-              </Link>
+              </IntentLink>
             </p>
           ) : null}
         </div>
@@ -414,9 +414,9 @@ export function StepFigures({
       {pages ? <ListPages listId={pages.id} total={drawn.length} phonePerPage={PHONE_STEPS} paramKey={pages.id} noun={pages.noun} /> : null}{" "}
       {allHref ? (
         <p className="mt-4 text-base">
-          <Link href={allHref} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={allHref} className="link inline-flex min-h-11 items-center font-bold">
             Every step, from every source
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </div>

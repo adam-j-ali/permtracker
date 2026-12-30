@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { KindsBreakNote } from "@/components/uscis/KindsBreakNote";
@@ -31,14 +31,14 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
       <KindsBreakNote form={form} month={month} className="mt-4 max-w-2xl" />{" "}
       {form === "N-400" ? (
         <p>
-          <Link href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href={N400_OFFICES_PATH} className="link inline-flex min-h-11 items-center font-semibold">
             Pick your field office to see when it reaches you
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
-      <Link href={`${OPEN_ODDS_PATH}?form=${form}&filed=${month}`} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+      <IntentLink href={`${OPEN_ODDS_PATH}?form=${form}&filed=${month}`} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
         Is USCIS going in order? Compare your month
-      </Link>
+      </IntentLink>
     </section>
   );
 }

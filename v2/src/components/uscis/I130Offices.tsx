@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -40,9 +40,9 @@ export function I130Offices({ data, form = "I-130" }: { data: OfficeCounts; form
       </div>{" "}
       {searchOn() ? (
         <p className="mt-3">
-          <Link href={searchRows(dataset)} prefetch={false} className="link inline-flex min-h-11 items-center font-bold">
+          <IntentLink href={searchRows(dataset)} prefetch={false} className="link inline-flex min-h-11 items-center font-bold">
             <KeepWhole>{`Every office, quarter by quarter, in the search`}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       <FinePrint summary="What these counts mean, and their source" className="mt-4">

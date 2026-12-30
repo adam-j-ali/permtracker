@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
@@ -81,9 +81,9 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
         </p>
       ) : null}{" "}
       <p className="mt-2 text-base">
-        <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
+        <IntentLink href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
           Approvals and denials day by day
-        </Link>
+        </IntentLink>
       </p>
       </SectionFold>
     </section>

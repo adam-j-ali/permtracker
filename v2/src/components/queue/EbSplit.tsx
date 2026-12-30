@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { EbSplit as Split } from "@/lib/db/ebSplit";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -63,18 +63,18 @@ export function EbSplit({
       </div>{" "}
       <p className="mt-5 max-w-3xl text-sm leading-relaxed text-soft">
         Every PERM job whose wage DOL set from {monthYear(split.from.slice(0, 7))} to {monthYear(split.to.slice(0, 7))}<KeepWhole>{", the jobs being filed and decided now, by its required education and experience and any alternative (8 CFR 204.5(k)(2)). A job that meets the bar can still go EB-3. The two lines’ cutoffs are on the"}</KeepWhole>{" "}
-        <Link href="/tools/eb2-vs-eb3" className="link">
+        <IntentLink href="/tools/eb2-vs-eb3" className="link">
           <KeepWhole>{"EB-2 and EB-3 comparison"}</KeepWhole>
-        </Link>
+        </IntentLink>
         .
       </p>{" "}
       {/* An article draws this without its title, and is itself the explanation this links to. */}
       {titled ? (
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           <KeepWhole>{"What the split means, beside which line I-140s went to:"}</KeepWhole>{" "}
-          <Link href="/blog/eb2-vs-eb3-by-the-numbers" className="link font-bold">
+          <IntentLink href="/blog/eb2-vs-eb3-by-the-numbers" className="link font-bold">
             <KeepWhole>{"EB-2 vs EB-3 in live figures: jobs and lines"}</KeepWhole>
-          </Link>
+          </IntentLink>
           .
         </p>
       ) : null}

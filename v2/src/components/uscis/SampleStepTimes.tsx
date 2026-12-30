@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -112,9 +112,9 @@ export function SampleStepTimes({
       </FinePrint>{" "}
       <p className="mt-5 max-w-2xl text-base leading-relaxed">
         {"Your own receipt's road, step by step: "}
-        <Link href="/uscis-case-status" className="link font-bold">
+        <IntentLink href="/uscis-case-status" className="link font-bold">
           check your receipt
-        </Link>
+        </IntentLink>
         {". The status page rarely names a case's office, so these are every office together."}
         {shown.some((g) => g.form === "I-485") ? (
           <>

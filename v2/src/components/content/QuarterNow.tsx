@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CurrencyDollarIcon, FilesIcon, HourglassMediumIcon, SealCheckIcon, StampIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows } from "@/components/data/BarRows";
@@ -113,9 +113,9 @@ function Ranked({ r, list, label, href, nameOf }: { r: QuarterReport; list: Rank
             <>
               <span className="mr-1.5 font-mono tabular-nums text-muted-foreground">{i + 1}</span>{" "}
               {href && e.linked ? (
-                <Link href={href(e.key)} className={LIST_LINK}>
+                <IntentLink href={href(e.key)} className={LIST_LINK}>
                   {name}
-                </Link>
+                </IntentLink>
               ) : (
                 name
               )}
@@ -147,9 +147,9 @@ function NewEmployers({ r }: { r: QuarterReport }) {
         rows={n.top.map((e, i) => ({
           key: e.key,
           label: e.linked ? (
-            <Link href={`/perm-employers/${e.key}`} className={LIST_LINK}>
+            <IntentLink href={`/perm-employers/${e.key}`} className={LIST_LINK}>
               {e.name}
-            </Link>
+            </IntentLink>
           ) : (
             e.name
           ),
@@ -200,9 +200,9 @@ async function Newer({ r }: { r: QuarterReport }) {
   return (
     <p className="not-prose prose-reset my-6 border-l-4 border-chart-blue bg-sage p-4 text-base">
       DOL has published a newer file since this one.{" "}
-      <Link href={`/blog/${slug}`} className="link">
+      <IntentLink href={`/blog/${slug}`} className="link">
         What the newest file says
-      </Link>
+      </IntentLink>
     </p>
   );
 }
@@ -213,9 +213,9 @@ export async function QuarterNow({ quarter, part }: { quarter: string; part: Qua
     return (
       <p>
         This quarter&apos;s figures are unavailable for the moment.{" "}
-        <Link href="/perm-cases" className="link">
+        <IntentLink href="/perm-cases" className="link">
           DOL&apos;s PERM files
-        </Link>{" "}
+        </IntentLink>{" "}
         are searchable meanwhile.
       </p>
     );

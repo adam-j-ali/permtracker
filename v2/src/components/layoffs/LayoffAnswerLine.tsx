@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { formatInt, formatShareOf } from "@/lib/format";
 import { longDate } from "@/lib/employerStages";
@@ -18,9 +18,9 @@ export function LayoffAnswerLine({ answer, name, className }: { answer: Employer
       On its PERM applications{span}, {name} told DOL of a layoff in the job&apos;s occupation on{" "}
       <span className="font-bold tabular-nums">{formatInt(answer.yes)}</span> of {formatInt(answer.answered)} (
       {formatShareOf(answer.yes, answer.answered)}).{" "}
-      <Link href="/perm-layoff-disclosures" className="link inline-flex min-h-11 items-center sm:min-h-0">
+      <IntentLink href="/perm-layoff-disclosures" className="link inline-flex min-h-11 items-center sm:min-h-0">
         Every employer&apos;s answers
-      </Link>
+      </IntentLink>
     </p>
   );
 }

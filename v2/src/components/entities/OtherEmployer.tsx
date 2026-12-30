@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { formatInt } from "@/lib/format";
@@ -78,12 +78,12 @@ function SeasonalCaseList({
               {" "}
               <li className="py-3 text-base">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                  <Link
+                  <IntentLink
                     href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`}
                     className="link -my-3 inline-block py-3 font-mono text-sm"
                   >
                     {c.caseNumber}
-                  </Link>{" "}
+                  </IntentLink>{" "}
                   {c.form ? <span className="text-sm text-muted-foreground">{c.form}</span> : null}{" "}
                   <span className="ml-auto text-sm font-bold">{statusText(c)}</span>
                 </div>{" "}
@@ -96,9 +96,9 @@ function SeasonalCaseList({
       </ul>{" "}
       {more ? (
         <p className="mt-4 text-base text-soft">
-          <Link href={`/seasonal-cases?q=${encodeURIComponent(record.name)}`} className="link">
+          <IntentLink href={`/seasonal-cases?q=${encodeURIComponent(record.name)}`} className="link">
             Every seasonal filing under this name
-          </Link>{" "}
+          </IntentLink>{" "}
           is in the seasonal search.
         </p>
       ) : null}{" "}
@@ -217,9 +217,9 @@ export function OtherEmployer({
         <div >
           <h2 className="font-heading text-lg font-bold">Every filing under this name</h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            <Link href={caseSearchHref({ q: record.name })} className="link">
+            <IntentLink href={caseSearchHref({ q: record.name })} className="link">
               The case search
-            </Link>{" "}
+            </IntentLink>{" "}
             holds them all, live and published together, with filters and a CSV.
           </p>
         </div>

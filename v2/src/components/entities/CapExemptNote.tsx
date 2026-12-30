@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KIND_WORDS, likelyCapExempt, type AcwiaAnswer, type IndustryRow } from "@/lib/capExempt";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -17,9 +17,9 @@ export function CapExemptNote({ industry, acwia }: { industry: IndustryRow[] | n
       <p className="mt-10 border-2 border-border bg-sage p-4 text-base leading-relaxed">
         <b className="font-bold">Likely cap-exempt.</b> Of its {formatInt(acwia.answered)} wage requests that answered the
         question, {formatInt(acwia.requests)} tell DOL that ACWIA covers it{kind ? `, as a ${kind}` : ""}<KeepWhole>{". Employers of that kind hire H-1B workers outside the lottery (8 CFR 214.2(h)(8)(iii)(F)); whether it qualifies is USCIS's call."}</KeepWhole>{" "}
-        <Link href="/h1b-cap-exempt-employers" className="link">
+        <IntentLink href="/h1b-cap-exempt-employers" className="link">
           Every employer that says so
-        </Link>
+        </IntentLink>
       </p>
     );
   }

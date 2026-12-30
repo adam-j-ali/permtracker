@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
@@ -278,12 +278,12 @@ export default async function UscisCaseStatusPage({
               <b className="font-bold text-data-warn-ink">Nothing was looked up.</b> {keepWhole(wrong.text)}
             </p>{" "}
             {wrong.suggestion ? (
-              <Link
+              <IntentLink
                 href={`/uscis-case-status?receipt=${wrong.suggestion}`}
                 className="link inline-flex min-h-11 items-center font-bold"
               >
                 Did you mean {wrong.suggestion}?
-              </Link>
+              </IntentLink>
             ) : null}
           </div>
         </div>
@@ -299,12 +299,12 @@ export default async function UscisCaseStatusPage({
             </a>
           </p>{" "}
           <p className="mt-2 flex flex-wrap gap-x-6">
-            <Link href="/ceac-visa-status" className="link inline-flex min-h-11 items-center text-base">
+            <IntentLink href="/ceac-visa-status" className="link inline-flex min-h-11 items-center text-base">
               What each status means
-            </Link>{" "}
-            <Link href="/nvc-processing-times" className="link inline-flex min-h-11 items-center text-base">
+            </IntentLink>{" "}
+            <IntentLink href="/nvc-processing-times" className="link inline-flex min-h-11 items-center text-base">
               How far NVC has reached
-            </Link>
+            </IntentLink>
           </p>
         </div>
       ) : null}
@@ -316,12 +316,12 @@ export default async function UscisCaseStatusPage({
             under it. DOL does, and the PERM case page reads it.
           </p>{" "}
           <p className="mt-3">
-            <Link
+            <IntentLink
               href={`/perm-case-status?case=${encodeURIComponent(dolNumber)}`}
               className={buttonVariants({ variant: "outline" })}
             >
               Look up {dolNumber} at DOL
-            </Link>
+            </IntentLink>
           </p>
         </div>
       ) : null}
@@ -393,21 +393,21 @@ export default async function UscisCaseStatusPage({
       ) : null}{" "}
       {seen?.form && trackerHref(seen.form) ? (
         <p className="mt-6 text-base">
-          <Link href={trackerHref(seen.form)!} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+          <IntentLink href={trackerHref(seen.form)!} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
             {keepWhole(`What each ${seen.form} status means, and what comes next`)}{" "}
             <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-          </Link>
+          </IntentLink>
         </p>
       ) : null}{" "}
       {seen?.form ? (
         <p className="mt-6 text-base">
-          <Link
+          <IntentLink
             href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(seen.form)}`}
             className="link inline-flex min-h-11 items-center gap-1 font-semibold"
           >
             {keepWhole(`When USCIS decides ${seen.form}s like this one, and the day you can ask about it`)}{" "}
             <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
       {receipt && !seen ? (
@@ -442,9 +442,9 @@ export default async function UscisCaseStatusPage({
             </dl>{" "}
             <p className="mt-3 text-base leading-relaxed">
               {receiptOfficeLine(decoded.prefix)}{" "}
-              <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center">
                 Which office has my case?
-              </Link>
+              </IntentLink>
             </p>{" "}
             <FinePrint summary="Where these readings come from" className="mt-2">
               <p>
@@ -462,9 +462,9 @@ export default async function UscisCaseStatusPage({
             notices. USCIS doesn&apos;t define it. Any three letters
             are accepted by USCIS&apos;s own validation, so a new one would still
             look up. None of them says where your file is now:{" "}
-            <Link href="/guides/which-uscis-office-has-your-case" className="link">
+            <IntentLink href="/guides/which-uscis-office-has-your-case" className="link">
               how to check which office has your case
-            </Link>
+            </IntentLink>
             .
           </p>{" "}
           <dl className="mt-4 divide-y divide-border border-y-2 border-border bg-tint">
@@ -486,7 +486,7 @@ export default async function UscisCaseStatusPage({
 
       {receipt ? <TimelinePictureLink className="mt-14" /> : <SilentUpdateLink className="mt-10 max-w-3xl" />}{" "}
       <p className="mt-6 text-base">
-        Choosing an app to follow a receipt? <Link href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</Link>.
+        Choosing an app to follow a receipt? <IntentLink href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</IntentLink>.
       </p>
 
       <section className="mt-14">
@@ -507,9 +507,9 @@ export default async function UscisCaseStatusPage({
           </a>{" "}
           answers every receipt today. The office names come from USCIS&apos;s glossary.
           The reading of the digits is a convention and is labelled as one.{" "}
-          <Link href="/privacy#uscis-case-status" className={link}>
+          <IntentLink href="/privacy#uscis-case-status" className={link}>
             Section 18 of the privacy policy
-          </Link>{" "}
+          </IntentLink>{" "}
           states what a lookup sends and what&apos;s kept.
         </p>
       </MoreText>

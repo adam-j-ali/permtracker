@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { prettyStatus } from "@/components/queue/stages";
 import { caseHref } from "@/lib/caseLinks";
@@ -26,9 +26,9 @@ export function CitingCases({ citing }: { citing: readonly CaseCitingPwd[] }) {
             .join(", ");
           return (
             <li key={c.caseNumber}>
-              <Link href={caseHref(c.caseNumber)} className="link inline-flex min-h-11 items-center font-mono">
+              <IntentLink href={caseHref(c.caseNumber)} className="link inline-flex min-h-11 items-center font-mono">
                 {c.caseNumber}
-              </Link>{" "}
+              </IntentLink>{" "}
               <span className="text-soft">{words}</span>
             </li>
           );

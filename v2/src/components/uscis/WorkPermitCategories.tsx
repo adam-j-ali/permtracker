@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { FiguresTable } from "@/components/ui/figures-table";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
@@ -41,9 +41,9 @@ export function WorkPermitCategories({ rows }: { rows: readonly I765CategoryRow[
       />{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed">A category can approve more than it received in the quarter, from cases filed earlier.</p>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed">
-        <Link href={searchRows("uscis-i765-categories", {})} className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href={searchRows("uscis-i765-categories", {})} className="link inline-flex min-h-11 items-center font-semibold">
           Every category and quarter in the search
-        </Link>
+        </IntentLink>
       </p>
     </>
   );

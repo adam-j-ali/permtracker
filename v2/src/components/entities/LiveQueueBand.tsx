@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { joinSmallest, PART_COLORS, RingChart, RingFigure, type RingPart } from "@/components/data/RingChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
@@ -171,9 +171,9 @@ export function LiveQueueBand({
           ) : null}{" "}
           <p className="mt-5 border-t-2 border-border pt-4 text-sm leading-relaxed text-muted-foreground">
             Every case waits in DOL&apos;s one national line:{" "}
-            <Link href="/perm-queue#wait" className="font-bold link">
+            <IntentLink href="/perm-queue#wait" className="font-bold link">
               where DOL is working now
-            </Link>
+            </IntentLink>
             .
           </p>
         </>

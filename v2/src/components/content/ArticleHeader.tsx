@@ -16,7 +16,7 @@
 import { SiteImage } from "@/components/ui/site-image";
 import { isWholeHero, WHOLE_HERO_GROUND } from "@/lib/content/wholeHeroes";
 import heroBlurs from "@/lib/content/heroBlurs.json";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { CalendarIcon, ClockIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import type { PostMeta, ContentType } from "@/lib/content/types";
 import { topicFor } from "@/lib/content/topics";
@@ -51,14 +51,14 @@ export default function ArticleHeader({ meta, type, answer }: ArticleHeaderProps
       <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 pb-10 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-12 [&>*]:min-w-0">
         <div>
           {topic ? (
-            <Link
+            <IntentLink
               // The listing narrowed to the topic, as the topic cards link it: an anchor to its section can land
               // on a page the listing's paging left it off.
               href={`/${type}?topic=${topic.id}#articles`}
               className="link inline-flex min-h-11 items-center text-base"
             >
               {keepWhole(topic.label)}
-            </Link>
+            </IntentLink>
           ) : type === "changelog" && meta.category ? (
             <p className="inline-flex min-h-11 items-center text-base font-semibold text-primary-text">{meta.category}</p>
           ) : null}{" "}
@@ -69,9 +69,9 @@ export default function ArticleHeader({ meta, type, answer }: ArticleHeaderProps
             <span className="flex items-center gap-1.5">
               <UserIcon aria-hidden="true" className="size-4" />
               {/* Who writes it and how it's checked: the byline opens the editorial standards. */}
-              <Link href="/editorial-standards" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/editorial-standards" className="link inline-flex min-h-11 items-center">
                 {meta.author}
-              </Link>
+              </IntentLink>
             </span>{" "}
             <span className="flex items-center gap-1.5">
               <CalendarIcon aria-hidden="true" className="size-4" />
@@ -91,9 +91,9 @@ export default function ArticleHeader({ meta, type, answer }: ArticleHeaderProps
           {meta.reviewed ? (
             <p className="text-sm text-muted-foreground">
               Reviewed by{" "}
-              <Link href="/about" className="link inline-flex min-h-11 items-center">
+              <IntentLink href="/about" className="link inline-flex min-h-11 items-center">
                 {SABRINA.name}
-              </Link>
+              </IntentLink>
               , {SABRINA.jobTitle.toLowerCase()}, on{" "}
               <time dateTime={meta.reviewed}>{new Date(meta.reviewed).toLocaleDateString("en-US", LONG_DATE)}</time>
             </p>

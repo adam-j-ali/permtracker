@@ -37,6 +37,7 @@
 
 import { getPermLine } from "@/lib/db/permLine";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, ArrowSquareOutIcon, CalendarBlankIcon, CurrencyDollarIcon, HourglassMediumIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { averageTrend, queueMoveTrend } from "@/lib/dolTrends";
 
@@ -405,9 +406,9 @@ export async function WaitSection() {
                     <p className="min-w-0 flex-1 basis-72 text-sm leading-relaxed text-soft">
                       <span className="font-bold text-foreground">To show it on your own page:</span> paste one line of
                       code, and the month and DOL&apos;s figures stay current there.{" "}
-                      <Link href="/badges#embed-perm-processing-times" className="link">
+                      <IntentLink href="/badges#embed-perm-processing-times" className="link">
                         See the code and a preview
-                      </Link>
+                      </IntentLink>
                     </p>{" "}
                     <CopyButton text={embedCode} label="Copy the code" />
                   </div>
@@ -764,10 +765,10 @@ export async function WaitSection() {
                 : "Not enough reports yet for a median at any step. Add yours from a certified case's page. The PERM half is filled in from DOL's record.",
             )}
           </p>{" "}
-          <Link href="/green-card-timelines#stages-h" className={cn(choiceVariants({ on: false }), "mt-4 gap-2 py-2 font-semibold")}>
+          <IntentLink href="/green-card-timelines#stages-h" className={cn(choiceVariants({ on: false }), "mt-4 gap-2 py-2 font-semibold")}>
             <span>Every step after PERM, as people report it</span>
             <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-          </Link>
+          </IntentLink>
         </section>
       ) : null}
 
@@ -794,18 +795,18 @@ export async function WaitSection() {
           fixed arithmetic on your prevailing wage determination date. PERM
           Tracker works them out for each case and puts them on its calendar.
         </p>
-        <Link
+        <IntentLink
           href="/signup"
           className={buttonVariants({ variant: "outline", size: "lg", className: "mt-6" })}
         >
           Start tracking free
           <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        </IntentLink>
         <p className="mt-3 text-sm text-muted-foreground">
           There’s no case limit. See the{" "}
-          <Link href="/guides/perm-recruitment-checklist" className="link">
+          <IntentLink href="/guides/perm-recruitment-checklist" className="link">
             recruitment checklist
-          </Link>{" "}
+          </IntentLink>{" "}
           for the deadline math itself.
         </p>
       </section>

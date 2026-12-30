@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowDownIcon,
   ArrowLeftIcon,
@@ -127,9 +127,9 @@ export function Station({
       {/* The state and the link sit at the card's foot, so the four steps' lines align. */}
       <div className="mt-auto pt-3">
         {status || shift ? <StepState status={status ?? null} shift={shift ?? null} facts={facts} /> : null}{" "}
-        <Link href={href} className="link inline-flex min-h-11 items-center gap-1 pt-1 text-sm font-semibold">
+        <IntentLink href={href} className="link inline-flex min-h-11 items-center gap-1 pt-1 text-sm font-semibold">
           {linkLabel} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
-        </Link>
+        </IntentLink>
       </div>
     </>
   );

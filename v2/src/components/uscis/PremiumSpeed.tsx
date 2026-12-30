@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
@@ -120,9 +120,9 @@ export function PremiumSpeedLine({ doc, className, bothCenters = false }: { doc:
     <p className={className}>
       {keepWhole(`With premium processing, most I-140s are approved in ${businessDays(v.low, v.high)}.`)}{" "}
       {bothCenters ? keepWhole("That's both centers together, because a receipt number that starts with IOE doesn't say which one has the case. A national interest waiver has 45 business days. ") : null}
-      <Link href={`/premium-processing#${PREMIUM_SPEED_ID}`} className="link">
+      <IntentLink href={`/premium-processing#${PREMIUM_SPEED_ID}`} className="link">
         See every day
-      </Link>
+      </IntentLink>
     </p>
   );
 }

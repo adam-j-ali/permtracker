@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { formatMonth } from "@/lib/dolFormat";
@@ -46,13 +46,13 @@ export function MonthBoard({
         ))}
         {earlierHref && first ? (
           <li className="col-span-2 min-w-0 xl:hidden">
-            <Link
+            <IntentLink
               href={earlierHref}
               className="flex h-full min-h-14 items-center justify-between gap-2 border-2 border-input bg-background px-3 py-2 text-sm font-semibold leading-snug hover:bg-tint"
             >
               {`Before ${first}`}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
-            </Link>
+            </IntentLink>
           </li>
         ) : null}
       </ol>
@@ -109,7 +109,7 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
     );
   }
   return (
-    <Link
+    <IntentLink
       href={`${base}/${m.month}`}
       style={height}
       className={cn(
@@ -121,6 +121,6 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
     >
       {words}
       <span className="sr-only">{`decided: ${formatInt(m.decided)} of ${formatInt(m.total)} cases filed in ${formatMonth(m.month) ?? m.month}`}</span>
-    </Link>
+    </IntentLink>
   );
 }

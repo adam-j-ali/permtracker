@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatDays } from "@/lib/format";
@@ -47,9 +47,9 @@ export function StatusPath({
               )}{" "}
               <p className="font-heading text-lg font-bold leading-snug">
                 {href ? (
-                  <Link href={href} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={href} className="link inline-flex min-h-11 items-center">
                     {keepWhole(s.status)}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   keepWhole(s.status)
                 )}

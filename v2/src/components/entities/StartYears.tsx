@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PagedTable } from "@/components/ui/paged-table";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -77,9 +77,9 @@ export function StartYears({
         <p className="mt-3 max-w-2xl border-l-4 border-data-warn pl-4 text-base">
           Most of these wage requests are for nurses or physical therapists. Those cases skip the PERM application and
           go straight to USCIS (
-          <Link href="/glossary#schedule-a" className="link">
+          <IntentLink href="/glossary#schedule-a" className="link">
             Schedule A
-          </Link>
+          </IntentLink>
           ).
         </p>
       ) : null}{" "}

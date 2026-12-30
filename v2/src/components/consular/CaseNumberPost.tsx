@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { postOfCaseNumber } from "@/lib/consular/postCodes";
 import { useConsularPosts } from "@/lib/consular/useConsularPosts";
@@ -15,9 +15,9 @@ export function CaseNumberPost({ number, className }: { number: string; classNam
     <p className={className}>
       {`Its first three letters, ${post.code}, are the State Department's code for `}
       {listed ? (
-        <Link href={`/consular-posts/${post.slug}`} className="link font-bold">
+        <IntentLink href={`/consular-posts/${post.slug}`} className="link font-bold">
           {post.name}
-        </Link>
+        </IntentLink>
       ) : (
         <b className="font-bold">{post.name}</b>
       )}

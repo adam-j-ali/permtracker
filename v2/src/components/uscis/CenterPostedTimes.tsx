@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -25,9 +25,9 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
         {offices.size === 1 ? ` This posting gives every time here under one office: ${[...offices][0]}.` : ""}
       </p>{" "}
       <p className="mt-1">
-        <Link href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+        <IntentLink href={SERVICE_CENTERS_PATH} className="link inline-flex min-h-11 items-center font-bold">
           Which service center has your case
-        </Link>
+        </IntentLink>
       </p>{" "}
       <PagedTable
         label="Posted times at SCOPS and the service centers"
@@ -50,9 +50,9 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
             <tr key={`${r.form}|${r.subtype}|${r.office}`} className="border-b border-border/40 last:border-b-0">
               <th scope="row" className="whitespace-nowrap p-2.5 font-mono font-bold">
                 {slug ? (
-                  <Link href={`/uscis-processing-times/${slug}`} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={`/uscis-processing-times/${slug}`} className="link inline-flex min-h-11 items-center">
                     {r.form}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   r.form
                 )}{" "}
@@ -61,9 +61,9 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
               {byOffice ? (
                 <td className="p-2.5">
                   {centerHref(officeCodeFor(r.office)) ? (
-                    <Link href={centerHref(officeCodeFor(r.office))!} className="link inline-flex min-h-11 items-center">
+                    <IntentLink href={centerHref(officeCodeFor(r.office))!} className="link inline-flex min-h-11 items-center">
                       {r.office}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     r.office
                   )}{" "}

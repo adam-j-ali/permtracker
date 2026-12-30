@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -77,9 +77,9 @@ export function JobOpeningList({
         ))}
       </ul>{" "}
       <ListPages listId="job-openings" total={open.length} perPage={PAGE} phonePerPage={PAGE} paramKey="jobs" noun="jobs" />{" "}
-      <Link href="/sponsor-finder?view=jobs" className="link mt-3 inline-flex min-h-11 items-center text-base">
+      <IntentLink href="/sponsor-finder?view=jobs" className="link mt-3 inline-flex min-h-11 items-center text-base">
         Open jobs at other employers that have filed PERM
-      </Link>{" "}
+      </IntentLink>{" "}
       {children}
     </section>
   );

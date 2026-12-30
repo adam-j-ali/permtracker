@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { consulateBoxLinks } from "@/lib/stageLinks";
 import { BulletinAlertForm } from "./BulletinAlertForm";
@@ -36,9 +36,9 @@ export function ConsulateNextStep({ className }: { className?: string }) {
           <Fragment key={l.href}>
             {" "}
             <li>
-              <Link href={l.href} className="link font-bold inline-flex min-h-11 items-center">
+              <IntentLink href={l.href} className="link font-bold inline-flex min-h-11 items-center">
                 {l.label}
-              </Link>
+              </IntentLink>
             </li>
           </Fragment>
         ))}

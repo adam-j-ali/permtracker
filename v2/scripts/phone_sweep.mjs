@@ -22,6 +22,11 @@
  *
  * PT_BROWSER_PATH names the browser's program, for an installed copy older than the one this Playwright asks for.
  *
+ * At the first width in Chrome it then scrolls the page to its end and counts the other pages the site's links
+ * pre-loaded (Next's background requests), which only a production build makes: a dev server reads 0. More than
+ * PRELOAD_LIMIT is a named "warn:" finding, and fails the run with PT_PRELOAD_BLOCKS=1. A link nobody is likely to
+ * press next is an IntentLink (src/components/ui/intent-link.tsx).
+ *
  * Read the first run as mostly a test of this script (it was, Oct 5 2026):
  * - The phone menu drawer sits off-screen on purpose; anything inside a fixed
  *   nav is skipped.
@@ -49,6 +54,7 @@
  *   sentence, the link through a <b>, the source line or the link that is a cell's whole content, and
  *   never the 44px chip or the name stretched over its card), and split=1 at 320 and split=4 at 390, whose line counts the three wide widths
  *   too (the CW-1 in the narrow box, never the one in a no-wrap span); the sweep exits 1. With
+ *   At 390 it also prints preload=9 and a warn line, and PT_PRELOAD_BLOCKS=1 makes that fail the run. With
  *   PT_SPLIT_BLOCKS=1 the counts are the same, and the split alone fails it: strip the probe to its two
  *   split lines to see the exit go from 0 to 1. A change to a rule that prints any
  *   other count changed the rule.
@@ -77,6 +83,9 @@ if (!base || !paths.length) {
   process.exit(2);
 }
 const WIDTHS = [390, 320];
+// Other pages one page may pre-load between loading and the end of a full scroll.
+const PRELOAD_LIMIT = 8;
+const PRELOAD_BLOCKS = process.env.PT_PRELOAD_BLOCKS === "1";
 // Covered text depends on where lines break, so it's checked wider too: the 390 page is resized in place.
 const WIDE = [768, 1024, 1440];
 // The build's Linux draws the same font about 4% wider than a Mac: a button that just fitted 320 here ran 11px past it
@@ -204,6 +213,21 @@ function firstCaseAddress(page) {
   return firstCase;
 }
 
+/** Scrolls the page to its end at a reader's pace, so each link gets its chance to pre-load, then back to the top. */
+async function scrollThrough(page) {
+  await page.evaluate(async () => {
+    const pause = () => new Promise((done) => setTimeout(done, 100));
+    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight / 2) {
+      window.scrollTo(0, y);
+      await pause();
+    }
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await pause();
+  });
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 let bad = 0;
 // How long one page may take to load. PT_LOAD_TIMEOUT_MS shortens it for a probe of this script.
 const LOAD_MS = Number(process.env.PT_LOAD_TIMEOUT_MS) || 90000;
@@ -232,7 +256,7 @@ const browser = ENGINE
           ? { headless: true }
           : { channel: "chrome", headless: true },
     );
-async function sweepOne(page, open, errors, width, entry) {
+async function sweepOne(page, open, errors, preloaded, width, entry) {
   let p = entry;
   let address = entry;
   if (entry === ANSWER) {
@@ -245,6 +269,7 @@ async function sweepOne(page, open, errors, width, entry) {
   }
   open.clear();
   errors.length = 0;
+  preloaded.clear();
   // Load, then up to 8 s for the network to go quiet. Waiting for quiet alone cost 2 minutes a width on a
   // page that keeps a request open, and the deploy's sweep ran out of its 10 minutes (Nov 1 2026).
   const t0 = Date.now();
@@ -266,6 +291,17 @@ async function sweepOne(page, open, errors, width, entry) {
   const covered = (await page.evaluate(coveredText)).map((c) => `${width}: ${c}`);
   const split = (await page.evaluate(splitNames, PROGRAM_NAME_SOURCE)).map((s) => `${width}: ${s}`);
   const pieces = await page.evaluate(sentenceInPieces, PROGRAM_NAME_SOURCE);
+  // Other pages the links asked for, up to the end of a scroll; before the wide sizes, which draw more on screen.
+  let preloads = null;
+  if (width === WIDTHS[0] && !ENGINE) {
+    await scrollThrough(page);
+    preloaded.delete(new URL(page.url()).pathname);
+    preloads = preloaded.size;
+    if (preloads > PRELOAD_LIMIT) {
+      console.log(`warn: ${p}: pre-loads ${preloads} other pages (limit ${PRELOAD_LIMIT}): ${[...preloaded].slice(0, 4).join(", ")}`);
+      if (PRELOAD_BLOCKS) bad++;
+    }
+  }
   const spills = []; // at the wide sizes in Safari's and Firefox's engines, and with the build's text widths
   if (width === WIDTHS[0]) {
     for (const wide of WIDE) {
@@ -289,7 +325,7 @@ async function sweepOne(page, open, errors, width, entry) {
   }
   if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || pieces.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
   console.log(
-    `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}  pieces=${pieces.length}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
+    `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}  pieces=${pieces.length}${preloads === null ? "" : `  preload=${preloads}`}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
   );
   for (const c of r.culprit.slice(-3)) console.log(`    wide: ${c}`);
   for (const e of past.slice(0, 4)) console.log(`    past: ${e}`);
@@ -316,6 +352,11 @@ try {
       // seven 90 s timeouts in one deploy's sweep, with nothing in the site's own log).
       const open = new Map();
       const errors = [];
+      const preloaded = new Set();
+      page.on("request", (r) => {
+        const u = new URL(r.url());
+        if (u.host === HOST && u.searchParams.has("_rsc")) preloaded.add(u.pathname);
+      });
       page.on("pageerror", (x) => {
         const text = String(x.message ?? x).split("\n")[0];
         if (!notOurs(text)) errors.push(text.slice(0, 160));
@@ -323,7 +364,7 @@ try {
       page.on("request", (r) => open.set(r, r.url()));
       for (const ended of ["requestfinished", "requestfailed"]) page.on(ended, (r) => open.delete(r));
       try {
-        while (next < swept.length) await sweepOne(page, open, errors, width, swept[next++]);
+        while (next < swept.length) await sweepOne(page, open, errors, preloaded, width, swept[next++]);
       } finally {
         await ctx.close();
       }

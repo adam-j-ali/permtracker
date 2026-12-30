@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { PremiumClock } from "@/components/tools/PremiumClock";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -25,9 +25,9 @@ export function I140PremiumWorth({ speed = null }: { speed?: PremiumSpeedDoc | n
         It buys a first decision within 15 business days (45 for multinational managers and national interest
         waivers). The priority date doesn&apos;t move, and a request for evidence stops the clock. It tends to
         pay for itself in three situations.{" "}
-        <Link href="/premium-processing" className="link">
+        <IntentLink href="/premium-processing" className="link">
           Every form&apos;s premium days and fee
-        </Link>{" "}
+        </IntentLink>{" "}
         are on one page.
       </p>{" "}
       <ol className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
@@ -40,9 +40,9 @@ export function I140PremiumWorth({ speed = null }: { speed?: PremiumSpeedDoc | n
               {"An approved I-140 is what lets H-1B status continue past six years, in steps of up to three " +
                 "years, when no visa number is available (8 CFR 214.2(h)(13)(iii)(E))."}
             </KeepWhole>{" "}
-            <Link href="/tools/h1b-six-year-limit" className="link">
+            <IntentLink href="/tools/h1b-six-year-limit" className="link">
               Work out the date
-            </Link>
+            </IntentLink>
           </p>
         </li>{" "}
         <li className="border-2 border-border bg-tint p-5">
@@ -53,9 +53,9 @@ export function I140PremiumWorth({ speed = null }: { speed?: PremiumSpeedDoc | n
                 "205.1(a)(3)(iii)(C)), and the priority date carries to a new petition (8 CFR 204.5(e)). Premium " +
                 "processing starts that clock sooner."}
             </KeepWhole>{" "}
-            <Link href="/tools/job-change-check#exact-days" className="link">
+            <IntentLink href="/tools/job-change-check#exact-days" className="link">
               Check a priority date
-            </Link>
+            </IntentLink>
           </p>
         </li>{" "}
         <li className="border-2 border-border bg-tint p-5">
@@ -65,9 +65,9 @@ export function I140PremiumWorth({ speed = null }: { speed?: PremiumSpeedDoc | n
               {"If the bulletin reaches the date before a regular I-140 would be decided, premium can be the " +
                 "difference between filing the green card application this month or later."}
             </KeepWhole>{" "}
-            <Link href="/tools/i485-queue-position" className="link">
+            <IntentLink href="/tools/i485-queue-position" className="link">
               Is it current?
-            </Link>
+            </IntentLink>
           </p>
         </li>
       </ol>{" "}

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import type { ApprovalParts } from "@/lib/approvalRate";
 import { formatInt } from "@/lib/format";
@@ -48,9 +48,9 @@ export function ApprovalBar({ parts }: { parts: ApprovalParts }) {
             Last 30 days: {parts.recent.share} of {formatInt(parts.recent.n)} certified, by our check.
           </>
         ) : null}{" "}
-        <Link href="/perm-denial-risk" className="link">
+        <IntentLink href="/perm-denial-risk" className="link">
           By job, state and wage
-        </Link>
+        </IntentLink>
       </figcaption>
     </figure>
   );

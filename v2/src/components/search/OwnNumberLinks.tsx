@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { ownNumberHref } from "@/components/search/RecentSearches";
@@ -44,7 +44,7 @@ export function OwnNumberLinks({
       <ul className="mt-1.5 grid max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
         {mine.slice(0, SHOWN).map((n) => (
           <li key={n.number}>
-            <Link href={`${ownNumberHref(n.number)}${hash}`} prefetch={false} className={`${OWN_CLICK_UNREAD} object group flex min-h-11 items-center justify-between gap-3 p-3 hover:bg-tint`}>
+            <IntentLink href={`${ownNumberHref(n.number)}${hash}`} prefetch={false} className={`${OWN_CLICK_UNREAD} object group flex min-h-11 items-center justify-between gap-3 p-3 hover:bg-tint`}>
               <span className="min-w-0" data-private>
                 <span className="block truncate font-mono text-sm font-semibold group-hover:underline" translate="no">
                   {n.number}
@@ -52,7 +52,7 @@ export function OwnNumberLinks({
                 {n.label ? <span className="block truncate text-sm text-soft">{keepWhole(n.label)}</span> : null}
               </span>{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-primary-text" />
-            </Link>{" "}
+            </IntentLink>{" "}
           </li>
         ))}
       </ul>

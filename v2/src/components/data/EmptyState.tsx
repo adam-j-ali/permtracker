@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
@@ -53,9 +53,9 @@ export function EmptyState({
           <Heading className="font-heading text-lg font-bold leading-snug">{title}</Heading>{" "}
           <div className="mt-1.5 max-w-prose text-base leading-relaxed text-soft">{children}</div>{" "}
           {action ? (
-            <Link href={action.href} className="link mt-2 inline-flex min-h-11 items-center font-semibold">
+            <IntentLink href={action.href} className="link mt-2 inline-flex min-h-11 items-center font-semibold">
               {action.label}
-            </Link>
+            </IntentLink>
           ) : null}
         </div>
       </div>

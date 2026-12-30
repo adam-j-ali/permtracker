@@ -13,14 +13,13 @@
 import { PhonePart } from "@/components/ui/phone-part";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Suspense } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { buttonVariants } from "@/components/ui/button";
-import { IntentLink } from "@/components/ui/intent-link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionsByDay } from "@/components/uscis/DecisionsByDay";
@@ -185,9 +184,9 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
         <>
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
           The sample&apos;s decisions aren&apos;t in yet. Until then, see{" "}
-          <Link href="/uscis-receipt-blocks" className="link">
+          <IntentLink href="/uscis-receipt-blocks" className="link">
             where each receipt block stands
-          </Link>
+          </IntentLink>
           .
         </p>{" "}
         <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8 max-w-5xl" />
@@ -210,9 +209,9 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               <p className="mt-2 max-w-2xl text-base">
                 We&apos;re still counting this day, so its numbers will grow.{" "}
                 {days.includes(finished) ? (
-                  <Link href={href({ day: finished })} className="link inline-flex min-h-11 items-center">
+                  <IntentLink href={href({ day: finished })} className="link inline-flex min-h-11 items-center">
                     {`See ${dayName(finished)}, the last full day`}
-                  </Link>
+                  </IntentLink>
                 ) : null}
               </p>
             ) : finished && ask.day === opens && days[0]! > finished ? (
@@ -517,14 +516,14 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 </p>{" "}
                 <ul className="mt-3 space-y-1 text-base">
                   <li>
-                    <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+                    <IntentLink href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
                       Where each receipt block stands
-                    </Link>
+                    </IntentLink>
                   </li>{" "}
                   <li>
-                    <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+                    <IntentLink href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
                       Check your own receipt
-                    </Link>
+                    </IntentLink>
                   </li>
                 </ul>
               </section>

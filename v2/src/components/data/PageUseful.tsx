@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -23,9 +23,9 @@ export function PageUseful() {
         {said === "no" ? (
           <>
             {" "}
-            <Link href="/contact" className="link">
+            <IntentLink href="/contact" className="link">
               Tell us what you were looking for
-            </Link>
+            </IntentLink>
           </>
         ) : null}
       </p>{" "}

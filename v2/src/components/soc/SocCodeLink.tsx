@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { socGroup } from "@/lib/socCode";
 
@@ -10,8 +10,8 @@ export function SocCodeLink({ code, className }: { code: string; className?: str
   const group = socGroup(code);
   if (!group) return <span className={className}>{code}</span>;
   return (
-    <Link href={`/soc-codes?q=${group}`} className={className ? `link ${className}` : "link"}>
+    <IntentLink href={`/soc-codes?q=${group}`} className={className ? `link ${className}` : "link"}>
       {code}
-    </Link>
+    </IntentLink>
   );
 }

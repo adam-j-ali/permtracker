@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { useOwnNumbers } from "@/components/search/useOwnNumbers";
@@ -47,9 +47,9 @@ export function OwnCaseSwap({
     return (
       <p className="text-base leading-relaxed print:hidden">
         You&apos;ve already saved this {noun}.{" "}
-        <Link href={href} className="link inline-flex min-h-11 items-center font-semibold">
+        <IntentLink href={href} className="link inline-flex min-h-11 items-center font-semibold">
           Open your case
-        </Link>
+        </IntentLink>
       </p>
     );
   }
@@ -62,10 +62,10 @@ export function OwnCaseSwap({
         It&apos;s on your case{own.label ? <> (<span data-private>{own.label}</span>)</> : null}, with its dates and its
         email alerts.
       </p>{" "}
-      <Link href={href} className={buttonVariants({ size: "lg", className: "mt-4" })}>
+      <IntentLink href={href} className={buttonVariants({ size: "lg", className: "mt-4" })}>
         Open your case
         <ArrowRightIcon weight="bold" aria-hidden="true" />
-      </Link>{" "}
+      </IntentLink>{" "}
       {extras}
     </div>
   );

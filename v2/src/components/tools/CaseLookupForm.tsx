@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { trackLookup } from "@/lib/funnelEvents";
@@ -346,10 +346,10 @@ export function NoNumber({
             </li>{" "}
             {[{ href: searchHref, label: searchLabel }, ...more].map((m) => (
               <li key={m.href}>
-                <Link href={m.href} className={ROW}>
+                <IntentLink href={m.href} className={ROW}>
                   <span className={ROW_WORDS}>{keepWhole(m.label)}</span>
                   <ArrowRightIcon aria-hidden="true" weight="bold" className={ROW_MARK} />
-                </Link>{" "}
+                </IntentLink>{" "}
               </li>
             ))}
           </ul>
@@ -363,15 +363,15 @@ export function NoNumber({
             {FINDER_LABEL}
             <CaretDownIcon aria-hidden="true" weight="bold" className={"fold-caret size-4 shrink-0"} />
           </button>{" "}
-          <Link href={searchHref} className={WAY}>
+          <IntentLink href={searchHref} className={WAY}>
             {searchLabel}
-          </Link>
+          </IntentLink>
           {more.map((m) => (
             <span key={m.href} className="contents">
               {" "}
-              <Link href={m.href} className={WAY}>
+              <IntentLink href={m.href} className={WAY}>
                 {keepWhole(m.label)}
-              </Link>
+              </IntentLink>
             </span>
           ))}
         </p>

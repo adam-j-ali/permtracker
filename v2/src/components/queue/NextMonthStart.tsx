@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -268,9 +268,9 @@ export function NextStartLine({ est, today, className, started = null }: { est: 
       {stage === "soon" || stage === "any-day" ? <StageTag stage={stage} words="DOL is close to your month" className="mb-2" /> : null}{" "}
       <p className="max-w-prose text-base leading-relaxed">
         <b className="font-bold">{started ?? startSentence(est)}</b>{" "}
-        <Link href="/perm-queue#next-month" className="link">
+        <IntentLink href="/perm-queue#next-month" className="link">
           How that&rsquo;s worked out
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );

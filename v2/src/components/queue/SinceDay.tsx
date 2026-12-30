@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Fragment } from "react";
 
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
@@ -44,9 +44,9 @@ function StatusTile({ shift: s, href }: { shift: StatusShift["statuses"][number]
   return (
     <li>
       {href ? (
-        <Link href={href} className={cn(tile, "hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary")}>
+        <IntentLink href={href} className={cn(tile, "hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary")}>
           {body}
-        </Link>
+        </IntentLink>
       ) : (
         <span className={tile}>{body}</span>
       )}

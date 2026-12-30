@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { BarRows } from "@/components/data/BarRows";
 import { PageSection } from "@/components/data/PageSection";
@@ -27,9 +27,9 @@ export function I130CategoryNote({ className }: { className?: string }) {
   return (
     <p className={cn("max-w-3xl text-base leading-relaxed text-soft", className)}>
       <KeepWhole>{"USCIS's status page doesn't show whether an I-130 is IR or F2A, so these counts mix them."}</KeepWhole>{" "}
-      <Link href={`/uscis-processing-times/i-130#${IR_F2A_ANCHOR}`} className="link font-bold">
+      <IntentLink href={`/uscis-processing-times/i-130#${IR_F2A_ANCHOR}`} className="link font-bold">
         Why it matters
-      </Link>
+      </IntentLink>
       .
     </p>
   );
@@ -55,9 +55,9 @@ export function IrOrF2a({
         <KeepWhole>
           {"Yes. An immediate relative (IR) always has a visa number available. F2A is a preference category, so it also waits for its priority date to be current in the "}
         </KeepWhole>
-        <Link href="/visa-bulletin/family" className="link">
+        <IntentLink href="/visa-bulletin/family" className="link">
           family visa bulletin
-        </Link>
+        </IntentLink>
         .
       </p>{" "}
       {bars.length === SIDES.length && published ? (

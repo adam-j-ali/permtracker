@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { StageTag } from "@/components/data/ExpectedSign";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -34,9 +34,9 @@ export async function OwnPostedTimeCard({ form, grp, month }: { form: string; gr
       </p>{" "}
       {page ? (
         <p className="mt-2 text-base">
-          <Link href={`/uscis-processing-times/${page.slug}`} className="link inline-flex min-h-11 items-center font-semibold">
+          <IntentLink href={`/uscis-processing-times/${page.slug}`} className="link inline-flex min-h-11 items-center font-semibold">
             <KeepWhole>{`Times, cases waiting and decisions for the ${form}`}</KeepWhole>
-          </Link>
+          </IntentLink>
         </p>
       ) : null}
     </section>

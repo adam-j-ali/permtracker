@@ -1,7 +1,7 @@
 "use client";
 
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
 import { ListPages } from "@/components/ui/list-pages";
@@ -156,9 +156,9 @@ function RuleDetail({ rule, today, count, explainer }: RuleProps) {
       <p className="mt-4 flex flex-wrap gap-x-5">
         {explainer ? (
           <span>
-            <Link href={explainer} className={`${LINK} font-bold`}>
+            <IntentLink href={explainer} className={`${LINK} font-bold`}>
               What it would change, in plain words
-            </Link>{" "}
+            </IntentLink>{" "}
           </span>
         ) : null}
         {links.map((l) => (

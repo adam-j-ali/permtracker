@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import { Fragment } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeftIcon,
@@ -586,7 +586,7 @@ function SiblingLink({
   const label = formatMonth(month) ?? month;
   const Icon = direction === "previous" ? ArrowLeftIcon : ArrowRightIcon;
   return (
-    <Link
+    <IntentLink
       href={`/perm-queue/${month}`}
       className={buttonVariants({ variant: "outline", size: "lg" })}
     >
@@ -602,7 +602,7 @@ function SiblingLink({
       {direction === "next" ? (
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : null}
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -875,7 +875,7 @@ function MonthActivity({
             <Fragment key={l}>{" "}
             <li data-tip={`${l}: ${formatInt(v[1])} of ${formatInt(v[0])} decided`}>
               {/* Each letter opens the month's live cases from employers starting with it. */}
-              <Link
+              <IntentLink
                 href={`/perm-cases?filed=${month}&letter=${encodeURIComponent(l)}#live`}
                 className="flex h-full flex-col border-2 border-border bg-sage p-2 transition-colors hover:bg-sage-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 // The spoken name starts with the words on the box, so a voice command for what's seen finds it.
@@ -888,7 +888,7 @@ function MonthActivity({
                 <span className="mt-auto block h-2 border border-input bg-chart-waiting" aria-hidden="true">
                   <span className="block h-full bg-primary" style={{ width: `${Math.round(share * 100)}%` }} />
                 </span>
-              </Link>
+              </IntentLink>
             </li>
             </Fragment>
           );
@@ -896,9 +896,9 @@ function MonthActivity({
       </ol>
       </PhoneFold>{" "}
       <p className="mt-3 text-sm text-muted-foreground">
-        <Link href={`/perm-cases?filed=${month}#live`} className="link inline-flex min-h-11 items-center">
+        <IntentLink href={`/perm-cases?filed=${month}#live`} className="link inline-flex min-h-11 items-center">
           {`Every ${label} case, pending and decided`}
-        </Link>
+        </IntentLink>
       </p>
     </section>
   );

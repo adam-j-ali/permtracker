@@ -1,5 +1,5 @@
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { CSSProperties } from "react";
 
 import { FinePrint } from "@/components/data/FinePrint";
@@ -42,9 +42,9 @@ export function ConsularPauseNote({
     const rest = (
       <>
         <KeepWhole>{"An I-485 filed inside the US isn't part of this pause."}</KeepWhole>{" "}
-        <Link href="/consular-posts" className="link">
+        <IntentLink href="/consular-posts" className="link">
           Where each consulate stands
-        </Link>{" "}
+        </IntentLink>{" "}
         <span className="text-sm text-muted-foreground">(checked {checked})</span>
       </>
     );
@@ -83,13 +83,13 @@ export function ConsularPauseNote({
         {later ? <p className="mt-1 text-base leading-relaxed sm:hidden">{keepWhole(later)}</p> : null}{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
           How often consular officers have refused visas on public charge grounds, year by year, in State&apos;s own counts:{" "}
-          <Link href="/visa-refusals#public-charge" className="link">
+          <IntentLink href="/visa-refusals#public-charge" className="link">
             visa refusals by ground
-          </Link>
+          </IntentLink>
           . Under the pause on 75 countries that ended August 21, 2026:{" "}
-          <Link href="/visa-issuances#iv-75" className="link">
+          <IntentLink href="/visa-issuances#iv-75" className="link">
             visas to their nationals against everyone else
-          </Link>
+          </IntentLink>
           .
         </p>{" "}
         <p className="mt-2 text-sm text-muted-foreground">Checked against the sources below on {checked}.</p>{" "}

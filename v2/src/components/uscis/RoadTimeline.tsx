@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { useId, useState } from "react";
 import { CaretDownIcon, CheckIcon, MinusIcon, XIcon } from "@phosphor-icons/react";
 
@@ -121,9 +121,9 @@ export function RoadTimeline({ stops }: { stops: readonly RoadStop[] }) {
                   <p className="font-bold">{keepWhole(s.detail.status)}</p> <p className="text-muted-foreground">{keepWhole(`${s.detail.when}.`)}</p>{" "}
                   {s.detail.means ? <p className="mt-1">{keepWhole(s.detail.means)}</p> : null}{" "}
                   {s.detail.href ? (
-                    <Link href={s.detail.href} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+                    <IntentLink href={s.detail.href} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
                       More on this status
-                    </Link>
+                    </IntentLink>
                   ) : null}
                 </div>
               ) : null}{" "}

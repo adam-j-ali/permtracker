@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useState, useSyncExternalStore } from "react";
 
@@ -99,10 +99,10 @@ export function MonthDays({ months, initial, frontDay, nouns, casesHref }: Month
         columns={columns}
       />{" "}
       <p className="mt-3">
-        <Link href={casesHref.replace("{month}", month.key)} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+        <IntentLink href={casesHref.replace("{month}", month.key)} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
           {`See the ${nouns} filed in ${month.label}`}
           <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-        </Link>
+        </IntentLink>
       </p>
     </div>
   );
