@@ -176,9 +176,9 @@ export default async function AfterPermPage() {
         {after.map((step) => (
           <StepBand key={step.id} step={step} />
         ))}
+        {/* The shared end of a data page: an email or a free account. */}
+        <StageClosingBox stage="i140" source="data-page-end" className="mt-16 max-w-5xl" />
       </div>
-      {/* The shared end of a data page: an email or a free account. */}
-      <StageClosingBox stage="i140" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }
