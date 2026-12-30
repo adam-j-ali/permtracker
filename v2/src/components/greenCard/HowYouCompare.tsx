@@ -36,6 +36,13 @@ import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 import { monthTick, monthYear, shortDate } from "@convex/lib/months";
 
+const linesOf = (places: readonly HomePlace[], said: string | null) => places.filter((p) => !p.asks && placeShows(p, said));
+
+/** Whether there's anything to compare: the section draws nothing without it. */
+export function comparesOn(peers: HomePeers | null, here: HereBeside | null, places: readonly HomePlace[], said: string | null): boolean {
+  return !!peers || !!here || linesOf(places, said).length > 0;
+}
+
 /**
  * "How you compare", straight after the answer: the person beside everyone whose case is like theirs. People's own days
  * for the step lead where there are any; otherwise DOL's line does, then their filing month. A line that only asks for a
@@ -51,7 +58,7 @@ export function HowYouCompare({
   whose,
   headingAs: H,
   cardAs,
-  moreSlot,
+  more,
 }: {
   peers: HomePeers | null;
   /** The step they're at, beside the people whose case is closest to theirs (src/lib/stepBesideRoad.ts). */
@@ -66,12 +73,12 @@ export function HowYouCompare({
   whose?: CaseName | null;
   headingAs: "h2" | "h3";
   cardAs: "h3" | "h4";
-  /** Takes a place under these cards for the cards of other roads, so a page has one such section. */
-  moreSlot?: (el: HTMLDivElement | null) => void;
+  /** The cards of other roads, under these, so a page has one such section. */
+  more?: ReactNode;
 }): ReactNode {
   const headingId = useId();
-  const lines = places.filter((p) => !p.asks && placeShows(p, said));
-  if (!peers && !here && lines.length === 0) return null;
+  if (!comparesOn(peers, here, places, said)) return null;
+  const lines = linesOf(places, said);
   const people = here ? <HereCard key="peers" here={here} peers={peers} headingAs={cardAs} moved={moved} /> : peers ? <PeersCard key="peers" peers={peers} headingAs={cardAs} moved={moved} step={step} /> : null;
   return (
     <section aria-labelledby={headingId} data-tour="gc-peers">
@@ -87,7 +94,11 @@ export function HowYouCompare({
         ))}{" "}
         {here || peers?.spread ? null : people}
       </div>
-      {moreSlot ? <div ref={moreSlot} className="mt-5 grid grid-cols-1 gap-5 empty:hidden [&>*]:min-w-0" /> : null}
+      {more ? (
+        <div data-other-roads="" className="mt-5 grid grid-cols-1 gap-5 empty:hidden [&>*]:min-w-0">
+          {more}
+        </div>
+      ) : null}
     </section>
   );
 }

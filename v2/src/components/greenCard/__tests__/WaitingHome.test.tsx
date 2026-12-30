@@ -4,7 +4,6 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { createPortal } from "react-dom";
 
 import { FORM_PAGES } from "@/lib/uscisForms";
 
@@ -23,12 +22,14 @@ vi.mock("convex/react", async () => {
   };
 });
 vi.mock("../YourGreenCardHome", () => ({
-  YourGreenCardHome: ({ headingAs, answerSlot }: { headingAs: string; answerSlot: HTMLElement | null }) => (
-    <>
-      <div data-testid="gc-home" data-heading={headingAs} />
-      {answerSlot ? createPortal(<p data-testid="answer-slot">When</p>, answerSlot) : null}
-    </>
-  ),
+  useGreenCardHome: ({ enabled, headingAs, answerPlace }: { enabled: boolean; headingAs: string; answerPlace: boolean }) => ({
+    content: enabled ? <div data-testid="gc-home" data-heading={headingAs} /> : null,
+    today: null,
+    answer: enabled && answerPlace ? <p data-testid="answer-slot">When</p> : null,
+    alerts: null,
+    compares: false,
+    track: () => undefined,
+  }),
 }));
 
 const { WaitingHome } = await import("../WaitingHome");

@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { createPortal } from "react-dom";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -18,7 +17,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { ExpectedSign } from "@/components/data/ExpectedSign";
 import { WindowBar } from "@/components/data/WindowBar";
-import { readerToday } from "@/lib/readerToday";
+import { useReaderDay } from "@/components/app/FirstReads";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { nextLine, openingLine, placeWords, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
@@ -28,7 +27,7 @@ import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { AlertList, alertsLine, wholeNumbers } from "@/components/greenCard/YourAlerts";
 import { ForCase } from "@/components/greenCard/ForCase";
-import { HowYouCompare } from "@/components/greenCard/HowYouCompare";
+import { comparesOn, HowYouCompare } from "@/components/greenCard/HowYouCompare";
 import { dolPlace, LaneAnswer, MovedWords, movedTone, type AnswerPending } from "@/components/greenCard/LaneAnswer";
 import { Fold } from "@/components/ui/fold";
 import { NextSteps } from "@/components/greenCard/NextSteps";
@@ -48,29 +47,16 @@ import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
  * It draws only what it's given (src/lib/greenCard/home.ts), so sample people and real accounts look the same; the
  * parts the waiting side's tour points at carry `data-tour` (src/lib/onboarding/constants.ts).
  */
-export function YourGreenCard({
-  data,
-  steps = null,
-  headingAs = "h1",
-  onTour,
-  mapAbove = false,
-  here = null,
-  roadKey = null,
-  answerSlot = null,
-  answerPending = null,
-  alertsSlot = null,
-  compareSlot,
-  alertControl,
-}: {
+export interface YourGreenCardProps {
   data: GreenCardHomeData;
-  /** Where the alerts go instead of the end of this home: the foot of the page it's on. */
-  alertsSlot?: HTMLElement | null;
-  /** HowYouCompare's moreSlot. */
-  compareSlot?: (el: HTMLDivElement | null) => void;
+  /** Cards of other roads, drawn under the comparison (HowYouCompare's `more`). */
+  otherRoads?: ReactNode;
   /** The switch for one number's email, where the account can change it here (YourNumbers). */
   alertControl?: (n: HomeNumber) => ReactNode;
-  /** The place for the answer inside the case's own card above (JourneyMap): with it, this home draws no card of its own. */
-  answerSlot?: HTMLElement | null;
+  /** The page draws the answer inside the case's own card above (JourneyMap): this home draws no card of its own. */
+  answerApart?: boolean;
+  /** The page draws the alerts at its foot. */
+  alertsApart?: boolean;
   /** The answer's figures are still loading (LaneAnswer keeps its place). */
   answerPending?: AnswerPending;
   /** The step they're at beside the people in the same step (useHereBeside), once it's read. */
@@ -84,20 +70,52 @@ export function YourGreenCard({
   onTour?: () => void;
   /** The id of the case the road is drawn from: a step that clears on it is said once (MilestoneCard). */
   roadKey?: string | null;
-}) {
+}
+
+export function YourGreenCard(props: YourGreenCardProps) {
+  return useYourGreenCard(props).content;
+}
+
+const NOTHING = { content: null, answer: null, alerts: null, compares: false } as const;
+
+/**
+ * The same home in parts, for a page that places the answer and the alerts itself (WaitingHome); nothing while there's
+ * no home to draw. `compares` says whether the content holds a comparison to take the other roads' cards.
+ */
+export function useYourGreenCard({
+  data: given,
+  steps = null,
+  headingAs = "h1",
+  onTour,
+  mapAbove = false,
+  here = null,
+  roadKey = null,
+  answerApart = false,
+  answerPending = null,
+  alertsApart = false,
+  otherRoads,
+  alertControl,
+}: Omit<YourGreenCardProps, "data"> & { data: GreenCardHomeData | null }): {
+  content: ReactNode;
+  answer: ReactNode;
+  alerts: ReactNode;
+  compares: boolean;
+} {
   const Top = headingAs;
-  const sample = data.sample === true;
+  const sample = given?.sample === true;
   // A step on the person's own road that cleared since they last looked: never on a sample road.
-  const { milestone, close } = useMilestone(sample ? null : roadKey, data.road);
-  const next = nextLine(data.next[0]);
-  const places = data.places ?? [];
+  const { milestone, close } = useMilestone(sample ? null : roadKey, given?.road ?? NO_ROAD);
   // What the line and the month did since the person last looked, kept in this browser (never on a sample road). Read
   // once here: the hero shows the line's move, and the month's goes with whichever part shows the month's share.
-  const permPlace = dolPlace(data);
-  const moves = useSinceLastLook(sample ? null : data.numbers.map((n) => n.number), {
+  const permPlace = given ? dolPlace(given) : null;
+  const moves = useSinceLastLook(!given || sample ? null : given.numbers.map((n) => n.number), {
     ahead: permPlace?.ahead ? readFigure(permPlace.ahead.figure) : null,
-    decided: decidedOf(data.peers),
+    decided: given ? decidedOf(given.peers) : null,
   });
+  if (!given) return NOTHING;
+  const data = given;
+  const next = nextLine(data.next[0]);
+  const places = data.places ?? [];
   // A road through DOL can add a PERM case; a family or asylum road only USCIS receipts.
   const dolRoad = data.road.some((s) => s.id === "pwd" || s.id === "perm");
   // A finished road asks for nothing: no number to add, no alert to start.
@@ -106,9 +124,9 @@ export function YourGreenCard({
   const showAlerts = data.alerts.length > 0 || !finished;
   // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
   const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!here || !!data.employer || data.next.length > 0 || places.length > 0;
-  if (mapAbove && finished && !rest && !milestone) return null;
+  if (mapAbove && finished && !rest && !milestone) return NOTHING;
   // With no answer to head, the parts below stand on their own headings.
-  const inCard = answerSlot !== null;
+  const inCard = answerApart;
   const headed = !inCard && (!!milestone || !heroIsEmpty(data, mapAbove));
   const Sub = headingAs === "h1" || !headed ? "h2" : "h3";
   const Inner = Sub === "h2" ? "h3" : "h4";
@@ -127,9 +145,8 @@ export function YourGreenCard({
       )}
     </section>
   );
-  return (
+  const content = (
     <div className="space-y-12">
-      {inCard ? createPortal(<LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} pending={answerPending} />, answerSlot) : null}{" "}
       {inCard && milestone ? <MilestoneCard m={milestone} showNext={false} onClose={close} headingAs={Sub} /> : null}{" "}
       {/* The heading sits with its answer card, closer than the blocks after it. */}
       {headed ? (
@@ -187,7 +204,7 @@ export function YourGreenCard({
         whose={data.whose}
         headingAs={Sub}
         cardAs={Inner}
-        moreSlot={compareSlot}
+        more={otherRoads}
       />{" "}
 
       <NextSteps next={data.next} places={places} caseId={sample ? null : roadKey} whose={data.whose} headingAs={Sub} named={mapAbove} />{" "}
@@ -199,10 +216,19 @@ export function YourGreenCard({
       {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
       {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} whose={data.whose} /> : null}{" "}
 
-      {showAlerts ? (alertsSlot ? createPortal(alerts, alertsSlot) : alerts) : null}
+      {showAlerts && !alertsApart ? alerts : null}
     </div>
   );
+  return {
+    content,
+    answer: inCard ? <LaneAnswer data={data} caseId={roadKey} moved={moves.ahead} pending={answerPending} /> : null,
+    alerts: showAlerts && alertsApart ? alerts : null,
+    compares: comparesOn(data.peers, here, places, data.nowLine ?? null),
+  };
 }
+
+/** An empty road, one object so the hooks reading it see the same one every render. */
+const NO_ROAD: RoadViewStep[] = [];
 
 /** Under the journey map, which has the step and its days, or with no step known, the answer card may have nothing to say. */
 function heroIsEmpty(data: GreenCardHomeData, mapAbove: boolean): boolean {
@@ -231,6 +257,7 @@ export function Hero({
   /** What the figures did since the person last looked (useSinceLastLook, read once by the home). */
   moves?: Record<string, Moved | undefined>;
 }) {
+  const readerDay = useReaderDay();
   // The step the road is at: the furthest of several under way (stepAt).
   const atStep = stepAt(data.road);
   const at = atStep ? data.road.indexOf(atStep) : -1;
@@ -291,7 +318,7 @@ export function Hero({
           <KeepWhole>{data.nowLine}</KeepWhole>
         </p>
       ) : null}{" "}
-      {data.nowLine ? <ExpectedSign w={data.nowWindow ?? null} stage={data.nowLong ? "late" : undefined} today={data.nowWindow?.today ?? readerToday()} className="mt-3" /> : null}{" "}
+      {data.nowLine ? <ExpectedSign w={data.nowWindow ?? null} stage={data.nowLong ? "late" : undefined} today={data.nowWindow?.today ?? readerDay} className="mt-3" /> : null}{" "}
       {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
       {data.nowLine && data.nvc ? (
         <div className="mt-3">

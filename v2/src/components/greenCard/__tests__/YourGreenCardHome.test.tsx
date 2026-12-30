@@ -13,6 +13,11 @@ vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOpti
 
 const answers = new Map<unknown, unknown>();
 vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref), useMutation: () => vi.fn() }));
+vi.mock("@/components/app/FirstReads", () => ({
+  useFirstQuery: (ref: unknown) => answers.get(ref),
+  useSeeded: () => undefined,
+  useReaderDay: () => "2026-12-30",
+}));
 vi.mock("@convex/_generated/api", () => ({
   api: {
     cases: { list: "cases.list" },

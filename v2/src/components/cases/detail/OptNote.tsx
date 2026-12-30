@@ -15,13 +15,13 @@ import { Button } from "@/components/ui/button";
 import { visaCaseOf } from "@/lib/myCase/roadCase";
 import { plainError } from "@/lib/caseWriteErrors";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { readerToday } from "@/lib/readerToday";
+import { useReaderDay } from "@/components/app/FirstReads";
 import { cn } from "@/lib/utils";
 import { SavedFactAsk } from "./SavedFactAsk";
 
 /** The OPT clock's sentences (convex/lib/optRoad.ts optClockLines), the first one stronger. Nothing without them. */
 export function OptClockLines({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
-  const lines = optClockLines(caseData, readerToday(), (d) => longDate(d) ?? d);
+  const lines = optClockLines(caseData, useReaderDay(), (d) => longDate(d) ?? d);
   if (lines.length === 0) return null;
   return (
     <div className={cn("space-y-2 text-base leading-relaxed", className)}>
@@ -50,7 +50,8 @@ export function OptCapGapNote({
   visa?: (Record<string, unknown> & { _id: string }) | null;
   className?: string;
 }): ReactNode {
-  const gap = capGapOf(caseData, visa, readerToday());
+  const today = useReaderDay();
+  const gap = capGapOf(caseData, visa, today);
   const links: { href: string; words: string }[] = [
     ...(visa ? [{ href: `/cases/${visa._id}`, words: "Your H-1B" }] : []),
     { href: CAP_GAP_PAGE, words: "Cap-gap and OPT days" },
@@ -92,7 +93,7 @@ export function OptCapGapNote({
  */
 export function StemReportsNote({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
   const reports = stemReportsOf(caseData);
-  const today = readerToday();
+  const today = useReaderDay();
   const plan = newJobPlanDue(caseData);
   if (reports.length === 0) return null;
   return (

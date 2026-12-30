@@ -19,7 +19,7 @@ import { canAskNow } from "@/lib/caseInquiry";
 import { stepAnswer } from "@/lib/greenCard/answer";
 import { placeWords, type GreenCardHomeData } from "@/lib/greenCard/home";
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
-import { readerToday } from "@/lib/readerToday";
+import { useReaderDay } from "@/components/app/FirstReads";
 import { cn } from "@/lib/utils";
 
 /** The person's place in DOL's line, for the step they're at. */
@@ -49,6 +49,7 @@ export function LaneAnswer({
   /** What the answer says is still loading: it keeps its place, or a rougher day shows first and then changes. */
   pending?: AnswerPending;
 }): ReactNode {
+  const readerDay = useReaderDay();
   const step = stepAt(data.road) ?? null;
   const a = stepAnswer(data, step);
   const place = dolPlace(data);
@@ -83,7 +84,7 @@ export function LaneAnswer({
             <p className={cn("font-heading font-bold", a.label ? "text-3xl leading-none sm:text-5xl" : "text-xl leading-snug sm:text-2xl")}>
               <KeepWhole>{a.figure}</KeepWhole>
             </p>{" "}
-            <ExpectedSign w={data.nowWindow ?? null} stage={a.stage} today={data.nowWindow?.today ?? readerToday()} className="mt-3" />{" "}
+            <ExpectedSign w={data.nowWindow ?? null} stage={a.stage} today={data.nowWindow?.today ?? readerDay} className="mt-3" />{" "}
             {a.note ? (
               <p className="mt-2 max-w-3xl text-base">
                 <KeepWhole>{a.note}</KeepWhole>

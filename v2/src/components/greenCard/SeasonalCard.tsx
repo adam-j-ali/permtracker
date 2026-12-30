@@ -10,7 +10,7 @@ import { StepRows } from "./StepRows";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { readerToday } from "@/lib/readerToday";
+import { useReaderDay } from "@/components/app/FirstReads";
 
 /**
  * A worker's own H-2A, H-2B or CW-1 case at a glance: its two steps, its numbers, and its page for the rest. `compact`
@@ -31,6 +31,7 @@ export function SeasonalCard({
   /** When the petition is likely decided, where nothing above the card says it. */
   window?: RoadWindow | null;
 }): ReactNode {
+  const today = useReaderDay();
   const H = inList ? "h3" : "h2";
   const heading = `seasonal-${c._id}`;
   const number = typeof c.h2CaseNumber === "string" ? c.h2CaseNumber : null;
@@ -61,7 +62,7 @@ export function SeasonalCard({
       <p className="mt-1 text-sm text-muted-foreground">{at >= 0 ? `Step ${at + 1} of ${steps.length}` : `${steps.length} of ${steps.length} steps done`}</p>{" "}
       <p className="mt-4 font-heading text-3xl font-bold leading-tight sm:text-4xl">{step.name}</p>{" "}
       <p className="mt-2 text-base text-muted-foreground">{step.note}</p>{" "}
-      <VisaPetitionAnswer c={c} w={w} today={readerToday()} />{" "}
+      <VisaPetitionAnswer c={c} w={w} today={today} />{" "}
       <RoadStations steps={steps} label="Step by step" className="mt-5" />{" "}
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
         {number ? (

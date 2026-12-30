@@ -13,51 +13,74 @@ import { fetchQuery } from "convex/nextjs";
 import { getFunctionName, type FunctionReference } from "convex/server";
 
 import { api } from "@convex/_generated/api";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
+import { easternDay } from "@/lib/time";
+import { readStepFigures } from "@/lib/db/stepFigures";
+import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
+import { homeStepAsk, stepFiguresKey } from "@/lib/greenCard/stepAsk";
 import { firstReadKey, type FirstReads } from "@/lib/firstReadKey";
-import { sideOf } from "@/lib/audience";
+import { sideOf, type Side } from "@/lib/audience";
+import { DRAWN, type Shape } from "@/lib/firstReadFields";
 
 /** Past this the page is left to the browser's own queries, so a slow read never holds the page back. */
 const DEADLINE_MS = 800;
+/** The step figures the waiting home waits for get their own, shorter wait. */
+const STEP_DEADLINE_MS = 400;
 /** A longer answer (a firm with hundreds of cases) would weigh the document more than it saves: the browser asks. */
 export const MOST_CHARS = 40_000;
-/**
- * What the first screen draws of each answer. Nothing else goes into the document: a case carries its client's details
- * and a profile the keys to its person's Google account and devices. A part that draws another field names it here.
- */
-const DRAWN: Readonly<Record<string, readonly string[] | "all">> = {
-  "users:currentUser": ["_id", "_creationTime", "name"],
-  "users:currentUserProfile": ["_id", "_creationTime", "createdAt", "jobTitle"],
-  "dashboard:getSummary": "all",
-  "dashboard:getDeadlines": "all",
-  "cases:list": ["isSample"],
-};
-
-function drawn(name: string, value: unknown): unknown {
-  const fields = DRAWN[name];
-  if (fields === undefined) throw new Error(`${name} has no entry in DRAWN`);
-  if (fields === "all" || value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map((v) => drawn(name, v));
-  return Object.fromEntries(Object.entries(value).filter(([field]) => fields.includes(field)));
+/** `value` cut to what `shape` names (lib/firstReadFields.ts). */
+function cut(shape: Shape, value: unknown): unknown {
+  if (shape === "all" || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((v) => cut(shape, v));
+  return Object.fromEntries(Object.entries(value).flatMap(([field, v]) => (field in shape ? [[field, cut(shape[field]!, v)]] : [])));
 }
 
-export async function readFirstScreen(queries: readonly FunctionReference<"query">[]): Promise<FirstReads | null> {
+export async function readFirstScreen(queries: Readonly<Record<Side, readonly FunctionReference<"query">[]>>): Promise<FirstReads | null> {
   try {
     // A move inside the app has these already, live: only a loaded document reads them.
     if ((await headers()).get("sec-fetch-dest") !== "document") return null;
     const token = await convexAuthNextjsToken();
     if (!token) return null;
-    const all = [api.users.currentUser, api.users.currentUserProfile, ...queries];
+    // Both sides' queries are asked at once: which side the person is on is only known from the answer.
+    const person = [api.users.currentUser, api.users.currentUserProfile];
+    const all = [...new Map([...person, ...queries.managing, ...queries.waiting].map((q) => [getFunctionName(q), q])).values()];
     const read = Promise.all(all.map((q) => fetchQuery(q, {}, { token })));
     const values = await Promise.race([read, new Promise<null>((resolve) => setTimeout(resolve, DEADLINE_MS, null))]);
     const [me, profile] = (values ?? []) as [{ _id?: string } | null | undefined, (Parameters<typeof sideOf>[0] & { privacyModeEnabled?: boolean }) | null | undefined];
     // A session that ended answers every query empty, which would read as an account with nothing in it. With the
     // account's screen mask on, a browser that hasn't learned of it yet would paint the details bare: it asks itself.
-    if (!values || !me?._id || profile?.privacyModeEnabled || sideOf(profile) === "waiting") return null;
-    const kept = all.map((q, i) => [firstReadKey(getFunctionName(q)), drawn(getFunctionName(q), values[i])] as const);
-    return { owner: me._id, values: Object.fromEntries(kept.filter(([, v]) => (JSON.stringify(v)?.length ?? 0) <= MOST_CHARS)) };
+    if (!values || !me?._id || profile?.privacyModeEnabled) return null;
+    const side = sideOf(profile);
+    const answers = new Map(all.map((q, i) => [getFunctionName(q), values[i]]));
+    const kept = [...person, ...queries[side]].map((q) => {
+      const name = getFunctionName(q);
+      const shape = DRAWN[side][name];
+      if (shape === undefined) throw new Error(`${name} has no entry in DRAWN.${side}`);
+      return [firstReadKey(name), cut(shape, answers.get(name))] as const;
+    });
+    const reads = Object.fromEntries(kept.filter(([, v]) => (JSON.stringify(v)?.length ?? 0) <= MOST_CHARS));
+    const steps = side === "waiting" ? await waitingStepFigures(answers) : null;
+    return { owner: me._id, day: easternDay(), values: { ...reads, ...steps } };
   } catch (error) {
     unstable_rethrow(error);
     console.error("[first reads]", error instanceof Error ? error.message : error);
     return null;
   }
+}
+
+/**
+ * The figures the waiting home dates its pending steps with (/api/step-estimates's own read), when its cases or its
+ * receipts wait on one, under the key useStepFigures looks for. Empty past the deadline: the browser asks.
+ */
+async function waitingStepFigures(answers: ReadonlyMap<string, unknown>): Promise<Record<string, unknown>> {
+  const cases = answers.get(getFunctionName(api.cases.list)) as Parameters<typeof homeStepAsk>[0];
+  const list = answers.get(getFunctionName(api.caseReceipts.mine)) as { receipts: { form: string }[] } | null | undefined;
+  const ask = homeStepAsk(cases?.filter((c) => !hasNoGreenCard(c)), list?.receipts.map((r) => r.form) ?? []);
+  if (!ask.timed) return {};
+  const params = new URLSearchParams(ask.query);
+  const figures = await Promise.race([
+    readStepFigures(stepFiguresRequest({ office: params.get("office"), basis: params.get("basis"), form: null, class: null })),
+    new Promise<null>((resolve) => setTimeout(resolve, STEP_DEADLINE_MS, null)),
+  ]);
+  return figures ? { [stepFiguresKey(ask.query)]: figures } : {};
 }

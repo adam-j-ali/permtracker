@@ -2,11 +2,11 @@
 
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { useQuery } from "convex/react";
 import { ArrowRightIcon, BellIcon, DeviceMobileIcon, EnvelopeSimpleIcon, TelegramLogoIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { hasNoGreenCard, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { ReceiptAlertControl } from "@/components/receipts/ReceiptParts";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -140,8 +140,8 @@ export const postedFollowHref = (form: string) => `/uscis-processing-times/${for
  * alert yet with its one-click start (`cases`: the account's own, never the sample), and where to follow the time USCIS posts for the form and policy changes.
  */
 export function RoadAlerts({ cases }: { cases: readonly { _id: string; caseBasis?: unknown }[] }) {
-  const prefs = useQuery(api.emailPrefs.mine);
-  const list = useQuery(api.caseReceipts.mine);
+  const prefs = useFirstQuery(api.emailPrefs.mine);
+  const list = useFirstQuery(api.caseReceipts.mine);
   // Drawn before these are read, it would say "Nothing yet" for a moment.
   if (prefs === undefined || list === undefined) return null;
   const alerts = homeAlertsFrom(prefs);

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { useFirstQuery } from "@/components/app/FirstReads";
 import { noticesByCase, type AccountNotice } from "@/lib/uscis/accountNotices";
 
 /**
@@ -11,6 +11,6 @@ import { noticesByCase, type AccountNotice } from "@/lib/uscis/accountNotices";
  * case id, for `withAccountNotices`. Empty while loading, and while the reading or its notices are switched off.
  */
 export function useAccountNotices(): ReadonlyMap<string, AccountNotice[]> {
-  const rows = useQuery(api.uscisAccountReads.noticesMine, {});
+  const rows = useFirstQuery(api.uscisAccountReads.noticesMine, {});
   return useMemo(() => noticesByCase(rows), [rows]);
 }

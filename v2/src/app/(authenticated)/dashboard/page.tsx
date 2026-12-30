@@ -41,8 +41,11 @@ export const dynamic = "force-dynamic";
 
 export default function DashboardPage() {
   // Neither is awaited: see HomeFiguresProvider. Neither rejects. The first reads are the person's own, and only what
-  // the managing side's first screen draws (the person and their profile go with them).
-  const first = readFirstScreen([api.dashboard.getSummary, api.dashboard.getDeadlines, api.cases.list]);
+  // their side's first screen draws (the person and their profile go with them).
+  const first = readFirstScreen({
+    managing: [api.dashboard.getSummary, api.dashboard.getDeadlines, api.cases.list],
+    waiting: [api.cases.list, api.dashboard.getDeadlines, api.caseReceipts.mine, api.emailPrefs.mine, api.uscisAccountReads.noticesMine],
+  });
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <HomeFiguresProvider figures={readHomeFigures()}>

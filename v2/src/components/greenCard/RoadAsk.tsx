@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+
+import { useFirstQuery } from "@/components/app/FirstReads";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -29,7 +31,7 @@ function numberOf(c: AskCase): string | null {
  * (roadAskOf, myRoad.chooseRoad).
  */
 export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
-  const profile = useQuery(api.users.currentUserProfile);
+  const profile = useFirstQuery(api.users.currentUserProfile);
   const choose = useMutation(api.myRoad.chooseRoad);
   const answer = useMutation(api.myRoad.answerRoadAsk);
   const [saving, setSaving] = useState<string | null>(null);
