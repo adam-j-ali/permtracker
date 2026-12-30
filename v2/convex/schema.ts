@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { foundUsValidator } from "./lib/foundUs";
 import { alertUseValidator } from "./lib/alertUses";
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
 import { suggestedDateFieldValidator } from "./lib/suggestedDateFields";
@@ -329,7 +330,7 @@ export default defineSchema({
       v.literal("userType"), v.literal("emailVerified"), v.literal("verificationMethod"),
       v.literal("deletedCases"), v.literal("termsVersion"),
       v.literal("termsAccepted"), v.literal("lastCaseUpdate"), v.literal("deletedAt"),
-      v.literal("userId"), v.literal("authProviders"), v.literal("audience"), v.literal("role")
+      v.literal("userId"), v.literal("authProviders"), v.literal("audience"), v.literal("role"), v.literal("foundUs")
     )),
     adminSortOrder: v.optional(v.union(v.literal("asc"), v.literal("desc"))),
 
@@ -410,6 +411,9 @@ export default defineSchema({
     // When the owner was told an attorney-side account joined, and that it added its first case (convex/practiceNews.ts).
     practiceToldAt: v.optional(v.number()),
     practiceCaseToldAt: v.optional(v.number()),
+    // How the account found the site, saved at sign-up from a browser allowed to keep it, and the person's own answer
+    // (convex/foundUs.ts).
+    foundUs: v.optional(foundUsValidator),
 
     // Timestamps
     createdAt: v.number(),

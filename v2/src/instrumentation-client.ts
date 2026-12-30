@@ -16,12 +16,15 @@ import { config as zodConfig } from "zod/v4/core";
 
 import {
   analytics,
+  dropKeptVisitNow,
   holdUntilStarted,
+  analyticsOffHere,
   isAnalyticsOff,
   isGpcEnabled,
+  keepVisitNow,
   releaseHeld,
 } from "@/lib/analytics";
-import { restoreReferrer } from "@/lib/cameFrom";
+import { showTrueReferrer } from "@/lib/cameFrom";
 import { edgeCountryOnce } from "@/lib/edgeCountry";
 import { chunkDiagnostics, isMissingModule } from "@/components/error/recovery";
 import {
@@ -35,6 +38,7 @@ import {
 import {
   carriesInviteKey,
   carriesEmailedCode,
+  detachSearchMiss,
   isFieldFocusClick,
   isLinkedSearchMiss,
   isPrivatePageEvent,
@@ -48,6 +52,8 @@ import { guardStorage } from "@/lib/storageGuard";
 import { isLocalDevHost } from "@/lib/localHost";
 import { inOwnFrame } from "@/lib/ownFrame";
 import { listenForInstallPrompt } from "@/lib/pwa/installPrompt";
+import { visitConsent } from "@/lib/visitConsent";
+import { VISIT_LINKS_ON } from "@/lib/visitLinks";
 
 // The live site's security policy has no 'unsafe-eval', so zod must not
 // compile parsers with new Function: its probe would be refused and log a
@@ -97,6 +103,8 @@ function startPostHog(key: string, country: string | null): void {
     const gpcEnabled = isGpcEnabled();
     // A live embed shown on one of our own pages isn't a page anyone went to (src/lib/ownFrame.ts).
     const ownFrame = inOwnFrame();
+    // Past Cloudflare's browser check the browser names us as the place the visit came from.
+    showTrueReferrer();
 
     posthog.init(key, {
       api_host: "/ingest",
@@ -110,7 +118,8 @@ function startPostHog(key: string, country: string | null): void {
       // Page leaves aren't sent, and web vitals, clicks and two "came into view" events come from a share of page
       // loads (src/lib/analyticsSample.ts): the period's events ran past PostHog's free million (Nov 4, Dec 1 2026).
       capture_pageleave: false,
-      // COOKIE-FREE UNLESS SIGNED IN. Consent starts pending and
+      // COOKIE-FREE TO BEGIN WITH (a browser that may keep a cookie gets one just below, behind its switch).
+      // Consent starts pending and
       // pending counts as a rejection, so everyone is counted with PostHog's
       // daily-salted server hash and nothing is written to the browser. A
       // signed-in account switches to persistence through
@@ -150,6 +159,7 @@ function startPostHog(key: string, country: string | null): void {
         if (isPrivatePageEvent(event)) return null;
         // A missed search's words go only from a browser no account is tied to, as the Privacy Policy promises.
         if (isLinkedSearchMiss(event)) return null;
+        detachSearchMiss(event);
         // Session replay is off: a recording event never leaves.
         if (event.event === "$snapshot") return null;
 
@@ -175,8 +185,6 @@ function startPostHog(key: string, country: string | null): void {
         tagSampleRate(event);
 
         redactEventAddresses(event);
-        // Past Cloudflare's browser check the browser names us as the place the visit came from.
-        restoreReferrer(event.properties);
         // A click's own text and attributes: none from the signed-in app (it can show
         // a client's name), and no case or receipt numbers or addresses from anywhere.
         scrubClickEvent(event.properties);
@@ -287,6 +295,12 @@ function startPostHog(key: string, country: string | null): void {
         return event;
       },
     });
+    // Before the first page view goes (the SDK sends it on the next tick).
+    if (VISIT_LINKS_ON) {
+      const consent = visitConsent(country);
+      if (consent === "yes") keepVisitNow();
+      else if (consent === "no" && analyticsOffHere()) dropKeptVisitNow();
+    }
   } catch (error) {
     // Privacy-mode browsers (storage blocked) or strict CSP can throw on init.
     // Swallow so analytics failure never breaks the client module import.

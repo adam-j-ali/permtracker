@@ -23,6 +23,7 @@ import { CarriedNumberCard } from "@/components/dashboard/CarriedNumberCard";
 import { CarriedRecordCard } from "@/components/dashboard/CarriedRecordCard";
 import { CarriedListCard } from "@/components/dashboard/CarriedListCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
+import { HeardAboutUs } from "@/components/dashboard/HeardAboutUs";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { sideOf } from "@/lib/audience";
@@ -154,6 +155,7 @@ export function DashboardPageClient() {
       <PastedReadsSaver />
       <CaseCapNotice />
       <AutoClosureAlertBanner />
+      <HeardAboutUs />
       {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}
       {profile === undefined
         ? null

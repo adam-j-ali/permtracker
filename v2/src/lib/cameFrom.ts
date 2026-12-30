@@ -41,11 +41,12 @@ export function trueReferrer(browsers: string, from: string | null = cameFrom())
   return from && host && OURS.test(host) ? `https://${from}/` : browsers;
 }
 
-/** An event's referrer fields put right, in place. */
-export function restoreReferrer(props: Record<string, unknown> | undefined, from: string | null = cameFrom()): void {
-  if (!props || !from || typeof props.$referrer !== "string") return;
-  const right = trueReferrer(props.$referrer, from);
-  if (right === props.$referrer) return;
-  props.$referrer = right;
-  props.$referring_domain = from;
+/**
+ * Make `document.referrer` name the outside site for the rest of this page's life. PostHog reads it for every event and
+ * keeps the first as the person's first source, which a fix on the way out can't reach, so it's put right at the source.
+ */
+export function showTrueReferrer(): void {
+  if (typeof document === "undefined") return;
+  const browsers = document.referrer;
+  Object.defineProperty(document, "referrer", { configurable: true, get: () => trueReferrer(browsers) });
 }

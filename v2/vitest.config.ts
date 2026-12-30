@@ -230,6 +230,9 @@ const ISOLATED_UNIT_FILES = [
   // Mocks posthog-js; in the shared pool the mock would leak into every
   // file that imports @/lib/analytics after it.
   "src/lib/__tests__/analyticsConsent.test.ts",
+  // Mock posthog-js, or start the real library: either would leak into the shared pool.
+  "src/lib/__tests__/visitLinks.test.ts",
+  "src/lib/__tests__/visitJoin.test.ts",
   // Added 2026-10-17: makes one real guide read as a draft by mocking
   // @/lib/content, which every content test imports.
   "src/lib/content/__tests__/drafts.test.ts",

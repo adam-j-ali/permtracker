@@ -127,6 +127,32 @@ export function isLinkedSearchMiss(event: { event?: string; properties?: Record<
   return event?.event === "search_miss" && event.properties?.$is_identified !== false;
 }
 
+/** All a detached missed search carries: the words and their kind, and what PostHog needs to take the event. An
+ * allowlist, so an id a newer SDK adds can't tie the words to anyone. */
+const SEARCH_MISS_KEPT = ["token", "kind", "query", "$lib", "$host", "$insert_id", "$time"] as const;
+
+/**
+ * A missed search from a browser that keeps a cookie, cut loose from it: a later sign-in would otherwise join the words
+ * to the account, and the Privacy Policy says they're never tied to one. Cookie-free events carry no such id.
+ */
+export function detachSearchMiss(
+  event:
+    | { event?: string; properties?: Record<string, unknown>; $set?: unknown; $set_once?: unknown }
+    | null
+    | undefined,
+  id: () => string = () => `search-miss-${Math.random().toString(36).slice(2)}`,
+): void {
+  const props = event?.properties;
+  if (event?.event !== "search_miss" || !props || props.distinct_id === "$posthog_cookieless") return;
+  event.properties = {
+    ...Object.fromEntries(SEARCH_MISS_KEPT.filter((key) => key in props).map((key) => [key, props[key]])),
+    distinct_id: id(),
+    $process_person_profile: false,
+  };
+  delete event.$set;
+  delete event.$set_once;
+}
+
 /** The event fields that hold a page address. */
 const ADDRESS_FIELDS = [
   "$current_url",
@@ -136,6 +162,10 @@ const ADDRESS_FIELDS = [
   "$initial_current_url",
   "$initial_referrer",
   "$initial_pathname",
+  // A browser that keeps a cookie also sends where its session started, on every event.
+  "$session_entry_url",
+  "$session_entry_referrer",
+  "$session_entry_pathname",
 ] as const;
 
 /**

@@ -24,6 +24,7 @@ const USER: UserSummary = {
   termsVersion: null,
   lastActivity: Date.UTC(2026, 9, 6),
   role: "Waiting on my own case",
+  foundUs: "How they found us: not known.",
   audience: "own-case",
 };
 

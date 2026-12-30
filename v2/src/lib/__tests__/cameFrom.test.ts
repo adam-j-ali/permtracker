@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { outsideHost, restoreReferrer } from "../cameFrom";
+import { outsideHost, showTrueReferrer, trueReferrer } from "../cameFrom";
 
 describe("the site a visitor came from, past the browser check", () => {
   it("is a site's name alone, never an address, and never one of our own", () => {
@@ -10,12 +10,16 @@ describe("the site a visitor came from, past the browser check", () => {
     }
   });
 
-  it("replaces only a referrer that names us", () => {
-    const ours: Record<string, unknown> = { $referrer: "https://permtracker.app/perm-case-status?__cf_chl_tk=x", $referring_domain: "permtracker.app" };
-    restoreReferrer(ours, "www.reddit.com");
-    expect(ours).toEqual({ $referrer: "https://www.reddit.com/", $referring_domain: "www.reddit.com" });
-    const direct: Record<string, unknown> = { $referrer: "$direct", $referring_domain: "$direct" };
-    restoreReferrer(direct, "www.reddit.com");
-    expect(direct.$referrer).toBe("$direct");
+  it("names the outside site in place of ours, for every later reader", () => {
+    const own = "https://permtracker.app/perm-case-status?__cf_chl_tk=x";
+    expect(trueReferrer(own, "www.reddit.com")).toBe("https://www.reddit.com/");
+    expect(trueReferrer("", "www.reddit.com")).toBe("");
+    const mark = document.createElement("span");
+    mark.setAttribute("data-came-from", "www.reddit.com");
+    document.body.appendChild(mark);
+    Object.defineProperty(document, "referrer", { configurable: true, get: () => own });
+    showTrueReferrer();
+    expect(document.referrer).toBe("https://www.reddit.com/");
+    mark.remove();
   });
 });
