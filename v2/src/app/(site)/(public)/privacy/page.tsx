@@ -2612,7 +2612,7 @@ export default function PrivacyPage() {
                   ? "PostHog keeps a cookie and local storage to tell your visits apart and, once you sign in, to link " +
                     "them to your account; not where the law asks first until you say OK, and never for a browser " +
                     "sending Global Privacy Control or switched off (cookie-free mode, Section 7). How you first reached " +
-                    "the site is kept in local storage until you create an account. "
+                    "the site is kept in local storage and saved with your account when you create one. "
                   : "if you aren’t signed in, PostHog stores nothing in your browser (cookie-free mode, Section 7). " +
                     "If you’re signed in, it uses a cookie and local storage to link your events to your account. "}
                 Analytics data is routed through our domain (permtracker.app/ingest) rather than directly to PostHog
