@@ -51,6 +51,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { needsStepFigures, roadEstimateLines, roadEstimateWindow, roadStepLines } from "@/lib/caseRoadView";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
+import { useClearanceNow } from "@/hooks/useClearanceFor";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { longWait } from "@/lib/greenCard/answer";
@@ -416,6 +417,7 @@ function SharedCase({ shared }: { shared: Shared }) {
 export function SharedCasePageClient({ params }: { params: Promise<{ linkId: string }> }) {
   const { linkId } = use(params);
   const router = useRouter();
+  useClearanceNow();
   const shared = useQuery(api.clientCaseLinks.sharedCase, { linkId });
 
   if (shared === undefined) return <SharedCaseSkeleton />;

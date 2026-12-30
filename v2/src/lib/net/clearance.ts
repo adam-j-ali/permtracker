@@ -163,9 +163,13 @@ function wait<T>(promise: Promise<T>, signal?: AbortSignal | null, ms?: number):
   });
 }
 
-/** The piece in the layouts offers to run the widget. Returns the way to withdraw. */
+/**
+ * The piece in the layouts offers to run the widget. Returns the way to withdraw. On a page load React mounts the page
+ * before the piece, so a page already holding clearance is served now.
+ */
 export function registerClearanceHost(h: ClearanceHost): () => void {
   host = h;
+  if (holds > 0) primeClearance();
   return () => {
     if (host === h) host = null;
   };
@@ -174,10 +178,13 @@ export function registerClearanceHost(h: ClearanceHost): () => void {
 /** Run the check out of sight now, unless the browser is cleared, a run is going, or one already wanted a person. */
 export function primeClearance(): void {
   if (!host || hasClearance() || background || person || quiet) return;
+  const by = host;
   background = runHost("background").then((result) => {
     background = null;
     if (result === "cleared") noteCleared();
-    else quiet = result;
+    else if (host === by) quiet = result;
+    // The piece left mid-run (from the site into the app): that says nothing about the check, so the next one runs it.
+    else if (holds > 0) primeClearance();
     return result;
   });
 }
