@@ -482,7 +482,7 @@ export default async function OccupationPage({
         dist={dist}
         standing={standing}
         medianDays={row.medianDays}
-        lead="Each bar counts occupations at that value. PERM runs two labour markets through one process, which is why the wage axis shows two humps."
+        lead="Each bar counts occupations at that value. PERM runs two labor markets through one process, which is why the wage axis shows two humps."
         outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its median days are marked but left unranked.`}
         first={
           <FieldPosition

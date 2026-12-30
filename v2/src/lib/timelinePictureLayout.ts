@@ -120,7 +120,9 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
   if (!card.end.decided) body.push({ op: "circle", cx: at(card.end.on), cy: mid, r: 13, fill: C.paper, stroke: C.ink, strokeWidth: 4 });
   const dateY = trackY + 16 + 44;
   text(X0, dateY, shortDate(first) ?? first, "body", 28, C.muted);
-  text(X1, dateY, card.end.decided ? (shortDate(card.end.on) ?? card.end.on) : `Today, ${shortDate(card.end.on) ?? card.end.on}`, "body", 28, C.muted, "right");
+  const endDay = shortDate(card.end.on) ?? card.end.on;
+  // The example's days are fixed, so its end is only a day: calling it today would be false.
+  text(X1, dateY, card.end.decided || card.example ? endDay : `Today, ${endDay}`, "body", 28, C.muted, "right");
   y = dateY + 52;
 
   // Each update by date: the day, the code and what it's known to mean, or the step's name.

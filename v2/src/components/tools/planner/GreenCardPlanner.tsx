@@ -211,7 +211,7 @@ export function GreenCardPlanner({
           <AnswerBand plan={plan} today={today} noDateWhy={noDateWhy} />{" "}
           <DateRail plan={plan} today={today} noDateWhy={noDateWhy} />{" "}
           {answer?.permNote && known.permFiled ? <p className="mt-6 max-w-3xl text-base leading-relaxed">{answer.permNote}</p> : null}{" "}
-          <PlanTimeline steps={plan.steps} sideSteps={plan.sideSteps} today={today} />{" "}
+          <PlanTimeline steps={plan.steps} sideSteps={plan.sideSteps} today={today} current={plan.current} />{" "}
           <BulletinNote
             plan={plan}
             cell={cell}

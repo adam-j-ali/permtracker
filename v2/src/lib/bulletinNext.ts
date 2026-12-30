@@ -98,18 +98,21 @@ export function gapLabel(g: { years: number; rest: number }): string {
   return [y, m].filter(Boolean).join(", ") || "less than a month";
 }
 
-/** What a move means in words, with the signed day count where there is one. */
+/**
+ * What a move means in words, with the signed day count where there is one. A cell that stays Current or Unavailable
+ * says "unchanged", not its own label twice.
+ */
 export function moveLabel(kind: MoveKind, movedDays: number | null): string {
   switch (kind) {
     case "advanced": return `+${movedDays} days`;
     case "retrogressed": return `${movedDays} days`;
-    case "held": return "unchanged";
+    case "held":
+    case "current":
+    case "unavailable": return "unchanged";
     case "opened": return "reopened";
     case "shut": return "became unavailable";
-    case "current": return "current";
     case "went-current": return "became current";
     case "retrogressed-from-current": return "a cutoff returned";
-    case "unavailable": return "unavailable";
     default: return "";
   }
 }

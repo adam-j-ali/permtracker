@@ -158,7 +158,7 @@ export default async function I140TrendsPage() {
           {
             href: "/tools/green-card-timeline",
             label: "The whole green card timeline",
-            note: "Where the I-140 sits between the labour certification and the visa number.",
+            note: "Where the I-140 sits between the labor certification and the visa number.",
           },
         ]}
       />

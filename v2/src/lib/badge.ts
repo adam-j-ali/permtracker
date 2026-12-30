@@ -373,7 +373,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     "The wage-request queue for H-1B, H-1B1 and E-3 petitions.",
     (d) => d.pwdMonths.h1b, "H-1B prevailing wage requests", (d) => d.pwdAsOf),
   queueMonth("H-2B wage", "pwd-h2b", "/pwd-cases",
-    "The wage-request queue for H-2B seasonal labour.",
+    "The wage-request queue for H-2B seasonal labor.",
     (d) => d.pwdMonths.h2b, "H-2B prevailing wage requests", (d) => d.pwdAsOf),
   queueMonth("CW-1 wage", "pwd-cw1", "/pwd-cases",
     "The wage-request queue for CW-1, the Northern Mariana Islands transitional worker.",

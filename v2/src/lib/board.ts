@@ -127,9 +127,7 @@ export function bulletinMoves(
       const m = prevOk
         ? classifyMove(parseCutoff(previous!.finalAction[category]?.[country]), now)
         : { kind: "unknown" as MoveKind, movedDays: null };
-      // A cell that stays Current or Unavailable says "unchanged", not its own label twice.
-      const move = m.kind === "current" || m.kind === "unavailable" ? "unchanged" : moveLabel(m.kind, m.movedDays);
-      return { country, latest: cutoffLabel(now), move, kind: m.kind, movedDays: m.movedDays };
+      return { country, latest: cutoffLabel(now), move: moveLabel(m.kind, m.movedDays), kind: m.kind, movedDays: m.movedDays };
     }),
   }));
 }

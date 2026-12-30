@@ -66,7 +66,7 @@ const at = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
  * Every step as a bar on one time axis: the typical part solid, its quick-to-slow range faint
  * around it, your own dates and today as marks. Words stay in the left column, one line a step.
  */
-export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; sideSteps: PlanStep[]; today: string }) {
+export function PlanTimeline({ steps, sideSteps, today, current }: { steps: PlanStep[]; sideSteps: PlanStep[]; today: string; current: boolean }) {
   const all = [...steps, ...sideSteps];
   const dates = all.flatMap((s) => [s.start.low, s.start.high, ...(s.end ? [s.end.low, s.end.high] : [])]).concat(today);
   const lo = Math.min(...dates.map(at));
@@ -130,7 +130,7 @@ export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; s
       <ol className="border-t-2 border-border">
         {steps.map((s, i) => (
           <li key={s.key} className="grid grid-cols-1 items-center gap-x-4 gap-y-1 border-b border-border py-3 md:grid-cols-[19rem_minmax(0,1fr)] [&>*]:min-w-0">
-            <StepLabel s={s} n={i + 1} today={today} sides={s.key === "i485" ? sideSteps : []} />{" "}
+            <StepLabel s={s} n={i + 1} today={today} current={current} sides={s.key === "i485" ? sideSteps : []} />{" "}
             <div className="space-y-1">
               <Bar s={s} />
               {s.key === "i485" ? sideSteps.map((side) => <Bar key={side.key} s={side} thin />) : null}
@@ -197,11 +197,12 @@ function headline(s: PlanStep, today: string): string | null {
   return s.known.start && s.known.end ? `Took ${length}` : capitalize(length);
 }
 
-/** The quiet line under it: when the step runs. */
-function when(s: PlanStep, today: string): string {
+/** The quiet line under it: when the step runs. A wait of nothing is "already" current only when the newest bulletin says so. */
+function when(s: PlanStep, today: string, current: boolean): string {
   if (!s.end) return `From ${dayLabel(s.start.mid, today, s.known.start)}, no date yet`;
   if (s.key === "visa") {
-    return s.start.mid === s.end.mid ? "Your date is already current" : `${capitalize(lengthLabel(s.start, s.end))} after the I-140 is approved`;
+    if (s.start.mid === s.end.mid) return current ? "Your date is already current" : "Current before the I-140 is approved";
+    return `${capitalize(lengthLabel(s.start, s.end))} after the I-140 is approved`;
   }
   if (s.state === "done") {
     return s.known.end
@@ -215,7 +216,7 @@ function Pin({ left }: { left: number }) {
   return <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-foreground" style={{ left: `${left}%` }} />;
 }
 
-function StepLabel({ s, n, today, sides }: { s: PlanStep; n: number; today: string; sides: PlanStep[] }) {
+function StepLabel({ s, n, today, current, sides }: { s: PlanStep; n: number; today: string; current: boolean; sides: PlanStep[] }) {
   return (
     <div className="flex gap-3">
       <span aria-hidden="true" className={cn("mt-2 grid size-8 shrink-0 place-items-center font-heading text-base font-bold", tileOf(s))}>
@@ -230,7 +231,7 @@ function StepLabel({ s, n, today, sides }: { s: PlanStep; n: number; today: stri
           <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 text-soft transition-transform motion-safe:group-hover:translate-x-0.5" />
         </IntentLink>{" "}
         {headline(s, today) ? <p className={cn("text-lg font-bold tabular-nums", inkOf(s))}>{headline(s, today)}</p> : null}{" "}
-        <p className="text-sm tabular-nums text-soft">{keepWhole(when(s, today))}</p>{" "}
+        <p className="text-sm tabular-nums text-soft">{keepWhole(when(s, today, current))}</p>{" "}
         {sides.map((side) => (
           <p key={side.key} className="text-sm tabular-nums text-soft">
             {side.name}: {side.end ? dayLabel(side.end.mid, today) : "no measured wait"}
