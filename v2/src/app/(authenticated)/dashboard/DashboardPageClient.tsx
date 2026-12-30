@@ -20,6 +20,8 @@ import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
 import { PastedReadsSaver } from "@/components/cases/PastedReadsSaver";
 import { CarriedNumberCard } from "@/components/dashboard/CarriedNumberCard";
+import { CarriedRecordCard } from "@/components/dashboard/CarriedRecordCard";
+import { CarriedListCard } from "@/components/dashboard/CarriedListCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
@@ -147,6 +149,8 @@ export function DashboardPageClient() {
       {profile === undefined ? <DashboardSkeleton /> : waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} addCase={!noCase} />}
       <CarriedCaseCard />
       <CarriedNumberCard />
+      <CarriedRecordCard />
+      <CarriedListCard />
       <PastedReadsSaver />
       <CaseCapNotice />
       <AutoClosureAlertBanner />

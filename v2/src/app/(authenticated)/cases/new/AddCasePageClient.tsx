@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { NewCaseHeading } from "./NewCaseHeading";
 import { CarriedDatesNote } from "./CarriedDatesNote";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
-import { forgetCarried } from "@/lib/carriedCase";
+import { forgetCarried, forgetCarriedRecord } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { dolCarriedFields } from "@/lib/dolCarried";
 import { useDolCarry } from "@/hooks/useDolCarry";
@@ -127,6 +127,7 @@ function ManagingAddCase() {
           from_public_case: Boolean(dolRecord),
         });
         if (carried) forgetCarried();
+        if (dolRecord) forgetCarriedRecord(dolRecord.caseNumber);
         dropDraft(draftKey(undefined));
         toast.success("Case created");
         await pushWithProgress(router, `/cases/${caseId}`);

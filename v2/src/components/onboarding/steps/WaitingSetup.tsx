@@ -17,9 +17,9 @@ import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
-import { useCarriedNumber, usePastedNumber } from "@/hooks/useCarriedDates";
+import { useCarriedNumber, useCarriedRecord, usePastedNumber } from "@/hooks/useCarriedDates";
 import { useSetupExit } from "@/hooks/useSetupExit";
-import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
+import { carriedNumberNoun, cleanCarriedNumber, forgetCarriedNumber, forgetCarriedRecord } from "@/lib/carriedCase";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { caseRoadView, roadNameOf, stepAt, stepInSentence } from "@/lib/caseRoadView";
 import { handleOperationError } from "@/lib/errors";
@@ -49,8 +49,11 @@ export function WaitingSetup(): ReactNode {
   const cases = useQuery(api.cases.list, {}) as Row[] | undefined;
   const lookedUp = useCarriedNumber();
   const pasted = usePastedNumber();
-  const { carried, key } = lookedUp.carried ? lookedUp : pasted;
-  const carriedBy = lookedUp.carried ? "looked up" : "pasted";
+  // A case they chose "Add to my cases" for before signing up counts as looked up too.
+  const record = useCarriedRecord();
+  const added = record ? cleanCarriedNumber(record.caseNumber) : null;
+  const { carried, key } = lookedUp.carried ? lookedUp : added ? { carried: added, key: added.number } : pasted;
+  const carriedBy = lookedUp.carried || added ? "looked up" : "pasted";
   const finish = useMutation(api.onboarding.updateOnboardingStep);
   // Where setup opens comes from what the account already holds; once the person moves, their screen holds.
   const [moved, setScreen] = useState<Screen | null>(null);
@@ -126,6 +129,7 @@ export function WaitingSetup(): ReactNode {
             onBack={sawGoal ? () => setScreen("goal") : undefined}
             onAdded={(message) => {
               forgetCarriedNumber();
+              if (record) forgetCarriedRecord(record.caseNumber);
               setSaid(message);
               setScreen("answer");
             }}

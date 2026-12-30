@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { analytics } from "@/lib/analytics";
 import { MAX_NUMBERS, numbersIn } from "@/lib/cases/caseNumbersIn";
+import { forgetCarriedRecord } from "@/lib/carriedCase";
 import { dolCarriedFields, workVisaCaseFor, type DolCarriedFields } from "@/lib/dolCarried";
 import { askDolRecord } from "@/lib/dolRecordAnswer";
 import { toast } from "@/lib/toast";
@@ -121,6 +122,7 @@ export function useAddByNumber(active: boolean, where: "cases" | "setup") {
       try {
         await createPaced(() => create({ ...rest, ...workVisaCaseFor(r.number), employerName: employerName ?? "", positionTitle: positionTitle ?? "" }));
         done[i] = { ...r, state: "added" };
+        forgetCarriedRecord(r.number);
         added += 1;
         first = first ?? r.fields;
       } catch {

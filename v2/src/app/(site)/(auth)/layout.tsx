@@ -1,5 +1,6 @@
 import { SentryClientInit } from "@/components/layout/SentryClientInit";
 import { InviteKeyKeeper } from "@/components/auth/InviteKeyKeeper";
+import { KeepCarriedRecord } from "@/components/auth/KeepCarriedRecord";
 import { ConvexProviders } from "@/app/providers";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 
@@ -26,6 +27,7 @@ export default function AuthLayout({
       <SentryClientInit />
       {/* An invitation key after the `#` moves to the tab before any link here can carry it. */}
       <InviteKeyKeeper />
+      <KeepCarriedRecord />
 
       <main
         id="main-content"

@@ -24,6 +24,7 @@ import { DataClearance } from "@/components/security/DataClearance";
 import { PrivacyMask } from "@/components/security/PrivacyMask";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
+import { KeepCarriedRecord } from "@/components/auth/KeepCarriedRecord";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { AppReviewAsk } from "@/components/reviews/AppReviewAsk";
@@ -64,6 +65,9 @@ export default function AuthenticatedLayout({
 
       {/* Handle pending terms acceptance from Google OAuth redirect */}
       <PendingTermsHandler />
+
+      {/* A case carried from "Add to my cases" outlasts its address. */}
+      <KeepCarriedRecord />
 
       {/* Record login once per browser session (covers all auth flows) */}
       <LoginTracker />
