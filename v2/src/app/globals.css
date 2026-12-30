@@ -3027,7 +3027,23 @@ html.privacy-mask [data-private] ::placeholder {
   display: inline-block;
   width: fit-content;
 }
-.hover-underline::after {
+/* A footer link is one element (about 50 on every page): the whole row takes the tap, and its one column is as wide as
+   its words, so the rule below runs under the words alone. */
+.foot-link {
+  @apply text-soft transition-colors hover:text-foreground;
+  position: relative;
+  display: grid;
+  min-height: 2.75rem;              /* min-h-11, the 44px tap target */
+  grid-template-columns: fit-content(100%);
+  align-content: center;
+  padding-block: 0.625rem;
+}
+/* All four lines named: an absolutely placed part takes the box's own edge for a line left out. */
+.foot-link::after {
+  grid-area: 1 / 1 / 2 / 2;
+}
+.hover-underline::after,
+.foot-link::after {
   content: "";
   position: absolute;
   left: 0;
@@ -3041,6 +3057,8 @@ html.privacy-mask [data-private] ::placeholder {
   pointer-events: none;
 }
 .hover-underline:hover::after,
+.foot-link:hover::after,
+.foot-link:focus-visible::after,
 a:hover > .hover-underline::after,
 button:hover > .hover-underline::after,
 a:focus-visible > .hover-underline::after {
@@ -3080,7 +3098,8 @@ a:focus-visible .u-title,
   background-size: 100% 2px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hover-underline::after { transition: none; }
+  .hover-underline::after,
+  .foot-link::after { transition: none; }
   .u-title { transition: none; }
 }
 
