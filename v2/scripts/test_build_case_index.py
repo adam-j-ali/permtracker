@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import build_case_index as bci  # noqa: E402
+import lib_search_changes as said  # noqa: E402
 import lib_packed_receipts as packed  # noqa: E402
 from lib_sqlite_shim import SplitSqlite  # noqa: E402
 from lib_status_groups import GROUPS  # noqa: E402
@@ -830,6 +831,56 @@ def check_family_of() -> None:
          "report"])
 
 
+def check_night_run() -> None:
+    """A night run reads what could have changed: a change nobody announced is found by the rotation, a loaded file is
+    read whole that night and never at breakfast, and a page map's move reaches the cases filed under the old page."""
+    db = seeded()
+    db.main.conn.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)")
+    kept = (bci.today_et, bci.eastern_hour, bci.SLICE_ROWS, bci.ROTATION_NIGHTS)
+    day, hour = [dt.date(2026, 12, 1)], [2]
+    bci.today_et = lambda now=None: kept[0](now) if now else day[0]
+    bci.eastern_hour = lambda: hour[0]
+    bci.SLICE_ROWS, bci.ROTATION_NIGHTS = 2, 3
+
+    def night(at: int = 2) -> None:
+        day[0] += dt.timedelta(days=1)
+        hour[0] = at
+        time.sleep(0.002)   # what was announced is read only when it was said before the run started
+        run(db, "--nightly")
+
+    def stored(number: str, column: str = "job_title"):
+        return db.search.conn.execute(f"SELECT {column} FROM case_search WHERE case_number = ?", [number]).fetchone()[0]
+
+    def change(number: str, title: str) -> None:
+        db.main.conn.execute("UPDATE perm_cases SET job_title = ? WHERE case_number = ?", [title, number])
+
+    try:
+        night()
+        change("G-100-25001-000003", "Changed quietly")
+        for _ in range(bci.ROTATION_NIGHTS):
+            night()
+        check("a change nobody announced is found within the rotation", stored("G-100-25001-000003"), "Changed quietly")
+
+        bci.ROTATION_NIGHTS = 1000   # so only the announcement can reach what follows
+        night()
+        change("G-100-25001-000003", "From a new file")
+        said.announce_load(db, "perm_cases")
+        night(9)
+        check("a loaded file's family isn't read whole in the day", stored("G-100-25001-000003"), "Changed quietly")
+        hour[0] = 3
+        run(db, "--nightly")
+        check("it's read whole the next night hour", stored("G-100-25001-000003"), "From a new file")
+
+        db.main.conn.execute("UPDATE employer_page_map SET page_slug = 'withheld-1' WHERE source_slug = 'zeta-inc'")
+        said.announce(db, "employer", ["zeta"])
+        night()
+        check("a page map's move reaches the cases under the old page", stored("G-100-25001-000003", "employer_slug"),
+              "withheld-1")
+        check("what was read is taken off the list", said.waiting(db, ms("2030-01-01")), {})
+    finally:
+        bci.today_et, bci.eastern_hour, bci.SLICE_ROWS, bci.ROTATION_NIGHTS = kept
+
+
 def main() -> int:
     db = check_first_build()
     check_second_build_writes_nothing(db)
@@ -850,6 +901,7 @@ def main() -> int:
     check_parts()
     check_failed_read_is_red()
     check_family_of()
+    check_night_run()
     print()
     if FAILURES:
         print(f"{len(FAILURES)} failure(s): {', '.join(FAILURES)}")

@@ -110,6 +110,7 @@ from lib_db import (  # noqa: E402
     LIVE_ROWS_PER_REQUEST, QUARTERLY_FILE_MAX_AGE_DAYS, Database, add_missing_columns, case_update, query_rows,
     read_doc, record_run, stamp_freshness, stmt, write_doc,
 )
+from lib_search_changes import announce_load  # noqa: E402
 
 PERFORMANCE_PAGE = "https://www.dol.gov/agencies/eta/foreign-labor/performance"
 HOST = "https://www.dol.gov"
@@ -1297,6 +1298,7 @@ def backfill_columns(db: Database, table: str, rows, cols: tuple[str, ...],
     batch: list[dict] = []
     seen = 0
     t0 = time.time()
+    announce_load(db, table)
 
     def flush_stmt() -> None:
         nonlocal batch
@@ -1327,6 +1329,7 @@ def backfill_columns(db: Database, table: str, rows, cols: tuple[str, ...],
                 log(f"  {seen:,} rows in {time.time() - t0:,.0f}s ({rate:,.0f}/s)")
     flush_stmt()
     flush_request()
+    announce_load(db, table)
     log(f"  backfilled {seen:,} rows in {time.time() - t0:,.0f}s")
     return seen
 
@@ -1370,6 +1373,7 @@ def write_cases(db: Database, table: str, rows, pause: float = WRITE_PAUSE_S) ->
     written = 0
     counted = 0  # rows sent by the requests before this one
     t0 = time.time()
+    announce_load(db, table)
 
     def flush_stmt() -> None:
         nonlocal batch
@@ -1410,6 +1414,7 @@ def write_cases(db: Database, table: str, rows, pause: float = WRITE_PAUSE_S) ->
                     log(f"    {sent:>9,} rows  ({rate:,.0f}/s)")
     flush_stmt()
     flush_request()
+    announce_load(db, table)
     kept = sent - written
     log(f"  wrote {written:,} of {sent:,} rows in {time.time() - t0:,.0f}s"
         + (f"; {kept:,} held a later decision from another file and were kept" if kept else ""))

@@ -53,7 +53,8 @@ class Recording(SqliteTurso):
 
     def pipeline(self, reqs, **kw):
         for r in reqs:
-            if r.get("type") == "execute":
+            # What the load tells the case index is not a write to the case table.
+            if r.get("type") == "execute" and "search_changes" not in r["stmt"]["sql"]:
                 self.sql.append(r["stmt"]["sql"].split(" ", 3)[0:3][0])
                 self.full.append(r["stmt"]["sql"])
         return super().pipeline(reqs, **kw)

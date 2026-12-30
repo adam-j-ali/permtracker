@@ -33,6 +33,7 @@ from lib_db import (  # noqa: E402
     stmt,
     write_doc,
 )
+from lib_search_changes import announce_load  # noqa: E402
 from lib_slugs import with_unique_slugs  # noqa: E402
 
 COLUMNS = [
@@ -336,6 +337,7 @@ def main() -> int:
         log("  creating schema (dropping any previous load)")
         db.script(SCHEMA)
 
+    announce_load(db, "perm_cases")
     placeholders = "(" + ",".join("?" * len(COLUMNS)) + ")"
     insert_head = f"INSERT OR REPLACE INTO perm_cases ({','.join(COLUMNS)}) VALUES "
 
@@ -433,6 +435,7 @@ def main() -> int:
         log(f"  VERIFY count(*) = {got:,}  (DOL's files hold {len(seen):,})")
         if got != len(seen):
             log("  FATAL: the table and DOL's files disagree after the load"); return 1
+        announce_load(db, "perm_cases")
         write_fingerprint(db, fingerprint)
         return 0
 
@@ -448,6 +451,7 @@ def main() -> int:
     log(f"  VERIFY count(*) = {got:,}  (streamed {sent:,})")
     if got != sent:
         log("  FATAL: row count disagrees with what was streamed"); return 1
+    announce_load(db, "perm_cases")
     write_fingerprint(db, fingerprint)
     return 0
 

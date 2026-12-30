@@ -100,12 +100,12 @@ case "$job" in
   # live, one big firm's page build took 21 s on the LCA database. Here, with no tunnel, every firm takes under a
   # minute. It runs after the 4:10 AM sweep has rebuilt the firm map, and writes its own run row.
   # The case index's own database (Dec 2 2026): every 15 minutes, the cases DOL's live record moved in the last two
-  # hours (the overlap makes up a missed run); at 5:40 AM, a full comparison with every source, which also finds what
-  # a DOL file's load changed. Both read the main and LCA databases a slice at a time and write only to the index's
+  # hours (the overlap makes up a missed run); in the night (2:05, 3:05 and 3:55 AM), what could have changed since
+  # the day before, and a whole read of a family whose DOL file was loaded (build_case_index.py --nightly). Both read the main and LCA databases a slice at a time and write only to the index's
   # own file (DATABASE_SEARCH_LOCAL_PATH, no database server), so neither holds a lock the pages read behind. Each
   # writes its own run row.
   search-catchup) timeout 12m nice -n 5 python3 scripts/build_case_index.py --changed-since-hours 2 || { rc=1; fail "build_case_index.py --changed-since-hours" "exited non-zero or ran past 12m"; } ;;
-  search-nightly) timeout 150m nice -n 5 python3 scripts/build_case_index.py || { rc=1; fail build_case_index.py "exited non-zero or ran past 150m"; } ;;
+  search-nightly) timeout 150m nice -n 5 python3 scripts/build_case_index.py --nightly || { rc=1; fail build_case_index.py "exited non-zero or ran past 150m"; } ;;
   # The USCIS sample's receipts in the index's own table (Dec 9 2026, uscis_receipts), compared with the sample's table
   # once a night, before the 1:35 AM database refresh and the 1:50 AM sample load: the day's loads are in it by then.
   # Its own run, so the 5:40 AM comparison keeps its 150-minute limit for DOL's 13 million cases.

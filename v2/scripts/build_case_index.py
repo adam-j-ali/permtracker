@@ -7,6 +7,7 @@ indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01
 USCIS sample's receipts to `uscis_receipts` (lib_packed_receipts.py). All three live in the index's own file.
 
     python3 scripts/build_case_index.py                      # every family but the receipts, as a diff
+    python3 scripts/build_case_index.py --nightly            # the server's night run: what could have changed
     python3 scripts/build_case_index.py --family uscis       # the receipts alone (their own nightly run)
     python3 scripts/build_case_index.py --family perm,lca    # some families (perm pwd seasonal lca uscis report)
     python3 scripts/build_case_index.py --cases G-100-...,P-100-...   # only these cases: a sweep after its moves
@@ -32,13 +33,21 @@ at a time) and the triggers that keep it in step. An index over a big table hold
 at night with the watchdog's timer stopped. Writes are UPSERTs, so the triggers fire (INSERT OR REPLACE would delete
 without telling them). A run that would delete more than half of what a family holds deletes nothing and ends red
 (`--force` deletes). `--from` and `--to` build one part of a family, so a first load can span nights.
+
+`--nightly` reads, once an Eastern day, the cases moved or first shown since the last day's run, what the writers said
+(lib_search_changes.py), people's reports whole, and the next 1/ROTATION_NIGHTS of each DOL family, so a change nobody
+announced is found within ROTATION_NIGHTS nights that ran (a family that grew during a lap can take one more). A family
+is read whole the night its DOL file was loaded, or the rules that make a row changed; a whole read starts only before
+FULL_START_BEFORE Eastern.
 """
 from __future__ import annotations
 
 import argparse
 import dataclasses
 import datetime as dt
+import hashlib
 import json
+import math
 import pathlib
 import re
 import sys
@@ -51,9 +60,10 @@ from lib_case_index import (  # noqa: E402
     COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, REPORT_PLACES, first_final_day, index_norm, merge_dol, plausible_days,
     receipt_row, report_row, seasonal_program,
 )
-from lib_days import today_et  # noqa: E402
-from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
+from lib_days import ET, today_et  # noqa: E402
+from lib_db import Database, query_dicts, query_rows, read_doc, record_run, run_stmts, stmt, write_doc  # noqa: E402
 import lib_packed_receipts as packed  # noqa: E402
+import lib_search_changes as said  # noqa: E402
 from lib_local_db import LocalDatabase, room  # noqa: E402
 from lib_status_groups import is_known_dol_word  # noqa: E402
 
@@ -386,7 +396,7 @@ def table_columns(db, table: str) -> set[str]:
 FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
 # A plain run builds every family but the USCIS sample's receipts, which have a table of their own (RECEIPT_TABLE) and a
 # run of their own: `--family uscis`, after the sample's night load (permtracker-uscis search-receipts). Reading its
-# 12.5 million rows beside DOL's 13 million would nearly double the 5:40 AM run inside its 150-minute limit.
+# 12.5 million rows beside DOL's 13 million would nearly double a whole read of DOL's cases inside its 150-minute limit.
 DEFAULT_FAMILIES = tuple(f for f in FAMILY_ORDER if f != "uscis")
 RECEIPT = re.compile(r"^[A-Z]{3}\d{10}$")
 
@@ -614,6 +624,7 @@ class Tally:
     merge_s: float = 0.0
     write_s: float = 0.0
     refused_deletes: int = 0
+    next: str = ""  # where a part read (`limit`) stopped; "" once it reached the end
 
 
 def diff(built: list[dict], stored: dict[tuple[str, str], dict], now_ms: int,
@@ -739,7 +750,8 @@ def check_room(db) -> None:
 
 
 def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: int, pause: float,
-               unknown: Counter, start: str = "", stop: str | None = None, log=print) -> Tally:
+               unknown: Counter, start: str = "", stop: str | None = None, limit: int | None = None,
+               log=print) -> Tally:
     tally = Tally()
     gone_all: list[tuple] = []
     # A dry run before the first build finds no index to compare with, and makes none.
@@ -768,6 +780,9 @@ def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: 
             tally.written += len(changed)
         if tally.slices % 50 == 0:
             log(f"  {fam.name}: {tally.slices} slices, {tally.built:,} built, {tally.written:,} to write, at {hi}")
+        if tally.slices == limit and hi is not None:
+            tally.next = hi
+            break
     finish_deletes(db, fam, gone_all, tally, dry_run=dry_run, force=force)
     return tally
 
@@ -1066,7 +1081,7 @@ def build_indexes(db, log=print) -> None:
 
 
 # Where DOL's live record writes each move, a first sighting included, per family (changed_at in milliseconds). A
-# DOL file's load changes cases without a move here; the nightly full run finds those.
+# DOL file's load changes cases without a move here; the load says so (lib_search_changes.py).
 CHANGE_TABLES = ("perm_case_events", "pwd_case_events", "seasonal_case_events", "lca_case_events")
 
 
@@ -1103,10 +1118,10 @@ def number_prefixes(db, table: str) -> list[str]:
     return out
 
 
-def first_seen_since(db, since_ms: int, today: dt.date) -> list[str]:
-    """The numbers of the last RECENT_DAYS filing days each live table first showed, or changed, at or after
+def first_seen_since(db, since_ms: int, today: dt.date, days: int = RECENT_DAYS) -> list[str]:
+    """The numbers of the last `days` filing days each live table first showed, or changed, at or after
     `since_ms`. A table that can't be read raises: a failed read is never "nothing new"."""
-    start = day_code(today - dt.timedelta(days=RECENT_DAYS))
+    start = day_code(today - dt.timedelta(days=days))
     out: set[str] = set()
     for table in LIVE_TABLES:
         for prefix in number_prefixes(db, table):
@@ -1126,12 +1141,120 @@ def changed_since(db, since_ms: int) -> list[str]:
     return sorted(out)
 
 
+# ---------------------------------------------------------------------------
+# The night run
+# ---------------------------------------------------------------------------
+
+STATE_KEY = "search_nightly_state"
+ROTATION_NIGHTS = 13
+FULL_START_BEFORE = 4           # Eastern hour; the longest whole read takes about 70 minutes
+LOOKBACK_DAYS = 60              # filing days read for numbers a sweep found late
+OVERLAP_MS = 2 * 3600 * 1000
+FIRST_WINDOW_MS = 36 * 3600 * 1000
+MOVED_SLUGS_MAX = 20_000        # more than this and every DOL family is read whole instead
+DOL_FAMILIES = ("perm", "pwd", "seasonal", "lca")
+# A change to how a row is made reaches every row only by reading every row.
+RULE_FILES = ("lib_case_index.py", "lib_wage.py", "lib_status_groups.py", "data/pay_periods.json")
+
+
+def rules_hash() -> str:
+    here = pathlib.Path(__file__).resolve().parent
+    return hashlib.sha256(b"".join((here / f).read_bytes() for f in RULE_FILES)).hexdigest()[:16]
+
+
+def eastern_hour() -> int:
+    return dt.datetime.now(ET).hour
+
+
+def cases_under(db, column: str, slugs: list[str]) -> list[str]:
+    """The index's cases now filed under these page slugs (the emp_filed and firm_decided indexes)."""
+    out: list[str] = []
+    for table in (MAIN_TABLE, LCA_TABLE):
+        for i in range(0, len(slugs), DELETE_CHUNK):
+            chunk = slugs[i:i + DELETE_CHUNK]
+            # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+            out += [str(r[0]) for r in query_rows(
+                db, f"SELECT case_number FROM {table} WHERE {column} IN ({','.join('?' * len(chunk))})", chunk)]
+    return out
+
+
+def add_tallies(into: dict[str, Tally], more: dict[str, Tally]) -> None:
+    for name, t in more.items():
+        base = into.setdefault(name, Tally())
+        for f in dataclasses.fields(Tally):
+            if f.name != "next":
+                setattr(base, f.name, getattr(base, f.name) + getattr(t, f.name))
+
+
+def run_nightly(db, *, watched_from_ms: int, unknown: Counter, pause: float, force: bool = False,
+                log=print) -> tuple[dict[str, Tally], int] | None:
+    """What could have changed since the last day's run (the module's docstring). None when the day's run is done and
+    no whole read is waiting."""
+    started = int(time.time() * 1000)
+    today = today_et()
+    state = read_doc(db, STATE_KEY) or {}
+    cursor, per_lap, lap = state.setdefault("cursor", {}), state.setdefault("slices", {}), state.setdefault("lap", {})
+    if state.get("rules") != rules_hash():
+        state["rules"], state["due"] = rules_hash(), list(DOL_FAMILIES)
+    news = said.waiting(db, started)
+    slugs = {"employer_slug": news.get("employer", []), "firm_slug": news.get("firm", [])}
+    due = set(state.get("due", [])) | set(news.get("file", []))
+    if sum(map(len, slugs.values())) > MOVED_SLUGS_MAX:
+        due |= set(DOL_FAMILIES)
+    daily = state.get("day") != today.isoformat()
+    fams = families()
+    tallies: dict[str, Tally] = {}
+
+    def whole(name: str, **part) -> Tally:
+        t = run_family(db, fams[name], dry_run=False, force=force, watched_from_ms=watched_from_ms, pause=pause,
+                       unknown=unknown, log=log, **part)
+        add_tallies(tallies, {name: t})
+        log(f"{name}: {t.built:,} built, {t.written:,} written, {t.deleted:,} deleted in {t.slices} slices")
+        return t
+
+    read_whole: set[str] = set()
+    for name in DOL_FAMILIES:
+        if name not in due or eastern_hour() >= FULL_START_BEFORE:
+            continue
+        per_lap[name], cursor[name], lap[name] = whole(name).slices, "", 0
+        read_whole.add(name)
+        said.read_done(db, "file", [name], started)
+    state["due"] = sorted(due - read_whole)
+    if not daily and not read_whole:
+        write_doc(db, STATE_KEY, state)
+        return None
+    since = int(state["at"]) - OVERLAP_MS if "at" in state else started - FIRST_WINDOW_MS
+    if daily:
+        numbers = set(changed_since(db, since)) | set(first_seen_since(db, since, today, LOOKBACK_DAYS))
+        numbers |= set(news.get("case", []))
+        for column, moved in slugs.items():
+            numbers.update(cases_under(db, column, moved))
+        numbers = [n for n in sorted(numbers) if family_of(n) not in read_whole]
+        add_tallies(tallies, run_cases(db, numbers, dry_run=False, watched_from_ms=watched_from_ms, unknown=unknown))
+        whole("report")
+        for name in DOL_FAMILIES:
+            if name in read_whole or not per_lap.get(name):
+                continue
+            t = whole(name, start=cursor.get(name, ""), limit=math.ceil(per_lap[name] / ROTATION_NIGHTS))
+            lap[name] = lap.get(name, 0) + t.slices
+            cursor[name] = t.next
+            if not t.next:
+                per_lap[name], lap[name] = lap[name], 0
+        for kind in ("case", "employer", "firm"):
+            said.read_done(db, kind, news.get(kind, []), started)
+        state["day"], state["at"] = today.isoformat(), started
+    moved_rows = sync_moves(db, since, watched_from_ms)
+    write_doc(db, STATE_KEY, state)
+    return tallies, moved_rows
+
+
 def main(argv: list[str] | None = None, db=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--family", help="comma-separated: " + ", ".join(FAMILY_ORDER))
     ap.add_argument("--cases", help="comma-separated case numbers or receipts to rebuild alone")
     ap.add_argument("--cases-file", help="a file of case numbers, one a line")
     ap.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
+    ap.add_argument("--nightly", action="store_true", help="the server's night run: only what could have changed")
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
     ap.add_argument("--index", metavar="NAME", help="build one of those indexes alone, by its full name")
     ap.add_argument("--report-places", action="store_true",
@@ -1203,13 +1326,21 @@ def main(argv: list[str] | None = None, db=None) -> int:
         numbers += args.cases.split(",")
     if args.cases_file:
         numbers += pathlib.Path(args.cases_file).read_text().split()
+    if args.nightly and (args.dry_run or numbers or args.family or args.start or args.stop):
+        ap.error("--nightly runs alone")
     fams = families()
     wanted = args.family.split(",") if args.family else list(DEFAULT_FAMILIES)
     if [f for f in wanted if f not in fams]:
         ap.error(f"the families are {', '.join(FAMILY_ORDER)}")
     moved = 0
     try:
-        if numbers:
+        if args.nightly:
+            got = run_nightly(db, watched_from_ms=WATCHED_FROM_MS, unknown=unknown, pause=args.pause, force=args.force)
+            if got is None:
+                print("nothing waiting")
+                return 0
+            tallies, moved = got
+        elif numbers:
             tallies = run_cases(db, numbers, dry_run=args.dry_run, watched_from_ms=WATCHED_FROM_MS, unknown=unknown)
         else:
             tallies = {}
@@ -1224,7 +1355,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
                       f"deleted (stored {tl.stored:,}); read {tl.read_s:.1f} s, merge {tl.merge_s:.1f} s, write "
                       f"{tl.write_s:.1f} s; {per_k:.2f} s per 1,000 cases"
                       + (f"; REFUSED deleting {tl.refused_deletes:,}" if tl.refused_deletes else ""), flush=True)
-        if not args.dry_run and not args.cases and not args.cases_file:
+        if not args.nightly and not args.dry_run and not args.cases and not args.cases_file:
             # The catch-up copies the moves of its window; a full run every move, filling any gap the catch-ups left.
             moved = sync_moves(db, since if args.changed_since_hours is not None else 0, WATCHED_FROM_MS)
     except Exception as exc:  # noqa: BLE001 - recorded red, then raised: a failed read is never "no record"

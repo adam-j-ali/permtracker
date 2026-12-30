@@ -55,6 +55,8 @@ import purge_edge  # noqa: E402
 from lib_address_names import printed_employer  # noqa: E402
 from lib_dol_records import NOT_REFRESHED, refresh_pages, refresh_refused  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
+from lib_case_index import seasonal_program  # noqa: E402
+from lib_search_changes import announce  # noqa: E402
 from lib_db import Database, add_missing_columns, query_rows, read_doc, record_run, run_stmts, stamp_freshness, stmt, write_doc  # noqa: E402
 
 SCRIPT = "ingest_seasonal_jobs.py"
@@ -411,6 +413,7 @@ def main(argv: list[str] | None = None) -> int:
                     if not (a.frm or a.to):   # a backfill is run by hand and leaves the pages to their window
                         moved |= changed_employers(db, rows)
                     write(db, rows)
+                    announce(db, "case", [r["case_number"] for r in rows if seasonal_program(r["case_number"])])
             if got_day:
                 newest = max(newest or d, d)
                 if not (a.frm or a.to):

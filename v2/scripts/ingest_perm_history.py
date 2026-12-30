@@ -106,6 +106,7 @@ from lib_db import (  # noqa: E402
     insert_rows, insert_stmts, month_thirds, months_between, nothing_read, record_run, rows_of, run_stmts, slug_window, stmt,
     write_doc,
 )
+from lib_search_changes import announce_load  # noqa: E402
 from lib_gov_data import SPREADSHEET_NS, column_index, fetch, log, read_shared_strings  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import canonical_soc  # noqa: E402
@@ -737,6 +738,7 @@ def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None,
                 employers: Matcher | None = None) -> int:
     """New or changed rows whole; rows whose only change is in the fields after CORE
     by a narrow UPDATE."""
+    announce_load(db, "perm_cases_history")
     by_fy: dict[int, list[tuple]] = defaultdict(list)
     pages = frozenset(dict.values(att))
     for r in rows:
@@ -759,6 +761,7 @@ def write_cases(db, rows: list[dict], emp, att, withheld: Matcher | None = None,
         written += len(whole) + len(narrow)
         log(f"    FY{fy}: {len(tuples):,} case rows, {len(whole):,} written whole, "
             f"{len(narrow):,} given the later fields only")
+    announce_load(db, "perm_cases_history")
     return written
 
 
@@ -1580,6 +1583,8 @@ def fill_slugs(db) -> int:
         n += len(pairs)
         after = str(rs[-1][0])
         log(f"  slugs filled: {n:,}")
+    if n:
+        announce_load(db, "perm_cases_history")
     return n
 
 
@@ -1622,6 +1627,8 @@ def fill_firm_slugs(db, att: dict[str, str] | None = None, withheld: Matcher | N
         moved_total += len(moved)
         if m.endswith("-12"):
             log(f"  firm slugs through {m}: {moved_total:,} moved")
+    if moved_total:
+        announce_load(db, "perm_cases_history")
     return moved_total
 
 

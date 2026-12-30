@@ -73,7 +73,8 @@ from entity_identity import (  # noqa: E402
 from lib_address_names import (  # noqa: E402
     StoredNames, address_rows, fix_cases, holds_address, remove_address_pages, stop_if_many)
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
-from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, last_ok_ms, nothing_read, record_run, rows_of, slug_window  # noqa: E402
+from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, last_ok_ms, nothing_read, query_rows, record_run, rows_of, slug_window  # noqa: E402
+from lib_search_changes import announce  # noqa: E402
 from lib_kept_reads import kept_rows  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 
@@ -402,6 +403,7 @@ def put_names_right(db: Database, stored: StoredNames) -> None:
     done = stored.write()
     for (table, name_col, slug_col), rows in found.items():
         done[table] += fix_cases(db, table, name_col, slug_col, rows, stored)
+        announce(db, "case", [case for case, _ in rows])
     if any(done.values()):
         log("  email addresses in a name's field, rows put right: " + ", ".join(f"{t} {n:,}" for t, n in sorted(done.items()) if n))
 
@@ -735,14 +737,29 @@ def write_plan(counts: dict[str, tuple[int, int]], pause: float) -> dict:
     return {"rows": rows, "requests": requests, "minutes": round(requests * (pause + WRITE_REQUEST_S) / 60, 1)}
 
 
+def announce_moved(db: Database, table: str, kind: str, sources: list[str]) -> None:
+    """Tell the case index which pages' cases are about to move: where each changed spelling is filed now, its page or,
+    unmapped, its own name. Read before the write."""
+    now: dict[str, str] = {}
+    if query_rows(db, f"PRAGMA table_info({table})"):
+        for i in range(0, len(sources), DELETE_CHUNK):
+            chunk = sources[i:i + DELETE_CHUNK]
+            now.update((str(s), str(p)) for s, p in rows_of(db.execute(
+                f"SELECT source_slug, page_slug FROM {table} WHERE source_slug IN ({','.join('?' * len(chunk))})", chunk)))
+    announce(db, kind, [now.get(s, s) for s in sources])
+
+
 def write_diff(db: Database, table: str, cols: list[str], want: list[list],
-               limit: int | None = None) -> tuple[int, int, list[str]]:
+               limit: int | None = None, moves: str | None = None) -> tuple[int, int, list[str]]:
+    """`moves`: the kind of page this table maps spellings to, told to the case index (announce_moved)."""
     """Bring the table to `want`: removals first, then changed rows, each request small. `limit` caps the rows this
     run writes and removes; the next run writes what's left, since it writes only what still differs."""
     changed, gone = diff(db, table, cols, want)
     if limit is not None:
         gone = gone[:max(0, limit)]
         changed = changed[:max(0, limit - len(gone))]
+    if moves:
+        announce_moved(db, table, moves, [w[0] for w in changed] + gone)
     for i in range(0, len(gone), DELETE_CHUNK):
         chunk = gone[i:i + DELETE_CHUNK]
         db.execute(f"DELETE FROM {table} WHERE {cols[0]} IN ({','.join('?' for _ in chunk)})", chunk)
@@ -849,10 +866,10 @@ def main() -> int:
     for ddl in DDL:
         db.execute(ddl)
     budget = args.max_writes
-    m_changed, m_gone, _ = write_diff(db, MAP, MAP_COLS, rows, budget)
+    m_changed, m_gone, _ = write_diff(db, MAP, MAP_COLS, rows, budget, moves="employer")
     if budget is not None:
         budget = max(0, budget - m_changed - m_gone)
-    f_changed, f_gone, _ = write_diff(db, FIRM_MAP, FIRM_MAP_COLS, firm_rows, budget)
+    f_changed, f_gone, _ = write_diff(db, FIRM_MAP, FIRM_MAP_COLS, firm_rows, budget, moves="firm")
     if budget is not None:
         budget = max(0, budget - f_changed - f_gone)
     i_changed, i_gone, page_slugs = write_diff(db, INDEX, INDEX_COLS, index_rows, budget)

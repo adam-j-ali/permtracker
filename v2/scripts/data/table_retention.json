@@ -219,6 +219,11 @@
    "rule": "Google's figures by day; days older than 490 (Google keeps 16 months) are deleted by each pull",
    "by": "scripts/gsc_pull.py"
   },
+  "main:search_changes": {
+   "kind": "pruned",
+   "rule": "what the loaders tell the case index's night run; each row is deleted once that run has read it",
+   "by": "scripts/lib_search_changes.py"
+  },
   "main:gsc_days": {
    "kind": "pruned",
    "rule": "one row per day, that day's clicks and showings on Google, 490 days kept",

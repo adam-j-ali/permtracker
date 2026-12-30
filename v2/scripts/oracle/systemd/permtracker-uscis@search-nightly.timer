@@ -1,10 +1,12 @@
 [Unit]
 Description=Schedule for permtracker-uscis@search-nightly
-# The case index compared with every source once a night (Dec 2 2026), after the night's loads into the main
-# database (a USCIS history load started at 3:47 AM can run to 5:37): it finds what a DOL file's load changed, which the
-# 15-minute catch-up can't see. Persistent: a night the server was down runs when it comes back.
+# The case index's night run (build_case_index.py --nightly): what could have changed since the day before, and a whole
+# read of a family whose DOL file was loaded, which only starts before 4 AM. The first run of a day does the day's work;
+# the later two only take up a file loaded since. Persistent: a night the server was down runs when it comes back.
 [Timer]
-OnCalendar=*-*-* 05:40:00 America/New_York
+OnCalendar=*-*-* 02:05:00 America/New_York
+OnCalendar=*-*-* 03:05:00 America/New_York
+OnCalendar=*-*-* 03:55:00 America/New_York
 Persistent=true
 Unit=permtracker-uscis@search-nightly.service
 
