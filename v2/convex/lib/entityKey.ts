@@ -99,10 +99,12 @@ function decodeEntities(raw: string): string {
 const TRADE_WORDS = /[\s,(]+(?:d\s*\/\s*b\s*\/\s*a|d\.\s?b\.\s?a\.?|dba|doing business as|a\s*\/\s*k\s*\/\s*a|a\.k\.a\.?|aka)(?![a-z0-9])[\s:)]*/i;
 const FORMS = String.raw`(?:inc|incorporated|llc|l\.l\.c|corp|corporation|co|company|ltd|limited|lp|llp|pllc|pc)\b`;
 const US = String.raw`\s*\((?:US|USA|U\.S\.|U\.S\.A\.)\)`;
+/* eslint-disable security/detect-non-literal-regexp -- built from this file's own words, never input */
 const US_TAIL = new RegExp(String.raw`${US}[\s,.]*$`, "i");
 /** "Juniper Networks (US), Inc.": the "(US)" sits before the legal form. */
 const US_INSIDE = new RegExp(String.raw`${US}(?=[\s,.]*(?:${FORMS}[\s,.]*)+$)`, "i");
 const FORM_WORD = new RegExp(String.raw`\b${FORMS}\.?`, "i");
+/* eslint-enable security/detect-non-literal-regexp */
 const UNJOINED = new Set(unjoined.keys);
 
 /** A cut name without its stray commas, the bracket that closed "(dba Y)", or a trailing "(US)". */
