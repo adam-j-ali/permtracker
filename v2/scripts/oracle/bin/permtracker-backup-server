@@ -19,7 +19,12 @@
 # the newest 4 plus the newest month's first copy, removed only after a newer one
 # lands (permtracker-r2-prune).
 set -euo pipefail
+# The backups' folder is the site's account's, so everything written there is written as it: root reads what goes into
+# the copy and seals it, and the second half (--store) runs as that account.
+SITE=(runuser -u permtracker --)
 B=/srv/permtracker/backups; R=/etc/permtracker/backup-recipient.pem
+# The first half only, as root: --store (below) runs as the account, which can't read all of these.
+if [ "${1:-}" != --store ]; then
 REQUIRED=(/srv/permtracker/app/env /srv/permtracker/secrets /srv/permtracker/db-auth /root/permtracker-jwt
   /etc/permtracker /etc/cloudflared /etc/nginx/conf.d /etc/nginx/permtracker-audit-key.conf
   /etc/nginx/permtracker-active-upstream.conf /home/deploy/.ssh/authorized_keys
@@ -38,12 +43,18 @@ if [ -r /etc/permtracker/backup-extra.list ]; then
 fi
 for p in "${REQUIRED[@]}" "${EXTRA[@]}"; do [ -e "$p" ] || { echo "missing $p; refusing to write a copy without it"; exit 1; }; done
 s="$B/server-$(date -u +%Y%m%d-%H%M).tar.zst.cms"
+err=$(mktemp)
 # No --ignore-failed-read: root reads all of it, and an unreadable file must fail the run.
-tar --zstd -cf - "${REQUIRED[@]}" "${EXTRA[@]}" 2>/tmp/backup-server.tar.err \
-  | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$s.part" "$R"
-grep -v "Removing leading" /tmp/backup-server.tar.err || true; rm -f /tmp/backup-server.tar.err
+tar --zstd -cf - "${REQUIRED[@]}" "${EXTRA[@]}" 2>"$err" \
+  | openssl cms -encrypt -binary -aes-256-gcm -outform DER "$R" \
+  | "${SITE[@]}" sh -c 'umask 077; cat > "$1"' seal "$s.part" \
+  || { cat "$err"; rm -f "$err"; "${SITE[@]}" rm -f "$s.part"; exit 1; }
+grep -v "Removing leading" "$err" || true; rm -f "$err"
+exec "${SITE[@]}" bash "$(readlink -f "$0")" --store "$s"
+fi
+s="$2"
 [ "$(od -An -tx1 -N1 "$s.part" | tr -d ' ')" = "30" ] || { echo "sealing produced no CMS file"; rm -f "$s.part"; exit 1; }
-mv "$s.part" "$s"; chown permtracker:permtracker "$s"; chmod 600 "$s"
+mv "$s.part" "$s"; chmod 600 "$s"
 ls -1t "$B"/server-*.tar.zst.cms | tail -n +8 | xargs -r rm -f
 [ -r /etc/permtracker/r2.env ] || { echo "sealed $s; no R2 key, so not uploaded"; exit 1; }
 # shellcheck disable=SC1091
@@ -52,6 +63,6 @@ name=$(basename "$s"); size=$(stat -c %s "$s")
 rclone copyto "$s" "r2:permtracker-backups/server/$name" --s3-no-head --retries 3 --low-level-retries 10 -q
 remote=$(rclone lsjson "r2:permtracker-backups/server/$name" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r[0]["Size"] if r else -1)')
 [ "$remote" = "$size" ] || { echo "uploaded size $remote does not match $size"; exit 1; }
-printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$size" "$name" > "$B/SERVER_OK"; chown permtracker:permtracker "$B/SERVER_OK"
+printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$size" "$name" > "$B/SERVER_OK"
 echo "server copy ok: $name ($size bytes, sealed) in R2"
 /usr/local/bin/permtracker-r2-prune server "$name" || true

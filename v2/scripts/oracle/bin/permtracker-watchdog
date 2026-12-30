@@ -56,8 +56,9 @@ declare -A fails last tries gave
 # shellcheck disable=SC1090
 [ -f "$STATE" ] && source "$STATE"
 
-token=$(cat /srv/permtracker/secrets/db_ro.jwt)
-rw_token=$(cat /srv/permtracker/secrets/db_rw.jwt)
+# Read as the site's account: it owns the folder, and a link there would send another file to the database's port.
+token=$(runuser -u permtracker -- cat /srv/permtracker/secrets/db_ro.jwt)
+rw_token=$(runuser -u permtracker -- cat /srv/permtracker/secrets/db_rw.jwt)
 port_of() { sed -n 's/^PORT=//p' "/srv/permtracker/app/env/$1.env" 2>/dev/null; }
 
 # Each database server by its port: the main one (8080) and, since Oct 19 2026,
@@ -195,16 +196,17 @@ repair() { # name, unit
   systemctl restart "$unit"
   keep_repairs "$(date -u +%FT%TZ) $n: restarted $unit after ${fails[$n]} failed checks"
   if is_stuck "$n"; then tries[${n%_write}]+=" $now"; fi
-  last[$n]=$now; fails[$n]=0
+  last[$n]=$now; fails[$n]=0; ran[$n]=1
 }
 # One restart covers both checks, so a stuck write never restarts a database
 # twice in a run, and the 30-minute limit applies to each database as a whole.
+declare -A ran  # restarted in this run; `last` holds seconds, which two runs can share
 repair_db() { # name, unit
   local n=$1 unit=$2
   repair "$n" "$unit"
-  if [ "${last[$n]:-0}" = "$now" ]; then fails[${n}_write]=0; last[${n}_write]=$now; fi
+  if [ -n "${ran[$n]:-}" ]; then fails[${n}_write]=0; last[${n}_write]=$now; fi
   repair "${n}_write" "$unit"
-  if [ "${last[${n}_write]:-0}" = "$now" ]; then last[$n]=$now; fi
+  if [ -n "${ran[${n}_write]:-}" ]; then last[$n]=$now; fi
 }
 repair_db db permtracker-db
 [ "$lca_on" = 1 ] && repair_db db_lca permtracker-db-lca

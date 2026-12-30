@@ -210,6 +210,10 @@ def check_restore() -> None:
           "after the switch the site is checked before the old second copy stops, and a failure switches back")
 
 
+# The deploy's writes in the site account's folders go through runuser, which only root has: here it passes them on.
+AS_SITE = 'SITE=(runuser -u permtracker --)\nrunuser(){ shift 3; "$@"; }\n'
+
+
 def room_with(cap_exit: int) -> tuple[int, str, str]:
     """The deploy's own make_room(), lifted out, against a stand-in for the page-cache cap that writes down what
     it was asked (the deploy throws the cap's own output away). Returns the exit code, the output and the ask."""
@@ -220,6 +224,7 @@ def room_with(cap_exit: int) -> tuple[int, str, str]:
         asked = pathlib.Path(tmp) / "asked"
         stubs = (
             "PRUNE=the_cap\n"
+            + AS_SITE +
             f'the_cap(){{ echo "$*" > "{asked}"; return {cap_exit}; }}\n'
             'timeout(){ shift; "$@"; }\n'
             "log(){ echo \"$*\"; }\n"
@@ -280,18 +285,18 @@ def check_stamp() -> None:
             (shared / p).write_text("built\n")
             os.utime(shared / p, (month_ago, month_ago))
         (shared / "chunks" / "new-1.js").write_text("built\n")
-        r = subprocess.run(["bash", "-c", fn + f'stamp_shared "{rel}" "{shared}"'], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["bash", "-c", AS_SITE + fn + f'stamp_shared "{rel}" "{shared}"'], capture_output=True, text=True, timeout=30)
         check(r.returncode == 0, f"stamp_shared ran ({r.stderr.strip()[:120]})")
         check(not (shared / "chunks" / "not-copied.js").exists(), "it only dates files; it never creates one in shared/")
         check((shared / "media" / "font-a.woff2").stat().st_mtime > month_ago + 86400,
               "a font the release still ships is dated today")
         check((shared / "chunks" / "old-0.js").stat().st_mtime == month_ago,
               "a file the release no longer ships keeps its old date")
-        subprocess.run(["bash", "-c", f'A="{root}"; ' + PRUNE_SHARED], timeout=30)
+        subprocess.run(["bash", "-c", AS_SITE + f'A="{root}"; ' + PRUNE_SHARED], timeout=30)
         left = sorted(str(p.relative_to(shared)) for p in shared.rglob("*") if p.is_file())
         check(left == ["chunks/new-1.js", "css/site.css", "media/font-a.woff2"],
               f"the prune then removes only what no release ships ({left})")
-        r = subprocess.run(["bash", "-c", "set -euo pipefail; " + fn + f'stamp_shared "{root / "empty"}" "{shared}"'],
+        r = subprocess.run(["bash", "-c", "set -euo pipefail; " + AS_SITE + fn + f'stamp_shared "{root / "empty"}" "{shared}"'],
                            capture_output=True, timeout=30)
         check(r.returncode != 0, "a release with no build files is reported, never silently passed")
 
@@ -317,6 +322,8 @@ def main() -> int:
         bindir.mkdir()
         (bindir / "logger").write_text("#!/bin/sh\nexit 0\n")
         (bindir / "logger").chmod(0o755)
+        (bindir / "runuser").write_text('#!/bin/sh\nshift 3\nexec "$@"\n')
+        (bindir / "runuser").chmod(0o755)
         live = "14bbcd8ef65b-1"
         for name in (live, f"{live}.w2", "0ebdf27d43aa-1"):
             (app / "releases" / name).mkdir()

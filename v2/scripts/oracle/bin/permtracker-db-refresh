@@ -30,10 +30,16 @@ from __future__ import annotations
 
 import json
 import os
+import pathlib
 import subprocess
 import sys
 import time
 import urllib.request
+
+for _lib in ("/usr/local/lib/permtracker", str(pathlib.Path(__file__).resolve().parent.parent / "lib")):
+    if _lib not in sys.path:
+        sys.path.append(_lib)
+import site_files
 
 LIMIT_MB = int(os.environ.get("DB_REFRESH_LIMIT_MB", "4096"))
 # 3 since Dec 13 2026 (the disk at 89%, 7.1 GB of snapshots on the main database): a clear-out is a short restart.
@@ -73,7 +79,6 @@ def decide(mb: int, limit: int, deploying: bool) -> tuple[bool, str]:
 
 def snapshot_bytes(folder) -> int:
     """The bytes in a snapshots folder's *.snap files; 0 when it isn't there."""
-    import pathlib
     try:
         return sum(f.stat().st_size for f in pathlib.Path(folder).glob("*.snap") if f.is_file())
     except OSError:
@@ -102,7 +107,7 @@ def deploying_now(now: float) -> bool:
 def answers(sql_requests: list[dict], token_file: str, port: int = 8080) -> str | None:
     """sqld's reply when it runs every statement (Hrana answers 200 with an error result when it can't), else None."""
     try:
-        token = open(token_file).read().strip()
+        token = site_files.read(token_file).strip()
         body = json.dumps({"requests": [*sql_requests, {"type": "close"}]}).encode()
         # sqld listens on this machine's loopback only, where TLS would add nothing.
         # nosemgrep: python.lang.security.audit.insecure-transport.urllib.insecure-request-object.insecure-request-object
@@ -181,7 +186,6 @@ def jobs_now() -> list[str]:
 
 def refresh(db: dict, dry: bool, deploying: bool) -> int:
     """One database's night: 0 when it needed nothing or came back answering with the same rows, 1 otherwise."""
-    import pathlib
     unit = db["unit"]
     pid = main_pid(unit)
     if not pid:
@@ -213,12 +217,11 @@ def refresh(db: dict, dry: bool, deploying: bool) -> int:
         return 1
     if act == "clear":
         subprocess.run(["systemctl", "stop", unit], check=True)
-        gone = 0
-        for f in folder.glob("*.snap"):
-            if f.is_file():
-                gone += f.stat().st_size
-                f.unlink()
-        subprocess.run(["systemctl", "start", unit], check=True)
+        try:
+            gone = snapshot_bytes(folder)
+            site_files.run(["find", str(folder), "-maxdepth", "1", "-name", "*.snap", "-type", "f", "-delete"])
+        finally:
+            subprocess.run(["systemctl", "start", unit], check=True)
         print(f"{unit}: {gone / (1 << 30):.1f} GB of snapshots deleted with it stopped")
     else:
         subprocess.run(["systemctl", "restart", unit], check=True)

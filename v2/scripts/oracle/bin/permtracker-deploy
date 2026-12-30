@@ -23,6 +23,12 @@
 #                         backup key's public half), then copy it to R2
 set -euo pipefail
 A=/srv/permtracker/app
+H=/srv/permtracker/health
+B=/srv/permtracker/backups
+# WHOSE FOLDER IS WHOSE. $A, $A/env, $A/slots and $A/incoming are root's, so what this script writes there is safe to
+# write as root. $A/releases, $A/shared, $H and $B are the site's account's: whatever is written, copied or deleted
+# there is done as that account, so a link planted there never leads root to another file.
+SITE=(runuser -u permtracker --)
 # HOW HARD A STAGE MAY PUSH THE SERVER WHILE IT STILL SERVES (Dec 29 2026, measured over five releases). The unpack of
 # the release (about 3 GB of small files) filled the disk's throughput for a minute, and the live copies' reads waited
 # behind it: tar now pauses a second after every UNPACK_RECORDS records (10 KiB each, so 50 MB). The warm-up renders on
@@ -53,10 +59,10 @@ other_of(){ [ "$1" = blue ] && echo green || echo blue; }
 # page goes to route-cache and .next/server/app is only read (src/lib/__tests__/built-pages-only-read.test.ts holds that
 # for the installed version). A full copy cost 3.3 GB a release, and a copy of the built pages 2.1 GB (Dec 25 2026).
 copy_second(){ # $1 the release folder, $2 its second copy
-  rm -rf "$2"
-  ionice -c3 nice cp -al "$1" "$2"
-  rm -rf "${2:?}/.next/server/route-cache" "${2:?}/.next/cache"
-  if [ -e "$1/.next/cache" ]; then ionice -c3 nice cp -a "$1/.next/cache" "$2/.next/cache"; fi
+  "${SITE[@]}" rm -rf "$2"
+  "${SITE[@]}" ionice -c3 nice cp -al "$1" "$2"
+  "${SITE[@]}" rm -rf "${2:?}/.next/server/route-cache" "${2:?}/.next/cache"
+  if [ -e "$1/.next/cache" ]; then "${SITE[@]}" ionice -c3 nice cp -a "$1/.next/cache" "$2/.next/cache"; fi
 }
 ensure_env(){ # $1 copy: blue2/green2 need a PORT file like blue's and green's
   local f="$A/env/$1.env"
@@ -76,7 +82,7 @@ log(){ echo "[deploy $(date -u +%H:%M:%S)] $*"; logger -t permtracker-deploy "$*
 # so that afternoon's deploy made no room. It never fails a deploy.
 PRUNE=/usr/local/bin/permtracker-prune
 make_room(){
-  if timeout 300 "$PRUNE" --standby-only >/dev/null 2>&1; then
+  if timeout 300 "${SITE[@]}" "$PRUNE" --standby-only >/dev/null 2>&1; then
     log "made room first: the idle slot's rendered pages dropped"
   else
     log "could not make room first (dropping the idle slot's pages failed or ran long); deploying anyway"
@@ -151,7 +157,7 @@ stamp_shared(){ # $1 a release's .next/static; $2 the shared folder nginx serves
   # deleted 21 files the live site still used (measured Oct 12), sending them
   # through the app instead of disk. Dated today, a file's age means "last
   # shipped by a release".
-  ( cd "$1" && find . -type f -print0 ) | ( cd "$2" && xargs -0 -r touch -c -- )
+  ( cd "$1" && find . -type f -print0 ) | ( cd "$2" && "${SITE[@]}" xargs -0 -r touch -c -- )
 }
 order_paths(){ # $1 the release's warm-first.txt; the usual warm-up paths on stdin
   # The pages the push changed go first ("page <path>" lines), then the
@@ -216,6 +222,10 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   # a third of the live copy's work in the minutes after a release. One misspelt name builds it here instead.
   curl -s -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$port/api/suggest?q=microsfot" || true
   log "warmed up to $(printf '%s\n' "$paths" | wc -l) pages on the new copy, the push's $changed changed pages and families first ($WARM_SECONDS-second budget)"
+}
+mark_deploying(){ # $H/deploying holds the time a release began, and goes when this run ends
+  "${SITE[@]}" sh -c 'rm -f "$1.tmp" && date +%s > "$1.tmp" && mv -fT "$1.tmp" "$1"' mark "$H/deploying"
+  trap '"${SITE[@]}" rm -f "$H/deploying"' EXIT
 }
 healthy(){ # $1 port
   for i in $(seq 1 90); do
@@ -286,7 +296,7 @@ drop_unshipped(){ # a held release's folders, once no slot runs them: the prune 
   for r in "$1" "$1.w2"; do
     [ -d "$A/releases/$r" ] || continue
     if echo "$keep" | grep -qx "$r"; then continue; fi
-    ionice -c3 nice -n 15 rm -rf "${A:?}/releases/${r:?}" && log "removed $r: it never shipped"
+    "${SITE[@]}" ionice -c3 nice -n 15 rm -rf "${A:?}/releases/${r:?}" && log "removed $r: it never shipped"
   done
 }
 
@@ -311,7 +321,7 @@ case "$action" in
     # missing) and put it into traffic: the first time after Oct 2 2026, and
     # by hand whenever the live site is running on one copy.
     live_rel=$(readlink -f "$A/slots/$active")
-    [ -d "$live_rel.w2" ] || { log "copying $(basename "$live_rel") for the second copy"; copy_second "$live_rel" "$live_rel.w2"; chown -R permtracker:permtracker "$live_rel.w2"; }
+    [ -d "$live_rel.w2" ] || { log "copying $(basename "$live_rel") for the second copy"; copy_second "$live_rel" "$live_rel.w2"; }
     ln -sfn "$live_rel.w2" "$A/slots/${active}2"
     ensure_env "${active}2"
     systemctl enable -q "permtracker-web@${active}2"; systemctl restart "permtracker-web@${active}2"
@@ -359,13 +369,12 @@ case "$action" in
     tmp=$A/incoming/$rel.tar.zst
     cat > "$tmp"
     log "received $(stat -c %s "$tmp") bytes for $rel"
-    rm -rf "$A/releases/$rel"; install -d -o permtracker -g permtracker "$A/releases/$rel"
+    "${SITE[@]}" rm -rf "$A/releases/$rel"; "${SITE[@]}" mkdir -p "$A/releases/$rel"
     # Unpacked as the site's own user, never root: a bad archive can then write nowhere but where the site can.
-    runuser -u permtracker -- tar --zstd --no-same-owner --checkpoint="$UNPACK_RECORDS" --checkpoint-action=sleep=1 \
+    "${SITE[@]}" tar --zstd --no-same-owner --checkpoint="$UNPACK_RECORDS" --checkpoint-action=sleep=1 \
       -xf - -C "$A/releases/$rel" < "$tmp"; rm -f "$tmp"
     [ -f "$A/releases/$rel/server.js" ] || { log "release has no server.js"; exit 3; }
-    chown -R permtracker:permtracker "$A/releases/$rel"
-    cp -a --no-clobber "$A/releases/$rel/.next/static/." "$A/shared/_next/static/"
+    "${SITE[@]}" cp -a --no-clobber "$A/releases/$rel/.next/static/." "$A/shared/_next/static/"
     stamp_shared "$A/releases/$rel/.next/static" "$A/shared/_next/static" \
       || log "could not date this release's build files in shared/; the prune may take a still-used one (nginx then asks the app)"
     # The second copy's own folder, copied while it holds only the build.
@@ -398,8 +407,7 @@ case "$action" in
     # page, and the automatic defense read that as an attack and turned on
     # Under Attack Mode. The marker tells the defense a deploy is running, so
     # its own load is never mistaken for one (people shown busy still count).
-    date +%s > /srv/permtracker/health/deploying
-    trap 'rm -f /srv/permtracker/health/deploying' EXIT
+    mark_deploying
     weight "$idle" 20
     warm "$(port_of "$idle")" "$A/releases/$rel" & warm "$(port_of "${idle}2")" "$A/releases/$rel.w2" & wait || true
     log "staged $rel on $idle; traffic stays on $active until release" ;;
@@ -419,8 +427,7 @@ case "$action" in
         exit 4
       fi
     done
-    date +%s > /srv/permtracker/health/deploying
-    trap 'rm -f /srv/permtracker/health/deploying' EXIT
+    mark_deploying
     weight "$idle" 200
     switch_to "$idle"
     # Checked through nginx before the previous release's second copy stops, so
@@ -468,18 +475,20 @@ case "$action" in
     # A slot with no link yet is skipped (under pipefail its failed readlink
     # would otherwise end the prune before it deleted anything).
     keep=$(for s in blue blue2 green green2; do readlink "$A/slots/$s" 2>/dev/null | xargs -r basename || true; done)
-    ls -1t "$A/releases" | tail -n +5 | while read -r r; do echo "$keep" | grep -qx "$r" || rm -rf "$A/releases/$r"; done
-    find "$A/shared/_next/static" -type f -mtime +21 -delete 2>/dev/null || true
+    ls -1t "$A/releases" | tail -n +5 | while read -r r; do echo "$keep" | grep -qx "$r" || "${SITE[@]}" rm -rf "$A/releases/$r"; done
+    "${SITE[@]}" find "$A/shared/_next/static" -type f -mtime +21 -delete 2>/dev/null || true
     log "old releases pruned" ;;
   convex-backup)
     # Only ciphertext is accepted: a CMS file (DER, first byte 0x30) under
     # 2 GB. The plaintext never touches this machine or R2.
     [[ "$rel" =~ ^[0-9]{8}-[0-9]{4}$ ]] || { log "bad backup stamp"; exit 2; }
-    B=/srv/permtracker/backups; f="$B/convex-$rel.zip.cms"
+    # The backups' folder is the site's account's, so the whole store runs as it, the file still arriving on stdin.
+    if [ "$(id -u)" = 0 ]; then exec "${SITE[@]}" bash "$(readlink -f "$0")" "$cmd"; fi
+    f="$B/convex-$rel.zip.cms"
     head -c 2147483648 > "$f.part"
     [ "$(stat -c %s "$f.part")" -gt 1000 ] && [ "$(od -An -tx1 -N1 "$f.part" | tr -d ' ')" = "30" ] \
       || { log "convex backup: not a sealed file"; rm -f "$f.part"; exit 3; }
-    mv "$f.part" "$f"; chown permtracker:permtracker "$f"; chmod 600 "$f"
+    mv "$f.part" "$f"; chmod 600 "$f"
     ls -1t "$B"/convex-*.zip.cms | tail -n +8 | xargs -r rm -f
     # shellcheck disable=SC1091
     . /usr/local/lib/permtracker/r2-env
@@ -487,7 +496,7 @@ case "$action" in
     rclone copyto "$f" "r2:permtracker-backups/convex/$name" --s3-no-head --retries 3 --low-level-retries 10 -q
     remote=$(rclone lsjson "r2:permtracker-backups/convex/$name" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r[0]["Size"] if r else -1)')
     [ "$remote" = "$size" ] || { log "convex backup: uploaded size $remote does not match $size"; exit 4; }
-    printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$size" "$name" > "$B/CONVEX_OK"; chown permtracker:permtracker "$B/CONVEX_OK"
+    printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$size" "$name" > "$B/CONVEX_OK"
     log "convex backup $name ($size bytes, sealed) stored and in R2"
     # Older copies go only now, after this one landed (permtracker-r2-prune).
     log "$(/usr/local/bin/permtracker-r2-prune convex "$name" 2>&1 | tail -1)" || true ;;

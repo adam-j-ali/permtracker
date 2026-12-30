@@ -103,6 +103,7 @@ try:
     import phone_push
 except ImportError:  # the email still goes; main() says the push couldn't
     phone_push = None
+import site_files
 
 
 class _NoList:
@@ -816,7 +817,10 @@ def drop_route_caches() -> list[str]:
         cache = rel / ".next" / "server" / "route-cache"
         if cache.is_dir():
             if not DRY_RUN:
-                shutil.rmtree(cache, ignore_errors=True)
+                try:
+                    site_files.run(["rm", "-rf", "--", str(cache)])
+                except OSError:
+                    continue
             done.append(rel.name)
     return done
 
@@ -849,8 +853,8 @@ def retry_jobs(state: dict, snap: dict, now: float) -> list[str]:
             continue
         subprocess.run(["systemctl", "start", "--no-block", unit], capture_output=True)
         try:
-            with open(APP / REPAIRS, "a") as log:
-                log.write(f"{datetime.fromtimestamp(now, timezone.utc):%FT%TZ} {unit}: started again after its run failed\n")
+            site_files.append(APP / REPAIRS,
+                             f"{datetime.fromtimestamp(now, timezone.utc):%FT%TZ} {unit}: started again after its run failed\n")
         except OSError:
             pass
     return due
