@@ -6,12 +6,12 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { useBlockForm } from "@/components/uscis/useBlockForm";
 import { formatInt } from "@/lib/format";
-import { BLOCK_MIX_GROUPS, NOT_UPDATED_LABEL, decidedOn, type BlockFormChoice } from "@/lib/uscisSample";
+import { BLOCK_MIX_GROUPS, NOT_UPDATED_LABEL, decidedOn, unpackMix, type PackedChoice } from "@/lib/uscisSample";
 
 export interface NeighbourBlock {
   block: string;
   every: boolean;
-  choices: BlockFormChoice[];
+  choices: PackedChoice[];
 }
 
 /**
@@ -28,7 +28,8 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
       <ChartTips label={`${block} and the blocks either side, by status`}>
       <ul className="m-0 list-none space-y-4 p-0" aria-label={`${block} and the blocks either side`}>
         {rows.map((r) => {
-          const choice = r.choices.find((c) => c.key === form);
+          const choice = r.choices.find(([key]) => key === form);
+          const mix = choice ? unpackMix(choice) : null;
           const here = r.block === block;
           return (
             <li key={r.block}>
@@ -44,14 +45,14 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
                     {here ? <span className="ml-2 font-sans text-base font-bold">This block</span> : null}
                   </span>{" "}
                   <span className="text-base text-muted-foreground">
-                    {choice
-                      ? `${formatInt(choice.mix.total)} ${form === "all" ? "" : `${form} `}cases, ${r.every ? "every number checked" : "checked so far"}`
+                    {mix
+                      ? `${formatInt(mix.total)} ${form === "all" ? "" : `${form} `}cases, ${r.every ? "every number checked" : "checked so far"}`
                       : `Too few ${form} cases to show`}
                   </span>
                 </span>{" "}
-                {choice ? (
+                {mix ? (
                   <span className="mt-2 block">
-                    <BlockMixBar mix={choice.mix} label={`${form === "all" ? "Every" : form} case in ${r.block}`} />
+                    <BlockMixBar mix={mix} label={`${form === "all" ? "Every" : form} case in ${r.block}`} />
                   </span>
                 ) : null}
               </Link>

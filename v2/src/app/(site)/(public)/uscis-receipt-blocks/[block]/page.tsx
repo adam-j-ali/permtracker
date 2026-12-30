@@ -79,6 +79,7 @@ import {
   PAPER_BLOCK_INDEX_MIN,
   blockCoverage,
   blockFormChoices,
+  packChoice,
   blockForms,
   countedForms,
   blockRange,
@@ -230,7 +231,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   // This block and the two either side, each as its status bar (the blocks the sample holds cases in).
   const besideRows = around
     .filter((b) => aroundMixes[b])
-    .map((b) => ({ block: b, every: blockCoverage(aroundFigs[b], b).every, choices: blockFormChoices(aroundMixes[b] ?? {}) }))
+    .map((b) => ({ block: b, every: blockCoverage(aroundFigs[b], b).every, choices: blockFormChoices(aroundMixes[b] ?? {}).map(packChoice) }))
     .filter((r) => r.choices.length > 0);
   const lead = forms.find((f) => f.form === "I-485") ?? forms[0];
   const total = forms.reduce((n, f) => n + f.counted, 0);

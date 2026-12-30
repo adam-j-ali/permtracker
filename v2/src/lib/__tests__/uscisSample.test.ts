@@ -134,13 +134,16 @@ describe("topForms and chartSeries", () => {
     const series = chartSeries(DOC, ["I-765", "I-485"]);
     expect(series.map((s) => s.form)).toEqual(["I-485", "I-765"]);
     expect(series[0]).toMatchObject({ stopAfter: "IOE09365" });
-    expect(series[0]!.points[0]).toEqual(["IOE09364", 10, 5]);
+    expect(series[0]!.runs[0]).toEqual(["IOE09364", "IOE09364", 10, 5]);
   });
 
-  it("packs each point as the block and its two counts, so the page's data stays small", async () => {
+  it("pools neighbouring blocks into no more than ten columns, their counts added up", async () => {
     const { chartSeries } = await import("../uscisSample");
-    const [s] = chartSeries({ ...DOC, by_block: { IOE09364: { "I-485": form(3, 2) } } } as typeof DOC, ["I-485"]);
-    expect(s!.points).toEqual([["IOE09364", 3, 2]]);
+    const by_block = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`IOE09${100 + i}`, { "I-485": form(3, 2) }]));
+    const [s] = chartSeries({ ...DOC, by_block } as typeof DOC, ["I-485"]);
+    expect(s!.perColumn).toBe(3);
+    expect(s!.runs).toHaveLength(8);
+    expect(s!.runs[0]).toEqual(["IOE09100", "IOE09102", 9, 6]);
   });
 });
 

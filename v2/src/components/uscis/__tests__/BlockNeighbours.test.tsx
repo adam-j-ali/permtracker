@@ -4,16 +4,18 @@ import { act, render, screen } from "@testing-library/react";
 
 import { BlockNeighbours } from "../BlockNeighbours";
 import { BLOCK_FORM_EVENT } from "../useBlockForm";
-import { blockFormChoices } from "@/lib/uscisSample";
+import { blockFormChoices, packChoice } from "@/lib/uscisSample";
+
+const choices = (by: Parameters<typeof blockFormChoices>[0]) => blockFormChoices(by).map(packChoice);
 
 const byForm = (approved: number, waiting: number) => ({
   "I-765": [{ grp: "approved", status: "", n: approved }, { grp: "waiting", status: "", n: waiting }],
   "I-485": [{ grp: "approved", status: "", n: 40 }],
 });
 const rows = [
-  { block: "IOE09374", every: true, choices: blockFormChoices(byForm(500, 500)) },
-  { block: "IOE09375", every: true, choices: blockFormChoices(byForm(300, 700)) },
-  { block: "IOE09376", every: false, choices: blockFormChoices({ "": [{ grp: "approved", status: "", n: 40 }] }) },
+  { block: "IOE09374", every: true, choices: choices(byForm(500, 500)) },
+  { block: "IOE09375", every: true, choices: choices(byForm(300, 700)) },
+  { block: "IOE09376", every: false, choices: choices({ "": [{ grp: "approved", status: "", n: 40 }] }) },
 ];
 
 describe("BlockNeighbours", () => {
@@ -46,8 +48,8 @@ describe("BlockNeighbours", () => {
 
   it("names the I-485J's waiting cases as the card does, in the colour key too", () => {
     const withJ = [
-      { block: "IOE09358", every: true, choices: blockFormChoices({ "I-485J": [{ grp: "waiting", status: "", n: 90 }] }) },
-      { block: "IOE09359", every: true, choices: blockFormChoices({ "I-485J": [{ grp: "waiting", status: "", n: 80 }] }) },
+      { block: "IOE09358", every: true, choices: choices({ "I-485J": [{ grp: "waiting", status: "", n: 90 }] }) },
+      { block: "IOE09359", every: true, choices: choices({ "I-485J": [{ grp: "waiting", status: "", n: 80 }] }) },
     ];
     render(<BlockNeighbours block="IOE09358" rows={withJ} />);
     act(() => {
