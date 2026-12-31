@@ -197,7 +197,7 @@ describe("readMethods", () => {
     expect(out[0]).toBe(
       "DOL's published average, which the case page used for cases DOL's queue had just passed: 39 graded, typically 6 days off, 7 more than two weeks off, and its dates run late. Retired October 7, 2026: the case page no longer dates cases this way.",
     );
-    expect(out[1]).toBe("Our main method (cases ahead of yours, at DOL's measured pace, late December counted slower): 31 graded, typically 4 days off, and its dates run late.");
+    expect(out[1]).toBe("Our main method (cases ahead of yours, at DOL's measured speed, late December counted slower): 31 graded, typically 4 days off, and its dates run late.");
   });
 
   it("reads the calendar walk as the earlier version of the one in use, replaced Dec 14", () => {
@@ -245,7 +245,7 @@ describe("readMethods", () => {
 
 describe("readWithoutPace", () => {
   it("gives them one line, never the per-method list", () => {
-    expect(readWithoutPace(cell({ recorded: 1, graded: 0 }))[0]).toMatch(/^1 date was made without DOL's measured pace.*None graded yet\.$/);
+    expect(readWithoutPace(cell({ recorded: 1, graded: 0 }))[0]).toMatch(/^1 date was made without DOL's measured speed.*None graded yet\.$/);
     expect(readWithoutPace(cell({ recorded: 40, graded: 12 }))[0]).toContain("12 graded, too early to read");
     expect(readWithoutPace(cell({ recorded: 60, graded: 33 }))[0]).toContain("33 graded, typically 6 days off");
     expect(readWithoutPace(undefined)).toEqual([]);
@@ -263,7 +263,7 @@ describe("readOurs on the cases the queue had passed", () => {
       },
     };
     const out = readOurs(cell({ graded: 0 }), null, null, bt).join(" ");
-    expect(out).toContain('On 1,180 cases DOL\'s queue had already passed, our rate rule was at least 6 days off, against 11 days for answering "today". That counts the ones still waiting at the days they\'re late.');
+    expect(out).toContain('On 1,180 cases DOL\'s queue had already passed, our way of dating them was at least 6 days off, against 11 days for answering "today". That counts the ones still waiting at the days they\'re late.');
   });
 });
 

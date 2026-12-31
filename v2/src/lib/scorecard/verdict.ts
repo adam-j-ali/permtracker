@@ -253,12 +253,12 @@ export function readOurs(
   }
   if (sampleLean && btLean && Math.sign(ours.biasDays!) === Math.sign(bt!.biasDays!)) {
     out.push(
-      `Both checks agree that DOL usually decides ${ours.biasDays! < 0 ? "before" : "after"} our date: by about ${dayWord(Math.abs(bt!.biasDays!))} in the backtest, and about ${dayWord(Math.abs(ours.biasDays!))} in the daily sample.`,
+      `Both checks agree that DOL usually decides ${ours.biasDays! < 0 ? "before" : "after"} our date: by about ${dayWord(Math.abs(bt!.biasDays!))} in the backtest, and about ${dayWord(Math.abs(ours.biasDays!))} on the dates written down beforehand.`,
     );
   } else if (btLean) {
     out.push(`In the backtest, ${btLean}.`);
   } else if (sampleLean) {
-    out.push(`In the daily sample, ${sampleLean}.`);
+    out.push(`On the dates written down beforehand, ${sampleLean}.`);
   }
   // Cases the queue had passed: our rate against simply answering "today",
   // which is how a rival that leads on these cases dates them.
@@ -266,7 +266,7 @@ export function readOurs(
   const now = backtest?.passed?.today;
   if (rate && now && rate.cases >= 100 && rate.missAtLeastDays !== null && now.missAtLeastDays !== null) {
     out.push(
-      `On ${formatInt(rate.cases)} cases DOL's queue had already passed, our rate rule was at least ${dayWord(rate.missAtLeastDays)} off, against ${dayWord(now.missAtLeastDays)} for answering "today". That counts the ones still waiting at the days they're late.`,
+      `On ${formatInt(rate.cases)} cases DOL's queue had already passed, our way of dating them was at least ${dayWord(rate.missAtLeastDays)} off, against ${dayWord(now.missAtLeastDays)} for answering "today". That counts the ones still waiting at the days they're late.`,
     );
   }
   // The backtest's range check covers thousands of cases; the sample's, dozens.
@@ -317,9 +317,9 @@ export function readOurs(
  * passed, accounted for most of the grades and the worst misses.
  */
 export const METHOD_NAME: Record<string, string> = {
-  "decision-pace-yearend": "Our main method (cases ahead of yours, at DOL's measured pace, late December counted slower)",
-  "decision-pace-calendar": "Our main method from Nov 4 to Dec 14 2026 (cases ahead of yours, at DOL's measured pace, walked over its calendar)",
-  "decision-pace": "Our main method before Nov 4 2026 (cases ahead of yours, at DOL's flat calendar pace)",
+  "decision-pace-yearend": "Our main method (cases ahead of yours, at DOL's measured speed, late December counted slower)",
+  "decision-pace-calendar": "Our main method from Nov 4 to Dec 14 2026 (cases ahead of yours, at DOL's measured speed, day by day over its calendar)",
+  "decision-pace": "Our main method before Nov 4 2026 (cases ahead of yours, at one flat speed from DOL's calendar)",
   "dol-average": "DOL's published average, which the case page used for cases DOL's queue had just passed",
   "rfi-clock": "The RFI clock, for a case at a request for information, dated from its own RFI day",
   stragglers: "The behind-the-queue rate, for cases the queue passed earlier",
@@ -393,7 +393,7 @@ export function readMethods(
  */
 export function readWithoutPace(cell: Cell | null | undefined): string[] {
   if (!cell || cell.recorded === 0) return [];
-  const made = `${formatInt(cell.recorded)} ${cell.recorded === 1 ? "date was" : "dates were"} made without DOL's measured pace, on days it couldn't be read, from the queue's monthly figures instead`;
+  const made = `${formatInt(cell.recorded)} ${cell.recorded === 1 ? "date was" : "dates were"} made without DOL's measured speed, on days it couldn't be read, from the queue's monthly figures instead`;
   if (cell.graded === 0) return [`${made}. None graded yet.`];
   return [
     tooEarly(cell.graded)

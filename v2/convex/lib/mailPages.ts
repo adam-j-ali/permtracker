@@ -62,6 +62,7 @@ p{margin:12px 0 0}
 a{color:#1D8229;font-weight:700;text-underline-offset:3px}
 form{margin:0}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:14px 0;border-top:2px solid #e4e4e7}
+.about{flex:1;min-width:0}
 .row.focus{margin:0 -12px;padding:14px 12px;border-left:6px solid #2ECC40;background:#f0fbf1}
 .what{font-weight:700}
 .detail{color:#52525b;font-size:15px}
@@ -71,6 +72,9 @@ form{margin:0}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
 .btn.go{background:#2ECC40;color:#000}
 .btn.stop{background:#000;color:#fff;box-shadow:4px 4px 0 #DC2626}
+.switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:#18181b;cursor:pointer}
+.switch i{display:block;width:50px;height:28px;padding:2px;border:2px solid #000;border-radius:999px;background:#2ECC40}
+.switch i::after{content:"";display:block;width:20px;height:20px;margin-left:auto;border:2px solid #000;border-radius:999px;background:#fff}
 .actions{margin-top:24px}
 .rules{margin:28px 0 0;padding:16px 0 0;border-top:2px solid #000;color:#52525b;font-size:15px}
 :focus-visible{outline:3px solid #2ECC40;outline-offset:2px}
@@ -340,9 +344,21 @@ function rowHtml(r: SubscriptionRow, token: string, focused: string | null): str
   const isFocused = key === focused;
   const meta = MAIL_KINDS[r.kind];
   return `<div class="row${isFocused ? " focus" : ""}"${isFocused ? ' id="focus"' : ""}>
-  <div><div class="what">${escapeHtml(meta.one)}</div><div class="detail${r.isCaseNumber ? " mono" : ""}">${escapeHtml(r.detail)}</div>${r.note ? `<div class="detail">${escapeHtml(r.note)}</div>` : ""}${isFocused ? '<span class="tag">The email you came from was about this one</span>' : ""}</div>
-  <form method="POST" action="/prefs/update?token=${encodeURIComponent(token)}"><input type="hidden" name="kind" value="${r.kind}"/>${r.id ? `<input type="hidden" name="id" value="${escapeHtml(r.id)}"/>` : ""}<button type="submit" class="btn">Turn off</button></form>
+  <div class="about"><div class="what">${escapeHtml(meta.one)}</div><div class="detail${r.isCaseNumber ? " mono" : ""}">${escapeHtml(r.detail)}</div>${r.note ? `<div class="detail">${escapeHtml(r.note)}</div>` : ""}${isFocused ? '<span class="tag">The email you came from was about this one</span>' : ""}</div>
+  <form method="POST" action="/prefs/update?token=${encodeURIComponent(token)}"><input type="hidden" name="kind" value="${r.kind}"/>${r.id ? `<input type="hidden" name="id" value="${escapeHtml(r.id)}"/>` : ""}<button type="submit" role="switch" aria-checked="true" class="switch" aria-label="${escapeHtml(`${meta.one}: ${r.detail}`)}"><i aria-hidden="true"></i> <span>On</span></button></form>
 </div>`;
+}
+
+/** The rows grouped by what they're about, each group in the order it's listed. */
+const SUBJECTS: readonly { title: string; kinds: readonly SubscriptionRow["kind"][] }[] = [
+  { title: "Your cases and receipts", kinds: ["case", "uscis", "block", "month"] },
+  { title: "Processing times and the line", kinds: ["posted", "queue", "bulletin"] },
+  { title: "Employers", kinds: ["employer"] },
+  { title: "Rules and news", kinds: ["policy", "newsletter", "news"] },
+];
+
+function subjectSections(rows: SubscriptionRow[], token: string, focused: string | null): string {
+  return SUBJECTS.map((s) => section(s.title, rows.filter((r) => s.kinds.includes(r.kind)), token, focused)).join("");
 }
 
 function section(title: string, rows: SubscriptionRow[], token: string, focused: string | null, after = ""): string {
@@ -404,12 +420,11 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
     );
   }
   const body = any
-    ? section("Alerts", alerts, token, focused) +
-      section("Digest and news", digests, token, focused) +
-      section("Your account", account, token, focused, accountNote) +
-      stopAll
+    ? `${stopAll}<p class="detail">Turn a switch off and that email stops.</p>` +
+      subjectSections([...alerts, ...digests], token, focused) +
+      section("Your account", account, token, focused, accountNote)
     : // Never a bare line: what will list here, and the one next step.
-      `<div class="empty"><p class="what">Nothing is on for this address right now</p><p class="detail">Alerts you turn on at PERM Tracker list here, each with its own Turn off button.</p><p class="actions"><a class="btn go" href="${PREFERENCES_URL}">See what you can get</a></p></div>${accountNote}`;
+      `<div class="empty"><p class="what">Nothing is on for this address right now</p><p class="detail">Alerts you turn on at PERM Tracker list here, each with its own switch.</p><p class="actions"><a class="btn go" href="${PREFERENCES_URL}">See what you can get</a></p></div>${accountNote}`;
 
   return htmlPage(
     "Email preferences",

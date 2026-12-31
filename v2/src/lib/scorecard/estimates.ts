@@ -13,12 +13,12 @@ export const UNGRADED = {
   "i140-queue": {
     name: "The I-140 queue",
     href: "/uscis-processing-times/i-140#queue",
-    why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our USCIS sample has recorded only since November 29, 2026.",
+    why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our checks of USCIS receipts have recorded only since November 29, 2026.",
   },
   "month-ahead": {
     name: "How many who filed when you did are decided in the months ahead",
     href: "/uscis-processing-times/i-485#sample",
-    why: "The pace of the last weeks, carried forward for everyone who filed a form in one month. Each page prints how far off the sum is against the months filed before it. From December 31, 2026 we keep what each answer stood on at every month's end, so it can be graded once its months have passed.",
+    why: "The speed of the last weeks, carried forward for everyone who filed a form in one month. Each page prints how far off the sum is against the months filed before it. From December 31, 2026 we keep what each answer stood on at every month's end, so it can be graded once its months have passed.",
   },
   "n400-line": {
     name: "When an N-400 is decided, by field office",
@@ -33,7 +33,7 @@ export const UNGRADED = {
   "green-card-line": {
     name: "Your place in the green card line",
     href: "/tools/i485-queue-position#people-ahead",
-    why: "The people ahead of a priority date and the years at last year's pace. Each is graded only when that date becomes current, which can take years.",
+    why: "The people ahead of a priority date and the years at last year's speed. Each is graded only when that date becomes current, which can take years.",
   },
   "green-card-plan": {
     name: "Green card timeline and planner",

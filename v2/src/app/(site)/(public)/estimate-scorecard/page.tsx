@@ -7,17 +7,14 @@ import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import {
   ArrowsInLineHorizontalIcon,
-  CalendarCheckIcon,
   CheckCircleIcon,
   ChecksIcon,
   GaugeIcon,
-  HourglassHighIcon,
   NotePencilIcon,
-  TargetIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react/ssr";
 
-import { BarRows } from "@/components/data/BarRows";
+import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -27,7 +24,7 @@ import { daysBetween, easternDay } from "@convex/lib/time";
 import { monthYear } from "@convex/lib/months";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { daysToAnchor } from "@/lib/predictionLedger";
-import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell } from "@/lib/scorecard/score";
+import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell, type Summary } from "@/lib/scorecard/score";
 import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs, readWithoutPace } from "@/lib/scorecard/verdict";
 import { printedRangeCheck } from "@/lib/rangeCoverage";
 import { UNGRADED } from "@/lib/scorecard/estimates";
@@ -126,7 +123,7 @@ const HORIZON_LABEL: Record<(typeof HORIZONS)[number], string> = {
 
 function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:min-w-0 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>*]:min-w-0 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
       <Figure kind="measured"
         label="Recorded"
         icon={<NotePencilIcon weight="bold" className="text-primary-text" />}
@@ -134,15 +131,6 @@ function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
         note={since ? `predictions since ${long(since)}` : "predictions"}
       />
       <Figure kind="measured" label="Graded" icon={<ChecksIcon weight="bold" className="text-primary-text" />} value={formatInt(cell.graded)} note="DOL has decided these (withdrawals left out)" />
-      <Figure kind="measured" label="Typical miss" icon={<TargetIcon weight="bold" className="text-primary-text" />} value={earlyOr(cell.graded, days(cell.typicalMissDays))} note="typical distance, decided cases" />
-      {/* A case still waiting past its date is already that late, and only
-          gets later, so this figure is a floor. Older summaries lack it. */}
-      <Figure kind="measured"
-        label="Counting the late ones"
-        icon={<HourglassHighIcon weight="bold" className="text-primary-text" />}
-        value={cell.missAtLeastDays == null ? "-" : earlyOr(cell.graded + (cell.overdue ?? 0), `at least ${days(cell.missAtLeastDays)}`)}
-        note={`${formatInt(cell.overdue ?? 0)} still waiting past their date, counted at the days they're already late`}
-      />
       <Figure kind="measured"
         label="Inside the range"
         icon={<ArrowsInLineHorizontalIcon weight="bold" className="text-primary-text" />}
@@ -152,6 +140,47 @@ function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
       />
     </div>
   );
+}
+
+/** The one chart of how far off we were: all decided cases, the late ones counted, then by how far ahead and by what happened. */
+function missRows(
+  perm: Summary["bySource"][string],
+  now: Cell,
+  byHorizon: Record<(typeof HORIZONS)[number], Cell>,
+): BarRow[] {
+  const row = (key: string, label: string, cell: Cell, sub: string): BarRow => ({
+    key,
+    label,
+    sub,
+    value: tooEarly(cell.graded) ? null : cell.typicalMissDays,
+    nullText: TOO_EARLY,
+    text: days(cell.typicalMissDays),
+  });
+  const counts = (cell: Cell) => `${formatInt(cell.graded)} graded of ${formatInt(cell.recorded)} recorded`;
+  const rows: BarRow[] = [row("all", "Every case DOL has decided", now, `${counts(now)}, half were closer than this`)];
+  // A case still waiting past its date is already that late, and only gets later, so this figure is a floor.
+  if (now.missAtLeastDays != null) {
+    const early = tooEarly(now.graded + (now.overdue ?? 0));
+    rows.push({
+      key: "late",
+      label: "Counting the ones still waiting past their date",
+      sub: `${formatInt(now.overdue ?? 0)} counted at the days they're already late`,
+      value: early ? null : now.missAtLeastDays,
+      nullText: TOO_EARLY,
+      text: `at least ${days(now.missAtLeastDays)}`,
+    });
+  }
+  for (const h of HORIZONS) if (byHorizon[h].graded > 0) rows.push(row(h, HORIZON_LABEL[h], byHorizon[h], counts(byHorizon[h])));
+  if (perm.normal && perm.atRfi && perm.exceptions && perm.exceptions.recorded > 0) {
+    for (const [key, label, cell] of [
+      ["normal", "Normal processing", perm.normal],
+      ["atRfi", "Dated while at an RFI", perm.atRfi],
+      ["exceptions", "Met an RFI, a hold or an appeal after its date", perm.exceptions],
+    ] as const) {
+      rows.push(row(key, label, cell, `${counts(cell)}, ${formatInt(cell.overdue)} still waiting past their date`));
+    }
+  }
+  return rows;
 }
 
 const UNGRADED_LIST = Object.values(UNGRADED);
@@ -209,60 +238,33 @@ export default async function EstimateScorecardPage() {
       <header>
         <PagePicture name="date" />{" "}
         <h1 className={PAGE_TITLE}>Estimate scorecard</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {backtest && cur && cur.typicalMissDays !== null
             ? `Tested on past PERM decisions, ${pct(cur.within7Share)} landed within a week of the date our method gave.`
             : "How close our dates land, PERM decisions first, graded against what DOL and the State Department actually did."}
         </p>
       </header>
 
-      {shortAnswer.length > 0 ? (
-        <section aria-labelledby="short-h" className="mt-8 max-w-3xl border-l-4 border-primary pl-5" data-answer="">
-          <h2 id="short-h" className={SECTION_TITLE}>The short answer</h2>{" "}
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed">
-            {shortAnswer.slice(0, LEAD_READINGS).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>{" "}
-          {shortAnswer.length > LEAD_READINGS ? (
-            <details className="group mt-4 bg-tint">
-              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
-                {shortAnswer.length - LEAD_READINGS} more {shortAnswer.length - LEAD_READINGS === 1 ? "reading" : "readings"}{" "}
-                <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 fold-caret" />
-              </summary>{" "}
-              <ul className="list-disc space-y-2 px-4 pb-4 pl-9 text-base leading-relaxed text-soft">
-                {shortAnswer.slice(LEAD_READINGS).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </section>
-      ) : null}
-
       {backtest && cur && cur.typicalMissDays !== null ? (
         <section aria-labelledby="backtest-h" className="mt-8 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
           <h2 id="backtest-h" className="text-base font-bold text-muted-foreground">
-            Typical miss on real decisions
+            How often our date held
           </h2>{" "}
           <p className="mt-2 font-heading text-6xl font-bold leading-none tabular-nums sm:text-7xl">
-            {days(cur.typicalMissDays)}
+            {pct(cur.within7Share)}
           </p>{" "}
+          <p className="mt-2 text-lg leading-relaxed">decided within a week of the date we gave.</p>{" "}
+          <div className="mt-3 max-w-md">{shareBar(cur.within7Share, "of those decisions came within a week of the date")}</div>{" "}
+          <p className="mt-5 text-base font-bold text-muted-foreground">Typical miss on real decisions</p>{" "}
+          <p className="font-heading text-3xl font-bold tabular-nums">{days(cur.typicalMissDays)}</p>{" "}
           <MoreText gist={`Tested on ${formatInt(cur.decided)} cases DOL decided ${longNoYear(backtest.t0)} to ${long(backtest.end)}.`} className="mt-3">
           <p className="text-base leading-relaxed text-soft">
             Across {formatInt(cur.decided)} cases DOL decided between {longNoYear(backtest.t0)} and {long(backtest.end)},
-            each dated from the queue as it stood on the first of those days, at DOL&apos;s measured pace. This scores
-            decided cases only. The daily sample below also counts the ones still waiting past their date.
+            each dated from the queue as it stood on the first of those days, at the speed DOL had been deciding. This scores
+            decided cases only. The dates written down beforehand, below, also count the ones still waiting past their date.
           </p>
           </MoreText>{" "}
-          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-            <Figure kind="measured"
-              label="Within a week"
-              icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
-              value={pct(cur.within7Share)}
-              visual={shareBar(cur.within7Share, "of those decisions came within a week of the date")}
-              note="of those decisions"
-            />
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3 [&>*]:min-w-0 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
             {rangeCheck ? (
               <Figure kind="measured"
                 label="Inside the printed range"
@@ -284,10 +286,10 @@ export default async function EstimateScorecardPage() {
               note={`said "decided by ${long(backtest.end)}" or "not yet", and was right`}
             />
             <Figure kind="measured"
-              label={"DOL\u2019s pace used"}
+              label={"DOL\u2019s speed used"}
               icon={<GaugeIcon weight="bold" className="text-primary-text" />}
               value={`${formatInt(Math.round(backtest.pace))} a day`}
-              note="the measured average before the first day"
+              note="cases a day on average, before the first day"
             />
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
@@ -296,6 +298,57 @@ export default async function EstimateScorecardPage() {
               ? ` The printed range was tested ${rangeCheck.kind === "out-of-sample" ? "on start days it wasn't drawn from" : "on the recent cases it was measured on"}.`
               : ""}
           </p>
+        </section>
+      ) : null}
+
+      {perm && permNow && permNowByHorizon && permNow.graded > 0 ? (
+        <section aria-labelledby="off-h" className="mt-8 max-w-3xl">
+          <h2 id="off-h" className={SECTION_TITLE}>How many days off we were</h2>{" "}
+          <p className="mt-2 text-base leading-relaxed text-soft">
+            Dates written down before DOL decided. Each bar is the typical gap between our date and the decision.
+          </p>{" "}
+          <BarRows
+            label="Typical miss in days, on dates written down before the decision"
+            className="mt-5"
+            rows={missRows(perm, permNow, permNowByHorizon)}
+          />
+          {tooEarly(permNowByHorizon["91-180"].graded) && tooEarly(permNowByHorizon["181+"].graded) ? (
+            <p className="mt-3 text-base text-soft">
+              Dates more than three months out aren&apos;t tested yet: too few of those estimates have been graded to
+              say how far they miss.
+            </p>
+          ) : null}{" "}
+          {perm.exceptions && perm.exceptions.recorded > 0 ? (
+            <p className="mt-3 text-base text-soft">
+              A date from DOL&apos;s ordinary line can&apos;t allow for a request, a hold or an appeal that comes later,
+              so those cases are scored apart. A case already at an RFI is dated from its RFI day. The first two bars
+              count all three.
+            </p>
+          ) : null}
+        </section>
+      ) : null}{" "}
+
+      {shortAnswer.length > 0 ? (
+        <section aria-labelledby="short-h" className="mt-8 max-w-3xl border-l-4 border-primary pl-5">
+          <h2 id="short-h" className={SECTION_TITLE}>In words</h2>{" "}
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed">
+            {shortAnswer.slice(0, LEAD_READINGS).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>{" "}
+          {shortAnswer.length > LEAD_READINGS ? (
+            <details className="group mt-4 bg-tint">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
+                {shortAnswer.length - LEAD_READINGS} more {shortAnswer.length - LEAD_READINGS === 1 ? "reading" : "readings"}{" "}
+                <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 fold-caret" />
+              </summary>{" "}
+              <ul className="list-disc space-y-2 px-4 pb-4 pl-9 text-base leading-relaxed text-soft">
+                {shortAnswer.slice(LEAD_READINGS).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </section>
       ) : null}
 
@@ -333,7 +386,7 @@ export default async function EstimateScorecardPage() {
       ) : null}
 
       <section aria-labelledby="sample-h" className="mt-8 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-        <h2 id="sample-h" className={SECTION_TITLE}>A fresh sample, every morning</h2>{" "}
+        <h2 id="sample-h" className={SECTION_TITLE}>New cases written down every morning</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Each day a few random pending cases from every filing month get the estimate the case page would show them,
           written down before DOL decides and graded once it has. Nobody picks the cases. The figures count the
@@ -344,53 +397,6 @@ export default async function EstimateScorecardPage() {
             <div className="mt-6">
               <SampleCells cell={permNow} since={sample?.perm.since ?? null} />
             </div>{" "}
-            {permNow.graded > 0 ? (
-              <BarRows
-                label="Typical miss in days, by how far ahead the estimate was"
-                className="mt-6 max-w-3xl"
-                rows={HORIZONS.filter((h) => permNowByHorizon[h].graded > 0).map((h) => ({
-                  key: h,
-                  label: HORIZON_LABEL[h],
-                  sub: `${formatInt(permNowByHorizon[h].graded)} graded of ${formatInt(permNowByHorizon[h].recorded)} recorded`,
-                  value: tooEarly(permNowByHorizon[h].graded) ? null : permNowByHorizon[h].typicalMissDays,
-                  nullText: TOO_EARLY,
-                  text: days(permNowByHorizon[h].typicalMissDays),
-                }))}
-              />
-            ) : null}
-            {tooEarly(permNowByHorizon["91-180"].graded) && tooEarly(permNowByHorizon["181+"].graded) ? (
-              <p className="mt-3 max-w-2xl text-base text-soft">
-                Dates more than three months out aren&apos;t tested yet: too few of those estimates have been graded to
-                say how far they miss.
-              </p>
-            ) : null}{" "}
-            {perm.normal && perm.atRfi && perm.exceptions && perm.exceptions.recorded > 0 ? (
-              <>
-                <BarRows
-                  label="Typical miss in days, normal processing and exceptions"
-                  className="mt-6 max-w-3xl"
-                  rows={(
-                    [
-                      ["normal", "Normal processing", perm.normal],
-                      ["atRfi", "Dated while at an RFI", perm.atRfi],
-                      ["exceptions", "Met an RFI, a hold or an appeal after its date", perm.exceptions],
-                    ] as const
-                  ).map(([key, label, cell]) => ({
-                    key,
-                    label,
-                    sub: `${formatInt(cell.graded)} graded of ${formatInt(cell.recorded)} recorded, ${formatInt(cell.overdue)} still waiting past their date`,
-                    value: tooEarly(cell.graded) ? null : cell.typicalMissDays,
-                    nullText: TOO_EARLY,
-                    text: days(cell.typicalMissDays),
-                  }))}
-                />{" "}
-                <p className="mt-3 max-w-2xl text-base text-soft">
-                  A date from DOL&apos;s ordinary line can&apos;t allow for a request, a hold or an appeal that comes
-                  later, so those cases are scored apart. A case already at an RFI is dated from its RFI day. The figures
-                  above count all three.
-                </p>{" "}
-              </>
-            ) : null}
             {sample && sample.recent.length > 0 ? (
               <PagedTable
                 className="mt-6"
@@ -419,7 +425,7 @@ export default async function EstimateScorecardPage() {
                             items={[
                               { key: "recorded", label: "Recorded", value: long(r.recordedOn) },
                               { key: "predicted", label: "Predicted", value: long(r.predicted) },
-                              { key: "pace", label: "Note", value: withoutPace(r.model) ? "made without DOL\u2019s pace" : null },
+                              { key: "pace", label: "Note", value: withoutPace(r.model) ? "made without DOL\u2019s speed" : null },
                             ]}
                           />
                         </td>
@@ -427,7 +433,7 @@ export default async function EstimateScorecardPage() {
                           {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}
                         </td>
                         <td className="py-2 pr-3 tabular-nums max-sm:hidden">{`${long(r.recordedOn)} `}</td>
-                        <td className="py-2 pr-3 tabular-nums max-sm:hidden">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s pace "}</span> : null}</td>
+                        <td className="py-2 pr-3 tabular-nums max-sm:hidden">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s speed "}</span> : null}</td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
                       </tr>
                     ))}
@@ -479,7 +485,7 @@ export default async function EstimateScorecardPage() {
                         items={[
                           { key: "recorded", label: "Written down", value: formatInt(r.recorded) },
                           { key: "range", label: "Inside the range", value: r.graded > 0 ? earlyOr(r.graded, `${pct(r.inRangeShare)} in ${r.range}`) : "none yet" },
-                          { key: "tested", label: "Tested on past filings", value: r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the range half fell in` : "not tested this way" },
+                          { key: "tested", label: "Tested on past filings", value: r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in a range meant to hold half` : "not tested this way" },
                         ]}
                       />
                     </td>
@@ -491,7 +497,7 @@ export default async function EstimateScorecardPage() {
                     </td>
                     <td className="py-2 max-sm:hidden">
                       {r.tested
-                        ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the range half fell in`
+                        ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in a range meant to hold half`
                         : "not tested this way"}{" "}
                     </td>
                   </tr>
@@ -513,7 +519,7 @@ export default async function EstimateScorecardPage() {
                   <tr className="border-b-2 border-border">
                     <th scope="col" className="py-2 pr-3 font-bold">Filed{" "}</th>
                     <th scope="col" className="py-2 pr-3 text-right font-bold">Tested{" "}</th>
-                    <th scope="col" className="py-2 text-right font-bold">Landed in the range half fell in{" "}</th>
+                    <th scope="col" className="py-2 text-right font-bold">Landed in a range meant to hold half{" "}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -73,6 +73,9 @@ const SEARCH_HINT: Record<GroupKind, string> = {
   country: "India, Brazil",
 };
 
+/** How many groups an index draws as bars. Industries show ten, their page's own answer; the other two, twelve. */
+const BARS: Record<GroupKind, number> = { city: 12, industry: 10, country: 12 };
+
 const COPY: Record<GroupKind, KindCopy> = {
   city: {
     indexTitle: "PERM Jobs by City",
@@ -142,7 +145,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
   // An industry is named from the NAICS table at render, as on its own page.
   const yearIndex =
     held && kind === "industry"
-      ? Object.fromEntries(Object.entries(held).map(([fy, list]) => [fy, list.map(([slug, , ...n]): [string, string, number, number, number] => [slug, industryLabel(slug), ...n])]))
+      ? Object.fromEntries(Object.entries(held).map(([fy, list]) => [fy, list.slice(0, BARS[kind]).map(([slug, , ...n]): [string, string, number, number, number] => [slug, industryLabel(slug), ...n])]))
       : held;
   const rows: GroupIndexRow[] = groups.map((g) => ({
     slug: g.slug,
@@ -157,7 +160,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
     facet: kind === "city" ? g.key.split("|")[1] ?? null : kind === "industry" ? naicsSectorTitle(g.key) : null,
   }));
   const all = rows.reduce((n, r) => n + r.total, 0);
-  const top = rows.slice(0, 12);
+  const top = rows.slice(0, BARS[kind]);
   const leader = rows[0] ?? null;
   const tenShare = all > 0 ? formatWholeShare(rows.slice(0, 10).reduce((n, r) => n + r.total, 0) / all) : null;
   return (
@@ -167,7 +170,8 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
         title={c.indexH1}
         lede={c.indexLede}
         figures={
-          rows.length > 0
+          // The industry index answers with its bars, straight after the search box.
+          rows.length > 0 && kind !== "industry"
             ? [
                 { kind: "measured" as const, label: `${c.noun[0]!.toUpperCase()}${c.noun.slice(1)} with a page`, value: formatInt(rows.length) },
                 ...(leader
@@ -246,6 +250,11 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
               />
               </div>
             )}
+            {kind === "industry" ? (
+              <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
+                {`${tenShare !== null ? `The ten busiest hold ${tenShare} of ${formatInt(all)} decisions. ` : ""}${c.coverage}`}
+              </p>
+            ) : null}
           </section>{" "}
           <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
             <h2 className={BAND_TITLE}>{`All ${formatInt(rows.length)} ${c.noun}`}</h2>{" "}
@@ -261,7 +270,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
           </section>
         </>
       )}
-      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">{c.coverage}</p>{" "}
+      {kind === "industry" ? null : <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">{c.coverage}</p>}{" "}
       {cited}{" "}
       <DataProvenance datasets={["perm-cases"]} />
     </div>
