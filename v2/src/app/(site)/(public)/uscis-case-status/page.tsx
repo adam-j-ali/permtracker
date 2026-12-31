@@ -12,6 +12,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
+import { ExampleReceipt } from "@/components/uscis/ExampleReceipt";
 import { FiledBeforeYours } from "@/components/uscis/FiledBeforeYours";
 import { SameMonthStillOpen } from "@/components/uscis/SameMonthStillOpen";
 import { RememberReceipt } from "@/components/uscis/YourReceipt";
@@ -146,7 +147,7 @@ function faqsFor(enabled: boolean) {
       q: "Does this page show my case status?",
       a: enabled
         ? "Yes. It asks USCIS's Case Status API for the receipt you type and shows USCIS's own status text and dates, with the time we last heard from USCIS printed beside them. A copy under six hours old is answered from our record, without asking USCIS again."
-        : RECEIPT_LAST_STATUS_SHOWN ? "Yes. For a receipt in our large sample, it shows the last status we saw and the day we saw it. A number we haven't checked yet joins our checks, and its status usually shows here within about " + QUEUED_READ_MINUTES + " minutes. For today's answer, USCIS Case Status Online answers every receipt, and Emma, USCIS's virtual assistant, answers questions about a case. Both are linked on this page."
+        : RECEIPT_LAST_STATUS_SHOWN ? "Yes. For a receipt we've checked, it shows the last status we saw and the day we saw it. A number we haven't checked yet joins our checks, and its status usually shows here within about " + QUEUED_READ_MINUTES + " minutes. For today's answer, USCIS Case Status Online answers every receipt, and Emma, USCIS's virtual assistant, answers questions about a case. Both are linked on this page."
         : "No. It reads what the receipt number encodes. For the status itself, USCIS Case Status Online answers every receipt, and Emma, USCIS's virtual assistant, answers questions about a case. Both are linked on this page.",
     },
     {
@@ -266,7 +267,8 @@ export default async function UscisCaseStatusPage({
         <UscisReceiptForm defaultValue={typed} live={enabled} />
       </div>{" "}
       {asked ? null : <UscisStatusAlso live={enabled} />}{" "}
-      {/* With nothing typed, the months being approved now come next, then the example picture. */}
+      {/* With nothing typed, an example of the answer comes next, then the months being approved now. */}
+      {asked ? null : <ExampleReceipt today={easternDay()} className="mt-8" />}{" "}
       {monthDoc ? <ApprovedNow month={monthDoc.month} forms={approvedNow(monthDoc)} className="mt-8" /> : null}{" "}
       {asked ? null : <TrackerGrid className="mt-10" />}{" "}
       {asked ? null : <TimelinePictureLink className="mt-10" />}
