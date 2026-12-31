@@ -5,7 +5,7 @@
 
 import { longDate } from "@convex/lib/months";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
-import type { CaseStatusTint } from "@/lib/statusTone";
+import type { CaseStatusTint, StatusTone } from "@/lib/statusTone";
 
 export const PAROLE_READ_DAY = "2026-12-29";
 export const PAROLE_READ = longDate(PAROLE_READ_DAY)!;
@@ -34,6 +34,10 @@ export const PAROLE_SOURCES = {
 } satisfies Record<string, ParoleSource>;
 
 export interface ParoleProgram {
+  /** The part of the page the list at its top opens. */
+  id: string;
+  /** Where the program stands now, in a word, for the list at the page's top. */
+  state: { word: string; tone: StatusTone };
   name: string;
   /** Who it was or is for. */
   who: string;
@@ -47,35 +51,45 @@ const S = PAROLE_SOURCES;
 
 export const PAROLE_PROGRAMS: readonly ParoleProgram[] = [
   {
+    id: "chnv",
     name: "CHNV parole",
+    state: { word: "Ended", tone: "bad" },
     who: "Cubans, Haitians, Nicaraguans and Venezuelans with a U.S. supporter.",
     newRequests: { text: "Ended", tint: "bad" },
     already: { text: "Ended April 24, 2025, unless DHS decided otherwise for you", tint: "bad" },
     sources: [S.chnv, S.chnvCourt],
   },
   {
+    id: "family-reunification",
     name: "Family reunification parole",
+    state: { word: "Ended", tone: "bad" },
     who: "Relatives of an approved I-130 from Colombia, Cuba, Ecuador, El Salvador, Guatemala, Haiti and Honduras.",
     newRequests: { text: "Ended", tint: "bad" },
     already: { text: "60 days from a new notice, unless an I-485 was in by December 11, 2026", tint: "bad" },
     sources: [S.frp],
   },
   {
+    id: "uniting-for-ukraine",
     name: "Uniting for Ukraine",
+    state: { word: "Paused", tone: "warn" },
     who: "Ukrainians and their immediate family.",
     newRequests: { text: "Paused: no new I-134A", tint: "wait" },
     already: { text: "Re-parole on Form I-131", tint: "good" },
     sources: [S.i134a, S.i131],
   },
   {
+    id: "afghans",
     name: "Afghans paroled after July 31, 2021",
+    state: { word: "Re-parole open", tone: "good" },
     who: "Afghans already in the United States.",
     newRequests: { text: "See case-by-case parole", tint: "flat" },
     already: { text: "Re-parole on Form I-131", tint: "good" },
     sources: [S.i131],
   },
   {
+    id: "case-by-case",
     name: "Case-by-case parole",
+    state: { word: "Open", tone: "good" },
     who: "Anyone outside the United States with an urgent humanitarian reason or a significant public benefit.",
     newRequests: { text: "Taken on Form I-131 with a supporter's I-134", tint: "good" },
     already: { text: "Re-parole on Form I-131", tint: "good" },

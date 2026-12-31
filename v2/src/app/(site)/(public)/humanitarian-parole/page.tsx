@@ -9,6 +9,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { NextTool } from "@/components/tools/NextTool";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ToneBadge } from "@/components/ui/badge";
 import { PagePicture } from "@/components/ui/page-picture";
 import { UscisQuarterlySource } from "@/components/uscis/UscisQuarterlySource";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
@@ -67,11 +68,27 @@ export default async function HumanitarianParolePage() {
         </p>{" "}
         <NextTool href="/uscis-case-status">Check my receipt number</NextTool>
       </header>{" "}
+      <PageSection id="now" title="Where each program stands">
+        <ul className="max-w-3xl divide-y-2 divide-border border-2 border-border bg-card">
+          {PAROLE_PROGRAMS.map((p) => (
+            <Fragment key={p.id}>
+              <li>
+                <a href={`#${p.id}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 font-semibold hover:bg-tint">
+                  <span className="min-w-0">{keepWhole(p.name)}</span>{" "}
+                  <ToneBadge tone={p.state.tone} className="shrink-0">
+                    {p.state.word}
+                  </ToneBadge>
+                </a>{" "}
+              </li>
+            </Fragment>
+          ))}
+        </ul>
+      </PageSection>{" "}
       <PageSection id="programs" title="Program by program" lede={`What the official pages say, read ${PAROLE_READ}.`}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {PAROLE_PROGRAMS.map((p) => (
             <Fragment key={p.name}>
-              <div>
+              <div id={p.id} className="scroll-mt-24">
                 <SideBySide
                   title={p.name}
                   sides={[{ name: "New requests" }, { name: "Already paroled" }]}
