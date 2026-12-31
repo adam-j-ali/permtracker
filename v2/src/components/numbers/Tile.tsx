@@ -1,6 +1,7 @@
 import { IntentLink } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 
+import { CARD_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
@@ -49,8 +50,11 @@ export function Tile({
   foldOnPhone?: string;
   /** With `foldOnPhone`: shut on a computer too. */
   foldOnWide?: boolean;
-  /** The whole tile as one closed line at every width: its title, and the line that says its figure. */
-  closed?: { title: string; line: string };
+  /**
+   * The whole tile as one closed line: its title, and the line that says its figure. `open` keeps its picture in sight,
+   * on a computer alone or at every width, for the few a page is opened for.
+   */
+  closed?: { title: string; line: string; open?: "wide" | "always" };
 }) {
   const Heading = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
   const picture = (
@@ -72,10 +76,21 @@ export function Tile({
     </>
   );
   if (closed) {
+    const note = sub && sub !== closed.line ? <p className="mt-2 text-base text-soft">{sub}</p> : null;
+    if (closed.open === "always") {
+      return (
+        <section id={id} aria-labelledby={`${id}-h`} className={cn("scroll-mt-24", className)}>
+          <h2 id={`${id}-h`} className={CARD_TITLE}>
+            {closed.title}
+          </h2>{" "}
+          <p className="mt-1 text-base leading-snug text-soft">{closed.line}</p> {note} {picture} {links}
+        </section>
+      );
+    }
     return (
       <div id={id} className={cn("scroll-mt-24", className)}>
-        <SectionFold foldOnWide headingId={`${id}-h`} title={closed.title} line={closed.line} headingClass="text-lg sm:text-xl">
-          {sub && sub !== closed.line ? <p className="mt-2 text-base text-soft">{sub}</p> : null} {picture} {links}
+        <SectionFold foldOnWide={!closed.open} headingId={`${id}-h`} title={closed.title} line={closed.line} headingClass="text-lg sm:text-xl">
+          {closed.open ? <p className="mt-1 text-base leading-snug text-soft max-sm:hidden">{closed.line}</p> : null} {note} {picture} {links}
         </SectionFold>
       </div>
     );

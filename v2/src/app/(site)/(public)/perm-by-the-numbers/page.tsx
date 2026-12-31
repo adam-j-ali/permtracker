@@ -71,7 +71,8 @@ import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { FilingMonthsPick } from "@/components/numbers/FilingMonthsPick";
 import { packFilingMonths } from "@/lib/filingMonthsPack";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { cn } from "@/lib/utils";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { WorkerVisaTile } from "@/components/numbers/WorkerVisaTile";
@@ -337,7 +338,7 @@ export default async function PermByTheNumbersPage() {
 
       {/* The one picture: where the waiting cases stand. Their total is the sentence above. */}
       <section aria-labelledby="line-h" className="mt-8 max-w-3xl" data-answer="">
-        <h2 id="line-h" className="scroll-mt-24 font-heading text-2xl font-bold">
+        <h2 id="line-h" className={cn("scroll-mt-24", SECTION_TITLE)}>
           Where they&apos;re waiting
         </h2>{" "}
         <p className="mt-2 text-base text-soft">
@@ -369,13 +370,15 @@ export default async function PermByTheNumbersPage() {
         ))}
       </ul>{" "}
 
-      <div className="mt-10 max-w-4xl">
+      {/* The charts behind the four figures above stay in sight on a computer, the wait on a phone too. */}
+      <div className="mt-10 grid grid-cols-1 gap-x-12 sm:gap-y-10 [&>*]:min-w-0 lg:grid-cols-2">
         {pulse ? (
           <Tile
             id="decided"
             claim="Decisions day by day"
             sub={pulse.typical !== null ? `A typical ${weekdayOf(pulse.day.date)} is about ${formatInt(pulse.typical)}.` : undefined}
             closed={{
+              open: "wide",
               title: "Decisions day by day",
               line: pulse.typical !== null ? `A typical ${weekdayOf(pulse.day.date)} is about ${formatInt(pulse.typical)}.` : "Every working day DOL decided.",
             }}
@@ -395,6 +398,7 @@ export default async function PermByTheNumbersPage() {
             id="wait"
             claim="How long a decision takes"
             closed={{
+              open: "always",
               title: "How long a decision takes",
               line: waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}, half were done within ${formatInt(waitYoy.then.p50)} days.` : "By the month DOL decided.",
             }}
@@ -409,6 +413,7 @@ export default async function PermByTheNumbersPage() {
             id="holds"
             claim="Employers with the most holds"
             closed={{
+              open: "wide",
               title: "Employers with the most holds",
               line: onHold > 0 ? `Three employers hold ${formatShareOf(topThree, onHold)} of the cases on hold.` : "DOL puts cases on hold in batches.",
             }}
@@ -422,7 +427,7 @@ export default async function PermByTheNumbersPage() {
         <Tile
           id="filed"
           claim="New filings"
-          closed={{ title: "New filings, week by week", line: `Filed by ${formatInt(filings.employers30)} employers in ${RECENT_DAYS} days.` }}
+          closed={{ open: "wide", title: "New filings, week by week", line: `Filed by ${formatInt(filings.employers30)} employers in ${RECENT_DAYS} days.` }}
           sub="DOL publishes a case only once it's decided."
           more={{ href: "/perm-cases", label: "Browse new cases" }}
         >
@@ -441,8 +446,10 @@ export default async function PermByTheNumbersPage() {
               </SearchParamsBoundary>
             </div>
           ) : null}
-        </Tile>{" "}
+        </Tile>
+      </div>{" "}
 
+      <div className="mt-10 max-w-4xl">
         <Tile
           id="monthly"
           claim="Filed and decided, month by month"

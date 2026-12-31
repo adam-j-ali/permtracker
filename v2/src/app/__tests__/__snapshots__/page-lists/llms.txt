@@ -289,7 +289,7 @@ The premium figures move most days, the rest when DOL publishes. Cite the date a
 - [Where do employers recruit for PERM?](https://permtracker.app/perm-recruitment)
 - [Which cities file the most PERM cases?](https://permtracker.app/perm-cities)
 - [Which industries file the most PERM cases?](https://permtracker.app/perm-industries)
-- [What visa do most PERM workers have?](https://permtracker.app/perm-by-the-numbers#visas-h)
+- [What visa do most PERM workers have?](https://permtracker.app/perm-by-the-numbers#visas)
 - [Which countries do PERM workers come from?](https://permtracker.app/perm-countries)
 - [How many cases did DOL decide today?](https://permtracker.app/perm-queue#today)
 - [How fast is the queue moving?](https://permtracker.app/perm-queue#decisions)
