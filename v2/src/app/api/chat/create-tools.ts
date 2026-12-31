@@ -145,14 +145,13 @@ import {
   readUscisRfeRates,
   readUscisQuarterlyFigures,
 } from '@/lib/api/figureReads';
-import { readTimesAtPlace } from '@/lib/api/placeAnswer';
 import { chatRecordWords } from '@/lib/api/readWords';
 import { getToolPermission, type ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
 import { masterSearch, MasterSearchInputSchema, type MasterSearchInput } from '@/lib/ai/masterSearch';
 import { BROUGHT_BY_WORDS, toolsAskedFor } from './asked-tools';
-import { accountUpdates, bulletin, courts, forModel, processingTimes } from './record-reads';
+import { accountUpdates, bulletin, courts, forModel, processingTimes, timesAtPlace } from './record-reads';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { findPublicPage } from '@/lib/ai/publicPage';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
@@ -1009,7 +1008,7 @@ AUTONOMOUS: No confirmation needed.`,
       description: TIMES_AT_PLACE_DESCRIPTION,
       inputSchema: TimesAtPlaceInputSchema,
       execute: async ({ place, form, basis }: { place: string; form?: string; basis?: 'employment' | 'family' }) =>
-        publicRecord(() => readTimesAtPlace({ place, form: form ?? null, basis: basis ?? null })),
+        publicRecord(() => timesAtPlace({ place, form: form ?? null, basis: basis ?? null })),
     },
 
     reportedTimelines: {

@@ -259,7 +259,9 @@ function answerOf(body: Record<string, unknown>, counted: boolean): Record<strin
 }
 
 /** The address one ask makes, and whether its rows may be shown. */
-export function addressFor(ask: MasterSearchInput & { list: string }): { params: URLSearchParams; refused: string[]; counted: boolean } {
+export function addressFor({ sort: sortSaid, ...ask }: MasterSearchInput & { list: string }): { params: URLSearchParams; refused: string[]; counted: boolean } {
+  // "-employees" is how most searches write "highest first".
+  const sort = sortSaid?.trim().replace(/^-(\w+)$/, "$1-desc").replace(/^\+(\w+)$/, "$1-asc");
   const refused: string[] = [];
   const typed = new URLSearchParams(ask.filters ?? "");
   // The view, the page and its size are the ask's own, never a filter's.
@@ -277,17 +279,17 @@ export function addressFor(ask: MasterSearchInput & { list: string }): { params:
   const set = recordSet(ask.list);
   if (set) {
     if (ask.by) typed.set("by", ask.by);
-    if (ask.sort) typed.set("sort", ask.sort);
+    if (sort) typed.set("sort", sort);
     return view(ask.compare ? "record-compare" : ask.period ? "record-series" : "records", searchAddress(set, typed, refused));
   }
   refused.push(...unknownFilters(ask.list, typed));
   typed.set("programs", ask.list);
   if (ask.list === "courts") {
-    if (ask.sort) typed.set("court_sort", ask.sort);
+    if (sort) typed.set("court_sort", sort);
     if (ask.by) typed.set("group_by", ask.by);
     return view(ask.words && !ask.by ? "court-names" : "courts", typed);
   }
-  if (ask.sort) typed.set("sort", ask.sort);
+  if (sort) typed.set("sort", sort);
   // One field at a time: the site's case search counts by one filter within the others.
   const by = ask.by?.split(",")[0]?.trim();
   if (by) typed.set("field", by);

@@ -20,11 +20,13 @@ import {
   readUscisProcessingTimes,
   type AccountUpdatesAsk,
 } from "@/lib/api/figureReads";
+import { readTimesAtPlace, type PlaceAsk } from "@/lib/api/placeAnswer";
 import { readBulletin, type ReadResult } from "@/lib/api/reads";
 import { FAMILY_FORMS, FORM_STEPS } from "@/lib/formSteps";
 import { peopleAheadOf, readLine } from "@/lib/greenCard/lineAhead";
 import { LINE_CATEGORY_LABEL, LINE_COUNTRY_LABEL, rangeText, type LineCategory } from "@/lib/greenCardLine";
 import { captureError } from "@/lib/sentry";
+import { isCenter, officeByCode } from "@/lib/uscisOffices";
 
 type Data = Record<string, unknown>;
 type Read = ReadResult<Data>;
@@ -117,6 +119,19 @@ export async function oursFor(form: string): Promise<Data | null> {
   };
 }
 
+/** USCIS's posted time covers 8 cases in 10. A bare "months" was read out as an average or a middle, so its name says it. */
+const POSTED_MONTHS = "monthsToDecide8In10";
+export function postedMonthsNamed(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(postedMonthsNamed);
+  if (!value || typeof value !== "object") return value;
+  const posted = "months" in value && "asPrinted" in value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [posted && k === "months" ? POSTED_MONTHS : k, postedMonthsNamed(v)]));
+}
+const named8In10 = (r: Read): Read => (r.ok ? { ...r, data: postedMonthsNamed(r.data) as Data } : r);
+
+/** How long at one office, center or consulate, every source apart. */
+export const timesAtPlace = async (ask: PlaceAsk): Promise<Read> => named8In10(await readTimesAtPlace(ask));
+
 export interface PostedAsk {
   form?: string;
   office?: string;
@@ -125,9 +140,14 @@ export interface PostedAsk {
   state?: string;
 }
 
-/** USCIS's posted times for a form, with ours beside them when the question is about the form as a whole. */
+/**
+ * USCIS's posted times for a form, with ours beside them when the question is about the form as a whole. One service
+ * center has no posted time of its own, so it's answered as a place: the centers' time together, and what people there saw.
+ */
 export async function processingTimes(ask: PostedAsk): Promise<Read> {
-  const posted = await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null });
+  const posted = named8In10( await readUscisProcessingTimes({ form: ask.form ?? null, office: ask.office ?? null, visa: ask.visa ?? null, zip: ask.zip ?? null, state: ask.state ?? null }));
+  const center = !posted.ok && posted.status === 404 && ask.form ? officeByCode(ask.office?.trim().toUpperCase() ?? "") : null;
+  if (center && isCenter(center)) return timesAtPlace({ place: center.code, form: ask.form });
   const form = posted.ok ? (posted.data.form as string | null) : null;
   if (!posted.ok || !form || ask.office || ask.visa) return posted;
   const ours = await oursFor(form);

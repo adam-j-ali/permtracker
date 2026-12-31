@@ -29,6 +29,7 @@ describe("the assistant's search of every record", () => {
   });
 
   it("lets no filter set the view, the file format or the page's size", () => {
+    expect(addressFor({ list: "warn-notices", sort: "-employees" }).params.toString()).toContain("employees-desc");
     const { params } = addressFor({ list: "uscis", filters: "form=I-140&view=records&format=csv&per=500&page=9999" });
     expect(params.get("format")).toBeNull();
     expect(params.get("view")).toBe("list");

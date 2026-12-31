@@ -14,6 +14,8 @@ const reads = {
   readUscisProcessingTimes: vi.fn(),
 };
 vi.mock("@/lib/api/figureReads", () => reads);
+const readTimesAtPlace = vi.fn();
+vi.mock("@/lib/api/placeAnswer", () => ({ readTimesAtPlace: (...a: unknown[]) => readTimesAtPlace(...a) }));
 vi.mock("@/lib/api/reads", () => ({ readBulletin: vi.fn(async () => ok({ month: "2027-01" })) }));
 const readLine = vi.fn();
 vi.mock("@/lib/greenCard/lineAhead", async () => ({ ...(await vi.importActual<object>("@/lib/greenCard/lineAhead")), readLine: (...a: unknown[]) => readLine(...a) }));
@@ -45,6 +47,21 @@ describe("USCIS's posted time with ours beside it", () => {
     expect(ours?.peoplesOwnReports.says[0]).toBe("I-140 without premium: half within 230 days, the middle half between 180 and 300 (200 people, the last 365 days).");
     const one = await processingTimes({ form: "I-140", office: "SCD" });
     expect(one.ok && "ours" in one.data).toBe(false);
+  });
+
+  it("names the posted months as 8 in 10, never a bare number of months", async () => {
+    reads.readUscisProcessingTimes.mockResolvedValue(ok({ form: null, times: [{ label: "Family", months: 11, asPrinted: "11 Months" }] }));
+    const r = await processingTimes({});
+    expect(r.ok && r.data.times).toEqual([{ label: "Family", monthsToDecide8In10: 11, asPrinted: "11 Months" }]);
+  });
+
+  it("answers for one service center as a place, since USCIS posts none for it alone", async () => {
+    reads.readUscisProcessingTimes.mockResolvedValue({ ok: false, status: 404, code: "not_found", message: "none" });
+    readTimesAtPlace.mockResolvedValue(ok({ place: "Nebraska Service Center" }));
+    const r = await processingTimes({ form: "I-140", office: "NSC" });
+    expect(r.ok && r.data.place).toBe("Nebraska Service Center");
+    const field = await processingTimes({ form: "I-140", office: "SFR" });
+    expect(field.ok).toBe(false);
   });
 });
 
