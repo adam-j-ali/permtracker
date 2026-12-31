@@ -21,6 +21,7 @@ export { idOf };
 import { EMPTY_QUERY, PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
 import { CENTER_SQL, dayAfter, dayOfText, EVERY_WORD, firstDay, FORM_SQL, groupNumber, PACKED_SORTS, receiptNumber, receiptsFrom, spanSql, statusesSql } from "./receipts";
 import { cellsKept, SLIM_FIELDS, slimOf, slimTerms, wordCells } from "./slim";
+import { waitingUnfiled } from "./fileOnly";
 import { spellingsOf } from "./statusWords";
 import { expiryAsked } from "./wageExpiry";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
@@ -192,7 +193,7 @@ function wordQuery(text: string, exact = false): string | null {
   return words.length ? words.map((w) => (exact ? `"${w}"` : `"${w}"*`)).join(" ") : null;
 }
 
-const onlyWaiting = (q: SearchQuery) => q.groups.length > 0 && q.groups.every((g) => g === "waiting");
+export const onlyWaiting = (q: SearchQuery) => q.groups.length > 0 && q.groups.every((g) => g === "waiting");
 
 interface Where {
   clause: string;
@@ -713,9 +714,8 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     add(`(${withheld.map((t) => t.sql).join(" OR ")}) IS NOT TRUE`, ...withheld.flatMap((t) => t.args));
   }
 
-  if (onlyWaiting(q) && (q.wageMin !== null || q.wageMax !== null)) {
-    refused.push("A wage is known only once DOL publishes a decided case in its file, so no case still waiting has one");
-  }
+  const unfiled = onlyWaiting(q) ? waitingUnfiled(q) : null;
+  if (unfiled) refused.push(unfiled);
   if (onlyWaiting(q) && (q.decidedFrom || q.decidedTo)) {
     refused.push("Cases still waiting have no decision date, so a decided range finds none of them");
   }
