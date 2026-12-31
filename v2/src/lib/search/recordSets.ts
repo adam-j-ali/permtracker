@@ -297,7 +297,7 @@ const PERM_FIRMS: RecordSet = {
     count("total", "PERM filings", { bands: COUNT_BANDS }),
     count("certified", "Certified"),
     count("denied", "Denied"),
-    count("recent_12m", "Filed in the last 12 months", { bands: [0, 1, 10, 100] }),
+    count("recent_12m", "Filed in the last 12 months and already decided", { bands: [0, 1, 10, 100] }),
     { key: "median_days", label: "Median days to a decision", kind: "number", sql: "median_days", unit: "days", bands: DAY_BANDS },
     ...ENTITY_WAITS,
     { key: "median_annual_wage", label: "Median yearly wage", kind: "number", sql: "median_annual_wage", unit: "dollars", bands: WAGE_BANDS },
@@ -311,8 +311,8 @@ const PERM_FIRMS: RecordSet = {
   lead: ["state", "total", "certified"],
   pending: ENTITY_WAIT_COLUMNS,
   source:
-    "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions; the last 12 months adds what DOL's live record shows. " +
-    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file (DOL's live record names no law firm), and the wage request's the 365 days to its newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
+    "From DOL's PERM disclosure files: one row for each law firm page, counting every spelling DOL printed for it. DOL names the law firm on a filing, never the attorney. Certified and denied are DOL's decisions. DOL's live record names no law firm, so a filing shows here only once a file prints its decision. " +
+    `The PERM wait counts decisions in the 365 days to DOL's newest PERM file, and the wage request's the 365 days to its newest wage file, with a median from ${MIN_DECIDED_FOR_MEDIAN} decisions on.`,
 };
 
 /**

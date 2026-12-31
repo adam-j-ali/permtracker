@@ -20,7 +20,7 @@ export const READ_WORDS = {
   getVisaBulletin: "The State Department's visa bulletin: employment and family charts, final action dates and dates for filing.",
   searchNames: "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug",
   permRecord:
-    "certified and denied counts, median days to decision, filings in the last 12 months and cases pending at DOL now, by stage. An employer adds the median wage offered on its PERM filings; an occupation its SOC code and the same median.",
+    "certified and denied counts, median days to decision, the last 12 months (an employer's filings, a law firm's decisions) and cases pending at DOL now, by stage. An employer adds the median wage offered on its PERM filings; an occupation its SOC code and the same median.",
   searchGroups: "City, industry, country and state find DOL's PERM decisions by that field.",
   group: "A city, industry or country has decisions by year and who filed most; a state its denial rate, biggest occupations and employers.",
   calculateDate:

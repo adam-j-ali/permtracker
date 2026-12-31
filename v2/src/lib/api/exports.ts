@@ -58,6 +58,7 @@ export const ENTITY_CSV_COLUMNS = [
   "certifiedShare",
   "medianDaysToDecision",
   "filingsLast12Months",
+  "decidedInNewest12Months",
   "occupationCode",
   "medianAnnualWage",
   "state",

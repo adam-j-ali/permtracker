@@ -133,6 +133,9 @@ const recentCol: StatColumn<EntityRow> = {
   render: (e) => (e.recent12m === null ? "n/a" : formatInt(e.recent12m)),
 };
 
+/** A law firm's twelve months are decisions, not filings (ENTITY_ROW_COLS): DOL's live record names no firm. */
+const firmRecentCol: StatColumn<EntityRow> = { ...recentCol, label: "Decided, 12 months" };
+
 const wageCol: StatColumn<EntityRow> = {
   key: "wage",
   label: "Median wage",
@@ -159,6 +162,12 @@ export const recentFacet: Facet<EntityRow> = {
   label: "Filed in the last 12 months",
   value: ENTITY_FACET_VALUES.recent,
   format: (v) => (v === "yes" ? "Yes, active" : "No filings"),
+};
+
+export const firmRecentFacet: Facet<EntityRow> = {
+  ...recentFacet,
+  label: "Decided in DOL's newest 12 months",
+  format: (v) => (v === "yes" ? "Yes" : "None"),
 };
 
 /**
@@ -212,7 +221,7 @@ export const ATTORNEY_COLUMNS: StatColumn<EntityRow>[] = [
   nameCol("/perm-attorneys", "Law firm"),
   stateCol,
   totalCol,
-  recentCol,
+  firmRecentCol,
   certifiedCol,
   deniedCol,
   approvalCol,

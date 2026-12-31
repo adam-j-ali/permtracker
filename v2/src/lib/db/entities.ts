@@ -360,14 +360,15 @@ export async function comparables(args: ComparablesArgs): Promise<Comparables> {
 // ---------------------------------------------------------------------------
 
 /**
- * The same projection publicData.ts reads for an `EntityRow`.
+ * The columns behind an `EntityRow`, read here and in publicData.ts.
  *
- * Duplicated because that module's `ENTITY_COLS` is private. Worth
- * collapsing into one exported constant when these two files are next
- * touched together; the two lists must not drift.
+ * `recent_12m` is the kind's last twelve months. An employer's is the filings received, from DOL's files and its live
+ * record. DOL names a law firm only on a case its files print, decided, so a firm's filings of the last year can't be
+ * counted: its figure is the cases decided in the twelve months to the newest file (perm_12m_n).
  */
-const ENTITY_ROW_COLS =
-  "slug, name, rank, total, certified, denied, median_days, median_annual_wage, state, code, recent_12m";
+export const ENTITY_ROW_COLS =
+  "slug, name, rank, total, certified, denied, median_days, median_annual_wage, state, code, " +
+  "CASE WHEN kind = 'attorney' THEN perm_12m_n ELSE recent_12m END AS recent_12m";
 
 interface EntityDbRow {
   slug: string;

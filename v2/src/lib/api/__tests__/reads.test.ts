@@ -212,6 +212,9 @@ describe("fields by kind", () => {
     if (!r.ok) return;
     expect(r.data.state).toBe("NY");
     expect(r.data).not.toHaveProperty("medianAnnualWage");
+    // DOL names a firm only on a published decision, so its last year is decisions, never filings.
+    expect(r.data.filingsLast12Months).toBeNull();
+    expect(r.data.decidedInNewest12Months).toBe(300);
   });
 });
 

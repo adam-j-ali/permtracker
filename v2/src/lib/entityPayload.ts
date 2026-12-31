@@ -44,9 +44,10 @@ export interface EntityRow {
   state: string | null;
   code: string | null;
   /**
-   * Filings received in the last 12 months, published and live together,
-   * refreshed nightly by build_entity_detail.py. Null until the nightly
-   * refresh has computed it, never 0 by default:
+   * The last 12 months (ENTITY_ROW_COLS, lib/db/entities.ts): an employer's
+   * filings received, published and live together; a law firm's cases decided
+   * in DOL's files. Null until the nightly
+   * build has computed it, never 0 by default:
    * "none" is a claim and "not computed yet" is not.
    */
   recent12m: number | null;

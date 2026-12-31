@@ -419,7 +419,11 @@ export function StepFigures({
         </ChartTips>
       </div>{" "}
       {/* Said once for every row, on the first list. */}
-      {legend && drawn.some((s) => averageWords(s)) ? <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">{WHY_MEDIAN}</p> : null}{" "}
+      {legend ? (
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">
+          {`Each figure counts finished cases only, so someone still waiting may wait longer.${drawn.some((s) => averageWords(s)) ? ` ${WHY_MEDIAN}` : ""}`}
+        </p>
+      ) : null}{" "}
       {pages ? <ListPages listId={pages.id} total={drawn.length} phonePerPage={PHONE_STEPS} paramKey={pages.id} noun={pages.noun} /> : null}{" "}
       {allHref ? (
         <p className="mt-4 text-base">

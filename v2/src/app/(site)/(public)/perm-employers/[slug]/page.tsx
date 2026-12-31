@@ -1483,7 +1483,7 @@ export default async function EmployerPage({
           {medianWage != null ? (
             <p className="mb-6 max-w-3xl text-base leading-relaxed">
               <span className="font-heading text-2xl font-bold tabular-nums">{formatDollars(medianWage)}</span>{" "}
-              a year is the median wage offered on its PERM filings {CURRENT_PERIOD}.
+              a year is the median wage offered on its decided PERM filings {CURRENT_PERIOD}.
             </p>
           ) : null}{" "}
           <PhonePart title="Its jobs, industries and law firms">

@@ -27,6 +27,8 @@ import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
 import { Chapter } from "@/components/entities/Chapter";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatInt } from "@/lib/format";
+import { filesThrough } from "@/lib/db/filesThrough";
+import { longDate } from "@convex/lib/months";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -67,7 +69,11 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 export default async function PermAttorneysPage() {
-  const { rows: attorneys, total: firmCount, listTotal: firmListTotal } = await fetchEntitySeed("attorney");
+  const [{ rows: attorneys, total: firmCount, listTotal: firmListTotal }, through] = await Promise.all([
+    fetchEntitySeed("attorney"),
+    filesThrough("perm"),
+  ]);
+  const decidedTo = through ? ` in the 12 months to ${longDate(through)}` : " in DOL's newest 12 months";
 
   const topTen = attorneys.slice(0, 10);
   const maxTotal = Math.max(1, ...topTen.map((a) => a.total));
@@ -151,7 +157,7 @@ export default async function PermAttorneysPage() {
                       `${formatInt(a.total)} filings`,
                       `${formatInt(a.certified)} certified, ${formatInt(a.denied)} denied`,
                       a.medianDays !== null ? `Median ${formatInt(a.medianDays)} days to a decision` : null,
-                      a.recent12m !== null ? `${formatInt(a.recent12m)} filed in the last 12 months` : null,
+                      a.recent12m !== null ? `${formatInt(a.recent12m)} decided${decidedTo}` : null,
                     ]
                       .filter(Boolean)
                       .join("\n")}
@@ -194,6 +200,9 @@ export default async function PermAttorneysPage() {
                 read. The pooling rule itself is method, so it collapses. */}
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               A practice DOL prints several ways counts once here.
+            </p>{" "}
+            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+              {`The 12-month count is cases DOL decided${decidedTo}: DOL names a law firm only once it publishes the decided case.`}
             </p>{" "}
             <FinePrint summary="How firms are pooled" className="mt-2">
               <p>
