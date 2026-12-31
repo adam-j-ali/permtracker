@@ -39,7 +39,6 @@ export const DISCLOSURE_PAGES = [
   "/perm-employers/browse",
   "/perm-attorneys",
   "/perm-attorneys/browse",
-  "/lca-wages",
   "/h1b-employers",
   "/law-firm-rankings",
   "/h1b-cap-exempt-employers",
