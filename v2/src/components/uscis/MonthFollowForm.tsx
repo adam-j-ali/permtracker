@@ -143,7 +143,7 @@ function MonthFollow({
     <form method="post" ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} className={cn("print:hidden", className)}>
       <p className="max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          intro ?? words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${forms.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when our sample shows USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
+          intro ?? words?.intro ?? `No receipt number yet, or lost the notice? Pick the month you filed ${forms.length > 1 ? "your form" : `your ${picked.form}`}. We'll email you once, when the cases we check show USCIS has reached that month: at least half its ${withIoeNumbers("cases")} decided.`,
         )}
       </p>{" "}
       <Choices
@@ -184,7 +184,7 @@ function MonthFollow({
             />{" "}
             {words ? null : (
               <p id={`${monthId}-why`} className="mt-1.5 text-sm text-muted-foreground">
-                A month that isn&apos;t listed has been reached already, or our sample has no cases from it.
+                A month that isn&apos;t listed has been reached already, or we haven&apos;t checked any cases from it.
               </p>
             )}
           </div>

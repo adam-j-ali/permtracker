@@ -3,7 +3,6 @@
 import { IntentLink } from "@/components/ui/intent-link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import type { DecidedMonth } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
@@ -13,9 +12,8 @@ import { SplitBar } from "@/components/data/FigureVisual";
 /**
  * One form's "which receipt month USCIS has reached" (`decidedThrough`): the newest month whose cases the sample
  * checked are at least half decided, its share with the range (or, for a month checked number by number, the count's
- * own share), the month after, and the blocks that month's IOE numbers fell in. The blocks page shows one per common
- * form; the signed-in app shows the one for each receipt's form. A client part, so a page's data holds its figures
- * rather than the card's markup a second time.
+ * own share), the month after, and the blocks that month's IOE numbers fell in. The signed-in app shows the one for
+ * each receipt's form. A client part, so a page's data holds its figures rather than the card's markup a second time.
  */
 export function ReachedMonthCard({
   form,
@@ -23,7 +21,6 @@ export function ReachedMonthCard({
   reached,
   next,
   blocks,
-  compact = false,
 }: {
   form: string;
   /** The form as people say it ("I-485, green card"). */
@@ -31,19 +28,13 @@ export function ReachedMonthCard({
   reached: DecidedMonth;
   next: DecidedMonth | null;
   blocks: [string, string] | null;
-  /** On a phone, the form and its month only, the rest one tap away. */
-  compact?: boolean;
 }) {
-  const head = (
-    <span className="min-w-0">
-      <span className="block text-sm font-bold text-muted-foreground">
+  return (
+    <div className="border-2 border-border bg-card p-5">
+      <p className="text-sm font-bold text-muted-foreground">
         <KeepWhole>{name}</KeepWhole>
-      </span>{" "}
-      <span className={`block font-heading font-bold leading-none ${compact ? "mt-1 text-2xl sm:mt-2 sm:text-3xl" : "mt-2 text-3xl"}`}>{monthYear(reached.month)}</span>
-    </span>
-  );
-  const rest = (
-    <>
+      </p>{" "}
+      <p className="mt-2 font-heading text-3xl font-bold leading-none">{monthYear(reached.month)}</p>{" "}
       <SplitBar
         parts={[
           { value: reached.decided, tone: "good" },
@@ -69,19 +60,6 @@ export function ReachedMonthCard({
           </IntentLink>
         </p>
       ) : null}
-    </>
-  );
-  return (
-    <div className={compact ? "border-2 border-border bg-card px-4 py-3 sm:p-5" : "border-2 border-border bg-card p-5"}>
-      {compact ? (
-        <PhoneFold plain title={head}>
-          {rest}
-        </PhoneFold>
-      ) : (
-        <>
-          {head} {rest}
-        </>
-      )}
     </div>
   );
 }
