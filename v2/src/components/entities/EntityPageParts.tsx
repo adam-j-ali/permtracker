@@ -29,6 +29,7 @@ import {
   type RateReliability,
 } from "@/components/tools/EntityContext";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
+import { CURRENT_FIRST_FY } from "@/lib/permEras";
 import { shownWait, sizeOf, type SizeWait, type WaitLine } from "@/lib/entityTimes";
 import { shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -404,7 +405,7 @@ export function FieldPositionPlate({
   return (
     <FigurePlate
       title="Position in the field"
-      subject={`${formatInt(dist.cohort)} ${plural} with ${dist.minDecided}+ decided`}
+      subject={`${formatInt(dist.cohort)} ${plural} with ${dist.minDecided}+ decided since FY${CURRENT_FIRST_FY}`}
       caption={
         <>
           {lead}{" "}
@@ -428,7 +429,7 @@ export function FieldPositionPlate({
           value={medianDays}
           subjectInPopulation={inCohort}
           valueLabel={medianDays == null ? "—" : `${Math.round(medianDays)} days`}
-          measure="Median days to decision"
+          measure={`Median days to decision since FY${CURRENT_FIRST_FY}`}
           betterWhen="lower"
           format={(x) => formatDays(Math.round(x))}
           counts={plural}
